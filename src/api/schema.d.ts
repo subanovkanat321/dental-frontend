@@ -42502,7 +42502,9 @@ export interface operations {
     };
     clinic_3: {
         parameters: {
-            query?: never;
+            query?: {
+                lang?: string;
+            };
             header?: never;
             path: {
                 code: string;

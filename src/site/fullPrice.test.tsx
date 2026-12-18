@@ -78,6 +78,17 @@ test('страница клиники: прайс и «Сколько стоит
   expect(screen.getAllByText('КТ челюсти').length).toBeGreaterThan(0)
 })
 
+test('кыргызская страница клиники просит этапы по-кыргызски (?lang=ky)', async () => {
+  const KY: Estimate = { ...FULL, title: 'Имплант толугу менен (под ключ)', steps: [{ stage: 'КТ же сүрөт', service: 'КТ челюсти', priceSom: 2500 }] }
+  server.use(http.get('*/web/prices/clinic/full1', ({ request }) =>
+    HttpResponse.json((new URL(request.url).searchParams.get('lang') === 'ky' ? [KY] : [FULL]) satisfies Estimate[])))
+  const page = { name: 'Полный Прайс Тест', doctors: [], services: [{ name: 'КТ челюсти', durationMinutes: 30, priceSom: 2500 }], settingUp: false } satisfies ClinicPage
+  render(<ClinicPrices page={page} code="full1" lang="ky" />)
+  const block = await screen.findByRole('region', { name: 'Толук дарылоо канча турат' })
+  expect(block).toHaveTextContent('Имплант толугу менен (под ключ)')
+  expect(block).not.toHaveTextContent('Имплант под ключ')
+})
+
 test('страница клиники без этапов в прайсе — блока полной цены нет', async () => {
   const page = { name: 'Клиника Тест', doctors: [], services: [{ name: 'Чистка', durationMinutes: 30, priceSom: 2000 }], settingUp: false } satisfies ClinicPage
   render(<ClinicPrices page={page} code="none1" lang="ky" />)

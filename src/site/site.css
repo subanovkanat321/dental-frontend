@@ -399,7 +399,7 @@ a.site-doctor-link:hover strong { color: var(--link); }
 /* Полная цена лечения по этапам (Treatment бэкенда): «≈ 63 800 сом за всё» и раскрытие «Из чего складывается» */
 .full-price h2 { margin: 0; }
 .full-price p { margin: 0; line-height: 1.5; }
-.full-price-sum b { font: 600 1.35rem var(--display); }
+.full-price-sum b { font: 600 1.35rem var(--display); white-space: normal; } /* «≈ 50 500 сомдон 65 000 сомго чейин» — переносится между суммами (внутри суммы пробел неразрывный) */
 .estimate { display: grid; gap: 4px; margin-top: 4px; padding: 10px 12px; border-radius: 12px; background: var(--accent-soft); }
 .estimate-total { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin: 0; }
 .estimate-total b { font-size: 1.05rem; }

@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <!-- Статьи «Полезно знать» /articles[/<статья>] (ArticlePages бэкенда): nginx (SSI) заменяет блок «seo» тегами статьи —
          title, описание, canonical, JSON-LD (Article, FAQPage), а в #root вставляет HTML статьи с ценами клиник: робот без JS
-         видит текст. Без SSI (npm run dev) и если приложение не ответило — остаются общие теги, страницу рисует JS -->
+         видит текст. ?lang=ky — кыргызская версия ($arg_lang уходит в приложение, оно понимает только «ky»). Без SSI (npm run dev) и если приложение не ответило — остаются общие теги, страницу рисует JS -->
     <!--# block name="seo" -->
     <title>Полезно знать — статьи о лечении зубов | Tish</title>
     <meta name="description" content="Сколько стоит имплант, когда вести ребёнка к стоматологу, брекеты или элайнеры, что делать, если выпала пломба или болит зуб — простыми словами, с ценами клиник." />
@@ -18,11 +18,11 @@
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
     <!--# endblock -->
-    <!--# include virtual="/seo/articles/$article_path" stub="seo" -->
+    <!--# include virtual="/seo/articles/$article_path?lang=$arg_lang" stub="seo" -->
     <link rel="icon" href="/tishka-icon.svg" />
   </head>
   <body class="site">
-    <div id="root"><!--# include virtual="/seo/articles-body/$article_path" --></div>
+    <div id="root"><!--# include virtual="/seo/articles-body/$article_path?lang=$arg_lang" --></div>
     <script type="module" src="/src/site/entry/articles.tsx"></script>
   </body>
 </html>

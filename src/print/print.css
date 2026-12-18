@@ -353,6 +353,34 @@
   .print-sheet .plan-table td.r small { display: block; }
 }
 
+/* Лист согласия на фото «до / после» (PhotoConsentSheet): поля для ручки, квадратики-отметки, подписи */
+.print-toolbar .pc-draft {
+  margin: 0;
+  padding: 4px 10px;
+  border: 1px solid var(--act-warn-line);
+  border-radius: 999px;
+  background: var(--act-warn-bg);
+  color: var(--act-warn-ink);
+  font-weight: 600;
+}
+.print-sheet .photo-consent { font-size: 0.95em; }
+.print-sheet .photo-consent h3 { margin: 9px 0 3px; font-size: 1em; }
+.print-sheet .photo-consent p { margin: 0 0 5px; line-height: 1.4; }
+/* Подпись под линией стоит ниже неё — место под неё (padding), чтобы не наезжала на следующую строку */
+.print-sheet .pc-fill { display: flex; gap: 16px; margin: 4px 0 6px; padding-bottom: 1.2em; }
+.print-sheet .pc-line { flex: 1; border-bottom: 1px solid #111; min-height: 8mm; position: relative; }
+.print-sheet .pc-fill .pc-line:nth-child(2) { flex: 0 0 32mm; }
+.print-sheet .pc-line-note { position: absolute; top: 100%; left: 0; font-size: 0.75em; color: #555; }
+.print-sheet .pc-boxes { list-style: none; margin: 0 0 4px; padding: 0; display: grid; gap: 3px; }
+.print-sheet .pc-boxes li { display: flex; align-items: flex-start; gap: 8px; }
+.print-sheet .pc-box { flex: none; width: 3.6mm; height: 3.6mm; margin-top: 0.25em; border: 1px solid #111; }
+.print-sheet .pc-short { display: inline-block; width: 14mm; border-bottom: 1px solid #111; }
+.print-sheet .pc-signs { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 12px; }
+.print-sheet .pc-signs div { display: grid; gap: 4px; align-content: end; }
+.print-sheet .pc-signs .line { border-bottom: 1px solid #111; min-height: 12mm; }
+.print-sheet .pc-signs .note { font-size: 0.75em; color: #555; }
+.print-sheet .pc-date { margin-top: 8px; }
+
 @media print {
   body.printing > *:not(.print-root) {
     display: none !important;

@@ -22371,6 +22371,13 @@
           "schema" : {
             "type" : "string"
           }
+        }, {
+          "name" : "lang",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
         } ],
         "responses" : {
           "200" : {

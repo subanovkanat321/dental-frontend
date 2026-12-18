@@ -120,6 +120,30 @@ test('без согласия «До / после» выключена с объ
   expect(sent).toContainEqual({ consent: null })
 })
 
+test('«🖨 Лист согласия»: бланк A4 по-русски и по-кыргызски, отзыв через клинику или «Снять с сайта», пометка «Черновик» — не на листе', async () => {
+  backend()
+  await openMedical()
+  const print = await screen.findByRole('button', { name: '🖨 Лист согласия' })
+  expect(screen.getByText('Черновик — проверить юристу')).toBeInTheDocument()
+  await userEvent.click(print)
+  const sheet = await screen.findByRole('dialog', { name: 'Печать: Лист согласия «до / после»' })
+  const paper = sheet.querySelector('article.print-sheet') as HTMLElement
+  expect(within(paper).getByRole('heading', { level: 1 })).toHaveTextContent('Согласие на публикацию фотографий «до» и «после» лечения')
+  expect(paper).toHaveTextContent('Сайт клиники')
+  expect(paper).toHaveTextContent('Каталог клиник Tish')
+  expect(paper).toHaveTextContent('без фамилии, имени, телефона')
+  expect(paper).toHaveTextContent('«Снять с сайта»')
+  expect(paper).toHaveTextContent('Пациент (законный представитель)')
+  // Пометка для владельца — в панели над листом, на бумагу не попадает
+  expect(within(sheet).getByRole('note')).toHaveTextContent('Черновик — проверить юристу')
+  expect(paper).not.toHaveTextContent('Черновик')
+
+  await userEvent.click(within(sheet).getByRole('button', { name: 'Кыргызча' }))
+  expect(within(paper).getByRole('heading', { level: 1 })).toHaveTextContent('Дарылоого чейинки жана кийинки сүрөттөрдү жарыялоого макулдук')
+  expect(paper).toHaveTextContent('«Сайттан алып салуу»')
+  expect(paper).toHaveTextContent('Бейтап (мыйзамдуу өкүлү)')
+})
+
 test('одно фото — кнопка выключена: нужно два', async () => {
   backend({ scope: 'WITH_FACE', givenAt: '2026-11-03T05:00:00Z' }, [FILES[0]!])
   await openMedical()

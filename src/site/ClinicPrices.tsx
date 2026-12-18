@@ -66,9 +66,9 @@ export function ClinicPrices({ page: d, code, lang, id, onBook }: { page: Clinic
   useEffect(() => {
     if (!code) return
     let cancelled = false
-    void getJson<Estimate[]>(`/web/prices/clinic/${encodeURIComponent(code)}`).then(({ data }) => { if (!cancelled) setEstimates(data ?? []) })
+    void getJson<Estimate[]>(`/web/prices/clinic/${encodeURIComponent(code)}${lang === 'ky' ? '?lang=ky' : ''}`).then(({ data }) => { if (!cancelled) setEstimates(data ?? []) })
     return () => { cancelled = true }
-  }, [code])
+  }, [code, lang])
   if (!d.services.length) return null
   const services = d.services
   const order = SERVICE_GROUPS.map(([g]) => g)
