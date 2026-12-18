@@ -216,7 +216,7 @@ function GiftLine({ gift, code, onSettings }: { gift?: string; code?: string; on
   )
   return (
     <p className="bd-gift hint small" aria-label="Подарок на день рождения">
-      {gift ? <>🎁 Подарок: <b>{gift}</b>{code ? ` (код ${code})` : ''}</> : '🎁 Без подарка — можно добавить скидку или профчистку'}{edit}
+      {gift ? <>🎁 Подарок: <b>{gift}</b>{code ? ` (${code.includes(' или ') ? 'коды' : 'код'} ${code})` : ''}</> : '🎁 Без подарка — можно добавить скидку или профчистку'}{edit}
     </p>
   )
 }

@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 
 import { Atlas } from './Atlas'
-import { BITES, MODE_LABELS, MODE_STEPS, MODES, numberedLabels, PARTS, type PartId } from './content'
+import { BITES, cariesLabels, MODE_LABELS, MODE_STEPS, MODES, numberedLabels, PARTS, type PartId } from './content'
 import { ARCH_INFO, ARCH_STEPS, BRACES_STEPS } from './procedures'
 import type { AtlasEngine, EngineCallbacks } from './engine/engine'
 import { stepAt, groupsFor } from './engine/toothScene'
@@ -9,7 +9,7 @@ import { ALL_FDI, fdiToIndex, indexToFdi, toothTitle } from './fdi'
 import { toothPlacement } from './geometry/jawModel'
 import { makeGrid, sample, surfaceNets } from './geometry/mesher'
 import { sdSphere } from './geometry/sdf'
-import { CUT_X, TISSUES, type Tissue } from './geometry/toothModel'
+import { cariesBlob, CUT_X, TISSUES, toothT, type Tissue } from './geometry/toothModel'
 import { readAtlasRoute } from './route'
 import { waitForSlow } from '../test/wait'
 
@@ -69,6 +69,25 @@ describe('метки атласа', () => {
     expect(stepAt('healthy', 5)).toBe(0)
     expect(groupsFor('healthy')).toEqual(['base'])
     expect(groupsFor('implant')).toEqual(['base', 'implant'])
+  })
+})
+
+describe('метки кариеса по стадиям', () => {
+  const caries = (s: number) => (x: number, y: number, z: number) => Math.max(toothT(x, y, z), cariesBlob(s, x, y, z), -TISSUES.pulp(x, y, z))
+  it('метки эмали, дентина и пульпы — в своих тканях и не в очаге кариеса ни на одной стадии; метка кариеса — в очаге', () => {
+    for (let stage = 0; stage < 4; stage++) {
+      for (const l of cariesLabels(stage)) {
+        const [x, y] = l.at
+        const z = -0.004
+        if (l.part === 'caries') {
+          // Пятно (стадия 0) — на поверхности фиссуры, глубже — внутри очага
+          expect(stage === 0 ? cariesBlob(0, x, y, z) : caries(stage)(x, y, z), `кариес, стадия ${stage}`).toBeLessThan(stage === 0 ? 0.07 : 0)
+          continue
+        }
+        expect(TISSUES[TISSUE_OF[l.part]!](x, y, z), `${l.part}, стадия ${stage}`).toBeLessThan(0)
+        expect(cariesBlob(stage, x, y, z), `${l.part} под кариесом, стадия ${stage}`).toBeGreaterThan(0.03)
+      }
+    }
   })
 })
 
@@ -163,11 +182,11 @@ describe('<Atlas />', () => {
     const api = engine.api!
     choose('Состояние зуба', 'Кариес')
     expect(api.setMode).toHaveBeenLastCalledWith('caries')
-    choose('Стадия', /Пульпа/)
+    fireEvent.click(within(screen.getByRole('radiogroup', { name: 'Стадия кариеса' })).getByRole('radio', { name: 'Пульпа' }))
     expect(api.setCariesStage).toHaveBeenLastCalledWith(3)
     expect(screen.getByRole('heading', { name: 'Кариес: пульпа' })).toBeInTheDocument()
-    // Метки режима — в движок (точки модели), подписи — в легенду
-    expect(api.setAnchors).toHaveBeenLastCalledWith(numberedLabels('caries').map((l) => l.at))
+    // Метки режима — в движок (точки модели этой стадии), подписи — в легенду
+    expect(api.setAnchors).toHaveBeenLastCalledWith(numberedLabels('caries', 3).map((l) => l.at))
 
     choose('Тема', 'Челюсть')
     expect(api.setView).toHaveBeenLastCalledWith('jaw')
@@ -354,6 +373,57 @@ describe('<Atlas />', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Дальше' }))
     expect(api.stepTo).toHaveBeenLastCalledWith(1)
     expect(document.querySelector('.atlas-step')).toHaveTextContent('кость понемногу рассасывается')
+  })
+
+  it('стадия кариеса выбирается в одном месте; легенда слева — части зуба, каждая кнопка что-то меняет', async () => {
+    render(<Atlas initialMode="caries" />)
+    await waitForSlow(() => expect(engine.api).not.toBeNull())
+    const api = engine.api!
+    // Стадия — только строка шагов внизу; выпадающего списка «Стадия» больше нет
+    expect(screen.getAllByRole('radiogroup')).toHaveLength(1)
+    expect(screen.queryByRole('button', { name: /^Стадия/ })).toBeNull()
+    const stages = within(screen.getByRole('radiogroup', { name: 'Стадия кариеса' })).getAllByRole('radio')
+    expect(stages.map((b) => b.textContent)).toEqual(['Пятно', 'Эмаль', 'Дентин', 'Пульпа'])
+    for (const [i, b] of stages.entries()) {
+      fireEvent.click(b)
+      expect(api.setCariesStage).toHaveBeenLastCalledWith(i)
+      expect(b).toHaveAttribute('aria-checked', 'true')
+    }
+    // Легенда — «Части зуба»: нажатие подсвечивает часть в 3D и открывает её описание; стадию не трогает
+    const legend = screen.getByRole('navigation', { name: 'Части зуба' })
+    const calls = (api.setCariesStage as ReturnType<typeof vi.fn>).mock.calls.length
+    for (const b of within(legend).getAllByRole('button')) {
+      fireEvent.click(b)
+      const p = numberedLabels('caries', 3).find((l) => b.textContent!.includes(PARTS[l.part].ru.name))!.part
+      expect(api.setPart).toHaveBeenLastCalledWith(p)
+      expect(screen.getByRole('heading', { name: PARTS[p].ru.name })).toBeInTheDocument()
+      expect(b).toHaveAttribute('aria-pressed', 'true')
+    }
+    expect((api.setCariesStage as ReturnType<typeof vi.fn>).mock.calls.length).toBe(calls)
+    // Слой, до которого дошёл кариес, отмечен в легенде
+    expect(within(legend).getByText('кариес здесь').closest('button')).toHaveTextContent('Пульпа')
+    // Метка на модели — тоже кнопка с действием
+    fireEvent.click(screen.getByRole('button', { name: '3. Дентин' }))
+    expect(api.setPart).toHaveBeenLastCalledWith('dentin')
+  })
+
+  it('«Как двигается зуб»: выноски на модели — подписи, не кнопки; легенда подсвечивает шаг; «Модели» нет — она одна', async () => {
+    render(<Atlas initialView="braces" />)
+    await waitForSlow(() => expect(engine.api).not.toBeNull())
+    expect(screen.getByRole('button', { name: /^Модель: / })).toBeInTheDocument()
+    choose('Что показать', 'Как двигается зуб')
+    expect(screen.queryByRole('button', { name: /^Модель: / })).toBeNull()
+    const callouts = Array.from(document.querySelectorAll('.atlas-dot'))
+    expect(callouts.map((c) => c.textContent)).toEqual(['Давление', 'Кость тает', 'Новая кость', 'Связки тянут', 'Ретейнер'])
+    expect(callouts.every((c) => c.tagName === 'SPAN')).toBe(true)
+    const key = screen.getByRole('list', { name: 'Что показать' })
+    const on = () => Array.from(key.querySelectorAll('li.on')).map((li) => li.textContent)
+    expect(on()).toEqual(['Кость'])
+    fireEvent.click(screen.getByRole('button', { name: 'Дальше' }))
+    expect(on()).toEqual(['Рассасывается'])
+    fireEvent.click(screen.getByRole('button', { name: 'Дальше' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Дальше' }))
+    expect(on()).toEqual(['Рассасывается', 'Новая кость'])
   })
 
   it('«Модель»: анатомия по умолчанию, «Схема» — прежние модели; выбор запоминается', async () => {

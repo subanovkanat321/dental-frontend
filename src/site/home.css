@@ -455,3 +455,56 @@ a.home-stat:focus-visible { outline: 2px solid var(--accent); outline-offset: 2p
 .home .home-clinics-strip b { font-weight: 700; white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255, 255, 255, .5); }
 .home .home-clinics-strip:hover b, .home .home-clinics-strip:focus-visible b { text-decoration-color: #fff; }
 .home .home-clinics-strip:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+
+/* ── Первый экран в движении (2026-12-18, владелец: «сверху анимации удержат пользователя») ──
+   Строки появляются по очереди (заголовок — только сдвигом: прозрачный заголовок отложил бы LCP), пример записи
+   «собирается», вокруг него парят плашки, под цифрами бежит лента того, что даёт запись через Tish.
+   Всё — transform/opacity на CSS, без библиотек; «Уменьшить движение» — статично. */
+.home-ticker { position: relative; overflow: hidden; margin: 2px 0;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+.home-ticker-track { list-style: none; margin: 0; padding: 4px 0; display: flex; gap: 8px; width: max-content; }
+.home-ticker-track li { flex: none; padding: 6px 12px; border-radius: 999px; font-size: .86rem; font-weight: 600; white-space: nowrap;
+  color: var(--text); background: color-mix(in srgb, var(--card) 88%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--brand-b, #4F46D8) 16%, transparent), 0 6px 16px -12px rgba(27, 36, 64, .45); }
+
+.home-floats { list-style: none; margin: 0; padding: 0; position: absolute; inset: 0; pointer-events: none; }
+.home-floats li { position: absolute; padding: 8px 12px; border-radius: 14px; font-size: .82rem; font-weight: 600; white-space: nowrap;
+  color: var(--text); background: var(--card); box-shadow: 0 16px 34px -16px rgba(27, 36, 64, .45), 0 0 0 1px color-mix(in srgb, var(--brand-b, #4F46D8) 14%, transparent); }
+.home-floats li:nth-child(1) { top: -22px; left: -64px; }
+.home-floats li:nth-child(2) { top: -62px; right: 0; }
+.home-floats li:nth-child(3) { bottom: -30px; left: -44px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-hero-copy > * { animation: home-rise .7s calc(var(--n, 0) * 90ms) both cubic-bezier(.2, .8, .2, 1); }
+  .home-hero-copy > :nth-child(1) { --n: 0; } .home-hero-copy > :nth-child(2) { --n: 1; }
+  .home-hero-copy > :nth-child(3) { --n: 2; } .home-hero-copy > :nth-child(4) { --n: 3; } .home-hero-copy > :nth-child(5) { --n: 4; }
+  .home-hero-copy > :nth-child(6) { --n: 5; } .home-hero-copy > :nth-child(7) { --n: 6; } .home-hero-copy > :nth-child(8) { --n: 7; }
+  .home-preview-card { animation: home-assemble .9s .25s both cubic-bezier(.2, .9, .25, 1.1); }
+  .home-preview-times .on { animation: home-glow 2.6s 1.4s ease-in-out infinite; }
+  .home-floats li { animation: home-pop .6s calc(.9s + var(--i) * .35s) both cubic-bezier(.3, 1.5, .5, 1),
+    home-bob 5.5s calc(1.6s + var(--i) * .7s) ease-in-out infinite alternate; }
+  .home-ticker-track { animation: home-ticker 38s linear infinite; }
+  .home-ticker:hover .home-ticker-track { animation-play-state: paused; }
+  /* Заголовок — переливом, медленно */
+  .home-main .home-hero-copy > h1 { background-size: 200% 100%; animation: home-rise-move .7s .09s both cubic-bezier(.2, .8, .2, 1), home-sheen 9s 1s ease-in-out infinite alternate; }
+}
+@keyframes home-rise { from { opacity: 0; translate: 0 14px; } }
+@keyframes home-rise-move { from { translate: 0 14px; } }
+@keyframes home-assemble { from { opacity: 0; translate: 0 26px; scale: .94; rotate: -1.5deg; } }
+@keyframes home-glow { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 22%, transparent); } }
+@keyframes home-pop { from { opacity: 0; scale: .6; } }
+@keyframes home-bob { from { translate: 0 0; } to { translate: 0 -10px; } }
+@keyframes home-ticker { to { transform: translateX(calc(-50% - 4px)); } }
+@keyframes home-sheen { from { background-position: 0% 0; } to { background-position: 100% 0; } }
+/* Без движения — лента стоит и переносится в несколько строк, дубли скрыты */
+@media (prefers-reduced-motion: reduce) {
+  .home-ticker { -webkit-mask-image: none; mask-image: none; }
+  .home-ticker-track { width: auto; flex-wrap: wrap; }
+  .home-ticker-track li[aria-hidden] { display: none; }
+}
+/* Телефон: легче — лента медленнее и мельче, плашек вокруг примера нет (сам пример только на компьютере) */
+@media (max-width: 759px) {
+  .home-ticker-track li { font-size: .8rem; padding: 5px 10px; }
+  .home-ticker-track { animation-duration: 46s; }
+}

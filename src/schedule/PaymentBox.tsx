@@ -434,13 +434,15 @@ function PayForm({ a, me, billOnly, parts: initialParts, spentHere = 0, prefillC
   const offerFits = offer != null && Boolean(policy.data?.canGive) && offer.percent <= (policy.data?.myMaxPercent ?? 100)
   // Подарок на день рождения (2026-11-24): с меткой не складываем — подставляем бо́льшую, подсказываем обе
   const birthday = useBirthdayOffer(a)
+  // Подарок на выбор (2026-12-18): два варианта — выбирает пациент, сами не подставляем; один — как раньше
+  const giftOne = birthday.offers.length === 1 ? birthday.offers[0]! : null
   // «Приведи друга» (2026-11-24): бонус новому пациенту и пригласившему — с подарком и меткой тоже не складываем
   const referral = useReferralOffers(a)
   // «Бонусы пациентам» (V288): остаток и предел — кнопка «🎁 Списать бонусы»; при «Изменить» уже списанное доступно снова
   const cashback = useCashback(a.patient?.id, seesAdvance(me) && a.status === 'DONE')
   const bonusHere = a.discount?.reason === 'BONUS' ? a.discount.som : 0
   const candidates: Candidate[] = [
-    ...(birthday.offer ? [{ label: 'подарок', draft: birthday.offer.draft }] : []),
+    ...(giftOne ? [{ label: 'подарок', draft: giftOne.draft }] : []),
     ...(offer ? [{ label: `по метке «${offer.tag.name}»`, draft: tagDraft(offer) }] : []),
     ...referral.hints.map((h) => ({ label: h.short, draft: h.draft })),
   ]
@@ -451,7 +453,7 @@ function PayForm({ a, me, billOnly, parts: initialParts, spentHere = 0, prefillC
     setOfferChecked(true)
     const first = referral.hints.length
       ? biggestCandidate(candidates, Number(cost) || null, policy.data)?.draft ?? null
-      : prefillDraft(birthday.offer, offer && tagDraft(offer), Number(cost) || null, policy.data)
+      : prefillDraft(giftOne, offer && tagDraft(offer), Number(cost) || null, policy.data)
     if (first && !a.discount && a.paidSom == null && !discount) setDiscount(first)
   }
   const [whole, setWhole] = useState(!hadDebt)
@@ -612,7 +614,7 @@ function PayForm({ a, me, billOnly, parts: initialParts, spentHere = 0, prefillC
           {costField(discount ? 'Цена приёма до скидки, сом' : 'Стоимость приёма, сом')}
           <PriceChips onPick={pick} />
           {/* Есть «Приведи друга» — сравнение всех скидок одной строкой ниже (NoStackNote), у подарка — без своей */}
-          {birthday.offer && policy.data && <BirthdayGiftNote offer={birthday.offer} tag={referral.hints.length ? null : offer && tagDraft(offer)}
+          {birthday.offers.length > 0 && policy.data && <BirthdayGiftNote offers={birthday.offers} tag={referral.hints.length ? null : offer && tagDraft(offer)}
             tagName={offer?.tag.name} price={priceNum} policy={policy.data} discount={discount} onChange={setDiscount} />}
           {policy.data && referral.hints.map((h) => <ReferralNote key={h.key} hint={h} price={priceNum} policy={policy.data}
             discount={discount} onChange={setDiscount} />)}
@@ -622,7 +624,7 @@ function PayForm({ a, me, billOnly, parts: initialParts, spentHere = 0, prefillC
           {cashback.data && <BonusNote account={cashback.data} price={priceNum} spentHere={bonusHere} discount={discount} onChange={setDiscount} />}
           {/* Подставленная по метке — без фокуса в поле: на телефоне не выскочит клавиатура; бонусы — своей строкой выше */}
           {discount?.reason !== 'BONUS' && <DiscountField price={priceNum} value={discount} onChange={setDiscount} policy={policy.data}
-            autoFocus={!(offer && sameDiscount(discount, offer)) && !sameDraft(discount, birthday.offer?.draft ?? null)
+            autoFocus={!(offer && sameDiscount(discount, offer)) && !birthday.offers.some((o) => sameDraft(discount, o.draft))
               && !referral.hints.some((h) => sameDraft(discount, h.draft))} />}
           <PromoField a={a} me={me} onDiscount={(percent) => {
             // Код со скидкой в процентах — подставим её, если скидку ещё не вписали (решает сотрудник: можно убрать)

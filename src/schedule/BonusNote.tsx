@@ -13,6 +13,7 @@ const KIND: Record<string, string> = {
 /**
  * «🎁 Бонусы: X · Списать N» в оплате (п. 11): ставит скидку «Бонусы» суммой — не больше остатка и предела клиники;
  * стоимость со скидкой считает и проверяет сервер. Списано — строка с суммой и «Не списывать»; ниже — журнал бонусов.
+ * Есть скидка (любая, и бонусами) — строка «бонусы с этой оплаты не начисляются»: скидки и бонусы не суммируются.
  *
  * @param spentHere уже списано в этой оплате (при «Изменить» — доступно снова)
  */
@@ -20,7 +21,12 @@ export function BonusNote({ account, price, spentHere, discount, onChange }: {
   account: Account; price: number | null; spentHere: number; discount: DiscountDraft | null; onChange: (d: DiscountDraft | null) => void
 }) {
   const available = account.balanceSom + spentHere
-  if (!account.enabled || available <= 0) return null
+  if (!account.enabled) return null
+  // Скидки и бонусы не суммируются (бэкенд, 2026-12-18): со скидкой — любой, и бонусами — с этой оплаты бонусы не начисляются
+  const noEarn = discount != null && Number(discount.value) > 0
+  if (available <= 0) {
+    return noEarn ? <p className="pay-tag-note pay-bonus hint small" role="note">🎁 Со скидкой бонусы с этой оплаты не начисляются.</p> : null
+  }
   const max = bonusMax(account, price, spentHere)
   const using = discount?.reason === 'BONUS'
   return (
@@ -41,7 +47,7 @@ export function BonusNote({ account, price, spentHere, discount, onChange }: {
           {' '}<span className="hint small">до {account.spendPercent} % счёта{max < 1 && !price ? ' — укажите стоимость' : ''}</span>
         </>
       )}
-      {discount != null && !using && <span className="hint small">Бонусы и другая скидка в одной оплате не складываются.</span>}
+      {noEarn && <span className="hint small">{using ? 'С оплаты бонусами новые бонусы не начисляются.' : 'Со скидкой бонусы с этой оплаты не начисляются.'}</span>}
       {(account.entries?.length ?? 0) > 0 && (
         <details>
           <summary>История бонусов</summary>

@@ -63,7 +63,7 @@ test('баннер настройки — один; «✕» скрывает е�
   backend(admin, { forecast: {} })
   renderApp()
   const qr = await screen.findByRole('complementary', { name: 'Совет: QR на оплату с суммой' })
-  expect(within(qr).getByRole('link', { name: /Добавить QR/ })).toHaveAttribute('href', '#/clinic/about')
+  expect(within(qr).getByRole('link', { name: /Добавить QR/ })).toHaveAttribute('href', '#/clinic/about/payment')
   // Цель месяца — тоже не поставлена, но баннер один
   expect(screen.queryByRole('complementary', { name: 'Совет: Цель месяца' })).not.toBeInTheDocument()
   await userEvent.click(within(qr).getByRole('button', { name: 'Скрыть совет' }))

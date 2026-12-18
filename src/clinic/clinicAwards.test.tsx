@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../api/client'
-import { me, renderApp } from '../test/fixtures'
+import { me, openChapter, renderApp } from '../test/fixtures'
 import { server } from '../test/server'
 
 vi.mock('../medical/thumb', () => ({ resizePhoto: (file: Blob) => Promise.resolve(file) }))
@@ -45,6 +45,7 @@ test('руководитель: подпись, год и врач уходят 
   )
   const user = userEvent.setup()
   renderApp()
+  await openChapter('Сертификаты и награды')
   const block = await screen.findByRole('region', { name: 'Сертификаты и награды' })
   const file = new File([new Uint8Array([0xff, 0xd8, 0xff])], 'diploma.jpg', { type: 'image/jpeg' })
   await user.upload(within(block).getByLabelText('Фото или скан сертификата'), file)
@@ -82,6 +83,7 @@ test('скрыть с сайта, порядок стрелками, удали�
   )
   const user = userEvent.setup()
   const app = renderApp()
+  await openChapter('Сертификаты и награды')
   const block = await screen.findByRole('region', { name: 'Сертификаты и награды' })
   expect(await within(block).findByText('На сайте показано: 2 из 2')).toBeInTheDocument()
   await user.click(within(block).getAllByRole('button', { name: 'Скрыть' })[0]!)
@@ -96,6 +98,7 @@ test('скрыть с сайта, порядок стрелками, удали�
 
   server.use(http.get('*/api/patient/me', () => HttpResponse.json({ ...me, admin: false, reception: true, doctorId: undefined })))
   renderApp()
+  await openChapter('Сертификаты и награды')
   const view = await screen.findByRole('region', { name: 'Сертификаты и награды' })
   expect(await within(view).findByDisplayValue('Лицензия Минздрава КР')).toBeDisabled()
   expect(within(view).queryByRole('button', { name: /Удалить сертификат/ })).toBeNull()

@@ -207,6 +207,32 @@ export async function expand(region: HTMLElement) {
   return region
 }
 
+/**
+ * «Клиника → О клинике»: раскрыть главу (clinic/Chapters) по названию — «Сертификаты и награды», «Предоплата и QR».
+ * Имя кнопки — название и сводка справа («Логотип и фото нет фото · без логотипа»), поэтому ищем по началу.
+ */
+export async function openChapter(title: string) {
+  const name = new RegExp(`^${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`)
+  // Только строки глав: «Частые вопросы» есть и ссылкой в «Сайт заполнен на N%»
+  const head = () => {
+    const found = screen.getAllByRole('button', { name }).filter((b) => b.classList.contains('about-ch-head'))
+    if (found.length !== 1) throw new Error(`Глав «${title}»: ${found.length}`)
+    return found[0]!
+  }
+  await waitFor(head)
+  if (head().getAttribute('aria-expanded') === 'false') await userEvent.click(head())
+  // Пока данные грузятся, строка главы может смениться новой (глава «Сайт клиники» — сначала с «Загрузка…»): нажали по старой —
+  // нажать ещё раз по новой
+  return waitFor(() => {
+    const h = head()
+    if (h.getAttribute('aria-expanded') !== 'true') {
+      fireEvent.click(h)
+      throw new Error(`Глава «${title}» не раскрылась`)
+    }
+    return h
+  })
+}
+
 /** Новая запись: какой врач выбран — нажатый чип в группе «Врач» (до шести врачей — чипы, а не список). */
 export function chosenDoctor(scope: HTMLElement): string | undefined {
   const group = within(scope).getByRole('group', { name: 'Врач' })

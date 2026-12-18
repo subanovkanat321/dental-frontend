@@ -10,28 +10,35 @@ type Feed = Schemas['CalendarFeedControllerFeedView']
 
 const URL_HTTPS = 'https://tish.test/web/calendar/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA.ics'
 
-function backend(initial: Feed) {
-  let feed = initial
+type Overview = Schemas['CalendarFeedControllerOverview']
+
+/** Фальшивый сервер лент: own — «Мои приёмы», clinic — «Вся клиника»; undefined — лента недоступна. */
+function backend(initial: Feed | undefined, clinicInitial?: Feed, who = me) {
+  const feeds: Overview = { own: initial, clinic: clinicInitial }
   const calls: string[] = []
-  server.use(
-    http.get('*/api/patient/me', () => HttpResponse.json(me)),
-    http.get('*/api/calendar-feed', () => HttpResponse.json(feed)),
-    http.post('*/api/calendar-feed', () => {
-      calls.push('rotate')
-      feed = { enabled: true, showPatientNames: feed.showPatientNames, createdAt: '2026-11-03T05:00:00Z' }
-      return HttpResponse.json({ ...feed, httpsUrl: URL_HTTPS, webcalUrl: URL_HTTPS.replace('https://', 'webcal://') } satisfies Feed)
+  const routes = (base: string, key: 'own' | 'clinic', tag: string) => [
+    http.post(`*${base}`, () => {
+      calls.push(`${tag}rotate`)
+      feeds[key] = { enabled: true, showPatientNames: feeds[key]?.showPatientNames ?? false, createdAt: '2026-11-03T05:00:00Z' }
+      return HttpResponse.json({ ...feeds[key], httpsUrl: URL_HTTPS, webcalUrl: URL_HTTPS.replace('https://', 'webcal://') } satisfies Feed)
     }),
-    http.put('*/api/calendar-feed/names', async ({ request }) => {
+    http.put(`*${base}/names`, async ({ request }) => {
       const body = (await request.json()) as Schemas['CalendarFeedControllerNames']
-      calls.push(`names:${body.showPatientNames}`)
-      feed = { ...feed, showPatientNames: body.showPatientNames }
-      return HttpResponse.json(feed)
+      calls.push(`${tag}names:${body.showPatientNames}`)
+      feeds[key] = { ...feeds[key]!, showPatientNames: body.showPatientNames }
+      return HttpResponse.json(feeds[key])
     }),
-    http.delete('*/api/calendar-feed', () => {
-      calls.push('off')
-      feed = { enabled: false, showPatientNames: false }
+    http.delete(`*${base}`, () => {
+      calls.push(`${tag}off`)
+      feeds[key] = { enabled: false, showPatientNames: false }
       return new HttpResponse(null, { status: 204 })
     }),
+  ]
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(who)),
+    http.get('*/api/calendar-feed/overview', () => HttpResponse.json(feeds)),
+    ...routes('/api/calendar-feed/clinic', 'clinic', 'clinic:'),
+    ...routes('/api/calendar-feed', 'own', ''),
   )
   return calls
 }
@@ -94,13 +101,41 @@ test('имя пациента — только после предупрежде
   expect(calls).toEqual(['names:true', 'names:false'])
 })
 
-test('без своего кресла (админ, регистратура) пункта нет', async () => {
-  server.use(http.get('*/api/patient/me', () => HttpResponse.json({ ...me, doctorId: undefined })))
+test('руководитель без кресла: сразу «Вся клиника» — в событии врач и услуга, имена выключены', async () => {
+  const boss = { ...me, doctorId: undefined }
+  const calls = backend(undefined, { enabled: false, showPatientNames: false }, boss)
   renderApp()
   openItem('calendar')
-  // Чужой пункт по старой ссылке — вместо него «Мой профиль»; в меню «Я» календаря нет
+  await userEvent.click(await screen.findByRole('button', { name: '📅 Включить календарь клиники' }))
+
+  expect(await screen.findByLabelText('Ссылка календаря')).toHaveTextContent(URL_HTTPS)
+  expect(screen.getByText(/расписание всей клиники/)).toBeInTheDocument()
+  expect(screen.getByText(/Врач и услуга: «Врач: Приём · Пломба»/)).toBeInTheDocument()
+  expect(screen.getByRole('checkbox', { name: 'Показывать имя пациента' })).not.toBeChecked()
+  // Переключателя нет: «Моих приёмов» без кресла не бывает
+  expect(screen.queryByRole('group', { name: 'Чьи приёмы в календаре' })).not.toBeInTheDocument()
+  expect(calls).toEqual(['clinic:rotate'])
+})
+
+test('врач с правом видеть всех выбирает «Мои приёмы / Вся клиника» — у каждой ленты своя ссылка', async () => {
+  const calls = backend({ enabled: true, showPatientNames: false, createdAt: '2026-11-01T05:00:00Z' }, { enabled: false, showPatientNames: false })
+  renderApp()
+  openItem('calendar')
+  const choice = await screen.findByRole('group', { name: 'Чьи приёмы в календаре' })
+  expect(within(choice).getByRole('button', { name: 'Мои приёмы ✓' })).toHaveAttribute('aria-pressed', 'true')
+
+  await userEvent.click(within(choice).getByRole('button', { name: 'Вся клиника' }))
+  await userEvent.click(await screen.findByRole('button', { name: '📅 Включить календарь клиники' }))
+  expect(await screen.findByLabelText('Ссылка календаря')).toBeInTheDocument()
+  expect(within(choice).getByRole('button', { name: 'Вся клиника ✓' })).toHaveAttribute('aria-pressed', 'true')
+  expect(calls).toEqual(['clinic:rotate'])
+})
+
+test('ассистенту пункта нет', async () => {
+  server.use(http.get('*/api/patient/me', () => HttpResponse.json({ ...me, admin: false, doctorId: undefined, assistantOf: [1] })))
+  renderApp()
+  openItem('calendar')
+  // Чужой пункт по старой ссылке — вместо него «Мой профиль»
   expect(await screen.findByRole('heading', { name: 'Мой профиль' })).toBeInTheDocument()
   expect(screen.queryByText('Календарь в телефоне')).not.toBeInTheDocument()
-  await userEvent.click(screen.getByRole('button', { name: /^Айгерим, руководитель/ }))
-  expect(within(screen.getByRole('dialog', { name: 'Я: мои настройки' })).queryByRole('button', { name: 'Календарь в телефоне' })).not.toBeInTheDocument()
 })

@@ -2628,6 +2628,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/calendar-feed/clinic/names": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["clinicNames"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/appointments/{id}/teeth/{number}": {
         parameters: {
             query?: never;
@@ -7732,6 +7748,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/calendar-feed/clinic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getClinic"];
+        put?: never;
+        post: operations["rotateClinic"];
+        delete: operations["deleteClinic"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bot-ai/try": {
         parameters: {
             query?: never;
@@ -12100,6 +12132,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/comebacks/auto": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["invited"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/clinic/whatsapp/mine": {
         parameters: {
             query?: never;
@@ -12420,6 +12468,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/calendar-feed/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["overview_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bot-ai/report": {
         parameters: {
             query?: never;
@@ -12460,6 +12524,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["range"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/birthdays/{patientId}/gift-use": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["giftUse"];
         put?: never;
         post?: never;
         delete?: never;
@@ -15330,6 +15410,8 @@ export interface components {
             color?: string;
             /** Format: int32 */
             discountPercent?: number;
+            /** Format: int32 */
+            bonusPercent?: number;
         };
         PatientTagsTag: {
             /** Format: int64 */
@@ -15344,6 +15426,8 @@ export interface components {
             /** Format: int32 */
             discountPercent?: number;
             discountReason?: string;
+            /** Format: int32 */
+            bonusPercent?: number;
         };
         PatientSourcesRequest: {
             emoji?: string;
@@ -16433,6 +16517,10 @@ export interface components {
             promoCodeId?: number;
             /** Format: int64 */
             serviceId?: number;
+            /** @enum {string} */
+            secondPreset?: "NONE" | "PERCENT_10" | "PERCENT_15" | "PERCENT_20" | "CLEANING" | "CUSTOM";
+            /** Format: int64 */
+            secondPromoCodeId?: number;
         };
         BirthdaysGift: {
             /** @enum {string} */
@@ -16456,6 +16544,19 @@ export interface components {
             label?: string;
             previewRu: string;
             previewKy: string;
+            second?: components["schemas"]["BirthdaysGiftOption"];
+        };
+        BirthdaysGiftOption: {
+            /** @enum {string} */
+            preset: "NONE" | "PERCENT_10" | "PERCENT_15" | "PERCENT_20" | "CLEANING" | "CUSTOM";
+            active: boolean;
+            /** Format: int64 */
+            promoCodeId: number;
+            code: string;
+            /** Format: int32 */
+            discountPercent?: number;
+            discountText?: string;
+            label: string;
         };
         BankControllerConnect: {
             provider?: string;
@@ -23789,6 +23890,36 @@ export interface components {
             /** Format: int64 */
             som: number;
         };
+        AutoComebacksInvited: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            patientId: number;
+            fullName: string;
+            /** @enum {string} */
+            reason: "PLAN" | "CANCELLED" | "NO_SHOW" | "RECALL";
+            /** @enum {string} */
+            channel: "TELEGRAM" | "WHATSAPP";
+            /** Format: date-time */
+            sentAt: string;
+            /** Format: date-time */
+            bookedAt?: string;
+            /** Format: date-time */
+            visitAt?: string;
+        };
+        AutoComebacksInvitedList: {
+            invites: components["schemas"]["AutoComebacksInvited"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            all: number;
+            /** Format: int32 */
+            booked: number;
+            /** Format: int32 */
+            week: number;
+            enabled: boolean;
+            lastRun?: components["schemas"]["AutoComebacksRun"];
+        };
         ClinicStarterPreview: {
             services?: components["schemas"]["ServiceTypeServiceStarterService"][];
             memos?: string[];
@@ -23891,6 +24022,10 @@ export interface components {
             memoId: number;
             memo?: string;
         };
+        CalendarFeedControllerOverview: {
+            own?: components["schemas"]["CalendarFeedControllerFeedView"];
+            clinic?: components["schemas"]["CalendarFeedControllerFeedView"];
+        };
         AiAdminReportByReason: {
             /** @enum {string} */
             reason?: "HUMAN" | "SYMPTOMS" | "MEDICAL" | "COMPLAINT" | "PAYMENT" | "DISCOUNT" | "CHILD" | "COMPLEX_PRICE" | "DOCTOR" | "NO_DATA" | "LIMIT" | "OTHER";
@@ -23969,6 +24104,9 @@ export interface components {
             items: components["schemas"]["BirthdaysDay"][];
             promoCode?: string;
             gift?: string;
+        };
+        BirthdaysGiftUse: {
+            used: boolean;
         };
         BirthdaysRow: {
             patient: components["schemas"]["PatientView"];
@@ -30627,6 +30765,30 @@ export interface operations {
         };
     };
     names: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalendarFeedControllerNames"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarFeedControllerFeedView"];
+                };
+            };
+        };
+    };
+    clinicNames: {
         parameters: {
             query?: never;
             header?: never;
@@ -40466,6 +40628,64 @@ export interface operations {
             };
         };
     };
+    getClinic: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarFeedControllerFeedView"];
+                };
+            };
+        };
+    };
+    rotateClinic: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarFeedControllerFeedView"];
+                };
+            };
+        };
+    };
+    deleteClinic: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     tryBot: {
         parameters: {
             query?: never;
@@ -46951,6 +47171,30 @@ export interface operations {
             };
         };
     };
+    invited: {
+        parameters: {
+            query?: {
+                booked?: "ANY" | "BOOKED" | "NOT_BOOKED";
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutoComebacksInvitedList"];
+                };
+            };
+        };
+    };
     mine_4: {
         parameters: {
             query?: never;
@@ -47370,6 +47614,26 @@ export interface operations {
             };
         };
     };
+    overview_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarFeedControllerOverview"];
+                };
+            };
+        };
+    };
     report_8: {
         parameters: {
             query?: {
@@ -47432,6 +47696,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BirthdaysRange"];
+                };
+            };
+        };
+    };
+    giftUse: {
+        parameters: {
+            query: {
+                date: string;
+                except?: number;
+            };
+            header?: never;
+            path: {
+                patientId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BirthdaysGiftUse"];
                 };
             };
         };

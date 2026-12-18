@@ -75,6 +75,8 @@
 .atlas-dot.wide { padding: 0 10px; font-size: .9rem; font-weight: 600; }
 .atlas .atlas-dot:hover { background: #e0f2ef; }
 .atlas .atlas-dot.active { background: var(--a-accent); color: #fff !important; border-color: #fff; }
+/* Подпись без действия (номер зуба, выноска ролика): не кнопка — без «руки» и наведения */
+.atlas-dot.plain { pointer-events: none; }
 
 .atlas-num {
   display: inline-grid; place-items: center; min-width: 26px; height: 26px; border-radius: 999px; margin-right: 8px;
@@ -83,10 +85,36 @@
 .atlas button.active .atlas-num { background: #fff; color: var(--a-accent); }
 
 .atlas-legend {
-  position: absolute; left: 20px; top: 12px; margin: 0; padding: 10px; list-style: none; display: grid; gap: 2px;
+  position: absolute; left: 20px; top: 12px; margin: 0; padding: 8px 10px 10px;
   background: var(--a-panel); border: 1px solid var(--a-line); border-radius: 12px; backdrop-filter: blur(6px);
 }
+/* Заголовок «Части зуба» — чтобы номера не путали со стадиями кариеса (2026-12-18) */
+.atlas-legend-title { margin: 0 0 4px 6px; font-size: .75rem; color: var(--a-muted); letter-spacing: .02em; }
+.atlas-legend ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
 .atlas-legend button { display: flex; align-items: center; width: 100%; min-height: 40px; padding: 4px 12px 4px 6px; border: 0; border-radius: 8px; background: none; text-align: left; font-size: 1.02rem; }
+/* Выбранная часть — бирюзовый контур, а не заливка «нажатой кнопки» (заливка выглядела как выбор стадии) */
+.atlas .atlas-legend button.active { background: rgba(18, 169, 155, .16); color: var(--a-text); box-shadow: inset 0 0 0 2px var(--a-accent); }
+.atlas .atlas-legend button.active .atlas-num { background: var(--a-accent); color: #fff; }
+/* «кариес здесь» — до какого слоя дошёл кариес на выбранной стадии */
+.atlas-reach { margin-left: 10px; padding: 1px 8px; border-radius: 999px; background: rgba(255, 138, 76, .18); color: #ffb48a; font-size: .78rem; font-weight: 600; white-space: nowrap; }
+
+/* Выноски: метку отодвинули от соседей — тонкая линия к её точке на модели и точка на конце */
+.atlas-leaders { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.atlas-leaders line { stroke: #ffffff; stroke-width: 1.6; stroke-linecap: round; filter: drop-shadow(0 0 1.5px rgba(0, 0, 0, .9)); }
+.atlas-leaders circle { fill: #ffffff; stroke: #0f2a30; stroke-width: 1.5; }
+
+/* Стадия кариеса — одна строка шагов (Пятно › Эмаль › Дентин › Пульпа): выбранная — бирюзовая, пройденные — подкрашены */
+.atlas-stages { display: grid; gap: 4px; min-width: 0; }
+.atlas-stages-label { font-size: .75rem; color: var(--a-muted); padding-left: 4px; }
+.atlas-stages-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 3px; border: 1px solid var(--a-line); border-radius: 12px; background: rgba(255, 255, 255, .05); }
+.atlas .atlas-stages-row button {
+  position: relative; min-height: 40px; min-width: 88px; padding: 4px 10px; border: 0; border-radius: 9px; background: none; font-weight: 600; white-space: nowrap;
+}
+.atlas .atlas-stages-row button.passed { background: rgba(255, 138, 76, .14); color: #ffd0b4; }
+.atlas .atlas-stages-row button.active { background: var(--a-accent); color: var(--a-accent-ink); }
+.atlas .atlas-stages-row button + button::before {
+  content: '›'; position: absolute; left: -5px; top: 50%; transform: translateY(-50%); color: var(--a-muted); font-weight: 400; pointer-events: none;
+}
 
 .atlas-info {
   position: absolute; right: 20px; top: 12px; width: min(380px, 40vw); padding: 18px 20px;
@@ -106,7 +134,9 @@
 
 /* «Как двигается зуб»: что значат цвета (те же, что у крупинок в movementScene.ts) */
 .atlas-key { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 18px; margin: 0; padding: 0; list-style: none; font-size: .95rem; color: var(--a-text); }
-.atlas-key li { display: inline-flex; align-items: center; gap: 7px; }
+.atlas-key li { display: inline-flex; align-items: center; gap: 7px; padding: 3px 10px; border-radius: 999px; opacity: .55; transition: opacity .3s, background .3s; }
+/* Что происходит на этом шаге — ярко, остальное приглушено */
+.atlas-key li.on { opacity: 1; background: rgba(255, 255, 255, .1); font-weight: 600; }
 .atlas-key i { width: 12px; height: 12px; border-radius: 50%; }
 .atlas-key .atlas-key-0 { background: #8fb3f5; }
 .atlas-key .atlas-key-1 { background: #ff8a4c; }
@@ -172,7 +202,7 @@
 
 /* Планшет: легенда и описание — компактнее */
 @media (max-width: 1100px) {
-  .atlas-legend { left: 10px; top: 8px; padding: 6px; }
+  .atlas-legend { left: 10px; top: 8px; padding: 6px 6px 8px; }
   .atlas-legend button { min-height: 34px; font-size: .92rem; }
   .atlas-info { left: auto; right: 10px; top: 8px; width: min(320px, 42vw); padding: 12px 14px; }
   .atlas-info h2 { font-size: 1.2rem; }
@@ -231,6 +261,8 @@
   .atlas-controls .atlas-menu-btn { width: 100%; }
   .atlas .atlas-pill { min-height: 40px; padding: 6px 12px; border-radius: 10px; font-size: .95rem; }
   .atlas-controls .atlas-check { font-size: .95rem; gap: 6px; }
+  .atlas-stages { flex: 1 1 100%; }
+  .atlas .atlas-stages-row button { min-width: 0; min-height: 38px; padding: 4px 2px; font-size: .9rem; }
 
   /* Зубная формула: половина челюсти — своей строкой по 8 зубов во всю ширину */
   .atlas-fdi { width: 100%; gap: 4px; justify-items: stretch; }

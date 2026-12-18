@@ -66,18 +66,36 @@ export function cleaningLine(a: Appointment, serviceId?: number | null): Cleanin
 export type GiftOffer = { what: string; code?: string; draft: DiscountDraft | null; why?: string }
 
 export function giftOffer(gift: Gift | undefined, a: Appointment): GiftOffer | null {
-  if (!gift?.active || !inGiftWindow(a.patient?.birthDate, dateOf(a.startAt))) return null
-  const code = gift.code
-  if (gift.preset === 'CLEANING') {
-    const line = cleaningLine(a, gift.serviceId)
+  return giftOffers(gift, a)[0] ?? null
+}
+
+/** Вариант подарка: первый или второй «на выбор» — у них одни и те же поля. */
+type Option = Pick<Gift, 'preset' | 'code' | 'discountPercent' | 'label'>
+
+function optionOffer(o: Option, a: Appointment, serviceId?: number | null): GiftOffer {
+  const code = o.code
+  if (o.preset === 'CLEANING') {
+    const line = cleaningLine(a, serviceId)
     return line
       ? { what: 'бесплатная профчистка', code, draft: { kind: 'som', value: String(line.priceSom), reason: 'PROMO', comment: 'Подарок на день рождения: профчистка' } }
       : { what: 'бесплатная профчистка', code, draft: null, why: 'в приёме нет услуги чистки — добавьте её, и скидка подставится' }
   }
-  if (gift.discountPercent) {
-    return { what: `скидка ${gift.discountPercent} %`, code, draft: { kind: 'percent', value: String(gift.discountPercent), reason: 'PROMO', comment: `Подарок на день рождения (${code})` } }
+  if (o.discountPercent) {
+    return { what: `скидка ${o.discountPercent} %`, code, draft: { kind: 'percent', value: String(o.discountPercent), reason: 'PROMO', comment: `Подарок на день рождения (${code})` } }
   }
-  return { what: gift.label ?? `промокод ${code}`, code, draft: null, why: 'скидку впишите сами' }
+  return { what: o.label ?? `промокод ${code}`, code, draft: null, why: 'скидку впишите сами' }
+}
+
+/**
+ * Подарок на выбор (2026-12-18): «скидка 15 % или бесплатная профчистка» — оба действующих варианта; пациент выбирает один.
+ * Пусто — не именинник или подарка нет.
+ */
+export function giftOffers(gift: Gift | undefined, a: Appointment): GiftOffer[] {
+  if (!gift || !inGiftWindow(a.patient?.birthDate, dateOf(a.startAt))) return []
+  const options: Option[] = []
+  if (gift.active) options.push(gift)
+  if (gift.second?.active) options.push(gift.second)
+  return options.map((o) => optionOffer(o, a, gift.serviceId))
 }
 
 /** Скидка в сомах при этой цене — чтобы сравнить подарок и скидку по метке. */
@@ -109,13 +127,24 @@ export function sameDraft(a: DiscountDraft | null, b: DiscountDraft | null): boo
 
 /**
  * Подарок на день рождения в оплате (2026-11-24): у пациента день рождения был в последние 30 дней (или будет через неделю),
- * клиника выбрала подарок — что подставить в скидку. ready — подарок загрузился (или не нужен): форма решает, что подставить
- * один раз, когда всё известно. Запрос — только имениннику.
+ * клиника выбрала подарок — что подставить в скидку. offers — один вариант или два «на выбор» (2026-12-18). Подарок уже
+ * взяли другой оплатой (любой вариант) — не предлагаем: один подарок, один раз. ready — всё загрузилось (или не нужно):
+ * форма решает, что подставить, один раз. Запросы — только имениннику.
  */
-export function useBirthdayOffer(a: Appointment): { offer: GiftOffer | null; ready: boolean } {
-  const needed = inGiftWindow(a.patient?.birthDate, dateOf(a.startAt))
+export function useBirthdayOffer(a: Appointment): { offers: GiftOffer[]; ready: boolean } {
+  const date = dateOf(a.startAt)
+  const patientId = a.patient?.id
+  const needed = inGiftWindow(a.patient?.birthDate, date)
   const gift = useBirthdayGift(needed)
-  return { offer: needed ? giftOffer(gift.data, a) : null, ready: !needed || !gift.isPending }
+  const ask = needed && patientId != null && Boolean(gift.data?.active || gift.data?.second?.active)
+  const use = useQuery({
+    queryKey: ['birthday-gift-use', patientId, date, a.id],
+    queryFn: () => unwrap(api.GET('/api/birthdays/{patientId}/gift-use', { params: { path: { patientId: patientId! }, query: { date, except: a.id } } })),
+    enabled: ask,
+    staleTime: 60_000,
+  })
+  const offers = needed && !use.data?.used ? giftOffers(gift.data, a) : []
+  return { offers, ready: !needed || (!gift.isPending && (!ask || !use.isPending)) }
 }
 
 /**

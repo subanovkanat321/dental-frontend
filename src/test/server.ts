@@ -234,6 +234,7 @@ export const server = setupServer(
   http.get('*/api/patient-groups/members', () => HttpResponse.json({ name: 'Группа', total: 0, inBot: 0, optedOut: 0, patients: [], taskTitle: 'Позвонить',
     messageText: 'Здравствуйте, {имя}!', history: [] } satisfies Schemas['SegmentServiceMembers'])),
   http.get('*/api/patient-groups/results', () => HttpResponse.json({ days: 90, messaged: 0, messagedBooked: 0, called: 0, calledBooked: 0 } satisfies Schemas['SegmentServiceResults'])),
+  http.get('*/api/comebacks/auto', () => HttpResponse.json({ invites: [], total: 0, all: 0, booked: 0, week: 0, enabled: false } satisfies Schemas['AutoComebacksInvitedList'])),
   http.get('*/api/comebacks/result', () => HttpResponse.json({ invited: 0, returned: 0, returnedPlanSom: 0, paidSom: 0 })),
   // «💎 План есть, не записались» (2026-12-05): по умолчанию пусто — ни плашки, ни плитки, ни числа у «Позвать снова»
   http.get('*/api/comebacks/plans', () => HttpResponse.json({ patients: [], total: 0, totalSom: 0, allPatients: 0, allSom: 0, days: 30,
@@ -273,6 +274,8 @@ export const server = setupServer(
     return HttpResponse.json({ today: '2026-11-20', from: q.get('from') ?? '', to: q.get('to') ?? '', items: [] } satisfies Schemas['BirthdaysRange'])
   }),
   http.get('*/api/clinic/birthday-settings', () => HttpResponse.json({ autoGreet: false, greetHour: 10 } satisfies Schemas['BirthdaysSettings'])),
+  // Подарок на день рождения этого дня рождения ещё не взяли (подсказка в оплате — один раз)
+  http.get('*/api/birthdays/:patientId/gift-use', () => HttpResponse.json({ used: false } satisfies Schemas['BirthdaysGiftUse'])),
   // «Настройки → Главное»: напоминания накануне включены в 18:00 (V276), оценка — через 2 часа, «Позвать снова» выключено
   // Короткие дни в календаре записи («9–14» под датой): по умолчанию — нет
   http.get('*/api/patient/short-days', () => HttpResponse.json([] satisfies Schemas['BookingServiceShortDay'][])),

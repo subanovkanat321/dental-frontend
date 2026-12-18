@@ -60,3 +60,21 @@ test('«Мои записи»: под входом — что даст Telegram,
   expect(perks.querySelector('a')).toBeNull()
   expect(await screen.findByRole('button', { name: 'Войти через Telegram' })).toBeInTheDocument()
 })
+
+test('«Мои записи»: под входом — что будет в кабинете (зубы в 3D, план с ценами, отчёт PDF, бонусы); кнопка входа — раньше витрины', () => {
+  server.use(http.get('*/web/login/patient/status', () => HttpResponse.json({ state: 'none', secondsLeft: 0 } satisfies Schemas['PatientLoginControllerStatus'])))
+  render(<PatientLogin />)
+  const show = screen.getByRole('region', { name: 'Своё лечение — наглядно' })
+  for (const name of ['Мои зубы в 3D', 'План лечения с ценами', 'Отчёт о зубах (PDF)', 'Бонусы и осмотры']) {
+    expect(show).toHaveTextContent(name)
+  }
+  const login = screen.getByRole('button', { name: 'Войти через Telegram' })
+  // Вход — первым в разметке (на телефоне — первый экран)
+  expect(login.compareDocumentPosition(show) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+})
+
+test('«Мои записи»: знак Tish в шапке ведёт на главную tish.kg', () => {
+  server.use(http.get('*/web/login/patient/status', () => HttpResponse.json({ state: 'none', secondsLeft: 0 } satisfies Schemas['PatientLoginControllerStatus'])))
+  render(<PatientLogin />)
+  expect(screen.getByRole('link', { name: 'Tish — главная' })).toHaveAttribute('href', '/')
+})

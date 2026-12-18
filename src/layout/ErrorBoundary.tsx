@@ -1,5 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 
+import { chromeMajor } from '../lib/browser'
+import { tishWhatsapp } from '../lib/brand'
 import { reportError } from '../lib/clientErrors'
 import { isStaleChunk, reloadForStaleChunk } from '../lib/staleChunk'
 
@@ -8,7 +10,18 @@ import { isStaleChunk, reloadForStaleChunk } from '../lib/staleChunk'
  * «Обновить», остальное приложение работает. Вышла новая версия, а вкладка старая — один раз
  * перезагружаемся сами: врач получит новую версию, не заметив обновления.
  */
-export class ErrorBoundary extends Component<{ children: ReactNode }, { error: unknown }> {
+/** Старше этого Chrome/Edge Tish не поддерживает (как в «Браузер устарел», layout/OldBrowserNotice). */
+const MIN_CHROME = 109
+
+/**
+ * Где стоит предохранитель: section — раздел CRM (есть меню: «Открыть расписание»); root — всё приложение (упало целиком:
+ * «Открыть вход заново»). Без него — страницы пациента и сайта: только «Обновить» и «Попробовать ещё раз».
+ * «Написать в Tish» (2026-12-18, владелец: «была только кнопка обновить, и ничего не происходило») — ссылкой в WhatsApp:
+ * работает, даже когда приложение не открывается. В сообщении — только текст ошибки, без данных пациентов.
+ */
+type Place = 'section' | 'root'
+
+export class ErrorBoundary extends Component<{ children: ReactNode; place?: Place }, { error: unknown }> {
   state = { error: null as unknown }
 
   static getDerivedStateFromError(error: unknown) {
@@ -45,13 +58,25 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: u
 
   render() {
     if (this.state.error == null) return this.props.children
+    const { place } = this.props
+    const version = chromeMajor(navigator.userAgent)
+    const old = version != null && version < MIN_CHROME
+    const message = this.state.error instanceof Error ? this.state.error.message : String(this.state.error)
+    const report = `Здравствуйте! В Tish не открывается экран: «${message.slice(0, 200)}»${version != null ? ` (Chrome ${version})` : ''}`
     return (
       <div className="card-block crash" role="alert">
         <h2>Что-то пошло не так</h2>
-        <p className="hint">Этот экран не открылся. Данные не потеряны — обновите приложение. Если повторится, напишите в «Помощь» внизу меню → «Написать в Tish».</p>
+        {old
+          ? <p className="hint">Похоже, дело в браузере: Chrome {version} устарел, Tish работает в Chrome и Edge {MIN_CHROME} и новее. Обновите его: ⋮ → Справка → О браузере Google Chrome, затем «Перезапустить» — и откройте Tish снова.</p>
+          : <p className="hint">Этот экран не открылся. Данные не потеряны — обновите приложение. Если повторится — напишите нам, поможем.</p>}
         <div className="actions">
           <button type="button" className="btn primary" onClick={() => window.location.reload()}>Обновить</button>
           <button type="button" className="btn" onClick={() => this.setState({ error: null })}>Попробовать ещё раз</button>
+          {place === 'section' && (
+            <button type="button" className="btn" onClick={() => { window.location.hash = '/schedule'; this.setState({ error: null }) }}>Открыть расписание</button>
+          )}
+          {place === 'root' && <a className="btn" href="/login">Открыть вход заново</a>}
+          {place != null && <a className="btn" href={tishWhatsapp(report)} target="_blank" rel="noopener noreferrer">Написать в Tish</a>}
         </div>
       </div>
     )

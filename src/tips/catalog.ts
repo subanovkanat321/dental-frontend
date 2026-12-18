@@ -2,6 +2,7 @@ import type { Schemas } from '../api/client'
 import { subsOf } from '../layout/nav'
 import type { Page } from '../lib/route'
 import { TISH_INSTAGRAM } from '../lib/brand'
+import { hasCalendarFeed } from '../lib/calendarFeed'
 import { isAssistant, seesAllMoney, seesOwnEarnings } from '../lib/roles'
 import { settingsVisible } from '../settings/items'
 
@@ -320,9 +321,9 @@ export const TIPS: Tip[] = [
   {
     id: 'calendar',
     title: 'Приёмы в календаре телефона',
-    text: 'Ваши приёмы — в Google или Apple Календаре рядом с личными делами. Включается один раз.',
+    text: 'Свои приёмы или всей клиники — в Google или Apple Календаре рядом с личными делами. Включается один раз.',
     action: { show: 'me/calendar' },
-    show: (me) => me.doctorId != null,
+    show: hasCalendarFeed,
   },
   {
     id: 'bot-words',

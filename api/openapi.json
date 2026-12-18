@@ -7312,6 +7312,34 @@
         }
       }
     },
+    "/api/calendar-feed/clinic/names" : {
+      "put" : {
+        "tags" : [ "calendar-feed-controller" ],
+        "operationId" : "clinicNames",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CalendarFeedControllerNames"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CalendarFeedControllerFeedView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/appointments/{id}/teeth/{number}" : {
       "put" : {
         "tags" : [ "visit-teeth-controller" ],
@@ -19674,6 +19702,49 @@
         }
       }
     },
+    "/api/calendar-feed/clinic" : {
+      "get" : {
+        "tags" : [ "calendar-feed-controller" ],
+        "operationId" : "getClinic",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CalendarFeedControllerFeedView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "calendar-feed-controller" ],
+        "operationId" : "rotateClinic",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CalendarFeedControllerFeedView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "calendar-feed-controller" ],
+        "operationId" : "deleteClinic",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/bot-ai/try" : {
       "post" : {
         "tags" : [ "question-controller" ],
@@ -28087,6 +28158,52 @@
         }
       }
     },
+    "/api/comebacks/auto" : {
+      "get" : {
+        "tags" : [ "auto-comeback-controller" ],
+        "operationId" : "invited",
+        "parameters" : [ {
+          "name" : "booked",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "ANY",
+            "enum" : [ "ANY", "BOOKED", "NOT_BOOKED" ]
+          }
+        }, {
+          "name" : "offset",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 0
+          }
+        }, {
+          "name" : "limit",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 50
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AutoComebacksInvitedList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/clinic/whatsapp/mine" : {
       "get" : {
         "tags" : [ "whats-app-controller" ],
@@ -28572,6 +28689,24 @@
         }
       }
     },
+    "/api/calendar-feed/overview" : {
+      "get" : {
+        "tags" : [ "calendar-feed-controller" ],
+        "operationId" : "overview_2",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CalendarFeedControllerOverview"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/bot-ai/report" : {
       "get" : {
         "tags" : [ "ai-admin-controller" ],
@@ -28652,6 +28787,49 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/BirthdaysRange"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/birthdays/{patientId}/gift-use" : {
+      "get" : {
+        "tags" : [ "birthday-controller" ],
+        "operationId" : "giftUse",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "date",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "except",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BirthdaysGiftUse"
                 }
               }
             }
@@ -35185,6 +35363,10 @@
           "discountPercent" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "bonusPercent" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },
@@ -35217,6 +35399,10 @@
           },
           "discountReason" : {
             "type" : "string"
+          },
+          "bonusPercent" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         },
         "required" : [ "id", "patients", "position" ]
@@ -37974,6 +38160,14 @@
           "serviceId" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "secondPreset" : {
+            "type" : "string",
+            "enum" : [ "NONE", "PERCENT_10", "PERCENT_15", "PERCENT_20", "CLEANING", "CUSTOM" ]
+          },
+          "secondPromoCodeId" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         }
       },
@@ -38027,9 +38221,41 @@
           },
           "previewKy" : {
             "type" : "string"
+          },
+          "second" : {
+            "$ref" : "#/components/schemas/BirthdaysGiftOption"
           }
         },
         "required" : [ "active", "preset", "previewKy", "previewRu", "validDays", "validUntil" ]
+      },
+      "BirthdaysGiftOption" : {
+        "properties" : {
+          "preset" : {
+            "type" : "string",
+            "enum" : [ "NONE", "PERCENT_10", "PERCENT_15", "PERCENT_20", "CLEANING", "CUSTOM" ]
+          },
+          "active" : {
+            "type" : "boolean"
+          },
+          "promoCodeId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "discountPercent" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "discountText" : {
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "active", "code", "label", "preset", "promoCodeId" ]
       },
       "BankControllerConnect" : {
         "properties" : {
@@ -56668,6 +56894,75 @@
         },
         "required" : [ "doctorId", "patients", "som" ]
       },
+      "AutoComebacksInvited" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "patientId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "fullName" : {
+            "type" : "string"
+          },
+          "reason" : {
+            "type" : "string",
+            "enum" : [ "PLAN", "CANCELLED", "NO_SHOW", "RECALL" ]
+          },
+          "channel" : {
+            "type" : "string",
+            "enum" : [ "TELEGRAM", "WHATSAPP" ]
+          },
+          "sentAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "bookedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "visitAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "channel", "fullName", "id", "patientId", "reason", "sentAt" ]
+      },
+      "AutoComebacksInvitedList" : {
+        "properties" : {
+          "invites" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/AutoComebacksInvited"
+            }
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "all" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "booked" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "week" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "lastRun" : {
+            "$ref" : "#/components/schemas/AutoComebacksRun"
+          }
+        },
+        "required" : [ "all", "booked", "enabled", "invites", "total", "week" ]
+      },
       "ClinicStarterPreview" : {
         "properties" : {
           "services" : {
@@ -56922,6 +57217,16 @@
         },
         "required" : [ "memoId", "serviceId" ]
       },
+      "CalendarFeedControllerOverview" : {
+        "properties" : {
+          "own" : {
+            "$ref" : "#/components/schemas/CalendarFeedControllerFeedView"
+          },
+          "clinic" : {
+            "$ref" : "#/components/schemas/CalendarFeedControllerFeedView"
+          }
+        }
+      },
       "AiAdminReportByReason" : {
         "properties" : {
           "reason" : {
@@ -57109,6 +57414,14 @@
           }
         },
         "required" : [ "from", "items", "to", "today" ]
+      },
+      "BirthdaysGiftUse" : {
+        "properties" : {
+          "used" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "used" ]
       },
       "BirthdaysRow" : {
         "properties" : {
