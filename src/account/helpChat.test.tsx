@@ -112,12 +112,13 @@ test('«Написать в Tish»: без дубля «Спросить пом�
   openItem('support')
   // «Мои обращения»: «[Помощник] текст вопроса» — без «› ·» и эмодзи; нажимается вся строка, не только ссылка
   const link = await screen.findByRole('button', { name: /^Помощник\s*Как принять доплату\?$/ })
-  const row = link.closest('tr')!
+  // Список, а не таблица (2026-12-18): строка — чип типа и текст, справа статус-чип и дата
+  const row = link.closest('li')!
   expect(row).toHaveClass('clickable')
-  expect(row.cells[0]!.textContent).not.toMatch(/[›·]|💬/u)
-  expect(within(row.cells[0]!).getByText('Помощник')).toHaveClass('chip')
+  expect(link.textContent).not.toMatch(/[›·]|💬/u)
+  expect(within(link).getByText('Помощник')).toHaveClass('chip')
   expect(within(row).getByText('есть ответ')).toHaveClass('chip')
-  await user.click(row.cells[1]!)
+  await user.click(within(row).getByText('есть ответ'))
   const panel = await screen.findByRole('complementary', { name: 'Помощь' })
   expect(await within(panel).findByText('Карточка приёма → «Принять доплату».')).toBeInTheDocument()
   // Тот же чат, что из меню «Помощь»: окно поверх экрана, а не панель страницы в рабочей области
@@ -126,6 +127,47 @@ test('«Написать в Tish»: без дубля «Спросить пом�
   // Ассистент — в одном месте (Tish AI), на странице обращений только подсказка, где он
   expect(screen.queryByRole('button', { name: 'Спросить помощника' })).not.toBeInTheDocument()
   expect(screen.getByText(/Нужен ответ сразу — спросите Tish AI/)).toBeInTheDocument()
+})
+
+test('«Мои обращения»: фильтр «С ответом / Все»; без ответов фильтра нет', async () => {
+  server.use(
+    http.get('*/api/support/chat', () => HttpResponse.json(INFO)),
+    http.get('*/api/clinic', () => HttpResponse.json({})),
+    http.get('*/api/support/tickets', () => HttpResponse.json([
+      { id: 1, kind: 'PROBLEM', status: 'OPEN', viaBot: false, escalated: false, preview: 'Не сохраняется анкета', clinicId: 0, author: 'Тестов А.' },
+      { id: 2, kind: 'IDEA', status: 'ANSWERED', viaBot: false, escalated: false, preview: 'Печать плана с логотипом', clinicId: 0 },
+      { id: 3, kind: 'QUESTION', status: 'CLOSED', viaBot: false, escalated: false, preview: 'Где часы работы', clinicId: 0 },
+    ] satisfies Schemas['SupportTicketsTicket'][])),
+  )
+  const user = userEvent.setup()
+  renderApp()
+  openItem('support')
+  const list = await screen.findByRole('list', { name: 'Мои обращения' })
+  const texts = () => within(screen.getByRole('list', { name: 'Мои обращения' })).getAllByRole('listitem').map((li) => li.querySelector('.ticket-preview')?.textContent)
+  expect(texts()).toEqual(['Не сохраняется анкета', 'Печать плана с логотипом', 'Где часы работы'])
+  // Кто писал — мелко под текстом
+  expect(within(list).getByText('Тестов А.')).toHaveClass('ticket-author')
+  const filter = screen.getByRole('group', { name: 'Какие обращения показать' })
+  expect(within(filter).getByRole('button', { name: 'Все · 3' })).toHaveAttribute('aria-pressed', 'true')
+  await user.click(within(filter).getByRole('button', { name: 'С ответом · 1' }))
+  expect(texts()).toEqual(['Печать плана с логотипом'])
+  expect(within(filter).getByRole('button', { name: 'С ответом · 1' })).toHaveAttribute('aria-pressed', 'true')
+  await user.click(within(filter).getByRole('button', { name: 'Все · 3' }))
+  expect(texts()).toHaveLength(3)
+})
+
+test('«Мои обращения» без ответов — без фильтра', async () => {
+  server.use(
+    http.get('*/api/support/chat', () => HttpResponse.json(INFO)),
+    http.get('*/api/clinic', () => HttpResponse.json({})),
+    http.get('*/api/support/tickets', () => HttpResponse.json([
+      { id: 1, kind: 'PROBLEM', status: 'OPEN', viaBot: false, escalated: false, preview: 'Не сохраняется анкета', clinicId: 0 },
+    ] satisfies Schemas['SupportTicketsTicket'][])),
+  )
+  renderApp()
+  openItem('support')
+  await screen.findByRole('list', { name: 'Мои обращения' })
+  expect(screen.queryByRole('group', { name: 'Какие обращения показать' })).not.toBeInTheDocument()
 })
 
 test('по ссылке «Спросить помощника» (#/help/chat, «Памятка») — сразу чат-окно; страница — без пустой колонки справа', async () => {
