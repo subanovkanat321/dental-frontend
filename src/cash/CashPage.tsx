@@ -171,12 +171,13 @@ export function CashPage({ me, onOpenPatient, initialMonth }: {
       <HeadSlotProvider slot={slot}>
       <section className="schedule-main cash">
         <PageHead slotRef={setSlot} title={<SectionTitle page="cash" title="Касса" subTitle={subTitle} hint={<HelpHint hint="cash" />} />}>
-          {/* «Мой заработок» и «Зарплата» от выбора врача не зависят — там выбора нет, а не пустой список в шапке */}
-          {seesAll && doctors.length > 1 && tab !== 'earnings' && tab !== 'salary' && tab !== 'day' && tab !== 'month' && (
+          {/* «Мой заработок» и «Зарплата» от выбора врача не зависят — там выбора нет, а не пустой список в шапке; «Сертификаты» —
+              общие на клинику (2026-12-18), выбор врача там ничего не менял */}
+          {seesAll && doctors.length > 1 && tab !== 'earnings' && tab !== 'salary' && tab !== 'day' && tab !== 'month' && tab !== 'gifts' && (
             <DoctorFilter label="Чья касса" value={doctorId} onChange={setDoctorId} options={doctorOptions(doctors, { me })}
               all={{ label: 'Вся клиника', icon: '🏥' }} />
           )}
-          {!seesAll && money && ownName && tab !== 'earnings' && tab !== 'salary' && (
+          {!seesAll && money && ownName && tab !== 'earnings' && tab !== 'salary' && tab !== 'gifts' && (
             <span className="own-cash" aria-label="Чья касса">🧑‍⚕️ {ownName} — ваша касса</span>
           )}
         </PageHead>
