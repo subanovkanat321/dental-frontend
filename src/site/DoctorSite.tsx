@@ -16,6 +16,7 @@ import { BeforeAfterSlider } from './BeforeAfterSlider'
 import type { FreeWindow } from './FreeToday'
 import { childrenBadge, openState, openText, siteColorSuffix } from '../lib/clinicSite'
 import { languageName } from '../lib/doctorLanguages'
+import { withCity } from '../lib/clinicSearch'
 import './clinicSite.css'
 import { DoctorAwards } from './ClinicAwards'
 import './doctorSite.css'
@@ -117,7 +118,8 @@ export function DoctorSite() {
   const d = state?.page
   const bookRef = useRef<HTMLElement>(null)
   const dockShown = useDockShown(bookRef, Boolean(d))
-  const where = d ? [d.city, d.address].filter(Boolean).join(', ') : ''
+  // «Бишкек, пр. Чуй 100» уже с городом — без «Бишкек, Бишкек, …»
+  const where = d ? withCity(d.address, d.city) : ''
   useEffect(() => {
     if (!d) return
     // Как <title> от nginx (SeoController): поисковик видит одно и то же до и после JS
