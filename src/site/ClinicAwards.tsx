@@ -1,7 +1,8 @@
 import { useState } from 'react'
 
 import type { Schemas } from '../api/client'
-import { Band, PhotoLightbox, SectionHead } from './ClinicSections'
+import { PhotoLightbox } from './PhotoLightbox'
+import { Band, SectionHead } from './SiteBand'
 import type { ClinicPage, SiteLang } from './web'
 import './clinicAwards.css'
 
