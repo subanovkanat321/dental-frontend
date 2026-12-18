@@ -76,3 +76,8 @@
 .brush-home-week i { width: 10px; height: 10px; border-radius: 50%; background: var(--sunken, #E6ECEE); }
 .brush-home-week i.on { background: var(--accent, #0E7C86); }
 .brush-home .btn { flex: none; }
+
+/* «Как подготовиться» в карточке записи */
+.prep-tips { margin: 8px 0; }
+.prep-tips summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; }
+.prep-tips ul { margin: 4px 0 8px; padding-left: 20px; display: grid; gap: 4px; }

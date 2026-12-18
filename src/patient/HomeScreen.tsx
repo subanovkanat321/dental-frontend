@@ -8,6 +8,7 @@ import { doctorAbout } from '../lib/doctorAbout'
 import { languagesText, speaksMore } from '../lib/doctorLanguages'
 import { initials, serviceEmoji, whenAt, type Lang, type T } from './i18n'
 import { BookingLinks } from './BookingLinks'
+import { PrepareTips } from './care/PrepareTips'
 import { BrushHome } from './care/BrushHome'
 
 type Me = Schemas['BookingViewsMe']
@@ -122,6 +123,7 @@ function NextCard({ t, lang, me, b, count, actions }: { t: T; lang: Lang; me: Me
         <button type="button" className="btn primary" onClick={() => actions.open(b.id)}>{t('homeDetails')}</button>
         <button type="button" className="btn" onClick={() => actions.move(b.id)}>{t('homeMove')}</button>
       </div>
+      <PrepareTips t={t} service={b.serviceName} />
       <BookingLinks t={t} b={b} clinic={me.clinic} doctorName={name} />
       <button type="button" className="link home-cancel" disabled={cancel.isPending}
         onClick={() => (sure ? cancel.mutate() : setSure(true))}>{sure ? t('cancelSure') : t('cancel')}</button>
