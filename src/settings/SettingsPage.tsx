@@ -6,7 +6,7 @@ import { logout, logoutEverywhere, type Schemas } from '../api/client'
 import type { ClinicTab } from '../clinic/ClinicPage'
 import { festiveHidden, setFestiveHidden } from '../lib/season'
 import { isUiV3, setUiV3 } from '../lib/uiVersion'
-import { backFromMine, itemOf, setSettingsTabInHash, settingsTabInHash } from '../lib/route'
+import { backFromMine, itemOf, setSettingsTabInHash, settingsTabInHash, useItemOf } from '../lib/route'
 import { ask, notify } from '../lib/confirm'
 import { telegram } from '../lib/telegram'
 import { ACCENTS, accentChoice, setAccentChoice, setTextSize, setThemeChoice, TEXT_SIZES, textSize, themeChoice, THEMES } from '../lib/theme'
@@ -200,17 +200,6 @@ function findItem(items: SettingsItem[], key: string | null | undefined, me: Me)
   return items.find((i) => i.key === key && i.show(me) && (i.tabs || RENDER[i.key]))
 }
 
-/** Следим за адресом: пункт раздела (#/me/profile → 'profile'). */
-function useItem(page: 'me' | 'help'): string | null {
-  const [current, setCurrent] = useState(() => itemOf(page))
-  useEffect(() => {
-    const onHash = () => setCurrent(itemOf(page))
-    window.addEventListener('hashchange', onHash)
-    return () => window.removeEventListener('hashchange', onHash)
-  }, [page])
-  return current
-}
-
 /**
  * Раздел «Клиника» (#/clinic/<пункт>): пункты — подразделы в меню слева (на телефоне — лист из
  * «Клиника · Персонал ▾»). Без пункта в адресе — последний открытый или первый, как у других разделов.
@@ -233,7 +222,10 @@ export function ClinicSection({ me }: { me: Me }) {
  * туда, откуда открыли. Без пункта — «Мой профиль» и «Помощь и техподдержка».
  */
 export function MineSection({ me, page, initialTicket }: { me: Me; page: 'me' | 'help'; initialTicket?: number }) {
-  const current = useItem(page)
+  // Пункт — из адреса при каждой отрисовке (useItemOf, useSyncExternalStore), а не своим useState со слушателем hashchange:
+  // скрытый раздел (Activity hidden) снимает эффекты, и переход «Я → Мой профиль» из другого раздела слушатель пропускал —
+  // открывался прежний пункт («Оформление»), пока не перейдёшь в другой пункт и обратно (владелец, 2026-12-18)
+  const current = useItemOf(page)
   const items = page === 'me' ? ME_ITEMS : HELP_ITEMS
   // Нет пункта в адресе или он не для этой роли (календарь без своего кресла) — пункт по умолчанию
   // Телефон, без пункта в адресе (#/help, #/me — значок «Помощь» и аватар в «Ещё») — страница-список пунктов (MineList)

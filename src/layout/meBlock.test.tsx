@@ -1,11 +1,11 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../api/client'
 import { me, renderApp } from '../test/fixtures'
 import { server } from '../test/server'
-import { initials } from './me'
+import { initials, whoAmI } from './me'
 
 /** Блок «Я» внизу меню (2026-11-10): аватар, имя, роль; по нажатию — свои настройки и выход. Данные вымышленные. */
 
@@ -126,4 +126,27 @@ test('телефон: «Ещё» → свой аватар → страница 
   await waitFor(() => expect(window.location.hash).toBe('#/me'))
   await userEvent.click(await screen.findByRole('button', { name: 'Мои настройки — назад в «Ещё»' }))
   await waitFor(() => expect(window.location.hash).toBe('#/more'))
+})
+
+test('пункт «Я» из другого раздела открывает выбранный пункт, а не прежний (раздел «Я» скрыт, но жив)', async () => {
+  // Жалоба владельца 2026-12-18: был в «Оформлении», ушёл в «Расписание», нажал «Мой профиль» — снова «Оформление»
+  window.location.hash = '/me/appearance'
+  renderApp()
+  expect(await screen.findByRole('heading', { name: 'Оформление' })).toBeInTheDocument()
+  act(() => { window.location.hash = '/schedule' })
+  const block = await screen.findByRole('button', { name: /^Айгерим Садыкова, руководитель/ })
+  await waitFor(() => expect(screen.queryByRole('heading', { name: 'Оформление' })).not.toBeInTheDocument())
+  await userEvent.click(block)
+  await userEvent.click(within(screen.getByRole('dialog', { name: 'Я: мои настройки' })).getByRole('button', { name: 'Уведомления' }))
+  expect(window.location.hash).toBe('#/me/notifications')
+  expect(await screen.findByRole('heading', { name: 'Уведомления' })).toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: 'Оформление' })).not.toBeInTheDocument()
+})
+
+test('владелец платформы без кресла — своё имя из «Мой профиль», а не карточка пациента; не задал — «Без имени»', () => {
+  const owner: Schemas['BookingViewsMe'] = { ...me, owner: true, platform: true, doctorId: undefined, fullName: 'Пациент Тестов' }
+  expect(whoAmI(owner, 'Тест Владелец').name).toBe('Тест Владелец')
+  expect(whoAmI({ ...owner, fullName: undefined }, null).name).toBe('Без имени')
+  // Обычный сотрудник — как раньше: имя карточки впереди
+  expect(whoAmI({ ...owner, owner: false }, 'Тест Владелец').name).toBe('Пациент Тестов')
 })

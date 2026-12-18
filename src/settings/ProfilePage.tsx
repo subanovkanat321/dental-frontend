@@ -48,7 +48,7 @@ export function ProfilePage({ me, onBack, footer }: { me: Me; onBack: () => void
       <SubHeader title="Мой профиль" onBack={onBack} />
       {me.doctorId == null ? (
         <>
-        <MyName />
+        <MyName owner={Boolean(me.owner)} />
         <MyPhone />
         <section className="settings-group" aria-label="Для пациентов">
           <h2>Для пациентов</h2>
@@ -79,7 +79,7 @@ export function ProfilePage({ me, onBack, footer }: { me: Me; onBack: () => void
  * «Имя» сотрудника без кресла: при приглашении его вписал админ (черновик) — дальше человек правит сам
  * ({@code PUT /api/me/name}, в журнал — «изменил(а) своё имя»). У входа поддержки имени в клинике нет — блока нет.
  */
-function MyName() {
+function MyName({ owner }: { owner: boolean }) {
   const name = useQuery({ queryKey: ['me-name'], queryFn: () => unwrap(api.GET('/api/me/name')) })
   if (name.isPending) return <Loading />
   if (name.error) return <p className="error">{name.error.message}</p>
@@ -87,12 +87,18 @@ function MyName() {
   return (
     <section className="settings-group" aria-label="Имя">
       <h2>Имя</h2>
-      <MyNameForm current={name.data.fullName ?? ''} />
+      <MyNameForm current={name.data.fullName ?? ''} owner={owner} />
     </section>
   )
 }
 
-function MyNameForm({ current }: { current: string }) {
+/**
+ * Владелец платформы (2026-12-18, «моего профиля нет, нет имени»): имя — своё, платформы (V497 бэкенда), его видно в «Сообществе»
+ * («Имя · Команда Tish»); в клиниках его записи и правки подписаны «Система Tish».
+ */
+const OWNER_NAME_HINT = 'Так вас видят в «Сообществе»: «Имя · Команда Tish». В клиниках ваши записи и правки подписаны «Система Tish».'
+
+function MyNameForm({ current, owner }: { current: string; owner: boolean }) {
   const client = useQueryClient()
   const [value, setValue] = useState(current)
   const { dirty, commit } = useDirty(value)
@@ -102,6 +108,8 @@ function MyNameForm({ current }: { current: string }) {
       commit()
       client.setQueryData(['me-name'], r)
       void client.invalidateQueries({ queryKey: ['members'] })
+      // Подпись в «Сообществе» — тем же именем
+      void client.invalidateQueries({ queryKey: ['community'] })
     },
   })
   return (
@@ -109,7 +117,7 @@ function MyNameForm({ current }: { current: string }) {
       <label className="field"><span>Имя</span>
         <input value={value} required maxLength={100} placeholder="Например: Айпери Исакова" onChange={(e) => { save.reset(); setValue(e.target.value) }} />
       </label>
-      <p className="hint">Так вас видят коллеги в «Персонале», графике смен и журнале действий.</p>
+      <p className="hint">{owner ? OWNER_NAME_HINT : 'Так вас видят коллеги в «Персонале», графике смен и журнале действий.'}</p>
       <SaveBar dirty={dirty} saving={save.isPending} saved={save.isSuccess} savedText="Имя сохранено"
         error={save.error && (save.error.fieldErrors.fullName ?? save.error.message)} />
     </form>

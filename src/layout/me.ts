@@ -18,7 +18,10 @@ export function initials(name: string | null | undefined): string {
  */
 export function whoAmI(me: Me, memberName?: string | null): { name: string; photo?: string } {
   const own = (me.doctors ?? []).find((d) => d.id === me.doctorId)
-  return { name: own?.fullName ?? me.fullName ?? (memberName?.trim() || 'Без имени'), photo: own?.photoUrl }
+  // Владелец платформы без кресла здесь: его имя — то, что он задал в «Мой профиль» (GET /api/me/name, V497 бэкенда), а не
+  // имя его карточки пациента в боте (2026-12-18, владелец: «в Мой профиль нет имени»)
+  const ownerName = me.owner && !own ? memberName?.trim() || undefined : undefined
+  return { name: own?.fullName ?? ownerName ?? me.fullName ?? (memberName?.trim() || 'Без имени'), photo: own?.photoUrl }
 }
 
 /** {@link whoAmI} с именем из «Персонала», если своего нет: запрос — только тогда (тот же кэш, что у ProfileNotice). */
@@ -27,8 +30,9 @@ export function useWhoAmI(me: Me): { name: string; photo?: string } {
   const member = useQuery({
     queryKey: ['me-name'],
     queryFn: () => unwrap(api.GET('/api/me/name')),
-    // Имя из «Персонала» есть только у сотрудника клиники; команде Tish без клиники сервер ответил бы 403
-    enabled: Boolean(me.doctor) && !own && !me.fullName,
+    // Имя из «Персонала» есть только у сотрудника клиники; команде Tish без клиники сервер ответил бы 403. Владелец платформы —
+    // своё имя платформы (V497 бэкенда), его сервер отдаёт и без клиники
+    enabled: !own && ((Boolean(me.doctor) && !me.fullName) || Boolean(me.owner)),
     staleTime: 10 * 60_000,
   })
   return whoAmI(me, member.data?.fullName)
