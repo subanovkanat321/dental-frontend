@@ -30,10 +30,9 @@ const FAQ: [string, string][] = [
 
 /**
  * «Помощь → Написать в Tish» — одно место для обращений к команде Tish (с 2026-11-13 вместо «Техподдержки»,
- * «Написать разработчикам» и «Предложить идею»). На всю ширину сеткой `.page-grid` (2026-11-14): одна карточка с двумя
- * действиями — главное «Написать» (одна форма, тип: вопрос / что-то не работает / идея — справа панелью) и «Спросить
- * помощника» (ответит сразу, окном Shell), рядом «Мои обращения» с ответами; ниже частые вопросы и прямые контакты
- * (поддержка клиники и команда Tish) — свёрнуто: обычно хватает обращения.
+ * «Написать разработчикам» и «Предложить идею»). Раскладка 2026-12-18: сверху полосой «Написать» (одна форма, тип —
+ * в панели справа; ассистент Tish AI — только подсказкой) и рядом компактно «Срочно — позвонить или написать» (свёрнуто:
+ * обычно хватает обращения); ниже «Мои обращения» списком на всю ширину с фильтром «С ответом / Все»; ниже частые вопросы.
  */
 export function SupportTab({ me, clinic, header, onPanel, initialTicket, initialHelp = false }: {
   me: Me
@@ -75,57 +74,29 @@ export function SupportTab({ me, clinic, header, onPanel, initialTicket, initial
   const panel = opened === 'new' || (typeof opened === 'number' && !list.isPending && !openedTicket?.viaBot)
   useEffect(() => { onPanel(panel) }, [panel, onPanel])
   const answered = list.data?.filter((t) => t.status === 'ANSWERED').length ?? 0
+  /** Фильтр «С ответом / Все» (2026-12-18): ответ команды — то, ради чего открывают страницу. */
+  const [onlyAnswered, setOnlyAnswered] = useState(false)
+  const showAnswered = onlyAnswered && answered > 0
+  const tickets = (list.data ?? []).filter((t) => !showAnswered || t.status === 'ANSWERED')
 
   return (
     <>
       <section className="schedule-main support-page">
         {header}
-        <div className="page-grid">
+        {/* Раскладка 2026-12-18 (владелец: «сделай нормально»): сверху одной полосой «Написать» и «Срочно»,
+            ниже «Мои обращения» списком на всю ширину, ещё ниже — частые вопросы свёрнутыми строками */}
+        <div className="page-grid support-layout">
           <section className="card-block support-contact" aria-label="Написать в Tish">
-            <h2>Написать команде Tish</h2>
-            <div className="support-actions">
-              <div className="support-action">
-                <button type="button" className="btn primary" onClick={() => setOpened('new')}><WriteIcon />Написать</button>
-                <p className="hint">Вопрос, что-то не работает или идея — ответ придёт сюда и в Telegram.</p>
-              </div>
+            <div className="support-contact-text">
+              <h2>Написать команде Tish</h2>
+              <p className="hint">Вопрос, что-то не работает или идея — ответ придёт сюда и в Telegram.</p>
               {/* «Спросить помощника» здесь был дублем (2026-12-17, владелец): ассистент — одна кнопка Tish AI внизу и пункт меню «Помощь» */}
               <p className="hint support-ai-hint">Нужен ответ сразу — спросите Tish AI: кнопка внизу экрана или «Помощь» → «Спросить помощника».</p>
             </div>
+            <button type="button" className="btn primary support-write" onClick={() => setOpened('new')}><WriteIcon />Написать</button>
           </section>
-          <section className="card-block" aria-label="Мои обращения">
-            <div className="block-head">
-              <h2>Мои обращения</h2>
-              {answered > 0 && <span className="chip small s-ok">Есть ответ: {answered}</span>}
-            </div>
-            {list.error && <p className="error">{list.error.message}</p>}
-            {list.isPending ? <Loading /> : list.data?.length ? (
-              <table className="table support-tickets" aria-label="Мои обращения">
-                <thead><tr><th>Обращение</th><th>Статус</th><th>Обновлено</th></tr></thead>
-                <tbody>
-                  {list.data.map((t) => {
-                    const [status, cls] = TICKET_STATUS[t.status ?? 'OPEN'] ?? ['', 's-quiet']
-                    // «Помощник: в чём разница…» — откуда обращение мелким чипом, затем текст; строка нажимается целиком
-                    return (
-                      <tr key={t.id} {...rowOpen(() => openTicket(t), panel && t.id === opened && 'active')}>
-                        <td><button type="button" className="row-link ticket-row-link" onClick={() => openTicket(t)}>
-                          <span className="chip small s-quiet ticket-src">{t.viaBot ? 'Помощник' : kindTitle(t.kind)}</span>
-                          <span className="ticket-preview">{t.preview}</span>
-                        </button></td>
-                        <td><span className={`chip small ${cls}`}>{status}</span></td>
-                        <td className="hint nowrap">{t.updatedAt ? shortDate(t.updatedAt) : ''}{t.author && <span className="ticket-author">{t.author}</span>}</td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            ) : !list.error && <EmptyState compact title="Пока нет обращений" />}
-          </section>
-          <section className="card-block">
-            <h2>Частые вопросы</h2>
-            {FAQ.map(([q, a]) => <details key={q} className="faq"><summary>{q}</summary><p>{a}</p></details>)}
-          </section>
-          <section className="card-block">
-            <Fold title="Срочно — позвонить или написать напрямую">
+          <section className="card-block support-urgent">
+            <Fold title="Срочно — позвонить или написать напрямую" sub="Поддержка клиники и команда Tish">
               <h3>Поддержка вашей клиники</h3>
               {clinic?.supportUrl || clinic?.supportPhone ? (
                 <div className="actions">
@@ -137,6 +108,45 @@ export function SupportTab({ me, clinic, header, onPanel, initialTicket, initial
               <DeveloperContacts />
             </Fold>
           </section>
+        <section className="card-block support-list" aria-label="Мои обращения">
+          <div className="block-head">
+            <h2>Мои обращения</h2>
+            {answered > 0 && (
+              <div className="chips-pick support-filter" role="group" aria-label="Какие обращения показать">
+                <button type="button" className="chip" aria-pressed={showAnswered} onClick={() => setOnlyAnswered(true)}>С ответом · {answered}</button>
+                <button type="button" className="chip" aria-pressed={!showAnswered} onClick={() => setOnlyAnswered(false)}>Все · {list.data?.length ?? 0}</button>
+              </div>
+            )}
+          </div>
+          {list.error && <p className="error">{list.error.message}</p>}
+          {list.isPending ? <Loading /> : tickets.length ? (
+            <ul className="support-tickets" aria-label="Мои обращения">
+              {tickets.map((t) => {
+                const [status, cls] = TICKET_STATUS[t.status ?? 'OPEN'] ?? ['', 's-quiet']
+                // Строка: откуда/тип мелким чипом, текст в 1–2 строки, справа статус и дата, кто писал — мелко; нажимается целиком
+                return (
+                  <li key={t.id} {...rowOpen(() => openTicket(t), 'ticket-row', panel && t.id === opened && 'active', t.status === 'ANSWERED' && 'answered')}>
+                    <button type="button" className="row-link ticket-row-link" onClick={() => openTicket(t)}>
+                      <span className="chip small s-quiet ticket-src">{t.viaBot ? 'Помощник' : kindTitle(t.kind)}</span>
+                      <span className="ticket-preview">{t.preview}</span>
+                    </button>
+                    {t.author && <span className="ticket-author hint">{t.author}</span>}
+                    <span className="ticket-meta">
+                      <span className={`chip small ${cls}`}>{status}</span>
+                      <span className="hint nowrap ticket-date">{t.updatedAt ? shortDate(t.updatedAt) : ''}</span>
+                    </span>
+                  </li>
+                )
+              })}
+            </ul>
+          ) : !list.error && <EmptyState compact title="Пока нет обращений" />}
+        </section>
+        <section className="card-block support-faq" aria-label="Частые вопросы">
+          <h2>Частые вопросы</h2>
+          <div className="support-faq-list">
+            {FAQ.map(([q, a]) => <details key={q} className="faq"><summary>{q}</summary><p>{a}</p></details>)}
+          </div>
+        </section>
         </div>
         {/* Опрос команды Tish — сотрудникам клиник (команда платформы его составляет); бывший пункт меню «Отзыв о Tish» */}
         {!me.platform && (

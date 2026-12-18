@@ -14,7 +14,11 @@ import { useBlobUrl } from '../lib/useBlobUrl'
 import { canEditPrices } from '../lib/roles'
 import { BankQrField } from './BankQrField'
 import { BookingLinks } from './BookingLinks'
-import { ClinicSiteSettings, MySite } from './ClinicSiteSettings'
+import { ClinicSiteSettings } from './ClinicSiteSettings'
+import { Chapter, ChaptersProvider } from './Chapters'
+import { revealChapterOf, useChapters } from './chaptersContext'
+import { LINK_CHANNELS } from '../lib/channels'
+import { plural } from '../lib/plural'
 import { PhoneInput } from './PhoneInput'
 import { PhoneListInput } from './PhoneListInput'
 import { FestiveSetting } from './FestiveSetting'
@@ -41,18 +45,36 @@ export function AboutTab({ me }: { me: Me }) {
   const clinic = useQuery({ queryKey: ['clinic'], queryFn: () => unwrap(api.GET('/api/clinic')) })
   if (clinic.isPending) return <Loading />
   if (clinic.error) return <p className="error">{clinic.error.message}</p>
+  return <AboutChapters me={me} clinic={clinic.data} />
+}
+
+/** Предоплата коротко — в заголовке главы «Предоплата и QR». */
+const DEPOSIT_SHORT: Record<NonNullable<Deposit['mode']>, string> = { OFF: 'не просим', NEW: 'новых пациентов', NO_SHOW: 'после неявок', ALL: 'всех через бота' }
+
+/**
+ * Главы страницы (2026-12-18, владелец: «вкладка очень длинная — раздели на главы»): «Основное» открыто, остальное —
+ * строками со сводкой. «Что настроить» — над главами: это не настройка, а что осталось сделать.
+ */
+function AboutChapters({ me, clinic: c }: { me: Me; clinic: Clinic }) {
+  const deposit = useQuery({ queryKey: ['deposit-settings'], queryFn: () => unwrap(api.GET('/api/clinic/deposit')), enabled: me.admin })
+  const links = LINK_CHANNELS.length
   return (
-    <>
-      <SetupChecklist me={me} />
-      {/* «Мой сайт» (V291): ссылка, QR и «Сайт заполнен на N%» — сверху, чтобы руководитель видел, чего не хватает */}
-      {clinic.data.code && <MySite code={clinic.data.code} />}
-      <AboutForm me={me} clinic={clinic.data} />
-      {/* Страница клиники как её сайт (V291): что есть в клинике, слоган, «О клинике», вопросы, фото — своё «Сохранить» */}
-      <ClinicSiteSettings canEdit={canEditPrices(me)} code={clinic.data.code ?? null} page={clinic.data.code ? `${window.location.origin}/c/${clinic.data.code}` : null} />
-      {clinic.data.code && <BookingLinks clinicCode={clinic.data.code} />}
-      {me.admin && <DepositSettings />}
-      <FestiveSetting canEdit={me.admin} clinic={clinic.data} />
-    </>
+    <ChaptersProvider>
+      <div className="about-tab">
+        <SetupChecklist me={me} />
+        <AboutForm me={me} clinic={c} />
+        {/* Страница клиники как её сайт (V291): «Мой сайт», тексты, вопросы, фото, награды — своё «Сохранить» */}
+        <ClinicSiteSettings canEdit={canEditPrices(me)} code={c.code ?? null} page={c.code ? `${window.location.origin}/c/${c.code}` : null} />
+        {c.code && <Chapter id="links" single summary={`${links} ${plural(links, 'ссылка', 'ссылки', 'ссылок')} и QR`}><BookingLinks clinicCode={c.code} /></Chapter>}
+        {me.admin && (
+          <Chapter id="payment" single summary={deposit.data && (DEPOSIT_SHORT[deposit.data.mode ?? 'OFF'] + (deposit.data.hasQr ? ' · QR есть' : ''))}>
+            <DepositSettings />
+          </Chapter>
+        )}
+        <Chapter id="festive" single summary={c.festiveOff ? 'выключено' : 'включено'}><FestiveSetting canEdit={me.admin} clinic={c} /></Chapter>
+        <Chapter id="web" single summary="та же программа в браузере"><WebVersion /></Chapter>
+      </div>
+    </ChaptersProvider>
   )
 }
 
@@ -62,6 +84,7 @@ const fieldId = (k: string) => `about-${k}`
 /** Перейти к полю: прокрутить к нему и поставить курсор (в «только просмотре» поле выключено — только прокрутка). */
 function focusField(k: string) {
   const box = document.getElementById(fieldId(k))
+  revealChapterOf(box)
   const target = box?.matches('input, textarea, button') ? box : box?.querySelector<HTMLElement>('input, textarea, button')
   ;(target ?? box)?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
   target?.focus({ preventScroll: true })
@@ -87,7 +110,7 @@ function Group({ title, hint, children }: { title: string; hint: ReactNode; chil
   return (
     <section className="card-block about-card" aria-labelledby={id}>
       <header className="about-card-head">
-        <h2 id={id}>{title}</h2>
+        <h3 id={id}>{title}</h3>
         <p className="hint">{hint}</p>
       </header>
       {children}
@@ -111,6 +134,7 @@ const httpUrl = (s: string) => /^https?:\/\/\S+$/i.test(s.trim()) ? s.trim() : n
 function AboutForm({ me, clinic: c }: { me: Me; clinic: Clinic }) {
   const client = useQueryClient()
   const canEdit = canEditPrices(me)
+  const chapters = useChapters()
   const [f, setF] = useState({
     brandName: c.brandName ?? '', phones: phonesToInput(c.phones), whatsappPhone: phoneToInput(c.whatsappPhone), legalName: c.legalName ?? '', address: c.address ?? '', city: c.city ?? '',
     mapUrl: c.mapUrl ?? '', googleReviewUrl: c.googleReviewUrl ?? '', instagram: c.instagram ? `@${c.instagram}` : '', supportTelegram: c.supportTelegram ? `@${c.supportTelegram}` : '', supportPhone: phoneToInput(c.supportPhone),
@@ -136,6 +160,11 @@ function AboutForm({ me, clinic: c }: { me: Me; clinic: Clinic }) {
         workStart: c.workStart, workEnd: c.workEnd, workDays: c.workDays,
       },
     })),
+    // Сервер не принял поле, а его глава свёрнута — раскрыть: ошибка видна и под полем, не только в полосе
+    onError: (e) => {
+      const k = FIELDS.find((x) => e.fieldErrors[x])
+      if (k) chapters.reveal(k === 'googleReviewUrl' || k === 'mapPoint' ? 'catalog' : 'main')
+    },
     onSuccess: (saved) => {
       commit()
       client.setQueryData(['clinic'], saved)
@@ -165,10 +194,13 @@ function AboutForm({ me, clinic: c }: { me: Me; clinic: Clinic }) {
     { key: 'city', title: 'Город', done: Boolean(f.city) },
     { key: 'mapUrl', title: 'Ссылка 2ГИС', done: Boolean(f.mapUrl.trim()) },
   ]
+  const filled = fill.filter((x) => x.done).length
+  const needed = fill.some((x) => !x.done && x.required)
 
   return (
     <form className="about-page" aria-label="О клинике" onSubmit={submit}>
       {!canEdit && <p className="tone-wait about-readonly">Только просмотр: «О клинике», цены и часы клиники меняет руководитель.</p>}
+      <Chapter id="main" summary={`Заполнено ${filled} из ${fill.length}`} tone={needed ? 'todo' : filled === fill.length ? 'done' : undefined}>
       <Preview f={f} hours={hoursText(c)} fill={fill} page={page} />
 
       <fieldset className="about-cards" disabled={!canEdit}>
@@ -219,7 +251,11 @@ function AboutForm({ me, clinic: c }: { me: Me; clinic: Clinic }) {
           {/* «Техподдержка приложения» убрана: у клиники своей нет — в /help бота контакты Tish.
               Старые значения уходят при сохранении как были (сервер их не стирает молча). */}
         </Group>
+      </fieldset>
+      </Chapter>
 
+      <Chapter id="catalog" single summary={[f.listed ? 'в каталоге' : 'скрыта из каталога', f.installments && 'рассрочка', f.googleReviewUrl.trim() && 'отзывы Google'].filter(Boolean).join(' · ')}>
+      <fieldset className="about-cards" disabled={!canEdit}>
         <Group title="Отзывы и каталог" hint="После оценки приёма пациент увидит кнопки «Оставить отзыв в 2ГИС» и «Google».">
           <Row error={err('googleReviewUrl')} hint="Необязательно. Google Карты → карточка клиники → «Поделиться» (или «Получить больше отзывов»). При 1–3 ⭐ кнопки — мелко, под «Что было не так?».">
             <label className="field"><span>Отзывы в Google</span>
@@ -236,7 +272,11 @@ function AboutForm({ me, clinic: c }: { me: Me; clinic: Clinic }) {
                 onChange={text('mapPoint')} /></label>
           </Row>
         </Group>
+      </fieldset>
+      </Chapter>
 
+      <Chapter id="doctors" single summary={`${f.independentDoctors ? 'Врачи отдельно' : 'Одна клиника'} · ${f.separateSupplies ? 'свой склад у врача' : 'один склад'}`}>
+      <fieldset className="about-cards" disabled={!canEdit}>
         <Group title="Как работают врачи" hint="Кто видит медкарты, выручку и материалы. Изменения — после «Сохранить».">
           {/* Карточки вместо галочек (2026-11-21, владелец): видно оба варианта и что каждый значит */}
           <ChoiceCards label="Медкарты и деньги врачей" disabled={!me.admin} value={f.independentDoctors ? 'own' : 'clinic'}
@@ -255,9 +295,8 @@ function AboutForm({ me, clinic: c }: { me: Me; clinic: Clinic }) {
           <p className="hint">Владелец кабинета (руководитель без своего приёма) видит всё при любой настройке.</p>
         </Group>
       </fieldset>
+      </Chapter>
 
-      {/* Ссылка на веб-версию нужна всем, и в «только просмотре» — вне выключенного fieldset */}
-      <WebVersion />
       {/* Ошибка поля — и под полем, и в полосе: поле может быть выше, за краем экрана */}
       {canEdit && <SaveBar dirty={dirty} saving={save.isPending} saved={save.isSuccess} savedText="«О клинике» сохранено — пациенты видят новое"
         error={save.error && (FIELDS.map((k) => err(k)).find(Boolean) ?? save.error.message)} />}

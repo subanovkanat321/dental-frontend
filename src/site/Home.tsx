@@ -13,7 +13,8 @@ import { HomeStats } from './HomeStats'
 import { useReveal, useScrolled } from './homeMotion'
 import { UI as LEGAL_UI } from './legal/labels'
 import type { PriceTopic } from './Prices'
-import { getJson, inAppBrowser, initials, tgLink, useSiteLang, type DirectoryClinic, type Links } from './web'
+import { langHref, langParam } from './priceLang'
+import { getJson, homeLangOf, homePath, inAppBrowser, initials, tgLink, useSiteLang, type DirectoryClinic, type Links, type SiteLang } from './web'
 import './home.css'
 import { SiteBg } from './SiteBg'
 import { TelegramPerks } from './TelegramPerks'
@@ -53,7 +54,7 @@ const TEXTS = {
       label: 'Пример записи: выберите день и время', hint: 'Выберите клинику — и запишитесь к её врачу' },
   },
   ky: {
-    docTitle: 'Tish — Бишкекте тиш дарыгерине онлайн жазылуу',
+    docTitle: 'Tish (Тиш) — Бишкекте тиш дарыгерине онлайн жазылуу',
     strip: 'Сиз стоматологиясызбы?', stripLink: 'Клиникалар үчүн Tish жөнүндө — толук',
     forClinics: 'Клиникаларга', login: 'Клиникалар үчүн кирүү', loginShort: 'Кирүү', nav: 'Башкы меню', connect: OFFER_I18N.ky.full, connectShort: OFFER_I18N.ky.short,
     clinicAsk: 'Сиз клиникасызбы?', whatTish: 'Tish эмне кыла алат ↓',
@@ -131,7 +132,18 @@ const DOCTOR_TAGS = 3
  * только ссылки на неё; каталог /clinics (Directory.tsx) — как был, с той же логикой поиска (useClinicFilter).
  */
 export function Home() {
-  const [lang, setLang] = useSiteLang(true)
+  const [lang, setSiteLang] = useSiteLang(true)
+  // Сменили язык на главной — и адрес: «/», «/ky», «/en» (им можно поделиться, обновление страницы язык не сбросит)
+  const setLang = (next: SiteLang) => {
+    setSiteLang(next)
+    const { pathname, search, hash } = window.location
+    if (pathname !== '/' && !homeLangOf(pathname)) return
+    try {
+      window.history.replaceState(window.history.state, '', `${homePath(next)}${search.replace(/([?&])lang=[^&]*&?/, '$1').replace(/[?&]$/, '')}${hash}`)
+    } catch {
+      // адрес не поменять (фрейм) — язык всё равно сменится
+    }
+  }
   const t = TEXTS[lang]
   const [clinics, setClinics] = useState<DirectoryClinic[] | null | 'error'>(null)
   useEffect(() => {
@@ -170,9 +182,11 @@ export function Home() {
   // Популярные страницы цен (/prices) — строкой ссылок под поиском: где больше клиник, те и показываем
   // null — ещё грузятся: на месте строки — пустое место её высоты, иначе строка приезжала позже и сдвигала первый экран (CLS)
   const [topics, setTopics] = useState<PriceTopic[] | null>(null)
+  // Кыргызская главная — названия и ссылки цен по-кыргызски (?lang=ky), как на самих страницах цен
+  const priceLang = lang === 'ky' ? 'ky' : 'ru'
   useEffect(() => {
-    void getJson<PriceTopic[]>('/web/prices').then(({ data }) => setTopics(data ?? []))
-  }, [])
+    void getJson<PriceTopic[]>(`/web/prices${langParam(priceLang)}`).then(({ data }) => setTopics(data ?? []))
+  }, [priceLang])
   const popular = [...(topics ?? [])].filter((p) => p.count > 0).sort((a, b) => b.count - a.count).slice(0, 4)
   const results = useRef<HTMLElement>(null)
   const listTitle = useRef<HTMLHeadingElement>(null)
@@ -256,11 +270,12 @@ export function Home() {
                 </label>
                 <button type="submit" className="home-btn home-btn-primary home-search-go">{t.find}</button>
               </form>
-              {topics === null && <div className="home-prices home-prices-wait" aria-hidden="true" />}
-              {popular.length > 0 && (
+              {topics === null && lang !== 'en' && <div className="home-prices home-prices-wait" aria-hidden="true" />}
+              {/* Страницы цен — по-русски и по-кыргызски, английских нет: на английской главной строку не показываем */}
+              {popular.length > 0 && lang !== 'en' && (
                 <nav className="home-prices" aria-label={t.prices}>
                   <span>{t.prices}:</span>
-                  {popular.map((p) => <a key={p.slug} href={p.url}>{p.title}</a>)}
+                  {popular.map((p) => <a key={p.slug} href={langHref(p.url, priceLang)}>{p.title}</a>)}
                 </nav>
               )}
               <HomeStats lang={lang} />

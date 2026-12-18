@@ -91,7 +91,11 @@ const isSiteLang = (v: unknown): v is SiteLang => v === 'ru' || v === 'ky' || v 
  * не личные данные) → язык браузера: кыргызский — ky, иначе ru. English по языку браузера сам не включаем: в Бишкеке у многих
  * телефон на английском, а читают по-русски — English только по выбору или по ссылке с ?lang=en.
  */
-export function initialSiteLang(search = window.location.search, languages: readonly string[] = navigator.languages ?? [navigator.language]): SiteLang {
+export function initialSiteLang(search = window.location.search, languages: readonly string[] = navigator.languages ?? [navigator.language],
+  path = window.location.pathname): SiteLang {
+  // Главная на кыргызском и английском — свои адреса /ky и /en (их находит поисковик, hreflang в index.html)
+  const fromPath = homeLangOf(path)
+  if (fromPath) return fromPath
   const fromUrl = new URLSearchParams(search).get('lang')
   if (isSiteLang(fromUrl)) return fromUrl
   try {
@@ -101,6 +105,17 @@ export function initialSiteLang(search = window.location.search, languages: read
     // приватный режим, фрейм с заблокированным хранилищем
   }
   return languages[0]?.toLowerCase().startsWith('ky') ? 'ky' : 'ru'
+}
+
+/** Язык по адресу главной: /ky → ky, /en → en (и со слешем в конце); остальные адреса — null. */
+export function homeLangOf(path: string): 'ky' | 'en' | null {
+  const m = /^\/(ky|en)\/?$/i.exec(path)
+  return m?.[1] ? (m[1].toLowerCase() as 'ky' | 'en') : null
+}
+
+/** Адрес главной на языке: «/», «/ky», «/en». */
+export function homePath(lang: SiteLang): string {
+  return lang === 'ru' ? '/' : `/${lang}`
 }
 
 /**

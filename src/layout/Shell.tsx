@@ -19,6 +19,7 @@ import { NavContext, type NavApi } from './useSection'
 import { AdminNotices } from './AdminNotices'
 import { SetupHint } from '../clinic/SetupChecklist'
 import { OfflineNotice } from './OfflineNotice'
+import { OldBrowserNotice } from './OldBrowserNotice'
 import { ProfileNotice } from './ProfileNotice'
 import { AssistIcon } from './AssistIcon'
 import { Icon } from './Icon'
@@ -717,8 +718,8 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
       )}
       {menu === 'help' && (
         <MenuPanel label="Помощь" anchor={helpButton} phone={phone} head={<><Icon name="help" /><h2>Помощь</h2></>} onClose={closeMenu}>
-          {/* Компьютер: новости и советы — здесь, сжатой каруселью (на телефоне — вверху «Ещё») */}
-          {!phone && me.doctor && <div className="help-promo"><NewsCarousel me={me} compact onGo={closeMenu} /></div>}
+          {/* Новости и советы: на компьютере — в правой колонке расписания под календарём (владелец 2026-12-18: в «Помощи»
+              карусель обрезалась и мешала), на телефоне — вверху «Ещё» */}
           <HelpMenuItems me={me} onChat={() => openHelpChat()} onPick={closeMenu} />
         </MenuPanel>
       )}
@@ -751,7 +752,7 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
           <MiniHead title={hubSection.title} backLabel={`${hubSection.title} — назад к разделу`} onBack={closeSheet}><PhoneSearchButton className="mini-search" /></MiniHead>
           <SectionHub me={me} section={hubSection} subs={subsBy[hub] ?? []} active={activeSub(hub)} counts={counts} loud={loud}
             onPick={(sub) => goSub(hub, sub)} onClose={closeSheet} />
-        </> : headTitle != null && <MiniHead title={headTitle} onBack={headBack} backLabel={listSub ? `${listSub.title} — назад в список «${miniTitle}»` : undefined}><span className="mini-help" ref={setMiniHelpSlot} /><PhoneSearchButton className="mini-search" /></MiniHead>}<div className={mini ? 'sub-tabs-slot mini' : 'sub-tabs-slot'} ref={setTabsSlot} hidden={hub != null} /><OfflineNotice />{page === 'more' && (bellPage ? <BellPage onOpen={(link) => onOpenLink?.(link)} /> : moreGrid)}{page === 'schedule' && <><AdminNotices me={me} />{!demo && <SurveyInvite me={me} />}<TipOfDay me={me} /></>}{(page === 'settings' || page === 'me') && !demo && <ProfileNotice me={me} />}{page === 'settings' && <SetupHint me={me} />}<div className="hub-under" hidden={hub != null}>{children}</div></NavContext.Provider><PanelModal area={workspace} /></main>
+        </> : headTitle != null && <MiniHead title={headTitle} onBack={headBack} backLabel={listSub ? `${listSub.title} — назад в список «${miniTitle}»` : undefined}><span className="mini-help" ref={setMiniHelpSlot} /><PhoneSearchButton className="mini-search" /></MiniHead>}<div className={mini ? 'sub-tabs-slot mini' : 'sub-tabs-slot'} ref={setTabsSlot} hidden={hub != null} /><OfflineNotice /><OldBrowserNotice />{page === 'more' && (bellPage ? <BellPage onOpen={(link) => onOpenLink?.(link)} /> : moreGrid)}{page === 'schedule' && <><AdminNotices me={me} />{!demo && <SurveyInvite me={me} />}<TipOfDay me={me} /></>}{(page === 'settings' || page === 'me') && !demo && <ProfileNotice me={me} />}{page === 'settings' && <SetupHint me={me} />}<div className="hub-under" hidden={hub != null}>{children}</div></NavContext.Provider><PanelModal area={workspace} /></main>
       {/* Ассистент Tish на компьютере — круглая кнопка внизу справа (с 2026-11-30, владелец: «в ноуте нету помощи внизу
           справа»), пункт «Помощь» в меню остаётся. На телефоне вместо неё — кнопка посередине нижнего меню (askTab, 2026-12-12) */}
       {me.doctor && !phone && HELP_PAGES.includes(page) && !help && (

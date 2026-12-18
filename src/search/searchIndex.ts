@@ -1,5 +1,6 @@
 import type { Schemas } from '../api/client'
 import { innerTabsOf, type Lean, type Sub } from '../layout/nav'
+import { ABOUT_CHAPTERS } from '../clinic/aboutChapters'
 import type { Page } from '../lib/route'
 import { isAssistant, seesToPay } from '../lib/roles'
 import { guideRole } from '../settings/guides'
@@ -100,6 +101,13 @@ export function buildIndex(me: Me, ctx: IndexContext): SearchItem[] {
       for (const t of innerTabsOf(s.key, sub.key, me, { lean: ctx.lean })) {
         items.push(item(`s:${s.key}/${sub.key}/${(t.slug ?? t.key).toLowerCase()}`, 'screen', t.title, [s.title, sub.title],
           { kind: 'sub', page: s.key, sub: sub.key, tab: t.slug }, s.key))
+      }
+      // Главы «О клинике» (clinic/aboutChapters): «Предоплата», «Сертификаты» — сразу в главу, раскрытой (#/clinic/about/payment)
+      if (s.key === 'clinic' && sub.key === 'about') {
+        for (const c of ABOUT_CHAPTERS) {
+          if (c.key === 'main' || (c.adminOnly && !me.admin)) continue
+          items.push(item(`s:clinic/about/${c.key}`, 'screen', c.title, [s.title, sub.title], { kind: 'sub', page: s.key, sub: sub.key, tab: c.key }, s.key, { hint: c.hint }))
+        }
       }
     }
   }
