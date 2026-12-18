@@ -77,7 +77,7 @@ export function Crm() {
       <section className="crm-atlas" aria-labelledby="crm-atlas-title">
         <div className="crm-atlas-copy">
           <p className="tl-pill">Показать пациенту</p>
-          <h2 id="crm-atlas-title">Зуб в разрезе. В 3D</h2>
+          <h2 id="crm-atlas-title">Вся челюсть и каждый зуб. В 3D</h2>
           <p>Врач поворачивает модель на экране: вот кариес, вот нерв, вот как встанет имплант. Пациент видит своими глазами — и ему
             проще сказать «да», а не «я подумаю».</p>
         </div>

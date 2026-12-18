@@ -138,6 +138,9 @@ export function GuidePage({ me, onBack }: { me: Me; onBack: () => void }) {
 function Toc({ chapters, page, all, onAll, onGo }: {
   chapters: GuideChapter[]; page: BookPage | null; all: boolean; onAll: (all: boolean) => void; onGo: (p: Place) => void
 }) {
+  // Глава, которую читают, раскрыта; повторное нажатие на её название сворачивает разделы (владелец 2026-12-18:
+  // «как закрыть — или одна будет постоянно открыта?»), ещё раз — разворачивает. Страница при этом не меняется.
+  const [folded, setFolded] = useState<string | null>(null)
   return (
     <>
       <div className="segments" role="group" aria-label="Какие главы">
@@ -146,12 +149,17 @@ function Toc({ chapters, page, all, onAll, onGo }: {
       </div>
       <ol className="book-chapters">
         {chapters.map((c, i) => {
-          const open = page?.chapter.id === c.id
+          const current = page?.chapter.id === c.id
+          const open = current && folded !== c.id
           return (
-            <li key={c.id} className={open ? 'open' : undefined}>
-              <button type="button" className="book-chapter" aria-current={open && !page?.section ? 'page' : undefined}
-                aria-expanded={open} onClick={() => onGo({ chapter: c.id })}>
+            <li key={c.id} className={current ? 'open' : undefined}>
+              <button type="button" className="book-chapter" aria-current={current && !page?.section ? 'page' : undefined}
+                aria-expanded={open} onClick={() => {
+                  if (current) setFolded(open ? c.id : null)
+                  else { setFolded(null); onGo({ chapter: c.id }) }
+                }}>
                 <span className="book-num">{i + 1}</span> {c.title}
+                <span className="book-chev" aria-hidden="true">›</span>
               </button>
               {open && (
                 <ol className="book-sections">

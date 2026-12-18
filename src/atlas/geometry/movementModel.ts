@@ -49,3 +49,22 @@ export function movementAt(step: number, k: number): MovementFrame {
     }
   }
 }
+
+/**
+ * Выноски на модели по шагам (порядок — MOVE_CALLOUTS в procedures.ts): давление, кость рассасывается, новая кость,
+ * связки, ретейнер. Шаг показывает только то, о чём рассказывает его подпись (2026-12-18, владелец: «не очень понятно»).
+ */
+export function calloutsAt(step: number): readonly boolean[] {
+  switch (step) {
+    case 0: return [true, false, false, false, false]
+    case 1: return [true, true, false, false, false]
+    case 2: return [false, true, true, false, false]
+    case 3: return [false, true, true, false, false]
+    default: return [false, false, false, true, true]
+  }
+}
+
+/** Какие пункты легенды цветов (кость, рассасывается, новая кость, связки) подсвечены на шаге — что сейчас происходит. */
+export function keyAt(step: number): readonly number[] {
+  return [[0], [1], [2], [1, 2], [3]][Math.max(0, Math.min(4, step))]!
+}

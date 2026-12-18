@@ -31,5 +31,5 @@ test('Карта бонусов показывает исключения раз
   render(<QueryClientProvider client={createQueryClient({ queries: { retry: false } })}><BonusCard cardId={77} lang="ru" /></QueryClientProvider>)
   const card = await screen.findByRole('region', { name: '🎁 Карта бонусов' })
   expect(within(card).getByText(/За оплату приёма — бонусами 5\s% от оплаты, кроме: Ортопедия, Имплантация; Ортодонтия — 2\s%/)).toBeInTheDocument()
-  expect(within(card).queryByText(/За каждую оплату приёма/)).not.toBeInTheDocument()
+  expect(within(card).queryByText(/За оплату приёма — \d/)).not.toBeInTheDocument()
 })

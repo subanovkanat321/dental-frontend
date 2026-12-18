@@ -1,0 +1,206 @@
+import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+
+import './patientShowcase.css'
+
+const Atlas3dShowcase = lazy(() => import('./Atlas3dShowcase'))
+
+type Lang = 'ru' | 'ky'
+
+/**
+ * Тексты — то, что пациент правда видит в Tish (сверено с кодом 2026-12-18):
+ * - «Мои зубы» — «Моя улыбка» и кабинет (patient/cabinet/texts.ts teethCard*): что сделано и что в плане, зуб в 3D;
+ * - план лечения по этапам с ценами, «К оплате», «Ждёт вашего решения», «Посмотреть и согласиться» (там же plan*);
+ * - «Отчёт о зубах» — PDF от врача (medical/ToothReport.tsx): формула зубов цветом с легендой, по каждому зубу — что сейчас
+ *   и что делали, снимки, по галочке — план с ценами, подпись врача; язык пациента; уходит в бот, ссылкой или QR.
+ *   Картинки 3D в PDF нет — поэтому и в макете её нет;
+ * - бонусы клиники и «Пора на профилактический осмотр» (bonusAt, bonusSpend, checkDue) — бонусы, если клиника их включила.
+ * Все данные в макетах вымышленные, в углу — «Пример».
+ */
+const TEXTS = {
+  ru: {
+    eyebrow: 'Что видит пациент',
+    title: 'Своё лечение — наглядно',
+    lead: 'Зубы, план с ценами и отчёт от врача — в Telegram и в кабинете пациента Tish. Бесплатно.',
+    example: 'Пример',
+    teeth: ['🦷', 'Мои зубы в 3D', 'Что сделано и что в плане. Нажмите на зуб — в 3D видно, как его лечили.'],
+    open3d: 'Посмотреть в 3D',
+    loading3d: 'Загружаем 3D…',
+    legend: ['Кариес', 'Лечится', 'Пломба, каналы', 'Коронка', 'Имплант'],
+    plan: ['📋', 'План лечения с ценами', 'По этапам, с суммой к оплате — посмотреть и согласиться можно прямо с телефона.'],
+    planName: 'Мой план лечения',
+    planNew: 'Ждёт вашего решения',
+    planRows: [['Этап 1', 'Лечение кариеса · зуб 36', 3500], ['Этап 2', 'Каналы · зуб 25', 7000], ['Этап 3', 'Имплант · зуб 46', 38000]] as const,
+    planTotal: 'К оплате',
+    planAgree: 'Посмотреть и согласиться',
+    report: ['📄', 'Отчёт о зубах (PDF)', 'Врач присылает в бот или ссылкой: зубы цветом, что с каждым и что делали, снимки, по желанию — план с ценами. На русском или кыргызском.'],
+    reportTitle: 'Отчёт о зубах',
+    reportClinic: 'Стоматология «Пример»',
+    reportLines: ['36 — кариес, лечим', '25 — каналы запломбированы', '46 — имплант'],
+    reportSign: 'Подпись врача',
+    care: ['🎁', 'Бонусы и осмотры', 'Бонусы клиники за визиты (если клиника их даёт) и напоминание, когда пора на осмотр.'],
+    bonus: 'бонусов в «Пример»',
+    bonusSpend: 'Можно оплатить до 10% приёма',
+    checkup: 'Пора на профилактический осмотр',
+    som: 'сом',
+  },
+  ky: {
+    eyebrow: 'Бейтап эмнени көрөт',
+    title: 'Өз дарылоосу — көрүнүктүү',
+    lead: 'Тиштер, баалары менен план жана дарыгердин отчёту — Telegram’да жана Tish бейтап кабинетинде. Акысыз.',
+    example: 'Үлгү',
+    teeth: ['🦷', 'Менин тиштерим 3D-де', 'Эмне жасалды жана эмне пландалган. Тишти басыңыз — 3D-де кантип дарыланганы көрүнөт.'],
+    open3d: '3D-де көрүү',
+    loading3d: '3D жүктөлүүдө…',
+    legend: ['Кариес', 'Дарыланууда', 'Пломба, каналдар', 'Коронка', 'Имплант'],
+    plan: ['📋', 'Баалары менен дарылоо планы', 'Этаптар боюнча, төлөм суммасы менен — телефондон эле көрүп, макул болсо болот.'],
+    planName: 'Менин дарылоо планым',
+    planNew: 'Сиздин чечимиңизди күтүүдө',
+    planRows: [['1-этап', 'Кариести дарылоо · 36-тиш', 3500], ['2-этап', 'Каналдар · 25-тиш', 7000], ['3-этап', 'Имплант · 46-тиш', 38000]] as const,
+    planTotal: 'Төлөө',
+    planAgree: 'Көрүп, макул болуу',
+    report: ['📄', 'Тиштер боюнча отчёт (PDF)', 'Дарыгер ботко же шилтеме менен жөнөтөт: тиштер түс менен, ар биринде эмне бар жана эмне жасалды, сүрөттөр, кааласа — баалары менен план. Орусча же кыргызча.'],
+    reportTitle: 'Тиштер боюнча отчёт',
+    reportClinic: '«Үлгү» стоматологиясы',
+    reportLines: ['36 — кариес, дарылап жатабыз', '25 — каналдар пломбаланды', '46 — имплант'],
+    reportSign: 'Дарыгердин колу',
+    care: ['🎁', 'Бонустар жана кароолор', 'Кабыл алуу үчүн клиниканын бонустары (клиника берсе) жана кароого убакыт келгенде эскертүү.'],
+    bonus: '«Үлгү» бонустары',
+    bonusSpend: 'Кабыл алуунун 10% чейин төлөсө болот',
+    checkup: 'Профилактикалык кароого убакыт келди',
+    som: 'сом',
+  },
+} as const
+
+/** Цвета — как у 3D-карты зубов (jaw3d/model.ts JAW_PAINT): пациент узнаёт их в отчёте и в «Моих зубах». */
+const LOOK = { caries: '#ff3b4e', treating: '#ff9a3c', treated: '#a98bff', crown: '#f2d38a', implant: '#b9c3cd', healthy: '#ffffff' } as const
+type Look = keyof typeof LOOK
+const LEGEND: readonly Look[] = ['caries', 'treating', 'treated', 'crown', 'implant']
+
+/** Вымышленная нижняя челюсть: 14 зубов дугой (слева направо 47…37), несколько — с лечением. */
+const ARCH: readonly Look[] = ['healthy', 'implant', 'healthy', 'healthy', 'crown', 'healthy', 'healthy', 'healthy', 'healthy', 'healthy', 'treated', 'healthy', 'caries', 'treating']
+const archTeeth = ARCH.map((look, i) => {
+  const t = Math.PI * (0.1 + (0.8 * i) / (ARCH.length - 1))
+  const molar = Math.abs(i - (ARCH.length - 1) / 2) / ((ARCH.length - 1) / 2)
+  return { look, x: 160 - 132 * Math.cos(t), y: 22 + 104 * Math.sin(t), w: 19 + molar * 9, h: 24 + molar * 10, rot: (t * 180) / Math.PI - 90 }
+})
+
+/** Формула для макета PDF: 2 ряда по 16, вымышленные отметки. */
+const FORMULA: readonly Look[][] = [
+  Array.from({ length: 16 }, (_, i) => (i === 12 ? 'treated' : i === 4 ? 'crown' : 'healthy')),
+  Array.from({ length: 16 }, (_, i) => (i === 2 ? 'implant' : i === 13 ? 'caries' : 'healthy')),
+]
+
+/** Карточка: макет сверху (метка «Пример» в углу), подпись снизу. */
+function Card({ head, i, example, children }: { head: readonly [string, string, string]; i: number; example: string; children: ReactNode }) {
+  return (
+    <li className="pshow-card" style={{ '--i': i } as CSSProperties}>
+      <div className="pshow-mock">
+        <span className="pshow-example">{example}</span>
+        {children}
+      </div>
+      <p className="pshow-cap"><span aria-hidden="true">{head[0]}</span> <strong>{head[1]}</strong><span>{head[2]}</span></p>
+    </li>
+  )
+}
+
+const som = (n: number) => new Intl.NumberFormat('ru-RU').format(n).replace(/\u00a0/g, ' ')
+
+/**
+ * «Что видит пациент» (владелец 2026-12-18: «добавь отчёты тоже», «показать, что есть в кабинете: 3D, отчёты и т. д., чтобы
+ * было интересно подключиться и пациентам»): четыре карточки-макета с вымышленными данными — зубы, план с ценами, отчёт о
+ * зубах PDF, бонусы и осмотры. Лёгкие: HTML и SVG, без картинок. Настоящее 3D (three.js) грузится только по «Посмотреть в
+ * 3D». Карточки проявляются по очереди, когда блок доходит до экрана; «Уменьшить движение» — сразу и без движения.
+ */
+/**
+ * @param bare без своего заголовка — заголовок рядом уже есть (слайд /about)
+ * @param heading уровень заголовка блока
+ */
+export function PatientShowcase({ lang = 'ru', className, heading = 'h2', bare = false }: {
+  lang?: Lang; className?: string; heading?: 'h2' | 'h3'; bare?: boolean
+}) {
+  const t = TEXTS[lang]
+  const root = useRef<HTMLElement>(null)
+  const [shown, setShown] = useState(false)
+  const [live3d, setLive3d] = useState(false)
+  useEffect(() => {
+    const el = root.current
+    if (!el || typeof IntersectionObserver === 'undefined' || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      setShown(true)
+      return
+    }
+    const io = new IntersectionObserver(([e]) => {
+      if (!e!.isIntersecting) return
+      setShown(true)
+      io.disconnect()
+    }, { rootMargin: '0px 0px -10% 0px' })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+  const Heading = heading
+  const label = `pshow-title-${lang}`
+  return (
+    <section ref={root} className={['pshow', shown ? 'in' : null, className].filter(Boolean).join(' ')}
+      {...(bare ? { 'aria-label': t.eyebrow } : { 'aria-labelledby': label })}>
+      {!bare && <>
+        <p className="pshow-eyebrow">{t.eyebrow}</p>
+        <Heading id={label} className="pshow-title">{t.title}</Heading>
+        <p className="pshow-lead">{t.lead}</p>
+      </>}
+      <ul className="pshow-grid">
+        <Card example={t.example} head={t.teeth} i={0}>
+          {live3d ? (
+            <div className="pshow-3d">
+              <Suspense fallback={<p className="pshow-wait">{t.loading3d}</p>}>
+                <Atlas3dShowcase only={['implant', 'endo']} fallback={<p className="pshow-wait">3D</p>} />
+              </Suspense>
+            </div>
+          ) : (
+            <>
+              <svg className="pshow-arch" viewBox="0 0 320 150" aria-hidden="true">
+                {archTeeth.map((x, i) => (
+                  <rect key={i} className={`t-${x.look}`} x={-x.w / 2} y={-x.h / 2} width={x.w} height={x.h} rx={7}
+                    transform={`translate(${x.x.toFixed(1)} ${x.y.toFixed(1)}) rotate(${x.rot.toFixed(1)})`}
+                    fill={LOOK[x.look]} style={{ '--d': `${i * 60}ms` } as CSSProperties} />
+                ))}
+              </svg>
+              <ul className="pshow-legend" aria-hidden="true">
+                {LEGEND.map((l, i) => <li key={l}><i style={{ background: LOOK[l] }} />{t.legend[i]}</li>)}
+              </ul>
+              <button type="button" className="pshow-3d-btn" onClick={() => setLive3d(true)}>▶ {t.open3d}</button>
+            </>
+          )}
+        </Card>
+        <Card example={t.example} head={t.plan} i={1}>
+          <div className="pshow-plan" aria-hidden="true">
+            <p className="pshow-plan-head"><strong>{t.planName}</strong><span className="pshow-tag">{t.planNew}</span></p>
+            {t.planRows.map(([stage, what, sum]) => (
+              <p key={stage} className="pshow-row"><span><small>{stage}</small>{what}</span><b>{som(sum)} {t.som}</b></p>
+            ))}
+            <p className="pshow-row total"><span>{t.planTotal}</span><b>{som(t.planRows.reduce((a, r) => a + r[2], 0))} {t.som}</b></p>
+            <span className="pshow-btn">{t.planAgree}</span>
+          </div>
+        </Card>
+        <Card example={t.example} head={t.report} i={2}>
+          <div className="pshow-pdf" aria-hidden="true">
+            <span className="pshow-pdf-badge">PDF</span>
+            <p className="pshow-pdf-clinic"><i />{t.reportClinic}</p>
+            <p className="pshow-pdf-title">{t.reportTitle}</p>
+            <div className="pshow-formula">
+              {FORMULA.map((row, r) => (
+                <div key={r}>{row.map((l, i) => <i key={i} style={{ background: LOOK[l], '--d': `${(r * 16 + i) * 25}ms` } as CSSProperties} />)}</div>
+              ))}
+            </div>
+            <ul>{t.reportLines.map((x) => <li key={x}>{x}</li>)}</ul>
+            <p className="pshow-pdf-sign">{t.reportSign} <span /></p>
+          </div>
+        </Card>
+        <Card example={t.example} head={t.care} i={3}>
+          <div className="pshow-care" aria-hidden="true">
+            <p className="pshow-bonus"><b>320</b><span>{t.bonus}<small>{t.bonusSpend}</small></span></p>
+            <p className="pshow-check"><span>🗓</span>{t.checkup}</p>
+          </div>
+        </Card>
+      </ul>
+    </section>
+  )
+}

@@ -4,6 +4,7 @@ import { FREE_LINE, HELP_FORM, HELP_OFFER, legalLine, localPhone, OFFER, signupL
 import { DEMO_PATH } from '../lib/demo'
 import { getJson, useDemoState, type Links } from './web'
 import { ChatScene, HubScene, Marquee, ScrollWords, Stat } from './aboutScenes'
+import { PatientShowcase } from './PatientShowcase'
 import { useTilt } from './motion'
 import './about.css'
 
@@ -56,6 +57,8 @@ type Visual =
   | { kind: 'chat'; phone: Shot }
   /** Живой 3D-атлас (Atlas3dShowcase); скриншоты — если нет WebGL или 3D не загрузилось. */
   | { kind: 'live3d'; main: Shot; second: Shot }
+  /** «Что видит пациент» (PatientShowcase): макеты зубов, плана с ценами, отчёта PDF и бонусов (2026-12-18) */
+  | { kind: 'patient' }
 
 /**
  * @param chip плашка, что «всплывает» над картинкой — главное слайда одной строкой
@@ -118,14 +121,23 @@ const PARTS: Part[] = [
   },
   {
     id: 'atlas', nav: '3D-атлас', eyebrow: 'Показать пациенту',
-    title: <>Зуб в разрезе. В 3D</>,
+    title: <>Вся челюсть и каждый зуб. В 3D</>,
     text: <>Врач поворачивает зуб на экране и показывает: вот кариес, вот нерв, вот как встанет имплант. Пациент видит своими глазами — и ему проще сказать «да», а не «я подумаю».</>,
-    points: ['Зуб в разрезе, каналы, имплант, импланты на всю челюсть и брекеты — по шагам, с подписями', 'По-русски и по-кыргызски — на компьютере, в телефоне и на ТВ в кабинете'],
+    points: ['Брекеты, импланты на всю челюсть, нерв в челюсти, зуб мудрости, каналы и зуб в разрезе — по шагам, с подписями', 'По-русски и по-кыргызски — на компьютере, в телефоне и на ТВ в кабинете'],
     // Светлый слайд (владелец 2026-12-16: «фон светлее, белый лучше»); перед ним — плашка «Сделано в Кыргызстане»
     tone: 'soft',
     visual: { kind: 'live3d',
       main: desk('atlas', '3D-атлас: зуб в разрезе, кариес в эмали и что внутри зуба', 900),
       second: desk('learn', '«Для пациента»: 3D-атлас, плакаты и презентации по услугам') },
+  },
+  {
+    // Владелец 2026-12-18: «добавь отчёты тоже» — что пациент получает от клиники в Tish (сверено с кодом: ToothReport, кабинет)
+    id: 'patient', nav: 'Пациенту', eyebrow: 'Что видит пациент',
+    title: <>Пациент видит своё лечение</>,
+    text: <>Зубы в 3D, план лечения с ценами, отчёт о зубах в PDF и бонусы клиники — в Telegram и в кабинете пациента. Понятно, что сделали и что дальше.</>,
+    points: ['Отчёт о зубах — PDF с логотипом клиники и подписью врача, на русском или кыргызском', 'План по этапам с ценами — пациент соглашается прямо с телефона'],
+    tone: 'soft',
+    visual: { kind: 'patient' },
   },
   {
     id: 'recall', nav: 'Позвать снова', eyebrow: 'Позвать снова',
@@ -215,6 +227,7 @@ function VisualView({ v }: { v: Visual }) {
     case 'duo': return <div className="vis vis-duo"><Desktop shot={v.desktop} /><Phone shot={v.phone} /></div>
     case 'phones': return <div className="vis vis-phones">{v.phones.map((p) => <Phone key={p.src} shot={p} />)}</div>
     case 'stack': return <div className="vis vis-stack"><Desktop shot={v.main} /><Desktop shot={v.second} /></div>
+    case 'patient': return <PatientShowcase bare />
     case 'live3d': {
       const shots = <div className="vis vis-stack"><Desktop shot={v.main} /><Desktop shot={v.second} /></div>
       return <Suspense fallback={shots}><Atlas3dShowcase fallback={shots} /></Suspense>
@@ -306,7 +319,7 @@ export function About() {
     <div className="about">
       <div className="about-progress" aria-hidden="true" />
       <header className="about-top">
-        <a className="about-brand" href="#start" aria-label="Tish — в начало">
+        <a className="about-brand" href="/" aria-label="Tish — на главную tish.kg">
           <img src={`${import.meta.env.BASE_URL}tishka-icon.svg`} alt="" width={20} height={30} /> Tish</a>
         <nav className="about-top-links" aria-label="Разделы">
           <a href="/">Записаться к стоматологу</a>

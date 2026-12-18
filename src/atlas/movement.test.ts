@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { movementAt, stairs } from './geometry/movementModel'
-import { BRACES_STEPS } from './procedures'
+import { calloutsAt, keyAt, movementAt, stairs } from './geometry/movementModel'
+import { BRACES_STEPS, MOVE_CALLOUTS, MOVE_KEY } from './procedures'
 
 /** «Как двигается зуб»: ход ролика по шагам — формулы, по которым рисует engine/movementScene.ts. */
 describe('movementAt', () => {
@@ -47,5 +47,25 @@ describe('movementAt', () => {
     for (let k = 0; k <= 1; k += 0.01) { const v = stairs(k); expect(v).toBeGreaterThanOrEqual(last - 1e-9); last = v }
     expect(stairs(0)).toBe(0)
     expect(stairs(1)).toBeCloseTo(1)
+  })
+})
+
+describe('выноски и легенда «Как двигается зуб»', () => {
+  it('на каждом шаге — хотя бы одна выноска и один пункт легенды; выносок столько же, сколько подписей', () => {
+    for (let step = 0; step < BRACES_STEPS.movement.length; step++) {
+      expect(calloutsAt(step)).toHaveLength(MOVE_CALLOUTS.ru.length)
+      expect(calloutsAt(step).some(Boolean), `шаг ${step}`).toBe(true)
+      expect(keyAt(step).length).toBeGreaterThan(0)
+      for (const i of keyAt(step)) expect(i).toBeLessThan(MOVE_KEY.ru.length)
+    }
+    expect(MOVE_CALLOUTS.ky).toHaveLength(MOVE_CALLOUTS.ru.length)
+  })
+
+  it('подписи по смыслу шага: рассасывание — пока зуб едет, новая кость — с третьего шага, связки и ретейнер — в конце', () => {
+    expect(calloutsAt(0)[0]).toBe(true)
+    expect(calloutsAt(1)[1]).toBe(true)
+    expect(calloutsAt(2)[2]).toBe(true)
+    expect(calloutsAt(4)[3] && calloutsAt(4)[4]).toBe(true)
+    expect(calloutsAt(4)[1]).toBe(false)
   })
 })

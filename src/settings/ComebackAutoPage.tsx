@@ -93,7 +93,13 @@ export function ComebackAutoPage({ onBack }: { onBack: () => void }) {
                 на этой неделе — не трогаем; после двух приглашений без записи — больше не зовём. Под сообщением — «🔕 Не
                 присылать такие напоминания». В «Позвать снова» видно «позвали автоматически», утром руководителю — только числа.
               </p>
-              {run && <p className="hint" role="status">Последний раз — {runText(run)}.</p>}
+              {(run || value.enabled) && (
+                <p className="hint" role="status">
+                  {run && <>Последний раз — {runText(run)}. </>}
+                  {/* Тот же лист, что в «Пациенты → Позвать снова»: кому, почему, записались ли */}
+                  <a href="#/patients/comeback/tish">Кого позвал Tish ›</a>
+                </p>
+              )}
               {save.error && <p className="error" role="alert">{Object.values(save.error.fieldErrors)[0] ?? save.error.message}</p>}
             </section>
           )}

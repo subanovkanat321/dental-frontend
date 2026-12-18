@@ -28,7 +28,7 @@ const SHORT: Record<'jawbone' | 'nerve' | 'sinus' | 'bone' | 'gum', Record<Lang,
  * Метки текущего вида: на разрезе — части по номерам, на челюсти — номер зуба (и с «Корни и нерв» — нерв,
  * кость, пазуха; номер зуба всегда первый), у мудрости — 38, 47, кость, десна и нерв.
  */
-export function atlasLabels(view: AtlasView, mode: AtlasMode, fdi: number | null, wisdom: WisdomPosition, lang: Lang, roots = false, arch: ArchId = 'all4-lower', anatomy = true): ShownLabel[] {
+export function atlasLabels(view: AtlasView, mode: AtlasMode, fdi: number | null, wisdom: WisdomPosition, lang: Lang, roots = false, arch: ArchId = 'all4-lower', anatomy = true, stage = 1): ShownLabel[] {
   if (view === 'braces') return []
   if (view === 'arch') {
     // «Импланты»: что обходят импланты — нерв у выхода из кости (снизу) или пазуха (сверху), слева у пациента
@@ -40,7 +40,7 @@ export function atlasLabels(view: AtlasView, mode: AtlasMode, fdi: number | null
     const canal = canalPolyline()[0]!
     return [{ key: 'anerve', n: SHORT.nerve[lang], part: 'nerve', at: canal[canal.length - 2]! }]
   }
-  if (view === 'tooth') return numberedLabels(mode).map((l) => ({ key: `${mode}-${l.part}`, n: l.n, part: l.part, at: l.at }))
+  if (view === 'tooth') return numberedLabels(mode, stage).map((l) => ({ key: `${mode}-${l.part}`, n: l.n, part: l.part, at: l.at }))
   if (view === 'jaw') {
     const out: ShownLabel[] = fdi != null && fdiToIndex(fdi) != null ? [{ key: `fdi-${fdi}`, n: fdi, title: toothTitle(fdi, lang), at: (anatomy ? realToothTip : toothTip)(fdi) }] : []
     if (roots) {
@@ -83,3 +83,61 @@ export function infoText(view: AtlasView, mode: AtlasMode, stage: number, part: 
   return PARTS[main[mode]][lang]
 }
 
+
+/** Метка на экране для раскладки: точка модели (x, y — CSS-пиксели), размер кружка или плашки и видна ли она. */
+export interface LabelBox {
+  x: number
+  y: number
+  w: number
+  h: number
+  visible: boolean
+}
+
+/** Где нарисовать метку: центр и отодвинута ли она от своей точки (тогда к точке ведёт линия-выноска). */
+export interface PlacedLabel {
+  x: number
+  y: number
+  moved: boolean
+}
+
+/**
+ * Раскладка меток без наложения (2026-12-18, владелец: номера «налезают друг на друга кучей»). Метка стоит на своей
+ * точке модели; если плашки пересекаются (с зазором gap), их расталкиваем вдоль линии между центрами — по чуть-чуть
+ * за проход, пока не разойдутся, — и держим внутри кадра. Сдвинутая метка соединяется со своей точкой выноской.
+ * Чистая функция без DOM: одинаковый вход — одинаковый ответ (метки не «дрожат» от кадра к кадру), её проверяют тесты.
+ * Скрытые метки не мешают остальным.
+ */
+export function spreadLabels(items: readonly LabelBox[], width: number, height: number, gap = 6): PlacedLabel[] {
+  const pos = items.map((b) => ({ x: b.x, y: b.y }))
+  const clamp = (i: number) => {
+    const b = items[i]!, p = pos[i]!
+    if (width > b.w) p.x = Math.min(width - b.w / 2, Math.max(b.w / 2, p.x))
+    if (height > b.h) p.y = Math.min(height - b.h / 2, Math.max(b.h / 2, p.y))
+  }
+  const live = items.map((b, i) => (b.visible ? i : -1)).filter((i) => i >= 0)
+  for (const i of live) clamp(i)
+  for (let pass = 0; pass < 80; pass++) {
+    let moved = false
+    for (let a = 0; a < live.length; a++) {
+      for (let c = a + 1; c < live.length; c++) {
+        const i = live[a]!, j = live[c]!
+        const pi = pos[i]!, pj = pos[j]!
+        const ox = (items[i]!.w + items[j]!.w) / 2 + gap - Math.abs(pi.x - pj.x)
+        const oy = (items[i]!.h + items[j]!.h) / 2 + gap - Math.abs(pi.y - pj.y)
+        if (ox <= 0 || oy <= 0) continue
+        moved = true
+        // Направление — от одной метки к другой; совпали точно — по порядку (первая вверх-влево), чтобы ответ был один
+        let dx = pj.x - pi.x, dy = pj.y - pi.y
+        const len = Math.hypot(dx, dy)
+        if (len < 0.5) { dx = 0.6; dy = 0.8 } else { dx /= len; dy /= len }
+        // Расталкиваем по оси, где разойтись короче (как раздвигают подписи на карте), половину — каждой
+        const step = Math.min(ox / Math.max(Math.abs(dx), 0.2), oy / Math.max(Math.abs(dy), 0.2)) / 2 + 0.5
+        pi.x -= dx * step; pi.y -= dy * step
+        pj.x += dx * step; pj.y += dy * step
+        clamp(i); clamp(j)
+      }
+    }
+    if (!moved) break
+  }
+  return items.map((b, i) => ({ x: pos[i]!.x, y: pos[i]!.y, moved: b.visible && Math.hypot(pos[i]!.x - b.x, pos[i]!.y - b.y) > 2 }))
+}

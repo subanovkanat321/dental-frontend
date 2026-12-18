@@ -118,6 +118,23 @@ export interface Label {
   at: readonly [number, number, number]
 }
 
+/**
+ * Метки кариеса по стадии (0 — пятно … 3 — пульпа). Кариес растёт вглубь, и метки должны оставаться у своих тканей
+ * (2026-12-18, владелец: «метка 4 „Пульпа“ висит над кариесом»): метка кариеса — в очаге этой стадии, пульпа на
+ * последней стадии — ниже, в корневой части (камеру уже занял кариес), эмаль и дентин — сбоку, где кариеса нет.
+ * Точки проверяет тест по формулам модели (toothModel.ts).
+ */
+export function cariesLabels(stage: number): readonly Label[] {
+  const s = Math.max(0, Math.min(3, Math.round(stage)))
+  const lesion: Label['at'] = s === 0 ? [0.02, 0.55, 0] : s === 1 ? [0.06, 0.51, 0] : s === 2 ? [0.1, 0.45, 0] : [-0.2, 0.48, 0]
+  return [
+    { part: 'caries', at: lesion },
+    { part: 'enamel', at: [0.53, 0.38, 0] },
+    { part: 'dentin', at: [0.44, 0.0, 0] },
+    { part: 'pulp', at: s === 3 ? [0.3, -0.2, 0] : [-0.18, 0.15, 0] },
+  ]
+}
+
 /** Метки здорового зуба. Точки подобраны внутри своих тканей (проверено тестом по формулам модели). */
 const HEALTHY: readonly Label[] = [
   { part: 'enamel', at: [0.45, 0.6, 0] },
@@ -133,12 +150,7 @@ const HEALTHY: readonly Label[] = [
 
 export const MODE_LABELS: Record<AtlasMode, readonly Label[]> = {
   healthy: HEALTHY,
-  caries: [
-    { part: 'caries', at: [0.02, 0.62, 0] },
-    { part: 'enamel', at: [0.45, 0.6, 0] },
-    { part: 'dentin', at: [0.38, 0.2, 0] },
-    { part: 'pulp', at: [-0.05, 0.12, 0] },
-  ],
+  caries: cariesLabels(1),
   endo: [
     { part: 'access', at: [0.0, 0.8, 0] },
     { part: 'file', at: [0.31, 0.3, 0] },
@@ -169,9 +181,9 @@ export const MODE_LABELS: Record<AtlasMode, readonly Label[]> = {
   ],
 }
 
-/** Номер метки на экране — по порядку в режиме, с единицы (как в атласе). */
-export function numberedLabels(mode: AtlasMode): (Label & { n: number })[] {
-  return MODE_LABELS[mode].map((l, i) => ({ ...l, n: i + 1 }))
+/** Номер метки на экране — по порядку в режиме, с единицы (как в атласе). У кариеса точки зависят от стадии. */
+export function numberedLabels(mode: AtlasMode, stage = 1): (Label & { n: number })[] {
+  return (mode === 'caries' ? cariesLabels(stage) : MODE_LABELS[mode]).map((l, i) => ({ ...l, n: i + 1 }))
 }
 
 export const MODES: readonly { id: AtlasMode; ru: string; ky: string }[] = [
@@ -301,7 +313,9 @@ const UI_RU = {
   tooth: 'Зуб в разрезе',
   jaw: 'Челюсть',
   wisdom: 'Зуб мудрости',
-  stage: 'Стадия',
+  stage: 'Стадия кариеса',
+  parts: 'Части зуба',
+  cariesHere: 'кариес здесь',
   close: 'Закрыть',
   fullscreen: 'На весь экран',
   exitFullscreen: 'Выйти из полноэкранного',
@@ -353,7 +367,9 @@ export const UI: Record<Lang, Record<keyof typeof UI_RU, string>> = {
     tooth: 'Тиштин кесилиши',
     jaw: 'Жаак',
     wisdom: 'Акыл тиш',
-    stage: 'Баскыч',
+    stage: 'Кариестин баскычы',
+    parts: 'Тиштин бөлүктөрү',
+    cariesHere: 'кариес ушул жерде',
     close: 'Жабуу',
     fullscreen: 'Толук экран',
     exitFullscreen: 'Толук экрандан чыгуу',

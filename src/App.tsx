@@ -239,7 +239,7 @@ function Screens() {
         <Sections shown={shown} sections={sections} onVisit={setVisited}>
           {(p) => (
             // Предохранитель на раздел: упал один экран — остальное работает
-            <ErrorBoundary key={`${p}:${keys[p] ?? 0}`}>
+            <ErrorBoundary key={`${p}:${keys[p] ?? 0}`} place="section">
               <Suspense fallback={<Loading />}>{section(p)}{p === shown && <AppReady />}</Suspense>
             </ErrorBoundary>
           )}

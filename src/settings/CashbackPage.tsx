@@ -93,6 +93,10 @@ export function CashbackPage({ onBack }: { onBack: () => void }) {
                 Например: оплатили 10 000 сом — пациенту {example} бонусов. Сняли или изменили оплату — бонусы пересчитаются сами.
                 Бонусы — только вашей клиники: в других клиниках Tish их не потратить.
               </p>
+              <p className="hint small">
+                Скидки и бонусы не суммируются: со скидкой (и при оплате бонусами) бонусы с этой оплаты не начисляются.
+                Особый процент, например ВИП — 10&nbsp;%, — <a href="#/settings/patients/tags">в метках пациентов ›</a>
+              </p>
               <GroupRules value={value} disabled={off} onChange={(groupRules) => change({ groupRules })} />
               <fieldset className="cashback-welcome">
                 <legend>Приветственные бонусы за подписку</legend>

@@ -198,7 +198,7 @@ test('«🎁 Карта бонусов»: остаток, как это рабо
   await user.click(await screen.findByRole('button', { name: 'Открыть карту бонусов' }))
   const card = await screen.findByRole('region', { name: '🎁 Карта бонусов' })
   expect(within(card).getByText('450 сом')).toBeInTheDocument()
-  expect(within(card).getByText(/За каждую оплату приёма — 5\s% бонусами/)).toBeInTheDocument()
+  expect(within(card).getByText(/За оплату приёма — 5\s% бонусами/)).toBeInTheDocument()
   expect(within(card).getByText(/сгорают через 12\s?мес/)).toBeInTheDocument()
   expect(within(card).getByText('Приветственные бонусы')).toBeInTheDocument()
   expect(within(card).getByText('−100 сом')).toBeInTheDocument()

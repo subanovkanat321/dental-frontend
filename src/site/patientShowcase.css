@@ -1,0 +1,100 @@
+/* ── «Что видит пациент» (PatientShowcase): карточки-макеты, проявляются по очереди ── */
+.pshow { --ps-a: #0A8278; --ps-b: #5145E8; display: grid; gap: 10px; width: 100%; }
+.pshow-eyebrow { margin: 0; justify-self: start; padding: 4px 12px; border-radius: 999px; font-size: .8rem; font-weight: 700;
+  color: var(--accent-ink, #0B6E66); background: var(--accent-soft, #E0F2EF); }
+.pshow-title { margin: 0; font: 700 clamp(1.3rem, 2.6vw, 1.8rem)/1.2 var(--display, inherit); letter-spacing: -.01em;
+  background: linear-gradient(100deg, var(--ps-a), var(--ps-b)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.pshow-lead { margin: 0 0 6px; color: var(--hint, #4C6268); }
+.pshow-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 720px) { .pshow-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.pshow-card { display: grid; grid-template-rows: auto 1fr; gap: 10px; padding: 12px; border-radius: 22px; background: var(--card, #fff);
+  border: 1px solid color-mix(in srgb, var(--ps-b) 14%, transparent);
+  box-shadow: 0 24px 50px -34px rgba(81, 69, 232, .45), 0 8px 20px -16px rgba(10, 130, 120, .3); }
+.pshow-mock { position: relative; min-height: 196px; padding: 16px; border-radius: 16px; overflow: hidden; color: #1b2440;
+  background: radial-gradient(120% 90% at 50% 20%, #ffffff 0%, #f4f7fb 60%, #e9eef7 100%); }
+.pshow-example { position: absolute; z-index: 1; top: 10px; right: 10px; padding: 2px 9px; border-radius: 999px; font-size: .7rem; font-weight: 600;
+  color: #5b6478; background: rgba(255, 255, 255, .85); box-shadow: 0 0 0 1px rgba(27, 36, 64, .08); }
+.pshow-cap { margin: 0; display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: baseline; align-content: start; padding: 0 4px 4px; }
+.pshow-cap strong { font-weight: 700; }
+.pshow-cap > span:last-child { grid-column: 2; color: var(--hint, #4C6268); font-size: .9rem; line-height: 1.45; }
+
+/* Зубы дугой: обводка, свечение у отмеченных */
+.pshow-arch { display: block; width: 100%; max-width: 320px; margin: 0 auto; height: auto; overflow: visible; }
+.pshow-arch rect { stroke: rgba(27, 36, 64, .22); stroke-width: 1; }
+.pshow-arch rect:not(.t-healthy) { filter: drop-shadow(0 0 5px rgba(81, 69, 232, .35)); }
+.pshow-legend { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; font-size: .72rem; color: #5b6478; }
+.pshow-legend i { display: inline-block; width: 9px; height: 9px; margin-right: 4px; border-radius: 3px; box-shadow: 0 0 0 1px rgba(27, 36, 64, .2); }
+.pshow-3d-btn { display: block; margin: 12px auto 0; min-height: 40px; padding: 8px 18px; border: 0; border-radius: 999px; cursor: pointer;
+  font: inherit; font-size: .9rem; font-weight: 700; color: #fff; background: linear-gradient(120deg, var(--ps-a), var(--ps-b));
+  box-shadow: 0 10px 24px -10px rgba(81, 69, 232, .7); transition: translate .2s, box-shadow .2s; }
+.pshow-3d-btn:hover { translate: 0 -1px; box-shadow: 0 14px 28px -10px rgba(81, 69, 232, .8); }
+.pshow-3d { margin: -16px; }
+.pshow-3d .vis-3d-stage { border-radius: 16px; box-shadow: none; }
+.pshow-3d .vis-3d-chips, .pshow-3d .vis-3d-credit { padding: 0 12px; }
+.pshow-3d .vis-3d-credit { padding-bottom: 10px; }
+.pshow-wait { margin: 0; padding: 60px 0; text-align: center; color: #5b6478; }
+
+/* План с ценами */
+.pshow-plan { display: grid; gap: 6px; font-size: .86rem; }
+.pshow-plan p { margin: 0; }
+.pshow-plan-head { display: grid; gap: 4px; padding-right: 52px; }
+.pshow-plan-head strong { font-size: .98rem; }
+.pshow-tag { justify-self: start; padding: 2px 8px; border-radius: 999px; font-size: .72rem; font-weight: 700; color: #1642A6; background: #D3E1FF; }
+.pshow-row { display: flex; justify-content: space-between; gap: 10px; padding: 7px 10px; border-radius: 10px; background: rgba(255, 255, 255, .85);
+  box-shadow: 0 0 0 1px rgba(27, 36, 64, .06); }
+.pshow-row span { display: grid; }
+.pshow-row small { color: #5b6478; font-size: .7rem; }
+.pshow-row b { white-space: nowrap; font-weight: 600; align-self: center; }
+.pshow-row.total { background: none; box-shadow: none; font-weight: 700; }
+.pshow-row.total b { font-size: 1.05rem; font-weight: 700; color: var(--ps-a); }
+.pshow-btn { justify-self: start; padding: 7px 14px; border-radius: 999px; font-weight: 700; color: #fff; background: linear-gradient(120deg, var(--ps-a), var(--ps-b)); }
+
+/* Отчёт PDF: «лист» с формулой цветом */
+.pshow-pdf { position: relative; max-width: 270px; margin: 0 auto; padding: 14px 14px 12px; border-radius: 6px; background: #fff; font-size: .76rem;
+  box-shadow: 0 18px 34px -18px rgba(27, 36, 64, .45), 0 0 0 1px rgba(27, 36, 64, .06); rotate: -2deg; }
+.pshow-pdf p, .pshow-pdf ul { margin: 0; }
+.pshow-pdf-badge { position: absolute; top: -8px; left: -8px; padding: 2px 7px; border-radius: 6px; font-size: .66rem; font-weight: 800; color: #fff; background: #E8573F; }
+.pshow-pdf-clinic { display: flex; align-items: center; gap: 6px; color: #5b6478; font-size: .7rem; }
+.pshow-pdf-clinic i { width: 14px; height: 14px; border-radius: 4px; background: linear-gradient(120deg, var(--ps-a), var(--ps-b)); }
+.pshow-pdf-title { margin: 6px 0 8px !important; font-size: .95rem; font-weight: 700; }
+.pshow-formula { display: grid; gap: 3px; margin-bottom: 8px; }
+.pshow-formula div { display: grid; grid-template-columns: repeat(16, 1fr); gap: 2px; }
+.pshow-formula i { aspect-ratio: 1 / 1.25; border-radius: 3px; box-shadow: 0 0 0 1px rgba(27, 36, 64, .18); }
+.pshow-pdf ul { padding-left: 16px; display: grid; gap: 2px; }
+.pshow-pdf-sign { display: flex; align-items: end; gap: 6px; margin-top: 8px !important; color: #5b6478; font-size: .68rem; }
+.pshow-pdf-sign span { flex: 1; border-bottom: 1px solid rgba(27, 36, 64, .3); }
+
+/* Бонусы и осмотр */
+.pshow-care { display: grid; gap: 10px; align-content: center; min-height: 164px; }
+.pshow-care p { margin: 0; }
+.pshow-bonus { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; color: #fff;
+  background: linear-gradient(120deg, var(--ps-a), var(--ps-b)); box-shadow: 0 14px 30px -16px rgba(81, 69, 232, .7); }
+.pshow-bonus b { font: 800 2rem/1 var(--display, inherit); }
+.pshow-bonus span { display: grid; font-weight: 600; }
+.pshow-bonus small { font-weight: 500; opacity: .85; }
+.pshow-check { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; font-weight: 600; font-size: .88rem;
+  color: #7A4600; background: #FFE3A6; }
+
+/* Движение: карточки поднимаются по очереди, зубы и клетки формулы «загораются» */
+@media (prefers-reduced-motion: no-preference) {
+  .pshow .pshow-card { opacity: 0; translate: 0 18px; transition: opacity .6s cubic-bezier(.2, .8, .2, 1), translate .6s cubic-bezier(.2, .8, .2, 1);
+    transition-delay: calc(var(--i) * 110ms); }
+  .pshow.in .pshow-card { opacity: 1; translate: 0 0; }
+  .pshow.in .pshow-arch rect { animation: pshow-pop .5s calc(300ms + var(--d)) both cubic-bezier(.3, 1.4, .5, 1); transform-box: fill-box; }
+  .pshow.in .pshow-formula i { animation: pshow-fade .4s calc(500ms + var(--d)) both ease-out; }
+  .pshow.in .pshow-pdf { animation: pshow-float 7s 1.2s ease-in-out infinite alternate; }
+  .pshow.in .pshow-bonus b { animation: pshow-pulse 3.2s 1.5s ease-in-out infinite; display: inline-block; }
+}
+@keyframes pshow-pop { from { opacity: 0; scale: .4; } }
+@keyframes pshow-fade { from { opacity: 0; } }
+@keyframes pshow-float { from { translate: 0 0; rotate: -2deg; } to { translate: 0 -6px; rotate: -.5deg; } }
+@keyframes pshow-pulse { 0%, 100% { scale: 1; } 50% { scale: 1.08; } }
+
+/* Тёмная тема: карточка тёмная, макеты остаются «бумажными» светлыми — как настоящий экран и PDF */
+:root[data-theme=dark] .pshow-title { background-image: linear-gradient(100deg, #3CD6C4, #8F8BFF); }
+:root[data-theme=dark] .pshow-card { border-color: rgba(143, 139, 255, .22); box-shadow: 0 24px 50px -34px rgba(0, 0, 0, .8); }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) .pshow-title { background-image: linear-gradient(100deg, #3CD6C4, #8F8BFF); }
+  :root:not([data-theme=light]) .pshow-card { border-color: rgba(143, 139, 255, .22); box-shadow: 0 24px 50px -34px rgba(0, 0, 0, .8); }
+}

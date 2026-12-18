@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 
 import { realTooth, type RealMesh } from '../geometry/realJaw'
-import { MOVE_SHIFT, movementAt } from '../geometry/movementModel'
+import { calloutsAt, MOVE_SHIFT, movementAt } from '../geometry/movementModel'
 import type { Materials } from './materials'
 import { createPlayer } from './player'
 import { ownBone, realToothFrame, realToothGeometry } from './realParts'
@@ -24,6 +24,8 @@ const GAP = 0.035
 const DURATIONS = [1.8, 3.2, 3.2, 3.8, 4.4] as const
 const PRESSURE = new THREE.Color('#ff8a4c')
 const FRESH = new THREE.Color('#5eead4')
+const FIBER = new THREE.Color('#f4d9a6')
+const PULL = new THREE.Color('#ff6f8f')
 
 interface Grain { x: number; y: number; z: number; edge: number; seed: number }
 
@@ -89,19 +91,28 @@ export function createMovementScene(m: Materials, meshes: Map<string, RealMesh>)
   body.renderOrder = 5
   tooth.add(body)
 
-  // Кость — округлый кусочек альвеолярного отростка (не «коробка»): от края лунки до ниже верхушки, с запасом по ходу
-  const boneW = halfW * 2 + shift * 2 + 1.4, boneH = BONE_TOP - apex + 0.45, boneD = halfD * 2 + 0.7
-  const boneGeo = keep(new RoundedBoxGeometry(boneW, boneH, boneD, 4, 0.32))
-  boneGeo.translate(shift / 2, BONE_TOP - boneH / 2, 0)
+  // Кость — кусок альвеолярного отростка, как срез челюсти (2026-12-18, владелец: «не коробкой»): в поперечнике у гребня
+  // узкий, книзу шире, дно скруглено; вдоль дуги — с запасом на ход зуба, торцы скруглены
+  const boneW = halfW * 2 + shift * 2 + 0.9
+  const crest = halfD + 0.14
+  const wide = halfD + 0.42
+  const bottom = apex - 0.42
+  const boneGeo = keep(alongArch(profile([
+    [crest, BONE_TOP], [crest + 0.12, BONE_TOP - 0.3], [wide, (BONE_TOP + bottom) / 2], [wide * 0.92, bottom + 0.32], [wide * 0.55, bottom + 0.04], [0, bottom],
+  ]), boneW, 0.08))
+  boneGeo.translate(shift / 2, 0, 0)
   const bone = own(ownBone(m.jawBone, 0.26))
   const boneMesh = new THREE.Mesh(boneGeo, bone)
   boneMesh.renderOrder = 6
   root.add(boneMesh)
-  // Десна — розовая полоса над костью до шейки
-  const gumGeo = keep(new RoundedBoxGeometry(boneW, 0.2, boneD + 0.04, 3, 0.09))
-  gumGeo.translate(shift / 2, BONE_TOP + 0.06, 0)
+  // Десна — валик над гребнем кости и вниз по её бокам (как на срезе челюсти), а не полоса
+  const gumGeo = keep(alongArch(profile([
+    [crest + 0.05, BONE_TOP + 0.1], [crest + 0.12, BONE_TOP - 0.02], [crest + 0.16, BONE_TOP - 0.2], [crest + 0.12, BONE_TOP - 0.27],
+    [crest + 0.06, BONE_TOP - 0.15], [crest + 0.01, BONE_TOP - 0.01], [crest - 0.08, BONE_TOP + 0.02], [0, BONE_TOP + 0.03],
+  ], [0, BONE_TOP + 0.15]), boneW, 0.05))
+  gumGeo.translate(shift / 2, 0, 0)
   const gum = new THREE.Mesh(gumGeo, own(new THREE.MeshStandardMaterial({
-    color: '#ff9db2', emissive: '#ff6f8f', emissiveIntensity: 0.25, roughness: 0.6, transparent: true, opacity: 0.3, depthWrite: false,
+    color: '#ff9db2', emissive: '#ff6f8f', emissiveIntensity: 0.22, roughness: 0.6, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide,
   })))
   gum.renderOrder = 7
   gum.userData.noFit = true
@@ -144,9 +155,12 @@ export function createMovementScene(m: Materials, meshes: Map<string, RealMesh>)
   // Связки (периодонт): короткие нити от корня к кости по обе стороны; в конце — розовые, тянут назад
   const FIB = ROWS - 2
   const fiberPos = new Float32Array(FIB * 2 * 2 * 3)
+  const fiberCol = new Float32Array(FIB * 2 * 2 * 3)
   const fiberGeo = keep(new THREE.BufferGeometry())
   fiberGeo.setAttribute('position', new THREE.BufferAttribute(fiberPos, 3))
-  const fiberMat = own(new THREE.LineBasicMaterial({ color: '#f4d9a6', transparent: true, opacity: 0.8 }))
+  fiberGeo.setAttribute('color', new THREE.BufferAttribute(fiberCol, 3))
+  // Цвет нитей — по вершинам: по ходу зуба связки сжаты (оранжевые), позади натянуты (светлые), в конце тянут назад (розовые)
+  const fiberMat = own(new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.9 }))
   const fibers = new THREE.LineSegments(fiberGeo, fiberMat)
   fibers.renderOrder = 8
   fibers.userData.noFit = true
@@ -194,7 +208,27 @@ export function createMovementScene(m: Materials, meshes: Map<string, RealMesh>)
   retainer.userData.noFit = true
   tooth.add(retainer)
 
-  const player = createPlayer(DURATIONS, 1.8)
+  const player = createPlayer(DURATIONS, 2.2)
+  const squeezed = new THREE.Color(), stretched = new THREE.Color()
+  /** Последний кадр: шаг и где зуб, докуда рассосалась кость, докуда наросла новая — по ним ставим выноски. */
+  let last = { step: 0, x: 0, reach: 0, fill: 0 }
+  const mid = Math.round(ROWS * 0.45)
+  /**
+   * Точки выносок (порядок — MOVE_CALLOUTS): давление у стрелки, тающая кость перед корнем, новая — позади, связки,
+   * ретейнер. На шаге видны только те, о которых он рассказывает (calloutsAt); остальные — null (скрыты).
+   */
+  function anchors(): (readonly [number, number, number] | null)[] {
+    const on = calloutsAt(last.step)
+    const front = zHi[mid]! + 0.05
+    const pts: (readonly [number, number, number])[] = [
+      [last.x + halfW + 0.85, top * 0.62, bz],
+      [right[mid]! + GAP + last.reach + 0.06, rows[mid]!, front],
+      [left[mid]! - GAP + last.fill * 0.5, rows[mid + 3]!, front],
+      [left[3]! + last.x - 0.05, rows[3]!, front],
+      [last.x - halfW * 0.3, t.crownH * 0.3, -halfD - 0.02],
+    ]
+    return pts.map((p, i) => (on[i] ? p : null))
+  }
   const mtx = new THREE.Matrix4()
   const col = new THREE.Color()
   const smooth = (a: number, b: number, x: number) => THREE.MathUtils.smoothstep(x, a, b)
@@ -247,18 +281,23 @@ export function createMovementScene(m: Materials, meshes: Map<string, RealMesh>)
       if (im.instanceColor) im.instanceColor.needsUpdate = true
     }
 
-    // Связки: от корня к кости. Позади при «отдаче» тянутся и розовеют
+    // Связки: от корня к кости. По ходу — сжаты и греются оранжевым, позади — натянуты; при «отдаче» тянут и розовеют
     let n = 0
+    const pulse = 0.7 + 0.3 * Math.sin(time * 6)
+    squeezed.copy(FIBER).lerp(PRESSURE, 0.8 * work)
+    stretched.copy(FIBER).lerp(PULL, s.pull * pulse)
     for (let r = 1; r < ROWS - 1; r++) {
       const y = rows[r]!, z = (zLo[r]! + zHi[r]!) / 2 + 0.12
       const rootR = right[r]! + x, rootL = left[r]! + x
       const wallR = right[r]! + GAP + Math.max(x, s.reach * shift)
       const wallL = left[r]! - GAP + s.fill * shift
       fiberPos.set([rootR, y, z, wallR, y + 0.02, z, rootL, y, z, Math.min(wallL, rootL - 0.01), y + 0.02, z], n)
+      fiberCol.set([squeezed.r, squeezed.g, squeezed.b, squeezed.r, squeezed.g, squeezed.b, stretched.r, stretched.g, stretched.b, stretched.r, stretched.g, stretched.b], n)
       n += 12
     }
     fiberGeo.getAttribute('position').needsUpdate = true
-    fiberMat.color.set('#f4d9a6').lerp(new THREE.Color('#ff6f8f'), s.pull * (0.7 + 0.3 * Math.sin(time * 6)))
+    fiberGeo.getAttribute('color').needsUpdate = true
+    last = { step, x, reach: s.reach * shift, fill: s.fill * shift }
     return step
   }
 
@@ -267,7 +306,9 @@ export function createMovementScene(m: Materials, meshes: Map<string, RealMesh>)
     setPlan(_id: unknown, time: number) { player.start(time) },
     replay(time: number) { player.start(time) },
     stepTo(step: number, time: number) { player.go(step, time) },
-    viewDir: () => new THREE.Vector3(0, 0.1, 1).normalize(),
+    // Вполоборота со щеки и чуть сверху (2026-12-18): видно, что кость — объёмный отросток, а зуб едет вдоль дуги
+    viewDir: () => new THREE.Vector3(0.42, 0.3, 1).normalize(),
+    anchors,
     update: draw,
     dispose() {
       for (const g of geos) g.dispose()
@@ -278,3 +319,28 @@ export function createMovementScene(m: Materials, meshes: Map<string, RealMesh>)
   }
 }
 export type MovementScene = ReturnType<typeof createMovementScene>
+
+/**
+ * Поперечник отростка: правая половина [z, y] сверху вниз (центр — z = 0), левая — зеркально; apex — верхняя точка
+ * между половинами (у десны — валик над гребнем). Гладкий контур — сплайн через точки.
+ */
+function profile(half: readonly (readonly [number, number])[], apex?: readonly [number, number]): THREE.Shape {
+  const right = half.map(([z, y]) => new THREE.Vector2(z, y))
+  const left = [...half].reverse().map(([z, y]) => new THREE.Vector2(-z, y))
+  const pts = [...(apex ? [new THREE.Vector2(apex[0], apex[1])] : []), ...right, ...left.filter((p) => p.x !== 0)]
+  // Замкнутый гладкий контур
+  const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(p.x, p.y, 0)), true, 'centripetal')
+  return new THREE.Shape(curve.getPoints(96).map((p) => new THREE.Vector2(p.x, p.y)))
+}
+
+/** Вытянуть поперечник вдоль дуги (ось x сцены) на длину len со скруглёнными торцами (bevel), по центру x = 0. */
+function alongArch(shape: THREE.Shape, len: number, round: number): THREE.BufferGeometry {
+  const g = new THREE.ExtrudeGeometry(shape, { depth: len - round * 2, bevelEnabled: true, bevelSize: round, bevelThickness: round, bevelSegments: 4, curveSegments: 96 })
+  // Выдавливание идёт по z; поворот на 90° вокруг y кладёт его вдоль x (z контура → −x… и x контура → z)
+  g.rotateY(Math.PI / 2)
+  g.computeBoundingBox()
+  const bb = g.boundingBox!
+  g.translate(-(bb.min.x + bb.max.x) / 2, 0, 0)
+  g.computeVertexNormals()
+  return g
+}

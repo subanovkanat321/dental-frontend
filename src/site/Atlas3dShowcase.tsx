@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 
 import { CARIES_STAGES, MODE_STEPS, PARTS, WISDOM, type AtlasMode, type PartId } from '../atlas/content'
 import type { AtlasEngine, ScreenPoint } from '../atlas/engine/engine'
@@ -31,24 +31,26 @@ const toothLabels = (mode: AtlasMode, parts: readonly PartId[]) =>
  * Тексты — те же, что видит пациент в атласе CRM (content.ts, procedures.ts): на сайте не обещаем того, чего в атласе нет.
  */
 const SCENES: readonly Scene[] = [
-  { id: 'cut', chip: 'Зуб в разрезе', hold: 10, show: tooth('healthy'), labels: toothLabels('healthy', ['enamel', 'dentin', 'pulp', 'canal', 'gum', 'bone']),
-    text: 'Эмаль, дентин, пульпа с нервом и корни в кости — пациент видит, что у него внутри зуба.' },
-  { id: 'caries', chip: 'Кариес', hold: 10, labels: toothLabels('caries', ['caries', 'enamel', 'dentin', 'pulp']),
-    show: (e) => { e.setView('tooth'); e.setMode('caries'); e.setCariesStage(2) },
-    text: `Кариес дошёл до дентина. ${CARIES_STAGES[2]!.ru.text}` },
-  { id: 'endo', chip: 'Каналы', hold: 13, show: tooth('endo'), labels: toothLabels('endo', ['file', 'gutta', 'canal', 'bone']), steps: MODE_STEPS.endo, text: 'Лечение каналов' },
-  { id: 'implant', chip: 'Имплант', hold: 13, show: tooth('implant'), labels: toothLabels('implant', ['crown', 'abutment', 'implant', 'gum', 'bone']), steps: MODE_STEPS.implant, text: 'Имплант' },
-  { id: 'jaw', chip: 'Челюсть и нерв', hold: 11, labels: atlasLabels('jaw', 'healthy', null, 'vertical', 'ru', true).filter((l) => l.part !== 'jawbone'),
+  // Сначала — самое эффектное: вся челюсть (владелец 2026-12-18: «первым стоит зуб в разрезе, почти никто не переключит
+  // на полные челюсти»); дальше — от целой челюсти к одному зубу
+  { id: 'braces', chip: 'Брекеты', hold: 12, labels: [],
+    show: (e) => { e.setOrtho('braces'); e.setView('braces') }, steps: BRACES_STEPS.braces, text: 'Брекеты' },
+  { id: 'arch', chip: 'Импланты на всю челюсть', hold: 12, labels: atlasLabels('arch', 'healthy', null, 'vertical', 'ru', true),
+    show: (e) => { e.setArch('all4-lower'); e.setView('arch') }, steps: ARCH_STEPS['all4-lower'], text: 'All-on-4' },
+  { id: 'jaw', chip: 'Челюсть и нерв', hold: 8, labels: atlasLabels('jaw', 'healthy', null, 'vertical', 'ru', true).filter((l) => l.part !== 'jawbone'),
     show: (e) => { e.setView('jaw'); e.setRoots(true); e.setClosed(false) },
     text: 'Челюсть как на снимке КТ: корни зубов в кости, канал с нервом и пазухи — понятно, как близко к ним работает врач.' },
-  { id: 'wisdom', chip: 'Зуб мудрости', hold: 10, labels: atlasLabels('wisdom', 'healthy', null, NERVE_WISDOM.id, 'ru', true),
+  { id: 'wisdom', chip: 'Зуб мудрости', hold: 7, labels: atlasLabels('wisdom', 'healthy', null, NERVE_WISDOM.id, 'ru', true),
     show: (e) => { e.setWisdom(NERVE_WISDOM.id); e.setView('wisdom') },
     // Первая фраза из атласа: на витрине подпись короткая
     text: `Зуб мудрости: ${NERVE_WISDOM.ru.name.toLowerCase()}. ${NERVE_WISDOM.ru.text.split('. ')[0]}.` },
-  { id: 'arch', chip: 'Импланты на всю челюсть', hold: 16, labels: atlasLabels('arch', 'healthy', null, 'vertical', 'ru', true),
-    show: (e) => { e.setArch('all4-lower'); e.setView('arch') }, steps: ARCH_STEPS['all4-lower'], text: 'All-on-4' },
-  { id: 'braces', chip: 'Брекеты', hold: 16, labels: [],
-    show: (e) => { e.setOrtho('braces'); e.setView('braces') }, steps: BRACES_STEPS.braces, text: 'Брекеты' },
+  { id: 'implant', chip: 'Имплант', hold: 11, show: tooth('implant'), labels: toothLabels('implant', ['crown', 'abutment', 'implant', 'gum', 'bone']), steps: MODE_STEPS.implant, text: 'Имплант' },
+  { id: 'endo', chip: 'Каналы', hold: 11, show: tooth('endo'), labels: toothLabels('endo', ['file', 'gutta', 'canal', 'bone']), steps: MODE_STEPS.endo, text: 'Лечение каналов' },
+  { id: 'caries', chip: 'Кариес', hold: 7, labels: toothLabels('caries', ['caries', 'enamel', 'dentin', 'pulp']),
+    show: (e) => { e.setView('tooth'); e.setMode('caries'); e.setCariesStage(2) },
+    text: `Кариес дошёл до дентина. ${CARIES_STAGES[2]!.ru.text}` },
+  { id: 'cut', chip: 'Зуб в разрезе', hold: 7, show: tooth('healthy'), labels: toothLabels('healthy', ['enamel', 'dentin', 'pulp', 'canal', 'gum', 'bone']),
+    text: 'Эмаль, дентин, пульпа с нервом и корни в кости — пациент видит, что у него внутри зуба.' },
 ]
 
 /** Название метки: часть зуба («Пульпа»), иначе подпись или номер метки. */
@@ -56,13 +58,22 @@ const labelName = (l: ShownLabel) => (l.part ? PARTS[l.part].ru.name : typeof l.
 
 type Status = 'idle' | 'loading' | 'ready' | 'failed'
 
+const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
+
 /**
  * Живой 3D-атлас на /about вместо картинки (владелец, 2026-12-16: «зуб в разрезе и другие тоже нужно показать»; фон —
- * светлый). Тот же движок, что в CRM; three.js и модели грузятся, только когда посетитель долистал до блока. Модель сама
- * вращается и сама переключает сцены (на кнопке бежит полоска до следующей), пока посетитель не нажал сцену или не взял
- * модель мышью. Подписи частей едут за моделью. Блок ушёл с экрана — отрисовка на паузе. Нет WebGL — fallback.
+ * светлый). Тот же движок, что в CRM; three.js и модели грузятся, только когда посетитель долистал до блока. Первой идёт
+ * вся челюсть (брекеты), дальше — к одному зубу. Модель сама медленно вращается и сама переключает сцены (на кнопке бежит
+ * полоска до следующей, смена — плавным проявлением), пока посетитель не нажал сцену или не взял модель мышью; тогда
+ * автопоказ на паузе, «▶» включает его снова. «Уменьшить движение» в системе — без вращения и автопоказа. Подписи частей
+ * едут за моделью. Блок ушёл с экрана — отрисовка на паузе. Нет WebGL — fallback.
+ *
+ * @param only какие сцены показать (id по порядку витрины); по умолчанию — все
  */
-export default function Atlas3dShowcase({ fallback }: { fallback: ReactNode }) {
+export default function Atlas3dShowcase({ fallback, only }: { fallback: ReactNode; only?: readonly string[] }) {
+  const onlyKey = only?.join(',')
+  // Список — один на всё время (useMemo по id): иначе таймер автопоказа сбрасывался бы с каждой перерисовкой
+  const scenes = useMemo(() => (onlyKey ? SCENES.filter((s) => onlyKey.split(',').includes(s.id)) : SCENES), [onlyKey])
   const box = useRef<HTMLDivElement>(null)
   const canvas = useRef<HTMLCanvasElement>(null)
   const tags = useRef<(HTMLSpanElement | null)[]>([])
@@ -70,7 +81,7 @@ export default function Atlas3dShowcase({ fallback }: { fallback: ReactNode }) {
   const [status, setStatus] = useState<Status>(() => (hasWebGL() && typeof IntersectionObserver !== 'undefined' ? 'idle' : 'failed'))
   const [current, setCurrent] = useState(0)
   const [step, setStep] = useState(0)
-  const [auto, setAuto] = useState(() => !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+  const [auto, setAuto] = useState(() => !reducedMotion())
   const [onScreen, setOnScreen] = useState(false)
   const visible = useRef(false)
 
@@ -117,13 +128,20 @@ export default function Atlas3dShowcase({ fallback }: { fallback: ReactNode }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  // Сцена → движок (и метки этой сцены)
+  // Сцена → движок (и метки этой сцены); новая сцена мягко проявляется
   useEffect(() => {
     if (!engine) return
-    const s = SCENES[current]!
+    const s = scenes[current]!
     engine.setAnchors(s.labels.map((l) => l.at))
     s.show(engine)
-  }, [engine, current])
+    if (!reducedMotion()) {
+      canvas.current?.animate?.([{ opacity: 0.15, transform: 'scale(.965)' }, { opacity: 1, transform: 'none' }],
+        { duration: 900, easing: 'cubic-bezier(.2, .8, .2, 1)' })
+    }
+  }, [engine, current, scenes])
+
+  // Автопоказ включили — модель снова медленно вращается; выключили — стоит
+  useEffect(() => { engine?.setAutoRotate?.(auto) }, [engine, auto])
 
   // Автопоказ: следующая сцена через hold секунд; секунды идут, только пока блок на экране
   useEffect(() => {
@@ -132,12 +150,12 @@ export default function Atlas3dShowcase({ fallback }: { fallback: ReactNode }) {
     const id = window.setInterval(() => {
       if (!visible.current) return
       shown += 1
-      if (shown < SCENES[current]!.hold) return
+      if (shown < scenes[current]!.hold) return
       setStep(0)
-      setCurrent((current + 1) % SCENES.length)
+      setCurrent((current + 1) % scenes.length)
     }, 1000)
     return () => window.clearInterval(id)
-  }, [engine, auto, current])
+  }, [engine, auto, current, scenes])
 
   if (status === 'failed') return <>{fallback}</>
 
@@ -146,7 +164,7 @@ export default function Atlas3dShowcase({ fallback }: { fallback: ReactNode }) {
     setStep(0)
     setCurrent(i)
   }
-  const scene = SCENES[current]!
+  const scene = scenes[current]!
   const caption = scene.steps ? scene.steps[Math.min(step, scene.steps.length - 1)]!.ru : scene.text
   return (
     <div ref={box} className={`vis vis-3d${onScreen ? '' : ' paused'}`}>
@@ -164,7 +182,13 @@ export default function Atlas3dShowcase({ fallback }: { fallback: ReactNode }) {
         </p>
       </div>
       <div className="vis-3d-chips" role="group" aria-label="Что показать">
-        {SCENES.map((s, i) => (
+        {scenes.length > 1 && (
+          <button type="button" className="vis-3d-play" aria-pressed={auto} onClick={() => setAuto((a) => !a)}
+            aria-label="Автопоказ" title={auto ? 'Пауза автопоказа' : 'Включить автопоказ'}>
+            <span aria-hidden="true">{auto ? '❚❚' : '▶'}</span>
+          </button>
+        )}
+        {scenes.map((s, i) => (
           <button key={s.id} type="button" className={i === current ? `on${auto ? ' timed' : ''}` : undefined} aria-pressed={i === current}
             style={{ '--hold': `${s.hold}s` } as CSSProperties} onClick={() => pick(i)}>
             {s.chip}

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { SHARE_PAGES, sharePageHtml } from '../../vite.config'
+import { LANG_PAGES, SHARE_PAGES, langPageHtml, sharePageHtml } from '../../vite.config'
 import { TISH_BOT, TISH_INSTAGRAM } from './brand'
 
 // Готовый index.html сборки: из исходного шаблона, со скриптом-бандлом, стилями и меткой версии, как их ставит Vite
@@ -70,7 +70,7 @@ test.each(SHARE_PAGES)('$file.html: свой title и превью, бандл �
     expect(html).toContain(line)
   }
   // Без превью и title остальное совпадает с index.html строка в строку
-  const strip = (h: string) => h.split('\n').filter((l) => !/<title>|<link rel="canonical"|<meta (name|property)="(description|og:|twitter:)/.test(l))
+  const strip = (h: string) => h.split('\n').filter((l) => !/<title>|<link rel="canonical"|<link rel="alternate" hreflang|<meta (name|property)="(description|og:|twitter:)/.test(l))
   expect(strip(html)).toEqual(strip(built))
 })
 
@@ -82,4 +82,30 @@ test('адреса — /start, /login, /app; кавычки в тексте эк
 
 test('без <title> в index.html — ошибка сборки, а не страница без превью', () => {
   expect(() => sharePageHtml('<html><head></head></html>', start)).toThrow(/title/)
+})
+
+test('index.html: языки главной — hreflang ru, ky, en и x-default', () => {
+  for (const [lang, href] of [['ru', '/'], ['ky', '/ky'], ['en', '/en'], ['x-default', '/']]) {
+    expect(built).toContain(`<link rel="alternate" hreflang="${lang}" href="https://tish.kg${href}" />`)
+  }
+})
+
+test.each(LANG_PAGES)('$lang.html: главная на своём языке — lang, title, описание, canonical и превью свои, hreflang общие', (page) => {
+  const html = langPageHtml(built, page)
+  const url = `https://tish.kg/${page.lang}`
+  expect(html).toContain(`<html lang="${page.lang}">`)
+  expect(html).toContain(`<title>${page.title}</title>`)
+  expect(html).toContain(`<link rel="canonical" href="${url}" />`)
+  expect(content(html, 'description')).toEqual([page.description])
+  expect(content(html, 'og:title')).toEqual([page.ogTitle])
+  expect(content(html, 'og:description')).toEqual([page.ogDescription])
+  expect(content(html, 'og:url')).toEqual([url])
+  expect(content(html, 'og:locale')).toEqual([page.locale])
+  expect(html).toContain('hreflang="ky" href="https://tish.kg/ky"')
+  expect(html).toContain('/assets/main-AbC123.js')
+  expect(html).not.toContain('Клиники и врачи-стоматологи')
+})
+
+test.each(SHARE_PAGES)('$file.html: без hreflang главной — это не её перевод', (page) => {
+  expect(sharePageHtml(built, page)).not.toContain('hreflang')
 })

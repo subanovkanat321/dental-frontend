@@ -9,8 +9,9 @@ import type { BiteType } from './geometry/bite'
 import { isFdi } from './fdi'
 import type { ArchId } from './geometry/archModel'
 import type { OrthoView } from './geometry/orthoModel'
-import { ARCH_CHIPS, ARCH_INFO, ARCH_STEPS, BRACES_STEPS, MOVE_KEY, ORTHO_CHIPS, ORTHO_INFO } from './procedures'
-import { atlasLabels, infoText } from './labels'
+import { ARCH_CHIPS, ARCH_INFO, ARCH_STEPS, BRACES_STEPS, MOVE_CALLOUTS, MOVE_KEY, ORTHO_CHIPS, ORTHO_INFO } from './procedures'
+import { keyAt } from './geometry/movementModel'
+import { atlasLabels, infoText, spreadLabels, type LabelBox, type ShownLabel } from './labels'
 import { AtlasMenu } from './AtlasMenu'
 import { Schematic } from './Schematic'
 import { hasWebGL } from './webgl'
@@ -68,7 +69,9 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
   const [orthoId, setOrthoId] = useState<OrthoView>('braces')
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [engine, setEngine] = useState<AtlasEngine | null>(null)
-  const labelRefs = useRef<(HTMLButtonElement | null)[]>([])
+  const labelRefs = useRef<(HTMLElement | null)[]>([])
+  /** Выноски: линия от отодвинутой метки к её точке на модели (и точка), по одной на метку. */
+  const leaderRefs = useRef<(SVGGElement | null)[]>([])
   const stepRef = useRef(0)
   const rootRef = useRef<HTMLDivElement>(null)
   const [full, setFull] = useState(false)
@@ -86,7 +89,10 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
   }
   const t = UI[lang]
 
-  const labels = useMemo(() => atlasLabels(view, mode, fdi, wisdom, lang, roots, archId, anatomy), [view, mode, fdi, wisdom, lang, roots, archId, anatomy])
+  const labels = useMemo((): ShownLabel[] => (view === 'braces' && orthoId === 'movement'
+    // «Как двигается зуб»: выноски-подписи; точки ставит сама сцена (зуб и кость движутся), здесь — центр зуба для подгонки кадра
+    ? MOVE_CALLOUTS[lang].map((n, i) => ({ key: `move-${i}`, n, at: [0, 0, 0] as const }))
+    : atlasLabels(view, mode, fdi, wisdom, lang, roots, archId, anatomy, stage)), [view, orthoId, mode, fdi, wisdom, lang, roots, archId, anatomy, stage])
 
   // Движок: создаём один раз (three.js — динамическим import), убираем при закрытии (dispose)
   useEffect(() => {
@@ -99,7 +105,7 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
         if (cancelled) return
         engine = createAtlasEngine(canvas, {
           onFrame: (points, s) => {
-            placeLabels(labelRefs.current, points)
+            placeLabels(labelRefs.current, leaderRefs.current, points)
             if (s !== stepRef.current) {
               stepRef.current = s
               setStep(s)
@@ -175,6 +181,8 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
   const info = view === 'arch' && !part ? ARCH_INFO[archId][lang] : view === 'braces' ? ORTHO_INFO[orthoId][lang] : infoText(view, mode, stage, part, fdi, wisdom, lang)
   const shownStep = steps ? Math.min(step, steps.length - 1) : 0
   const biteInfo = BITES.find((b) => b.id === bite)!
+  // «Модель» (анатомия/схема) — где она что-то меняет: у разреза зуба и у «Как двигается зуб» модель одна
+  const modelMenu = view !== 'tooth' && status !== 'nogl' && !(view === 'braces' && orthoId === 'movement')
   // Телефон, челюсть без выбранного зуба: в карточке под моделью — прикус (3 строки и «ещё»), а не подсказка
   const biteCard = narrow && view === 'jaw' && fdi == null && part == null && status !== 'nogl'
   const phoneInfo = biteCard ? { name: `${t.bite}: ${biteInfo[lang].name.toLowerCase()}`, text: biteInfo[lang].text } : info
@@ -212,7 +220,7 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
         <AtlasMenu className="atlas-topic" label={t.topic} value={view} onChange={chooseView}
           options={VIEWS.map((v) => ({ id: v, text: t[v], short: SHORT_TOPIC[v](t) }))} />
         {/* Модель: настоящая анатомия или прежняя схема — в шапке, чтобы не занимать второй ряд кнопок под моделью */}
-        {!narrow && view !== 'tooth' && status !== 'nogl' && (
+        {!narrow && modelMenu && (
           <AtlasMenu className="atlas-model" label={t.model} value={anatomy ? 'anatomy' : 'schema'} onChange={(id) => chooseAnatomy(id === 'anatomy')}
             options={[{ id: 'anatomy', text: t.anatomy }, { id: 'schema', text: t.schema }]} />
         )}
@@ -239,21 +247,35 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
           <>
             <canvas ref={canvasRef} className="atlas-canvas" aria-label={t.hint} />
             <div className="atlas-labels" aria-hidden={false}>
-              {labels.map((l, i) => (
-                <button key={l.key} type="button" ref={(el) => { labelRefs.current[i] = el }}
-                  className={['atlas-dot', l.part && part === l.part ? 'active' : '', typeof l.n === 'string' ? 'wide' : ''].join(' ').trim()}
-                  aria-label={l.part ? `${l.n}. ${PARTS[l.part][lang].name}` : l.title}
-                  onClick={() => l.part && setPart(part === l.part ? null : l.part)}>
-                  {l.n}
-                </button>
-              ))}
+              <svg className="atlas-leaders" aria-hidden="true">
+                {labels.map((l, i) => (
+                  <g key={l.key} ref={(el) => { leaderRefs.current[i] = el }} visibility="hidden">
+                    <line />
+                    <circle r="3.5" />
+                  </g>
+                ))}
+              </svg>
+              {/* Метка части — кнопка (открывает описание); номер зуба и выноски ролика — просто подпись, не кнопка */}
+              {labels.map((l, i) => {
+                const ref = (el: HTMLElement | null) => { labelRefs.current[i] = el }
+                const cls = ['atlas-dot', l.part && part === l.part ? 'active' : '', typeof l.n === 'string' ? 'wide' : '', l.part ? '' : 'plain'].join(' ').trim()
+                const p = l.part
+                return p ? (
+                  <button key={l.key} type="button" ref={ref} className={cls} aria-label={`${l.n}. ${PARTS[p][lang].name}`}
+                    onClick={() => setPart(part === p ? null : p)}>
+                    {l.n}
+                  </button>
+                ) : (
+                  <span key={l.key} ref={ref} className={cls} title={l.title}>{l.n}</span>
+                )
+              })}
             </div>
             {/* Два этапа: сначала грузится движок (three.js — свой чанк), потом строится модель */}
             {status === 'loading' && <Loading variant="overlay" tone="dark" text={engine ? t.loading : t.loadingEngine} />}
             {/* Понятный текст пациенту; техническая причина — мелко, чтобы владелец мог прислать скриншот */}
             {status === 'error' && <div className="atlas-loading error" role="alert">{t.loadFailed}<small className="atlas-error-detail">{error}</small></div>}
             {/* Анатомия — кости и зубы из BodyParts3D: лицензия CC BY-SA требует подписи */}
-            {view !== 'tooth' && anatomy && (
+            {view !== 'tooth' && (anatomy || (view === 'braces' && orthoId === 'movement')) && (
               <p className="atlas-credit">
                 {t.credit},{' '}
                 <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en" target="_blank" rel="noopener noreferrer">CC BY-SA 2.1 JP</a>
@@ -262,16 +284,22 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
           </>
         )}
 
+        {/* Легенда — части зуба (номера как на метках), не стадии: стадия кариеса выбирается одна — внизу (2026-12-18,
+            владелец: «в двух местах стадия выбирается»). Нажатие подсвечивает часть на модели и открывает её описание */}
         {view === 'tooth' && (
-          <ol className="atlas-legend">
-            {numberedLabels(mode).map((l) => (
-              <li key={l.part}>
-                <button type="button" className={part === l.part ? 'active' : ''} onClick={() => setPart(part === l.part ? null : l.part)}>
-                  <span className="atlas-num">{l.n}</span> {PARTS[l.part][lang].name}
-                </button>
-              </li>
-            ))}
-          </ol>
+          <nav className="atlas-legend" aria-label={t.parts}>
+            <p className="atlas-legend-title" aria-hidden="true">{t.parts}</p>
+            <ol>
+              {numberedLabels(mode, stage).map((l) => (
+                <li key={l.part}>
+                  <button type="button" className={part === l.part ? 'active' : ''} aria-pressed={part === l.part} onClick={() => setPart(part === l.part ? null : l.part)}>
+                    <span className="atlas-num">{l.n}</span> {PARTS[l.part][lang].name}
+                    {mode === 'caries' && l.part === CARIES_LAYER[stage] && <span className="atlas-reach">{t.cariesHere}</span>}
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </nav>
         )}
 
         {/* Компьютер/планшет: описание поверх холста справа; телефон — под моделью (см. footer), не закрывая её */}
@@ -286,8 +314,11 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
           <p className="atlas-bite-note" aria-live="polite"><strong>{biteInfo[lang].name}.</strong> {biteInfo[lang].text}</p>
         )}
         {view === 'braces' && orthoId === 'movement' && status !== 'nogl' && (
+          // Легенда цветов подсвечивает то, что происходит на этом шаге
           <ul className="atlas-key" aria-label={t.kind}>
-            {MOVE_KEY[lang].map((text, i) => <li key={text}><i className={`atlas-key-${i}`} aria-hidden="true" />{text}</li>)}
+            {MOVE_KEY[lang].map((text, i) => (
+              <li key={text} className={keyAt(shownStep).includes(i) ? 'on' : undefined}><i className={`atlas-key-${i}`} aria-hidden="true" />{text}</li>
+            ))}
           </ul>
         )}
         {steps && status !== 'nogl' && (
@@ -323,9 +354,20 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
           {view === 'tooth' && (
             <>
               <AtlasMenu up label={t.state} value={mode} onChange={chooseMode} options={MODES.map((m) => ({ id: m.id, text: m[lang] }))} />
+              {/* Стадия — одна строка шагов «Пятно › Эмаль › Дентин › Пульпа» без номеров: номера — у частей зуба.
+                  Пройденные стадии подкрашены — видно, как кариес идёт вглубь */}
               {mode === 'caries' && (
-                <AtlasMenu up label={t.stage} value={stage} onChange={setStage}
-                  options={CARIES_STAGES.map((s, i) => ({ id: i, text: s[lang].name, badge: <span className="atlas-num">{i + 1}</span> }))} />
+                <div className="atlas-stages" role="radiogroup" aria-label={t.stage}>
+                  <span className="atlas-stages-label" aria-hidden="true">{t.stage}</span>
+                  <div className="atlas-stages-row">
+                    {CARIES_STAGES.map((s, i) => (
+                      <button key={i} type="button" role="radio" aria-checked={stage === i}
+                        className={stage === i ? 'active' : i < stage ? 'passed' : undefined} onClick={() => { setStage(i); setPart(null) }}>
+                        {s[lang].name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               )}
             </>
           )}
@@ -357,7 +399,7 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
             </>
           )}
           {/* Телефон: шапка узкая (там тема) — «Модель» внизу, к остальным кнопкам */}
-          {narrow && view !== 'tooth' && status !== 'nogl' && (
+          {narrow && modelMenu && (
             <AtlasMenu up label={t.model} value={anatomy ? 'anatomy' : 'schema'} onChange={(id) => chooseAnatomy(id === 'anatomy')}
               options={[{ id: 'anatomy', text: t.anatomy }, { id: 'schema', text: t.schema }]} />
           )}
@@ -366,6 +408,9 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
     </div>
   )
 }
+
+/** До какого слоя дошёл кариес на стадии (0 — пятно … 3 — пульпа): этот слой отмечен в легенде. */
+const CARIES_LAYER: readonly PartId[] = ['enamel', 'enamel', 'dentin', 'pulp']
 
 /** Где браузер помнит выбор «Модель» (анатомия/схема). */
 const ANATOMY_KEY = 'tish.atlas.anatomy'
@@ -428,17 +473,31 @@ function InfoCard({ info, more, less, clamp }: { info: { name: string; text: str
   )
 }
 
-/** Метки двигаем напрямую в DOM: 60 раз в секунду через React было бы расточительно. */
-function placeLabels(els: (HTMLButtonElement | null)[], points: ScreenPoint[]): void {
+/**
+ * Метки двигаем напрямую в DOM: 60 раз в секунду через React было бы расточительно. Близкие метки расходятся
+ * (spreadLabels), отодвинутая соединяется со своей точкой модели выноской — линией с точкой на конце.
+ */
+function placeLabels(els: (HTMLElement | null)[], leaders: (SVGGElement | null)[], points: ScreenPoint[]): void {
+  const boxes: LabelBox[] = els.map((el, i) => {
+    const p = points[i]
+    return { x: p?.x ?? 0, y: p?.y ?? 0, w: el?.offsetWidth || 34, h: el?.offsetHeight || 34, visible: Boolean(el && p?.visible) }
+  })
+  const box = els.find(Boolean)?.parentElement
+  const placed = spreadLabels(boxes, box?.clientWidth ?? 0, box?.clientHeight ?? 0)
   for (let i = 0; i < els.length; i++) {
     const el = els[i]
-    const p = points[i]
     if (!el) continue
-    if (!p) {
-      el.style.visibility = 'hidden'
-      continue
-    }
-    el.style.visibility = p.visible ? 'visible' : 'hidden'
-    el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -50%)`
+    const b = boxes[i]!, at = placed[i]!
+    el.style.visibility = b.visible ? 'visible' : 'hidden'
+    el.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px) translate(-50%, -50%)`
+    const g = leaders[i]
+    if (!g) continue
+    const show = b.visible && at.moved
+    g.setAttribute('visibility', show ? 'visible' : 'hidden')
+    if (!show) continue
+    const line = g.firstElementChild as SVGLineElement, dot = g.lastElementChild as SVGCircleElement
+    line.setAttribute('x1', at.x.toFixed(1)); line.setAttribute('y1', at.y.toFixed(1))
+    line.setAttribute('x2', b.x.toFixed(1)); line.setAttribute('y2', b.y.toFixed(1))
+    dot.setAttribute('cx', b.x.toFixed(1)); dot.setAttribute('cy', b.y.toFixed(1))
   }
 }
