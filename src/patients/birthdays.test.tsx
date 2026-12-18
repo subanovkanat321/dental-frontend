@@ -48,7 +48,7 @@ test('в «Расписании» плашки «🎂 Дни рождения» 
   expect(screen.queryByText(/Дни рождения:/)).toBeNull()
 })
 
-test('«Пациенты → Дни рождения · 2»: WhatsApp по-кыргызски и «Поздравить в бот»', async () => {
+test('«Пациенты → Дни рождения · 2»: WhatsApp по-кыргызски и «Поздравить через бот»', async () => {
   const greets = backend()
   const user = userEvent.setup()
   window.location.hash = '#/patients/all'
@@ -67,9 +67,9 @@ test('«Пациенты → Дни рождения · 2»: WhatsApp по-кы�
   const url = decodeURIComponent(String(vi.mocked(window.open).mock.calls[0]?.[0]))
   expect(url).toContain('996555000005')
   expect(url).toContain('Саламатсызбы')
-  // Без бота — кнопки «в бот» нет; в боте — есть
-  expect(within(dialog).queryByRole('button', { name: 'Поздравить в бот: Тест Именинница' })).toBeNull()
-  await user.click(within(dialog).getByRole('button', { name: 'Поздравить в бот: Тест В боте' }))
+  // Без бота — кнопки «через бот» нет; в боте — есть
+  expect(within(dialog).queryByRole('button', { name: 'Поздравить через бот: Тест Именинница' })).toBeNull()
+  await user.click(within(dialog).getByRole('button', { name: 'Поздравить через бот: Тест В боте' }))
   expect(greets[1]).toEqual({ id: 6, body: { channel: 'TELEGRAM', lang: 'KY' } })
 })
 
@@ -100,4 +100,29 @@ test('возраст не отрывается от «исполнится» п�
   const { ageText } = await import('./birthdaysModel')
   expect(ageText(52, 3)).toBe('исполнится\u00a052')
   expect(ageText(30)).toBe('исполняется\u00a030')
+})
+
+test('телефон: вся строка именинника открывает карточку, «Поздравить через бот» и «💬 WhatsApp» — нет (2026-12-18)', async () => {
+  const greets = backend()
+  server.use(http.get('*/api/birthdays', () => HttpResponse.json({ today: today.date, from: today.date, to: today.date, items: [], gift: today.gift, promoCode: today.promoCode } satisfies Schemas['BirthdaysRange'])))
+  const { QueryClientProvider } = await import('@tanstack/react-query')
+  const { render } = await import('@testing-library/react')
+  const { createQueryClient } = await import('../api/queryClient')
+  const { BirthdayList } = await import('./Birthdays')
+  const onOpen = vi.fn()
+  const user = userEvent.setup()
+  render(<QueryClientProvider client={createQueryClient({ queries: { retry: false } })}><BirthdayList onOpen={onOpen} /></QueryClientProvider>)
+  const list = await screen.findByRole('list', { name: 'Сегодня день рождения' })
+  const row = within(list).getByText('исполняется 41', { exact: false }).closest('li')!
+  expect(row).toHaveClass('bd-tap')
+  // Нажатие мимо имени — по подписи «исполняется 41» — открывает карточку
+  await user.click(within(row).getByText('исполняется 41', { exact: false }))
+  expect(onOpen).toHaveBeenCalledWith(6)
+  // Кнопки строки работают сами: карточка не открывается
+  await user.click(within(row).getByRole('button', { name: 'Поздравить через бот: Тест В боте' }))
+  expect(greets).toEqual([{ id: 6, body: { channel: 'TELEGRAM', lang: 'RU' } }])
+  expect(onOpen).toHaveBeenCalledTimes(1)
+  // Имя — по-прежнему кнопка (с клавиатуры), открывает один раз
+  await user.click(within(row).getByRole('button', { name: 'Тест В боте' }))
+  expect(onOpen).toHaveBeenCalledTimes(2)
 })

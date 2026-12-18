@@ -82,3 +82,7 @@
   /* Не сегодня — кнопок нет: бейдж справа в той же строке, а не отдельной строкой */
   .bd-list li.bd-other { flex-direction: row; align-items: flex-start; }
 }
+
+/* Вся строка именинника открывает карточку (2026-12-18): на телефоне — зона нажатия не меньше 44px */
+.bd-list li.bd-tap { cursor: pointer; min-height: 44px; box-sizing: border-box; }
+@media (hover: hover) { .bd-list li.bd-tap:hover .bd-who strong { text-decoration: underline; } }

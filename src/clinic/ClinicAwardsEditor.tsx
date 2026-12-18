@@ -161,8 +161,8 @@ function AwardItem({ a, i, last, canEdit, doctors, busy, onSave, onMove, onRemov
       )}
       {canEdit && (
         <div className="cs-photo-actions">
-          <button type="button" className="btn ghost" aria-label={`Сертификат ${n} раньше`} disabled={i === 0 || busy} onClick={() => onMove(-1)}>←</button>
-          <button type="button" className="btn ghost" aria-label={`Сертификат ${n} позже`} disabled={last || busy} onClick={() => onMove(1)}>→</button>
+          <button type="button" className="btn ghost cs-move" aria-label={`Сертификат ${n} раньше`} disabled={i === 0 || busy} onClick={() => onMove(-1)}>←</button>
+          <button type="button" className="btn ghost cs-move" aria-label={`Сертификат ${n} позже`} disabled={last || busy} onClick={() => onMove(1)}>→</button>
           <button type="button" className="btn ghost" disabled={busy} onClick={() => onSave({ hidden: !a.hidden })}>{a.hidden ? 'Показать' : 'Скрыть'}</button>
           <button type="button" className="btn ghost danger" aria-label={`Удалить сертификат ${n}`} disabled={busy} onClick={onRemove}>Удалить</button>
         </div>

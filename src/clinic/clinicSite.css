@@ -26,6 +26,9 @@
 .cs-photo-caption:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
 .cs-photo-actions { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
 .cs-photo-actions .btn { min-width: 0; min-height: 36px; padding: 4px 10px; }
+/* Стрелки порядка — 44×44 (2026-12-18: на телефоне 36px мимо пальца); на сенсорном экране и «Скрыть»/«Удалить» — 44 в высоту */
+.cs-photo-actions .btn.cs-move { min-width: 44px; min-height: 44px; padding: 0; }
+@media (hover: none) { .cs-photo-actions .btn { min-height: 44px; } }
 .cs-photo-actions .danger { margin-left: auto; color: var(--error, #A11F1F); }
 .cs-photo-add { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
 .cs-logo { display: block; max-height: 72px; max-width: 220px; object-fit: contain; margin-bottom: 8px; }

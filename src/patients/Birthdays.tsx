@@ -1,6 +1,6 @@
 import '../schedule/attention.css'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useState, type ReactNode } from 'react'
+import { useState, type MouseEvent, type ReactNode } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { contactPhone } from '../lib/guardian'
@@ -139,8 +139,9 @@ function GreetTools({ lang, setLang, gift, code, onSettings }: { lang: Lang; set
 /** Не сегодня: имя, «исполнится 30» / «исполнилось 30», когда (бейдж) и «✓ поздравили» у прошедших. */
 function OtherDayRow({ d, onOpen, withDate }: { d: Day; onOpen?: (patientId: number) => void; withDate?: boolean }) {
   const greeted = d.greetedAt ? `✓ поздравили ${dayMonth(dateOf(d.greetedAt))}` : null
+  const tap = rowTap(onOpen, d.patient.id)
   return (
-    <li className="bd-other">
+    <li {...tap} className={['bd-other', tap.className].filter(Boolean).join(' ')}>
       <span className="bd-who">
         {onOpen ? <button type="button" className="link" onClick={() => onOpen(d.patient.id)}><strong>{d.patient.fullName}</strong></button>
           : <strong>{d.patient.fullName}</strong>}
@@ -151,6 +152,22 @@ function OtherDayRow({ d, onOpen, withDate }: { d: Day; onOpen?: (patientId: num
       <WhenBadge days={d.days} />
     </li>
   )
+}
+
+/**
+ * Вся строка именинника нажимается и открывает карточку, как имя (2026-12-18: на телефоне в имя-ссылку было трудно попасть).
+ * Кнопки и ссылки внутри («Поздравить через бот», «💬 WhatsApp», «Нет телефона») работают сами по себе — нажатие на них
+ * строку не открывает. С клавиатуры карточку открывает кнопка-имя, поэтому у строки нет своей роли.
+ */
+function rowTap(onOpen: ((patientId: number) => void) | undefined, patientId: number) {
+  if (!onOpen) return {}
+  return {
+    className: 'bd-tap',
+    onClick: (e: MouseEvent<HTMLLIElement>) => {
+      if ((e.target as Element).closest('button, a, input, select, label')) return
+      onOpen(patientId)
+    },
+  }
 }
 
 const TONE = { today: 'chip small s-ok', soon: 'chip small s-wait', later: 'chip small s-done', past: 'hint small' } as const
@@ -214,11 +231,11 @@ function BirthdayRow({ r, lang, onOpen, badge }: { r: Greetable; lang: Lang; onO
       void client.invalidateQueries({ queryKey: BIRTHDAYS_KEY })
     },
   })
-  const greeted = r.greetedAt ? `✓ поздравили ${timeOf(r.greetedAt)}${r.greetedVia === 'WHATSAPP' ? ' · WhatsApp' : r.greetedVia === 'AUTO' ? ' · бот сам' : ' · в бот'}` : null
+  const greeted = r.greetedAt ? `✓ поздравили ${timeOf(r.greetedAt)}${r.greetedVia === 'WHATSAPP' ? ' · WhatsApp' : r.greetedVia === 'AUTO' ? ' · бот сам' : ' · через бот'}` : null
   // С каким подарком поздравили и воспользовался ли (запись с кодом или скидка «Подарок на день рождения» после поздравления)
   const gift = r.greetedAt && r.giftCode ? `🎁 ${r.giftCode}${r.giftUsed ? ' · использовал' : ''}` : null
   return (
-    <li>
+    <li {...rowTap(onOpen, r.patient.id)}>
       <span className="bd-who">
         {onOpen ? <button type="button" className="link" onClick={() => onOpen(r.patient.id)}><strong>{r.patient.fullName}</strong></button>
           : <strong>{r.patient.fullName}</strong>}
@@ -229,8 +246,8 @@ function BirthdayRow({ r, lang, onOpen, badge }: { r: Greetable; lang: Lang; onO
       {!r.greetedAt && (
         <span className="bd-actions">
           {r.patient.telegram && (
-            <button type="button" className="btn small primary" disabled={greet.isPending} aria-label={`Поздравить в бот: ${r.patient.fullName}`}
-              onClick={() => greet.mutate('TELEGRAM')}>Поздравить в бот</button>
+            <button type="button" className="btn small primary" disabled={greet.isPending} aria-label={`Поздравить через бот: ${r.patient.fullName}`}
+              onClick={() => greet.mutate('TELEGRAM')}>Поздравить через бот</button>
           )}
           {contactPhone(r.patient) && (
             <button type="button" className={r.patient.telegram ? 'btn small' : 'btn small primary'} disabled={greet.isPending}

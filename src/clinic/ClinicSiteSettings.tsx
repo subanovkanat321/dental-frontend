@@ -462,8 +462,8 @@ function ClinicPhotos({ canEdit }: { canEdit: boolean }) {
                 onBlur={(e) => { if ((e.target.value.trim() || null) !== (p.caption ?? null)) rename.mutate({ id: p.id, caption: e.target.value }) }} />
               {canEdit && (
                 <div className="cs-photo-actions">
-                  <button type="button" className="btn ghost" aria-label={`Фото ${i + 1} раньше`} disabled={i === 0 || order.isPending} onClick={() => move(i, -1)}>←</button>
-                  <button type="button" className="btn ghost" aria-label={`Фото ${i + 1} позже`} disabled={i === list.length - 1 || order.isPending} onClick={() => move(i, 1)}>→</button>
+                  <button type="button" className="btn ghost cs-move" aria-label={`Фото ${i + 1} раньше`} disabled={i === 0 || order.isPending} onClick={() => move(i, -1)}>←</button>
+                  <button type="button" className="btn ghost cs-move" aria-label={`Фото ${i + 1} позже`} disabled={i === list.length - 1 || order.isPending} onClick={() => move(i, 1)}>→</button>
                   <button type="button" className="btn ghost danger" aria-label={`Удалить фото ${i + 1}`} disabled={remove.isPending} onClick={() => remove.mutate(p.id)}>Удалить</button>
                 </div>
               )}

@@ -235,8 +235,10 @@
 
   /* Дата: крупно по центру, без рамки; стрелки — круглые белые кнопки 48px */
   .ui-v2 .date-bar { gap: 6px; padding: 6px 0 2px; }
-  /* Стрелки 38×44 и рамка даты с полями 6px: на 390px «Воскресенье ▾» помещается целиком и рядом с «Сегодня» и «＋» */
-  .ui-v2 .date-step { width: 38px; height: 44px; border: 0; border-radius: 19px; background: var(--v2-card); box-shadow: var(--v2-shadow); color: var(--v2-ink); font-size: 1.7rem; }
+  /* Стрелки 44×44 (зона нажатия — не меньше пальца, 2026-12-18) и рамка даты с полями 6px. Поля -3px по бокам в строке дня: место в
+     строке — как у прежних 38px, на 390px «Воскресенье ▾» помещается целиком и рядом с «Сегодня» и «＋» */
+  .ui-v2 .date-step { width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--v2-card); box-shadow: var(--v2-shadow); color: var(--v2-ink); font-size: 1.7rem; }
+  .ui-v2 .date-bar .date-step { margin-inline: -3px; }
   .ui-v2 .date-step:active { background: var(--sunken); }
   /* Дата — в своей белой рамке-«таблетке», в одну строку каждая надпись (владелец 2026-11-25: «дату в рамку, как раньше»;
      без рамки рядом с «Сегодня» и «＋» дата ломалась в столбик) */
@@ -263,6 +265,9 @@
   .ui-v2 .day-list .row .state, .ui-v2 .day-list .row .row-note { font-size: .88rem; }
   .ui-v2 .day-list .row.pause { padding: 12px 14px; }
   .ui-v2 .today-strip.compact .stat { min-height: 34px; padding: 3px 11px; font-size: .8rem; }
+  /* «2 просрочено», «1 заявка» — видом компактные (34px), а нажимаются по 44px: невидимая зона на 5px выше и ниже */
+  .ui-v2 .today-strip.compact .stat { position: relative; }
+  .ui-v2 .today-strip.compact .stat::before { content: ''; position: absolute; inset: -5px 0; }
 
   /* Карточка на весь экран: шапка прилипает — полупрозрачный фон с размытием, круглые кнопки 44px */
   .ui-v2 .panel:is(.appt-card, .patient-card) { gap: 12px; padding: 14px 16px calc(20px + env(safe-area-inset-bottom)); border-radius: 0; box-shadow: none; }
