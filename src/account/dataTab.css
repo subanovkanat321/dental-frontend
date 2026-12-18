@@ -1,0 +1,20 @@
+/* «Настройки → Клиника в Tish → Импорт и выгрузка»: главы раскрываются по нажатию (владелец, 2026-12-18) */
+.data-chapter { padding: 0; gap: 0; }
+.data-chapter > summary { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 14px 20px; cursor: pointer; list-style: none; }
+.data-chapter > summary::-webkit-details-marker { display: none; }
+.data-chapter-text { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.data-chapter-text strong { font-size: 1.05rem; }
+.data-chapter-text .hint { font-size: .88rem; }
+.data-chapter-chev { flex: none; color: var(--hint); font-size: 1.4rem; line-height: 1; transition: rotate .18s ease; }
+.data-chapter[open] .data-chapter-chev { rotate: 90deg; }
+.data-chapter > summary:hover strong { color: var(--link); }
+.data-chapter-body { padding: 0 20px 18px; }
+/* Внутри главы — уже без своей карточки и заголовка: заголовок у главы */
+.data-chapter-body > .card-block { padding: 0; background: none; box-shadow: none; border: 0; }
+.data-chapter-body > .card-block > h2, .data-chapter-body > .card-block > .block-head > h2 { display: none; }
+.data-chapter-body > .card-block > .block-head { justify-content: flex-end; }
+@media (max-width: 760px) {
+  .data-chapter > summary { padding: 12px; }
+  .data-chapter-body { padding: 0 12px 14px; }
+}
+@media (prefers-reduced-motion: reduce) { .data-chapter-chev { transition: none; } }

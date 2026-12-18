@@ -9,7 +9,7 @@ type Row = Schemas['DoctorStatsRow']
 
 export type GoalSort = 'goal' | 'visits' | 'new'
 
-export const GOAL_SORTS: [GoalSort, string][] = [['goal', 'По % цели'], ['visits', 'По приёмам'], ['new', 'По новым пациентам']]
+export const GOAL_SORTS: [GoalSort, string][] = [['goal', 'По % цели'], ['visits', 'По приёмам'], ['new', 'По новым']]
 
 /** Порядок карточек: по % цели (кто ближе к цели — выше), по приёмам или по новым пациентам этого месяца. */
 export function sortGoals(rows: Row[], sort: GoalSort): Row[] {

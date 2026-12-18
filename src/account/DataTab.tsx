@@ -5,6 +5,7 @@ import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { AuditJournal } from './AuditJournal'
 import { ImportData } from './ImportData'
 import { Spinner } from '../layout/Loading'
+import './dataTab.css'
 
 type Me = Schemas['BookingViewsMe']
 
@@ -22,8 +23,8 @@ export function DataTab({ me, seesAll }: { me: Me; seesAll: boolean }) {
   return (
     <>
       {/* Порядок — как в названии пункта «Импорт, выгрузка, журнал»: новая клиника сначала загружает базу */}
-      {me.admin && <ImportData />}
-      {seesAll && (
+      {me.admin && <Chapter id="import" title="Загрузить из Excel" hint="Пациенты, прайс или всё одним файлом" first><ImportData /></Chapter>}
+      {seesAll && (<Chapter id="export" title="Выгрузка данных" hint="Вся клиника одним архивом в бот" first={!me.admin}>
         <section className="card-block">
           <h2>Выгрузка данных</h2>
           <div className="form narrow">
@@ -36,11 +37,40 @@ export function DataTab({ me, seesAll }: { me: Me; seesAll: boolean }) {
               {exportAll.isPending ? <><Spinner />Собираем архив…</> : 'Прислать архив через бот'}</button>
           </div>
         </section>
-      )}
+      </Chapter>)}
+      {me.admin && <Chapter id="audit" title="Журнал действий" hint="Кто из сотрудников что менял"><AuditJournal /></Chapter>}
       {/* Удалить все приёмы — только владелец Tish (сервер тоже: остальным 403) */}
-      {me.owner && <ClearAll />}
-      {me.admin && <AuditJournal />}
+      {me.owner && <Chapter id="clear" title="Начать с чистого листа" hint="Удалить тестовые приёмы и заявки"><ClearAll /></Chapter>}
     </>
+  )
+}
+
+const OPEN_KEY = 'tish.data-chapters'
+
+/** Какие главы открыты — на эту вкладку браузера (sessionStorage, только ключи глав, без данных). */
+function openedChapters(): Record<string, boolean> {
+  try { return JSON.parse(sessionStorage.getItem(OPEN_KEY) ?? '{}') as Record<string, boolean> } catch { return {} }
+}
+
+/**
+ * Глава «Импорта и выгрузки» (владелец, 2026-12-18: «раскрывать и закрывать»): строка-заголовок, по нажатию — содержимое.
+ * Открыта сразу первая; что открыли и закрыли — помним до закрытия вкладки. Содержимое не размонтируется (details), так что
+ * выбранный файл и предпросмотр импорта не теряются, если главу свернуть.
+ */
+function Chapter({ id, title, hint, first, children }: { id: string; title: string; hint: string; first?: boolean; children: React.ReactNode }) {
+  const [open, setOpen] = useState(() => openedChapters()[id] ?? Boolean(first))
+  return (
+    <details className="card-block data-chapter" open={open} onToggle={(e) => {
+      const now = (e.currentTarget as HTMLDetailsElement).open
+      setOpen(now)
+      try { sessionStorage.setItem(OPEN_KEY, JSON.stringify({ ...openedChapters(), [id]: now })) } catch { /* без памяти — не страшно */ }
+    }}>
+      <summary>
+        <span className="data-chapter-text"><strong>{title}</strong><span className="hint">{hint}</span></span>
+        <span className="data-chapter-chev" aria-hidden="true">›</span>
+      </summary>
+      <div className="data-chapter-body">{children}</div>
+    </details>
   )
 }
 
