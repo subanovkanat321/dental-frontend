@@ -9,7 +9,7 @@ import type { Schemas } from './api/client'
 import { DownloadPage } from './pwa/DownloadPage'
 import { ErrorBoundary } from './layout/ErrorBoundary'
 import { launchSearch, linkHash, readDeepLink, rememberLaunch, type DeepLink } from './lib/deepLink'
-import { dateOf, minutesOf, todayIn } from './lib/time'
+import { dateOf, minutesOf, timeOf, todayIn } from './lib/time'
 import { isCabinetPath, isDemoPath, isDownloadPath, isInstagramPath, isInvitePath, isLoginPath, isMyPath, takeCabinetToken, isSignupConfirmPath, isSignupPath, usePage, type Page } from './lib/route'
 import { SectionActive } from './lib/section'
 import { INSTAGRAM_SIGNUP, OFFER } from './lib/brand'
@@ -119,6 +119,16 @@ function Screens() {
       .then((found) => linkTo({ page: 'patients', patientId: found.patientId }))
       .catch((e: unknown) => void notify(e instanceof ApiError && e.status !== 404 ? e.message : 'QR карты бонусов устарел — попросите пациента открыть карту заново'))
   }, [bonusToken])
+  // QR прихода (?checkin=…): навёл камеру на экран у кассы — «Приход отмечен в 09:03» (табель; оклад не трогает)
+  const checkinToken = me.data ? link?.checkinToken : undefined
+  useEffect(() => {
+    if (!checkinToken) return
+    unwrap(api.POST('/api/salaries/timesheet/check-in', { body: { token: checkinToken } }))
+      .then((done) => void notify(done.first
+        ? `Приход отмечен в ${timeOf(done.arrivedAt!)}`
+        : `Вы уже отмечены сегодня в ${timeOf(done.arrivedAt!)}`))
+      .catch((e: unknown) => void notify(e instanceof ApiError ? e.message : 'Не получилось отметить приход — попробуйте ещё раз'))
+  }, [checkinToken])
   // «Записать» из карточки пациента: в «Расписание» с открытой «Новой записью» на него
   const [booking, setBooking] = useState<Schemas['PatientView'] | null>(null)
 

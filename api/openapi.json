@@ -10791,6 +10791,34 @@
         }
       }
     },
+    "/api/salaries/timesheet/check-in" : {
+      "post" : {
+        "tags" : [ "timesheet-controller" ],
+        "operationId" : "checkIn",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/TimesheetControllerCheckInRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TimesheetControllerCheckInView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/salaries/assistants/{telegramId}/pay" : {
       "post" : {
         "tags" : [ "salary-controller" ],
@@ -23829,6 +23857,24 @@
         }
       }
     },
+    "/api/salaries/timesheet/qr" : {
+      "get" : {
+        "tags" : [ "timesheet-controller" ],
+        "operationId" : "qr_3",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/TimesheetControllerQrView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/reports/referrals" : {
       "get" : {
         "tags" : [ "patient-referral-controller" ],
@@ -28300,7 +28346,7 @@
     "/api/clinic/pay/qr" : {
       "get" : {
         "tags" : [ "pay-controller" ],
-        "operationId" : "qr_3",
+        "operationId" : "qr_4",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -32160,6 +32206,10 @@
           },
           "note" : {
             "type" : "string"
+          },
+          "arrivedAt" : {
+            "type" : "string",
+            "format" : "date-time"
           }
         },
         "required" : [ "manual", "planned" ]
@@ -41408,6 +41458,28 @@
           }
         }
       },
+      "TimesheetControllerCheckInRequest" : {
+        "properties" : {
+          "token" : {
+            "type" : "string"
+          }
+        }
+      },
+      "TimesheetControllerCheckInView" : {
+        "properties" : {
+          "arrivedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "first" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "first" ]
+      },
       "PushControllerEndpointForm" : {
         "properties" : {
           "endpoint" : {
@@ -50274,6 +50346,35 @@
             }
           }
         }
+      },
+      "TimesheetControllerArrivalView" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "arrivedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "TimesheetControllerQrView" : {
+        "properties" : {
+          "token" : {
+            "type" : "string"
+          },
+          "secondsLeft" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "today" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/TimesheetControllerArrivalView"
+            }
+          }
+        },
+        "required" : [ "secondsLeft" ]
       },
       "PatientReferralsInviter" : {
         "properties" : {

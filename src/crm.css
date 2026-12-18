@@ -4612,3 +4612,7 @@ button.history-link:hover .history-text { color: var(--link); }
 .tag-privilege .segments { flex: none; }
 .tag-privilege-hint { flex-basis: 100%; margin: 0; }
 .tag-edit-form .tag-privilege input { width: 5.5em; }
+
+/* «QR для прихода» у кассы: список «Сегодня пришли» */
+.checkin-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.checkin-list li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line, #E0E8EA); }

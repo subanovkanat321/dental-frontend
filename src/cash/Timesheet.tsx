@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
-import { somText } from '../lib/time'
+import { somText, timeOf } from '../lib/time'
 import { daysText } from './daysText'
 
 type Sheet = Schemas['TimesheetControllerView']
@@ -93,7 +93,7 @@ export function Timesheet({ whose, month, name, canEdit, onChanged, showSum = tr
 function DayCell({ day: d, canEdit, busy, onPick }: { day: Day; canEdit: boolean; busy: boolean; onPick: () => void }) {
   const n = Number(d.date!.slice(8))
   const m = d.mark ? MARKS[d.mark] : null
-  const label = `${n}: ${m ? m.label : d.planned ? 'рабочий, ещё не отработан' : 'нерабочий'}${d.manual ? ' (вручную)' : ''}${d.note ? ` — ${d.note}` : ''}`
+  const label = `${n}: ${m ? m.label : d.planned ? 'рабочий, ещё не отработан' : 'нерабочий'}${d.manual ? ' (вручную)' : ''}${d.arrivedAt ? `, пришёл в ${timeOf(d.arrivedAt)}` : ''}${d.note ? ` — ${d.note}` : ''}`
   const cls = `timesheet-day${d.planned ? '' : ' off'}${d.mark ? ` m-${d.mark.toLowerCase()}` : ''}${d.manual ? ' manual' : ''}`
   const body = <><span className="num">{n}</span><b aria-hidden="true">{m ? m.icon : '·'}</b></>
   return canEdit

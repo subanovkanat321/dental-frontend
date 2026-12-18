@@ -11,6 +11,7 @@ import { Select } from '../layout/Select'
 import { Loading } from '../layout/Loading'
 import { EmptyState } from '../layout/EmptyState'
 import { Timesheet } from './Timesheet'
+import { CheckInQrButton } from './CheckInQr'
 import { daysText } from './daysText'
 import { DoctorExpenses } from './DoctorExpenses'
 import { AFTER_COSTS_HINT, afterCostsLine } from './afterCosts'
@@ -133,6 +134,7 @@ function SalaryList({ seesAll, independent, me }: { seesAll: boolean; independen
             <button type="button" className="chip" aria-pressed={month === todayIn().slice(0, 7)} onClick={() => setMonth(todayIn().slice(0, 7))}>Этот месяц</button>
           </div>
         </div>
+        {seesAll && <CheckInQrButton />}
       </HeadTools>
       <SalaryHowTo seesAll={seesAll} independent={independent} noTerms={rows.some((r) => !r.former && !Number(r.percent ?? 0) && !r.baseSom)} />
       <SalaryCalc rows={rows.filter((r) => !r.former)} independent={independent} />

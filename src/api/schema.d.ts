@@ -4004,6 +4004,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/salaries/timesheet/check-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["checkIn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/salaries/assistants/{telegramId}/pay": {
         parameters: {
             query?: never;
@@ -9732,6 +9748,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/salaries/timesheet/qr": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["qr_3"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/reports/referrals": {
         parameters: {
             query?: never;
@@ -12235,7 +12267,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["qr_3"];
+        get: operations["qr_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -14142,6 +14174,8 @@ export interface components {
             mark?: "WORKED" | "OFF" | "SICK" | "VACATION";
             manual: boolean;
             note?: string;
+            /** Format: date-time */
+            arrivedAt?: string;
         };
         TimesheetControllerDayRequest: {
             /** Format: int64 */
@@ -17794,6 +17828,15 @@ export interface components {
             /** Format: int64 */
             amountSom?: number;
         };
+        TimesheetControllerCheckInRequest: {
+            token?: string;
+        };
+        TimesheetControllerCheckInView: {
+            /** Format: date-time */
+            arrivedAt?: string;
+            first: boolean;
+            name?: string;
+        };
         PushControllerEndpointForm: {
             endpoint?: string;
         };
@@ -21262,6 +21305,17 @@ export interface components {
             /** @enum {string} */
             group?: "EXAM" | "HYGIENE" | "THERAPY" | "SURGERY" | "PROSTHETICS" | "ORTHODONTICS" | "IMPLANTS" | "AESTHETICS" | "KIDS" | "XRAY" | "OTHER";
             items?: components["schemas"]["ServiceTypeServiceCatalogItem"][];
+        };
+        TimesheetControllerArrivalView: {
+            name?: string;
+            /** Format: date-time */
+            arrivedAt?: string;
+        };
+        TimesheetControllerQrView: {
+            token?: string;
+            /** Format: int32 */
+            secondsLeft: number;
+            today?: components["schemas"]["TimesheetControllerArrivalView"][];
         };
         PatientReferralsInviter: {
             /** Format: int64 */
@@ -33574,6 +33628,30 @@ export interface operations {
             };
         };
     };
+    checkIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TimesheetControllerCheckInRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimesheetControllerCheckInView"];
+                };
+            };
+        };
+    };
     payAssistant: {
         parameters: {
             query?: never;
@@ -43799,6 +43877,26 @@ export interface operations {
             };
         };
     };
+    qr_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimesheetControllerQrView"];
+                };
+            };
+        };
+    };
     report_4: {
         parameters: {
             query: {
@@ -47295,7 +47393,7 @@ export interface operations {
             };
         };
     };
-    qr_3: {
+    qr_4: {
         parameters: {
             query?: never;
             header?: never;
