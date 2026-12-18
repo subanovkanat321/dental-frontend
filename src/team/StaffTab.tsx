@@ -84,8 +84,8 @@ function matches(r: Row, query: string): boolean {
   if (!q) return true
   if (r.name.toLowerCase().includes(q)) return true
   const digits = q.replace(/\D/g, '')
-  const phone = r.doctor?.phone ?? r.member?.phone ?? ''
-  return digits.length >= 3 && phone.replace(/\D/g, '').includes(digits)
+  const phones = [r.doctor?.phone ?? r.member?.phone, r.doctor?.patientPhone]
+  return digits.length >= 3 && phones.some((p) => (p ?? '').replace(/\D/g, '').includes(digits))
 }
 
 /** Поле поиска — когда людей больше стольких: при 3–6 строках список виден целиком и поиск только мешает. */
@@ -176,7 +176,7 @@ export function StaffTab({ me, doctors, members, invites, loading, error, opened
                   </td>
                   {showHours && <td className="staff-small num"><RowHours row={r} /></td>}
                   {admin && <td className="staff-small"><Access row={r} /></td>}
-                  {admin && <td className="staff-phone num">{(r.doctor?.phone ?? r.member?.phone) ? phoneText((r.doctor?.phone ?? r.member?.phone)!) : ''}</td>}
+                  {admin && <td className="staff-phone num"><StaffPhone login={r.doctor?.phone ?? r.member?.phone} patient={r.doctor?.patientPhone} /></td>}
                   <td className="staff-chev" aria-hidden="true">{canOpen(r) ? '›' : ''}</td>
                 </tr>
               ))}
@@ -288,4 +288,22 @@ function RowHours({ row: r }: { row: Row }) {
   if (!week.data) return <span className="hint">{week.error ? '—' : '…'}</span>
   if (!week.data.custom) return <span className="staff-by-clinic">как у клиники</span>
   return <>{weekSummary(dayHours(week.data.days, who.kind === 'doctor' ? off : {}))}</>
+}
+
+/**
+ * Колонка «Телефон»: номер входа и — если врач указал — «Телефон для пациентов» второй строкой (владелец 2026-12-18:
+ * у врача с входом через Telegram номера входа нет, и колонка была пустой, хотя номер для пациентов есть).
+ */
+function StaffPhone({ login, patient }: { login?: string | null; patient?: string | null }) {
+  const loginText = login ? phoneText(login) : ''
+  const patientText = patient ? phoneText(patient) : ''
+  if (!loginText && !patientText) return null
+  return (
+    <>
+      {loginText && <span className="staff-phone-login" title="Номер для входа">{loginText}</span>}
+      {patientText && patientText !== loginText && (
+        <span className="staff-phone-patient" title="Телефон для пациентов">{patientText}<small>для пациентов</small></span>
+      )}
+    </>
+  )
 }

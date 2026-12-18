@@ -55,3 +55,7 @@
 .staff-table td.num { font-weight: 400; }
 /* Карточка человека: опасное действие и «?» с пояснением — одной строкой */
 .danger-line { display: flex; align-items: center; gap: 8px; }
+
+/* «Телефон»: номер входа и номер для пациентов — каждый своей строкой, подпись мелко */
+.staff-table td.staff-phone > span { display: block; }
+.staff-table td.staff-phone .staff-phone-patient small { display: block; color: var(--hint); font-size: .78em; }

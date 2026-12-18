@@ -15919,6 +15919,7 @@ export interface components {
             phone?: string;
             phoneOnly: boolean;
             artGender?: string;
+            patientPhone?: string;
         };
         CommunityControllerVote: {
             /** Format: int32 */

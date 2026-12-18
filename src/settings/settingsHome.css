@@ -1,5 +1,7 @@
 /* «Настройки → Главное» (SettingsHome): часы, прайс, напоминания, сообщения — строками «что сейчас ›»; остальное — в «Дополнительно» */
 .settings-home { display: grid; gap: 20px; max-width: 760px; }
+/* На компьютере — во всю ширину раздела, как остальные настройки (владелец, 2026-12-18) */
+@media (min-width: 761px) { .settings.settings-home { max-width: none; } }
 .settings-home-intro { margin: 0; }
 .settings-home-row { display: flex; align-items: center; gap: 12px; min-height: 48px; color: var(--text); text-decoration: none; }
 .settings-home-row:hover .settings-home-row-text strong { color: var(--link); }
