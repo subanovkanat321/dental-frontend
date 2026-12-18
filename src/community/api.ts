@@ -36,11 +36,34 @@ export function useChannels() {
   })
 }
 
-/** Последние 50 сообщений канала. Открытый канал обновляется раз в 5 с (новые — запросом after). */
+/** Как часто открытый канал перечитывает последние 50 целиком — ради правок, удалений и жалоб у чужих сообщений. */
+export const FULL_REFRESH_MS = 30_000
+/** Когда канал последний раз читали целиком; нет — следующий запрос целиком. */
+const lastFull = new Map<number, number>()
+
+/**
+ * Открытый канал раз в 5 с (2026-12-18, было — каждые 5 с 50 последних целиком): обычно только новые — `after` = id
+ * последнего (ответ почти всегда пустой), а раз в {@link FULL_REFRESH_MS} — последние 50 целиком: так приходят правки,
+ * удаления и жалобы на уже показанные сообщения (по id их не поймать). Свои правки, удаления и бан — сразу целиком
+ * ({@link useRefresh}). Целиком — не теряем то, что пришло новыми раньше этих 50: всё старше первого из ответа остаётся.
+ */
 export function useMessages(channelId: number | null) {
+  const qc = useQueryClient()
   return useQuery({
     queryKey: [...COMMUNITY, 'messages', channelId],
-    queryFn: () => unwrap(api.GET('/api/community/channels/{id}/messages', { params: { path: { id: channelId! }, query: {} } })),
+    queryFn: async () => {
+      const id = channelId!
+      const cached = qc.getQueryData<Message[]>([...COMMUNITY, 'messages', id])
+      const last = cached?.at(-1)?.id
+      if (cached && last != null && Date.now() - (lastFull.get(id) ?? 0) < FULL_REFRESH_MS) {
+        const fresh = await unwrap(api.GET('/api/community/channels/{id}/messages', { params: { path: { id }, query: { after: last } } }))
+        return fresh.length ? [...cached, ...fresh.filter((m) => m.id > last)] : cached
+      }
+      const page = await unwrap(api.GET('/api/community/channels/{id}/messages', { params: { path: { id }, query: {} } }))
+      lastFull.set(id, Date.now())
+      const first = page[0]?.id
+      return cached && first != null ? [...cached.filter((m) => m.id < first), ...page] : page
+    },
     enabled: channelId != null,
     refetchInterval: 5_000,
   })
@@ -51,9 +74,13 @@ export function loadEarlier(channelId: number, before: number) {
   return unwrap(api.GET('/api/community/channels/{id}/messages', { params: { path: { id: channelId }, query: { before } } }))
 }
 
+/** После своего действия — всё сообщества заново, открытый канал — целиком (видна своя правка или удаление). */
 function useRefresh() {
   const qc = useQueryClient()
-  return () => qc.invalidateQueries({ queryKey: COMMUNITY })
+  return () => {
+    lastFull.clear()
+    return qc.invalidateQueries({ queryKey: COMMUNITY })
+  }
 }
 
 export function usePost(channelId: number) {
