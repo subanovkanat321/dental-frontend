@@ -92,3 +92,62 @@
 .web-version { gap: 8px; }
 .web-version > * { margin: 0; }
 .web-version .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ── Главы «О клинике» (clinic/Chapters.tsx, 2026-12-18) ────────────────────────────────────────────────────────────
+ * Глава — карточка: строка-заголовок (значок в мягкой заливке, название, коротко справа, стрелка); раскрытая — содержимое
+ * под ней. Карточки внутри главы теряют свою тень и фон — одна карточка, части разделены линией. */
+.about-tab { display: grid; gap: 10px; min-width: 0; }
+.about-tab > .about-page { gap: 10px; }
+.about-ch { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow); }
+.ui-v2 .about-ch { border-radius: var(--v2-r-card); background: var(--v2-card); box-shadow: var(--v2-shadow); }
+.about-ch-h { margin: 0; font-size: inherit; }
+.about-ch-head { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 16px; border: 0; border-radius: inherit;
+  background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+@media (hover: hover) { .about-ch-head:hover .about-ch-title { color: var(--accent-ink); } }
+.about-ch-head:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.about-ch-icon { display: grid; flex: none; place-items: center; width: 36px; height: 36px; border-radius: var(--r-md); background: var(--accent-soft); font-size: 1.1rem; line-height: 1; }
+.about-ch-title { flex: 1; min-width: 0; color: var(--v2-ink, var(--text)); font: 600 1.05rem / 1.25 var(--display); }
+.ui-v2 .about-ch-title { font-weight: 700; letter-spacing: -.01em; }
+.about-ch-sum { flex: none; max-width: 45%; overflow: hidden; padding: 3px 10px; border-radius: 999px; background: var(--sunken); color: var(--hint);
+  font-size: .85rem; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.about-ch-sum.todo { background: var(--wait-bg); color: var(--wait-ink); font-weight: 600; }
+.about-ch-sum.done { background: var(--ok-bg); color: var(--ok-ink); font-weight: 600; }
+.about-ch-chev { flex: none; width: 8px; height: 8px; margin: 0 4px 4px 2px; border: solid var(--hint); border-width: 0 2px 2px 0; transform: rotate(45deg);
+  transition: transform .2s ease-in-out, margin .2s ease-in-out; }
+.about-ch.open .about-ch-chev { margin-bottom: -4px; transform: rotate(-135deg); }
+
+.about-ch-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; min-width: 0; padding: 4px 16px 18px; }
+.about-ch-body[hidden] { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .about-ch-body:not([hidden]) { animation: about-ch-in .22s ease-out; }
+}
+@keyframes about-ch-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+
+/* Карточки внутри главы — частями одной карточки */
+.about-ch-body .about-cards { gap: 18px; }
+.about-ch-body .card-block:not(.about-preview) { padding: 0; border-radius: 0; background: none; box-shadow: none; }
+.ui-v2 .about-ch-body .card-block:not(.about-preview) { padding: 0; border-radius: 0; background: none; box-shadow: none; }
+.about-ch-body .about-cards > .card-block + .card-block, .about-ch-body > .card-block + .card-block,
+.about-ch-body > .about-cards + .card-block, .about-ch-body > .my-site + .about-cards > .card-block:first-child {
+  padding-top: 18px; border-top: 1px solid var(--separator); }
+.about-ch-body .about-card-head { padding-bottom: 0; border-bottom: 0; }
+.about-ch-body .about-card-head h3 { margin: 0; color: var(--v2-ink, var(--text)); font: 600 1rem / 1.3 var(--display); }
+/* «Так клиника видна пациентам» — подложкой внутри «Основного» */
+.about-ch-body .about-preview { background: var(--sunken); box-shadow: none; }
+.ui-v2 .about-ch-body .about-preview { background: var(--v2-field, var(--sunken)); box-shadow: none; }
+/* В главе одна карточка — её заголовок повторил бы название главы: прячем (подпись для диктора — по aria-labelledby остаётся) */
+.about-ch.single .about-ch-body > .card-block > h2:first-child,
+.about-ch.single .about-ch-body > .card-block > .about-card-head > :is(h2, h3),
+.about-ch.single .about-ch-body > .about-cards > .card-block > .about-card-head > :is(h2, h3) { display: none; }
+
+@media (max-width: 760px) {
+  .about-ch-head { gap: 10px; padding: 10px 12px; }
+  .about-ch-body { padding: 2px 12px 14px; }
+  /* Название и коротко — в столбик: на 390px в одну строку с длинной сводкой не влезают */
+  .about-ch-head { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; row-gap: 2px; }
+  .about-ch-icon { grid-row: 1 / span 2; }
+  .about-ch-title { grid-column: 2; }
+  .about-ch-sum { grid-column: 2; grid-row: 2; justify-self: start; max-width: 100%; padding: 0; background: none; font-size: .82rem; }
+  .about-ch-sum.todo, .about-ch-sum.done { padding: 1px 8px; }
+  .about-ch-chev { grid-column: 3; grid-row: 1 / span 2; }
+}
