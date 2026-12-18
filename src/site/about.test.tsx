@@ -76,3 +76,31 @@ test('сайт-визитка: ролика нет — первый экран �
   for (const img of imgs.filter((i) => !i.closest('.hero-vis'))) expect(img).toHaveAttribute('loading', 'lazy')
 })
 
+
+test('«Посмотреть демо»: пока /web/demo не ответил, место под кнопку занято (невидимая, не нажимается) — страница не прыгает', async () => {
+  const { http, HttpResponse } = await import('msw')
+  const { server } = await import('../test/server')
+  const { waitFor } = await import('@testing-library/react')
+  let answer: (v: unknown) => void = () => {}
+  const answered = new Promise((r) => { answer = r })
+  server.use(http.get('*/web/demo', async () => { await answered; return HttpResponse.json({ enabled: true }) }))
+  const { container } = render(<About />)
+  const hero = container.querySelector('.hero-copy .about-ctas')!
+  const waiting = hero.querySelector('[data-waiting]')
+  expect(waiting).toHaveTextContent('Посмотреть демо')
+  expect(waiting).toHaveAttribute('aria-hidden', 'true')
+  expect(waiting).toHaveAttribute('tabindex', '-1')
+  expect(waiting).toHaveStyle({ visibility: 'hidden' })
+  const count = hero.children.length
+  answer(null)
+  await waitFor(() => expect(within(hero as HTMLElement).getByRole('link', { name: /Посмотреть демо/ })).toBeVisible())
+  expect(hero.children.length).toBe(count)
+  expect(hero.querySelector('[data-waiting]')).toBeNull()
+})
+
+test('«Посмотреть демо»: демо выключено — кнопки нет', async () => {
+  const { waitFor } = await import('@testing-library/react')
+  const { container } = render(<About />)
+  await waitFor(() => expect(container.querySelector('.hero-copy .about-ctas [data-waiting]')).toBeNull())
+  expect(screen.queryByRole('link', { name: /Посмотреть демо/ })).toBeNull()
+})

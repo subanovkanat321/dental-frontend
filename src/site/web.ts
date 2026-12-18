@@ -45,7 +45,15 @@ export type ReferralInvite = Schemas['ClinicReferralsInvite']
  * (GET /web/demo). Пока не ответил или выключено — кнопки нет, а не «демо выключено» после нажатия.
  */
 export function useDemoEnabled(): boolean {
-  const [enabled, setEnabled] = useState(false)
+  return useDemoState() === true
+}
+
+/**
+ * То же, но с «ещё не знаем» (null), пока сервер не ответил: на /about место под кнопку держим заранее — иначе она
+ * появлялась через полсекунды и сдвигала страницу на 64px (2026-12-18).
+ */
+export function useDemoState(): boolean | null {
+  const [enabled, setEnabled] = useState<boolean | null>(null)
   useEffect(() => {
     void getJson<Schemas['DemoControllerInfo']>('/web/demo').then(({ data }) => setEnabled(Boolean(data?.enabled)))
   }, [])

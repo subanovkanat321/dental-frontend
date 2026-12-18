@@ -2,7 +2,7 @@ import { Fragment, lazy, Suspense, useEffect, useState, type CSSProperties, type
 
 import { FREE_LINE, HELP_FORM, HELP_OFFER, legalLine, localPhone, OFFER, signupLink, TISH_INSTAGRAM, TISH_INSTAGRAM_NAME, TISH_PHONE, TISH_TELEGRAM, TISH_WHATSAPP, tgHandle, tishWhatsapp } from '../lib/brand'
 import { DEMO_PATH } from '../lib/demo'
-import { getJson, useDemoEnabled, type Links } from './web'
+import { getJson, useDemoState, type Links } from './web'
 import { ChatScene, HubScene, Marquee, ScrollWords, Stat } from './aboutScenes'
 import { useTilt } from './motion'
 import './about.css'
@@ -294,10 +294,13 @@ const DAY: readonly [string, string][] = [
   ['19:00', 'Вечерняя сводка: что сделано за день. А в «Потенциале лечения» — кого из «подумаю» позвать первым.'],
 ]
 
+/** Кнопка «Посмотреть демо», пока не знаем, включено ли демо: место занято, не видна, не нажимается и не читается диктором. */
+const WAITING = { 'aria-hidden': true, tabIndex: -1, style: { visibility: 'hidden' }, 'data-waiting': '' } as const
+
 export function About() {
   const { active, pastHero, atContacts } = useScrollState()
   const year = new Date().getFullYear()
-  const demo = useDemoEnabled()
+  const demo = useDemoState()
   const ABOUT_CONTACTS = useContacts()
   return (
     <div className="about">
@@ -326,7 +329,8 @@ export function About() {
                 частного врача и для большой клиники.</p>
               <div className="about-ctas">
                 <a className="about-btn primary" href={START}>{OFFER}</a>
-                {demo && <a className="about-btn" href={DEMO_PATH}><span aria-hidden="true">👀</span> Посмотреть демо</a>}
+                {/* Пока /web/demo не ответил — кнопка-заглушка того же размера, невидимая: страница не прыгает */}
+                {demo !== false && <a className="about-btn" href={DEMO_PATH} {...(demo ? {} : WAITING)}><span aria-hidden="true">👀</span> Посмотреть демо</a>}
                 <a className="about-btn" href={ABOUT_CONTACTS.whatsapp} target="_blank" rel="noopener noreferrer">
                   <span aria-hidden="true">💬</span> Написать нам в WhatsApp</a>
               </div>
@@ -462,7 +466,7 @@ export function About() {
             <div className="about-ctas center">
               <a className="about-btn primary big with-tishka" href={START}>
                 <img src={`${import.meta.env.BASE_URL}tishka-icon.svg`} alt="" width={26} height={39} />{OFFER}</a>
-              {demo && <a className="about-btn big" href={DEMO_PATH}><span aria-hidden="true">👀</span> Посмотреть демо</a>}
+              {demo !== false && <a className="about-btn big" href={DEMO_PATH} {...(demo ? {} : WAITING)}><span aria-hidden="true">👀</span> Посмотреть демо</a>}
               <a className="about-btn big" href={ABOUT_CONTACTS.whatsapp} target="_blank" rel="noopener noreferrer">
                 <span aria-hidden="true">💬</span> Написать нам в WhatsApp</a>
             </div>
