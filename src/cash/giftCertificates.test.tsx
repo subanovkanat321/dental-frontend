@@ -71,6 +71,11 @@ test('руководитель продаёт сертификат: код на 
   expect(within(block).getByText(/Действуют:/)).toHaveTextContent(/1 на 5\s000 сом/)
   await userEvent.click(within(table).getByRole('button', { name: 'Отменить' }))
   const cancel = within(table).getByRole('form', { name: 'Отменить сертификат' })
+  // Форма — своей строкой на всю ширину таблицы, а не в узкой ячейке «Действия» (она раздвигала таблицу за край экрана)
+  const cell = cancel.closest('td')!
+  expect(cell).toHaveAttribute('colspan', '6')
+  expect(cell.closest('tr')).not.toHaveTextContent('Действует')
+  expect(within(table).getByRole('button', { name: 'Печать: сертификат KM7P-4XQA' })).toBeInTheDocument()
   await userEvent.type(within(cancel).getByLabelText('Причина'), 'Ошиблись суммой')
   await userEvent.click(within(cancel).getByRole('button', { name: 'Отменить сертификат' }))
   expect(await within(table).findByText(/Отменён: Ошиблись суммой/)).toBeInTheDocument()

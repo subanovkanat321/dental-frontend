@@ -319,3 +319,27 @@ test('«📋 Готовые темы»: отправка только по кн�
   })
   expect(await screen.findByRole('button', { name: 'Тема недели: Чем пломбируете жевательные зубы? — ответить' })).toBeInTheDocument()
 })
+
+test('«Позвать коллегу»: код клиники спрашивает только руководитель — у врача ссылка регистрации без запроса (403)', async () => {
+  backend()
+  let asked = 0
+  server.use(http.get('*/api/clinic/referral', () => {
+    asked += 1
+    return HttpResponse.json({ code: 'abc123' })
+  }))
+  const copied: string[] = []
+  Object.defineProperty(navigator, 'clipboard', { value: { writeText: (t: string) => { copied.push(t); return Promise.resolve() } }, configurable: true })
+  const { unmount } = render(<QueryClientProvider client={createQueryClient()}><CommunityPage /></QueryClientProvider>)
+  const invite = await screen.findByRole('region', { name: 'Позвать коллегу' })
+  await userEvent.click(within(invite).getByRole('button', { name: 'Скопировать' }))
+  expect(await within(invite).findByText('Ссылка скопирована')).toBeInTheDocument()
+  expect(copied.at(-1)).toMatch(/\/start\?from=community$/)
+  expect(asked).toBe(0)
+  unmount()
+
+  render(<QueryClientProvider client={createQueryClient()}><CommunityPage admin /></QueryClientProvider>)
+  const own = await screen.findByRole('region', { name: 'Позвать коллегу' })
+  await waitForSlow(() => expect(asked).toBe(1))
+  await userEvent.click(within(own).getByRole('button', { name: 'Скопировать' }))
+  await waitForSlow(() => expect(copied.at(-1)).toMatch(/\/join\?ref=abc123$/))
+})

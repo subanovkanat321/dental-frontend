@@ -300,11 +300,12 @@ function JobTable({ jobs, label, now }: { jobs: Job[]; label: string; now: numbe
     <table className="table" aria-label={label}>
       <thead><tr><th>Задача</th><th>Последний запуск</th><th>Следующий</th></tr></thead>
       <tbody>
-        {jobs.map((j) => {
+        {jobs.map((j, i) => {
           const [status, chip] = JOB_STATUS[j.status ?? 'NONE'] ?? ['', 's-quiet']
           const late = jobTrouble(j, now) === 'overdue'
           return (
-            <tr key={`${j.code}-${j.schedule}`}>
+            // Код и расписание могут совпасть: «Напоминания пациентам» в 19:00 — общее время и «свой час» 19 (две задачи)
+            <tr key={`${j.code}-${j.schedule}-${i}`}>
               {/* содержимое ячейки — одним span: на телефоне ячейка flex «подпись — значение», и куски не разъезжаются */}
               <td><span>{j.name}<span className="hint small"> · {j.schedule}</span></span></td>
               <td className="nowrap"><span><span className={`chip small ${chip}`}>{status}</span>
