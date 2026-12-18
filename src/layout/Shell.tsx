@@ -717,8 +717,8 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
       )}
       {menu === 'help' && (
         <MenuPanel label="Помощь" anchor={helpButton} phone={phone} head={<><Icon name="help" /><h2>Помощь</h2></>} onClose={closeMenu}>
-          {/* Компьютер: новости и советы — здесь, сжатой каруселью (на телефоне — вверху «Ещё») */}
-          {!phone && me.doctor && <div className="help-promo"><NewsCarousel me={me} compact onGo={closeMenu} /></div>}
+          {/* Новости и советы: на компьютере — в правой колонке расписания под календарём (владелец 2026-12-18: в «Помощи»
+              карусель обрезалась и мешала), на телефоне — вверху «Ещё» */}
           <HelpMenuItems me={me} onChat={() => openHelpChat()} onPick={closeMenu} />
         </MenuPanel>
       )}

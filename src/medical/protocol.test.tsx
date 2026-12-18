@@ -154,9 +154,15 @@ test('«Настройки → Протоколы лечения»: все пр�
   ] satisfies Schemas['TreatmentProtocolsSummary'][])))
   renderWith(<ProtocolsPage onBack={() => {}} />)
   const list = await screen.findByRole('list')
-  expect(within(list).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
-    'Тест: пульпит · K04.0 · Проверен Tish',
-    'Тест: кариес · K02.1 · Проверен нашим врачом 01.12.2026',
-    'Тест: гингивит · K05.0 · Не проверен',
-  ])
+  const rows = within(list).getAllByRole('listitem')
+  expect(rows.map((li) => li.querySelector('strong')?.textContent)).toEqual(['Тест: пульпит', 'Тест: кариес', 'Тест: гингивит'])
+  expect(rows[0]).toHaveTextContent('K04.0')
+  expect(rows[0]).toHaveTextContent('✓ Проверен Tish')
+  expect(rows[1]).toHaveTextContent('K02.1')
+  expect(rows[1]).toHaveTextContent('✓ Проверен нашим врачом 01.12.2026')
+  expect(rows[2]).toHaveTextContent('K05.0')
+  expect(rows[2]).toHaveTextContent('Не проверен')
+  // Источник виден в строке; счётчик проверенных — над списком
+  expect(rows[2]).toHaveTextContent(`Источник: ${summary.sourceTitle}, ${summary.sourceYear}`)
+  expect(screen.getByText('Проверено 2 из 3')).toBeInTheDocument()
 })

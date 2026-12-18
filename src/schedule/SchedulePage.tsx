@@ -18,6 +18,7 @@ import { CancelledList } from './CancelledList'
 import { ChairTimeBands } from './ChairTimeBands'
 import { DaySummary } from './DaySummary'
 import { ListAside } from './ListAside'
+import { NewsCarousel } from '../more/NewsCarousel'
 import { freeMinutes } from './free'
 import { DateInput } from '../layout/DateInput'
 import { useFreeDays } from '../lib/freeDays'
@@ -600,6 +601,7 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
           <ListAside date={date} today={today} all={all.filter((x) => x.doctorId === dayList[0]!.id)} doctor={{ id: dayList[0]!.id, name: dayList[0]!.fullName ?? '' }}
             requests={requests} waiting={waiting} toPay={atDesk} low={low}
             onOpen={(a) => setSide({ kind: 'appointment', id: a.id, fallback: a })} onNavigate={onNavigate} onDate={setDate}
+            news={me.doctor ? <NewsCarousel me={me} compact /> : undefined}
             extra={<>
               {tasksChip(false)}
               {(revenue.data?.totalSom ?? 0) > 0 && (
