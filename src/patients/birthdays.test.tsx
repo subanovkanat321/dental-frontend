@@ -95,3 +95,9 @@ test('уведомление «🎂 Сегодня день рождения…�
   const { readDeepLink } = await import('../lib/deepLink')
   expect(readDeepLink('?screen=birthdays')).toMatchObject({ page: 'patients', tab: 'birthdays' })
 })
+
+test('возраст не отрывается от «исполнится» переносом строки', async () => {
+  const { ageText } = await import('./birthdaysModel')
+  expect(ageText(52, 3)).toBe('исполнится\u00a052')
+  expect(ageText(30)).toBe('исполняется\u00a030')
+})

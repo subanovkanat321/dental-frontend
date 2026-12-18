@@ -10,7 +10,7 @@ import { openLink } from '../lib/telegram'
 import { Select } from '../layout/Select'
 import { addDays, dateOf, dayTitle, monthRange, timeOf, todayIn } from '../lib/time'
 import { useMe } from '../api/me'
-import { BIRTHDAYS_KEY, monthsAhead, useBirthdayRange, useBirthdays, whenText } from './birthdaysModel'
+import { ageText, BIRTHDAYS_KEY, monthsAhead, useBirthdayRange, useBirthdays, whenText } from './birthdaysModel'
 
 type Row = Schemas['BirthdaysRow']
 type Day = Schemas['BirthdaysDay']
@@ -202,11 +202,6 @@ function GiftLine({ gift, code, onSettings }: { gift?: string; code?: string; on
       {gift ? <>🎁 Подарок: <b>{gift}</b>{code ? ` (код ${code})` : ''}</> : '🎁 Без подарка — можно добавить скидку или профчистку'}{edit}
     </p>
   )
-}
-
-/** «исполняется 30» сегодня, «исполнится 30» впереди, «исполнилось 30» — уже было. */
-function ageText(age: number, days = 0): string {
-  return `${days > 0 ? 'исполнится' : days < 0 ? 'исполнилось' : 'исполняется'} ${age}`
 }
 
 function BirthdayRow({ r, lang, onOpen, badge }: { r: Greetable; lang: Lang; onOpen?: (patientId: number) => void; badge?: ReactNode }) {

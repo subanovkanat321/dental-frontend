@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useRef, useState } from 'react'
 
 import { groupLabel, groupServices, type ServiceGroup } from '../clinic/services'
 import { AMENITIES, audienceOf, daysText, hoursGroups, kidsFrom, siteAbout, openState, openText, PAYMENT_AMENITIES, siteTexts, starCounts, yearsSince, yearsWord } from '../lib/clinicSite'
@@ -14,6 +14,10 @@ import { CardIcon, ClinicMap, ClockIcon, PhoneLineIcon, PinIcon } from './Clinic
 import { formatPhone, waLink } from '../lib/phone'
 import { inTelegram } from '../lib/telegram'
 import { photoAlt, SAMPLE_TEXTS, sitePhotos, type SitePhoto } from '../lib/samplePhotos'
+import { PhotoLightbox } from './PhotoLightbox'
+import { Band, SectionHead } from './SiteBand'
+
+export { Band, PhotoLightbox, SectionHead }
 
 /**
  * Разделы страницы клиники как сайта (V291 бэкенда): плитки-цифры, «О клинике», «Что есть в клинике», фото помещений с
@@ -33,7 +37,7 @@ const TEXTS = {
     moreServices: (n: number) => `Ещё ${n} ${n % 10 === 1 && n % 100 !== 11 ? 'раздел' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'раздела' : 'разделов'}`, less: 'Свернуть',
     route: 'Маршрут', bookOnline: 'Записаться онлайн', tourEyebrow: 'Фото клиники', reviewsEyebrow: 'Отзывы', faqEyebrow: 'Вопросы', contactsEyebrow: 'Контакты',
     about: 'О клинике', amenities: 'Что есть в клинике', implants: 'Импланты', from: (n: string) => `от ${n} сом`,
-    photos: 'Какая она — наша клиника', photo: (i: number, n: number) => `Фото ${i} из ${n}`, close: 'Закрыть', prev: 'Предыдущее', next: 'Следующее',
+    photos: 'Какая она — наша клиника', photo: (i: number, n: number) => `Фото ${i} из ${n}`,
     more: (n: number) => `ещё ${n} фото`, count: (n: number) => `${n} фото`,
     sampleEyebrow: 'Фото-примеры', sampleTitle: 'Какой бывает хорошая стоматология', sampleLead: 'Это фото-примеры — клиника скоро добавит фото своих кабинетов.',
     sampleCredits: 'Фото-примеры: Wikimedia Commons, лицензии CC BY и CC BY-SA.', sampleAuthors: 'Авторы и лицензии',
@@ -55,7 +59,7 @@ const TEXTS = {
     servicesCount: (n: number) => `${n} кызмат`, moreServices: (n: number) => `Дагы ${n} бөлүм`, less: 'Жыйноо',
     route: 'Маршрут', bookOnline: 'Онлайн жазылуу', tourEyebrow: 'Клиниканын сүрөттөрү', reviewsEyebrow: 'Пикирлер', faqEyebrow: 'Суроолор', contactsEyebrow: 'Байланыш',
     about: 'Клиника жөнүндө', amenities: 'Клиникада эмне бар', implants: 'Импланттар', from: (n: string) => `${n} сомдон баштап`,
-    photos: 'Биздин клиника кандай', photo: (i: number, n: number) => `${n} сүрөттүн ${i}-сү`, close: 'Жабуу', prev: 'Мурунку', next: 'Кийинки',
+    photos: 'Биздин клиника кандай', photo: (i: number, n: number) => `${n} сүрөттүн ${i}-сү`,
     more: (n: number) => `дагы ${n} сүрөт`, count: (n: number) => `${n} сүрөт`,
     sampleEyebrow: 'Сүрөт-мисалдар', sampleTitle: 'Жакшы стоматология кандай болот', sampleLead: 'Бул сүрөт-мисалдар — клиника жакында өз кабинеттеринин сүрөттөрүн кошот.',
     sampleCredits: 'Сүрөт-мисалдар: Wikimedia Commons, CC BY жана CC BY-SA лицензиялары.', sampleAuthors: 'Авторлор жана лицензиялар',
@@ -79,7 +83,7 @@ const TEXTS = {
     moreServices: (n: number) => `${n} more ${n === 1 ? 'section' : 'sections'}`, less: 'Show less',
     route: 'Directions', bookOnline: 'Book online', tourEyebrow: 'Clinic photos', reviewsEyebrow: 'Reviews', faqEyebrow: 'Questions', contactsEyebrow: 'Contacts',
     about: 'About the clinic', amenities: 'At the clinic', implants: 'Implants', from: (n: string) => `from ${n} som`,
-    photos: 'A look inside our clinic', photo: (i: number, n: number) => `Photo ${i} of ${n}`, close: 'Close', prev: 'Previous', next: 'Next',
+    photos: 'A look inside our clinic', photo: (i: number, n: number) => `Photo ${i} of ${n}`,
     more: (n: number) => `${n} more ${n === 1 ? 'photo' : 'photos'}`, count: (n: number) => `${n} ${n === 1 ? 'photo' : 'photos'}`,
     sampleEyebrow: 'Sample photos', sampleTitle: 'What a good dental clinic looks like', sampleLead: 'These are sample photos — the clinic will add photos of its own rooms soon.',
     sampleCredits: 'Sample photos: Wikimedia Commons, CC BY and CC BY-SA licenses.', sampleAuthors: 'Authors and licenses',
@@ -97,37 +101,6 @@ const TEXTS = {
 }
 
 const som = (n: number) => new Intl.NumberFormat('ru-RU').format(n)
-
-/**
- * Раздел страницы: без своего фона (фон общий у всей страницы, как у olio.kg), контент — колонка 1120px по центру или узкая
- * 720px (narrow: цены, вопросы — чтобы строки не растягивались). id — якорь навигации; появляется плавно (.cs-reveal).
- */
-export function Band({ id, labelledBy, className, children, as = 'section', bandRef, narrow = false }: {
-  id?: string; labelledBy?: string; className?: string; children: ReactNode; as?: 'section' | 'div'
-  bandRef?: React.Ref<HTMLElement>; narrow?: boolean
-}) {
-  const Tag = as
-  return (
-    <Tag className={['cs-band', className].filter(Boolean).join(' ')} id={id} aria-labelledby={labelledBy}
-      ref={bandRef as React.Ref<HTMLElement & HTMLDivElement>}>
-      <div className={`cs-wrap${narrow ? ' narrow' : ''} cs-reveal`}>{children}</div>
-    </Tag>
-  )
-}
-
-/** Заголовок раздела: бейдж-«кикер» над ним, сам h2 и подзаголовок (lead); справа — необязательное действие. */
-export function SectionHead({ id, eyebrow, title, lead, children }: { id: string; eyebrow?: string; title: string; lead?: string; children?: ReactNode }) {
-  return (
-    <div className="cs-head">
-      <div>
-        {eyebrow && <p className="cs-eyebrow" aria-hidden="true">{eyebrow}</p>}
-        <h2 id={id}>{title}</h2>
-        {lead && <p className="cs-lead">{lead}</p>}
-      </div>
-      {children}
-    </div>
-  )
-}
 
 /** Число плитки, которое «доезжает» до итога, когда плитки показались; десятичное — с одним знаком (оценка 4,8). */
 function CountUp({ value, decimals, start }: { value: number; decimals: number; start: boolean }) {
@@ -325,7 +298,7 @@ export function ClinicGallery({ d, lang, id }: { d: ClinicPage; lang: Lang; id: 
       {/* Лицензии CC BY / CC BY-SA требуют указать авторов — строка под примерами со ссылкой на список */}
       {sample && <p className="cs-sample-credits hint small">{t.sampleCredits} <a href={`${import.meta.env.BASE_URL}samples/CREDITS.html`} target="_blank"
         rel="noopener noreferrer">{t.sampleAuthors}</a></p>}
-      {open != null && <Lightbox photos={photos} index={open} onIndex={setOpen} onClose={() => setOpen(null)} t={t} lang={lang} />}
+      {open != null && <PhotoLightbox photos={photos} index={open} onIndex={setOpen} onClose={() => setOpen(null)} lang={lang} />}
     </Band>
   )
 }
@@ -333,59 +306,6 @@ export function ClinicGallery({ d, lang, id }: { d: ClinicPage; lang: Lang; id: 
 /** Плашка «Фото-пример» в углу фото: это не помещения клиники, а общий пример (lib/samplePhotos). */
 export function SampleBadge({ lang }: { lang: Lang }) {
   return <span className="cs-sample-badge" aria-hidden="true">{SAMPLE_TEXTS[lang].badge}</span>
-}
-
-/** Полноэкранный просмотр с листанием (стрелки, пальцем, Esc) — и для сертификатов и наград (ClinicAwards). */
-export function PhotoLightbox({ photos, index, onIndex, onClose, lang }: {
-  photos: SitePhoto[]; index: number; onIndex: (i: number) => void; onClose: () => void; lang: Lang
-}) {
-  return <Lightbox photos={photos} index={index} onIndex={onIndex} onClose={onClose} t={TEXTS[lang]} lang={lang} />
-}
-
-function Lightbox({ photos, index, onIndex, onClose, t, lang }: {
-  photos: SitePhoto[]; index: number; onIndex: (i: number) => void; onClose: () => void; t: (typeof TEXTS)['ru']; lang: Lang
-}) {
-  const ref = useRef<HTMLDivElement>(null)
-  const touch = useRef<number | null>(null)
-  const n = photos.length
-  const go = (d: number) => onIndex((index + d + n) % n)
-  useEffect(() => {
-    const before = document.activeElement as HTMLElement | null
-    ref.current?.focus()
-    const prev = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => {
-      document.body.style.overflow = prev
-      before?.focus?.()
-    }
-  }, [])
-  const p = photos[index]!
-  return (
-    <div className="cs-lightbox" role="dialog" aria-modal="true" aria-label={photoAlt(p, lang, t.photo(index + 1, n))} tabIndex={-1} ref={ref}
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') onClose()
-        if (e.key === 'ArrowRight') go(1)
-        if (e.key === 'ArrowLeft') go(-1)
-      }}
-      onTouchStart={(e) => { touch.current = e.touches[0]?.clientX ?? null }}
-      onTouchEnd={(e) => {
-        const start = touch.current
-        const end = e.changedTouches[0]?.clientX
-        if (start != null && end != null && Math.abs(end - start) > 40) go(end < start ? 1 : -1)
-        touch.current = null
-      }}
-      onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
-      <button type="button" className="cs-lightbox-close" onClick={onClose} aria-label={t.close}>×</button>
-      <figure>
-        <img src={p.url} alt={photoAlt(p, lang, t.photo(index + 1, n))} />
-        <figcaption>{p.sample ? `${SAMPLE_TEXTS[lang].badge} · ` : ''}{p.caption ? `${p.caption} · ` : ''}{index + 1} / {n}</figcaption>
-      </figure>
-      {n > 1 && <>
-        <button type="button" className="cs-lightbox-nav prev" onClick={() => go(-1)} aria-label={t.prev}>‹</button>
-        <button type="button" className="cs-lightbox-nav next" onClick={() => go(1)} aria-label={t.next}>›</button>
-      </>}
-    </div>
-  )
 }
 
 /** Сколько отзывов видно в ленте на компьютере; больше — кнопка «Все отзывы · N» (сетка всех). */
