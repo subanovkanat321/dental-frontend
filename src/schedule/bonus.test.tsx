@@ -55,6 +55,8 @@ test('оплата: «Списать бонусы» — до 30 % счёта и 
   expect(note).toHaveTextContent(/🎁 Бонусы: 1\s000 сом · Списать 900 сом до 30 % счёта/)
   await userEvent.click(within(note).getByRole('button', { name: 'Списать 900 сом' }))
   expect(within(form).getByRole('note', { name: 'Бонусы пациента' })).toHaveTextContent(/Списываем бонусами: 900 сом/)
+  // Скидки и бонусы не суммируются: с оплаты бонусами новые бонусы не начисляются
+  expect(within(form).getByRole('note', { name: 'Бонусы пациента' })).toHaveTextContent('С оплаты бонусами новые бонусы не начисляются.')
   await userEvent.click(within(form).getByRole('button', { name: /^Сохранить оплату · 2\s100 сом/ }))
   await waitForSlow(() => expect(sent).toEqual([{ amountSom: 2100, method: 'CASH', priceSom: 3000, discount: { som: 900, reason: 'BONUS' } }]))
   expect(await within(panel).findByLabelText('Скидка')).toHaveTextContent(/Скидка 900 сом · Бонусы/)

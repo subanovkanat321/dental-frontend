@@ -33,6 +33,8 @@ afterEach(() => {
   // Вид зубов «Ряды / Дуга» запоминается в модуле и localStorage. Настоящее умолчание — «Дуга» (2026-12-03); тесты формулы
   // написаны под «Ряды» — начинают с них, тесты дуги включают её сами (toothArch.test.tsx)
   resetTeethViewForTest('rows')
+  // Открытые главы «О клинике» (clinic/aboutChapters) — в sessionStorage: следующий тест начинает с одного «Основного»
+  try { sessionStorage.removeItem('crm.aboutChapters') } catch { /* нет хранилища */ }
 })
 afterAll(() => server.close())
 

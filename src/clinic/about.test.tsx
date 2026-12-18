@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../api/client'
-import { findSub, me, renderApp } from '../test/fixtures'
+import { findSub, me, openChapter, renderApp } from '../test/fixtures'
 import { server } from '../test/server'
 import { phoneFromInput, phoneToInput } from './phone'
 import { waitForSlow } from '../test/wait'
@@ -55,8 +55,11 @@ test('админ: сохранить «О клинике» с днями и What
   const form = await screen.findByRole('form', { name: 'О клинике' })
   expect(within(form).getByRole('link', { name: `${window.location.origin}/c/test1` })).toBeInTheDocument()
   expect(within(form).getByRole('textbox', { name: 'WhatsApp клиники' })).toHaveValue('555 123 456')
-  expect(within(form).getByRole('link', { name: `${window.location.origin}/login` })).toBeInTheDocument()
+  // «Работать с компьютера» и «Как работают врачи» — свёрнутые главы (2026-12-18): раскрыть
+  await openChapter('Работать с компьютера')
+  expect(screen.getByRole('link', { name: `${window.location.origin}/login` })).toBeInTheDocument()
   // «Как работают врачи» — карточками (2026-11-21): было «Одна клиника», выбираем «Врачи работают отдельно»
+  await openChapter('Как работают врачи')
   const mode = within(form).getByRole('radiogroup', { name: 'Медкарты и деньги врачей' })
   expect(within(mode).getByRole('radio', { name: /Одна клиника/ })).toHaveAttribute('aria-checked', 'true')
   await user.click(within(mode).getByRole('radio', { name: /Врачи работают отдельно/ }))
@@ -69,6 +72,7 @@ test('админ: сохранить «О клинике» с днями и What
     workDays: ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY'],
   })
 
+  await openChapter('Предоплата и QR')
   await user.click(screen.getByRole('button', { name: 'Новых пациентов' }))
   await user.type(screen.getByRole('spinbutton', { name: 'Сколько, сом' }), '1000')
   await user.click(screen.getByRole('button', { name: 'Сохранить предоплату' }))
@@ -110,7 +114,10 @@ test('регистратура: «О клинике» только просмо�
   expect(within(form).queryByRole('button', { name: 'Сохранить' })).not.toBeInTheDocument()
   // Ссылки (страница клиники, веб-версия) скопировать можно и в «только просмотре»
   expect(within(form).getByRole('button', { name: 'Скопировать ссылку на страницу записи' })).toBeEnabled()
-  expect(within(form).getByRole('button', { name: 'Скопировать ссылку' })).toBeEnabled()
+  await openChapter('Работать с компьютера')
+  expect(screen.getByRole('button', { name: 'Скопировать ссылку' })).toBeEnabled()
+  // Предоплаты нет совсем — ни главы, ни блока
+  expect(screen.queryByRole('button', { name: /^Предоплата и QR/ })).not.toBeInTheDocument()
   expect(screen.queryByText('Предоплата за запись')).not.toBeInTheDocument()
   expect(screen.queryByText('Начать с чистого листа')).not.toBeInTheDocument()
 })
@@ -229,6 +236,7 @@ test('«Работать с компьютера» в Telegram на телефо
   try {
     server.use(http.get('*/api/patient/me', () => HttpResponse.json(me)))
     renderApp()
+    await openChapter('Работать с компьютера')
     expect(await screen.findByRole('button', { name: 'Скопировать ссылку' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /\/login$/ })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Открыть в браузере' })).not.toBeInTheDocument()
@@ -430,6 +438,7 @@ test('«О клинике»: «Есть рассрочка» и «Точка н�
   const user = userEvent.setup()
   renderApp()
   const form = await screen.findByRole('form', { name: 'О клинике' })
+  await openChapter('Отзывы и каталог')
   const point = within(form).getByRole('textbox', { name: 'Точка на карте' })
   await user.type(point, 'https://maps.app.goo.gl/AbC')
   await user.click(within(form).getByRole('button', { name: 'Сохранить' }))

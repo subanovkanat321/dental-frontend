@@ -81,7 +81,7 @@ export function CashToday({ me, doctorId, atDesk, debts, onToPay }: {
   const banners: FeatureBanner[] = []
   if (qr.data && !qr.data.link) {
     banners.push({ id: 'bank-qr', icon: '📱', title: 'QR на оплату с суммой',
-      text: 'Пациент оплатит по QR — сумма приёма уже вписана.', href: '#/clinic/about', cta: 'Добавить QR' })
+      text: 'Пациент оплатит по QR — сумма приёма уже вписана.', href: '#/clinic/about/payment', cta: 'Добавить QR' })
   }
   if (f && f.goalSom == null && f.newPatientsGoal == null) {
     banners.push({ id: 'goal', icon: '🎯', title: 'Цель месяца',

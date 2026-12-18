@@ -319,7 +319,7 @@ export function About() {
     <div className="about">
       <div className="about-progress" aria-hidden="true" />
       <header className="about-top">
-        <a className="about-brand" href="#start" aria-label="Tish — в начало">
+        <a className="about-brand" href="/" aria-label="Tish — на главную tish.kg">
           <img src={`${import.meta.env.BASE_URL}tishka-icon.svg`} alt="" width={20} height={30} /> Tish</a>
         <nav className="about-top-links" aria-label="Разделы">
           <a href="/">Записаться к стоматологу</a>
