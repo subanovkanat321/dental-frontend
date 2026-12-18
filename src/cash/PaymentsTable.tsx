@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import type { Schemas } from '../api/client'
 import { SortTh } from '../layout/SortTh'
@@ -11,6 +11,8 @@ import { colorOf } from '../lib/avatars'
 import { plural } from '../lib/plural'
 import { EmptyState } from '../layout/EmptyState'
 import { rowOpen } from '../lib/rowClick'
+
+import './paymentsTable.css'
 
 type Row = Schemas['AppointmentServiceReportRow']
 type Key = 'when' | 'patient' | 'doctor' | 'service' | 'status' | 'paid' | 'debt'
@@ -71,6 +73,14 @@ export function PaymentsTable({ rows, label, onOpen, active, withStatus = false,
   const { sorted, sort, toggle } = useSort<Row, Key>(filtered, value, { key: 'when', desc: true })
   const paid = filtered.reduce((s, r) => s + (r.paidSom ?? 0), 0)
   const debt = filtered.reduce((s, r) => s + (r.debtSom ?? 0), 0)
+  const done = filtered.filter((r) => r.status === 'DONE').length
+  const noShow = filtered.filter((r) => r.status === 'NO_SHOW').length
+  const discounted = filtered.filter((r) => r.discountSom)
+  const byMethod = Object.entries(filtered.reduce<Record<string, number>>((acc, r) => (r.method && r.paidSom ? { ...acc, [r.method]: (acc[r.method] ?? 0) + r.paidSom } : acc), {}))
+  const [scrollRef, wide] = useWide(sorted.length > 0)
+  const debtChip = (
+    <label className="check pt-debt"><input type="checkbox" checked={debtOnly} onChange={(e) => setDebtOnly(e.target.checked)} /> Только с долгом</label>
+  )
 
   return (
     <div className="payments">
@@ -83,7 +93,7 @@ export function PaymentsTable({ rows, label, onOpen, active, withStatus = false,
           </Select>
         )}
         {doctors.length > 1 && (
-          <DoctorFilter label="Врач" value={doctor || null} onChange={(d) => setDoctor(d ?? '')}
+          <DoctorFilter label="Врач" className="as-select" value={doctor || null} onChange={(d) => setDoctor(d ?? '')}
             options={doctors.map((name) => {
               const d = colorDoctors.find((x) => x.fullName === name)
               const n = rows.filter((r) => r.doctor === name).length
@@ -106,11 +116,11 @@ export function PaymentsTable({ rows, label, onOpen, active, withStatus = false,
             ['7 дней', addDays(today, -6), today],
           ]
           return (
-            <div className="day-filter" role="group" aria-label="Дни">
+            <div className="day-filter pt-days" role="group" aria-label="Дни">
               <label className="field"><span>С</span>
-                <DateInput aria-label="С дня" value={dayFrom} min={days.from} max={dayTo} onChange={(e) => e.target.value && setDayFrom(e.target.value)} /></label>
+                <DateInput short aria-label="С дня" value={dayFrom} min={days.from} max={dayTo} onChange={(e) => e.target.value && setDayFrom(e.target.value)} /></label>
               <label className="field"><span>По</span>
-                <DateInput aria-label="По день" value={dayTo} min={dayFrom} max={days.to} onChange={(e) => e.target.value && setDayTo(e.target.value)} /></label>
+                <DateInput short aria-label="По день" value={dayTo} min={dayFrom} max={days.to} onChange={(e) => e.target.value && setDayTo(e.target.value)} /></label>
               <div className="chips-pick">
                 {quick.filter(([, f, t]) => t >= days.from && f <= days.to).map(([name, f, t]) => {
                   const from = f < days.from ? days.from : f
@@ -119,50 +129,77 @@ export function PaymentsTable({ rows, label, onOpen, active, withStatus = false,
                     onClick={() => { setDayFrom(from); setDayTo(to) }}>{name}</button>
                 })}
               </div>
+              {debtChip}
             </div>
           )
         })()}
-        <label className="check"><input type="checkbox" checked={debtOnly} onChange={(e) => setDebtOnly(e.target.checked)} /> Только с долгом</label>
+        {!days && debtChip}
       </div>
-      <p className="hint">Оплачено: <b className="num">{somText(paid)}</b>{debt ? <> · долги: <b className="num">{somText(debt)}</b></> : null} · приёмов: {filtered.length}
+      <ul className="pt-sums" aria-label="Итоги">
+        <li className="sum-main"><span>Оплачено</span> <b className="num">{somText(paid)}</b></li>
+        <li className={debt ? 'sum-bad' : undefined}><span>Долги</span> <b className="num">{somText(debt)}</b></li>
+        <li><span>Приёмов</span> <b className="num">{filtered.length}</b></li>
+        {withStatus && <li><span>Состоялось</span> <b className="num">{done}</b></li>}
+        {withStatus && <li className={noShow ? 'sum-bad' : undefined}><span>Неявок</span> <b className="num">{noShow}</b></li>}
         {/* Скидки (шаг 3Б): оплачено — уже со скидкой; сколько и на какую сумму дали */}
-        {(() => {
-          const off = filtered.filter((r) => r.discountSom)
-          return off.length ? ` · со скидкой: ${off.length} (${somText(off.reduce((s, r) => s + (r.discountSom ?? 0), 0))})` : ''
-        })()}
-        {withStatus && <> · состоялось: {filtered.filter((r) => r.status === 'DONE').length}
-          {filtered.some((r) => r.status === 'NO_SHOW') && <span className="tone-bad"> · неявок: {filtered.filter((r) => r.status === 'NO_SHOW').length}</span>}</>}
-        {Object.entries(filtered.reduce<Record<string, number>>((acc, r) => (r.method && r.paidSom ? { ...acc, [r.method]: (acc[r.method] ?? 0) + r.paidSom } : acc), {}))
-          .map(([m, sum]) => ` · ${(METHOD_TEXT[m] ?? m).toLowerCase()}: ${somText(sum)}`).join('')}</p>
+        {discounted.length > 0 && <li><span>Со скидкой</span> <b className="num">{discounted.length}</b> <small className="num">{somText(discounted.reduce((s, r) => s + (r.discountSom ?? 0), 0))}</small></li>}
+        {byMethod.length > 0 && <li className="sum-methods">{byMethod.map(([m, sum]) => <span key={m}>{METHOD_TEXT[m] ?? m} <b className="num">{somText(sum)}</b></span>)}</li>}
+      </ul>
       {sorted.length ? (
-        <table className="table" aria-label={label}>
-          <thead>
-            <tr>
-              <SortTh k="when" title="Когда" sort={sort} onSort={toggle} desc />
-              <SortTh k="patient" title="Пациент" sort={sort} onSort={toggle} />
-              <SortTh k="doctor" title="Врач" sort={sort} onSort={toggle} />
-              <SortTh k="service" title="Услуга" sort={sort} onSort={toggle} />
-              {withStatus && <SortTh k="status" title="Статус" sort={sort} onSort={toggle} />}
-              <SortTh k="paid" title="Оплачено" sort={sort} onSort={toggle} desc right />
-              <SortTh k="debt" title="Долг" sort={sort} onSort={toggle} desc right />
-            </tr>
-          </thead>
-          <tbody>
-            {sorted.map((r) => (
-              <tr key={r.id} {...rowOpen(onOpen && (() => onOpen(r.id)), r.id === active && 'active')}>
-                <td className="nowrap num">{r.startAt ? shortDate(r.startAt, true) : ''}</td>
-                <td>{onOpen ? <button type="button" className="row-link" onClick={() => onOpen(r.id)}>{r.patient}</button> : r.patient}</td>
-                <td>{r.doctor}</td>
-                <td className="hint">{r.service ?? '—'}</td>
-                {withStatus && <td><span className={`chip small ${STATUS_TEXT[r.status ?? '']?.[1] ?? 's-quiet'}`}>{STATUS_TEXT[r.status ?? '']?.[0] ?? r.status}</span></td>}
-                <td className="r num nowrap">{r.paidSom != null ? somText(r.paidSom) : '—'}{r.method && <span className="hint"> · {(METHOD_TEXT[r.method] ?? r.method).toLowerCase()}</span>}
-                  {r.discountSom ? <span className="discount-mark" title={`Скидка ${somText(r.discountSom)}`}> 🏷 −{r.discountPercent != null ? `${r.discountPercent} %` : somText(r.discountSom)}</span> : null}</td>
-                <td className={`r num nowrap${r.debtSom ? ' tone-bad' : ''}`}>{r.debtSom ? somText(r.debtSom) : ''}</td>
+        <div className="pt-scroll" ref={scrollRef} data-wide={wide || undefined}>
+          <table className="table pt-table" aria-label={label}>
+            <thead>
+              <tr>
+                <SortTh k="when" title="Когда" sort={sort} onSort={toggle} desc />
+                <SortTh k="patient" title="Пациент" sort={sort} onSort={toggle} />
+                <SortTh k="doctor" title="Врач" sort={sort} onSort={toggle} />
+                <SortTh k="service" title="Услуга" sort={sort} onSort={toggle} />
+                {withStatus && <SortTh k="status" title="Статус" sort={sort} onSort={toggle} />}
+                <SortTh k="paid" title="Оплачено" sort={sort} onSort={toggle} desc right />
+                <SortTh k="debt" title="Долг" sort={sort} onSort={toggle} desc right />
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {sorted.map((r) => (
+                <tr key={r.id} {...rowOpen(onOpen && (() => onOpen(r.id)), r.id === active && 'active')}>
+                  <td className="pt-when nowrap num">{r.startAt ? shortDate(r.startAt, true) : ''}</td>
+                  <td className="pt-patient" data-label="Пациент">{onOpen ? <button type="button" className="row-link" onClick={() => onOpen(r.id)}>{r.patient}</button> : r.patient}</td>
+                  <td className="pt-doctor" data-label="Врач">{r.doctor}</td>
+                  <td className="pt-service hint" data-label="Услуга">{r.service ?? '—'}</td>
+                  {withStatus && <td className="pt-status" data-label="Статус"><span className={`chip small ${STATUS_TEXT[r.status ?? '']?.[1] ?? 's-quiet'}`}>{STATUS_TEXT[r.status ?? '']?.[0] ?? r.status}</span></td>}
+                  <td className="pt-money r num" data-label="Оплачено">{r.paidSom != null ? somText(r.paidSom) : '—'}
+                    {(r.method || r.discountSom) ? (
+                      <span className="pt-sub">{r.method && (METHOD_TEXT[r.method] ?? r.method).toLowerCase()}
+                        {r.discountSom ? <span className="discount-mark" title={`Скидка ${somText(r.discountSom)}`}>{r.method ? ' · ' : ''}🏷 −{r.discountPercent != null ? `${r.discountPercent} %` : somText(r.discountSom)}</span> : null}</span>
+                    ) : null}</td>
+                  <td className={`pt-money r num${r.debtSom ? ' tone-bad' : ''}`} data-label={r.debtSom ? 'Долг' : ''}>{r.debtSom ? somText(r.debtSom) : ''}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       ) : <EmptyState title={rows.length ? 'По фильтрам ничего не нашлось' : 'Приёмов за этот период нет'} />}
     </div>
   )
+}
+
+/**
+ * Таблица шире карточки (узкое окно, крупный текст) — листать её вбок внутри карточки. Только тогда: у прокрутки
+ * вбок шапка таблицы перестаёт «прилипать» к верху при прокрутке страницы, поэтому включаем её, лишь когда нужно.
+ */
+function useWide(shown: boolean) {
+  const ref = useRef<HTMLDivElement>(null)
+  const [on, setOn] = useState(false)
+  useEffect(() => {
+    const box = ref.current
+    const table = box?.firstElementChild as HTMLElement | null
+    if (!box || !table || typeof ResizeObserver === 'undefined') return
+    const check = () => setOn(table.scrollWidth > box.clientWidth + 1)
+    const watch = new ResizeObserver(check)
+    watch.observe(box)
+    watch.observe(table)
+    check()
+    return () => watch.disconnect()
+  }, [shown])
+  return [ref, on] as const
 }
