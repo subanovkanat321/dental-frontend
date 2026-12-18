@@ -1,3 +1,5 @@
+// Первым: запас для старых браузеров (Chrome 90 на компьютерах клиник) — до остального кода
+import '../lib/legacy'
 import { StrictMode, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 
