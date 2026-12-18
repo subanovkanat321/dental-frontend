@@ -40,6 +40,16 @@ test('касса: последние оплаты — новые сверху; �
   const table = await screen.findByRole('table', { name: 'Последние оплаты' })
   const names = () => within(table).getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell')[1]!.textContent)
   expect(names()[0]).toBe('Новый Пациент')
+  // Итоги — плитками; по способам — мелко: только где были деньги
+  const sums = within(screen.getByRole('list', { name: 'Итоги' }))
+  expect(sums.getByText('Оплачено').closest('li')).toHaveTextContent(/7\s000 сом/)
+  expect(sums.getByText('Долги').closest('li')).toHaveTextContent(/2\s000 сом/)
+  expect(sums.getByText('Приёмов').closest('li')).toHaveTextContent('5')
+  expect(sums.getByText(/^Наличные/)).toHaveTextContent(/Наличные 5\s500 сом/)
+  expect(sums.getByText(/^Карта/)).toHaveTextContent(/Карта 1\s500 сом/)
+  expect(sums.queryByText(/^Бесплатно/)).not.toBeInTheDocument()
+  // «Только с долгом» — в одной строке с остальными фильтрами
+  expect(within(screen.getByRole('group', { name: 'Фильтры: Последние оплаты' })).getByRole('checkbox', { name: 'Только с долгом' })).toBeInTheDocument()
 
   await user.click(within(table).getByRole('button', { name: 'Оплачено' }))
   expect(names()[0]).toBe('Старый Пациент')
@@ -51,10 +61,11 @@ test('касса: последние оплаты — новые сверху; �
   expect(names()).toEqual(['Новый Пациент'])
   await choose(screen.getByRole('combobox', { name: 'Способ оплаты' }), 'PREPAID')
   expect(names()).toEqual(['Заранее Тестов'])
-  expect(table).toHaveTextContent('· оплачено заранее')
+  // Способ — мелко под суммой
+  expect(within(table).getAllByRole('row')[1]!).toHaveTextContent(/0 сом\s*оплачено заранее/)
   await choose(screen.getByRole('combobox', { name: 'Способ оплаты' }), 'FREE')
   expect(names()).toEqual(['Бесплатный Тестов'])
-  expect(table).toHaveTextContent('· бесплатно')
+  expect(within(table).getAllByRole('row')[1]!).toHaveTextContent(/0 сом\s*бесплатно/)
 })
 
 test('долги: по умолчанию новые сверху, нажать «Долг» — большие сверху', async () => {

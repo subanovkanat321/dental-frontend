@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../api/client'
-import { me, renderApp } from '../test/fixtures'
+import { me, openChapter, renderApp } from '../test/fixtures'
 import { server } from '../test/server'
 
 const clinic: Schemas['ClinicView'] = {
@@ -27,6 +27,7 @@ afterEach(() => {
 test('«Ссылки для записи»: своя ссылка с меткой на каждый канал, «Скопировать» кладёт её в буфер, QR на ресепшн', async () => {
   const user = userEvent.setup()
   renderApp()
+  await openChapter('Ссылки для записи')
   const block = await screen.findByRole('region', { name: 'Ссылки для записи' })
   const origin = window.location.origin
   expect(within(block).getAllByRole('link').map((a) => a.getAttribute('href')).filter((h) => h?.includes('?from='))).toEqual([

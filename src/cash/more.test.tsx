@@ -136,6 +136,9 @@ test('«Статистики» больше нет: старая ссылка в
   expect(within(screen.getByRole('table', { name: 'Неявки по неделям, таблица' })).getAllByRole('row')).toHaveLength(4)
 })
 
+/** Плитки итогов под фильтрами «Приёмов за месяц»: «Оплачено 3 000 сом», «Приёмов 2»… */
+const sums = () => within(screen.getByRole('list', { name: 'Итоги' })).getAllByRole('listitem').map((li) => li.textContent!.replace(/\s+/g, ' ').trim())
+
 test('«Приёмы за месяц» (бывший «Отчёт»): строки месяца, итоги и отправка в бот', async () => {
   let sent: unknown = null
   server.use(
@@ -152,7 +155,9 @@ test('«Приёмы за месяц» (бывший «Отчёт»): строк
   renderApp()
   await user.click(await findSub('Приёмы за месяц'))
   expect(await screen.findByRole('cell', { name: 'Бакыт М.' })).toBeInTheDocument()
-  expect(screen.getByText(/Оплачено:/)).toHaveTextContent('3 000 сом · долги: 1 000 сом · приёмов: 2 · состоялось: 1 · неявок: 1')
+  // Итоги — плитками (2026-12-18): долги и неявки — красным
+  expect(sums()).toEqual(['Оплачено 3 000 сом', 'Долги 1 000 сом', 'Приёмов 2', 'Состоялось 1', 'Неявок 1'])
+  expect(within(screen.getByRole('list', { name: 'Итоги' })).getByText('Неявок').closest('li')).toHaveClass('sum-bad')
   expect(screen.getByRole('cell', { name: 'Состоялся' })).toBeInTheDocument()
   await choose(screen.getByLabelText('Статус'), 'Неявка')
   expect(screen.queryByRole('cell', { name: 'Бакыт М.' })).not.toBeInTheDocument()
@@ -176,7 +181,7 @@ test('«Приёмы за месяц»: дни внутри месяца — «�
   expect(await screen.findByRole('cell', { name: 'Нурлан К.' })).toBeInTheDocument()
   await pickDate(screen.getByLabelText('По день'), `${m}-03`)
   expect(screen.queryByRole('cell', { name: 'Нурлан К.' })).not.toBeInTheDocument()
-  expect(screen.getByText(/Оплачено:/)).toHaveTextContent('3 000 сом')
+  expect(sums()[0]).toBe('Оплачено 3 000 сом')
   await user.click(screen.getByRole('button', { name: 'Весь месяц' }))
   expect(screen.getByRole('cell', { name: 'Нурлан К.' })).toBeInTheDocument()
 })

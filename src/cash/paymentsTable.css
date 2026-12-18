@@ -1,0 +1,79 @@
+/* Таблица приёмов с оплатами (cash/PaymentsTable.tsx): «Касса → Деньги → Последние оплаты» и «Приёмы за месяц».
+   2026-12-18: фильтры одного вида и высоты, сводка плитками, таблица не вылезает за карточку. */
+
+/* Выбор врача — как соседние выпадающие списки: та же высота, рамка и скругление, без тени и таблетки */
+.payments .filters .doctor-picker.as-select .pick-current,
+.ui-v2 .payments .filters .doctor-picker.as-select .pick-current {
+  min-height: 0; height: 36px; padding: 0 10px 0 6px; gap: 8px;
+  border: 1px solid var(--line-strong); border-radius: 12px; background: var(--card); box-shadow: none; }
+.payments .filters .doctor-picker.as-select .pick-current:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line-strong)); }
+.payments .filters .doctor-picker.as-select .pick-current[aria-expanded=true] { border-color: var(--accent); box-shadow: none; }
+.payments .filters .doctor-picker.as-select .pick-current .pick-avatar { width: 24px; height: 24px; font-size: .68rem; }
+.payments .filters .doctor-picker.as-select .pick-current .pick-text strong,
+.ui-v2 .payments .filters .doctor-picker.as-select .pick-current .pick-text strong { font-size: inherit; font-weight: 400; color: var(--text); }
+.payments .filters .doctor-picker.as-select .pick-caret { margin-left: 2px; color: var(--hint); font-size: .8rem; }
+
+/* Дни: «С … По …», быстрые периоды и «Только с долгом» — одной строкой; дата — целиком, без «…» */
+.payments .pt-days { align-items: flex-end; gap: 8px 10px; }
+.payments .pt-days .field { flex: 0 0 auto; margin: 0; }
+.payments .pt-days .field > span { font-size: .8rem; color: var(--hint); }
+.payments .pt-days .date-input,
+.ui-v2 .payments .pt-days .field .date-input:not(.icon-only, :focus-visible, [aria-expanded=true], :hover) {
+  height: 36px; min-height: 36px; white-space: nowrap; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--card); }
+.payments .pt-days .date-input .date-text { overflow: visible; text-overflow: clip; }
+.payments .pt-days .chips-pick { align-items: center; }
+.payments .pt-days .chips-pick .chip { height: 36px; min-height: 36px; }
+.payments .check.pt-debt { height: 36px; min-height: 36px; margin: 0; white-space: nowrap; }
+
+/* Сводка — плитки с цифрами; долги и неявки — красным; способы оплаты — мелко */
+.pt-sums { display: flex; flex-wrap: wrap; align-items: stretch; gap: 8px; margin: 12px 0 14px; padding: 0; list-style: none; }
+.pt-sums > li { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 96px; padding: 8px 14px;
+  border-radius: var(--r-md); background: var(--sunken); line-height: 1.2; }
+.pt-sums > li > span { font-size: .8rem; color: var(--hint); }
+.pt-sums > li > b { font: 600 1.15rem var(--display); font-variant-numeric: tabular-nums; color: var(--text); white-space: nowrap; }
+.pt-sums > li > small { font-size: .78rem; color: var(--hint); white-space: nowrap; }
+.pt-sums > li.sum-main { background: var(--accent-soft); }
+.pt-sums > li.sum-main > b { color: var(--link, var(--accent)); }
+.pt-sums > li.sum-bad { background: color-mix(in srgb, var(--bad-ink) 12%, var(--card)); }
+.pt-sums > li.sum-bad > b, .pt-sums > li.sum-bad > span { color: var(--bad-ink); }
+.pt-sums > li.sum-methods { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 2px 14px; min-width: 0; padding: 8px 4px;
+  background: none; font-size: .82rem; color: var(--hint); }
+.pt-sums > li.sum-methods b { font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* Таблица: не шире карточки; не помещается — листается внутри карточки, а не вылезает за неё */
+.pt-scroll { max-width: 100%; }
+.pt-scroll[data-wide] { overflow-x: auto; }
+.pt-table { width: 100%; }
+.pt-table td { vertical-align: middle; }
+.pt-table td.num, .pt-table .num { font-variant-numeric: tabular-nums; }
+/* Узкие колонки — по содержимому; лишнее место делят пациент, врач и услуга (услуга не раздувается) */
+.pt-table td:is(.pt-when, .pt-status, .pt-money), .pt-table th:is(:first-child, :nth-last-child(-n+2)) { width: 1%; white-space: nowrap; }
+.pt-table td.pt-patient { width: 30%; }
+.pt-table td.pt-doctor { width: 20%; }
+.pt-table td.pt-service { width: 22%; max-width: 280px; }
+.pt-table td.pt-money { text-align: right; }
+.payments .pt-table td.tone-bad { color: var(--bad-ink); }
+.pt-table .pt-sub { display: block; margin-top: 1px; font-size: .8rem; font-weight: 400; color: var(--hint); }
+.pt-table .pt-sub .discount-mark { white-space: nowrap; }
+
+@media (max-width: 760px) {
+  /* Телефон: строки — карточками (общий .table), таблица не листается вбок */
+  .pt-scroll[data-wide] { overflow: visible; }
+  .pt-table td:is(.pt-patient, .pt-doctor, .pt-service) { width: auto; max-width: none; }
+  .pt-table td:is(.pt-when, .pt-status, .pt-money) { width: auto; }
+  .pt-table .pt-sub { display: inline; margin: 0 0 0 6px; }
+  .pt-table td::before { font-weight: 400; }
+  .pt-sums > li { flex: 1 1 calc(33% - 8px); min-width: 0; padding: 8px 10px; }
+  .pt-sums > li.sum-methods { flex-basis: 100%; }
+  /* Фильтры — по два в строке, все одной высоты под палец */
+  .payments .filters > :is(.ui-select, .doctor-picker.as-select) { flex: 1 1 140px; min-width: 0; }
+  .payments .filters .ui-select,
+  .payments .filters .doctor-picker.as-select .pick-current,
+  .ui-v2 .payments .filters .doctor-picker.as-select .pick-current,
+  .payments .pt-days .date-input,
+  .ui-v2 .payments .pt-days .field .date-input:not(.icon-only, :focus-visible, [aria-expanded=true], :hover),
+  .payments .pt-days .chips-pick .chip, .payments .check.pt-debt { height: 44px; min-height: 44px; }
+  .payments .filters .doctor-picker.as-select .pick-current { width: 100%; }
+  .payments .pt-days .field { flex: 1 1 130px; min-width: 0; }
+  .payments .pt-days .date-input { width: 100%; }
+}

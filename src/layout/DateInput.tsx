@@ -41,11 +41,13 @@ const utc = (date: string) => new Date(`${date}T00:00:00Z`)
 const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Bishkek' }).format(new Date())
 
 /** '2026-11-02' → «2 ноября 2026» (дата без часового пояса — как есть). */
-function dateText(date: string, weekday: boolean, locale: Locale): string {
+function dateText(date: string, weekday: boolean, locale: Locale, short = false): string {
   const d = utc(date)
   if (Number.isNaN(d.getTime())) return date
-  return new Intl.DateTimeFormat(LOCALE[locale], { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric', weekday: weekday ? 'short' : undefined })
+  const text = new Intl.DateTimeFormat(LOCALE[locale], { timeZone: 'UTC', day: 'numeric', month: short ? 'short' : 'long', year: 'numeric', weekday: weekday ? 'short' : undefined })
     .format(d).replace(/ г\.?$/, '')
+  // «31 дек. 2026» → «31 дек 2026»
+  return short ? text.replace(/\./g, '') : text
 }
 const monthTitle = (y: number, m: number, locale: Locale) =>
   new Intl.DateTimeFormat(LOCALE[locale], { timeZone: 'UTC', month: 'long', year: 'numeric', ...(locale === 'ru' ? {} : {}) })
@@ -66,7 +68,7 @@ const isPhone = () => typeof window.matchMedia === 'function' && window.matchMed
  * не трогает формы. Заголовок месяца — переход к выбору месяца и года (дата рождения в 1980-х —
  * без сотни нажатий). Клавиатура: стрелки по дням, Enter — выбрать, Esc — закрыть.
  */
-export function DateInput({ value, onChange, min, max, required, name, disabled, id, className, weekday = false, iconOnly = false,
+export function DateInput({ value, onChange, min, max, required, name, disabled, id, className, weekday = false, short = false, iconOnly = false,
   placeholder, locale = 'ru', birth = false, marks, onMonthView, ...aria }: {
   value: string
   onChange?: (e: DateChange) => void
@@ -79,6 +81,8 @@ export function DateInput({ value, onChange, min, max, required, name, disabled,
   className?: string
   /** «пн, 2 нояб. 2026» — когда важен день недели */
   weekday?: boolean
+  /** «1 дек 2026» — где поле узкое (фильтр дней в «Кассе») */
+  short?: boolean
   /** Только значок календаря: дата уже крупно рядом (заголовок дня в «Расписании») */
   iconOnly?: boolean
   placeholder?: string
@@ -295,7 +299,7 @@ export function DateInput({ value, onChange, min, max, required, name, disabled,
           }
         }}>
         <svg className="date-ico" aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6"><rect x="3" y="4.5" width="14" height="12.5" rx="2" /><path d="M3 8.5h14M7 2.5v4M13 2.5v4" /></svg>
-        {!iconOnly && <span className={value ? 'date-text' : 'date-text hint'}>{value ? dateText(value, weekday, locale) : placeholder ?? t.pick}</span>}
+        {!iconOnly && <span className={value ? 'date-text' : 'date-text hint'}>{value ? dateText(value, weekday, locale, short) : placeholder ?? t.pick}</span>}
       </button>
       {(name || required) && (
         // Для форм: значение уходит в FormData, а required не даст отправить пустое — как у <input>
