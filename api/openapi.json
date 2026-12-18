@@ -7312,6 +7312,34 @@
         }
       }
     },
+    "/api/calendar-feed/clinic/names" : {
+      "put" : {
+        "tags" : [ "calendar-feed-controller" ],
+        "operationId" : "clinicNames",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CalendarFeedControllerNames"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CalendarFeedControllerFeedView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/appointments/{id}/teeth/{number}" : {
       "put" : {
         "tags" : [ "visit-teeth-controller" ],
@@ -19674,6 +19702,49 @@
         }
       }
     },
+    "/api/calendar-feed/clinic" : {
+      "get" : {
+        "tags" : [ "calendar-feed-controller" ],
+        "operationId" : "getClinic",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CalendarFeedControllerFeedView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "calendar-feed-controller" ],
+        "operationId" : "rotateClinic",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CalendarFeedControllerFeedView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "calendar-feed-controller" ],
+        "operationId" : "deleteClinic",
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/bot-ai/try" : {
       "post" : {
         "tags" : [ "question-controller" ],
@@ -28611,6 +28682,24 @@
                   "items" : {
                     "$ref" : "#/components/schemas/CareMemosLink"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/calendar-feed/overview" : {
+      "get" : {
+        "tags" : [ "calendar-feed-controller" ],
+        "operationId" : "overview_2",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CalendarFeedControllerOverview"
                 }
               }
             }
@@ -57044,6 +57133,16 @@
           }
         },
         "required" : [ "memoId", "serviceId" ]
+      },
+      "CalendarFeedControllerOverview" : {
+        "properties" : {
+          "own" : {
+            "$ref" : "#/components/schemas/CalendarFeedControllerFeedView"
+          },
+          "clinic" : {
+            "$ref" : "#/components/schemas/CalendarFeedControllerFeedView"
+          }
+        }
       },
       "AiAdminReportByReason" : {
         "properties" : {

@@ -4,6 +4,7 @@ import type { CSSProperties, MouseEvent, ReactNode } from 'react'
 import { api, unwrap, type Schemas } from '../api/client'
 import { P } from '../layout/subIconPaths'
 import { openMine } from '../lib/route'
+import { CALENDAR_OVERVIEW_KEY, hasCalendarFeed } from '../lib/calendarFeed'
 import { isAssistant } from '../lib/roles'
 import { useClinicBank, type ClinicBank } from '../lib/bank'
 import { useClinicWhatsApp, type ClinicWhatsApp } from '../lib/whatsapp'
@@ -37,7 +38,7 @@ type Row = {
  * что Tish связывает с внешним миром — строка «значок · название · что даёт · статус ›», нажатие открывает уже готовый
  * экран настройки. Статус считаем только по ответам, которые эти экраны и так получают (без новых API):
  * Telegram — /api/me/telegram (TelegramSection), WhatsApp клиники — /api/clinic/whatsapp (руководитель), свой WhatsApp
- * врача — /api/clinic/whatsapp/mine (режим «Свой номер у каждого врача»), календарь — /api/calendar-feed (у кого есть кресло).
+ * врача — /api/clinic/whatsapp/mine (режим «Свой номер у каждого врача»), календарь — /api/calendar-feed/overview (врач, руководитель, регистратура).
  * Instagram, сайт и карты — памятки со ссылкой записи: подключено ли — Tish не знает, поэтому «Настроить ›» и не в счёте.
  * Права — как у экранов: строка видна, только если роль может открыть её экран.
  */
@@ -100,7 +101,10 @@ function useRows(me: Me): Row[] {
     enabled: doctor && !admin,
   })
   const bank = useClinicBank(admin)
-  const calendar = useQuery({ queryKey: ['calendar-feed'], queryFn: () => unwrap(api.GET('/api/calendar-feed')), enabled: doctor })
+  const calendarShown = hasCalendarFeed(me)
+  const calendar = useQuery({
+    queryKey: CALENDAR_OVERVIEW_KEY, queryFn: () => unwrap(api.GET('/api/calendar-feed/overview')), enabled: calendarShown,
+  })
 
   const state = <T,>(q: { isPending: boolean; data?: T }, on: (d: T) => boolean): Status =>
     q.data !== undefined ? (on(q.data) ? 'on' : 'off') : q.isPending ? 'loading' : null
@@ -129,10 +133,11 @@ function useRows(me: Me): Row[] {
       hint: myWa.data.tokenInvalid ? 'Meta сбросила доступ — подключите заново' : 'Напоминания вашим пациентам — с вашего номера',
     })
   }
-  if (doctor) {
+  // Календарь — каждому, у кого есть хоть одна лента: врачу свои приёмы, руководителю и регистратуре — вся клиника (V490)
+  if (calendarShown) {
     rows.push({
-      key: 'calendar', title: 'Календарь в телефоне', icon: P.calendarCheck, tone: 'schedule', href: '#/me/calendar', mine: 'calendar',
-      status: state(calendar, (d) => d.enabled), hint: 'Ваши приёмы в Google или Apple Календаре',
+      key: 'calendar', title: 'Календарь (Google, Apple)', icon: P.calendarCheck, tone: 'schedule', href: '#/me/calendar', mine: 'calendar',
+      status: state(calendar, (d) => Boolean(d.own?.enabled || d.clinic?.enabled)), hint: calendarHint(calendar.data),
     })
   }
   if (!isAssistant(me)) {
@@ -146,6 +151,12 @@ function useRows(me: Me): Row[] {
     )
   }
   return rows
+}
+
+function calendarHint(d: Schemas['CalendarFeedControllerOverview'] | undefined): string {
+  if (d?.own && d.clinic) return 'Свои приёмы или всей клиники — в Google или Apple Календаре'
+  if (d?.clinic) return 'Приёмы всех врачей клиники — в Google или Apple Календаре'
+  return 'Ваши приёмы в Google или Apple Календаре'
 }
 
 function bankHint(d: ClinicBank | undefined): string {
