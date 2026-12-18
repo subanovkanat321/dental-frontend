@@ -12468,6 +12468,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/birthdays/{patientId}/gift-use": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["giftUse"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/birthdays/today": {
         parameters: {
             query?: never;
@@ -16433,6 +16449,10 @@ export interface components {
             promoCodeId?: number;
             /** Format: int64 */
             serviceId?: number;
+            /** @enum {string} */
+            secondPreset?: "NONE" | "PERCENT_10" | "PERCENT_15" | "PERCENT_20" | "CLEANING" | "CUSTOM";
+            /** Format: int64 */
+            secondPromoCodeId?: number;
         };
         BirthdaysGift: {
             /** @enum {string} */
@@ -16456,6 +16476,19 @@ export interface components {
             label?: string;
             previewRu: string;
             previewKy: string;
+            second?: components["schemas"]["BirthdaysGiftOption"];
+        };
+        BirthdaysGiftOption: {
+            /** @enum {string} */
+            preset: "NONE" | "PERCENT_10" | "PERCENT_15" | "PERCENT_20" | "CLEANING" | "CUSTOM";
+            active: boolean;
+            /** Format: int64 */
+            promoCodeId: number;
+            code: string;
+            /** Format: int32 */
+            discountPercent?: number;
+            discountText?: string;
+            label: string;
         };
         BankControllerConnect: {
             provider?: string;
@@ -23969,6 +24002,9 @@ export interface components {
             items: components["schemas"]["BirthdaysDay"][];
             promoCode?: string;
             gift?: string;
+        };
+        BirthdaysGiftUse: {
+            used: boolean;
         };
         BirthdaysRow: {
             patient: components["schemas"]["PatientView"];
@@ -47432,6 +47468,31 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BirthdaysRange"];
+                };
+            };
+        };
+    };
+    giftUse: {
+        parameters: {
+            query: {
+                date: string;
+                except?: number;
+            };
+            header?: never;
+            path: {
+                patientId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BirthdaysGiftUse"];
                 };
             };
         };

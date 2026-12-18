@@ -273,6 +273,8 @@ export const server = setupServer(
     return HttpResponse.json({ today: '2026-11-20', from: q.get('from') ?? '', to: q.get('to') ?? '', items: [] } satisfies Schemas['BirthdaysRange'])
   }),
   http.get('*/api/clinic/birthday-settings', () => HttpResponse.json({ autoGreet: false, greetHour: 10 } satisfies Schemas['BirthdaysSettings'])),
+  // Подарок на день рождения этого дня рождения ещё не взяли (подсказка в оплате — один раз)
+  http.get('*/api/birthdays/:patientId/gift-use', () => HttpResponse.json({ used: false } satisfies Schemas['BirthdaysGiftUse'])),
   // «Настройки → Главное»: напоминания накануне включены в 18:00 (V276), оценка — через 2 часа, «Позвать снова» выключено
   // Короткие дни в календаре записи («9–14» под датой): по умолчанию — нет
   http.get('*/api/patient/short-days', () => HttpResponse.json([] satisfies Schemas['BookingServiceShortDay'][])),

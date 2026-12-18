@@ -78,7 +78,7 @@ describe('срок и строка профчистки', () => {
 })
 
 describe('оплата: подарок на день рождения', () => {
-  function backend({ g = gift(), tagIds, extra = {} }: { g?: Gift; tagIds?: number[]; extra?: Partial<Schemas['AppointmentView']> } = {}) {
+  function backend({ g = gift(), tagIds, extra = {}, used = false }: { g?: Gift; tagIds?: number[]; extra?: Partial<Schemas['AppointmentView']>; used?: boolean } = {}) {
     const a = appointment(10, 1, '10:00', 'Вымышленная Айгуль', {
       status: 'DONE', servicePriceSom: 6000, version: 1,
       patient: { id: 10, fullName: 'Вымышленная Айгуль', phone: '996555123456', telegram: false, birthDate: bornToday, tagIds }, ...extra,
@@ -90,6 +90,13 @@ describe('оплата: подарок на день рождения', () => {
       http.get('*/api/patient/me', () => HttpResponse.json(me)),
       http.get('*/api/clinic/discounts', () => HttpResponse.json(ADMIN)),
       http.get('*/api/clinic/birthday-gift', () => HttpResponse.json(g)),
+      http.get('*/api/birthdays/:patientId/gift-use', ({ request }) => {
+        // Свой приём не считается: в запросе — день приёма и «кроме этого»
+        const q = new URL(request.url).searchParams
+        expect(q.get('except')).toBe('10')
+        expect(q.get('date')).toBe(today)
+        return HttpResponse.json({ used } satisfies Schemas['BirthdaysGiftUse'])
+      }),
       http.get('*/api/patient-tags', () => HttpResponse.json(tags)),
       http.get('*/api/appointments', ({ request }) => HttpResponse.json(new URL(request.url).searchParams.get('doctorId') === '1' ? [a] : [])),
       http.get('*/api/appointments/:id/payments', () => HttpResponse.json([])),
@@ -158,6 +165,43 @@ describe('оплата: подарок на день рождения', () => {
     expect(within(form).getAllByRole('group', { name: 'Скидка' })).toHaveLength(1)
   })
 
+  const choice = () => gift({
+    preset: 'PERCENT_15', code: 'ДР15', discountPercent: 15, label: 'скидка 15 %',
+    second: { preset: 'CLEANING', active: true, promoCodeId: 8, code: 'ДРЧИСТКА', discountText: 'Бесплатная профчистка', label: 'бесплатная профчистка' },
+  })
+  const withCleaning: Partial<Schemas['AppointmentView']> = {
+    servicesTotalSom: 6500,
+    services: [
+      { id: 1, name: 'Лечение кариеса', priceSom: 4000, qty: 1, teeth: [36], amountSom: 4000 },
+      { id: 2, name: 'Профессиональная чистка', priceSom: 2500, qty: 1, teeth: [], amountSom: 2500 },
+    ],
+  }
+
+  test('подарок на выбор: сами не подставляем, пациент выбирает — профчистка или скидка, одна скидка', async () => {
+    const sent = backend({ g: choice(), extra: withCleaning })
+    const form = await payForm()
+    const note = await within(form).findByRole('note', { name: 'Подарок на день рождения на выбор' })
+    expect(note).toHaveTextContent(/🎂 Подарок на день рождения на выбор: Скидка 15 % или Бесплатная профчистка \(2\s500 сом\)/)
+    expect(within(form).queryByRole('group', { name: 'Скидка' })).not.toBeInTheDocument()
+    await userEvent.click(within(note).getByRole('button', { name: /Бесплатная профчистка/ }))
+    expect(within(form).getByLabelText('Скидка, сом')).toHaveValue(2500)
+    expect(note).toHaveTextContent(/✓ бесплатная профчистка \(2\s500 сом\) · Убрать/)
+    // Передумал — скидка 15 % вместо профчистки, не вместе
+    await userEvent.click(within(note).getByRole('button', { name: 'Скидка 15 %' }))
+    expect(within(form).getByLabelText('Скидка, %')).toHaveValue(15)
+    expect(within(form).getAllByRole('group', { name: 'Скидка' })).toHaveLength(1)
+    await userEvent.click(within(form).getByRole('button', { name: /^Сохранить оплату/ }))
+    await waitForSlow(() => expect(sent[0]).toMatchObject({ discount: { percent: 15, reason: 'PROMO', comment: 'Подарок на день рождения (ДР15)' } }))
+  })
+
+  test('подарок уже взяли другой оплатой — не предлагаем и не подставляем', async () => {
+    backend({ g: choice(), extra: withCleaning, used: true })
+    const form = await payForm()
+    await within(form).findByLabelText(/Стоимость приёма/)
+    expect(within(form).queryByText(/Подарок на день рождения/)).not.toBeInTheDocument()
+    expect(within(form).queryByRole('group', { name: 'Скидка' })).not.toBeInTheDocument()
+  })
+
   test('метка «Друг» 5 % меньше подарка — подставлен подарок', async () => {
     backend({ tagIds: [3] })
     const form = await payForm()
@@ -200,7 +244,7 @@ describe('«Настройки → Привлечение пациентов →
     expect(within(cards).getAllByRole('radio')).toHaveLength(6)
     await userEvent.click(within(cards).getByRole('radio', { name: /Скидка 15 %/ }))
     await waitForSlow(() => expect(within(cards).getByRole('radio', { name: /Скидка 15 %/ })).toHaveAttribute('aria-checked', 'true'))
-    expect(puts[0]).toEqual({ preset: 'PERCENT_15' })
+    expect(puts[0]).toEqual({ preset: 'PERCENT_15', secondPreset: 'NONE' })
     expect(within(box).getByLabelText('Образец поздравления')).toHaveTextContent('🎁 В подарок — скидка 15 % на лечение до 24 декабря')
     await userEvent.click(within(box).getByRole('button', { name: 'Кыргызча' }))
     expect(within(box).getByLabelText('Образец поздравления')).toHaveTextContent('кодун айтыңыз')
@@ -209,12 +253,53 @@ describe('«Настройки → Привлечение пациентов →
     await userEvent.click(within(cards).getByRole('radio', { name: /Свой промокод/ }))
     expect(puts).toHaveLength(1)
     await choose(within(box).getByLabelText('Промокод в подарок'), 'TESTBDAY (−10%)')
-    await waitForSlow(() => expect(puts[1]).toEqual({ preset: 'CUSTOM', promoCodeId: 3 }))
+    await waitForSlow(() => expect(puts[1]).toEqual({ preset: 'CUSTOM', promoCodeId: 3, secondPreset: 'NONE' }))
 
     // Профчистка — услуга прайса подставлена сама
     await userEvent.click(within(cards).getByRole('radio', { name: /Бесплатная профчистка/ }))
-    await waitForSlow(() => expect(puts[2]).toEqual({ preset: 'CLEANING', serviceId: 22 }))
+    await waitForSlow(() => expect(puts[2]).toEqual({ preset: 'CLEANING', serviceId: 22, secondPreset: 'NONE' }))
     await waitForSlow(() => expect(chosen(within(box).getByLabelText('Услуга профчистки'))).toContain('Профчистка · 2\u00a0500 сом'))
+  })
+})
+
+describe('«Подарок на выбор»: второй вариант одной строкой', () => {
+  test('«Скидка 15 %» или «Бесплатная профчистка»: тот же вариант не предлагаем; «— без второго» снимает', async () => {
+    let state = gift({ preset: 'PERCENT_15', code: 'ДР15', discountPercent: 15, label: 'скидка 15 %' })
+    const puts: Schemas['BirthdaysGiftRequest'][] = []
+    server.use(
+      http.get('*/api/patient/me', () => HttpResponse.json(me)),
+      http.get('*/api/clinic/birthday-settings', () => HttpResponse.json({ autoGreet: false, greetHour: 10, promoCodeId: 7 } satisfies Schemas['BirthdaysSettings'])),
+      http.get('*/api/promo-codes', () => HttpResponse.json([] satisfies Schemas['PromoCodesCode'][])),
+      http.get('*/api/service-types', () => HttpResponse.json([
+        { id: 22, name: 'Профчистка', durationMinutes: 60, active: true, priceSom: 2500 },
+      ] satisfies Schemas['ServiceTypeView'][])),
+      http.get('*/api/clinic/birthday-gift', () => HttpResponse.json(state)),
+      http.put('*/api/clinic/birthday-gift', async ({ request }) => {
+        const body = (await request.json()) as Schemas['BirthdaysGiftRequest']
+        puts.push(body)
+        state = body.secondPreset === 'CLEANING'
+          ? { ...state, serviceId: 22, previewRu: '🎂 С днём рождения!\n\n🎁 Подарок на выбор: скидка 15 % на лечение или бесплатная профчистка. Действует до 24 декабря.',
+              second: { preset: 'CLEANING', active: true, promoCodeId: 8, code: 'ДРЧИСТКА', label: 'бесплатная профчистка' } }
+          : { ...state, second: undefined }
+        return HttpResponse.json(state)
+      }),
+    )
+    renderApp()
+    openItem('birthdays')
+    const box = await screen.findByRole('region', { name: 'Подарок на день рождения' })
+    const field = within(box).getByLabelText('Второй подарок на выбор')
+    expect(chosen(field)).toContain('— без второго')
+    await userEvent.click(field)
+    const items = within(await screen.findByRole('listbox')).getAllByRole('option').map((o) => o.textContent)
+    expect(items.join('|')).not.toContain('Скидка 15 %')
+    expect(items.join('|')).toContain('Бесплатная профчистка')
+    await userEvent.keyboard('{Escape}')
+    await choose(field, 'Бесплатная профчистка')
+    await waitForSlow(() => expect(puts[0]).toEqual({ preset: 'PERCENT_15', promoCodeId: 7, secondPreset: 'CLEANING', serviceId: 22 }))
+    await waitForSlow(() => expect(within(box).getByLabelText('Образец поздравления')).toHaveTextContent('🎁 Подарок на выбор: скидка 15 % на лечение или бесплатная профчистка'))
+    // Первый стал профчисткой — второй (тоже профчистка) снимаем сами
+    await userEvent.click(within(box).getByRole('radio', { name: /Бесплатная профчистка/ }))
+    await waitForSlow(() => expect(puts[1]).toEqual({ preset: 'CLEANING', secondPreset: 'NONE', serviceId: 22 }))
   })
 })
 

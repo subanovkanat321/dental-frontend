@@ -28659,6 +28659,49 @@
         }
       }
     },
+    "/api/birthdays/{patientId}/gift-use" : {
+      "get" : {
+        "tags" : [ "birthday-controller" ],
+        "operationId" : "giftUse",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "date",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "except",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BirthdaysGiftUse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/birthdays/today" : {
       "get" : {
         "tags" : [ "birthday-controller" ],
@@ -37974,6 +38017,14 @@
           "serviceId" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "secondPreset" : {
+            "type" : "string",
+            "enum" : [ "NONE", "PERCENT_10", "PERCENT_15", "PERCENT_20", "CLEANING", "CUSTOM" ]
+          },
+          "secondPromoCodeId" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         }
       },
@@ -38027,9 +38078,41 @@
           },
           "previewKy" : {
             "type" : "string"
+          },
+          "second" : {
+            "$ref" : "#/components/schemas/BirthdaysGiftOption"
           }
         },
         "required" : [ "active", "preset", "previewKy", "previewRu", "validDays", "validUntil" ]
+      },
+      "BirthdaysGiftOption" : {
+        "properties" : {
+          "preset" : {
+            "type" : "string",
+            "enum" : [ "NONE", "PERCENT_10", "PERCENT_15", "PERCENT_20", "CLEANING", "CUSTOM" ]
+          },
+          "active" : {
+            "type" : "boolean"
+          },
+          "promoCodeId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "discountPercent" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "discountText" : {
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "active", "code", "label", "preset", "promoCodeId" ]
       },
       "BankControllerConnect" : {
         "properties" : {
@@ -57109,6 +57192,14 @@
           }
         },
         "required" : [ "from", "items", "to", "today" ]
+      },
+      "BirthdaysGiftUse" : {
+        "properties" : {
+          "used" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "used" ]
       },
       "BirthdaysRow" : {
         "properties" : {
