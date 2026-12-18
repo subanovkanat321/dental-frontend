@@ -66,6 +66,7 @@ export function ForYou({ t, lang, actions }: { t: T; lang: Lang; actions: ForYou
         </div>
       ))}
       {topic && <CareEntry icon={topic.emoji} title={t('fyLearn', { topic: topic.title[lang] })} hint={t('fyLearnHint')} onClick={() => actions.learn(topic.slug)} />}
+      <CareEntry icon="🌸" title={t('gumsAsk')} hint={t('gumsAskHint')} onClick={() => actions.learn('gums')} />
       {teeth && <CareEntry icon="🦷" title={t('teethOpen')} hint={t('teethOpenHint')} onClick={actions.teeth} />}
     </section>
   )

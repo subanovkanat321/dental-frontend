@@ -62,6 +62,9 @@ test('главная: «Для вас» — прогресс плана, осм�
   expect(screen.getByRole('region', { name: 'Чистка зубов' })).toBeInTheDocument()
   expect(within(block).getByRole('button', { name: /Мои зубы/ })).toBeInTheDocument()
 
+  await user.click(within(block).getByRole('button', { name: /Кровоточат дёсны/ }))
+  expect(openLink).toHaveBeenCalledWith(`${window.location.origin}/learn/gums?c=abc123`)
+
   await user.click(within(block).getByRole('button', { name: /После лечения: Пульпит и лечение каналов/ }))
   expect(openLink).toHaveBeenCalledWith(`${window.location.origin}/learn/canals?c=abc123`)
 
