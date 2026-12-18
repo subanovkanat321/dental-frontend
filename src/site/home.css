@@ -286,9 +286,15 @@
 }
 
 /* Главная (2026-12-01): «Свободно сегодня», строка цен под поиском, «Все фильтры» у списка, найденные услуги в карточке */
+/* position: relative — рисуются поверх зуба первого экрана: он свисает ниже .home-hero (позиционированный блок рисуется после
+   обычных) и белой дымкой закрывал «Болит зуб? Свободно сегодня» и список клиник */
+.home-free-today, .home-main .home-list { position: relative; }
 .home-free-today { margin-top: 20px; }
 .home-prices { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 12px; color: var(--hint); font-size: .92rem; }
 .home-prices a { color: var(--link, var(--accent)); font-weight: 600; text-decoration: none; }
+/* Пока /web/prices не ответил — место строки ссылок (на телефоне 3 строки, на компьютере 2): первый экран не прыгает (CLS) */
+.home-prices-wait { min-height: 5.2rem; }
+@media (min-width: 760px) { .home-prices-wait { min-height: 3rem; } }
 .home-prices a:hover { text-decoration: underline; }
 .home-list-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
 .home-all-filters { color: var(--link, var(--accent)); font-weight: 600; text-decoration: none; }
@@ -444,8 +450,8 @@ a.home-stat:focus-visible { outline: 2px solid var(--accent); outline-offset: 2p
 @media (prefers-reduced-motion: reduce) { .home-hero-tooth, .home-progress, .home-banner img { animation: none !important; } }
 
 /* Строка «Вы стоматология? Всё о Tish для клиник — подробно →» над первым экраном: тонкая, на всю ширину, переливом бренда */
-.home-clinics-strip { display: block; padding: 9px 16px; text-align: center; font-size: .92rem; line-height: 1.35; color: #fff; text-decoration: none;
+.home .home-clinics-strip { display: block; padding: 9px 16px; text-align: center; font-size: .92rem; line-height: 1.35; color: #fff; text-decoration: none;
   background: linear-gradient(90deg, var(--accent, #1f7a70), #4F46D8); }
-.home-clinics-strip b { font-weight: 700; white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255, 255, 255, .5); }
-.home-clinics-strip:hover b, .home-clinics-strip:focus-visible b { text-decoration-color: #fff; }
-.home-clinics-strip:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+.home .home-clinics-strip b { font-weight: 700; white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255, 255, 255, .5); }
+.home .home-clinics-strip:hover b, .home .home-clinics-strip:focus-visible b { text-decoration-color: #fff; }
+.home .home-clinics-strip:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
