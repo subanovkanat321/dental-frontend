@@ -2628,6 +2628,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/calendar-feed/clinic/names": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["clinicNames"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/appointments/{id}/teeth/{number}": {
         parameters: {
             query?: never;
@@ -7732,6 +7748,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/calendar-feed/clinic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getClinic"];
+        put?: never;
+        post: operations["rotateClinic"];
+        delete: operations["deleteClinic"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bot-ai/try": {
         parameters: {
             query?: never;
@@ -12412,6 +12444,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["links"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/calendar-feed/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["overview_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -23891,6 +23939,10 @@ export interface components {
             memoId: number;
             memo?: string;
         };
+        CalendarFeedControllerOverview: {
+            own?: components["schemas"]["CalendarFeedControllerFeedView"];
+            clinic?: components["schemas"]["CalendarFeedControllerFeedView"];
+        };
         AiAdminReportByReason: {
             /** @enum {string} */
             reason?: "HUMAN" | "SYMPTOMS" | "MEDICAL" | "COMPLAINT" | "PAYMENT" | "DISCOUNT" | "CHILD" | "COMPLEX_PRICE" | "DOCTOR" | "NO_DATA" | "LIMIT" | "OTHER";
@@ -30627,6 +30679,30 @@ export interface operations {
         };
     };
     names: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CalendarFeedControllerNames"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarFeedControllerFeedView"];
+                };
+            };
+        };
+    };
+    clinicNames: {
         parameters: {
             query?: never;
             header?: never;
@@ -40466,6 +40542,64 @@ export interface operations {
             };
         };
     };
+    getClinic: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarFeedControllerFeedView"];
+                };
+            };
+        };
+    };
+    rotateClinic: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarFeedControllerFeedView"];
+                };
+            };
+        };
+    };
+    deleteClinic: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     tryBot: {
         parameters: {
             query?: never;
@@ -47366,6 +47500,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CareMemosLink"][];
+                };
+            };
+        };
+    };
+    overview_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarFeedControllerOverview"];
                 };
             };
         };
