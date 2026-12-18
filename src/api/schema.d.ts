@@ -15330,6 +15330,8 @@ export interface components {
             color?: string;
             /** Format: int32 */
             discountPercent?: number;
+            /** Format: int32 */
+            bonusPercent?: number;
         };
         PatientTagsTag: {
             /** Format: int64 */
@@ -15344,6 +15346,8 @@ export interface components {
             /** Format: int32 */
             discountPercent?: number;
             discountReason?: string;
+            /** Format: int32 */
+            bonusPercent?: number;
         };
         PatientSourcesRequest: {
             emoji?: string;

@@ -35185,6 +35185,10 @@
           "discountPercent" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "bonusPercent" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },
@@ -35217,6 +35221,10 @@
           },
           "discountReason" : {
             "type" : "string"
+          },
+          "bonusPercent" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         },
         "required" : [ "id", "patients", "position" ]
