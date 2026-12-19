@@ -397,7 +397,7 @@ test('«Так клиника видна пациентам»: меняется 
   const user = userEvent.setup()
   renderApp()
   const form = await screen.findByRole('form', { name: 'О клинике' })
-  const preview = within(form).getByText('Так клиника видна пациентам').closest('details')!
+  const preview = within(form).getByText('Так клиника видна пациентам').closest('section')!
   // Есть название и телефон; нет ИП, адреса, города и 2ГИС
   expect(within(preview).getByText('Заполнено 2 из 6')).toHaveClass('todo')
   expect(within(preview).getByText('Стоматология «Тест»')).toBeInTheDocument()

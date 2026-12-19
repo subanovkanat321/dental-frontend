@@ -68,3 +68,5 @@ beforeEach(() => { document.documentElement.classList.add('ui-v2', 'ui-v3') })
 // проверяют тесты, которые зовут resetDefaultMode() (schedule/listview.test.tsx)
 import { setDefaultMode } from '../schedule/viewMode'
 beforeEach(() => { setDefaultMode('day') })
+// Вошедшему на «/» сначала показывается сайт (App.siteGateSkipped); почти все тесты проверяют само приложение — «Открыть Tish» уже нажато
+beforeEach(() => { try { sessionStorage.setItem('tish.appOpened', '1') } catch { /* нет хранилища */ } })

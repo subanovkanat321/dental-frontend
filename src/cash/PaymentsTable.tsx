@@ -79,15 +79,18 @@ export function PaymentsTable({ rows, label, onOpen, active, withStatus = false,
   const byMethod = Object.entries(filtered.reduce<Record<string, number>>((acc, r) => (r.method && r.paidSom ? { ...acc, [r.method]: (acc[r.method] ?? 0) + r.paidSom } : acc), {}))
   const [scrollRef, wide] = useWide(sorted.length > 0)
   const debtChip = (
-    <label className="check pt-debt"><input type="checkbox" checked={debtOnly} onChange={(e) => setDebtOnly(e.target.checked)} /> Только с долгом</label>
+    <label className={`check pt-debt${debtOnly ? ' pt-on' : ''}`}><input type="checkbox" checked={debtOnly} onChange={(e) => setDebtOnly(e.target.checked)} /> Только с долгом</label>
   )
 
+  const filtersOn = [text, method, doctor, status, debtOnly].filter(Boolean).length
+  const reset = () => { setQuery(''); setMethod(''); setDoctor(''); setStatus(''); setDebtOnly(false) }
   return (
     <div className="payments">
       <div className="filters" role="group" aria-label={`Фильтры: ${label}`}>
+        <span className="pt-filters-label">Фильтры</span>
         <input type="search" aria-label="Пациент или услуга" placeholder="Пациент или услуга" value={query} onChange={(e) => setQuery(e.target.value)} />
         {methods.length > 1 && (
-          <Select aria-label="Способ оплаты" value={method} onChange={(e) => setMethod(e.target.value)}>
+          <Select aria-label="Способ оплаты" className={method ? 'pt-on' : undefined} value={method} onChange={(e) => setMethod(e.target.value)}>
             <option value="">Любой способ</option>
             {methods.map((m) => <option key={m} value={m}>{METHOD_TEXT[m] ?? m}</option>)}
           </Select>
@@ -102,7 +105,7 @@ export function PaymentsTable({ rows, label, onOpen, active, withStatus = false,
             all={{ sub: `${rows.length} ${plural(rows.length, 'приём', 'приёма', 'приёмов')}` }} />
         )}
         {withStatus && statuses.length > 1 && (
-          <Select aria-label="Статус" value={status} onChange={(e) => setStatus(e.target.value)}>
+          <Select aria-label="Статус" className={status ? 'pt-on' : undefined} value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="">Любой статус</option>
             {statuses.map((x) => <option key={x} value={x}>{STATUS_TEXT[x]?.[0] ?? x}</option>)}
           </Select>
@@ -134,6 +137,7 @@ export function PaymentsTable({ rows, label, onOpen, active, withStatus = false,
           )
         })()}
         {!days && debtChip}
+        {filtersOn > 0 && <button type="button" className="link pt-reset" onClick={reset}>Сбросить · {filtersOn}</button>}
       </div>
       <ul className="pt-sums" aria-label="Итоги">
         <li className="sum-main"><span>Оплачено</span> <b className="num">{somText(paid)}</b></li>

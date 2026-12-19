@@ -79,7 +79,7 @@
 
 /* Пустой экран пациента («Пока нет визитов», «Записей пока нет»…) — за фразой большой белый зуб сайта, как в CRM
    (владелец, 2026-12-19: «как в приложении у врача»); Тишка-значок при этом не нужен */
-.ui-v3 .patient .empty-state:not(.compact) { position: relative; isolation: isolate; overflow: clip; min-height: 360px; justify-content: center; }
+.ui-v3 .patient .empty-state:not(.compact) { position: relative; isolation: isolate; overflow: clip; min-height: 440px; justify-content: center; }
 .ui-v3 .patient .empty-state:not(.compact)::before {
   content: ''; position: absolute; z-index: -1; inset: 2% 0; background: url('/about/hero-tooth.svg') center / contain no-repeat;
   opacity: .75; filter: drop-shadow(0 26px 34px color-mix(in srgb, var(--v3-b) 16%, transparent)); pointer-events: none;

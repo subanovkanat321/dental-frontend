@@ -8,7 +8,6 @@ import { Select } from '../layout/Select'
 import { CITIES, guessCity } from '../lib/clinicSearch'
 import { openSettings } from '../lib/route'
 import { openLink, telegram } from '../lib/telegram'
-import { matches } from '../lib/useMedia'
 import { useDirty } from '../lib/unsaved'
 import { useBlobUrl } from '../lib/useBlobUrl'
 import { canEditPrices } from '../lib/roles'
@@ -109,21 +108,21 @@ function Row({ hint, error, children }: { hint?: ReactNode; error?: string; chil
   )
 }
 
-/** Карточка-группа полей: заголовок и одна строка, зачем это пациентам. Заголовок сворачивает группу (владелец, 2026-12-18). */
+/**
+ * Карточка-группа полей: заголовок и одна строка, зачем это пациентам. Не сворачивается: вложенные раскрытия внутри главы
+ * путали (владелец, 2026-12-19) — сворачивается только сама глава.
+ */
 function Group({ title, hint, children }: { title: string; hint: ReactNode; children: ReactNode }) {
   const id = useId()
-  const bodyId = useId()
-  const [open, setOpen] = useState(true)
   return (
     <section className="card-block about-card" aria-labelledby={id}>
       <header className="about-card-head">
-        <button type="button" className="about-card-toggle" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen(!open)}>
+        <div className="about-card-toggle">
           <h3 id={id}>{title}</h3>
-          <span className="about-ch-chev" aria-hidden="true" />
-        </button>
+        </div>
         <p className="hint">{hint}</p>
       </header>
-      <div id={bodyId} className="about-card-body" hidden={!open}>{children}</div>
+      <div className="about-card-body">{children}</div>
     </section>
   )
 }
@@ -324,7 +323,6 @@ type AboutFields = { brandName: string; legalName: string; address: string; city
  * счётчиком виден), на компьютере раскрыта.
  */
 function Preview({ f, hours, fill, page }: { f: AboutFields; hours: string; fill: Fill[]; page: string | null }) {
-  const [open, setOpen] = useState(() => !matches('(max-width: 760px)'))
   const done = fill.filter((x) => x.done).length
   const missing = [...fill.filter((x) => !x.done && x.required), ...fill.filter((x) => !x.done && !x.required)]
   const needed = missing.some((x) => x.required)
@@ -335,11 +333,11 @@ function Preview({ f, hours, fill, page }: { f: AboutFields; hours: string; fill
   const place = f.city && address && !address.toLowerCase().includes(f.city.toLowerCase()) ? `${f.city}, ${address}` : address || f.city
   const map = httpUrl(f.mapUrl)
   return (
-    <details className="card-block about-preview" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary>
-        <span className="about-preview-title">Так клиника видна пациентам</span>
+    <section className="card-block about-preview">
+      <div className="about-preview-head">
+        <h3 className="about-preview-title">Так клиника видна пациентам</h3>
         <span className={`about-fill ${needed ? 'todo' : done === fill.length ? 'done' : ''}`}>Заполнено {done} из {fill.length}</span>
-      </summary>
+      </div>
       <div className="about-preview-body">
         <div className="about-id">
           <span className="about-avatar" aria-hidden="true">{name ? initialOf(name) : '?'}</span>
@@ -366,7 +364,7 @@ function Preview({ f, hours, fill, page }: { f: AboutFields; hours: string; fill
           </p>
         )}
       </div>
-    </details>
+    </section>
   )
 }
 

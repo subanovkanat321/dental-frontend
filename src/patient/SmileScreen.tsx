@@ -7,7 +7,6 @@ import { BackButton } from '../lib/MainButton'
 import { Loading } from '../layout/Loading'
 import { EmptyState } from '../layout/EmptyState'
 import { CareEntry } from './care/CareEntry'
-import { hasTeeth, mouthsOf } from './care/mouths'
 import { PlanProgress } from './care/PlanProgress'
 import { showsProgress } from './care/progress'
 import { BrushEntry } from './care/BrushEntry'
@@ -83,7 +82,7 @@ export function SmileScreen({ t, lang, actions }: { t: T; lang: Lang; actions: S
       </div>
       {smile.isPending && <Loading text={t('loading')} offlineText={t('offlineWait')} />}
       {smile.error && <p className="error" role="alert">{actions.errorText(smile.error)}</p>}
-      {actions.teeth && mouthsOf(d, plans.data).some(hasTeeth) && (
+      {actions.teeth && (
         <CareEntry icon="🦷" title={t('teethOpen')} hint={t('teethOpenHint')} onClick={actions.teeth} />
       )}
       {go.error != null && <p className="error" role="alert">{actions.errorText(go.error)}</p>}

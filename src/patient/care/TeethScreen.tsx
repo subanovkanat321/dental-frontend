@@ -40,6 +40,9 @@ function toothName(n: number, lang: Lang, t: T): string {
  * рамке), нажал на зуб — его история: когда, что стало, услуга, врач, клиника — и этапы плана с этим зубом. Свои и семьи
  * (чипы). Рисунок — как в плане лечения: «Дуга» (PatientArch) по умолчанию или «Ряды» (PlanFormula); чанк CRM не тянет.
  */
+/** Человек без записей по зубам: пустая история, здоровая формула. */
+const EMPTY_MOUTH: Mouth = { key: 'empty', name: null, history: new Map() }
+
 export function TeethScreen({ t, lang, back, onPlan, onBook }: {
   t: T; lang: Lang; back: (() => void) | null; onPlan: (id: number) => void; onBook: () => void
 }) {
@@ -49,6 +52,8 @@ export function TeethScreen({ t, lang, back, onPlan, onBook }: {
   const [who, setWho] = useState<string | null>(null)
   const [tooth, setTooth] = useState<number | null>(null)
   const m = mouths.find((x) => x.key === who) ?? mouths[0]
+  // Записей ещё нет — всё равно показываем зубы: здоровая формула и «Все зубы в 3D» (владелец, 2026-12-19: «будет полезно»)
+  const shown = m ?? (smile.isSuccess ? EMPTY_MOUTH : undefined)
   return (
     <section className="screen care-teeth">
       <BackButton onBack={back} />
@@ -62,7 +67,7 @@ export function TeethScreen({ t, lang, back, onPlan, onBook }: {
       {smile.isPending && <Loading text={t('loading')} offlineText={t('offlineWait')} />}
       {smile.error && <p className="error" role="alert">{t('noConnection')}</p>}
       {smile.isSuccess && !m && (
-        <EmptyState title={t('teethEmpty')} action={<button type="button" className="btn primary" onClick={onBook}>{t('smileBook')}</button>}>
+        <EmptyState compact title={t('teethEmpty')} action={<button type="button" className="btn primary" onClick={onBook}>{t('smileBook')}</button>}>
           {t('teethEmptyHint')}
         </EmptyState>
       )}
@@ -74,7 +79,7 @@ export function TeethScreen({ t, lang, back, onPlan, onBook }: {
           ))}
         </div>
       )}
-      {m && <Mouth key={m.key} m={m} t={t} lang={lang} tooth={tooth} onTooth={setTooth} onPlan={onPlan} />}
+      {shown && <Mouth key={shown.key} m={shown} t={t} lang={lang} tooth={tooth} onTooth={setTooth} onPlan={onPlan} />}
       {m && <p className="hint smile-only">🔒 {t('teethOnly')}</p>}
     </section>
   )

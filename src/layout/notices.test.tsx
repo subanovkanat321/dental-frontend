@@ -39,7 +39,7 @@ test('врачу напоминаний нет', async () => {
 })
 
 test('напоминание скрывается ✕ до конца сеанса, новое — видно', async () => {
-  sessionStorage.clear()
+  sessionStorage.clear(); sessionStorage.setItem('tish.appOpened', '1')
   server.use(
     http.get('*/api/patient/me', () => HttpResponse.json(me)),
     http.get('*/api/appointments', () => HttpResponse.json([])),
@@ -53,5 +53,5 @@ test('напоминание скрывается ✕ до конца сеанс
   await userEvent.click(close[0]!)
   expect(screen.queryByRole('button', { name: /Договор с платформой обновился/ })).not.toBeInTheDocument()
   expect(JSON.parse(sessionStorage.getItem('crm.notices.hidden') ?? '[]')).toEqual(['agreement:2'])
-  sessionStorage.clear()
+  sessionStorage.clear(); sessionStorage.setItem('tish.appOpened', '1')
 })

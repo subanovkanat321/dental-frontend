@@ -108,7 +108,9 @@ export function Cabinet({ me, onOpenApp }: { me: Me; onOpenApp: OpenApp }) {
       <div className="cab-bg" aria-hidden="true"><i className="b1" /><i className="b2" /><i className="b3" /><i className="b4" /></div>
       <header className="cab-header">
         <div className="cab-wrap cab-header-row">
-          <span className="cab-brand"><span className="cab-logo" aria-hidden="true">T</span>{t('title')}</span>
+          {/* Из кабинета — назад в приложение (запись, поиск врача): внизу вкладок здесь нет */}
+          <button type="button" className="cab-back" onClick={() => onOpenApp('')}><span aria-hidden="true">‹</span> {t('toApp')}</button>
+          <span className="cab-brand"><span className="cab-logo" aria-hidden="true">T</span><span className="cab-brand-text">{t('title')}</span></span>
           <div className="cab-lang" role="group" aria-label="Тил / Язык">
             {(['ru', 'ky'] as const).map((l) => (
               <button key={l} type="button" aria-pressed={lang === l} onClick={() => setLang(l)}>{l === 'ru' ? 'Рус' : 'Кыр'}</button>
@@ -179,14 +181,12 @@ export function Cabinet({ me, onOpenApp }: { me: Me; onOpenApp: OpenApp }) {
         {smile.isSuccess && (
           <Band id="teeth" eyebrow={t('teethEyebrow')} title={t('teethTitle')}>
             <div className="cab-cards">
-              {visits.length + myPlans.length > 0 && (
-                <article className="cab-glass cab-card">
-                  <span className="cab-card-icon" aria-hidden="true">🦷</span>
-                  <h3>{t('teethCard')}</h3>
-                  <p className="cab-muted">{t('teethCardHint')}</p>
-                  <button type="button" className="cab-btn small primary" onClick={() => onOpenApp('?screen=teeth')}>{t('teethCardBtn')}</button>
-                </article>
-              )}
+              <article className="cab-glass cab-card">
+                <span className="cab-card-icon" aria-hidden="true">🦷</span>
+                <h3>{t('teethCard')}</h3>
+                <p className="cab-muted">{t('teethCardHint')}</p>
+                <button type="button" className="cab-btn small primary" onClick={() => onOpenApp('?screen=teeth')}>{t('teethCardBtn')}</button>
+              </article>
               <article className="cab-glass cab-card">
                 <span className="cab-card-icon" aria-hidden="true">🪥</span>
                 <h3>{t('brushCard')}</h3>

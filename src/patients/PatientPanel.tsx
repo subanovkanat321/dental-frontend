@@ -176,6 +176,7 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
         {a.serviceName && <span className="hint"> · {serviceLabel(a)}</span>}
         {many && <span className="hint"> · {doctorName(a.doctorId)}</span>}
         {teethOf.get(a.id) && <span className="visit-teeth">🦷 {teethOf.get(a.id)}</span>}
+        {a.status === 'DONE' && teethHistory.isSuccess && !teethOf.get(a.id) && <span className="visit-note">🦷 лечение не записано</span>}
         {note && <span className="visit-note">📝 {note}</span>}
       </>
     )
@@ -246,7 +247,7 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
     ['visits', 'Визиты'],
     ...(clinical ? [['medical', 'Медкарта'] as [Tab, string]] : []),
     ...(staff || debtRows.length || seesAdvance(me) ? [['money', 'Деньги'] as [Tab, string]] : []),
-    ['history', 'История'],
+    ['history', 'Журнал'],
     ['more', 'Прочее'],
   ]
   const shown = tabs.some(([key]) => key === tab) && tab !== 'medical' ? tab : 'visits'

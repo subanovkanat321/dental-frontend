@@ -43,6 +43,10 @@ body.cab-body { background: var(--page); }
   -webkit-backdrop-filter: blur(20px) saturate(1.8); backdrop-filter: blur(20px) saturate(1.8);
   box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--text) 7%, transparent); }
 .cab-header-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; }
+.cab-back { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 14px; border: 1px solid color-mix(in srgb, currentColor 18%, transparent); border-radius: 999px;
+  background: color-mix(in srgb, var(--card, #fff) 80%, transparent); color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+.cab-back > span { font-size: 1.3em; line-height: 1; margin-top: -2px; }
+@media (max-width: 520px) { .cab-brand-text { display: none; } }
 .cab-brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; }
 .cab-logo { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; color: #fff; font-weight: 800;
   background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 60%, #4F9BE0)); box-shadow: 0 8px 18px -8px var(--accent); }

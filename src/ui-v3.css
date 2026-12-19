@@ -224,14 +224,14 @@
 .ui-v3 .shell .empty-state:not(.compact)::before {
   /* Зуб вписан в блок целиком (contain): виден силуэт, а не обрезанная размытая середина («че эт такое?», владелец,
      2026-12-18, скриншот с Chrome 90). Без translate:/aspect-ratio — одинаково и в старом браузере */
-  content: ''; position: absolute; z-index: -1; inset: 4% 2%; background: url('/about/hero-tooth.svg') center / contain no-repeat;
+  content: ''; position: absolute; z-index: -1; inset: 0; background: url('/about/hero-tooth.svg') center / contain no-repeat;
   opacity: .6; filter: drop-shadow(0 30px 40px color-mix(in srgb, var(--v3-b) 14%, transparent)); pointer-events: none;
   animation: v3-empty-float 9s ease-in-out infinite alternate;
 }
-.ui-v3 .shell .empty-state:not(.compact):not(.fill) { min-height: 340px; }
+.ui-v3 .shell .empty-state:not(.compact):not(.fill) { min-height: 440px; }
 /* На компьютере пустой день — до низа экрана, зуб крупно (владелец, 2026-12-18) */
 @media (min-width: 761px) {
-  .ui-v3 .shell .empty-state:not(.compact):not(.fill) { min-height: max(340px, calc(100dvh - 270px)); }
+  .ui-v3 .shell .empty-state:not(.compact):not(.fill) { min-height: max(440px, calc(100dvh - 270px)); }
 }
 /* Тишка не нужен: зуб за фразой и так говорит «здесь пока пусто» (владелец, 2026-12-16) */
 .ui-v3 .shell .empty-state:not(.compact) .empty-mark { display: none; }

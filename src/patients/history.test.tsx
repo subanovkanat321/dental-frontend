@@ -77,7 +77,7 @@ test('вкладка «История»: дни, время и кто; «Пок�
   renderApp()
   await userEvent.click(await screen.findByRole('button', { name: 'Айжан Тестова' }))
   const panel = await screen.findByRole('complementary', { name: 'Карточка пациента' })
-  await userEvent.click(within(panel).getByRole('tab', { name: 'История' }))
+  await userEvent.click(within(panel).getByRole('tab', { name: 'Журнал' }))
 
   const history = await within(panel).findByRole('region', { name: 'История пациента' })
   expect(within(history).getByRole('heading', { name: '1 окт 2026' })).toBeInTheDocument()

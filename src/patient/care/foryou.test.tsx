@@ -72,12 +72,12 @@ test('главная: «Для вас» — прогресс плана, осм�
   expect(await screen.findByRole('heading', { name: 'Чистка зубов' })).toBeInTheDocument()
 })
 
-test('визитов и плана нет — «Для вас» пустой, чистка зубов — карточкой на главной', async () => {
+test('визитов и плана нет — в «Для вас» только «Мои зубы» (здоровая формула и 3D), чистка зубов — карточкой на главной', async () => {
   fakeTelegram()
   server.use(http.get('*/api/patient/me', () => HttpResponse.json(me)))
   renderApp()
   const block = await screen.findByRole('region', { name: 'Для вас' })
   expect(screen.getByRole('region', { name: 'Чистка зубов' })).toBeInTheDocument()
-  expect(within(block).queryByRole('button', { name: /Мои зубы/ })).not.toBeInTheDocument()
+  expect(within(block).getByRole('button', { name: /Мои зубы/ })).toBeInTheDocument()
   expect(within(block).queryByText(/профосмотр/)).not.toBeInTheDocument()
 })

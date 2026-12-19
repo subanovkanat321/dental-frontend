@@ -157,7 +157,7 @@ test('история по визитам: что намерили на како�
     { appointmentId: 1, startAt: '2026-11-03T05:00:00Z', doctorName: 'Айгерим', teeth: [{ number: 26, state: 'TREATING', endo: 'PULP_REMOVED', canals: THREE }] },
   ] satisfies Schemas['VisitTeethView'][])))
   render(<QueryClientProvider client={createQueryClient({ queries: { retry: false } })}><TeethHistory patientId={5} /></QueryClientProvider>)
-  const block = await screen.findByRole('region', { name: 'История по визитам' })
+  const block = await screen.findByRole('region', { name: 'Лечение зубов по визитам' })
   const items = within(block).getAllByRole('listitem')
   expect(items[0]).toHaveTextContent(/26 · Коронка$/)
   expect(items[1]).toHaveTextContent('26 · Лечится, пульпа удалена · 3 канала · МВ 20,5 · ДВ 20 · Н 22 мм')

@@ -51,7 +51,7 @@ async function openCard(name: string) {
 }
 
 test('свёрнут в строку «осталось: …»; «по данным» — статус ✓/○ с подсказкой, свой пункт — галочкой', async () => {
-  sessionStorage.clear()
+  sessionStorage.clear(); sessionStorage.setItem('tish.appOpened', '1')
   const calls = backend(appointment(31, 1, '00:00', 'Вымышленный Ч.', { arrivedAt: new Date().toISOString() }))
   renderApp()
   const card = await openCard('Вымышленный Ч\\.')
@@ -95,7 +95,7 @@ test('всё отмечено — «✓ Чек-лист пройден»; рас
   expect(head).toHaveTextContent('✓ Чек-лист пройден')
   expect(head).not.toHaveTextContent('осталось')
   expect(head).toHaveAttribute('aria-expanded', 'true')
-  sessionStorage.clear()
+  sessionStorage.clear(); sessionStorage.setItem('tish.appOpened', '1')
 })
 
 test('«Приём состоялся» с неотмеченными пунктами проходит — только подсказка, что не отмечено', async () => {

@@ -70,6 +70,22 @@ const SignupConfirmPage = lazy(withCrmStyles(() => import('./signup/ConfirmPage'
  * «Платформу», пациент в Telegram — самозапись. Вход: на сайте — cookie-сессия после «Войти через
  * Telegram» на /login, в Telegram — подпись запуска. Пациенту вне Telegram — подсказка про бота.
  */
+const APP_OPENED_KEY = 'tish.appOpened'
+
+function rememberAppOpened() {
+  try { sessionStorage.setItem(APP_OPENED_KEY, '1') } catch { /* приватный режим — вкладка просто спросит снова */ }
+}
+
+/**
+ * Показывать ли сразу приложение. Сайт вместо него — только вошедшему в обычном браузере на «/» без ссылки на раздел
+ * (хеш, параметры) и до нажатия «Открыть Tish» в этой вкладке; Telegram и установленное приложение — всегда сразу в приложение.
+ */
+function siteGateSkipped(): boolean {
+  const { pathname, search, hash } = window.location
+  if (pathname !== '/' || search || hash.length > 1 || telegram() || launchedAsApp()) return true
+  try { return sessionStorage.getItem(APP_OPENED_KEY) === '1' } catch { return false }
+}
+
 export function App() {
   // Подтверждения «Удалить …?» — своим окном, не системным (layout/Confirm)
   return <><Screens /><ConfirmHost /></>
@@ -94,6 +110,8 @@ function Screens() {
     void queryClient.resetQueries({ queryKey: ['me'] }).finally(() => setCabinetToken(null))
   }, [queryClient])
   const [page, goPage] = usePage()
+  // tish.kg — главная страница сайта и для вошедших: «Открыть Tish» — кнопка на ней, а не автоматический вход (владелец, 2026-12-19)
+  const [appOpened, setAppOpened] = useState(siteGateSkipped)
   const atlas = useAtlasRoute()
   // Разделы, где уже были, остаются открытыми (скрыты): вернулись — та же карточка, поиск, вкладка
   // и прокрутка. Ссылка на конкретное (пациент, приём, материал) открывает раздел заново — ключом.
@@ -181,6 +199,9 @@ function Screens() {
     return <div className="center error">Нет связи с сервером: {failed.message}</div>
   }
   if (!me.data) return <Loading className="screen" />
+  if (!appOpened) {
+    return <ErrorBoundary><Suspense fallback={<Loading className="screen" />}><Home signedIn={() => { rememberAppOpened(); setAppOpened(true) }} /></Suspense></ErrorBoundary>
+  }
   // Пациент: в Telegram (Mini App) или вошёл на сайте / в приложении подтверждением в боте (patientLogin, ADR 0011)
   if (me.data.patientLogin || (!me.data.doctor && !me.data.platform && telegram())) {
     // Кабинет и приложение — одно целое: вкладка «Кабинет» в Mini App переключает внутри CabinetRoute

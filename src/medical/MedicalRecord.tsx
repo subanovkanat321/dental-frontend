@@ -125,7 +125,7 @@ export function MedicalRecord({ patient, onBack, backLabel = '← К списк�
   const tabs: { key: MedTab; icon: string; full: string; short: string; count?: number }[] = [
     { key: 'teeth', icon: '🦷', full: 'Зубы', short: 'Зубы', count: marked },
     { key: 'plan', icon: '🗂', full: 'План лечения', short: 'План', count: left },
-    { key: 'history', icon: '🕘', full: 'История', short: 'История', count: visits },
+    { key: 'history', icon: '🕘', full: 'Лечение зубов', short: 'Лечение', count: visits },
     { key: 'anamnesis', icon: '📋', full: 'Анкета', short: 'Анкета' },
     { key: 'files', icon: '📷', full: 'Снимки и фото', short: 'Снимки' },
     { key: 'notes', icon: '📝', full: 'Заметки', short: 'Заметки' },
@@ -171,7 +171,7 @@ export function MedicalRecord({ patient, onBack, backLabel = '← К списк�
               {/* История — своей вкладкой; под картой — короткий переход, чтобы не листать до низа */}
               {visits > 0 && (
                 <button type="button" className="btn ghost visit-history-link" onClick={() => setTab('history')}>
-                  🕘 История по визитам · {visits} →
+                  🕘 Лечение зубов по визитам · {visits} →
                 </button>
               )}
             </>

@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
-import { shortDate } from '../lib/time'
+import { dateOf, shortDate } from '../lib/time'
 import { Loading } from '../layout/Loading'
 import { mbText, uptimeText } from './serverHealth'
 import { WhatsAppHealth } from './WhatsAppHealth'
@@ -24,6 +24,11 @@ const JOB_STATUS: Record<string, [string, string]> = {
 }
 
 /** Строка «что — значение»: тон — ok / bad / wait. */
+/** Версия по дате сборки («2026.12.19»): «0.0.1-SNAPSHOT» из pom ничего не говорит; нет даты сборки — как пришло с сервера. */
+function versionLabel(app: { version?: string; builtAt?: string }): string {
+  return app.builtAt ? dateOf(app.builtAt).replaceAll('-', '.') : (app.version ?? '—')
+}
+
 function Row({ name, children, tone }: { name: string; children: React.ReactNode; tone?: 'ok' | 'bad' | 'wait' }) {
   return (
     <tr>
@@ -90,7 +95,7 @@ function Sections({ h }: { h: Health }) {
           <tbody>
             {app && <>
               <Row name="Работает">{uptimeText(app.uptimeSeconds)} · запущено {when(app.startedAt)} (обновление или перезапуск)</Row>
-              <Row name="Версия">{app.version ?? '—'} · коммит {app.commit ?? 'не указан'}{app.builtAt ? ` · собрано ${when(app.builtAt)}` : ''}</Row>
+              <Row name="Версия">{versionLabel(app)} · коммит {app.commit ?? 'не указан'}{app.builtAt ? ` · собрано ${when(app.builtAt)}` : ''}</Row>
               <Row name="Java">{app.java}</Row>
               <Row name="Память и процессор" tone={memoryTone(app.memoryUsedMb, app.memoryLimitMb)}>
                 куча {app.heapUsedMb} из {app.heapMaxMb} МБ · вне кучи {app.nonHeapMb} МБ

@@ -1791,6 +1791,8 @@ button.ds-money:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(
   /* «Касса»: «Вся клиника» — в одной строке с первым инструментом вкладки (месяц, «＋ Расход», период аналитики), а не
      одной кнопкой над ними; инструментов нет («Статистика», «Должники») — во всю ширину строки, как одна кнопка */
   .cash > .page-head > .ui-select { flex: 1 1 0; min-width: 0; max-width: none; }
+  /* Узкий экран (планшет, телефон): период и «＋ Расход» остаются наверху при прокрутке, как на компьютере (владелец, 2026-12-19) */
+  .cash > .page-head { position: sticky; top: 0; z-index: 12; background: var(--page); padding-block: 8px; }
   .cash > .page-head > .head-tools > .month-picker { flex: none; }
   .cash > .page-head > .head-tools > .month-picker > .mp-step { width: 38px; }
   .cash > .page-head > .head-tools > .month-picker > .mp-current { min-width: 0; padding-inline: 8px; }

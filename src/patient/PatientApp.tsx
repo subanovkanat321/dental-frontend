@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { api, ApiError, botUsername, isUpdatingError, logout, type Schemas, unwrap, upload, WEB_CONFIG_KEY, webConfig } from '../api/client'
+import { usePlatformInfo } from '../api/platform'
 import { download } from '../lib/download'
 import { ask } from '../lib/confirm'
 import { Festive } from '../lib/Festive'
@@ -534,6 +535,7 @@ function ProfileScreen({ ctx, back, onLang }: { ctx: Ctx; back: Screen; onLang: 
       {wards.length > 0 && <p className="hint">{t('profileWardsNote')}</p>}
       <p className="hint">{t('profileChange')}</p>
       <ClinicContacts ctx={ctx} />
+      <AboutTish t={t} />
       {me.patientLogin && (
         <div className="profile-exit">
           <button type="button" className="btn" onClick={() => leave(t)}>{t('logout')}</button>
@@ -544,6 +546,29 @@ function ProfileScreen({ ctx, back, onLang }: { ctx: Ctx; back: Screen; onLang: 
       )}
       <button type="button" className="link privacy-link" onClick={() => ctx.go({ name: 'privacy', back: ctx.screen })}>{t('privacy')}</button>
     </section>
+  )
+}
+
+/** «О Tish»: сайт и техподдержка платформы — данные задаёт владелец платформы («Платформа → Настройки»); пустых строк нет. */
+function AboutTish({ t }: { t: T }) {
+  const info = usePlatformInfo().data
+  const phones = (info?.supportPhones?.length ? info.supportPhones : info?.supportPhone ? [info.supportPhone] : []).filter(Boolean)
+  const tg = info?.supportUrl || (info?.supportTelegram ? `https://t.me/${info.supportTelegram.replace(/^@/, '')}` : '')
+  const wa = (info?.supportWhatsapp ?? '').replace(/\D/g, '')
+  return (
+    <>
+      <h2>{t('aboutTish')}</h2>
+      <div className="booking-card about-tish">
+        <p className="hint">{t('aboutTishHint')}</p>
+        <div className="actions">
+          <button type="button" className="btn" onClick={() => openLink('https://tish.kg')}>{t('aboutSite')}</button>
+          {tg && <button type="button" className="btn" onClick={() => openLink(tg)}>{t('aboutSupportTg')}</button>}
+          {wa && <button type="button" className="btn" onClick={() => openLink(`https://wa.me/${wa}`)}>{t('aboutSupportWa')}</button>}
+        </div>
+        {phones.length > 0 && <p className="hint">{t('aboutPhone')}: {phones.map((p) => <a key={p} className="num" href={`tel:${p.replace(/[^\d+]/g, '')}`}>{p} </a>)}</p>}
+        {info?.supportEmail && <p className="hint">{t('aboutEmail')}: <a href={`mailto:${info.supportEmail}`}>{info.supportEmail}</a></p>}
+      </div>
+    </>
   )
 }
 

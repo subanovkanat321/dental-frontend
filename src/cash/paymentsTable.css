@@ -23,6 +23,10 @@
 .payments .pt-days .date-input .date-text { overflow: visible; text-overflow: clip; }
 .payments .pt-days .chips-pick { align-items: center; }
 .payments .pt-days .chips-pick .chip { height: 36px; min-height: 36px; }
+.payments .pt-filters-label { align-self: center; font-size: .8rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--hint); }
+/* Применённый фильтр подсвечен рамкой и цветом — видно, что список сужен */
+.payments .pt-on, .payments select.pt-on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--card)); color: var(--accent); font-weight: 600; }
+.payments .pt-reset { align-self: center; white-space: nowrap; }
 .payments .check.pt-debt { height: 36px; min-height: 36px; margin: 0; white-space: nowrap; }
 
 /* Сводка — плитки с цифрами; долги и неявки — красным; способы оплаты — мелко */

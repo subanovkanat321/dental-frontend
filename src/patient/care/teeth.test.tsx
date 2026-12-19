@@ -108,7 +108,7 @@ test('из «Моей улыбки» — «Мои зубы»: нажал на з
   expect(screen.getByRole('region', { name: 'Зуб 54 (молочный)' })).toBeInTheDocument()
 })
 
-test('зубов ещё нет — входа «Мои зубы» нет', async () => {
+test('зубов ещё нет — вход «Мои зубы» всё равно есть: здоровая формула и 3D (владелец, 2026-12-19)', async () => {
   fakeTelegram()
   server.use(
     http.get('*/api/patient/me', () => HttpResponse.json(me)),
@@ -118,7 +118,7 @@ test('зубов ещё нет — входа «Мои зубы» нет', async
   window.history.replaceState(null, '', '/?screen=smile')
   renderApp()
   expect(await screen.findByText('🏥 Улыбка Б')).toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: /Мои зубы/ })).not.toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /Мои зубы/ })).toBeInTheDocument()
 })
 
 test('«Как это было»: у вылеченного зуба — 3D по шагам в прошедшем времени; у зуба с кариесом и без WebGL — кнопки нет', async () => {

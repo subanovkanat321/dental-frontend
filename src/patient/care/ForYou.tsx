@@ -5,7 +5,6 @@ import { addDays, dateOf, todayIn } from '../../lib/time'
 import { topicForService, topicInfo } from '../../learn/catalog'
 import { dateYear, type Lang, type T } from '../i18n'
 import { CareEntry } from './CareEntry'
-import { hasTeeth, mouthsOf } from './mouths'
 import { PlanProgress } from './PlanProgress'
 import { showsProgress } from './progress'
 import './care.css'
@@ -53,7 +52,6 @@ export function ForYou({ t, lang, actions }: { t: T; lang: Lang; actions: ForYou
   const due = (smile.data?.checkups ?? []).filter((c) => c.state === 'DUE' && c.canBook)
   const slug = recentTopic(smile.data)
   const topic = topicInfo(slug)
-  const teeth = mouthsOf(smile.data, plans.data).some(hasTeeth)
   return (
     <section className="care-for-you" aria-label={t('forYou')}>
       <h2>{t('forYou')}</h2>
@@ -67,7 +65,7 @@ export function ForYou({ t, lang, actions }: { t: T; lang: Lang; actions: ForYou
       ))}
       {topic && <CareEntry icon={topic.emoji} title={t('fyLearn', { topic: topic.title[lang] })} hint={t('fyLearnHint')} onClick={() => actions.learn(topic.slug)} />}
       <CareEntry icon="🌸" title={t('gumsAsk')} hint={t('gumsAskHint')} onClick={() => actions.learn('gums')} />
-      {teeth && <CareEntry icon="🦷" title={t('teethOpen')} hint={t('teethOpenHint')} onClick={actions.teeth} />}
+      <CareEntry icon="🦷" title={t('teethOpen')} hint={t('teethOpenHint')} onClick={actions.teeth} />
     </section>
   )
 }
