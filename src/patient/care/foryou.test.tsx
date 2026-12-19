@@ -63,10 +63,16 @@ test('главная: «Для вас» — прогресс плана, осм�
   expect(within(block).getByRole('button', { name: /Мои зубы/ })).toBeInTheDocument()
 
   await user.click(within(block).getByRole('button', { name: /Кровоточат дёсны/ }))
-  expect(openLink).toHaveBeenCalledWith(`${window.location.origin}/learn/gums?c=abc123`)
+  // Урок открывается внутри приложения, а не уходит в браузер
+  const gums = await screen.findByRole('dialog', { name: 'Дёсны: гингивит и пародонтит' })
+  expect(openLink).not.toHaveBeenCalled()
+  await user.click(within(gums).getByRole('button', { name: 'Закрыть' }))
+  expect(screen.queryByRole('dialog', { name: 'Дёсны: гингивит и пародонтит' })).not.toBeInTheDocument()
 
   await user.click(within(block).getByRole('button', { name: /После лечения: Пульпит и лечение каналов/ }))
-  expect(openLink).toHaveBeenCalledWith(`${window.location.origin}/learn/canals?c=abc123`)
+  expect(await screen.findByRole('dialog', { name: /каналов|Пульпит/ })).toBeInTheDocument()
+  expect(openLink).not.toHaveBeenCalled()
+  await user.keyboard('{Escape}')
 
   await user.click(within(screen.getByRole('region', { name: 'Чистка зубов' })).getByRole('button', { name: 'Начать' }))
   expect(await screen.findByRole('heading', { name: 'Чистка зубов' })).toBeInTheDocument()

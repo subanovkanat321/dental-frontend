@@ -15,6 +15,8 @@ export type LessonDialogProps = {
   onClose: () => void
   /** Пациент приёма: презентация сразу на его языке в боте (кыргызский или русский) */
   patientId?: number | null
+  /** Язык заранее известен (приложение пациента) — без запроса и без переключателя по умолчанию */
+  lang?: Lang
 }
 
 /**
@@ -22,7 +24,7 @@ export type LessonDialogProps = {
  * показ — из CRM ничего не отправляем: после приёма пациент и так получает «Сообщение после приёма».
  * Отдельный чанк (React.lazy): слайды и рисунки скачиваются, только когда их открыли.
  */
-export default function LessonDialog({ topic: slug, onClose, patientId }: LessonDialogProps) {
+export default function LessonDialog({ topic: slug, onClose, patientId, lang: known }: LessonDialogProps) {
   const topic = topicBySlug(slug)!
   // Язык пациента в боте; нет прав на медкарту (регистратура) — 403: по-русски, язык переключат на слайде
   const target = useQuery({
@@ -32,7 +34,7 @@ export default function LessonDialog({ topic: slug, onClose, patientId }: Lesson
     retry: false,
   })
   const [chosen, setChosen] = useState<Lang | null>(null)
-  const lang: Lang = chosen ?? (target.data?.lang === 'KY' ? 'ky' : 'ru')
+  const lang: Lang = chosen ?? known ?? (target.data?.lang === 'KY' ? 'ky' : 'ru')
   // Плакат по теме («Плакат» в шапке): поверх слайдов, на том же языке; закрыли — тот же слайд
   const poster = posterForTopic(slug)
   const [posterOpen, setPosterOpen] = useState(false)

@@ -2,7 +2,7 @@ import { DateInput } from '../layout/DateInput'
 import { PhoneInput } from '../clinic/PhoneInput'
 import { phoneFromInput } from '../clinic/phone'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { api, ApiError, botUsername, isUpdatingError, logout, type Schemas, unwrap, upload, WEB_CONFIG_KEY, webConfig } from '../api/client'
 import { usePlatformInfo } from '../api/platform'
@@ -30,7 +30,9 @@ import { TeethScreen } from './care/TeethScreen'
 import { BrushScreen } from './care/BrushScreen'
 import { BrushReminder } from './care/BrushReminder'
 import { ForYou } from './care/ForYou'
-import { lessonUrl, type TopicSlug } from '../learn/catalog'
+import type { TopicSlug } from '../learn/catalog'
+
+const LessonDialog = lazy(() => import('../learn/LessonDialog'))
 import { FindScreen, type FindPreset } from './FindScreen'
 import { OpinionScreen } from './OpinionScreen'
 import { PatientPushCard } from './PatientPushCard'
@@ -365,6 +367,8 @@ function ForYouView({ ctx }: { ctx: Ctx }) {
     onError: () => haptic('error'),
   })
   const error = next.error ?? checkup.error
+  // Урок открываем внутри приложения: ссылка через openLink на iPhone в Mini App бывала «глухой»
+  const [lesson, setLesson] = useState<TopicSlug | null>(null)
   return (
     <>
       <ForYou t={t} lang={lang} actions={{
@@ -372,8 +376,9 @@ function ForYouView({ ctx }: { ctx: Ctx }) {
         openPlan: (id) => ctx.go({ name: 'plan', back: ctx.screen, id }),
         bookNext: (plan) => next.mutate(plan),
         bookCheckup: (c) => checkup.mutate(c),
-        learn: (slug) => openLink(lessonUrl(window.location.origin, slug as TopicSlug, me.clinic?.code, lang)),
+        learn: (slug) => setLesson(slug as TopicSlug),
       }} />
+      {lesson && <Suspense fallback={null}><LessonDialog topic={lesson} lang={lang} onClose={() => setLesson(null)} /></Suspense>}
       {error && <p className="error" role="alert">{errorText(t, error, me.clinicContact)}</p>}
     </>
   )
