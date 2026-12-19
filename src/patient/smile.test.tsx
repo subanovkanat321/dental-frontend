@@ -206,3 +206,21 @@ test('«🎁 Карта бонусов»: остаток, как это рабо
   expect(qr.getAttribute('data-link')).toMatch(/\?bonus=AbCdEfGhIjKlMnOpQrStUvWx$/)
   expect(qr.getAttribute('data-link')).not.toContain('996')
 })
+
+test('нет визитов, а карточка осталась на прежнем Telegram: «Подтянуть мои визиты» переносит её', async () => {
+  fakeTelegram()
+  const calls: string[] = []
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me())),
+    http.get('*/api/patient/smile', () => HttpResponse.json({ clinics: [], checkups: [], reminders: false })),
+    http.post('*/api/patient/link-by-phone', () => {
+      calls.push('link')
+      return HttpResponse.json({ linked: 1, phoneKnown: true })
+    }),
+  )
+  const user = userEvent.setup()
+  await openSmile()
+  await user.click(await screen.findByRole('button', { name: 'Подтянуть мои визиты' }))
+  expect(await screen.findByText('Нашли ваши визиты — они уже здесь.')).toBeInTheDocument()
+  expect(calls).toEqual(['link'])
+})

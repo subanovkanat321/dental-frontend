@@ -24,6 +24,7 @@ import { BookingPlate, BookingWizard, type AskArgs, type Chosen, type ContactsAr
 import { CommentField, TimeWishFields } from './TimeAsk'
 import { wishText, type TimeWish } from './timeWish'
 import { PlanView } from './PlanView'
+import { ClinicAbout } from './ClinicAbout'
 import { SmileScreen } from './SmileScreen'
 import { BonusesScreen } from './BonusCard'
 import { TeethScreen } from './care/TeethScreen'
@@ -386,7 +387,7 @@ function ForYouView({ ctx }: { ctx: Ctx }) {
 
 /** «О клинике» с главной: адрес и 2ГИС, позвонить и WhatsApp, план лечения, новости, «Приведи друга». */
 function ClinicScreen({ ctx }: { ctx: Ctx }) {
-  const { me, t } = ctx
+  const { me, t, lang } = ctx
   const c = me.clinic
   return (
     <section className="screen">
@@ -396,6 +397,7 @@ function ClinicScreen({ ctx }: { ctx: Ctx }) {
       {(c?.brandName || c?.name) && <p className="big clinic-name">🏥 {c.brandName || c.name}</p>}
       <ClinicCard ctx={ctx} />
       <ClinicContacts ctx={ctx} />
+      <ClinicAbout code={c?.code} lang={lang} t={t} onDoctor={(doctorId) => ctx.go({ name: 'book', doctorId, back: { name: 'clinic' } })} />
       <Footer ctx={ctx} />
     </section>
   )

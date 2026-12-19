@@ -5972,6 +5972,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patient/link-by-phone": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["linkByPhone"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patient/health/{patientId}/update-link": {
         parameters: {
             query?: never;
@@ -18912,6 +18928,11 @@ export interface components {
             clinicId: number;
             /** Format: int64 */
             doctorId?: number;
+        };
+        PatientBookingControllerLinkedCards: {
+            /** Format: int32 */
+            linked: number;
+            phoneKnown: boolean;
         };
         MyHealthLink: {
             url: string;
@@ -37605,6 +37626,26 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    linkByPhone: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientBookingControllerLinkedCards"];
+                };
             };
         };
     };

@@ -337,6 +337,7 @@ dd[aria-label="Чистыми"]:not(.tone-bad) { color: var(--accent-ink); }
 .table.sheet :is(th, td):nth-child(1) { position: sticky; left: 0; width: 52px; min-width: 52px; max-width: 52px; z-index: 2; color: var(--faint); }
 .table.sheet :is(th, td):nth-child(2) { position: sticky; left: 52px; z-index: 2; min-width: 200px; max-width: 280px; overflow: hidden; text-overflow: ellipsis; box-shadow: 1px 0 0 var(--line-strong); }
 .table.sheet th:nth-child(-n+2) { z-index: 4; }
+.table.sheet .chip { white-space: nowrap; }
 @media (max-width: 760px) {
 .table.sheet, .card-block .table.sheet { display: table; white-space: nowrap; border: 0; }
 .table.sheet thead { display: table-header-group; }
@@ -464,6 +465,12 @@ dd[aria-label="Чистыми"]:not(.tone-bad) { color: var(--accent-ink); }
 :is(.ui-v2 .page-head, .ui-v2 .head-tools-inline, .ui-v2 .filters, .ui-v2 .debtors-tools) .check:has(> input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
 :is(.ui-v2 .page-head, .ui-v2 .head-tools-inline, .ui-v2 .filters, .ui-v2 .debtors-tools) .check > input:focus-visible { outline: 0; }
 .ui-v2 .card-block .filters .check { background: var(--sunken); box-shadow: none; }
+.ui-v2 :is(.chips-pick, .day-quick) .chip { min-height: 34px; padding: 0 14px; border: 0; border-radius: var(--v2-r-pill); background: var(--sunken); color: var(--v2-ink); font-weight: 500; }
+.ui-v2 :is(.chips-pick, .day-quick) .chip:hover:not([aria-pressed=true]) { background: color-mix(in srgb, var(--sunken) 80%, var(--line-strong)); }
+.ui-v2 :is(.chips-pick, .day-quick) .chip[aria-pressed=true] { background: var(--accent-hover); color: var(--accent-text); font-weight: 600; }
+@media (max-width: 640px) {
+.ui-v2 :is(.chips-pick, .day-quick) .chip { min-height: 40px; }
+}
 .ui-v2 .tasks .fold, .ui-v2 .cb-more { border-radius: var(--v2-r-card); }
 .ui-v2 .table { border-radius: var(--v2-r-card); background: var(--v2-card); box-shadow: var(--v2-shadow); }
 .ui-v2 .card-block .table { box-shadow: none; }

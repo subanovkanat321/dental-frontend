@@ -117,6 +117,20 @@ export const CARE_TEXTS: Record<'ru' | 'ky', Record<string, string>> = {
     brushRemindAt: 'Во сколько',
     brushRemindOn: '🔔 Напомним в {h}:00',
     brushRemindOff: 'Напоминание выключено',
+    // «О клинике»: данные с сайта клиники
+    aboutRating: 'Рейтинг {avg} · отзывов: {n}',
+    aboutVerified: 'Клиника проверена Tish',
+    aboutDoctors: 'Врачи',
+    aboutPrices: 'Популярные услуги',
+    aboutFrom: 'от',
+    aboutSiteOpen: 'Сайт клиники',
+    // «Подтянуть мои визиты»
+    findVisits: 'Подтянуть мои визиты',
+    findVisitsHint: 'Лечились у нас раньше, а визитов здесь нет? Подтянем их по вашему номеру.',
+    findVisits_found: 'Нашли ваши визиты — они уже здесь.',
+    findVisits_none: 'По вашему номеру карточек нет. Проверьте у клиники, на какой номер вас записали.',
+    findVisits_needPhone: 'Нужен ваш номер: нажмите «Поделиться номером» в Telegram и попробуйте ещё раз.',
+    findVisits_oldTelegram: 'Обновите Telegram — без этого номер не передать.',
   },
   ky: {
     teethTitle: 'Менин тиштерим',
@@ -227,5 +241,19 @@ export const CARE_TEXTS: Record<'ru' | 'ky', Record<string, string>> = {
     brushRemindAt: 'Саат канчада',
     brushRemindOn: '🔔 {h}:00дө эскертебиз',
     brushRemindOff: 'Эскертүү өчүк',
+    // «О клинике»: данные с сайта клиники
+    aboutRating: 'Рейтинг {avg} · пикир: {n}',
+    aboutVerified: 'Клиниканы Tish текшерген',
+    aboutDoctors: 'Дарыгерлер',
+    aboutPrices: 'Популярдуу кызматтар',
+    aboutFrom: 'баштап',
+    aboutSiteOpen: 'Клиниканын сайты',
+    // «Подтянуть мои визиты»
+    findVisits: 'Кабыл алууларымды алып келүү',
+    findVisitsHint: 'Мурда биздин клиникада дарыланганбы, бирок бул жерде кабыл алуулар жокпу? Номериңиз боюнча алып келебиз.',
+    findVisits_found: 'Кабыл алууларыңыз табылды — алар ушул жерде.',
+    findVisits_none: 'Бул номер боюнча карточка жок. Клиникадан сизди кайсы номерге жазганын текшериңиз.',
+    findVisits_needPhone: 'Номериңиз керек: Telegram\'да «Номерди бөлүшүү» баскычын басып, кайра аракет кылыңыз.',
+    findVisits_oldTelegram: 'Telegram\'ды жаңыртыңыз — болбосо номерди жөнөтүү мүмкүн эмес.',
   },
 }

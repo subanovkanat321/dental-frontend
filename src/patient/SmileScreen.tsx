@@ -7,6 +7,7 @@ import { BackButton } from '../lib/MainButton'
 import { Loading } from '../layout/Loading'
 import { EmptyState } from '../layout/EmptyState'
 import { CareEntry } from './care/CareEntry'
+import { FindMyVisits } from './care/FindMyVisits'
 import { PlanProgress } from './care/PlanProgress'
 import { showsProgress } from './care/progress'
 import { BrushEntry } from './care/BrushEntry'
@@ -91,6 +92,7 @@ export function SmileScreen({ t, lang, actions }: { t: T; lang: Lang; actions: S
           {t('smileEmptyHint')}
         </EmptyState>
       )}
+      {empty && <FindMyVisits t={t} />}
       {actions.brush && <BrushEntry t={t} onClick={actions.brush} />}
       {plans.data?.filter(showsProgress).map((p) => (
         <PlanProgress key={p.id} plan={p} t={t} busy={go.isPending} onOpen={() => actions.openPlan(p.id)}

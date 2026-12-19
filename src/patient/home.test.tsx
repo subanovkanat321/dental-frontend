@@ -107,3 +107,31 @@ test('главная без записей (вкладка): «Записей п
   await user.click(within(empty).getByRole('button', { name: 'Записаться' }))
   expect(await screen.findByRole('heading', { name: 'Запись к стоматологу' })).toBeInTheDocument()
 })
+
+test('«О клинике»: часы, о нас, рейтинг, врачи и цены с сайта клиники; запись к врачу — из списка', async () => {
+  fakeTelegram()
+  const page: Schemas['ClinicPageControllerPage'] = {
+    name: 'Стоматология «Тест»', address: 'Бишкек, Шевченко 6', phones: ['996555000111'], doctors: [{ id: 2, fullName: 'Дастан Токтогулов', specialty: 'Хирург' }],
+    services: [{ name: 'Лечение кариеса', durationMinutes: 60, priceSom: 2500 }, { name: 'Консультация', durationMinutes: 30, priceSom: 0 }],
+    settingUp: false, verified: true, rating: { average: 4.8, count: 12 },
+    hours: { days: ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'], start: '09:00', end: '18:00' },
+    profile: { slogan: 'Лечим без боли', about: 'Работаем с 2015 года', amenities: [], faq: [] },
+  } as Schemas['ClinicPageControllerPage']
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(patient({ clinic: { ...patient().clinic!, code: 'test1' } }))),
+    http.get('*/api/patient/plans', () => HttpResponse.json([])),
+    http.get('*/web/clinic', () => HttpResponse.json(page)),
+  )
+  const user = userEvent.setup()
+  renderApp()
+  await user.click(within(await screen.findByRole('navigation', { name: 'Быстрые действия' })).getByRole('button', { name: 'Клиника' }))
+  expect(await screen.findByText('пн–сб 09:00–18:00')).toBeInTheDocument()
+  expect(screen.getByText('Лечим без боли')).toBeInTheDocument()
+  expect(screen.getByText('Работаем с 2015 года')).toBeInTheDocument()
+  expect(screen.getByText('Рейтинг 4.8 · отзывов: 12')).toBeInTheDocument()
+  const prices = screen.getByRole('region', { name: 'Популярные услуги' })
+  expect(within(prices).getByText('Лечение кариеса')).toBeInTheDocument()
+  expect(within(prices).queryByText('Консультация')).not.toBeInTheDocument()
+  await user.click(within(screen.getByRole('region', { name: 'Врачи' })).getByRole('button', { name: /Дастан Токтогулов/ }))
+  expect(await screen.findByRole('heading', { name: /Выберите дату|Выберите день/ })).toBeInTheDocument()
+})

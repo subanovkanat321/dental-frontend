@@ -15666,6 +15666,24 @@
         }
       }
     },
+    "/api/patient/link-by-phone" : {
+      "post" : {
+        "tags" : [ "patient-booking-controller" ],
+        "operationId" : "linkByPhone",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientBookingControllerLinkedCards"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patient/health/{patientId}/update-link" : {
       "post" : {
         "tags" : [ "my-health-controller" ],
@@ -44120,6 +44138,18 @@
           }
         },
         "required" : [ "clinicId" ]
+      },
+      "PatientBookingControllerLinkedCards" : {
+        "properties" : {
+          "linked" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "phoneKnown" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "linked", "phoneKnown" ]
       },
       "MyHealthLink" : {
         "properties" : {
