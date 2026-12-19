@@ -169,3 +169,13 @@ test('врач: фишка «Проблемы» гасит остальные з
   await user.click(within(chips).getByRole('button', { name: 'Всё' }))
   expect(screen.getByText('бледных: 0')).toBeInTheDocument()
 })
+
+test('зуб здоров на карте, но в плане лечения — «В плане»; больной зуб остаётся больным; в легенде и слое «Проблемы» считаются', () => {
+  const slots = jawSlots([{ number: 36, state: 'HEALTHY' }, { number: 46, state: 'CARIES' }, { number: 11, state: 'HEALTHY' }], 'PERMANENT', new Set(), new Set([36, 46]))
+  expect(slots.get(36)?.look).toBe('planned')
+  expect(slots.get(46)?.look).toBe('caries')
+  expect(slots.get(11)?.look).toBe('healthy')
+  const legend = jawLegend(slots)
+  expect(legend.find((l) => l.look === 'planned')?.count).toBe(1)
+  expect(jawLayers(slots).find((l) => l.layer === 'problems')?.count).toBe(2)
+})

@@ -109,7 +109,7 @@ function Mouth({ m, t, lang, tooth, onTooth, onPlan }: {
     <>
       {jaw3d && (
         <Jaw3dDialog title={t('jaw3dTitle')} sub={t('jaw3dSub')} lang={lang} looks={{ healthy: t('jaw3dHealthy') }}
-          slots={jawSlots(teeth, dentition)} onClose={() => setJaw3d(false)}
+          slots={jawSlots(teeth, dentition, new Set(), planned)} onClose={() => setJaw3d(false)}
           info={(_slot, s) => {
             if (s.number == null) return null
             const n = s.number

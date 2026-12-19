@@ -10,7 +10,7 @@ import type { ToothEndo, ToothState } from '../medical/toothStates'
  */
 
 /** Как выглядит зуб на 3D-карте. Кариес и «лечится» — проблемные, пломба и каналы — леченые. */
-export type JawLook = 'caries' | 'treating' | 'treated' | 'crown' | 'implant' | 'watch' | 'healthy' | 'missing'
+export type JawLook = 'caries' | 'treating' | 'treated' | 'crown' | 'implant' | 'watch' | 'planned' | 'healthy' | 'missing'
 
 /** Цвета — свои (не Diagnocat): яркие на тёмной сцене, отличаются и при дальтонизме по светлоте (кариес тёмнее «лечится»). */
 export const JAW_PAINT: Record<JawLook, JawPaint> = {
@@ -20,23 +20,25 @@ export const JAW_PAINT: Record<JawLook, JawPaint> = {
   crown: { color: '#f2d38a', metal: true },
   implant: { color: '#b9c3cd', metal: true },
   watch: { color: '#ffe14d' },
+  // В плане лечения, а на карте зуб пока здоров: лечить собираемся — бирюзовый отличается и от кариеса, и от «лечится»
+  planned: { color: '#37d6c8' },
   healthy: { color: '#ffffff' },
   missing: { color: '#ffffff', hidden: true },
 }
 
 /** Порядок легенды: сначала то, что требует внимания. */
-export const JAW_LOOKS: readonly JawLook[] = ['caries', 'treating', 'watch', 'treated', 'crown', 'implant', 'missing', 'healthy']
+export const JAW_LOOKS: readonly JawLook[] = ['caries', 'treating', 'planned', 'watch', 'treated', 'crown', 'implant', 'missing', 'healthy']
 
 export type JawLang = 'ru' | 'ky'
 
 /** Подписи легенды. Кыргызские — черновик (проверить владельцу). */
 export const JAW_LOOK_TEXT: Record<JawLang, Record<JawLook, string>> = {
   ru: {
-    caries: 'Кариес', treating: 'Лечится', watch: 'Под наблюдением', treated: 'Пломба, каналы', crown: 'Коронка', implant: 'Имплант',
+    caries: 'Кариес', treating: 'Лечится', watch: 'Под наблюдением', planned: 'В плане', treated: 'Пломба, каналы', crown: 'Коронка', implant: 'Имплант',
     missing: 'Нет зуба', healthy: 'Здоров',
   },
   ky: {
-    caries: 'Кариес', treating: 'Дарыланууда', watch: 'Байкоодо', treated: 'Пломба, каналдар', crown: 'Коронка', implant: 'Имплант',
+    caries: 'Кариес', treating: 'Дарыланууда', watch: 'Байкоодо', planned: 'Планда', treated: 'Пломба, каналдар', crown: 'Коронка', implant: 'Имплант',
     missing: 'Тиш жок', healthy: 'Дени сак',
   },
 }
@@ -59,7 +61,7 @@ export function inLayer(s: JawSlot, layer: JawLayer): boolean {
   if (s.number == null) return false
   switch (layer) {
     case 'all': return true
-    case 'problems': return s.look === 'caries' || s.look === 'treating' || s.look === 'watch'
+    case 'problems': return s.look === 'caries' || s.look === 'treating' || s.look === 'watch' || s.look === 'planned'
     case 'restorations': return s.look === 'treated' || s.look === 'crown'
     case 'canals': return s.canals
     case 'implants': return s.look === 'implant'
@@ -139,7 +141,8 @@ export function lookOf(state: ToothState | null | undefined, endo: ToothEndo | n
  * 32 места челюсти → зуб и вид. Сменный и молочный прикус — как на карте (`toothAt`): молочный зуб стоит на месте
  * постоянного, на 3D — уменьшенный постоянный аналог (`primary`, см. primaryShape в atlas/geometry/realJaw.ts).
  */
-export function jawSlots(teeth: readonly JawChartTooth[], dentition: Dentition, watched: ReadonlySet<number> = new Set()): Map<number, JawSlot> {
+export function jawSlots(teeth: readonly JawChartTooth[], dentition: Dentition, watched: ReadonlySet<number> = new Set(),
+  planned: ReadonlySet<number> = new Set()): Map<number, JawSlot> {
   const byNumber = new Map(teeth.map((t) => [t.number, t]))
   const charted = teeth.map((t) => ({ number: t.number, state: t.state ?? undefined }))
   const out = new Map<number, JawSlot>()
@@ -147,7 +150,9 @@ export function jawSlots(teeth: readonly JawChartTooth[], dentition: Dentition, 
     const number = toothAt(slot, dentition, charted)
     if (number == null) { out.set(slot, { number: null, look: 'missing', canals: false, primary: false }); continue }
     const t = byNumber.get(number)
-    const look = lookOf(t?.state, t?.endo, watched.has(number))
+    let look = lookOf(t?.state, t?.endo, watched.has(number))
+    // Зуб здоров на карте, но в плане есть работа — «В плане» (текущее состояние до лечения); больной зуб остаётся как есть
+    if (look === 'healthy' && planned.has(number)) look = 'planned'
     const canals = Boolean(t?.endo && t.endo !== 'NONE') && look !== 'missing' && look !== 'implant'
     out.set(slot, { number, look, canals, primary: isPrimaryTooth(number) })
   }

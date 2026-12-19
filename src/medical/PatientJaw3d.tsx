@@ -7,6 +7,8 @@ import { shortDate } from '../lib/time'
 import type { Task } from '../tasks/api'
 import { toothName } from './bigToothText'
 import { canalsText } from './canals'
+import { PLAN_WORK_RU, toothWork } from './planKinds'
+import type { Step } from './planMarks'
 import type { Dentition } from './dentition'
 import { hasCanals, stateText } from './toothStates'
 import { watchReason } from './toothWatchModel'
@@ -18,8 +20,10 @@ type Tooth = Schemas['ToothView']
  * «под наблюдением». Нажал зуб — что на нём, кто и когда отметил, заметка; «Открыть на карте» закрывает 3D и открывает
  * карточку этого зуба (правка — там). Данные — те же, что у карты (`/teeth`, задачи), новых запросов нет.
  */
-export function PatientJaw3d({ teeth, dentition, watches, onTooth, onClose }: {
+export function PatientJaw3d({ teeth, dentition, watches, plan, onTooth, onClose }: {
   teeth: readonly Tooth[]
+  /** План лечения пациента: зубы с несделанной работой помечены «В плане» (зуб на карте при этом может быть здоров). */
+  plan?: readonly Step[]
   dentition: Dentition
   watches: ReadonlyMap<number, Task>
   /** Открыть карточку зуба на карте (окно 3D закрывается). */
@@ -27,12 +31,19 @@ export function PatientJaw3d({ teeth, dentition, watches, onTooth, onClose }: {
   onClose: () => void
 }) {
   const byNumber = new Map(teeth.map((t) => [t.number, t]))
-  const slots = useMemo(() => jawSlots(teeth, dentition, new Set(watches.keys())), [teeth, dentition, watches])
+  const work = useMemo(() => toothWork(plan), [plan])
+  const planned = useMemo(() => new Set([...work].filter(([, w]) => w.plan.length > 0).map(([n]) => n)), [work])
+  const slots = useMemo(() => jawSlots(teeth, dentition, new Set(watches.keys()), planned), [teeth, dentition, watches, planned])
   const list = teeth.filter((t) => t.state !== 'HEALTHY' || (t.endo && t.endo !== 'NONE')).sort((a, b) => a.number - b.number)
+  const plannedOnly = [...planned].filter((n) => !list.some((t) => t.number === n)).sort((a, b) => a - b)
+  const planText = (n: number) => (work.get(n)?.plan ?? []).map((k) => PLAN_WORK_RU[k]).join(', ')
   return (
     <Jaw3dDialog title="Зубы в 3D" sub="Цветом по карте пациента · модель общая, не снимок" slots={slots} onClose={onClose}
-      list={list.length ? (
-        <ul className="jaw3d-list">{list.map((t) => <li key={t.number}><b>{t.number}</b> — {stateText(t.number, t.state ?? 'HEALTHY', t.surfaces, t.endo)}</li>)}</ul>
+      list={list.length || plannedOnly.length ? (
+        <ul className="jaw3d-list">
+          {list.map((t) => <li key={t.number}><b>{t.number}</b> — {stateText(t.number, t.state ?? 'HEALTHY', t.surfaces, t.endo)}</li>)}
+          {plannedOnly.map((n) => <li key={`p${n}`}><b>{n}</b> — в плане: {planText(n)}</li>)}
+        </ul>
       ) : <p className="hint">На карте всё здорово — отметок нет.</p>}
       info={(_slot, s) => {
         if (s.number == null) return <p className="hint">На этом месте в молочном прикусе зуба нет.</p>
@@ -50,6 +61,7 @@ export function PatientJaw3d({ teeth, dentition, watches, onTooth, onClose }: {
             </div>
             <p>{stateText(n, state, t?.surfaces, t?.endo)}</p>
             {canals && <p className="hint small">Каналы: {canals}</p>}
+            {planned.has(n) && <p>🗂 В плане: {planText(n)}</p>}
             {watch && <p>🔍 {JAW_LOOK_TEXT.ru.watch}{why ? ` — ${why}` : ''}{watch.dueAt ? `, пересмотреть ${shortDate(watch.dueAt)}` : ''}</p>}
             {t?.note && <p className="hint">Заметка: {t.note}</p>}
             {t?.updatedAt && <p className="hint small">Отметил{t.doctorName ? ` ${t.doctorName},` : ''} {shortDate(t.updatedAt)}</p>}
