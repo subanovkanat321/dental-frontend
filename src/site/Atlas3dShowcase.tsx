@@ -169,6 +169,7 @@ export default function Atlas3dShowcase({ fallback, only }: { fallback: ReactNod
   return (
     <div ref={box} className={`vis vis-3d${onScreen ? '' : ' paused'}`}>
       <div className="vis-3d-stage" onPointerDown={() => setAuto(false)}>
+        <div className="vis-3d-view">
         <canvas ref={canvas} className="vis-3d-canvas" aria-label={`3D-модель: ${scene.chip}`} role="img" />
         <div className="vis-3d-tags" aria-hidden="true">
           {status === 'ready' && scene.labels.map((l, i) => (
@@ -177,6 +178,7 @@ export default function Atlas3dShowcase({ fallback, only }: { fallback: ReactNod
           ))}
         </div>
         {status !== 'ready' && <span className="vis-3d-loading"><span className="vis-3d-spin" />Загружаем 3D…</span>}
+        </div>
         <p key={`${scene.id}-${step}`} className="vis-3d-caption" aria-live="polite">
           {scene.steps && <strong>{scene.text}. </strong>}{caption}
         </p>

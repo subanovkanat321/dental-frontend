@@ -173,8 +173,10 @@ export function PatientShowcase({ lang = 'ru', className, heading = 'h2', bare =
         <Card example={t.example} head={t.plan} i={1}>
           <div className="pshow-plan" aria-hidden="true">
             <p className="pshow-plan-head"><strong>{t.planName}</strong><span className="pshow-tag">{t.planNew}</span></p>
-            {t.planRows.map(([stage, what, sum]) => (
-              <p key={stage} className="pshow-row"><span><small>{stage}</small>{what}</span><b>{som(sum)} {t.som}</b></p>
+            {t.planRows.map(([stage, what, sum], n) => (
+              <p key={stage} className="pshow-row" style={{ '--d': `${n * 120}ms` } as CSSProperties}>
+                <em>{n + 1}</em><span><small>{stage}</small>{what}</span><b>{som(sum)} {t.som}</b>
+              </p>
             ))}
             <p className="pshow-row total"><span>{t.planTotal}</span><b>{som(t.planRows.reduce((a, r) => a + r[2], 0))} {t.som}</b></p>
             <span className="pshow-btn">{t.planAgree}</span>
@@ -183,14 +185,14 @@ export function PatientShowcase({ lang = 'ru', className, heading = 'h2', bare =
         <Card example={t.example} head={t.report} i={2}>
           <div className="pshow-pdf" aria-hidden="true">
             <span className="pshow-pdf-badge">PDF</span>
-            <p className="pshow-pdf-clinic"><i />{t.reportClinic}</p>
-            <p className="pshow-pdf-title">{t.reportTitle}</p>
+            <div className="pshow-pdf-band"><p className="pshow-pdf-clinic"><i />{t.reportClinic}</p>
+              <p className="pshow-pdf-title">{t.reportTitle}</p></div>
             <div className="pshow-formula">
               {FORMULA.map((row, r) => (
                 <div key={r}>{row.map((l, i) => <i key={i} style={{ background: LOOK[l], '--d': `${(r * 16 + i) * 25}ms` } as CSSProperties} />)}</div>
               ))}
             </div>
-            <ul>{t.reportLines.map((x) => <li key={x}>{x}</li>)}</ul>
+            <ul>{t.reportLines.map((x, n) => <li key={x} className={`l-${['treating', 'treated', 'implant'][n]}`}>{x}</li>)}</ul>
             <p className="pshow-pdf-sign">{t.reportSign} <span /></p>
           </div>
         </Card>

@@ -9,6 +9,7 @@
   filter: blur(60px); animation: vis3d-swirl 18s linear infinite; }
 @keyframes vis3d-swirl { to { transform: rotate(360deg); } }
 .vis-3d.paused .vis-3d-stage::before { animation-play-state: paused; }
+.vis-3d-view { position: absolute; inset: 0; }
 .vis-3d-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y; }
 .vis-3d-canvas:active { cursor: grabbing; }
 /* Телефон: палец листает страницу, модель крутится сама */
@@ -60,8 +61,11 @@
 .vis-3d-credit { margin: 0; font-size: .75rem; color: var(--about-muted, #6b7385); }
 .vis-3d-credit a { color: inherit; }
 @media (max-width: 759px) {
-  .vis-3d-stage { aspect-ratio: 1 / 1.05; border-radius: 20px; }
-  .vis-3d-caption { font-size: .86rem; left: 10px; right: 10px; bottom: 10px; }
+  /* Телефон: модель — на всю ширину, подпись под ней, а не поверх (раньше закрывала нижнюю челюсть) */
+  .vis-3d-stage { aspect-ratio: auto; display: grid; border-radius: 20px; }
+  .vis-3d-view { position: relative; inset: auto; aspect-ratio: 1 / 1; }
+  .vis-3d-caption { position: relative; left: auto; right: auto; bottom: auto; margin: 0 10px 10px; font-size: .86rem; background: #fff; }
+  .vis-3d-tag > span { font-size: .78rem; padding: 3px 8px; }
   .vis-3d-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 4px 16px 8px; }
   .vis-3d-chips button { flex: none; }
 }
