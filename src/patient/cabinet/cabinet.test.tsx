@@ -223,6 +223,35 @@ test('«Выйти везде» в Telegram: гаснут входы в брау
   vi.restoreAllMocks()
 })
 
+test('«Оплаты и документы»: снимок, который показал врач — с подписью и кнопкой «Открыть»', async () => {
+  window.history.replaceState(null, '', '/me')
+  patientData()
+  let asked = 0
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me())),
+    http.get('*/api/patient/documents', () => HttpResponse.json({
+      payments: [], contracts: [], prescriptions: [], works: [],
+      images: [{ id: 9, clinicId: 1, clinicName: 'Стоматология «Тест»', kind: 'XRAY', caption: '36 до лечения', takenOn: '2026-11-20', pdf: false }],
+    } satisfies Schemas['PatientDocumentsView'])),
+    http.get('*/api/patient/documents/images/9', ({ request }) => {
+      if (new URL(request.url).searchParams.get('thumb')) return new HttpResponse(new Uint8Array([1]), { headers: { 'Content-Type': 'image/jpeg' } })
+      asked++
+      return new HttpResponse(new Uint8Array([1]), { headers: { 'Content-Type': 'image/png' } })
+    }),
+  )
+  const { createObjectURL, revokeObjectURL } = URL
+  Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:test'), revokeObjectURL: vi.fn() })
+  const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+  renderApp()
+  const band = await screen.findByRole('region', { name: 'Оплаты и документы' })
+  expect(await within(band).findByRole('heading', { name: '36 до лечения' })).toBeInTheDocument()
+  await userEvent.click(within(band).getByRole('button', { name: 'Открыть' }))
+  await waitFor(() => expect(asked).toBe(1))
+  expect(click).toHaveBeenCalled()
+  click.mockRestore()
+  Object.assign(URL, { createObjectURL, revokeObjectURL })
+})
+
 test('«Оплаты и документы»: оплаты с квитанцией текстом, договор со сканом — скачать', async () => {
   window.history.replaceState(null, '', '/me')
   patientData()

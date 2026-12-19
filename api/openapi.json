@@ -3062,6 +3062,51 @@
         }
       }
     },
+    "/api/patients/{patientId}/files/{fileId}/shared" : {
+      "put" : {
+        "tags" : [ "medical-record-controller" ],
+        "operationId" : "shared",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "fileId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MedicalRecordControllerShared"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientFilesView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/{patientId}/files/{fileId}/post-text" : {
       "put" : {
         "tags" : [ "medical-record-controller" ],
@@ -26691,6 +26736,42 @@
         }
       }
     },
+    "/api/patient/documents/images/{id}" : {
+      "get" : {
+        "tags" : [ "patient-documents-controller" ],
+        "operationId" : "image_7",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "thumb",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patient/documents/contracts/{id}/scan" : {
       "get" : {
         "tags" : [ "patient-documents-controller" ],
@@ -27800,7 +27881,7 @@
     "/api/expenses/shared" : {
       "get" : {
         "tags" : [ "expense-controller" ],
-        "operationId" : "shared",
+        "operationId" : "shared_1",
         "parameters" : [ {
           "name" : "from",
           "in" : "query",
@@ -35169,12 +35250,13 @@
         },
         "required" : [ "doctorId", "onSite", "withdrawnByPatient" ]
       },
-      "MedicalRecordControllerPostText" : {
+      "MedicalRecordControllerShared" : {
         "properties" : {
-          "text" : {
-            "type" : "string"
+          "shared" : {
+            "type" : "boolean"
           }
-        }
+        },
+        "required" : [ "shared" ]
       },
       "PatientFilesView" : {
         "properties" : {
@@ -35216,9 +35298,19 @@
           },
           "contentType" : {
             "type" : "string"
+          },
+          "sharedWithPatient" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "canDelete", "id", "sizeBytes" ]
+      },
+      "MedicalRecordControllerPostText" : {
+        "properties" : {
+          "text" : {
+            "type" : "string"
+          }
+        }
       },
       "ChartControllerDentitionRequest" : {
         "properties" : {
@@ -54860,6 +54952,35 @@
         },
         "required" : [ "clinicId", "id" ]
       },
+      "PatientDocumentsImage" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "clinicId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "clinicName" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string"
+          },
+          "caption" : {
+            "type" : "string"
+          },
+          "takenOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "pdf" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "clinicId", "id", "pdf" ]
+      },
       "PatientDocumentsPaid" : {
         "properties" : {
           "paidAt" : {
@@ -54978,6 +55099,12 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/PatientDocumentsWork"
+            }
+          },
+          "images" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PatientDocumentsImage"
             }
           }
         }

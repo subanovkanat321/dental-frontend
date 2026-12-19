@@ -115,6 +115,11 @@ export function PatientFiles({ patientId, compact = false, defaultKind = 'XRAY',
     mutationFn: (fileId) => unwrap(api.DELETE('/api/patients/{patientId}/files/{fileId}', { params: { path: { patientId, fileId } } })),
     onSuccess: () => client.invalidateQueries({ queryKey: ['files', patientId] }),
   })
+  // «Показать в кабинете пациента» (V501): по умолчанию нет — врач открывает пациенту только то, что решил сам
+  const share = useMutation<unknown, ApiError, { fileId: number; shared: boolean }>({
+    mutationFn: ({ fileId, shared }) => unwrap(api.PUT('/api/patients/{patientId}/files/{fileId}/shared', { params: { path: { patientId, fileId } }, body: { shared } })),
+    onSuccess: () => client.invalidateQueries({ queryKey: ['files', patientId] }),
+  })
   // Открыть в новой вкладке: снимок — картинкой, PDF — встроенным просмотром браузера (тип blob — из ответа сервера)
   const view = async (f: FileView) => {
     const blob = await fetchBlob(`/api/patients/${patientId}/files/${f.id}`)
@@ -157,6 +162,11 @@ export function PatientFiles({ patientId, compact = false, defaultKind = 'XRAY',
               {f.postText && <PostTextCopy text={f.postText} />}
               {/* PDF — тоже: в бот файлом, по ссылке — карточка «Открыть PDF» */}
               <FileSend patientId={patientId} file={f} phone={phone} />
+              <label className="file-share">
+                <input type="checkbox" checked={Boolean(f.sharedWithPatient)} disabled={share.isPending}
+                  onChange={(e) => share.mutate({ fileId: f.id!, shared: e.target.checked })} />
+                <span>Показать в кабинете пациента</span>
+              </label>
             </li>
           ))}
         </ul>
@@ -173,6 +183,7 @@ export function PatientFiles({ patientId, compact = false, defaultKind = 'XRAY',
       </div>
       {status && <p role="status" className={status.startsWith('Загружено') ? 'tone-ok' : 'hint'}>{status}</p>}
       {remove.error && <p className="error">{remove.error.message}</p>}
+      {share.error && <p className="error" role="alert">{share.error.message}</p>}
     </section>
   )
 }

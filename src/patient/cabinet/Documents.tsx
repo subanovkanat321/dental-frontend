@@ -3,6 +3,7 @@ import { useState } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../../api/client'
 import { download } from '../../lib/download'
+import { useBlobUrl } from '../../lib/useBlobUrl'
 import { dateOf, somText } from '../../lib/time'
 import { dateYear, type Lang } from '../i18n'
 import type { CT } from './texts'
@@ -11,6 +12,7 @@ type Payment = Schemas['PatientDocumentsPayment']
 type Contract = Schemas['PatientDocumentsContract']
 type Prescription = Schemas['PatientDocumentsPrescription']
 type Work = Schemas['PatientDocumentsWork']
+type Img = Schemas['PatientDocumentsImage']
 
 /**
  * «Оплаты и документы» в кабинете: оплаченные приёмы с квитанцией, подписанный договор и назначения врача (с согласием на лечение) — только
@@ -24,8 +26,9 @@ export function Documents({ t, lang }: { t: CT; lang: Lang }) {
   const contracts = docs.data?.contracts ?? []
   const prescriptions = docs.data?.prescriptions ?? []
   const works = docs.data?.works ?? []
+  const images = docs.data?.images ?? []
   const [done, setDone] = useState(false)
-  if (!payments.length && !contracts.length && !prescriptions.length && !works.length && !done) return null
+  if (!payments.length && !contracts.length && !prescriptions.length && !works.length && !images.length && !done) return null
   return (
     <section className="cab-band" id="documents" aria-labelledby="cab-documents">
       <p className="cab-eyebrow">{t('docsEyebrow')}</p>
@@ -33,6 +36,7 @@ export function Documents({ t, lang }: { t: CT; lang: Lang }) {
       <div className="cab-docs">
         {done && <p className="cab-small" role="status">{t('docWorkDone')}</p>}
         {works.map((w) => <WorkItem key={w.id} w={w} t={t} lang={lang} onDone={() => setDone(true)} />)}
+        {images.map((f) => <ImageItem key={`img-${f.id}`} f={f} t={t} lang={lang} />)}
         {prescriptions.map((p) => <PrescriptionItem key={`rx-${p.appointmentId}`} p={p} t={t} lang={lang} />)}
         {contracts.map((c) => <ContractItem key={c.id} c={c} t={t} lang={lang} />)}
         {payments.map((p) => <PaymentItem key={p.appointmentId} p={p} t={t} lang={lang} />)}
@@ -153,6 +157,38 @@ function PaymentItem({ p, t, lang }: { p: Payment; t: CT; lang: Lang }) {
       <button type="button" className="cab-btn small" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
         {open ? t('docHide') : p.receiptNumber ? t('docReceiptN', { n: String(p.receiptNumber).padStart(6, '0') }) : t('docReceipt')}
       </button>
+    </article>
+  )
+}
+
+/**
+ * Снимок или документ, который врач показал в кабинете (V501 бэкенда): миниатюра (у PDF — значок), подпись, дата, клиника и
+ * «Открыть». Файл — через тот же вход, что весь кабинет; в списке только то, что врач отметил «Показать пациенту».
+ */
+function ImageItem({ f, t, lang }: { f: Img; t: CT; lang: Lang }) {
+  const [failed, setFailed] = useState(false)
+  const thumb = useBlobUrl(f.pdf ? null : `/api/patient/documents/images/${f.id}?thumb=true`)
+  const name = f.caption || t(`docImage${f.kind === 'XRAY' || f.kind === 'PHOTO' ? f.kind : 'OTHER'}`)
+  const open = async () => {
+    setFailed(false)
+    try {
+      await download(`/api/patient/documents/images/${f.id}`, f.pdf ? 'document.pdf' : 'image.jpg')
+    }
+    catch {
+      setFailed(true)
+    }
+  }
+  return (
+    <article className="cab-glass cab-doc">
+      {thumb && thumb !== 'error' ? <img className="cab-doc-thumb" src={thumb.url} alt="" width={56} height={56} />
+        : <span className="cab-card-icon" aria-hidden="true">{f.pdf ? '📄' : '🩻'}</span>}
+      <div className="cab-doc-body">
+        <h3>{name}</h3>
+        <p className="cab-muted">{[f.clinicName, f.takenOn && dateYear(lang, f.takenOn)].filter(Boolean).join(' · ')}</p>
+        <p className="cab-small">{t('docImageHint')}</p>
+        {failed && <p className="cab-small" role="alert">{t('docError')}</p>}
+      </div>
+      <button type="button" className="cab-btn small" onClick={() => void open()}>{t('docOpen')}</button>
     </article>
   )
 }

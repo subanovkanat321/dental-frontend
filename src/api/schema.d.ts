@@ -1012,6 +1012,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{patientId}/files/{fileId}/shared": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["shared"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{patientId}/files/{fileId}/post-text": {
         parameters: {
             query?: never;
@@ -11220,6 +11236,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patient/documents/images/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["image_7"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patient/documents/contracts/{id}/scan": {
         parameters: {
             query?: never;
@@ -11899,7 +11931,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["shared"];
+        get: operations["shared_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -15312,8 +15344,8 @@ export interface components {
             hiddenAt?: string;
             hiddenReason?: string;
         };
-        MedicalRecordControllerPostText: {
-            text?: string;
+        MedicalRecordControllerShared: {
+            shared: boolean;
         };
         PatientFilesView: {
             /** Format: int64 */
@@ -15333,6 +15365,10 @@ export interface components {
             /** Format: date-time */
             linkUntil?: string;
             contentType?: string;
+            sharedWithPatient?: boolean;
+        };
+        MedicalRecordControllerPostText: {
+            text?: string;
         };
         ChartControllerDentitionRequest: {
             /** @enum {string} */
@@ -23052,6 +23088,18 @@ export interface components {
             signedOn?: string;
             scanType?: string;
         };
+        PatientDocumentsImage: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            clinicId: number;
+            clinicName?: string;
+            kind?: string;
+            caption?: string;
+            /** Format: date */
+            takenOn?: string;
+            pdf: boolean;
+        };
         PatientDocumentsPaid: {
             /** Format: date-time */
             paidAt?: string;
@@ -23096,6 +23144,7 @@ export interface components {
             contracts?: components["schemas"]["PatientDocumentsContract"][];
             prescriptions?: components["schemas"]["PatientDocumentsPrescription"][];
             works?: components["schemas"]["PatientDocumentsWork"][];
+            images?: components["schemas"]["PatientDocumentsImage"][];
         };
         PatientDocumentsWork: {
             /** Format: uuid */
@@ -27233,6 +27282,33 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    shared: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+                fileId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MedicalRecordControllerShared"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientFilesView"];
+                };
             };
         };
     };
@@ -46109,6 +46185,30 @@ export interface operations {
             };
         };
     };
+    image_7: {
+        parameters: {
+            query?: {
+                thumb?: boolean;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+        };
+    };
     scan_2: {
         parameters: {
             query?: never;
@@ -47027,7 +47127,7 @@ export interface operations {
             };
         };
     };
-    shared: {
+    shared_1: {
         parameters: {
             query: {
                 from: string;
