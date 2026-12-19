@@ -140,6 +140,6 @@ test('«О клинике»: часы, о нас, рейтинг, врачи и 
   const prices = screen.getByRole('region', { name: 'Популярные услуги' })
   expect(within(prices).getByText('Лечение кариеса')).toBeInTheDocument()
   expect(within(prices).queryByText('Консультация')).not.toBeInTheDocument()
-  await user.click(within(screen.getByRole('region', { name: 'Врачи' })).getByRole('button', { name: /Дастан Токтогулов/ }))
+  await user.click(within(screen.getByRole('region', { name: 'Врачи' })).getByRole('button', { name: 'Записаться' }))
   expect(await screen.findByRole('heading', { name: /Выберите дату|Выберите день/ })).toBeInTheDocument()
 })
