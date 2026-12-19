@@ -42,10 +42,10 @@ export function storyOf(serviceName: string | undefined | null): StoryId | null 
   const s = (serviceName ?? '').toLowerCase()
   if (!s) return null
   if (/отбел|whiten|агарт/.test(s)) return 'whiten'
-  if (/винир|veneer|люминир|эстетическ.*реставр/.test(s)) return 'veneer'
-  if (/герметик|фиссур/.test(s)) return 'sealant'
-  if (/чистк|гигиен|камн|налёт|налет|скейлинг|тазалоо/.test(s)) return 'clean'
+  if (/винир|veneer|люминир/.test(s)) return 'veneer'
+  if (/герметик|герметизац|запечатыван/.test(s)) return 'sealant'
+  if (/чистк|гигиен|отложен|камн|налёт|налет|скейлинг|тазалоо/.test(s)) return 'clean'
   if (/имплант/.test(s) && !/коронк|абатмент|удален/.test(s)) return 'implant'
-  if (/удален|экстракц|жулуу/.test(s) && !/нерв|пульп|канал/.test(s)) return 'extract'
+  if (/^(простое |сложное |хирургическое |атипичное )?удаление (зуба|зубов|корня|молочного|мудрости|восьмерки)|экстракц|жулуу/.test(s)) return 'extract'
   return null
 }

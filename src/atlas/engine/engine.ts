@@ -12,7 +12,7 @@ import { CUT_X, type ToothGroup } from '../geometry/toothModel'
 import type { MeshData } from '../geometry/mesher'
 import type { GeometryRequest, GeometryResponse } from '../geometry/worker'
 import type { ArchId } from '../geometry/archModel'
-import type { OrthoView } from '../geometry/orthoModel'
+import { setPatientCrowding, type OrthoView, type ToothPose } from '../geometry/orthoModel'
 import { createArchScene, type ArchScene } from './archScene'
 import { createJawScene, createWisdomScene, type JawScene, type WisdomScene } from './jawScene'
 import { createBracesScene, type BracesScene } from './bracesScene'
@@ -41,6 +41,11 @@ export interface EngineCallbacks {
 }
 
 /** Управление 3D-сценой из React. */
+export interface OrthoEditHandlers {
+  onSelect(fdi: number | null): void
+  onChange(poses: Record<number, ToothPose>): void
+}
+
 export interface AtlasEngine {
   setView(view: AtlasView): void
   setMode(mode: AtlasMode): void
@@ -63,6 +68,17 @@ export interface AtlasEngine {
   setOrtho(id: OrthoView): void
   /** Кабинет пациента: брекеты на доле лечения a (0 — до, 1 — после); null — обычный ролик. */
   setOrthoFixed(a: number | null): void
+  /**
+   * Правка зубов руками (CRM, «Ход лечения»): зуб берут мышью или пальцем и двигают по экрану (в плоскости вида), `onChange` —
+   * после отпускания, с положениями всех зубов; пустое место — вращение камеры как обычно. null — выключить. Только настоящая анатомия.
+   */
+  setOrthoEdit(edit: OrthoEditHandlers | null): void
+  /** Положения зубов для правки (исходное положение врача) — сцена перерисовывается сразу. */
+  setOrthoPoses(poses: Partial<Record<number, ToothPose>>): void
+  /** Выбрать зуб (подсветка) или снять выбор. */
+  selectOrthoTooth(fdi: number | null): void
+  /** Повернуть выбранный зуб вокруг своей оси на deg градусов (кнопки ↺ ↻). */
+  rotateOrthoTooth(deg: number): void
   /** Цвет резиночек на замочках: верхняя и нижняя челюсть; null — резиночек нет. */
   setOrthoLigatures(upper: string | null, lower: string | null): void
   /** Шаг ролика (кнопки «назад/дальше»): сыграть только его и ждать. */
@@ -653,6 +669,84 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
   canvas.addEventListener('pointerdown', onDown)
   canvas.addEventListener('pointerup', onUp)
 
+  // Правка зубов руками: взял зуб — двигаешь по экрану; пустое место — камера крутится как обычно
+  let edit: OrthoEditHandlers | null = null
+  let editPoses: Record<number, ToothPose> = {}
+  let editSel: number | null = null
+  let drag: { fdi: number; keys: [keyof ToothPose, keyof ToothPose]; s1: [number, number]; s2: [number, number]; x0: number; y0: number; start: ToothPose; shift: boolean } | null = null
+  const editScene = () => (view === 'braces' && braces && 'pickables' in braces ? braces : null)
+  const ZERO_POSE: ToothPose = { dn: 0, dt: 0, dy: 0, rot: 0 }
+  const REACH = 0.8
+  const clampPose = (p: ToothPose): ToothPose => ({
+    dn: Math.max(-REACH, Math.min(REACH, p.dn)), dt: Math.max(-REACH, Math.min(REACH, p.dt)), dy: Math.max(-REACH, Math.min(REACH, p.dy)),
+    rot: Math.max(-60, Math.min(60, p.rot)),
+  })
+  const applyEdit = () => {
+    setPatientCrowding(editPoses)
+    editScene()?.setFixed(orthoFixed ?? 0)
+    busy(2)
+  }
+  const selectEdit = (fdi: number | null) => {
+    editSel = fdi
+    editScene()?.highlight(fdi)
+    edit?.onSelect(fdi)
+    busy(1)
+  }
+  const screenPx = (p: THREE.Vector3) => {
+    const q = p.clone().project(camera)
+    return [(q.x * 0.5 + 0.5) * (canvas.clientWidth || 1), (-q.y * 0.5 + 0.5) * (canvas.clientHeight || 1)] as const
+  }
+  const onEditDown = (e: PointerEvent) => {
+    const sc = editScene()
+    if (!edit || !sc || e.button !== 0) return
+    const r = canvas.getBoundingClientRect()
+    raycaster.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), camera)
+    const hit = raycaster.intersectObjects(sc.pickables(), false)[0]
+    if (!hit) return
+    const fdi = hit.object.userData.fdi as number
+    const ax = sc.axesOf(fdi)
+    if (!ax) return
+    selectEdit(fdi)
+    // Двигаем в плоскости экрана: берём две оси зуба, что лежат ближе к ней (третья — вдоль взгляда)
+    const look = camera.getWorldDirection(new THREE.Vector3())
+    const axes: [keyof ToothPose, THREE.Vector3][] = [['dn', ax.out], ['dt', ax.along], ['dy', ax.axis]]
+    axes.sort((a, b) => Math.abs(a[1].dot(look)) - Math.abs(b[1].dot(look)))
+    const o = screenPx(ax.origin)
+    const per = (d: THREE.Vector3): [number, number] => { const q = screenPx(ax.origin.clone().addScaledVector(d, 0.5)); return [(q[0] - o[0]) * 2, (q[1] - o[1]) * 2] }
+    drag = { fdi, keys: [axes[0]![0], axes[1]![0]], s1: per(axes[0]![1]), s2: per(axes[1]![1]), x0: e.clientX, y0: e.clientY, start: { ...(editPoses[fdi] ?? ZERO_POSE) }, shift: e.shiftKey }
+    controls.enabled = false
+    try { canvas.setPointerCapture(e.pointerId) } catch { /* без захвата тоже работает */ }
+    e.stopImmediatePropagation()
+    e.preventDefault()
+  }
+  const onEditMove = (e: PointerEvent) => {
+    if (!drag) return
+    const dx = e.clientX - drag.x0, dy = e.clientY - drag.y0
+    const next = { ...drag.start }
+    if (drag.shift) {
+      // Shift — поворот вокруг оси зуба: вправо — по часовой
+      next.rot = drag.start.rot + dx * 0.4
+    } else {
+      const det = drag.s1[0] * drag.s2[1] - drag.s1[1] * drag.s2[0]
+      if (Math.abs(det) < 1e-6) return
+      next[drag.keys[0]] = drag.start[drag.keys[0]] + (dx * drag.s2[1] - dy * drag.s2[0]) / det
+      next[drag.keys[1]] = drag.start[drag.keys[1]] + (drag.s1[0] * dy - drag.s1[1] * dx) / det
+    }
+    editPoses[drag.fdi] = clampPose(next)
+    applyEdit()
+  }
+  const onEditUp = (e: PointerEvent) => {
+    if (!drag) return
+    drag = null
+    controls.enabled = true
+    try { canvas.releasePointerCapture(e.pointerId) } catch { /* уже отпущен */ }
+    edit?.onChange({ ...editPoses })
+  }
+  canvas.addEventListener('pointerdown', onEditDown, { capture: true })
+  canvas.addEventListener('pointermove', onEditMove)
+  canvas.addEventListener('pointerup', onEditUp)
+  canvas.addEventListener('pointercancel', onEditUp)
+
   /**
    * Качество под устройство: если кадр стабильно дольше SLOW_FRAME_MS (меньше ~25 кадров в секунду),
    * сначала снижаем плотность пикселей (до 1), потом выключаем тени. Обратно не повышаем — чтобы
@@ -822,6 +916,22 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
       braces?.setFixed(a)
       busy(6)
     },
+    setOrthoEdit(next) {
+      edit = next
+      if (!next) { drag = null; controls.enabled = true; editScene()?.highlight(null); editSel = null }
+    },
+    setOrthoPoses(poses) {
+      editPoses = Object.fromEntries(Object.entries(poses).map(([k, v]) => [Number(k), { ...v! }]))
+      applyEdit()
+    },
+    selectOrthoTooth(fdi) { selectEdit(fdi) },
+    rotateOrthoTooth(deg) {
+      if (editSel == null) return
+      const cur = editPoses[editSel] ?? ZERO_POSE
+      editPoses[editSel] = clampPose({ ...cur, rot: cur.rot + deg })
+      applyEdit()
+      edit?.onChange({ ...editPoses })
+    },
     setOrthoLigatures(upper, lower) {
       orthoLig = [upper, lower]
       braces?.setLigatures(upper, lower)
@@ -899,6 +1009,10 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
       observer.disconnect()
       canvas.removeEventListener('pointerdown', onDown)
       canvas.removeEventListener('pointerup', onUp)
+      canvas.removeEventListener('pointerdown', onEditDown, { capture: true })
+      canvas.removeEventListener('pointermove', onEditMove)
+      canvas.removeEventListener('pointerup', onEditUp)
+      canvas.removeEventListener('pointercancel', onEditUp)
       worker.terminate()
       controls.dispose()
       panels.disconnect()

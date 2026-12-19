@@ -43,6 +43,10 @@ export function createRealBracesScene(m: Materials, meshes: Map<string, RealMesh
   ghost.transparent = true
   ghost.opacity = 0.35
   ghost.depthWrite = false
+  // Зуб, который двигает врач (правка руками)
+  const picked = own(cloneSurface(m.toothJaw))
+  picked.vertexColors = false
+  picked.color.set('#ffcf5a')
   const metal = own(new THREE.MeshPhysicalMaterial({ color: '#d4d9de', metalness: 1, roughness: 0.25 }))
   const wireMat = own(new THREE.MeshPhysicalMaterial({ color: '#c9ced4', metalness: 1, roughness: 0.2 }))
   // Кость — как на «Челюсти» (верх фиолетовый, низ синий), но прозрачнее: корни видно, как они двигаются в кости
@@ -76,6 +80,7 @@ export function createRealBracesScene(m: Materials, meshes: Map<string, RealMesh
     mesh.position.copy(frame.neck).negate()
     mesh.castShadow = mesh.receiveShadow = true
     mesh.renderOrder = 3
+    mesh.userData.fdi = fdi
     pose.add(mesh)
     ;(upper ? root : lowerJaw).add(pose)
     // Элайнер: «чехол» по коронке чуть больше зуба (масштаб вокруг середины коронки)
@@ -192,6 +197,21 @@ export function createRealBracesScene(m: Materials, meshes: Map<string, RealMesh
     /** Показать лечение пациента на доле a (0 — до, 1 — после); null — вернуть ролик. */
     setFixed(a: number | null) { fixed = a; lastA = -1; wireKey = '' },
     setLigatures(upper: string | null, lower: string | null) { lig.set(upper, lower) },
+    /** Правка зубов руками (медкарта → «Ход лечения»): сетки зубов для луча, их оси в мире и подсветка выбранного. */
+    pickables(): THREE.Object3D[] { return teeth.map((t) => t.pose.children[0]!) },
+    axesOf(fdi: number): { origin: THREE.Vector3; out: THREE.Vector3; along: THREE.Vector3; axis: THREE.Vector3 } | null {
+      const t = byFdi.get(fdi)
+      if (!t) return null
+      root.updateMatrixWorld(true)
+      const m = t.pose.parent!.matrixWorld
+      return {
+        origin: t.pose.getWorldPosition(new THREE.Vector3()),
+        out: t.frame.out.clone().transformDirection(m), along: t.frame.along.clone().transformDirection(m), axis: t.frame.axis.clone().transformDirection(m),
+      }
+    },
+    highlight(fdi: number | null) {
+      for (const t of teeth) (t.pose.children[0] as THREE.Mesh).material = t.fdi === fdi ? picked : toothMat
+    },
     replay(time: number) { player.start(time); wireKey = '' },
     stepTo(step: number, time: number) { player.go(step, time); wireKey = '' },
     viewDir: () => new THREE.Vector3(0, 0.12, 1).normalize(),

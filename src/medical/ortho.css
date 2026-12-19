@@ -37,3 +37,9 @@
 /* Поле даты не вылезает за край формы на телефоне */
 .ortho-form .field { min-width: 0; }
 .ortho-form .field input, .ortho-form .field button { max-width: 100%; box-sizing: border-box; }
+
+/* Правка зубов руками в 3D (OrthoPose3d) */
+.ortho-pose3d { margin: 8px 0 12px; }
+.ortho-pose3d-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
+.ortho-pose3d-sel { margin: 0 6px; font-weight: 600; }
+.ortho-pose3d-view { height: min(62vh, 520px); background: var(--surface-2, #f1f6f6); cursor: grab; }

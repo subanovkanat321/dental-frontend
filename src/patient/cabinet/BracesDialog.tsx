@@ -88,17 +88,17 @@ export function BracesDialog({ progress, active, t, lang, onClose }: {
               <input id="braces-pct" type="range" min={0} max={100} step={1} value={pct} onChange={(e) => setPct(Number(e.target.value))} />
             </>
           )}
-          <div className="braces-slider-marks" aria-hidden="true">
-            <span>{t('bracesStart')}</span>
+          <div className="braces-slider-marks">
+            <span aria-hidden="true">{t('bracesStart')}</span>
             <button type="button" onClick={() => setPct(current)}>{t('bracesNow')}</button>
-            <span>{t('bracesDone')}</span>
+            <span aria-hidden="true">{t('bracesDone')}</span>
           </div>
         </div>
       </div>
       <div className="jaw3d-body">
         {last && <p className="hint">{t('bracesLastCheck', { date: dateYear(lang, last.day) })} · {t('bracesPercent', { n: String(last.percent) })}</p>}
         <p className="hint">{t('bracesMonths', { n: String(progress.plannedMonths) })}</p>
-        <p className="jaw3d-credit">Анатомия: BodyParts3D © DBCLS, CC BY-SA 2.1 JP</p>
+        <p className="jaw3d-credit">{t('credit3d')} BodyParts3D © DBCLS, CC BY-SA 2.1 JP</p>
       </div>
     </div>,
     document.body,

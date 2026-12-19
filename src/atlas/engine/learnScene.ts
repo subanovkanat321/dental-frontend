@@ -268,6 +268,8 @@ function smile(m: Materials, root: THREE.Group, bag: { dispose(): void }[], spli
   const shellGeo = new Map(data.filter(([name]) => /incisor|canine/i.test(name)).map(([name, mesh]) => [name, toGeometry(cropCrown(mesh))]))
   for (const g of shellGeo.values()) bag.push(g)
   const shells: THREE.Mesh[] = []
+  /** Очерёдность винира: от центра дуги (11 и 21 — первыми, 13 и 23 — последними) */
+  const shellOrder: number[] = []
   for (const g of shapes.values()) bag.push(g)
   const before = cloneSurface(m.toothJaw)
   const after = cloneSurface(m.toothJaw)
@@ -299,6 +301,7 @@ function smile(m: Materials, root: THREE.Group, bag: { dispose(): void }[], spli
       shell.visible = false
       place.add(shell)
       shells.push(shell)
+      shellOrder.push(Math.abs((fdi % 10) - 1))
     }
     ;(isUpper(fdi) ? root : lower).add(place)
   }
@@ -314,7 +317,8 @@ function smile(m: Materials, root: THREE.Group, bag: { dispose(): void }[], spli
     if (veneers) {
       // Виниры подъезжают спереди по очереди от центра и встают на зубы; зубы под ними остаются прежними
       shells.forEach((shell, i) => {
-        const k = phase(t, 0.6 + Math.abs(i - 2.5) * 0.25 - 0.4, 2.2 + Math.abs(i - 2.5) * 0.25)
+        const d = (shellOrder[i] ?? 0) * 0.35
+        const k = phase(t, 0.2 + d, 1.9 + d)
         shell.visible = k > 0.001
         shell.position.z = (1 - k) * 0.9
         shell.position.y = (1 - k) * -0.08

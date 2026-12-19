@@ -1,5 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 
+import { ToothGlyph } from '../medical/ToothGlyph'
+import type { ToothEndo, ToothState } from '../medical/toothStates'
 import './patientShowcase.css'
 
 const Atlas3dShowcase = lazy(() => import('./Atlas3dShowcase'))
@@ -133,11 +135,19 @@ function JawArch({ looks, up, label }: { looks: readonly Look[]; up: boolean; la
   )
 }
 
-/** Формула для макета PDF: 2 ряда по 16, вымышленные отметки. */
-const FORMULA: readonly Look[][] = [
-  Array.from({ length: 16 }, (_, i) => (i === 12 ? 'treated' : i === 4 ? 'crown' : 'healthy')),
-  Array.from({ length: 16 }, (_, i) => (i === 2 ? 'implant' : i === 13 ? 'caries' : 'healthy')),
+/**
+ * Формула для макета PDF — как в настоящем отчёте: два ряда по 16 мест настоящими зубами (ToothGlyph), по номерам FDI.
+ * Вымышленные отметки совпадают со строками под формулой: 36 — кариес, лечим; 25 — каналы запломбированы; 46 — имплант.
+ */
+const FORMULA_ROWS: readonly (readonly number[])[] = [
+  [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28],
+  [48, 47, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36, 37, 38],
 ]
+const FORMULA_MARKS: Record<number, { state: ToothState; endo?: ToothEndo }> = {
+  36: { state: 'TREATING' },
+  25: { state: 'FILLING', endo: 'CANALS_FILLED' },
+  46: { state: 'IMPLANT' },
+}
 
 /** Карточка: макет сверху (метка «Пример» в углу), подпись снизу. */
 function Card({ head, i, example, children }: { head: readonly [string, string, string]; i: number; example: string; children: ReactNode }) {
@@ -237,8 +247,12 @@ export function PatientShowcase({ lang = 'ru', className, heading = 'h2', bare =
             <div className="pshow-pdf-band"><p className="pshow-pdf-clinic"><i />{t.reportClinic}</p>
               <p className="pshow-pdf-title">{t.reportTitle}</p></div>
             <div className="pshow-formula">
-              {FORMULA.map((row, r) => (
-                <div key={r}>{row.map((l, i) => <i key={i} style={{ background: LOOK[l], '--d': `${(r * 16 + i) * 25}ms` } as CSSProperties} />)}</div>
+              {FORMULA_ROWS.map((row, r) => (
+                <div key={r}>{row.map((n, i) => (
+                  <span key={n} className="pshow-tooth" style={{ '--d': `${(r * 16 + i) * 25}ms` } as CSSProperties}>
+                    <ToothGlyph number={n} state={FORMULA_MARKS[n]?.state ?? 'HEALTHY'} endo={FORMULA_MARKS[n]?.endo} />
+                  </span>
+                ))}</div>
               ))}
             </div>
             <ul>{t.reportLines.map((x, n) => <li key={x} className={`l-${['treating', 'treated', 'implant'][n]}`}>{x}</li>)}</ul>

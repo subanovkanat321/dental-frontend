@@ -1,0 +1,68 @@
+/* Макет сайта клиники на /about (ClinicSiteShowcase): живая вёрстка; цвета — как у сайта клиники */
+.csm { --a: #0A8278; --b: #5145E8; --ink: #1b2440; --soft: #e8f3f1; --line: rgba(27, 36, 64, .1);
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; width: 100%; color: var(--ink); }
+.csm p, .csm h3, .csm h4, .csm ul { margin: 0; padding: 0; }
+.csm ul { list-style: none; }
+.csm-example { position: absolute; top: 6px; right: 6px; z-index: 3; padding: 3px 10px; border-radius: 999px; font-size: .75rem; font-weight: 700;
+  background: #fff; color: #5b6478; box-shadow: 0 1px 6px rgba(27, 36, 64, .15); }
+
+.csm-window { display: none; width: 100%; border-radius: 16px; overflow: hidden; background: #fff; box-shadow: 0 18px 50px rgba(27, 36, 64, .18), 0 0 0 1px var(--line); }
+.csm-bar { display: flex; align-items: center; gap: 6px; padding: 9px 12px; background: #eef2f3; }
+.csm-bar i { width: 10px; height: 10px; border-radius: 50%; background: #c9d2d6; }
+.csm-bar span { margin-left: 10px; padding: 3px 12px; border-radius: 999px; font-size: .72rem; color: #5b6478; background: #fff; }
+.csm-page { display: grid; gap: 12px; padding: 16px; background: #f6f9f9; }
+.csm-top { display: grid; grid-template-columns: minmax(0, 1fr) 210px; gap: 12px; align-items: start; }
+.csm-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+.csm-phone { width: min(100%, 320px); padding: 8px; border-radius: 38px; background: #14222a; box-shadow: 0 18px 50px rgba(27, 36, 64, .25); }
+.csm-screen { display: grid; gap: 10px; padding: 12px; border-radius: 30px; background: #f6f9f9; max-height: 560px; overflow: hidden;
+  -webkit-mask-image: linear-gradient(#000 82%, transparent); mask-image: linear-gradient(#000 82%, transparent); }
+
+.csm-hero { display: flex; gap: 14px; padding: 16px; border-radius: 18px; background: linear-gradient(135deg, #e3f4f1, #ece9ff); }
+.csm-hero.compact { flex-direction: column; gap: 8px; padding: 14px; }
+.csm-logo { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 16px; background: #fff; box-shadow: 0 2px 10px rgba(27, 36, 64, .12); }
+.csm-logo svg { display: block; }
+.csm-hero h3 { font-size: 1.35rem; font-weight: 800; letter-spacing: -.01em; }
+.csm-slogan { margin-top: 2px !important; color: #44525a; font-size: .86rem; line-height: 1.35; }
+.csm-meta { margin-top: 6px !important; font-size: .8rem; color: #44525a; }
+.csm-meta b { color: #b36b00; }
+.csm-verified { white-space: nowrap; margin-left: 6px; padding: 2px 8px; border-radius: 999px; font-size: .72rem; font-weight: 700; color: #08665e; background: rgba(10, 130, 120, .14); }
+.csm-addr { color: #5b6478; }
+.csm-cta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.csm-btn { padding: 8px 12px; border-radius: 999px; font-size: .78rem; font-weight: 700; background: #fff; box-shadow: 0 0 0 1px var(--line); }
+.csm-btn.primary { color: #fff; background: linear-gradient(120deg, var(--a), var(--b)); box-shadow: 0 6px 16px rgba(81, 69, 232, .3); }
+
+.csm-slot { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px var(--line); }
+.csm-slot b { font-size: .86rem; }
+.csm-slot p { margin-top: 2px !important; font-size: .8rem; color: #08665e; font-weight: 700; }
+.csm-slot-note { margin-top: 4px !important; font-size: .72rem; font-weight: 500 !important; color: #5b6478 !important; }
+.csm-dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #1fb26b; box-shadow: 0 0 0 4px rgba(31, 178, 107, .22); }
+
+.csm-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.csm-stats li { display: grid; gap: 2px; padding: 10px 6px; border-radius: 14px; text-align: center; background: #fff; box-shadow: 0 0 0 1px var(--line); }
+.csm-stats b { font-size: 1.05rem; background: linear-gradient(100deg, var(--a), var(--b)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.csm-stats span { font-size: .66rem; color: #5b6478; line-height: 1.2; }
+
+.csm-card { padding: 12px 14px; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px var(--line); }
+.csm-card h4 { margin-bottom: 8px !important; font-size: .9rem; }
+.csm-services { display: grid; gap: 6px; }
+.csm-services li { display: flex; justify-content: space-between; gap: 10px; font-size: .8rem; padding-bottom: 6px; border-bottom: 1px dashed var(--line); }
+.csm-services li:last-child { border-bottom: 0; padding-bottom: 0; }
+.csm-services b { white-space: nowrap; color: #08665e; }
+.csm-doctors { display: grid; gap: 8px; }
+.csm-doctors li { display: flex; align-items: center; gap: 10px; }
+.csm-doctors b { font-size: .82rem; }
+.csm-doctors p { font-size: .72rem; color: #5b6478; }
+.csm-ava { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; font-size: .72rem; font-weight: 800; color: #fff; background: linear-gradient(135deg, var(--a), var(--b)); }
+.csm-review { font-size: .82rem; line-height: 1.4; }
+.csm-stars { color: #f2a600; letter-spacing: 2px; }
+.csm-who { margin-top: 6px !important; font-size: .72rem; color: #5b6478; }
+
+@media (min-width: 860px) {
+  .csm { grid-template-columns: minmax(0, 1fr); padding-right: 12%; padding-bottom: 8%; }
+  .csm-window { display: block; }
+  .csm-phone { position: absolute; right: 0; bottom: 0; width: 26%; min-width: 190px; padding: 6px; border-radius: 30px; }
+  .csm-screen { max-height: 380px; border-radius: 24px; padding: 8px; gap: 7px; font-size: .86em; }
+  .csm-screen .csm-stats, .csm-screen .csm-card, .csm-screen .csm-slogan, .csm-screen .csm-addr, .csm-screen .csm-btn:not(.primary) { display: none; }
+  .csm-screen .csm-hero h3 { font-size: 1.05rem; }
+}

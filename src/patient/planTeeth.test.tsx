@@ -7,6 +7,10 @@ import { PlanPage } from '../site/PlanPage'
 import { renderApp } from '../test/fixtures'
 import { server } from '../test/server'
 
+vi.mock('../atlas/webgl', () => ({ hasWebGL: () => true }))
+// Сам 3D-холст в jsdom не нужен — проверяем только, что рассказ открылся
+vi.mock('./PlanTooth3d', () => ({ default: () => <div data-testid="plan-3d" /> }))
+
 type Me = Schemas['BookingViewsMe']
 type Plan = Schemas['PlanOffersPatientPlan']
 
@@ -149,6 +153,23 @@ test('/plan: у импланта кнопка «Этапы на моём зуб�
   await screen.findByRole('region', { name: 'Зубы в плане' })
   await userEvent.click(screen.getByRole('button', { name: /Этапы на моём зубе — в 3D/ }))
   expect(await screen.findByRole('region', { name: 'Зуб 46' })).toBeInTheDocument()
+  expect(await screen.findByTestId('plan-3d')).toBeInTheDocument()
   // Общего ролика у импланта с зубом больше нет: «Как это делают» остался только у профчистки
   expect(screen.getAllByRole('button', { name: /Как это делают — в 3D/ })).toHaveLength(1)
+})
+
+test('/plan: зуб уже выбран на рисунке — кнопка импланта всё равно открывает рассказ; без WebGL кнопки шагов нет', async () => {
+  window.history.replaceState(null, '', `/plan#${TOKEN}`)
+  server.use(http.get(`*/web/plan/${TOKEN}`, () => HttpResponse.json(PLAN)))
+  render(<PlanPage />)
+  const chart = await screen.findByRole('region', { name: 'Зубы в плане' })
+  await userEvent.click(within(chart).getByRole('button', { name: /^46 · / }))
+  expect(screen.getByRole('region', { name: 'Зуб 46' })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: /Этапы на моём зубе — в 3D/ }))
+  expect(await screen.findByTestId('plan-3d')).toBeInTheDocument()
+  // «Скрыть» и повторное нажатие кнопки импланта — открывает снова
+  await userEvent.click(screen.getByRole('button', { name: 'Скрыть 3D' }))
+  expect(screen.queryByTestId('plan-3d')).not.toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: /Этапы на моём зубе — в 3D/ }))
+  expect(await screen.findByTestId('plan-3d')).toBeInTheDocument()
 })

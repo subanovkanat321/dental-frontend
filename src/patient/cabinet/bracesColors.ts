@@ -12,8 +12,12 @@ type Part = Schemas['PatientBracesPart']
 /** Цвет первой найденной резиночки в тексте («синие, розовые» → синий); нет цвета — прозрачные, как ставят чаще всего. */
 export function ligatureHex(detail?: string | null): string {
   const text = detail ?? ''
-  for (const [re, hex] of HEX) if (re.test(text)) return hex
-  return HEX[0]![1]
+  let best: { at: number; hex: string } | null = null
+  for (const [re, hex] of HEX) {
+    const at = text.search(re)
+    if (at >= 0 && (!best || at < best.at)) best = { at, hex }
+  }
+  return best?.hex ?? HEX[0]![1]
 }
 
 /** Резиночки на верхней и нижней челюсти из того, что стоит сейчас; металлические лигатуры и самолигирующие брекеты — без резиночек. */

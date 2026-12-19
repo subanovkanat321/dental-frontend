@@ -1,12 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { crowdedTemplate } from '../atlas/geometry/orthoModel'
+import { ask } from '../lib/confirm'
 import { todayIn } from '../lib/time'
+
+const OrthoPose3d = lazy(() => import('./OrthoPose3d'))
 
 type Plan = Schemas['OrthoPlansPlan']
 type Pose = Schemas['OrthoPlansPose']
 type PlanView = Schemas['OrthoPlansView']
+
+/** Ключи положений из API — строки; движку нужны числа (номер зуба FDI) */
+const numeric = (poses: Record<string, Pose>): Partial<Record<number, Pose>> => Object.fromEntries(Object.entries(poses).map(([k, v]) => [Number(k), v]))
 
 const ZERO: Pose = { dn: 0, dt: 0, dy: 0, rot: 0 }
 const FDI = [17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 47, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36, 37]
@@ -36,6 +42,8 @@ export function OrthoPlanSection({ patientId, readOnly }: { patientId: number; r
   const [percent, setPercent] = useState(30)
   const [tooth, setTooth] = useState(FDI[0]!)
   const [tray, setTray] = useState(1)
+  // Нет 3D (старый телефон, нет WebGL) — правка числами, как раньше
+  const [no3d, setNo3d] = useState(false)
   const mark = useMutation<PlanView, ApiError, number>({
     mutationFn: (pc: number) => unwrap(api.POST('/api/patients/{patientId}/ortho/stages', { params: { path: { patientId } }, body: { day, percent: pc } })),
     onSuccess: set,
@@ -44,6 +52,22 @@ export function OrthoPlanSection({ patientId, readOnly }: { patientId: number; r
     mutationFn: (id) => unwrap(api.DELETE('/api/patients/{patientId}/ortho/stages/{id}', { params: { path: { patientId, id } } })),
     onSuccess: set,
   })
+  // Черновики: ползунки осей сохраняются одним запросом после паузы, числа — когда поле потеряло фокус
+  // (иначе каждый тик/цифра — отдельный PUT, быстрые правки затирают друг друга)
+  const [draftPoses, setDraftPoses] = useState<Record<string, Pose> | null>(null)
+  const [monthsText, setMonthsText] = useState<string | null>(null)
+  const [traysText, setTraysText] = useState<string | null>(null)
+  const current = q.data?.plan
+  useEffect(() => {
+    if (!draftPoses || !current) return
+    const id = window.setTimeout(() => {
+      save.mutate({ startedOn: current.startedOn, plannedMonths: current.plannedMonths, template: current.alignerTrays ? 'ALIGNERS' : 'CUSTOM', poses: draftPoses, alignerTrays: current.alignerTrays ?? undefined },
+        { onSettled: () => setDraftPoses(null) })
+    }, 500)
+    return () => window.clearTimeout(id)
+    // save.mutate стабилен; current меняется только после ответа сервера
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftPoses])
   if (!q.data) return null
   const plan: Plan | undefined = q.data.plan
   const error = save.error ?? mark.error ?? drop.error
@@ -70,7 +94,8 @@ export function OrthoPlanSection({ patientId, readOnly }: { patientId: number; r
       </div>
     )
   }
-  const pose = plan.poses[String(tooth)] ?? ZERO
+  const poses = draftPoses ?? plan.poses
+  const pose = poses[String(tooth)] ?? ZERO
   const trays = plan.alignerTrays ?? 0
   const trayOf = (pc: number) => Math.round((pc * trays) / 100)
   const latest = plan.stages.length ? plan.stages[plan.stages.length - 1]! : null
@@ -84,29 +109,39 @@ export function OrthoPlanSection({ patientId, readOnly }: { patientId: number; r
         <>
           {trays > 0 && (
             <label className="ortho-field">Кап в плане
-              <input type="number" min={1} max={120} value={trays}
-                onChange={(e) => { const n = Number(e.target.value); if (n >= 1 && n <= 120) patch(plan, plan.poses, plan.plannedMonths, 'ALIGNERS', n) }} />
+              <input type="number" min={1} max={120} value={traysText ?? trays} disabled={save.isPending || plan.stages.length > 0}
+                title={plan.stages.length > 0 ? 'После первой отметки осмотра число кап не меняют: отметки хранятся в процентах' : undefined}
+                onChange={(e) => setTraysText(e.target.value)}
+                onBlur={() => { const n = Number(traysText); if (traysText !== null && Number.isInteger(n) && n >= 1 && n <= 120 && n !== trays) patch(plan, plan.poses, plan.plannedMonths, 'ALIGNERS', n); setTraysText(null) }} />
             </label>
           )}
           <label className="ortho-field">Срок, месяцев
-            <input type="number" min={1} max={60} value={plan.plannedMonths}
-              onChange={(e) => { const m = Number(e.target.value); if (m >= 1 && m <= 60) patch(plan, plan.poses, m, plan.template) }} />
+            <input type="number" min={1} max={60} value={monthsText ?? plan.plannedMonths} disabled={save.isPending}
+              onChange={(e) => setMonthsText(e.target.value)}
+              onBlur={() => { const m = Number(monthsText); if (monthsText !== null && Number.isInteger(m) && m >= 1 && m <= 60 && m !== plan.plannedMonths) patch(plan, plan.poses, m, plan.template); setMonthsText(null) }} />
           </label>
-          <details className="ortho-poses">
-            <summary>Точная правка зубов</summary>
-            <label className="ortho-field">Зуб
-              <select value={tooth} onChange={(e) => setTooth(Number(e.target.value))}>
-                {FDI.map((f) => <option key={f} value={f}>{f}</option>)}
-              </select>
-            </label>
-            {AXES.map((a) => (
-              <label key={a.key} className="ortho-field">{a.label}
-                <input type="range" min={-a.max} max={a.max} step={a.step} value={pose[a.key]}
-                  aria-label={`${a.label}, зуб ${tooth}`}
-                  onChange={(e) => patch(plan, { ...plan.poses, [String(tooth)]: { ...pose, [a.key]: Number(e.target.value) } })} />
+          {no3d ? (
+            <details className="ortho-poses" open>
+              <summary>Точная правка зубов (числами)</summary>
+              <label className="ortho-field">Зуб
+                <select value={tooth} onChange={(e) => setTooth(Number(e.target.value))}>
+                  {FDI.map((f) => <option key={f} value={f}>{f}</option>)}
+                </select>
               </label>
-            ))}
-          </details>
+              {AXES.map((a) => (
+                <label key={a.key} className="ortho-field">{a.label}
+                  <input type="range" min={-a.max} max={a.max} step={a.step} value={pose[a.key]}
+                    aria-label={`${a.label}, зуб ${tooth}`}
+                    onChange={(e) => setDraftPoses({ ...poses, [String(tooth)]: { ...pose, [a.key]: Number(e.target.value) } })} />
+                </label>
+              ))}
+            </details>
+          ) : (
+            <Suspense fallback={<p className="hint small">Загружаю 3D…</p>}>
+              <OrthoPose3d key={plan.startedOn} poses={numeric(plan.poses)} onFail={() => setNo3d(true)}
+                onChange={(p) => setDraftPoses(Object.fromEntries(Object.entries(p).map(([k, v]) => [k, v as Pose])))} />
+            </Suspense>
+          )}
           <form className="ortho-stage-form" aria-label="Отметить осмотр"
             onSubmit={(e) => { e.preventDefault(); mark.mutate(trays ? Math.round((tray * 100) / trays) : percent) }}>
             <label className="ortho-field">Дата осмотра
@@ -134,7 +169,7 @@ export function OrthoPlanSection({ patientId, readOnly }: { patientId: number; r
               {s.day}: {trays > 0 ? `капа ${trayOf(s.percent)} из ${trays}` : `выровнено ${s.percent} %`}
               {!readOnly && (
                 <button type="button" className="btn small ghost" aria-label={`Удалить отметку ${s.day}`} disabled={drop.isPending}
-                  onClick={() => drop.mutate(s.id)}>✕</button>
+                  onClick={async () => { if (await ask(`Удалить отметку осмотра за ${s.day}? Пациент перестанет видеть её в 3D.`, { ok: 'Удалить' })) drop.mutate(s.id) }}>✕</button>
               )}
             </li>
           ))}

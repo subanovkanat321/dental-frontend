@@ -59,8 +59,9 @@
 .pshow-pdf-clinic i { width: 14px; height: 14px; border-radius: 4px; background: linear-gradient(120deg, var(--ps-a), var(--ps-b)); }
 .pshow-pdf-title { margin: 6px 0 8px !important; font-size: .95rem; font-weight: 700; }
 .pshow-formula { display: grid; gap: 3px; margin-bottom: 8px; }
-.pshow-formula div { display: grid; grid-template-columns: repeat(16, 1fr); gap: 2px; }
-.pshow-formula i { aspect-ratio: 1 / 1.25; border-radius: 3px; box-shadow: 0 0 0 1px rgba(27, 36, 64, .18); }
+.pshow-formula div { display: grid; grid-template-columns: repeat(16, 1fr); gap: 1px; }
+.pshow-tooth { display: block; line-height: 0; }
+.pshow-tooth svg { width: 100%; height: auto; display: block; }
 .pshow-pdf ul { padding-left: 16px; display: grid; gap: 2px; }
 .pshow-pdf-sign { display: flex; align-items: end; gap: 6px; margin-top: 8px !important; color: #5b6478; font-size: .68rem; }
 .pshow-pdf-sign span { flex: 1; border-bottom: 1px solid rgba(27, 36, 64, .3); }
@@ -103,7 +104,7 @@
   .pshow.in .pshow-card { opacity: 1; translate: 0 0; }
   .pshow.in .pshow-arch rect { animation: pshow-pop .5s calc(300ms + var(--d)) both cubic-bezier(.3, 1.4, .5, 1); transform-box: fill-box; }
   .pshow.in .pshow-doc { animation: pshow-fade .4s calc(400ms + var(--d)) both ease-out; }
-  .pshow.in .pshow-formula i { animation: pshow-fade .4s calc(500ms + var(--d)) both ease-out; }
+  .pshow.in .pshow-formula .pshow-tooth { animation: pshow-fade .4s calc(500ms + var(--d)) both ease-out; }
   .pshow.in .pshow-pdf { animation: pshow-float 7s 1.2s ease-in-out infinite alternate; }
   .pshow.in .pshow-bonus b { animation: pshow-pulse 3.2s 1.5s ease-in-out infinite; display: inline-block; }
 }
@@ -150,7 +151,6 @@
 .pshow-pdf-title { margin: 4px 0 0 !important; font-size: 1.05rem; }
 .pshow-formula, .pshow-pdf ul, .pshow-pdf-sign { margin-left: 14px; margin-right: 14px; }
 .pshow-formula { margin-top: 10px; }
-.pshow-formula i { border-radius: 4px 4px 6px 6px; }
 .pshow-pdf ul { padding-left: 0; list-style: none; gap: 4px; }
 .pshow-pdf li { padding: 4px 8px; border-radius: 8px; border-left: 3px solid #ccc; background: #f6f8fd; }
 .pshow-pdf li.l-treating { border-color: #ff9a3c; } .pshow-pdf li.l-treated { border-color: #a98bff; } .pshow-pdf li.l-implant { border-color: #b9c3cd; }

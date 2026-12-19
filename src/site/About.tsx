@@ -4,6 +4,7 @@ import { FREE_LINE, HELP_FORM, HELP_OFFER, legalLine, localPhone, OFFER, signupL
 import { DEMO_PATH } from '../lib/demo'
 import { getJson, useDemoState, type Links } from './web'
 import { ChatScene, HubScene, Marquee, ScrollWords, Stat } from './aboutScenes'
+import ClinicSiteShowcase from './ClinicSiteShowcase'
 import { PatientShowcase } from './PatientShowcase'
 import { useTilt } from './motion'
 import './about.css'
@@ -59,6 +60,8 @@ type Visual =
   | { kind: 'live3d'; main: Shot; second: Shot }
   /** «Что видит пациент» (PatientShowcase): макеты зубов, плана с ценами, отчёта PDF и бонусов (2026-12-18) */
   | { kind: 'patient' }
+  /** Макет сайта клиники живой вёрсткой (ClinicSiteShowcase, 2026-12-20) */
+  | { kind: 'clinicsite' }
 
 /**
  * @param chip плашка, что «всплывает» над картинкой — главное слайда одной строкой
@@ -95,9 +98,7 @@ const PARTS: Part[] = [
     text: <>Готовый сайт tish.kg/ваша-клиника: врачи, цены, отзывы и запись онлайн — сразу из ваших данных.</>,
     points: ['Запись с сайта сразу попадает в расписание врача'],
     chip: '🔎 Нашли в каталоге tish.kg', tone: 'soft',
-    visual: { kind: 'duo',
-      desktop: desk('clinic-site', 'Сайт клиники в Tish: название, слоган, оценка, «Проверена Tish», «Записаться онлайн», разделы и цифры'),
-      phone: phone('phone-clinic-site', 'Сайт клиники на телефоне: «Записаться онлайн», Telegram, WhatsApp, цифры клиники') },
+    visual: { kind: 'clinicsite' },
   },
   {
     id: 'reception', nav: 'Регистратура', eyebrow: 'Регистратура и врачи',
@@ -228,6 +229,7 @@ function VisualView({ v }: { v: Visual }) {
     case 'phones': return <div className="vis vis-phones">{v.phones.map((p) => <Phone key={p.src} shot={p} />)}</div>
     case 'stack': return <div className="vis vis-stack"><Desktop shot={v.main} /><Desktop shot={v.second} /></div>
     case 'patient': return <PatientShowcase bare />
+    case 'clinicsite': return <ClinicSiteShowcase />
     case 'live3d': {
       const shots = <div className="vis vis-stack"><Desktop shot={v.main} /><Desktop shot={v.second} /></div>
       return <Suspense fallback={shots}><Atlas3dShowcase fallback={shots} /></Suspense>
