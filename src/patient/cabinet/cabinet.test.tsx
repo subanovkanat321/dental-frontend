@@ -247,6 +247,26 @@ test('«Моё здоровье»: своя анкета и «Что-то изм
   expect(asked).toBe(1)
 })
 
+test('«Мои брекеты»: что стоит сейчас простыми словами и сколько раз меняли дугу', async () => {
+  window.history.replaceState(null, '', '/me')
+  patientData()
+  const wire = (placedOn: string, jaw: string, size: string): Schemas['PatientBracesPart'] => ({
+    kind: 'WIRE', placedOn, jaw, shape: 'ROUND', size: `0.0${size}`, label: size, material: 'NITI' })
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me())),
+    http.get('*/api/patient/braces', () => HttpResponse.json({
+      cards: [{ patientId: 5, clinicId: 1, clinicName: 'Стоматология «Тест»',
+        active: [wire('2026-11-15', 'UPPER', '16'), { kind: 'ELASTIC', placedOn: '2026-11-15', variant: 'CLASS_II', detail: 'круглосуточно', force: 'LIGHT', side: 'BOTH' }],
+        wires: [wire('2026-11-15', 'UPPER', '16'), wire('2026-10-01', 'UPPER', '14')] }],
+    } satisfies Schemas['MyBracesView'])),
+  )
+  renderApp()
+  const band = await screen.findByRole('region', { name: 'Мои брекеты' })
+  expect(await within(band).findByText(/Дуга 16, круглая/)).toBeInTheDocument()
+  expect(within(band).getByText(/Резинки II класса/)).toBeInTheDocument()
+  expect(within(band).getByText(/Дугу меняли раз: 1/)).toBeInTheDocument()
+})
+
 test('«Моя выписка»: кнопка скачивает PDF на языке кабинета', async () => {
   window.history.replaceState(null, '', '/me')
   patientData()

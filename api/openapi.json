@@ -26940,6 +26940,24 @@
         }
       }
     },
+    "/api/patient/braces" : {
+      "get" : {
+        "tags" : [ "my-braces-controller" ],
+        "operationId" : "view_11",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MyBracesView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patient/booking/slots" : {
       "get" : {
         "tags" : [ "patient-booking-controller" ],
@@ -27821,7 +27839,7 @@
     "/api/finance/month-report" : {
       "get" : {
         "tags" : [ "month-report-controller" ],
-        "operationId" : "view_11",
+        "operationId" : "view_12",
         "parameters" : [ {
           "name" : "month",
           "in" : "query",
@@ -28644,7 +28662,7 @@
     "/api/clinic/pay" : {
       "get" : {
         "tags" : [ "pay-controller" ],
-        "operationId" : "view_12",
+        "operationId" : "view_13",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -29562,7 +29580,7 @@
     "/api/appointments/{id}/pay-qr" : {
       "get" : {
         "tags" : [ "pay-qr-controller" ],
-        "operationId" : "view_13",
+        "operationId" : "view_14",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -55309,6 +55327,84 @@
           }
         },
         "required" : [ "amountSom", "appointmentId", "hasQr" ]
+      },
+      "MyBracesCard" : {
+        "properties" : {
+          "patientId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "clinicId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "clinicName" : {
+            "type" : "string"
+          },
+          "active" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PatientBracesPart"
+            }
+          },
+          "wires" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PatientBracesPart"
+            }
+          }
+        },
+        "required" : [ "active", "clinicId", "clinicName", "patientId", "wires" ]
+      },
+      "MyBracesView" : {
+        "properties" : {
+          "cards" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MyBracesCard"
+            }
+          }
+        },
+        "required" : [ "cards" ]
+      },
+      "PatientBracesPart" : {
+        "properties" : {
+          "kind" : {
+            "type" : "string"
+          },
+          "placedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "jaw" : {
+            "type" : "string"
+          },
+          "shape" : {
+            "type" : "string"
+          },
+          "size" : {
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "material" : {
+            "type" : "string"
+          },
+          "variant" : {
+            "type" : "string"
+          },
+          "detail" : {
+            "type" : "string"
+          },
+          "force" : {
+            "type" : "string"
+          },
+          "side" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "kind", "placedOn" ]
       },
       "CashbackBalance" : {
         "properties" : {

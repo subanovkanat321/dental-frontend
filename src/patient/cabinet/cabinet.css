@@ -233,3 +233,6 @@ body.cab-body { background: var(--page); }
 /* Своё фото «до и после» на сайте врача: миниатюра вместо значка */
 .cab-work-img { width: 64px; height: 64px; border-radius: 12px; object-fit: cover; }
 .cab-health-list { margin: 0; padding-left: 18px; display: grid; gap: 2px; }
+
+.cab-braces-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.cab-braces-list li { display: grid; gap: 2px; padding-left: 10px; border-left: 3px solid var(--accent, #0A8278); }

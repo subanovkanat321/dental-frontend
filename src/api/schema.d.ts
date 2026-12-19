@@ -11364,6 +11364,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patient/braces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["view_11"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patient/booking/slots": {
         parameters: {
             query?: never;
@@ -11899,7 +11915,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["view_11"];
+        get: operations["view_12"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12363,7 +12379,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["view_12"];
+        get: operations["view_13"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12891,7 +12907,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["view_13"];
+        get: operations["view_14"];
         put?: never;
         post?: never;
         delete?: never;
@@ -23243,6 +23259,32 @@ export interface components {
             status?: string;
             details?: string;
             hasQr: boolean;
+        };
+        MyBracesCard: {
+            /** Format: int64 */
+            patientId: number;
+            /** Format: int64 */
+            clinicId: number;
+            clinicName: string;
+            active: components["schemas"]["PatientBracesPart"][];
+            wires: components["schemas"]["PatientBracesPart"][];
+        };
+        MyBracesView: {
+            cards: components["schemas"]["MyBracesCard"][];
+        };
+        PatientBracesPart: {
+            kind: string;
+            /** Format: date */
+            placedOn: string;
+            jaw?: string;
+            shape?: string;
+            size?: string;
+            label?: string;
+            material?: string;
+            variant?: string;
+            detail?: string;
+            force?: string;
+            side?: string;
         };
         CashbackBalance: {
             /** Format: int64 */
@@ -46425,6 +46467,26 @@ export interface operations {
             };
         };
     };
+    view_11: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyBracesView"];
+                };
+            };
+        };
+    };
     rescheduleSlots: {
         parameters: {
             query: {
@@ -47152,7 +47214,7 @@ export interface operations {
             };
         };
     };
-    view_11: {
+    view_12: {
         parameters: {
             query: {
                 month: string;
@@ -47776,7 +47838,7 @@ export interface operations {
             };
         };
     };
-    view_12: {
+    view_13: {
         parameters: {
             query?: never;
             header?: never;
@@ -48510,7 +48572,7 @@ export interface operations {
             };
         };
     };
-    view_13: {
+    view_14: {
         parameters: {
             query?: never;
             header?: never;

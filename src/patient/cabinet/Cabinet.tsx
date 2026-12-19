@@ -11,6 +11,7 @@ import { dateYear, initials, normalizeLang, serviceEmoji, whenAt, type Lang } fr
 import { cabinetText, toothStateText, type CT } from './texts'
 import { BonusCard } from '../BonusCard'
 import { Documents } from './Documents'
+import { Braces } from './Braces'
 import { Extract } from './Extract'
 import { Health } from './Health'
 import { RateVisit } from './RateVisit'
@@ -225,6 +226,7 @@ export function Cabinet({ me, onOpenApp }: { me: Me; onOpenApp: OpenApp }) {
         )}
 
         <Health t={t} lang={lang} />
+        <Braces t={t} lang={lang} />
         <Documents t={t} lang={lang} />
         <Extract t={t} lang={lang} />
 
