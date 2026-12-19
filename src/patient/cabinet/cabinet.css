@@ -232,3 +232,4 @@ body.cab-body { background: var(--page); }
 .cab-rx li { display: grid; gap: 2px; }
 /* Своё фото «до и после» на сайте врача: миниатюра вместо значка */
 .cab-work-img { width: 64px; height: 64px; border-radius: 12px; object-fit: cover; }
+.cab-health-list { margin: 0; padding-left: 18px; display: grid; gap: 2px; }

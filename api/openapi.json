@@ -15645,6 +15645,33 @@
         }
       }
     },
+    "/api/patient/health/{patientId}/update-link" : {
+      "post" : {
+        "tags" : [ "my-health-controller" ],
+        "operationId" : "updateLink",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MyHealthLink"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patient/documents/works/{id}/withdraw" : {
       "post" : {
         "tags" : [ "patient-documents-controller" ],
@@ -26652,6 +26679,24 @@
         }
       }
     },
+    "/api/patient/health" : {
+      "get" : {
+        "tags" : [ "my-health-controller" ],
+        "operationId" : "view_9",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MyHealthView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patient/free-days" : {
       "get" : {
         "tags" : [ "patient-booking-controller" ],
@@ -26694,7 +26739,7 @@
     "/api/patient/documents" : {
       "get" : {
         "tags" : [ "patient-documents-controller" ],
-        "operationId" : "view_9",
+        "operationId" : "view_10",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -27748,7 +27793,7 @@
     "/api/finance/month-report" : {
       "get" : {
         "tags" : [ "month-report-controller" ],
-        "operationId" : "view_10",
+        "operationId" : "view_11",
         "parameters" : [ {
           "name" : "month",
           "in" : "query",
@@ -28571,7 +28616,7 @@
     "/api/clinic/pay" : {
       "get" : {
         "tags" : [ "pay-controller" ],
-        "operationId" : "view_11",
+        "operationId" : "view_12",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -29489,7 +29534,7 @@
     "/api/appointments/{id}/pay-qr" : {
       "get" : {
         "tags" : [ "pay-qr-controller" ],
-        "operationId" : "view_12",
+        "operationId" : "view_13",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -43998,6 +44043,14 @@
         },
         "required" : [ "clinicId" ]
       },
+      "MyHealthLink" : {
+        "properties" : {
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "url" ]
+      },
       "PatientBookingControllerBook" : {
         "properties" : {
           "doctorId" : {
@@ -54925,6 +54978,54 @@
           }
         },
         "required" : [ "id" ]
+      },
+      "MyHealthCard" : {
+        "properties" : {
+          "patientId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "clinicId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "clinicName" : {
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "entries" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PatientHealthEntry"
+            }
+          }
+        },
+        "required" : [ "clinicId", "clinicName", "entries", "patientId" ]
+      },
+      "MyHealthView" : {
+        "properties" : {
+          "cards" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MyHealthCard"
+            }
+          }
+        },
+        "required" : [ "cards" ]
+      },
+      "PatientHealthEntry" : {
+        "properties" : {
+          "title" : {
+            "type" : "string"
+          },
+          "text" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "title" ]
       },
       "PatientDocumentsContract" : {
         "properties" : {

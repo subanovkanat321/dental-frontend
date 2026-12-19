@@ -223,6 +223,30 @@ test('«Выйти везде» в Telegram: гаснут входы в брау
   vi.restoreAllMocks()
 })
 
+test('«Моё здоровье»: своя анкета и «Что-то изменилось» открывает ссылку на анкету', async () => {
+  window.history.replaceState(null, '', '/me')
+  patientData()
+  const openLink = vi.fn()
+  window.Telegram = { WebApp: { initData: 'query_id=1&user=%7B%22id%22%3A222%7D&hash=abc', ready() {}, expand() {}, openLink } }
+  let asked = 0
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me())),
+    http.get('*/api/patient/health', () => HttpResponse.json({
+      cards: [{ patientId: 5, clinicId: 1, clinicName: 'Стоматология «Тест»', updatedAt: '2026-11-20T06:00:00Z', entries: [{ title: 'Аллергия', text: 'лидокаин' }] }],
+    } satisfies Schemas['MyHealthView'])),
+    http.post('*/api/patient/health/5/update-link', () => {
+      asked++
+      return HttpResponse.json({ url: 'https://tish.test/s#secret' } satisfies Schemas['MyHealthLink'])
+    }),
+  )
+  renderApp()
+  const band = await screen.findByRole('region', { name: 'Моё здоровье' })
+  expect(await within(band).findByText(/лидокаин/)).toBeInTheDocument()
+  await userEvent.click(within(band).getByRole('button', { name: 'Что-то изменилось' }))
+  await waitFor(() => expect(openLink).toHaveBeenCalledWith('https://tish.test/s#secret'))
+  expect(asked).toBe(1)
+})
+
 test('«Оплаты и документы»: снимок, который показал врач — с подписью и кнопкой «Открыть»', async () => {
   window.history.replaceState(null, '', '/me')
   patientData()

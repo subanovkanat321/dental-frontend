@@ -5956,6 +5956,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patient/health/{patientId}/update-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["updateLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patient/documents/works/{id}/withdraw": {
         parameters: {
             query?: never;
@@ -11188,6 +11204,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patient/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["view_9"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patient/free-days": {
         parameters: {
             query?: never;
@@ -11211,7 +11243,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["view_9"];
+        get: operations["view_10"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11851,7 +11883,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["view_10"];
+        get: operations["view_11"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12315,7 +12347,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["view_11"];
+        get: operations["view_12"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12843,7 +12875,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["view_12"];
+        get: operations["view_13"];
         put?: never;
         post?: never;
         delete?: never;
@@ -18828,6 +18860,9 @@ export interface components {
             /** Format: int64 */
             doctorId?: number;
         };
+        MyHealthLink: {
+            url: string;
+        };
         PatientBookingControllerBook: {
             /** Format: int64 */
             doctorId?: number;
@@ -23076,6 +23111,23 @@ export interface components {
             /** Format: int64 */
             id: number;
             fullName?: string;
+        };
+        MyHealthCard: {
+            /** Format: int64 */
+            patientId: number;
+            /** Format: int64 */
+            clinicId: number;
+            clinicName: string;
+            /** Format: date-time */
+            updatedAt?: string;
+            entries: components["schemas"]["PatientHealthEntry"][];
+        };
+        MyHealthView: {
+            cards: components["schemas"]["MyHealthCard"][];
+        };
+        PatientHealthEntry: {
+            title: string;
+            text?: string;
         };
         PatientDocumentsContract: {
             /** Format: int64 */
@@ -37453,6 +37505,28 @@ export interface operations {
             };
         };
     };
+    updateLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyHealthLink"];
+                };
+            };
+        };
+    };
     withdrawWork: {
         parameters: {
             query?: never;
@@ -46120,6 +46194,26 @@ export interface operations {
             };
         };
     };
+    view_9: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyHealthView"];
+                };
+            };
+        };
+    };
     freeDays_1: {
         parameters: {
             query: {
@@ -46143,7 +46237,7 @@ export interface operations {
             };
         };
     };
-    view_9: {
+    view_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -47020,7 +47114,7 @@ export interface operations {
             };
         };
     };
-    view_10: {
+    view_11: {
         parameters: {
             query: {
                 month: string;
@@ -47644,7 +47738,7 @@ export interface operations {
             };
         };
     };
-    view_11: {
+    view_12: {
         parameters: {
             query?: never;
             header?: never;
@@ -48378,7 +48472,7 @@ export interface operations {
             };
         };
     };
-    view_12: {
+    view_13: {
         parameters: {
             query?: never;
             header?: never;

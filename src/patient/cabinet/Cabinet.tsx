@@ -11,6 +11,7 @@ import { dateYear, initials, normalizeLang, serviceEmoji, whenAt, type Lang } fr
 import { cabinetText, toothStateText, type CT } from './texts'
 import { BonusCard } from '../BonusCard'
 import { Documents } from './Documents'
+import { Health } from './Health'
 import { RateVisit } from './RateVisit'
 import { translator } from '../i18n'
 import { waLink } from '../../lib/phone'
@@ -222,6 +223,7 @@ export function Cabinet({ me, onOpenApp }: { me: Me; onOpenApp: OpenApp }) {
           </Band>
         )}
 
+        <Health t={t} lang={lang} />
         <Documents t={t} lang={lang} />
 
         <footer className="cab-footer">
