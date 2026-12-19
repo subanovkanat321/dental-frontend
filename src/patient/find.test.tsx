@@ -209,3 +209,18 @@ test('этап 3а: «📍 Рядом со мной» — геопозиция T
   expect(screen.getByText('300 м от вас')).toBeInTheDocument()
   expect(screen.getAllByText('Рассрочка')).toHaveLength(2)
 })
+
+test('«О клинике» в поиске раскрывается и сворачивается', async () => {
+  fakeTelegram()
+  window.history.replaceState(null, '', '/?screen=find')
+  backend(me())
+  server.use(http.get('*/web/clinic', () => HttpResponse.json({ name: 'Улыбка', doctors: [], services: [], photos: [], reviews: [], works: [], awards: [] })))
+  const user = userEvent.setup()
+  renderApp()
+  await screen.findByRole('heading', { level: 1, name: 'Найти стоматолога' })
+  const buttons = await screen.findAllByRole('button', { name: 'О клинике' })
+  await user.click(buttons[0]!)
+  expect(await screen.findByRole('button', { name: 'Свернуть' })).toHaveAttribute('aria-expanded', 'true')
+  await user.click(screen.getByRole('button', { name: 'Свернуть' }))
+  expect(screen.queryByRole('button', { name: 'Свернуть' })).toBeNull()
+})

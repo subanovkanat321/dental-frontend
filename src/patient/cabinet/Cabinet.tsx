@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { api, logout, unwrap, type Schemas } from '../../api/client'
-import { inTelegram } from '../../lib/telegram'
+import { inTelegram, telegram } from '../../lib/telegram'
 import { dateOf, formatPhone, somText } from '../../lib/time'
 import { ToothGlyph } from '../../medical/ToothGlyph'
 import type { ToothState } from '../../medical/toothStates'
@@ -46,7 +46,7 @@ export type OpenApp = (search: string) => void
  */
 export function Cabinet({ me, onOpenApp }: { me: Me; onOpenApp: OpenApp }) {
   const qc = useQueryClient()
-  const [lang, setLangState] = useState<Lang>(() => normalizeLang(me.lang))
+  const [lang, setLangState] = useState<Lang>(() => normalizeLang(me.lang || telegram()?.initDataUnsafe?.user?.language_code))
   const t = useMemo(() => cabinetText(lang), [lang])
   const [who, setWho] = useState<Person>('all')
   // Открытая «🎁 Карта бонусов» (история и QR для кассы) — id карточки; null — свёрнута

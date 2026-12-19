@@ -1,4 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
 
 import { api, unwrap, type ApiError, type Schemas } from '../api/client'
 import { Loading } from '../layout/Loading'
@@ -17,6 +18,7 @@ import { addDays, dateOf, somNumber, timeOf, todayIn } from '../lib/time'
 import { initials, priceText, type Lang, type T } from './i18n'
 import { ToothacheTips } from '../lib/ToothacheTips'
 import { nearestPerClinic } from '../lib/freeToday'
+import { ClinicAbout } from './ClinicAbout'
 
 type Choice = Schemas['ClinicLinksChoice']
 type Catalog = Schemas['DirectoryControllerClinic']
@@ -51,6 +53,7 @@ const codeOf = (pageUrl?: string | null) => pageUrl?.replace(/^\/c\//, '') ?? ''
  */
 export function FindScreen({ t, lang, me, actions }: { t: T; lang: Lang; me: Schemas['BookingViewsMe']; actions: FindActions }) {
   const asked = me.clinicChoices?.length ? me.clinicChoices : null
+  const [aboutId, setAboutId] = useState<number | null>(null)
   const list = useQuery({ queryKey: ['patient-clinics'], queryFn: () => unwrap(api.GET('/api/patient/clinics')), enabled: !asked })
   const catalog = useQuery({ queryKey: ['web-clinics'], queryFn: () => unwrap(api.GET('/web/clinics')), staleTime: 60_000 })
   const choices = asked ?? list.data ?? []
@@ -189,6 +192,15 @@ export function FindScreen({ t, lang, me, actions }: { t: T; lang: Lang; me: Sch
                       </span>
                       <span className="hint">{doctors.slice(0, 2).map((d) => d.fullName).join(', ')}{doctors.length > 2 ? ` ${t('doctorsMore', { n: doctors.length - 2 })}` : ''}</span>
                     </p>
+                  )}
+                  {c.code && (
+                    <button type="button" className="btn ghost find-about" aria-expanded={aboutId === c.id}
+                      onClick={() => setAboutId(aboutId === c.id ? null : c.id)}>
+                      {aboutId === c.id ? t('findAboutHide') : t('findAbout')}
+                    </button>
+                  )}
+                  {c.code && aboutId === c.id && (
+                    <ClinicAbout code={c.code} lang={lang} t={t} onBook={() => open.mutate({ clinicId: c.id })} />
                   )}
                   {/* Запись на своём сайте клиники (V439): «Записаться» открывает её сайт, в Tish не записываем */}
                   {c.catalog?.ownBookingUrl && !current

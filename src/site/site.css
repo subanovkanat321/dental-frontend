@@ -191,7 +191,7 @@ body.site { overflow-x: clip; }
 
 
 /* Запись на сайте без Telegram (/c/<код>#book): тот же пошаговый мастер, что в Telegram (patient.css) */
-.web-book { display: grid; gap: 14px; }
+.web-book { display: grid; gap: 14px; padding-bottom: 76px; } /* низ не прячется под плавающей кнопкой WhatsApp (HelpFab) */
 .web-book .web-book-back { justify-self: start; min-height: 44px; }
 /* Запись по ссылке врача (/c/<код>/d/<id>#book): врач зафиксирован сверху — фото и имя, сменить нельзя */
 .web-book-doctor { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--separator); }
