@@ -86,7 +86,7 @@ test('«Мои записи» в браузере: «В календарь» с�
   expect(String(opened.mock.calls.at(-1)?.[0])).toMatch(/^https:\/\/calendar\.google\.com\/calendar\/render\?action=TEMPLATE/)
 
   await user.click(screen.getByRole('button', { name: '‹ Все записи' }))
-  await user.click(await screen.findByRole('button', { name: /Прошедшие визиты/ }))
+  await user.click(await screen.findByRole('button', { name: /Мои визиты по всем клиникам/ }))
   expect(await screen.findByRole('heading', { name: 'Моя улыбка' })).toBeInTheDocument()
   // Экран — «Моя улыбка», её вкладка и подсвечена; «Назад» Telegram вернёт в «Мои записи»
   expect(within(screen.getByRole('navigation', { name: 'Разделы' })).getByRole('button', { name: 'Кабинет' })).toHaveAttribute('aria-current', 'page')
@@ -140,7 +140,7 @@ test('записей нет: первый экран — запись под «�
   await user.click(within(tabs).getByRole('button', { name: 'Мои записи' }))
   expect(await screen.findByText('Записей пока нет')).toBeInTheDocument()
   expect(within(tabs).getByRole('button', { name: 'Мои записи' })).toHaveAttribute('aria-current', 'page')
-  expect(screen.getByRole('button', { name: /Прошедшие визиты/ })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /Мои визиты по всем клиникам/ })).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Записаться' }))
   expect(await screen.findByRole('heading', { name: 'Запись к стоматологу' })).toBeInTheDocument()
 })
@@ -218,7 +218,7 @@ test('в Telegram в профиле выхода нет; «Записаться 
   expect(screen.queryByRole('button', { name: 'Выйти на всех устройствах' })).not.toBeInTheDocument()
 
   await user.click(screen.getByRole('button', { name: 'Мои записи' }))
-  await user.click(await screen.findByRole('button', { name: /Прошедшие визиты/ }))
+  await user.click(await screen.findByRole('button', { name: /Мои визиты по всем клиникам/ }))
   await user.click(await screen.findByRole('button', { name: 'Записаться снова к врачу Айгерим Садыкова' }))
   // Врач и услуга уже выбраны — сразу день
   expect(await screen.findByRole('heading', { name: /Выберите дату|Выберите день/ })).toBeInTheDocument()

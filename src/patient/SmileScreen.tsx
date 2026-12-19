@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { dateOf, somText } from '../lib/time'
@@ -71,6 +72,15 @@ export function SmileScreen({ t, lang, actions }: { t: T; lang: Lang; actions: S
   const go = useMutation<void, unknown, () => Promise<void>>({ mutationFn: (action) => action(), onError: () => haptic('error') })
   const d = smile.data
   const empty = d && !d.clinics?.length && !d.checkups?.length
+  // Чипы клиник — только когда клиник больше одной; «Все» — ничего не скрывает. Планы без понятной клиники видны только на «Все»
+  const [only, setOnly] = useState<number | null>(null)
+  const clinicList = d?.clinics ?? []
+  const chips = clinicList.length > 1
+  const clinicOfPlan = (p: Schemas['PlanOffersPatientPlan']) => p.progress?.clinicId ?? clinicList.find((c) => c.name === p.clinicName)?.clinicId
+  const inScope = (clinicId?: number) => only == null || clinicId === only
+  const shownClinics = clinicList.filter((c) => inScope(c.clinicId))
+  const shownCheckups = (d?.checkups ?? []).filter((c) => inScope(c.clinicId))
+  const shownPlans = (plans.data ?? []).filter((p) => only == null || clinicOfPlan(p) === only)
   return (
     <section className="screen smile">
       <BackButton onBack={actions.back} />
@@ -94,15 +104,24 @@ export function SmileScreen({ t, lang, actions }: { t: T; lang: Lang; actions: S
       )}
       {empty && <FindMyVisits t={t} />}
       {actions.brush && <BrushEntry t={t} onClick={actions.brush} />}
-      {plans.data?.filter(showsProgress).map((p) => (
+      {chips && (
+        <div className="clinic-chips" role="group" aria-label={t('smileClinics')}>
+          <button type="button" className={`chip${only == null ? ' on' : ''}`} aria-pressed={only == null} onClick={() => setOnly(null)}>{t('chipAll')}</button>
+          {clinicList.map((c) => (
+            <button key={c.clinicId} type="button" className={`chip${only === c.clinicId ? ' on' : ''}`} aria-pressed={only === c.clinicId}
+              onClick={() => setOnly(c.clinicId)}>{c.name}</button>
+          ))}
+        </div>
+      )}
+      {shownPlans.filter(showsProgress).map((p) => (
         <PlanProgress key={p.id} plan={p} t={t} busy={go.isPending} onOpen={() => actions.openPlan(p.id)}
           onBook={actions.bookNext ? () => go.mutate(() => actions.bookNext!(p)) : undefined} />
       ))}
-      {d && (d.checkups?.length ?? 0) > 0 && (
+      {d && shownCheckups.length > 0 && (
         <>
           <h2>{t('smileCheckups')}</h2>
           <ul className="smile-list">
-            {d.checkups!.map((c, i) => (
+            {shownCheckups.map((c, i) => (
               <li key={i}><CheckupCard c={c} t={t} lang={lang} busy={go.isPending}
                 onBook={() => (c.canBook ? go.mutate(() => actions.book(c.clinicId, c.current)) : (actions.find ?? openCatalog)())} /></li>
             ))}
@@ -134,20 +153,20 @@ export function SmileScreen({ t, lang, actions }: { t: T; lang: Lang; actions: S
           </ul>
         </>
       )}
-      {(plans.data?.length ?? 0) > 0 && (
+      {shownPlans.length > 0 && (
         <>
           <h2>{t('smilePlans')}</h2>
-          {plans.data!.map((p) => (
+          {shownPlans.map((p) => (
             <button key={p.id} type="button" className="btn" onClick={() => actions.openPlan(p.id)}>
               {t('smilePlan', { clinic: p.clinicName ?? '', date: p.sentAt ? dateYear(lang, dateOf(p.sentAt)) : '' })}{p.forName ? ` · ${p.forName}` : ''}
             </button>
           ))}
         </>
       )}
-      {d && (d.clinics?.length ?? 0) > 0 && (
+      {d && shownClinics.length > 0 && (
         <>
           <h2>{t('smileClinics')}</h2>
-          {d.clinics!.map((c) => <ClinicBlock key={c.clinicId} c={c} t={t} lang={lang} busy={go.isPending}
+          {shownClinics.map((c) => <ClinicBlock key={c.clinicId} c={c} t={t} lang={lang} busy={go.isPending}
             onOpen={(id) => go.mutate(() => actions.openBooking(c.clinicId, id, c.current))}
             onAgain={c.canBook && actions.again ? (v) => go.mutate(() => actions.again!(c.clinicId, c.current, v.doctorId ?? undefined,
               v.serviceTypeId ?? undefined)) : undefined} />)}

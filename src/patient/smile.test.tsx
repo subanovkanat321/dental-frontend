@@ -224,3 +224,32 @@ test('нет визитов, а карточка осталась на преж�
   expect(await screen.findByText('Нашли ваши визиты — они уже здесь.')).toBeInTheDocument()
   expect(calls).toEqual(['link'])
 })
+
+test('клиник две: чипы «Все клиники» / по клинике фильтруют визиты, осмотры и записи; с одной клиникой чипов нет', async () => {
+  fakeTelegram()
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me())),
+    http.get('*/api/patient/smile', () => HttpResponse.json(smile())),
+  )
+  const user = userEvent.setup()
+  await openSmile()
+  const chips = await screen.findByRole('group', { name: 'Визиты по клиникам' })
+  expect(within(chips).getByRole('button', { name: 'Все клиники', pressed: true })).toBeInTheDocument()
+  expect(screen.getAllByText(/Чистка · Бакыт Б\./).length).toBeGreaterThan(0)
+  await user.click(within(chips).getByRole('button', { name: 'Стоматология «Тест»' }))
+  expect(screen.queryByText(/Чистка · Бакыт Б\./)).not.toBeInTheDocument()
+  expect(screen.getAllByText('Осмотр', { exact: false }).length).toBeGreaterThan(0)
+  await user.click(within(chips).getByRole('button', { name: 'Улыбка Б' }))
+  expect((await screen.findAllByText(/Чистка · Бакыт Б\./)).length).toBeGreaterThan(0)
+})
+
+test('клиника одна: чипов нет', async () => {
+  fakeTelegram()
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me())),
+    http.get('*/api/patient/smile', () => HttpResponse.json(smile({ clinics: smile().clinics!.slice(0, 1), checkups: [] }))),
+  )
+  await openSmile()
+  expect(await screen.findByText('Были на приёме')).toBeInTheDocument()
+  expect(screen.queryByRole('group', { name: 'Визиты по клиникам' })).not.toBeInTheDocument()
+})

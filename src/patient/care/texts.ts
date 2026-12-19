@@ -124,6 +124,7 @@ export const CARE_TEXTS: Record<'ru' | 'ky', Record<string, string>> = {
     aboutPrices: 'Популярные услуги',
     aboutFrom: 'от',
     aboutSiteOpen: 'Сайт клиники',
+    chipAll: 'Все клиники',
     // «Подтянуть мои визиты»
     findVisits: 'Подтянуть мои визиты',
     findVisitsHint: 'Лечились у нас раньше, а визитов здесь нет? Подтянем их по вашему номеру.',
@@ -248,6 +249,7 @@ export const CARE_TEXTS: Record<'ru' | 'ky', Record<string, string>> = {
     aboutPrices: 'Популярдуу кызматтар',
     aboutFrom: 'баштап',
     aboutSiteOpen: 'Клиниканын сайты',
+    chipAll: 'Бардык клиникалар',
     // «Подтянуть мои визиты»
     findVisits: 'Кабыл алууларымды алып келүү',
     findVisitsHint: 'Мурда биздин клиникада дарыланганбы, бирок бул жерде кабыл алуулар жокпу? Номериңиз боюнча алып келебиз.',
