@@ -197,7 +197,7 @@ export default function Atlas3dShowcase({ fallback, only }: { fallback: ReactNod
           </button>
         ))}
       </div>
-      <p className="vis-3d-credit"><span className="vis-3d-drag">Вращайте мышью · </span>Анатомия: BodyParts3D © DBCLS,{' '}
+      <p className="vis-3d-credit"><span className="vis-3d-drag">Вращайте мышью · </span><span className="vis-3d-drag-touch">Крутите пальцем · </span>Анатомия: BodyParts3D © DBCLS,{' '}
         <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en" target="_blank" rel="noopener noreferrer">CC BY-SA 2.1 JP</a></p>
     </div>
   )

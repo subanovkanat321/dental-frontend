@@ -12,8 +12,10 @@
 .vis-3d-view { position: absolute; inset: 0; }
 .vis-3d-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y; }
 .vis-3d-canvas:active { cursor: grabbing; }
-/* Телефон: палец листает страницу, модель крутится сама */
-@media (pointer: coarse) { .vis-3d-canvas { pointer-events: none; } .vis-3d-drag { display: none; } }
+/* Телефон: палец вбок крутит модель, вверх-вниз — листает страницу (OrbitControls ставит touch-action: none — перебиваем) */
+.vis-3d-canvas { touch-action: pan-y !important; }
+.vis-3d-drag-touch { display: none; }
+@media (pointer: coarse) { .vis-3d-drag { display: none; } .vis-3d-drag-touch { display: inline; } }
 
 /* Подписи частей: точка на модели и плашка над ней; появляются по очереди */
 .vis-3d-tags { position: absolute; inset: 0; pointer-events: none; }
