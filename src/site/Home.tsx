@@ -21,8 +21,8 @@ import { TelegramPerks } from './TelegramPerks'
 
 type Lang = 'ru' | 'ky' | 'en'
 
-/** «Мои записи» пациента: в шапке и в подвале одна подпись. */
-const MY = { ru: 'Мои записи', ky: 'Менин жазылууларым', en: 'My appointments' } as const
+/** «Мои визиты» пациента: в шапке и в подвале одна подпись. */
+const MY = { ru: 'Мои визиты', ky: 'Визиттерим', en: 'My visits' } as const
 
 const TEXTS = {
   ru: {
