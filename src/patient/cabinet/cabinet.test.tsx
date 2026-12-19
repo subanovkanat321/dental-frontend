@@ -247,6 +247,29 @@ test('«Моё здоровье»: своя анкета и «Что-то изм
   expect(asked).toBe(1)
 })
 
+test('«Моя выписка»: кнопка скачивает PDF на языке кабинета', async () => {
+  window.history.replaceState(null, '', '/me')
+  patientData()
+  let lang = ''
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me())),
+    http.get('*/api/patient/documents/extract', ({ request }) => {
+      lang = new URL(request.url).searchParams.get('lang') ?? ''
+      return new HttpResponse(new Uint8Array([37, 80, 68, 70]), { headers: { 'Content-Type': 'application/pdf' } })
+    }),
+  )
+  const { createObjectURL, revokeObjectURL } = URL
+  Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:test'), revokeObjectURL: vi.fn() })
+  const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+  renderApp()
+  const band = await screen.findByRole('region', { name: 'Моя выписка' })
+  await userEvent.click(within(band).getByRole('button', { name: 'Скачать выписку (PDF)' }))
+  await waitFor(() => expect(click).toHaveBeenCalled())
+  expect(lang).toBe('ru')
+  click.mockRestore()
+  Object.assign(URL, { createObjectURL, revokeObjectURL })
+})
+
 test('«Оплаты и документы»: снимок, который показал врач — с подписью и кнопкой «Открыть»', async () => {
   window.history.replaceState(null, '', '/me')
   patientData()

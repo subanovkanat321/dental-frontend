@@ -26817,6 +26817,34 @@
         }
       }
     },
+    "/api/patient/documents/extract" : {
+      "get" : {
+        "tags" : [ "patient-documents-controller" ],
+        "operationId" : "extract_1",
+        "parameters" : [ {
+          "name" : "lang",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "ru"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patient/documents/contracts/{id}/scan" : {
       "get" : {
         "tags" : [ "patient-documents-controller" ],
