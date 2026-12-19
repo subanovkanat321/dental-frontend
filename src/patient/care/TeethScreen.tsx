@@ -53,7 +53,7 @@ export function TeethScreen({ t, lang, back, onPlan, onBook }: {
   const [tooth, setTooth] = useState<number | null>(null)
   const m = mouths.find((x) => x.key === who) ?? mouths[0]
   // Записей ещё нет — всё равно показываем зубы: здоровая формула и «Все зубы в 3D» (владелец, 2026-12-19: «будет полезно»)
-  const shown = m ?? (smile.isSuccess ? EMPTY_MOUTH : undefined)
+  const shown = m ?? (smile.isSuccess && !plans.isPending ? EMPTY_MOUTH : undefined)
   return (
     <section className="screen care-teeth">
       <BackButton onBack={back} />
@@ -65,7 +65,7 @@ export function TeethScreen({ t, lang, back, onPlan, onBook }: {
         </div>
       </div>
       {smile.isPending && <Loading text={t('loading')} offlineText={t('offlineWait')} />}
-      {smile.error && <p className="error" role="alert">{t('noConnection')}</p>}
+      {(smile.error || plans.error) && <p className="error" role="alert">{t('noConnection')}</p>}
       {smile.isSuccess && !m && (
         <EmptyState compact title={t('teethEmpty')} action={<button type="button" className="btn primary" onClick={onBook}>{t('smileBook')}</button>}>
           {t('teethEmptyHint')}

@@ -158,6 +158,8 @@ export function holdVerticalSwipes(): () => void {
 
 /** Внешняя ссылка: в Telegram — его браузером (Mini App не уходит со страницы), иначе — новая вкладка. */
 export function openLink(rawUrl: string): void {
+  // Ссылки приходят и из данных клиник: открываем только обычные (javascript:, data: и прочее — нет)
+  if (!/^(https?:|tel:|mailto:)/i.test(rawUrl.trim())) return
   // wa.me — в выбранный на этом телефоне WhatsApp (обычный или Business, whatsappApp.ts)
   const url = preferredWhatsApp(rawUrl)
   const app = telegram()

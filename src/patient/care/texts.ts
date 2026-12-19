@@ -134,6 +134,7 @@ export const CARE_TEXTS: Record<'ru' | 'ky', Record<string, string>> = {
     findVisits_none: 'По вашему номеру карточек нет. Проверьте у клиники, на какой номер вас записали.',
     findVisits_needPhone: 'Нужен ваш номер: нажмите «Поделиться номером» в Telegram и попробуйте ещё раз.',
     findVisits_oldTelegram: 'Обновите Telegram — без этого номер не передать.',
+    findVisits_failed: 'Не получилось — проверьте связь и попробуйте ещё раз.',
   },
   ky: {
     teethTitle: 'Менин тиштерим',
@@ -261,5 +262,6 @@ export const CARE_TEXTS: Record<'ru' | 'ky', Record<string, string>> = {
     findVisits_none: 'Бул номер боюнча карточка жок. Клиникадан сизди кайсы номерге жазганын текшериңиз.',
     findVisits_needPhone: 'Номериңиз керек: Telegram\'да «Номерди бөлүшүү» баскычын басып, кайра аракет кылыңыз.',
     findVisits_oldTelegram: 'Telegram\'ды жаңыртыңыз — болбосо номерди жөнөтүү мүмкүн эмес.',
+    findVisits_failed: 'Болгон жок — байланышты текшерип, кайра аракет кылыңыз.',
   },
 }

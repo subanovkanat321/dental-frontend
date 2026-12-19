@@ -455,7 +455,7 @@ function ClinicCard({ c, t, lang, inApp, hits = [], reasons, book }: {
           {address && (
             <p className="home-address">
               <PinIcon />{address}
-              {c.mapUrl && <> · <a href={c.mapUrl} target="_blank" rel="noopener noreferrer">{t.map}</a></>}
+              {c.mapUrl && /^https?:/i.test(c.mapUrl) && <> · <a href={c.mapUrl} target="_blank" rel="noopener noreferrer">{t.map}</a></>}
             </p>
           )}
           <a className="home-card-more" href={c.pageUrl}>{t.more} →</a>

@@ -41,6 +41,17 @@ const TEXTS = {
     bonus: 'бонусов в «Пример»',
     bonusSpend: 'Можно оплатить до 10% приёма',
     checkup: 'Пора на профилактический осмотр',
+    jaw: ['🦷', 'Вся челюсть: что вылечено и что в плане', 'Обе челюсти целиком: здоровые зубы, уже вылеченные и те, что ещё в плане лечения (бирюзовые).'],
+    jawStat: ['здоровы', 'вылечено', 'в плане'],
+    jawLegend: ['Здоров', 'Вылечено', 'Коронка', 'Имплант', 'В плане'],
+    jawUp: 'Верхняя', jawDown: 'Нижняя',
+    docs: ['🗂', 'Документы листом', 'Всё, что клиника отправляет пациенту, лежит в кабинете и в Telegram: открыть, скачать, переслать.'],
+    docsTitle: 'Мои документы',
+    docsRows: [['📋', 'План лечения', '3 этапа · 48 500 сом'], ['📄', 'Отчёт о зубах', '18 декабря'], ['🧾', 'Квитанция об оплате', '3 500 сом'], ['📝', 'Договор на лечение', 'подписан'], ['✅', 'Акт выполненных работ', '18 декабря'], ['💡', 'Рекомендации после лечения', 'одним PDF']] as const,
+    docsOpen: 'Открыть',
+    chart: ['🩺', 'Медкарта, где отмечен каждый зуб', 'Не просто записи: на зубе — каналы и их длины, пломбы, коронки, снимки и вся история. Врач находит нужное за секунды.'],
+    chartTitle: 'Зуб 36 · история',
+    chartRows: [['Каналы', '3 канала · 20 / 21 / 19 мм'], ['Пломба', 'фотополимер, 18 декабря'], ['Снимки', '2 снимка: до и после'], ['Дальше', 'коронка — в плане']] as const,
     som: 'сом',
   },
   ky: {
@@ -67,12 +78,23 @@ const TEXTS = {
     bonus: '«Үлгү» бонустары',
     bonusSpend: 'Кабыл алуунун 10% чейин төлөсө болот',
     checkup: 'Профилактикалык кароого убакыт келди',
+    jaw: ['🦷', 'Бүт жаак: эмне дарыланды жана эмне планда', 'Эки жаак тең: дени сак, дарыланган жана дарылоо планындагы (көгүш-жашыл) тиштер.'],
+    jawStat: ['дени сак', 'дарыланды', 'планда'],
+    jawLegend: ['Дени сак', 'Дарыланды', 'Коронка', 'Имплант', 'Планда'],
+    jawUp: 'Үстүнкү', jawDown: 'Астыңкы',
+    docs: ['🗂', 'Документтер барак менен', 'Клиника бейтапка жиберген бардыгы кабинетте жана Telegram’да: ачуу, жүктөп алуу, жөнөтүү.'],
+    docsTitle: 'Менин документтерим',
+    docsRows: [['📋', 'Дарылоо планы', '3 этап · 48 500 сом'], ['📄', 'Тиштер боюнча отчёт', '18-декабрь'], ['🧾', 'Төлөм квитанциясы', '3 500 сом'], ['📝', 'Дарылоо келишими', 'кол коюлган'], ['✅', 'Аткарылган иштердин актысы', '18-декабрь'], ['💡', 'Дарылоодон кийинки сунуштар', 'бир PDF']] as const,
+    docsOpen: 'Ачуу',
+    chart: ['🩺', 'Ар бир тиши белгиленген медкарта', 'Жөн гана жазуулар эмес: тиште — каналдар жана алардын узундугу, пломбалар, коронкалар, сүрөттөр жана бүт тарых. Дарыгер керектүүнү секундада табат.'],
+    chartTitle: '36-тиш · тарых',
+    chartRows: [['Каналдар', '3 канал · 20 / 21 / 19 мм'], ['Пломба', 'фотополимер, 18-декабрь'], ['Сүрөттөр', '2 сүрөт: мурун жана кийин'], ['Андан ары', 'коронка — планда']] as const,
     som: 'сом',
   },
 } as const
 
 /** Цвета — как у 3D-карты зубов (jaw3d/model.ts JAW_PAINT): пациент узнаёт их в отчёте и в «Моих зубах». */
-const LOOK = { caries: '#ff3b4e', treating: '#ff9a3c', treated: '#a98bff', crown: '#f2d38a', implant: '#b9c3cd', healthy: '#ffffff' } as const
+const LOOK = { planned: '#37d6c8', caries: '#ff3b4e', treating: '#ff9a3c', treated: '#a98bff', crown: '#f2d38a', implant: '#b9c3cd', healthy: '#ffffff' } as const
 type Look = keyof typeof LOOK
 const LEGEND: readonly Look[] = ['caries', 'treating', 'treated', 'crown', 'implant']
 
@@ -83,6 +105,33 @@ const archTeeth = ARCH.map((look, i) => {
   const molar = Math.abs(i - (ARCH.length - 1) / 2) / ((ARCH.length - 1) / 2)
   return { look, x: 160 - 132 * Math.cos(t), y: 22 + 104 * Math.sin(t), w: 19 + molar * 9, h: 24 + molar * 10, rot: (t * 180) / Math.PI - 90 }
 })
+
+/** Вся челюсть пациента: по 16 зубов (вымышленно) — что вылечено, что в плане. */
+const JAW_UP: readonly Look[] = ['healthy', 'healthy', 'treated', 'healthy', 'crown', 'planned', 'planned', 'healthy', 'healthy', 'healthy', 'healthy', 'treated', 'healthy', 'healthy', 'planned', 'healthy']
+const JAW_DOWN: readonly Look[] = ['healthy', 'implant', 'healthy', 'treated', 'healthy', 'healthy', 'healthy', 'healthy', 'healthy', 'healthy', 'planned', 'healthy', 'planned', 'planned', 'treated', 'healthy']
+const jawArch = (looks: readonly Look[], up: boolean) => looks.map((look, i) => {
+  const t = Math.PI * (0.06 + (0.88 * i) / (looks.length - 1))
+  const molar = Math.abs(i - (looks.length - 1) / 2) / ((looks.length - 1) / 2)
+  const y = up ? 128 - 104 * Math.sin(t) : 22 + 104 * Math.sin(t)
+  return { look, x: 160 - 138 * Math.cos(t), y, w: 16 + molar * 8, h: 20 + molar * 8, rot: up ? 90 - (t * 180) / Math.PI : (t * 180) / Math.PI - 90 }
+})
+const jawCount = (look: (l: Look) => boolean) => [...JAW_UP, ...JAW_DOWN].filter(look).length
+const JAW_STAT = [jawCount((l) => l === 'healthy'), jawCount((l) => l === 'treated' || l === 'crown' || l === 'implant'), jawCount((l) => l === 'planned')]
+
+function JawArch({ looks, up, label }: { looks: readonly Look[]; up: boolean; label: string }) {
+  return (
+    <div className="pshow-jaw-row">
+      <span className="pshow-jaw-label">{label}</span>
+      <svg className="pshow-arch" viewBox="0 0 320 150" aria-hidden="true">
+        {jawArch(looks, up).map((x, i) => (
+          <rect key={i} className={`t-${x.look}`} x={-x.w / 2} y={-x.h / 2} width={x.w} height={x.h} rx={6}
+            transform={`translate(${x.x.toFixed(1)} ${x.y.toFixed(1)}) rotate(${x.rot.toFixed(1)})`}
+            fill={LOOK[x.look]} style={{ '--d': `${i * 40}ms` } as CSSProperties} />
+        ))}
+      </svg>
+    </div>
+  )
+}
 
 /** Формула для макета PDF: 2 ряда по 16, вымышленные отметки. */
 const FORMULA: readonly Look[][] = [
@@ -107,7 +156,7 @@ const som = (n: number) => new Intl.NumberFormat('ru-RU').format(n).replace(/\u0
 
 /**
  * «Что видит пациент» (владелец 2026-12-18: «добавь отчёты тоже», «показать, что есть в кабинете: 3D, отчёты и т. д., чтобы
- * было интересно подключиться и пациентам»): четыре карточки-макета с вымышленными данными — зубы, план с ценами, отчёт о
+ * было интересно подключиться и пациентам»): семь карточек-макетов с вымышленными данными — зубы, план с ценами, отчёт о
  * зубах PDF, бонусы и осмотры. Лёгкие: HTML и SVG, без картинок. Настоящее 3D (three.js) грузится только по «Посмотреть в
  * 3D». Карточки проявляются по очереди, когда блок доходит до экрана; «Уменьшить движение» — сразу и без движения.
  */
@@ -196,7 +245,37 @@ export function PatientShowcase({ lang = 'ru', className, heading = 'h2', bare =
             <p className="pshow-pdf-sign">{t.reportSign} <span /></p>
           </div>
         </Card>
-        <Card example={t.example} head={t.care} i={3}>
+        <Card example={t.example} head={t.jaw} i={3}>
+          <div className="pshow-jaw" aria-hidden="true">
+            <JawArch looks={JAW_UP} up label={t.jawUp} />
+            <JawArch looks={JAW_DOWN} up={false} label={t.jawDown} />
+            <p className="pshow-jaw-stat">{JAW_STAT.map((n, i) => <span key={i}><b>{n}</b> {t.jawStat[i]}</span>)}</p>
+            <ul className="pshow-legend">
+              {(['healthy', 'treated', 'crown', 'implant', 'planned'] as const).map((l, i) => <li key={l}><i style={{ background: LOOK[l] }} />{t.jawLegend[i]}</li>)}
+            </ul>
+          </div>
+        </Card>
+        <Card example={t.example} head={t.docs} i={4}>
+          <div className="pshow-docs" aria-hidden="true">
+            <p className="pshow-docs-title">{t.docsTitle}</p>
+            {t.docsRows.map(([icon, name, note], n) => (
+              <p key={name} className="pshow-doc" style={{ '--d': `${n * 90}ms` } as CSSProperties}>
+                <span className="pshow-doc-ico">{icon}</span><span><b>{name}</b><small>{note}</small></span><em>PDF</em>
+              </p>
+            ))}
+          </div>
+        </Card>
+        <Card example={t.example} head={t.chart} i={5}>
+          <div className="pshow-docs pshow-chart" aria-hidden="true">
+            <p className="pshow-docs-title">{t.chartTitle}</p>
+            {t.chartRows.map(([k, v], n) => (
+              <p key={k} className="pshow-doc" style={{ '--d': `${n * 90}ms` } as CSSProperties}>
+                <span className="pshow-doc-ico">{['🦷', '🔹', '🖼', '➡️'][n]}</span><span><b>{k}</b><small>{v}</small></span>
+              </p>
+            ))}
+          </div>
+        </Card>
+        <Card example={t.example} head={t.care} i={6}>
           <div className="pshow-care" aria-hidden="true">
             <p className="pshow-bonus"><b>320</b><span>{t.bonus}<small>{t.bonusSpend}</small></span></p>
             <p className="pshow-check"><span>🗓</span>{t.checkup}</p>

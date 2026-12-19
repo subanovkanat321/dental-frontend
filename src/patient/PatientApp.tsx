@@ -240,6 +240,8 @@ export default function PatientApp({ me, onCabinet }: { me: Me; onCabinet?: () =
       setNotice(done)
       window.scrollTo(0, 0)
       void client.invalidateQueries({ queryKey: ['me'] })
+      // Записи в других клиниках и «Моя улыбка» берут данные оттуда же — без этого до 30 с видны старые
+      void client.invalidateQueries({ queryKey: ['patient-smile'] })
     },
   }
   // Какая запись открыта: id с экрана, а без него — единственная
@@ -1252,7 +1254,7 @@ function OtherClinicBookings({ ctx }: { ctx: Ctx }) {
   const open = useMutation<void, ApiError, { clinicId: number; id: number }>({
     mutationFn: async ({ clinicId, id }) => {
       await unwrap(api.PUT('/api/patient/clinic', { body: { clinicId } }))
-      await client.invalidateQueries({ queryKey: ['me'] })
+      await Promise.all([client.invalidateQueries({ queryKey: ['me'] }), client.invalidateQueries({ queryKey: ['patient-smile'] })])
       ctx.go({ name: 'booking', id })
     },
     onError: () => haptic('error'),

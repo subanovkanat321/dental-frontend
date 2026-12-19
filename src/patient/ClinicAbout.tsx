@@ -42,7 +42,7 @@ export function ClinicAbout({ code, lang, t, onDoctor }: { code?: string | null;
   const about = d.profile?.about ?? null
   const slogan = d.profile?.sloganHidden ? null : d.profile?.slogan
   const services = (d.services ?? []).filter((s) => (s.priceSom ?? 0) > 0).slice(0, 6)
-  const doctors = (d.doctors ?? []).slice(0, 6)
+  const doctors = (d.doctors ?? []).filter((x) => x.id != null).slice(0, 6)
   const rating = d.rating?.average != null && (d.rating.count ?? 0) > 0 ? d.rating : null
   return (
     <>
@@ -62,9 +62,9 @@ export function ClinicAbout({ code, lang, t, onDoctor }: { code?: string | null;
           <h2>{t('aboutDoctors')}</h2>
           <ul className="clinic-list">
             {doctors.map((x) => (
-              <li key={x.id ?? x.fullName}>
+              <li key={x.id}>
                 {onDoctor
-                  ? <button type="button" className="linklike" onClick={() => x.id != null && onDoctor(x.id)}><strong>{x.fullName}</strong>{x.specialty ? ` · ${x.specialty}` : ''}</button>
+                  ? <button type="button" className="linklike" onClick={() => onDoctor(x.id!)}><strong>{x.fullName}</strong>{x.specialty ? ` · ${x.specialty}` : ''}</button>
                   : <><strong>{x.fullName}</strong>{x.specialty ? ` · ${x.specialty}` : ''}</>}
               </li>
             ))}

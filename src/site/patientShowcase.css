@@ -65,6 +65,26 @@
 .pshow-pdf-sign { display: flex; align-items: end; gap: 6px; margin-top: 8px !important; color: #5b6478; font-size: .68rem; }
 .pshow-pdf-sign span { flex: 1; border-bottom: 1px solid rgba(27, 36, 64, .3); }
 
+/* Вся челюсть */
+.pshow-jaw { display: grid; gap: 4px; }
+.pshow-jaw p, .pshow-jaw ul { margin: 0; }
+.pshow-jaw-row { position: relative; }
+.pshow-jaw-row .pshow-arch { max-width: 300px; }
+.pshow-jaw-label { position: absolute; left: 0; top: 0; font-size: .68rem; color: #5b6478; }
+.pshow-jaw-stat { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; font-size: .8rem; color: #5b6478; }
+.pshow-jaw-stat b { color: #1b2440; font-size: 1rem; }
+.pshow-arch rect.t-planned { stroke: #0A8278; stroke-width: 1.5; }
+
+/* Документы листом */
+.pshow-docs { display: grid; gap: 6px; font-size: .84rem; }
+.pshow-docs p { margin: 0; }
+.pshow-docs-title { font-weight: 700; padding-right: 52px; }
+.pshow-doc { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 10px; background: rgba(255, 255, 255, .85);
+  box-shadow: 0 0 0 1px rgba(27, 36, 64, .06); }
+.pshow-doc > span:nth-child(2) { display: grid; flex: 1; min-width: 0; }
+.pshow-doc small { color: #5b6478; font-size: .7rem; }
+.pshow-doc em { font-style: normal; padding: 1px 6px; border-radius: 5px; font-size: .62rem; font-weight: 800; color: #fff; background: #E8573F; }
+
 /* Бонусы и осмотр */
 .pshow-care { display: grid; gap: 10px; align-content: center; min-height: 164px; }
 .pshow-care p { margin: 0; }
@@ -82,6 +102,7 @@
     transition-delay: calc(var(--i) * 110ms); }
   .pshow.in .pshow-card { opacity: 1; translate: 0 0; }
   .pshow.in .pshow-arch rect { animation: pshow-pop .5s calc(300ms + var(--d)) both cubic-bezier(.3, 1.4, .5, 1); transform-box: fill-box; }
+  .pshow.in .pshow-doc { animation: pshow-fade .4s calc(400ms + var(--d)) both ease-out; }
   .pshow.in .pshow-formula i { animation: pshow-fade .4s calc(500ms + var(--d)) both ease-out; }
   .pshow.in .pshow-pdf { animation: pshow-float 7s 1.2s ease-in-out infinite alternate; }
   .pshow.in .pshow-bonus b { animation: pshow-pulse 3.2s 1.5s ease-in-out infinite; display: inline-block; }

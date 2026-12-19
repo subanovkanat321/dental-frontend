@@ -5,7 +5,7 @@ import { api, unwrap } from '../../api/client'
 import { haptic, telegram } from '../../lib/telegram'
 import type { T } from '../i18n'
 
-type Result = 'found' | 'none' | 'needPhone' | 'oldTelegram'
+type Result = 'found' | 'none' | 'needPhone' | 'oldTelegram' | 'failed'
 
 /**
  * «Уже лечились в Tish? Подтянуть мои визиты»: карточку заводил врач по номеру, а Telegram-аккаунт у человека
@@ -36,12 +36,13 @@ export function FindMyVisits({ t }: { t: T }) {
       setResult(r)
       if (r === 'found') {
         haptic('success')
-        await Promise.all([client.invalidateQueries({ queryKey: ['me'] }), client.invalidateQueries({ queryKey: ['patient-smile'] })])
+        await Promise.all(['me', 'patient-smile', 'patient-plans', 'patient-bonuses', 'patient-braces'].map((key) => client.invalidateQueries({ queryKey: [key] })))
       }
     },
     onError: () => {
       haptic('error')
-      setResult('needPhone')
+      // Сеть или сервер, а не «нет номера»: иначе человек зря снова делится контактом
+      setResult('failed')
     },
   })
   return (

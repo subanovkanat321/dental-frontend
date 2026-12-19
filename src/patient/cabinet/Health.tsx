@@ -35,7 +35,7 @@ function HealthCard({ c, many, t, lang }: { c: Card; many: boolean; t: CT; lang:
       // В Mini App — своим окном Telegram, в браузере — новой вкладкой
       const telegram = window.Telegram?.WebApp
       if (telegram?.openLink) telegram.openLink(url)
-      else window.open(url, '_blank', 'noopener')
+      else window.location.assign(url) // после запроса новая вкладка блокируется (iOS Safari, PWA) — открываем в этой
     },
   })
   return (
