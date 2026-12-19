@@ -28,7 +28,7 @@ const TEXTS = {
   ru: {
     docTitle: 'Tish (Тиш) — онлайн-запись к стоматологу в Бишкеке',
     strip: 'Вы стоматология?', stripLink: 'Всё о Tish для клиник — подробно',
-    forClinics: 'Для клиник', login: 'Вход для клиник', loginShort: 'Вход', openApp: 'Открыть Tish', nav: 'Главное меню', connect: OFFER_I18N.ru.full, connectShort: OFFER_I18N.ru.short,
+    forClinics: 'Для клиник', login: 'Вход для клиник', loginShort: 'Вход', openApp: 'Открыть Tish', openAppShort: 'Открыть', nav: 'Главное меню', connect: OFFER_I18N.ru.full, connectShort: OFFER_I18N.ru.short,
     clinicAsk: 'Вы клиника?', whatTish: 'Что умеет Tish ↓',
     banner: ['Вы клиника? ', 'Tish сейчас бесплатный', ': расписание, касса и запись через бота в одном месте →'],
     eyebrow: 'Онлайн-запись к стоматологу', title: 'Запишитесь к стоматологу без звонков',
@@ -59,7 +59,7 @@ const TEXTS = {
   ky: {
     docTitle: 'Tish (Тиш) — Бишкекте тиш дарыгерине онлайн жазылуу',
     strip: 'Сиз стоматологиясызбы?', stripLink: 'Клиникалар үчүн Tish жөнүндө — толук',
-    forClinics: 'Клиникаларга', login: 'Клиникалар үчүн кирүү', loginShort: 'Кирүү', openApp: 'Tish ачуу', nav: 'Башкы меню', connect: OFFER_I18N.ky.full, connectShort: OFFER_I18N.ky.short,
+    forClinics: 'Клиникаларга', login: 'Клиникалар үчүн кирүү', loginShort: 'Кирүү', openApp: 'Tish ачуу', openAppShort: 'Ачуу', nav: 'Башкы меню', connect: OFFER_I18N.ky.full, connectShort: OFFER_I18N.ky.short,
     clinicAsk: 'Сиз клиникасызбы?', whatTish: 'Tish эмне кыла алат ↓',
     banner: ['Клиникасызбы? ', 'Tish азыр акысыз', ': график, касса жана бот аркылуу жазылуу бир жерде →'],
     eyebrow: 'Тиш дарыгерине онлайн жазылуу', title: 'Тиш дарыгерине чалбай эле жазылыңыз',
@@ -90,7 +90,7 @@ const TEXTS = {
   en: {
     docTitle: 'Tish — book a dentist online in Bishkek',
     strip: 'Are you a dental clinic?', stripLink: 'All about Tish for clinics',
-    forClinics: 'For clinics', login: 'Clinic login', loginShort: 'Log in', openApp: 'Open Tish', nav: 'Main menu', connect: OFFER_I18N.en.full, connectShort: OFFER_I18N.en.short,
+    forClinics: 'For clinics', login: 'Clinic login', loginShort: 'Log in', openApp: 'Open Tish', openAppShort: 'Open', nav: 'Main menu', connect: OFFER_I18N.en.full, connectShort: OFFER_I18N.en.short,
     clinicAsk: 'Are you a clinic?', whatTish: 'What Tish can do ↓',
     banner: ['Are you a clinic? ', 'Tish is free for now', ': schedule, cash desk and booking via the bot in one place →'],
     eyebrow: 'Book a dentist online', title: 'Book a dentist without calling',
@@ -254,7 +254,7 @@ export function Home({ signedIn }: { signedIn?: () => void } = {}) {
               <span className="home-join-wide">{t.connect}</span><span className="home-join-narrow" aria-hidden="true">{t.connectShort}</span>
             </a>
             {signedIn
-              ? <button type="button" className="home-btn home-login" onClick={signedIn}><span className="home-wide">{t.openApp}</span><span className="home-narrow">{t.openApp}</span></button>
+              ? <button type="button" className="home-btn home-login" onClick={signedIn}><span className="home-wide">{t.openApp}</span><span className="home-narrow">{t.openAppShort}</span></button>
               : <a className="home-btn home-login" href="/login">
                 <span className="home-wide">{t.login}</span><span className="home-narrow">{t.loginShort}</span>
               </a>}

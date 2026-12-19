@@ -103,7 +103,7 @@ export function OrthoPlanSection({ patientId, readOnly }: { patientId: number; r
     <div className="ortho-plan">
       <h4>Ход лечения</h4>
       <p className="hint">
-        Начало {plan.startedOn}, срок {plan.plannedMonths} мес.{trays > 0 ? ` Капы: ${trays}.` : ''}{latest ? (trays > 0 ? ` Последний осмотр: капа ${trayOf(latest.percent)} из ${trays}.` : ` Последний осмотр: выровнено ${latest.percent} %.`) : ''}
+        Начало {plan.startedOn.split('-').reverse().join('.')}, срок {plan.plannedMonths} мес.{trays > 0 ? ` Капы: ${trays}.` : ''}{latest ? (trays > 0 ? ` Последний осмотр: капа ${trayOf(latest.percent)} из ${trays}.` : ` Последний осмотр: выровнено ${latest.percent} %.`) : ''}
       </p>
       {!readOnly && (
         <>

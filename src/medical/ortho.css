@@ -43,3 +43,11 @@
 .ortho-pose3d-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
 .ortho-pose3d-sel { margin: 0 6px; font-weight: 600; }
 .ortho-pose3d-view { height: min(62vh, 520px); background: var(--surface-2, #f1f6f6); cursor: grab; }
+
+/* Блок «Ход лечения» у врача: поля в столбик, подписи над полями, ряд кнопок вида переносится */
+.ortho-plan { display: grid; gap: 10px; }
+.ortho-plan h4 { margin: 0; }
+.ortho-field { display: grid; gap: 4px; font-size: .85rem; color: var(--hint); max-width: 320px; }
+.ortho-field input, .ortho-field select { font: inherit; color: var(--text, inherit); padding: 8px 10px; border-radius: 10px; border: 1px solid var(--separator); background: var(--card); }
+.ortho-stage-form { display: grid; gap: 10px; padding: 10px; border-radius: 10px; background: var(--sunken); }
+.ortho-pose3d-bar button { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--separator); background: var(--card); color: var(--text, inherit); font: inherit; font-size: .85rem; cursor: pointer; }
