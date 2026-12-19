@@ -55,28 +55,39 @@ export function BracesDialog({ progress, active, t, lang, onClose }: {
       document.body.style.overflow = overflow
     }
   }, [])
+  const trays = progress.alignerTrays ?? 0
+  const tray = trays ? Math.round((pct * trays) / 100) : 0
   const lig = ligaturesOf(active)
   const poses = progress.poses as Partial<Record<number, ToothPose>>
   const posesByNumber = Object.fromEntries(Object.entries(poses).map(([k, v]) => [Number(k), v])) as Partial<Record<number, ToothPose>>
   return createPortal(
-    <div className="jaw3d" role="dialog" aria-modal="true" aria-label={t('bracesViewTitle')}>
+    <div className="jaw3d" role="dialog" aria-modal="true" aria-label={t(trays ? 'alignerViewTitle' : 'bracesViewTitle')}>
       <div className="jaw3d-stage">
         <div className="jaw3d-bar">
           <div>
-            <h2>{t('bracesViewTitle')}</h2>
+            <h2>{t(trays ? 'alignerViewTitle' : 'bracesViewTitle')}</h2>
             <p>{t('bracesViewSub')}</p>
           </div>
           <button ref={close} type="button" className="jaw3d-close" onClick={onClose} aria-label={t('bracesClose')}>✕</button>
         </div>
         {!flat && (
           <Suspense fallback={<div className="jaw3d-view"><p className="jaw3d-loading">{t('bracesLoading')}</p></div>}>
-            <BracesViewer poses={posesByNumber} done={pct / 100} upper={lig.upper} lower={lig.lower}
+            <BracesViewer poses={posesByNumber} done={trays ? tray / trays : pct / 100} aligners={trays > 0} upper={lig.upper} lower={lig.lower}
               onFail={() => setFlat(true)} loadingText={t('bracesLoading')} />
           </Suspense>
         )}
         <div className="braces-slider">
-          <label htmlFor="braces-pct">{t('bracesSlider')}: <b className="num">{t('bracesPercent', { n: String(pct) })}</b></label>
-          <input id="braces-pct" type="range" min={0} max={100} step={1} value={pct} onChange={(e) => setPct(Number(e.target.value))} />
+          {trays > 0 ? (
+            <>
+              <label htmlFor="braces-pct">{t('alignerSlider')}: <b className="num">{t('alignerTray', { n: String(tray), total: String(trays) })}</b></label>
+              <input id="braces-pct" type="range" min={0} max={trays} step={1} value={tray} onChange={(e) => setPct((Number(e.target.value) * 100) / trays)} />
+            </>
+          ) : (
+            <>
+              <label htmlFor="braces-pct">{t('bracesSlider')}: <b className="num">{t('bracesPercent', { n: String(pct) })}</b></label>
+              <input id="braces-pct" type="range" min={0} max={100} step={1} value={pct} onChange={(e) => setPct(Number(e.target.value))} />
+            </>
+          )}
           <div className="braces-slider-marks" aria-hidden="true">
             <span>{t('bracesStart')}</span>
             <button type="button" onClick={() => setPct(current)}>{t('bracesNow')}</button>

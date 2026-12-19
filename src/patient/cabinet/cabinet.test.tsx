@@ -288,6 +288,26 @@ test('«Мои брекеты»: врач задал план — кнопка 3
   expect(within(dialog).getByText(/Обычно лечение занимает около 14 мес/)).toBeInTheDocument()
 })
 
+test('«Мои брекеты»: лечение капами — ползунок по номеру капы', async () => {
+  window.history.replaceState(null, '', '/me')
+  patientData()
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me())),
+    http.get('*/api/patient/braces', () => HttpResponse.json({
+      cards: [{ patientId: 5, clinicId: 1, clinicName: 'Стоматология «Тест»', active: [], wires: [],
+        progress: { startedOn: '2026-11-15', plannedMonths: 10, poses: { '12': { dn: -0.2, dt: 0.04, dy: -0.06, rot: 24 } },
+          stages: [{ day: '2026-12-10', percent: 50 }], alignerTrays: 20 } }],
+    } satisfies Schemas['MyBracesView'])),
+  )
+  const user = userEvent.setup()
+  renderApp()
+  const band = await screen.findByRole('region', { name: 'Мои брекеты' })
+  await user.click(await within(band).findByRole('button', { name: /Мои зубы в 3D: как выравниваются/ }))
+  const dialog = await screen.findByRole('dialog', { name: 'Капы: путь к ровной улыбке' })
+  expect(within(dialog).getByRole('slider', { name: /Какая капа/ })).toHaveValue('10')
+  expect(within(dialog).getByText('капа 10 из 20')).toBeInTheDocument()
+})
+
 test('«Мои брекеты»: дуга стоит 6 недель и больше — подсказка «пора на замену»; свежая — без неё', async () => {
   window.history.replaceState(null, '', '/me')
   patientData()

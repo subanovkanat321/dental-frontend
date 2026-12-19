@@ -35,8 +35,9 @@ export function OrthoPlanSection({ patientId, readOnly }: { patientId: number; r
   const [day, setDay] = useState(today)
   const [percent, setPercent] = useState(30)
   const [tooth, setTooth] = useState(FDI[0]!)
-  const mark = useMutation<PlanView, ApiError, void>({
-    mutationFn: () => unwrap(api.POST('/api/patients/{patientId}/ortho/stages', { params: { path: { patientId } }, body: { day, percent } })),
+  const [tray, setTray] = useState(1)
+  const mark = useMutation<PlanView, ApiError, number>({
+    mutationFn: (pc: number) => unwrap(api.POST('/api/patients/{patientId}/ortho/stages', { params: { path: { patientId } }, body: { day, percent: pc } })),
     onSuccess: set,
   })
   const drop = useMutation<PlanView, ApiError, number>({
@@ -46,8 +47,8 @@ export function OrthoPlanSection({ patientId, readOnly }: { patientId: number; r
   if (!q.data) return null
   const plan: Plan | undefined = q.data.plan
   const error = save.error ?? mark.error ?? drop.error
-  const patch = (p: Plan, poses: Record<string, Pose>, months = p.plannedMonths, template = 'CUSTOM') =>
-    save.mutate({ startedOn: p.startedOn, plannedMonths: months, template, poses })
+  const patch = (p: Plan, poses: Record<string, Pose>, months = p.plannedMonths, template = p.alignerTrays ? 'ALIGNERS' : 'CUSTOM', trays = p.alignerTrays) =>
+    save.mutate({ startedOn: p.startedOn, plannedMonths: months, template, poses, alignerTrays: template === 'ALIGNERS' ? trays : undefined })
 
   if (!plan) {
     if (readOnly) return null
@@ -58,22 +59,35 @@ export function OrthoPlanSection({ patientId, readOnly }: { patientId: number; r
         <button type="button" className="btn" disabled={save.isPending}
           onClick={() => save.mutate({ startedOn: today, plannedMonths: 18, template: 'CROWDED',
             poses: Object.fromEntries(Object.entries(crowdedTemplate()).map(([k, v]) => [k, { ...v }])) })}>
-          Задать исходное положение (скученность)
+          Задать исходное положение (брекеты)
+        </button>{' '}
+        <button type="button" className="btn" disabled={save.isPending}
+          onClick={() => save.mutate({ startedOn: today, plannedMonths: 12, template: 'ALIGNERS', alignerTrays: 24,
+            poses: Object.fromEntries(Object.entries(crowdedTemplate()).map(([k, v]) => [k, { ...v }])) })}>
+          Лечение капами (элайнеры)
         </button>
         {error && <p className="error" role="alert">{error.message}</p>}
       </div>
     )
   }
   const pose = plan.poses[String(tooth)] ?? ZERO
+  const trays = plan.alignerTrays ?? 0
+  const trayOf = (pc: number) => Math.round((pc * trays) / 100)
   const latest = plan.stages.length ? plan.stages[plan.stages.length - 1]! : null
   return (
     <div className="ortho-plan">
       <h4>Ход лечения</h4>
       <p className="hint">
-        Начало {plan.startedOn}, срок {plan.plannedMonths} мес.{latest ? ` Последний осмотр: выровнено ${latest.percent} %.` : ''}
+        Начало {plan.startedOn}, срок {plan.plannedMonths} мес.{trays > 0 ? ` Капы: ${trays}.` : ''}{latest ? (trays > 0 ? ` Последний осмотр: капа ${trayOf(latest.percent)} из ${trays}.` : ` Последний осмотр: выровнено ${latest.percent} %.`) : ''}
       </p>
       {!readOnly && (
         <>
+          {trays > 0 && (
+            <label className="ortho-field">Кап в плане
+              <input type="number" min={1} max={120} value={trays}
+                onChange={(e) => { const n = Number(e.target.value); if (n >= 1 && n <= 120) patch(plan, plan.poses, plan.plannedMonths, 'ALIGNERS', n) }} />
+            </label>
+          )}
           <label className="ortho-field">Срок, месяцев
             <input type="number" min={1} max={60} value={plan.plannedMonths}
               onChange={(e) => { const m = Number(e.target.value); if (m >= 1 && m <= 60) patch(plan, plan.poses, m, plan.template) }} />
@@ -94,14 +108,21 @@ export function OrthoPlanSection({ patientId, readOnly }: { patientId: number; r
             ))}
           </details>
           <form className="ortho-stage-form" aria-label="Отметить осмотр"
-            onSubmit={(e) => { e.preventDefault(); mark.mutate() }}>
+            onSubmit={(e) => { e.preventDefault(); mark.mutate(trays ? Math.round((tray * 100) / trays) : percent) }}>
             <label className="ortho-field">Дата осмотра
               <input type="date" value={day} max={today} onChange={(e) => setDay(e.target.value)} />
             </label>
-            <label className="ortho-field">Выровнено: {percent} %
-              <input type="range" min={0} max={100} step={5} value={percent} aria-label="Выровнено, %"
-                onChange={(e) => setPercent(Number(e.target.value))} />
-            </label>
+            {trays > 0 ? (
+              <label className="ortho-field">Сейчас капа {tray} из {trays}
+                <input type="range" min={0} max={trays} step={1} value={tray} aria-label="Номер капы"
+                  onChange={(e) => setTray(Number(e.target.value))} />
+              </label>
+            ) : (
+              <label className="ortho-field">Выровнено: {percent} %
+                <input type="range" min={0} max={100} step={5} value={percent} aria-label="Выровнено, %"
+                  onChange={(e) => setPercent(Number(e.target.value))} />
+              </label>
+            )}
             <button type="submit" className="btn primary" disabled={mark.isPending}>Отметить осмотр</button>
           </form>
         </>
@@ -110,7 +131,7 @@ export function OrthoPlanSection({ patientId, readOnly }: { patientId: number; r
         <ul aria-label="Осмотры">
           {plan.stages.map((s) => (
             <li key={s.id}>
-              {s.day}: выровнено {s.percent} %
+              {s.day}: {trays > 0 ? `капа ${trayOf(s.percent)} из ${trays}` : `выровнено ${s.percent} %`}
               {!readOnly && (
                 <button type="button" className="btn small ghost" aria-label={`Удалить отметку ${s.day}`} disabled={drop.isPending}
                   onClick={() => drop.mutate(s.id)}>✕</button>

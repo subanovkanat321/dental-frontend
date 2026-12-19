@@ -8,11 +8,13 @@ import { setPatientCrowding, type ToothPose } from '../../atlas/geometry/orthoMo
  * выравниваются до доли `done` (0…1); на замочках — резиночки того цвета, что поставил врач. Ленивый чанк вместе с three.js
  * (BracesDialog). Не вышло (нет WebGL, потерян контекст) — onFail.
  */
-export default function BracesViewer({ poses, done, upper, lower, onFail, loadingText }: {
+export default function BracesViewer({ poses, done, upper, lower, aligners = false, onFail, loadingText }: {
   poses: Partial<Record<number, ToothPose>>
   done: number
   upper: string | null
   lower: string | null
+  /** Лечение капами: вместо брекетов — прозрачные капы на зубах */
+  aligners?: boolean
   onFail: () => void
   loadingText: string
 }) {
@@ -40,7 +42,7 @@ export default function BracesViewer({ poses, done, upper, lower, onFail, loadin
         onError: () => { if (!dead) fail.current() },
       }, { view: 'braces' })
       made.setAnatomy(true)
-      made.setOrtho('braces')
+      made.setOrtho(aligners ? 'aligners' : 'braces')
       made.setOrthoFixed(done)
       made.setOrthoLigatures(upper, lower)
       made.setView('braces')

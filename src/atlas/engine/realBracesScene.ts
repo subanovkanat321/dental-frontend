@@ -202,7 +202,7 @@ export function createRealBracesScene(m: Materials, meshes: Map<string, RealMesh
       const braces = id === 'braces'
       // Доля лечения: шаг 4 (индекс 3) — зубы двигаются; у элайнеров — ступеньками, по одной каппе
       let a = step < 3 ? 0 : step > 3 ? 1 : k
-      if (!braces && step === 3) {
+      if (!braces && step === 3 && fixed === null) {
         const n = 6
         const i = Math.floor(k * n)
         const f = Math.min(1, (k * n - i) * 3)

@@ -35469,6 +35469,10 @@
             "additionalProperties" : {
               "$ref" : "#/components/schemas/OrthoPlansPose"
             }
+          },
+          "alignerTrays" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },
@@ -35517,6 +35521,10 @@
             "items" : {
               "$ref" : "#/components/schemas/OrthoPlansStage"
             }
+          },
+          "alignerTrays" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         },
         "required" : [ "plannedMonths", "poses", "stages", "startedOn", "template" ]
@@ -55763,6 +55771,10 @@
             "items" : {
               "$ref" : "#/components/schemas/PatientBracesStage"
             }
+          },
+          "alignerTrays" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         },
         "required" : [ "plannedMonths", "poses", "stages", "startedOn" ]

@@ -15470,6 +15470,8 @@ export interface components {
             poses?: {
                 [key: string]: components["schemas"]["OrthoPlansPose"];
             };
+            /** Format: int32 */
+            alignerTrays?: number;
         };
         OrthoPlansPose: {
             /** Format: double */
@@ -15491,6 +15493,8 @@ export interface components {
                 [key: string]: components["schemas"]["OrthoPlansPose"];
             };
             stages: components["schemas"]["OrthoPlansStage"][];
+            /** Format: int32 */
+            alignerTrays?: number;
         };
         OrthoPlansStage: {
             /** Format: int64 */
@@ -23448,6 +23452,8 @@ export interface components {
                 [key: string]: components["schemas"]["PatientBracesPose"];
             };
             stages: components["schemas"]["PatientBracesStage"][];
+            /** Format: int32 */
+            alignerTrays?: number;
         };
         PatientBracesStage: {
             /** Format: date */

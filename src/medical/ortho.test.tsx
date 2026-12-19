@@ -170,3 +170,30 @@ test('ход лечения: ассистент видит отметки, но 
   expect((await screen.findAllByText(/выровнено 40 %/)).length).toBeGreaterThan(0)
   expect(screen.queryByRole('button', { name: 'Отметить осмотр' })).toBeNull()
 })
+
+test('ход лечения капами: врач задаёт число кап и отмечает «капа N из M»', async () => {
+  let plan: Schemas['OrthoPlansPlan'] | undefined
+  let stage: Schemas['OrthoPlansStageRequest'] | undefined
+  server.use(
+    http.get('*/api/patients/:id/ortho', () => HttpResponse.json({ items: [wire({})], active: [wire({})] } satisfies Schemas['OrthoItemsLog'])),
+    http.get('*/api/patients/:id/ortho/plan', () => HttpResponse.json({ plan } satisfies Schemas['OrthoPlansView'])),
+    http.put('*/api/patients/:id/ortho/plan', async ({ request }) => {
+      const b = (await request.json()) as Schemas['OrthoPlansPlanRequest']
+      plan = { startedOn: b.startedOn!, plannedMonths: b.plannedMonths!, template: b.template!, poses: b.poses ?? {}, stages: [], alignerTrays: b.alignerTrays }
+      return HttpResponse.json({ plan } satisfies Schemas['OrthoPlansView'])
+    }),
+    http.post('*/api/patients/:id/ortho/stages', async ({ request }) => {
+      stage = (await request.json()) as Schemas['OrthoPlansStageRequest']
+      plan = { ...plan!, stages: [{ id: 9, day: stage.day!, percent: stage.percent! }] }
+      return HttpResponse.json({ plan } satisfies Schemas['OrthoPlansView'])
+    }),
+  )
+  const user = userEvent.setup()
+  wrap(<OrthoBlock patientId={7} readOnly={false} hint />)
+  await user.click(await screen.findByRole('button', { name: /Лечение капами/ }))
+  expect(await screen.findByText(/Сейчас капа 1 из 24/)).toBeTruthy()
+  await user.click(screen.getByRole('button', { name: 'Отметить осмотр' }))
+  const list = await screen.findByRole('list', { name: 'Осмотры' })
+  expect(within(list).getByText(/капа 1 из 24/)).toBeTruthy()
+  expect(stage?.percent).toBe(4)
+})
