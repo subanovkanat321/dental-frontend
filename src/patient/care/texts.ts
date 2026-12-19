@@ -125,6 +125,7 @@ export const CARE_TEXTS: Record<'ru' | 'ky', Record<string, string>> = {
     aboutFrom: 'от',
     aboutSiteOpen: 'Сайт клиники',
     chipAll: 'Все клиники',
+    jaw3dInPlan: 'В плане лечения: {work}',
     // «Подтянуть мои визиты»
     findVisits: 'Подтянуть мои визиты',
     findVisitsHint: 'Лечились у нас раньше, а визитов здесь нет? Подтянем их по вашему номеру.',
@@ -250,6 +251,7 @@ export const CARE_TEXTS: Record<'ru' | 'ky', Record<string, string>> = {
     aboutFrom: 'баштап',
     aboutSiteOpen: 'Клиниканын сайты',
     chipAll: 'Бардык клиникалар',
+    jaw3dInPlan: 'Дарылоо планында: {work}',
     // «Подтянуть мои визиты»
     findVisits: 'Кабыл алууларымды алып келүү',
     findVisitsHint: 'Мурда биздин клиникада дарыланганбы, бирок бул жерде кабыл алуулар жокпу? Номериңиз боюнча алып келебиз.',

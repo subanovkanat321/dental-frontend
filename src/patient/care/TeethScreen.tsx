@@ -118,6 +118,9 @@ function Mouth({ m, t, lang, tooth, onTooth, onPlan }: {
             return (
               <section className="booking-card care-tooth jaw3d-card" aria-label={toothName(n, lang, t)}>
                 <h3>{toothName(n, lang, t)}</h3>
+                {planned.has(n) && (
+                  <p><span className="status tone-wait">{t('jaw3dInPlan', { work: (work.get(n)?.plan ?? []).map((k) => planWorkTexts(t)[k]).join(', ') || t('planChartPlanned') })}</span></p>
+                )}
                 {state && <p><span className={state === 'HEALTHY' ? 'status tone-ok' : 'status tone-wait'}>{t('teethNow', { state: t(`stateWord_${state}`) })}</span></p>}
                 {last ? <p className="hint">{[dateYear(lang, dateOf(last.at)), last.doctor, last.clinic].filter(Boolean).join(' · ')}</p>
                   : <p className="hint">{t('jaw3dNoRecord')}</p>}
