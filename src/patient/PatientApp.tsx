@@ -291,12 +291,13 @@ type Tab = 'home' | 'find' | 'bookings' | 'cabinet'
 /**
  * Какая вкладка подсвечена: главная (и её «Врачи», «Клиника»), поиск, «Моя улыбка» или записи (запись, перенос).
  * Новая запись (мастер) — не «Мои записи» (путало, где ты; бэклог 2026-12-14, п. 4): вкладка того экрана, откуда
- * пришли, а без него (первый экран нового пациента, «Записаться» с главной) — «Главная». План, новости и политика — тоже
- * по экрану, откуда открыли.
+ * пришли, а без него (первый экран нового пациента, «Записаться» с главной) — «Главная». Новости и политика — тоже
+ * по экрану, откуда открыли. План лечения — «Кабинет» (рядом «Мои зубы»), откуда бы его ни открыли (2026-12-20).
  */
 function tabOf(s: Screen): Tab {
   if (s.name === 'home' || s.name === 'doctors' || s.name === 'clinic') return 'home'
-  if (s.name === 'book' || s.name === 'plan' || s.name === 'news' || s.name === 'privacy' || s.name === 'profile') return s.back ? tabOf(s.back) : 'home'
+  if (s.name === 'plan') return 'cabinet'
+  if (s.name === 'book' || s.name === 'news' || s.name === 'privacy' || s.name === 'profile') return s.back ? tabOf(s.back) : 'home'
   return s.name === 'find' || s.name === 'opinion' ? 'find' : s.name === 'smile' || s.name === 'teeth' || s.name === 'brush' || s.name === 'bonuses' ? 'cabinet' : 'bookings'
 }
 
