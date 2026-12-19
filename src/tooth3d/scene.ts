@@ -4,6 +4,7 @@ import { cropCrown, realToothFrame, realToothGeometry, taperedTube } from '../at
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 
 import { bakeMatrix, cutCap, insetSurface, porcelain, smoothSurface } from '../atlas/engine/porcelain'
+import { watchVisible } from '../lib/visibleLoop'
 import { loadRealJaw, realTooth, type RealMesh } from '../atlas/geometry/realJaw'
 import { TOOTH3D_COLORS, type StoryStep } from '../medical/bigToothText'
 import type { Surface, ToothEndo, ToothState } from '../medical/toothStates'
@@ -613,7 +614,7 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
   const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
   scene.environment = envTex
   pmrem.dispose()
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2))
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, (navigator.hardwareConcurrency || 8) <= 4 ? 1.5 : 2))
   renderer.setClearColor(0x000000, 0)
   renderer.outputColorSpace = THREE.SRGBColorSpace
 
@@ -694,6 +695,12 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
     raf = requestAnimationFrame(frame)
   }
   raf = requestAnimationFrame(frame)
+  // Не видно (вкладка в фоне, зуб прокручен за экран) — кадры не рисуем
+  const stopWatching = watchVisible(canvas, (on) => {
+    if (dead) return
+    cancelAnimationFrame(raf)
+    if (on) { last = performance.now(); raf = requestAnimationFrame(frame) }
+  })
 
   return {
     drag(dx, dy) {
@@ -742,6 +749,7 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
     },
     dispose() {
       dead = true
+      stopWatching()
       cancelAnimationFrame(raf)
       for (const g of new Set(geos)) g.dispose()
       for (const m of mats) m.dispose()

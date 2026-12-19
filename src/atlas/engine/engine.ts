@@ -6,6 +6,7 @@ import type { AtlasMode, AtlasView, PartId, WisdomPosition } from '../content'
 import { ALL_FDI } from '../fdi'
 import type { BiteType } from '../geometry/bite'
 import { toothTip } from '../geometry/jawModel'
+import { watchVisible } from '../../lib/visibleLoop'
 import { loadRealJaw, realToothTip } from '../geometry/realJaw'
 import { CUT_X, type ToothGroup } from '../geometry/toothModel'
 import type { MeshData } from '../geometry/mesher'
@@ -148,7 +149,9 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' })
   // Больше 2 — лишняя работа видеокарте без видимой разницы (4K-телевизор и так чёткий).
   // Слабое устройство (мало ядер или памяти) — сразу 1,5: на телефоне разница почти не видна
-  let pixelRatio = Math.min(window.devicePixelRatio || 1, weakDevice() ? 1.5 : 2)
+  // С «студийной» обработкой кадра (AO, свечение, MSAA) каждый пиксель дороже в разы — потолок ниже
+  const studioOn = opts.studio ?? (!weakDevice() && !touchScreen())
+  let pixelRatio = Math.min(window.devicePixelRatio || 1, weakDevice() || studioOn ? 1.5 : 2)
   renderer.setPixelRatio(pixelRatio)
   renderer.shadowMap.enabled = true
   // VSM — мягкие края теней (у PCF на десне были «ступеньки»)
@@ -217,7 +220,7 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
   floor.receiveShadow = true
   scene.add(floor)
   // Студийная обработка кадра (объём в щелях, блеск бликов) — post.ts; на слабом устройстве — обычный рендер
-  const post = createPost(renderer, scene, camera, { enabled: opts.studio ?? !weakDevice(), transparent: !!opts.transparent })
+  const post = createPost(renderer, scene, camera, { enabled: studioOn, transparent: !!opts.transparent })
 
   const materials = createMaterials()
 
@@ -730,6 +733,12 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
   placeCamera(opts.view ?? 'tooth')
   void run(showView(opts.view ?? 'tooth'))
   renderer.setAnimationLoop(frame)
+  // Не видно (вкладка в фоне, холст за экраном) — не рисуем: меньше нагрева и шума вентилятора
+  const stopWatching = watchVisible(canvas, (on) => {
+    if (disposed) return
+    renderer.setAnimationLoop(on ? frame : null)
+    if (on) settle(1)
+  })
 
   return {
     setView: (v) => void run(showView(v)),
@@ -868,6 +877,7 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
       disposed = true
       custom?.dispose()
       renderer.setAnimationLoop(null)
+      stopWatching()
       observer.disconnect()
       canvas.removeEventListener('pointerdown', onDown)
       canvas.removeEventListener('pointerup', onUp)
@@ -921,6 +931,11 @@ const SLOW_FRAME_MS = 40
 function weakDevice(): boolean {
   const nav = navigator as Navigator & { deviceMemory?: number }
   return (nav.hardwareConcurrency || 8) <= 4 || (nav.deviceMemory ?? 8) <= 3
+}
+
+/** Телефон или планшет (основной указатель — палец): видеокарта слабее, батарея и нагрев важнее «студийной» картинки. */
+function touchScreen(): boolean {
+  return typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches
 }
 
 function toGeometry(m: MeshData): THREE.BufferGeometry {
