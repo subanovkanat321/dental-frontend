@@ -188,6 +188,11 @@ test('«Профиль»: имя, телефон, язык и семья; вне
   expect(await screen.findByRole('heading', { name: 'Профиль' })).toBeInTheDocument()
   expect(screen.getByLabelText('Имя')).toHaveValue('Айгуль Вымышленная')
   expect(screen.getByText('+996 700 111 222')).toBeInTheDocument()
+  // Оформление: тёмная ставится на <html> сразу
+  await user.click(screen.getByRole('button', { name: 'Тёмная' }))
+  expect(document.documentElement.dataset.theme).toBe('dark')
+  await user.click(screen.getByRole('button', { name: 'Светлая' }))
+  expect(document.documentElement.dataset.theme).toBe('light')
   expect(screen.getByText('Айсулуу Вымышленная')).toBeInTheDocument()
   expect(screen.getByText('· Ребёнок')).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Выйти на всех устройствах' }))

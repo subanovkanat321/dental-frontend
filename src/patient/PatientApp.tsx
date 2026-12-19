@@ -15,6 +15,7 @@ import { updateAtSafeMoment } from '../pwa/version'
 import { haptic, openLink, telegram } from '../lib/telegram'
 import { useBlobUrl } from '../lib/useBlobUrl'
 import { launchSearch } from '../lib/deepLink'
+import { setThemeChoice, themeChoice } from '../lib/theme'
 import { ContactLinks } from '../lib/ContactLinks'
 import { BackButton, MainButton } from '../lib/MainButton'
 import { bookingDays, initials, normalizeLang, serviceEmoji, translator, whenAt, type Lang, type T } from './i18n'
@@ -523,6 +524,7 @@ function ProfileScreen({ ctx, back, onLang }: { ctx: Ctx; back: Screen; onLang: 
           <strong className="num">{me.phone ? formatPhone(me.phone) : '—'}</strong></div>
         {me.phone && <p className="hint">{t('phoneFromTelegram')}</p>}
         <div className="profile-row"><span className="hint">{t('profileLang')}</span><LangSwitch lang={lang} onChange={onLang} /></div>
+        <div className="profile-row"><span className="hint">{t('profileTheme')}</span><ThemeSwitch t={t} /></div>
       </div>
       <h2>{t('profileFamily')}</h2>
       {/* Семья — кого записываете из приложения (relatives) и, ниже, кому клиника указала вас представителем (wards, 2026-12-18:
@@ -617,6 +619,19 @@ function ProfileEdit({ ctx }: { ctx: Ctx }) {
       {saved && !changed && <p className="hint" role="status">{t('profileSaved')}</p>}
       {save.error && <p className="error" role="alert">{errorText(t, save.error, me.clinicContact)}</p>}
     </form>
+  )
+}
+
+/** «Оформление»: светлая, тёмная или как в Telegram — только на этом устройстве (lib/theme). */
+function ThemeSwitch({ t }: { t: T }) {
+  const [choice, setChoice] = useState(themeChoice)
+  const items: ['light' | 'dark' | 'auto', string][] = [['light', t('themeLight')], ['dark', t('themeDark')], ['auto', t('themeAuto')]]
+  return (
+    <div className="lang-switch" role="group" aria-label={t('profileTheme')}>
+      {items.map(([code, label]) => (
+        <button key={code} type="button" aria-pressed={choice === code} onClick={() => { setThemeChoice(code); setChoice(code) }}>{label}</button>
+      ))}
+    </div>
   )
 }
 
