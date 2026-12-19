@@ -55664,6 +55664,9 @@
             "items" : {
               "$ref" : "#/components/schemas/PatientBracesPart"
             }
+          },
+          "progress" : {
+            "$ref" : "#/components/schemas/PatientBracesProgress"
           }
         },
         "required" : [ "active", "clinicId", "clinicName", "patientId", "wires" ]
@@ -55717,6 +55720,65 @@
           }
         },
         "required" : [ "kind", "placedOn" ]
+      },
+      "PatientBracesPose" : {
+        "properties" : {
+          "dn" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "dt" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "dy" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "rot" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        },
+        "required" : [ "dn", "dt", "dy", "rot" ]
+      },
+      "PatientBracesProgress" : {
+        "properties" : {
+          "startedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "plannedMonths" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "poses" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "$ref" : "#/components/schemas/PatientBracesPose"
+            }
+          },
+          "stages" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PatientBracesStage"
+            }
+          }
+        },
+        "required" : [ "plannedMonths", "poses", "stages", "startedOn" ]
+      },
+      "PatientBracesStage" : {
+        "properties" : {
+          "day" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "percent" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "day", "percent" ]
       },
       "CashbackBalance" : {
         "properties" : {

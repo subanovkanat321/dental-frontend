@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 
 import { api, unwrap, type Schemas } from '../../api/client'
 import { dateYear, type Lang } from '../i18n'
@@ -8,6 +8,8 @@ import type { CT } from './texts'
 
 type Card = Schemas['MyBracesCard']
 type Part = Schemas['PatientBracesPart']
+
+const BracesDialog = lazy(() => import('./BracesDialog').then((m) => ({ default: m.BracesDialog })))
 
 const DAY = 86_400_000
 /** Как на сервере (WireDueReminders): 6 недель. */
@@ -60,6 +62,7 @@ function BracesCard({ c, many, t, lang }: { c: Card; many: boolean; t: CT; lang:
   const w = bracesWords(lang)
   const [now] = useState(() => Date.now())
   const wires = c.wires
+  const [open3d, setOpen3d] = useState(false)
   const changes = Math.max(0, wires.length - 1)
   // Самая новая стоящая дуга: стоит от 6 недель — подсказка «пора на замену» (бот пишет о том же один раз)
   const newest = c.active.filter((p) => p.kind === 'WIRE').map((p) => Date.parse(`${p.placedOn}T00:00:00+06:00`)).sort((a, b) => b - a)[0]
@@ -85,6 +88,16 @@ function BracesCard({ c, many, t, lang }: { c: Card; many: boolean; t: CT; lang:
         )}
         {wireDue && <p className="cab-braces-due" role="status">{t('bracesDue')}</p>}
         {changes > 0 && <p className="cab-small">{t('bracesChanges', { n: String(changes) })}</p>}
+        {c.progress && (
+          <>
+            <button type="button" className="btn primary" onClick={() => setOpen3d(true)}><span aria-hidden="true">🦷 </span>{t('bracesView3d')}</button>
+            {open3d && (
+              <Suspense fallback={null}>
+                <BracesDialog progress={c.progress} active={c.active} t={t} lang={lang} onClose={() => setOpen3d(false)} />
+              </Suspense>
+            )}
+          </>
+        )}
       </div>
     </article>
   )

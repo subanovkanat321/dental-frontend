@@ -23410,6 +23410,7 @@ export interface components {
             clinicName: string;
             active: components["schemas"]["PatientBracesPart"][];
             wires: components["schemas"]["PatientBracesPart"][];
+            progress?: components["schemas"]["PatientBracesProgress"];
         };
         MyBracesView: {
             cards: components["schemas"]["MyBracesCard"][];
@@ -23427,6 +23428,32 @@ export interface components {
             detail?: string;
             force?: string;
             side?: string;
+        };
+        PatientBracesPose: {
+            /** Format: double */
+            dn: number;
+            /** Format: double */
+            dt: number;
+            /** Format: double */
+            dy: number;
+            /** Format: double */
+            rot: number;
+        };
+        PatientBracesProgress: {
+            /** Format: date */
+            startedOn: string;
+            /** Format: int32 */
+            plannedMonths: number;
+            poses: {
+                [key: string]: components["schemas"]["PatientBracesPose"];
+            };
+            stages: components["schemas"]["PatientBracesStage"][];
+        };
+        PatientBracesStage: {
+            /** Format: date */
+            day: string;
+            /** Format: int32 */
+            percent: number;
         };
         CashbackBalance: {
             /** Format: int64 */

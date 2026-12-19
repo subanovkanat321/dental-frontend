@@ -82,3 +82,9 @@
   .jaw3d { animation: jaw3d-in .22s cubic-bezier(.2, .8, .2, 1) backwards; }
 }
 @keyframes jaw3d-in { from { opacity: 0; transform: translateY(16px); } }
+
+/* Брекеты пациента: ползунок «начало → сейчас → после снятия» под 3D */
+.braces-slider { width: min(100%, 980px); margin: 12px auto 0; display: grid; gap: 6px; color: var(--stage-ink); }
+.braces-slider input[type=range] { width: 100%; min-height: 36px; accent-color: #37d6c8; }
+.braces-slider-marks { display: flex; justify-content: space-between; align-items: center; font-size: .82rem; color: var(--stage-soft); }
+.braces-slider-marks button { padding: 4px 12px; border-radius: 999px; border: 1px solid currentColor; background: none; color: inherit; font: inherit; cursor: pointer; }

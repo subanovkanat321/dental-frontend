@@ -61,6 +61,10 @@ export interface AtlasEngine {
   setArch(id: ArchId): void
   /** «Брекеты»: брекеты, элайнеры или «как двигается зуб» — ролик с первого шага. */
   setOrtho(id: OrthoView): void
+  /** Кабинет пациента: брекеты на доле лечения a (0 — до, 1 — после); null — обычный ролик. */
+  setOrthoFixed(a: number | null): void
+  /** Цвет резиночек на замочках: верхняя и нижняя челюсть; null — резиночек нет. */
+  setOrthoLigatures(upper: string | null, lower: string | null): void
   /** Шаг ролика (кнопки «назад/дальше»): сыграть только его и ждать. */
   stepTo(step: number): void
   /** «Импланты», только кадры слайдов (tools/learn-art): насквозь жёстко; в атласе — сам по шагам. */
@@ -257,6 +261,8 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
   let anatomy = true
   let archId: ArchId = 'all4-lower'
   let orthoId: OrthoView = 'braces'
+  let orthoFixed: number | null = null
+  let orthoLig: [string | null, string | null] = [null, null]
   /** Сцена вида «Брекеты» сейчас: ролик брекетов/элайнеров или «как двигается зуб». */
   const ortho = () => (orthoId === 'movement' ? movement : braces)
   let jawShapes: Promise<Map<string, THREE.BufferGeometry>> | null = null
@@ -577,6 +583,8 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
       if (v === 'braces' && !wantMovement && !braces && (real || g)) {
         braces = realView && real ? createRealBracesScene(materials, real) : createBracesScene(materials, g!)
         if (orthoId !== 'movement') braces.setPlan(orthoId, now())
+        braces.setFixed(orthoFixed)
+        braces.setLigatures(orthoLig[0], orthoLig[1])
         scene.add(braces.root)
       }
       cb.onLoading(false)
@@ -808,6 +816,16 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
       busy(30)
       if (view === 'arch' && arch && !userMoved) flyTo('arch')
       else if (view === 'arch') refit()
+    },
+    setOrthoFixed(a) {
+      orthoFixed = a
+      braces?.setFixed(a)
+      busy(6)
+    },
+    setOrthoLigatures(upper, lower) {
+      orthoLig = [upper, lower]
+      braces?.setLigatures(upper, lower)
+      busy(3)
     },
     setOrtho(id) {
       const was = orthoId

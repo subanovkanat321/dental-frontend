@@ -267,6 +267,27 @@ test('«Мои брекеты»: что стоит сейчас простыми
   expect(within(band).getByText(/Дугу меняли раз: 1/)).toBeInTheDocument()
 })
 
+test('«Мои брекеты»: врач задал план — кнопка 3D, ползунок «Сейчас» по последнему осмотру', async () => {
+  window.history.replaceState(null, '', '/me')
+  patientData()
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me())),
+    http.get('*/api/patient/braces', () => HttpResponse.json({
+      cards: [{ patientId: 5, clinicId: 1, clinicName: 'Стоматология «Тест»',
+        active: [{ kind: 'LIGATURE', placedOn: '2026-11-15', jaw: 'UPPER', variant: 'ELASTIC', detail: 'синие' }], wires: [],
+        progress: { startedOn: '2026-11-15', plannedMonths: 14, poses: { '12': { dn: -0.2, dt: 0.04, dy: -0.06, rot: 24 } },
+          stages: [{ day: '2026-12-10', percent: 30 }] } }],
+    } satisfies Schemas['MyBracesView'])),
+  )
+  const user = userEvent.setup()
+  renderApp()
+  const band = await screen.findByRole('region', { name: 'Мои брекеты' })
+  await user.click(await within(band).findByRole('button', { name: /Мои зубы в 3D: как выравниваются/ }))
+  const dialog = await screen.findByRole('dialog', { name: 'Брекеты: путь к ровной улыбке' })
+  expect(within(dialog).getByRole('slider', { name: /Этап лечения/ })).toHaveValue('30')
+  expect(within(dialog).getByText(/Обычно лечение занимает около 14 мес/)).toBeInTheDocument()
+})
+
 test('«Мои брекеты»: дуга стоит 6 недель и больше — подсказка «пора на замену»; свежая — без неё', async () => {
   window.history.replaceState(null, '', '/me')
   patientData()

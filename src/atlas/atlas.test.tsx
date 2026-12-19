@@ -30,7 +30,7 @@ vi.mock('./engine/engine', () => ({
       setView: vi.fn(), setMode: vi.fn(), setCariesStage: vi.fn(), setPart: vi.fn(), setTooth: vi.fn(), setWisdom: vi.fn(),
       setRoots: vi.fn(),
     setAnatomy: vi.fn(), setBite: vi.fn(), setClosed: vi.fn(), setAnchors: vi.fn(), replay: vi.fn(), resetView: vi.fn(), setCameraPose: vi.fn(), setCustom: vi.fn(), setRunning: vi.fn(), dispose: vi.fn(),
-      setArch: vi.fn(), setOrtho: vi.fn(), stepTo: vi.fn(), setXray: vi.fn(), setChart: vi.fn(),
+      setArch: vi.fn(), setOrtho: vi.fn(), setOrthoFixed: vi.fn(), setOrthoLigatures: vi.fn(), stepTo: vi.fn(), setXray: vi.fn(), setChart: vi.fn(),
     }
     return engine.api
   },
