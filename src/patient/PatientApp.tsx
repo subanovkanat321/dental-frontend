@@ -399,7 +399,8 @@ function ClinicScreen({ ctx }: { ctx: Ctx }) {
       {(c?.brandName || c?.name) && <p className="big clinic-name">🏥 {c.brandName || c.name}</p>}
       <ClinicCard ctx={ctx} />
       <ClinicContacts ctx={ctx} />
-      <ClinicAbout code={c?.code} lang={lang} t={t} onDoctor={(doctorId) => ctx.go({ name: 'book', doctorId, back: { name: 'clinic' } })} />
+      <ClinicAbout code={c?.code} lang={lang} t={t} onDoctor={(doctorId) => ctx.go({ name: 'book', doctorId, back: { name: 'clinic' } })}
+        onBook={() => ctx.go({ name: 'book', back: { name: 'clinic' } })} />
       <Footer ctx={ctx} />
     </section>
   )

@@ -116,6 +116,9 @@ test('«О клинике»: часы, о нас, рейтинг, врачи и 
     settingUp: false, verified: true, rating: { average: 4.8, count: 12 },
     hours: { days: ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'], start: '09:00', end: '18:00' },
     profile: { slogan: 'Лечим без боли', about: 'Работаем с 2015 года', amenities: [], faq: [] },
+    visitsDone: 340,
+    photos: [{ id: 1, url: '/p/1.jpg', caption: 'Кабинет' }, { id: 2, url: '/p/2.jpg', caption: 'Приёмная' }],
+    reviews: [{ author: 'Айгуль', rating: 5, text: 'Всё понравилось', visitedOn: '2026-12-01', reply: 'Спасибо, ждём вас' }],
   } as Schemas['ClinicPageControllerPage']
   server.use(
     http.get('*/api/patient/me', () => HttpResponse.json(patient({ clinic: { ...patient().clinic!, code: 'test1' } }))),
@@ -128,7 +131,12 @@ test('«О клинике»: часы, о нас, рейтинг, врачи и 
   expect(await screen.findByText('пн–сб 09:00–18:00')).toBeInTheDocument()
   expect(screen.getByText('Лечим без боли')).toBeInTheDocument()
   expect(screen.getByText('Работаем с 2015 года')).toBeInTheDocument()
-  expect(screen.getByText('Рейтинг 4.8 · отзывов: 12')).toBeInTheDocument()
+  expect(screen.getByText('отзывов: 12')).toBeInTheDocument()
+  expect(screen.getByText('340')).toBeInTheDocument()
+  expect(within(screen.getByRole('region', { name: 'Фото клиники' })).getAllByRole('img')).toHaveLength(2)
+  const reviews = screen.getByRole('region', { name: 'Отзывы пациентов' })
+  expect(within(reviews).getByText('Всё понравилось')).toBeInTheDocument()
+  expect(within(reviews).getByText(/Спасибо, ждём вас/)).toBeInTheDocument()
   const prices = screen.getByRole('region', { name: 'Популярные услуги' })
   expect(within(prices).getByText('Лечение кариеса')).toBeInTheDocument()
   expect(within(prices).queryByText('Консультация')).not.toBeInTheDocument()

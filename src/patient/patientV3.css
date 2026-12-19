@@ -103,3 +103,31 @@
 .clinic-chips { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 8px; }
 .clinic-chips .chip { flex: none; padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(127,127,127,.35); background: none; color: inherit; font: inherit; cursor: pointer; }
 .clinic-chips .chip.on { background: var(--accent, #2a7de1); border-color: transparent; color: #fff; }
+
+/* «О клинике»: обложка с фото и цифрами, ленты фото и работ, врачи карточками, отзывы (владелец 2026-12-19: «слишком простой») */
+.clinic-hero { display: grid; gap: 10px; margin: 12px 0; }
+.clinic-hero-cover { position: relative; min-height: 150px; border-radius: 18px; display: flex; align-items: flex-end; gap: 12px; padding: 14px; color: #fff;
+  background: linear-gradient(120deg, #0A8278, #5145E8) center / cover no-repeat; overflow: hidden; }
+.clinic-hero-logo { border-radius: 14px; background: #fff; object-fit: cover; flex: none; box-shadow: 0 4px 14px rgba(0, 0, 0, .25); }
+.clinic-hero-text { display: grid; gap: 2px; min-width: 0; text-shadow: 0 1px 8px rgba(0, 0, 0, .45); }
+.clinic-hero-text strong { font-size: 1.2rem; line-height: 1.2; }
+.clinic-hero-text span { font-size: .88rem; opacity: .95; }
+.clinic-counters { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 8px; }
+.clinic-counters li { display: grid; gap: 2px; justify-items: center; text-align: center; padding: 10px 6px; border-radius: 14px; background: var(--card, rgba(127,127,127,.08)); }
+.clinic-counters b { font-size: 1.15rem; }
+.clinic-counters span { font-size: .75rem; color: var(--hint, #4C6268); }
+.clinic-hero-cta { width: 100%; }
+.clinic-strip { list-style: none; margin: 0 -16px; padding: 0 16px; display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x proximity; }
+.clinic-strip li { flex: none; scroll-snap-align: start; }
+.clinic-strip img { display: block; height: 120px; width: auto; max-width: 70vw; border-radius: 14px; object-fit: cover; background: rgba(127,127,127,.12); }
+.clinic-strip.awards img { height: 96px; }
+.clinic-doctors { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.clinic-doctors li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: var(--card, rgba(127,127,127,.08)); }
+.clinic-doctors img { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; flex: none; }
+.clinic-doctors .doctor-initials { width: 56px; height: 56px; flex: none; }
+.clinic-doctor-info { display: grid; gap: 2px; flex: 1; min-width: 0; }
+.clinic-reviews { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.clinic-reviews li { padding: 12px; border-radius: 14px; background: var(--card, rgba(127,127,127,.08)); }
+.clinic-reviews p { margin: 0 0 4px; }
+.clinic-review-head span { color: #E0A100; letter-spacing: 1px; }
+.clinic-review-reply { padding-left: 10px; border-left: 3px solid rgba(10, 130, 120, .5); }

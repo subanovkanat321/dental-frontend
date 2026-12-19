@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
 
 import { openLink } from '../lib/telegram'
 import { somText } from '../lib/time'
@@ -25,47 +26,83 @@ function hoursLine(h: NonNullable<ClinicPage['hours']>, lang: Lang): string | nu
   return `${parts.join(', ')} ${h.start}–${h.end}`
 }
 
+const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('')
+
 /**
- * «О клинике» в приложении пациента: то же, что на сайте клиники (часы, о нас, врачи, цены, рейтинг), но без ухода
- * из приложения. Данные открытые (/web/clinic), поэтому отдельного API нет; не загрузились — экран остаётся как был.
+ * «О клинике» в приложении пациента: то же, что на сайте клиники, — обложка с фото и цифрами, галерея, о нас, врачи
+ * карточками (фото, стаж, рейтинг, «Записаться»), цены, работы до и после, отзывы с ответами клиники, сертификаты.
+ * Данные открытые (/web/clinic), поэтому отдельного API нет; не загрузились — экран остаётся как был.
+ * Владелец 2026-12-19: «сайт клиники в приложении пациента слишком простой».
  */
-export function ClinicAbout({ code, lang, t, onDoctor }: { code?: string | null; lang: Lang; t: T; onDoctor?: (id: number) => void }) {
+export function ClinicAbout({ code, lang, t, onDoctor, onBook }: {
+  code?: string | null; lang: Lang; t: T; onDoctor?: (id: number) => void; onBook?: () => void
+}) {
   const page = useQuery({
     queryKey: ['clinic-page', code],
     queryFn: async () => (await getJson<ClinicPage>(`/web/clinic?code=${encodeURIComponent(code!)}`)).data,
     enabled: Boolean(code),
     staleTime: 10 * 60_000,
   })
+  const [allPrices, setAllPrices] = useState(false)
   const d = page.data
   if (!d) return null
   const hours = d.hours ? hoursLine(d.hours, lang) : null
   const about = d.profile?.about ?? null
   const slogan = d.profile?.sloganHidden ? null : d.profile?.slogan
-  const services = (d.services ?? []).filter((s) => (s.priceSom ?? 0) > 0).slice(0, 6)
-  const doctors = (d.doctors ?? []).filter((x) => x.id != null).slice(0, 6)
+  const priced = (d.services ?? []).filter((s) => (s.priceSom ?? 0) > 0)
+  const services = allPrices ? priced : priced.slice(0, 6)
+  const doctors = (d.doctors ?? []).filter((x) => x.id != null).slice(0, 8)
   const rating = d.rating?.average != null && (d.rating.count ?? 0) > 0 ? d.rating : null
+  const photos = (d.photos ?? []).filter((x) => x.url)
+  const cover = photos[0]?.url
+  const works = (d.works ?? []).filter((w) => w.thumbUrl || w.imageUrl).slice(0, 8)
+  const reviews = (d.reviews ?? []).filter((r) => r.text).slice(0, 3)
+  const awards = (d.awards ?? []).filter((a) => a.url).slice(0, 8)
   return (
     <>
-      {(slogan || about) && (
-        <div className="clinic-about">
-          {slogan && <p className="big">{slogan}</p>}
-          {about && <p className="hint">{about}</p>}
+      <section className="clinic-hero" aria-label={d.name ?? undefined}>
+        <div className="clinic-hero-cover" style={cover ? { backgroundImage: `linear-gradient(180deg, rgba(10,30,40,.05), rgba(10,30,40,.65)), url("${cover}")` } : undefined}>
+          {d.logoUrl && <img className="clinic-hero-logo" src={d.logoUrl} alt="" width={56} height={56} loading="lazy" />}
+          <div className="clinic-hero-text">
+            <strong>{d.name}</strong>
+            {slogan && <span>{slogan}</span>}
+          </div>
         </div>
+        <ul className="clinic-counters">
+          {rating && <li><b>⭐ {rating.average!.toFixed(1)}</b><span>{t('aboutReviewsCount', { n: rating.count })}</span></li>}
+          {(d.visitsDone ?? 0) > 20 && <li><b>{d.visitsDone}</b><span>{t('aboutVisits')}</span></li>}
+          {doctors.length > 0 && <li><b>{d.doctors.length}</b><span>{t('aboutDoctorsCount')}</span></li>}
+          {d.verified && <li><b>✅</b><span>{t('aboutVerified')}</span></li>}
+        </ul>
+        {onBook && <button type="button" className="btn primary clinic-hero-cta" onClick={onBook}><span aria-hidden="true">📅 </span>{t('qBook')}</button>}
+      </section>
+      {about && <div className="clinic-about"><p className="hint">{about}</p></div>}
+      {hours && <ul className="clinic-facts"><li><span aria-hidden="true">🕘</span> {hours}</li></ul>}
+      {photos.length > 1 && (
+        <section className="clinic-block" aria-label={t('aboutPhotos')}>
+          <h2>{t('aboutPhotos')}</h2>
+          <ul className="clinic-strip">
+            {photos.slice(0, 10).map((x) => <li key={x.id}><img src={x.url} alt={x.caption ?? ''} loading="lazy" /></li>)}
+          </ul>
+        </section>
       )}
-      <ul className="clinic-facts">
-        {hours && <li><span aria-hidden="true">🕘</span> {hours}</li>}
-        {rating && <li><span aria-hidden="true">⭐</span> {t('aboutRating', { avg: rating.average!.toFixed(1), n: rating.count })}</li>}
-        {d.verified && <li><span aria-hidden="true">✅</span> {t('aboutVerified')}</li>}
-      </ul>
       {doctors.length > 0 && (
         <section className="clinic-block" aria-label={t('aboutDoctors')}>
           <h2>{t('aboutDoctors')}</h2>
-          <ul className="clinic-list">
+          <ul className="clinic-doctors">
             {doctors.map((x) => (
               <li key={x.id}>
-                {onDoctor
-                  ? <button type="button" className="linklike" onClick={() => onDoctor(x.id!)}><strong>{x.fullName}</strong>{x.specialty ? ` · ${x.specialty}` : ''}</button>
-                  : <><strong>{x.fullName}</strong>{x.specialty ? ` · ${x.specialty}` : ''}</>}
+                {x.photoUrl
+                  ? <img src={x.photoUrl} alt="" width={56} height={56} loading="lazy" />
+                  : <span className="doctor-initials" aria-hidden="true">{initials(x.fullName)}</span>}
+                <span className="clinic-doctor-info">
+                  <strong>{x.fullName}</strong>
+                  <span className="hint">
+                    {[x.specialty, x.experienceYears ? t('aboutExperience', { n: x.experienceYears }) : null,
+                      x.rating?.average != null && x.rating.count > 0 ? `⭐ ${x.rating.average.toFixed(1)}` : null].filter(Boolean).join(' · ')}
+                  </span>
+                </span>
+                {onDoctor && <button type="button" className="btn small" onClick={() => onDoctor(x.id!)}>{t('aboutBookDoctor')}</button>}
               </li>
             ))}
           </ul>
@@ -78,6 +115,41 @@ export function ClinicAbout({ code, lang, t, onDoctor }: { code?: string | null;
             {services.map((s) => (
               <li key={s.name}><span>{s.name}</span> <span className="num">{s.unit ? `${t('aboutFrom')} ` : ''}{somText(s.priceSom ?? 0)}</span></li>
             ))}
+          </ul>
+          {priced.length > 6 && (
+            <button type="button" className="link" aria-expanded={allPrices} onClick={() => setAllPrices(!allPrices)}>
+              {allPrices ? t('aboutHidePrices') : t('aboutAllPrices', { n: priced.length })}
+            </button>
+          )}
+        </section>
+      )}
+      {works.length > 0 && (
+        <section className="clinic-block" aria-label={t('aboutWorks')}>
+          <h2>{t('aboutWorks')}</h2>
+          <ul className="clinic-strip">
+            {works.map((w, i) => <li key={w.publicId ?? i}><img src={w.thumbUrl ?? w.imageUrl} alt="" loading="lazy" /></li>)}
+          </ul>
+        </section>
+      )}
+      {reviews.length > 0 && (
+        <section className="clinic-block" aria-label={t('aboutReviews')}>
+          <h2>{t('aboutReviews')}</h2>
+          <ul className="clinic-reviews">
+            {reviews.map((r, i) => (
+              <li key={i}>
+                <p className="clinic-review-head"><strong>{r.author}</strong> <span aria-label={`${r.rating}`}>{'★'.repeat(Math.max(0, Math.min(5, r.rating)))}</span></p>
+                <p>{r.text}</p>
+                {r.reply && <p className="hint clinic-review-reply"><strong>{t('aboutReply')}: </strong>{r.reply}</p>}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {awards.length > 0 && (
+        <section className="clinic-block" aria-label={t('aboutAwards')}>
+          <h2>{t('aboutAwards')}</h2>
+          <ul className="clinic-strip awards">
+            {awards.map((a) => <li key={a.id}><img src={a.url} alt={a.title} loading="lazy" /></li>)}
           </ul>
         </section>
       )}
