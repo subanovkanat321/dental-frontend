@@ -267,6 +267,19 @@ test('«Мои брекеты»: что стоит сейчас простыми
   expect(within(band).getByText(/Дугу меняли раз: 1/)).toBeInTheDocument()
 })
 
+test('«Мои брекеты»: дуга стоит 6 недель и больше — подсказка «пора на замену»; свежая — без неё', async () => {
+  window.history.replaceState(null, '', '/me')
+  patientData()
+  const day = (back: number) => new Date(Date.now() - back * 86_400_000).toISOString().slice(0, 10)
+  const card = (placedOn: string): Schemas['MyBracesView'] => ({ cards: [{ patientId: 5, clinicId: 1, clinicName: 'Стоматология «Тест»',
+    active: [{ kind: 'WIRE', placedOn, jaw: 'UPPER', shape: 'ROUND', size: '0.016', label: '16', material: 'NITI' }],
+    wires: [{ kind: 'WIRE', placedOn, jaw: 'UPPER', shape: 'ROUND', size: '0.016', label: '16', material: 'NITI' }] }] })
+  server.use(http.get('*/api/patient/me', () => HttpResponse.json(me())), http.get('*/api/patient/braces', () => HttpResponse.json(card(day(50)))))
+  renderApp()
+  const band = await screen.findByRole('region', { name: 'Мои брекеты' })
+  expect(await within(band).findByText(/пора на замену/)).toBeInTheDocument()
+})
+
 test('«Моя выписка»: кнопка скачивает PDF на языке кабинета', async () => {
   window.history.replaceState(null, '', '/me')
   patientData()

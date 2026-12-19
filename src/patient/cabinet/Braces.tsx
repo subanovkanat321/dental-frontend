@@ -10,6 +10,8 @@ type Card = Schemas['MyBracesCard']
 type Part = Schemas['PatientBracesPart']
 
 const DAY = 86_400_000
+/** Как на сервере (WireDueReminders): 6 недель. */
+const WIRE_DUE_DAYS = 42
 
 /** Название установки простыми словами: «Дуга 16, круглая» / «Резинки II класса…». */
 function partTitle(p: Part, lang: Lang): string {
@@ -59,6 +61,9 @@ function BracesCard({ c, many, t, lang }: { c: Card; many: boolean; t: CT; lang:
   const [now] = useState(() => Date.now())
   const wires = c.wires
   const changes = Math.max(0, wires.length - 1)
+  // Самая новая стоящая дуга: стоит от 6 недель — подсказка «пора на замену» (бот пишет о том же один раз)
+  const newest = c.active.filter((p) => p.kind === 'WIRE').map((p) => Date.parse(`${p.placedOn}T00:00:00+06:00`)).sort((a, b) => b - a)[0]
+  const wireDue = newest !== undefined && (now - newest) / DAY >= WIRE_DUE_DAYS
   return (
     <article className="cab-glass cab-doc cab-braces">
       <span className="cab-card-icon" aria-hidden="true">🦷</span>
@@ -78,6 +83,7 @@ function BracesCard({ c, many, t, lang }: { c: Card; many: boolean; t: CT; lang:
             })}
           </ul>
         )}
+        {wireDue && <p className="cab-braces-due" role="status">{t('bracesDue')}</p>}
         {changes > 0 && <p className="cab-small">{t('bracesChanges', { n: String(changes) })}</p>}
       </div>
     </article>
