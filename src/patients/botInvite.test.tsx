@@ -125,7 +125,17 @@ test('«Пациенты → Без бота»: доля в боте, строк
   expect(rows[1]).toHaveTextContent('пригласили 19 нояб')
   expect(screen.getByLabelText('Пациенты в боте')).toHaveTextContent('В боте: 42 % (120 из 285)')
 
-  await user.click(within(rows[0]!).getByRole('button', { name: 'Пригласить в бот: Бакыт М.' }))
+  // Поиск по списку: имя, последние цифры номера
+  await user.type(screen.getByRole('searchbox', { name: 'Поиск пациента' }), 'аруж')
+  expect(within(screen.getByRole('list', { name: 'Без бота' })).getAllByRole('listitem')).toHaveLength(1)
+  await user.clear(screen.getByRole('searchbox', { name: 'Поиск пациента' }))
+  await user.type(screen.getByRole('searchbox', { name: 'Поиск пациента' }), '111222')
+  expect(within(screen.getByRole('list', { name: 'Без бота' })).getAllByRole('listitem')[0]).toHaveTextContent('Бакыт')
+  await user.type(screen.getByRole('searchbox', { name: 'Поиск пациента' }), '9')
+  expect(await screen.findByText(/Никого не нашли/)).toBeInTheDocument()
+  await user.clear(screen.getByRole('searchbox', { name: 'Поиск пациента' }))
+
+  await user.click(within(within(screen.getByRole('list', { name: 'Без бота' })).getAllByRole('listitem')[0]!).getByRole('button', { name: 'Пригласить в бот: Бакыт М.' }))
   const sheet = await screen.findByRole('dialog', { name: 'Пригласить в Telegram-бот' })
   await user.click(await within(sheet).findByRole('button', { name: '📋 Скопировать ссылку' }))
   expect(writeText).toHaveBeenCalledWith(URL_)
