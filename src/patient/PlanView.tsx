@@ -15,6 +15,7 @@ import { hasWebGL } from '../atlas/webgl'
 import { planKind } from '../medical/planKinds'
 import { planStory } from '../medical/bigToothText'
 import { WhyTreat } from '../medical/WhyTreat'
+import { PlanItemStory } from './PlanItemStory'
 import './planView.css'
 
 type Plan = Schemas['PlanOffersPatientPlan']
@@ -100,8 +101,8 @@ export function PlanView({ plan, t, lang = 'ru', onAgree, onAsk, onBook, onBookN
       {plan.chosenNumber != null && <p className="tone-ok plan-view-chosen">✅ {t('planChosen', { v: label(plan.chosenNumber, plan.chosenName) })}</p>}
       <PlanProgress plan={plan} t={t} onBook={onBookNext} busy={busy} />
       {chart && <PlanTeeth key={variant?.id ?? 0} chart={chart} stages={stages} t={t} lang={lang} selected={tooth} onSelect={(n) => setTooth((cur) => (cur === n ? null : n))} />}
-      {priorities?.length ? <PriorityGroups stages={stages} groups={priorities} t={t} tooth={tooth} />
-        : <Stages stages={stages} t={t} tooth={tooth} />}
+      {priorities?.length ? <PriorityGroups stages={stages} groups={priorities} t={t} tooth={tooth} lang={lang} />
+        : <Stages stages={stages} t={t} tooth={tooth} lang={lang} />}
       {/* Группы срочности — не по этапам: памятки этапов отдельным блоком */}
       {priorities?.length ? <MemosByStage stages={stages} t={t} /> : null}
       {total > 0 && discount > 0 && (
@@ -232,7 +233,7 @@ function Installments({ list, t }: { list: Installment[]; t: T }) {
 }
 
 /** Этапы плана (или выбранного варианта): процедуры, цены, итог за этап; зуб с рисунка — подсвечен. */
-function Stages({ stages, t, tooth }: { stages: NonNullable<Plan['stages']>; t: T; tooth: number | null }) {
+function Stages({ stages, t, tooth, lang }: { stages: NonNullable<Plan['stages']>; t: T; tooth: number | null; lang: Lang }) {
   const many = stages.length > 1
   return (
     <>
@@ -242,7 +243,7 @@ function Stages({ stages, t, tooth }: { stages: NonNullable<Plan['stages']>; t: 
           <ul>
             {(st.items ?? []).map((item, i) => (
               <li key={i} className={item.tooth != null && item.tooth === tooth ? 'selected' : undefined}>
-                <span>{item.tooth ? <b>{t('planTooth', { n: item.tooth })} · </b> : null}{item.title}<Canals item={item} t={t} /></span>
+                <span>{item.tooth ? <b>{t('planTooth', { n: item.tooth })} · </b> : null}{item.title}<Canals item={item} t={t} /><PlanItemStory title={item.title} lang={lang} /></span>
                 <Price item={item} t={t} />
               </li>
             ))}
@@ -261,7 +262,7 @@ function Stages({ stages, t, tooth }: { stages: NonNullable<Plan['stages']>; t: 
 type Group = NonNullable<Plan['priorities']>[number]
 
 /** Процедуры группами по срочности: заголовок с суммой группы, у срочных — «лучше не откладывать»; пустых групп сервер не шлёт. */
-function PriorityGroups({ stages, groups, t, tooth }: { stages: NonNullable<Plan['stages']>; groups: Group[]; t: T; tooth: number | null }) {
+function PriorityGroups({ stages, groups, t, tooth, lang }: { stages: NonNullable<Plan['stages']>; groups: Group[]; t: T; tooth: number | null; lang: Lang }) {
   const many = stages.length > 1
   const items = stages.flatMap((st) => (st.items ?? []).map((item) => ({ ...item, stage: st.stage })))
   return (
@@ -277,7 +278,7 @@ function PriorityGroups({ stages, groups, t, tooth }: { stages: NonNullable<Plan
             <ul>
               {mine.map((item, i) => (
                 <li key={i} className={item.tooth != null && item.tooth === tooth ? 'selected' : undefined}>
-                  <span>{item.tooth ? <b>{t('planTooth', { n: item.tooth })} · </b> : null}{item.title}<Canals item={item} t={t} />
+                  <span>{item.tooth ? <b>{t('planTooth', { n: item.tooth })} · </b> : null}{item.title}<Canals item={item} t={t} /><PlanItemStory title={item.title} lang={lang} />
                     {many && <span className="hint small"> · {t('planChartStages', { n: item.stage })}</span>}</span>
                   <Price item={item} t={t} />
                 </li>

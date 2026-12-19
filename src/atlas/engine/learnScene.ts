@@ -26,8 +26,8 @@ export function createLearnScene(m: Materials, id: LearnId): CustomScene {
   let update: (t: number) => void = () => undefined
   let floorY: number | undefined
 
-  if (id === 'whiten-split' || id === 'whiten') {
-    update = smile(m, root, bag, id === 'whiten-split')
+  if (id === 'whiten-split' || id === 'whiten' || id === 'veneer') {
+    update = smile(m, root, bag, id === 'whiten-split', id === 'veneer')
     // «Пол» далеко внизу — без тени под челюстью (в кадре улыбки она пятном у края)
     floorY = -50
   }
@@ -261,8 +261,13 @@ const AFTER = new THREE.Color('#ffffff')
  * верхним). split — половина «до» (справа у пациента, на кадре слева), половина «после»; иначе ролик:
  * оттенок всех зубов меняется от «до» к «после».
  */
-function smile(m: Materials, root: THREE.Group, bag: { dispose(): void }[], split: boolean): (t: number) => void {
-  const shapes = new Map(buildProceduralJawShapes(0.022).map(([name, mesh]) => [name, toGeometry(mesh)]))
+function smile(m: Materials, root: THREE.Group, bag: { dispose(): void }[], split: boolean, veneers = false): (t: number) => void {
+  const data = buildProceduralJawShapes(0.022)
+  const shapes = new Map(data.map(([name, mesh]) => [name, toGeometry(mesh)]))
+  // Виниры — тонкие коронки передних зубов (резцы и клыки): «надеваются» на зуб спереди
+  const shellGeo = new Map(data.filter(([name]) => /incisor|canine/i.test(name)).map(([name, mesh]) => [name, toGeometry(cropCrown(mesh))]))
+  for (const g of shellGeo.values()) bag.push(g)
+  const shells: THREE.Mesh[] = []
   for (const g of shapes.values()) bag.push(g)
   const before = cloneSurface(m.toothJaw)
   const after = cloneSurface(m.toothJaw)
@@ -286,6 +291,15 @@ function smile(m: Materials, root: THREE.Group, bag: { dispose(): void }[], spli
     mesh.scale.set(flip * p.scale, p.scale, p.scale)
     mesh.castShadow = mesh.receiveShadow = true
     place.add(mesh)
+    if (veneers && isUpper(fdi) && [13, 12, 11, 21, 22, 23].includes(fdi) && shellGeo.has(shapeOf(fdi))) {
+      const shell = new THREE.Mesh(shellGeo.get(shapeOf(fdi)), after)
+      shell.rotation.copy(mesh.rotation)
+      shell.scale.set(mesh.scale.x * 1.05, mesh.scale.y * 1.01, mesh.scale.z * 1.12)
+      shell.castShadow = true
+      shell.visible = false
+      place.add(shell)
+      shells.push(shell)
+    }
     ;(isUpper(fdi) ? root : lower).add(place)
   }
   for (const upper of [true, false]) {
@@ -297,6 +311,16 @@ function smile(m: Materials, root: THREE.Group, bag: { dispose(): void }[], spli
   }
   return (t) => {
     if (split) return
+    if (veneers) {
+      // Виниры подъезжают спереди по очереди от центра и встают на зубы; зубы под ними остаются прежними
+      shells.forEach((shell, i) => {
+        const k = phase(t, 0.6 + Math.abs(i - 2.5) * 0.25 - 0.4, 2.2 + Math.abs(i - 2.5) * 0.25)
+        shell.visible = k > 0.001
+        shell.position.z = (1 - k) * 0.9
+        shell.position.y = (1 - k) * -0.08
+      })
+      return
+    }
     before.color.copy(BEFORE).lerp(AFTER, phase(t, 0.5, 3.0))
   }
 }

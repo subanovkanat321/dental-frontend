@@ -26,7 +26,7 @@ export type SegmentId = 'wisdom-tilt' | 'wisdom-half' | 'wisdom-decay' | 'gap-1'
 export type FixId = 'fix-implant' | 'fix-bridge' | 'fix-denture'
 export type LearnGeoId = SectionId | SegmentId
 /** Сцена кадра: состояние зуба или улыбка, шкала оттенков, ролики (заживление лунки, герметик, отбеливание). */
-export type LearnId = LearnGeoId | 'whiten-split' | 'whiten' | 'shades' | 'socket-heal' | 'sealant-apply'
+export type LearnId = LearnGeoId | 'whiten-split' | 'whiten' | 'veneer' | 'shades' | 'socket-heal' | 'sealant-apply'
 
 /** Материал сетки — его выбирает сцена (engine/learnScene.ts). */
 export type LearnMat =
@@ -722,5 +722,6 @@ export const LEARN_ANCHORS: Record<LearnId, Partial<Record<string, Vec>>> = {
   'fix-denture': { pontic: [0.07, 0.35, 0.48], base: [0.3, -0.22, 0], clasp: [1.2, 0.27, 0.5], bone: [0.07, -0.9, 0] },
   'whiten-split': { before: [-0.45, 1.0, 0.75], after: [0.45, 1.0, 0.75] },
   whiten: {},
+  veneer: {},
   shades: {},
 }

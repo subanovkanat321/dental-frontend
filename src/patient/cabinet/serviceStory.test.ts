@@ -6,6 +6,7 @@ test('услуга визита → сцена 3D', () => {
   expect(storyOf('Отбеливание ZOOM')).toBe('whiten')
   expect(storyOf('Герметизация фиссур')).toBe('sealant')
   expect(storyOf('Установка импланта')).toBe('implant')
+  expect(storyOf('Виниры на передние зубы')).toBe('veneer')
   expect(storyOf('Коронка на имплант')).toBeNull()
   expect(storyOf('Удаление зуба')).toBe('extract')
   expect(storyOf('Удаление нерва')).toBeNull()

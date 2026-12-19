@@ -101,6 +101,8 @@ const SHOTS = [
   // Чем заменить потерянный зуб — то же пустое место (плакат «Если зуба нет»): имплант, мост, съёмный протез
   ...['fix-implant', 'fix-bridge', 'fix-denture'].map((id) => ({ name: id, frame: 'gap', set: { learn: id } })),
   { name: 'whiten-split', frame: 'smile', set: { learn: 'whiten-split' } },
+  { name: 'veneer-end', frame: 'smile', set: { learn: 'veneer' }, t: 4.5 },
+  { name: 'veneer-mid', frame: 'smile', set: { learn: 'veneer' }, t: 1.6 },
   { name: 'shades', frame: 'shades', set: { learn: 'shades' } },
 ]
 
@@ -284,7 +286,7 @@ fs.mkdirSync(OUT, { recursive: true })
 fs.mkdirSync(TMP, { recursive: true })
 const { chromium } = await loadPlaywright()
 const vite = await startVite()
-const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
 const gen = readGen()
 try {
   await shoot(browser, vite.url, gen)
