@@ -141,3 +141,14 @@ test('Mini App «Открыть план»: рисунок зубов плана
   await userEvent.click(t46)
   expect([...document.querySelectorAll('.plan-view li.selected')].map((li) => li.textContent)).toEqual([expect.stringContaining('Имплант')])
 })
+
+test('/plan: у импланта кнопка «Этапы на моём зубе — в 3D» выбирает зуб и открывает его рассказ', async () => {
+  window.history.replaceState(null, '', `/plan#${TOKEN}`)
+  server.use(http.get(`*/web/plan/${TOKEN}`, () => HttpResponse.json(PLAN)))
+  render(<PlanPage />)
+  await screen.findByRole('region', { name: 'Зубы в плане' })
+  await userEvent.click(screen.getByRole('button', { name: /Этапы на моём зубе — в 3D/ }))
+  expect(await screen.findByRole('region', { name: 'Зуб 46' })).toBeInTheDocument()
+  // Общего ролика у импланта с зубом больше нет: «Как это делают» остался только у профчистки
+  expect(screen.getAllByRole('button', { name: /Как это делают — в 3D/ })).toHaveLength(1)
+})

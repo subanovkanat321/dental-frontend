@@ -69,6 +69,9 @@ export function PlanView({ plan, t, lang = 'ru', onAgree, onAsk, onBook, onBookN
   const priorities = variant ? variant.priorities : plan.priorities
   const agreed = Boolean(plan.agreedAt)
   const [tooth, setTooth] = useState<number | null>(null)
+  // Имплант в списке → «Этапы на зубе — в 3D»: зуб выбран, рассказ по шагам открыт сразу
+  const [auto3d, setAuto3d] = useState<number | null>(null)
+  const showTooth3d = (n: number) => { setTooth(n); setAuto3d(n) }
   // Лечение уже идёт — запись на следующий шаг в карточке прогресса, а не «на 1-й этап»
   const nextInProgress = Boolean(onBookNext && showsProgress(plan) && plan.progress?.next)
   const label = (n: number, name?: string | null) => `${t('planVariant', { n })}${name ? ` — ${name}` : ''}`
@@ -100,9 +103,9 @@ export function PlanView({ plan, t, lang = 'ru', onAgree, onAsk, onBook, onBookN
       )}
       {plan.chosenNumber != null && <p className="tone-ok plan-view-chosen">✅ {t('planChosen', { v: label(plan.chosenNumber, plan.chosenName) })}</p>}
       <PlanProgress plan={plan} t={t} onBook={onBookNext} busy={busy} />
-      {chart && <PlanTeeth key={variant?.id ?? 0} chart={chart} stages={stages} t={t} lang={lang} selected={tooth} onSelect={(n) => setTooth((cur) => (cur === n ? null : n))} />}
-      {priorities?.length ? <PriorityGroups stages={stages} groups={priorities} t={t} tooth={tooth} lang={lang} />
-        : <Stages stages={stages} t={t} tooth={tooth} lang={lang} />}
+      {chart && <PlanTeeth key={variant?.id ?? 0} chart={chart} stages={stages} t={t} lang={lang} selected={tooth} onSelect={(n) => { setAuto3d(null); setTooth((cur) => (cur === n ? null : n)) }} auto3d={auto3d} />}
+      {priorities?.length ? <PriorityGroups stages={stages} groups={priorities} t={t} tooth={tooth} lang={lang} onTooth={chart ? showTooth3d : undefined} />
+        : <Stages stages={stages} t={t} tooth={tooth} lang={lang} onTooth={chart ? showTooth3d : undefined} />}
       {/* Группы срочности — не по этапам: памятки этапов отдельным блоком */}
       {priorities?.length ? <MemosByStage stages={stages} t={t} /> : null}
       {total > 0 && discount > 0 && (
@@ -233,7 +236,7 @@ function Installments({ list, t }: { list: Installment[]; t: T }) {
 }
 
 /** Этапы плана (или выбранного варианта): процедуры, цены, итог за этап; зуб с рисунка — подсвечен. */
-function Stages({ stages, t, tooth, lang }: { stages: NonNullable<Plan['stages']>; t: T; tooth: number | null; lang: Lang }) {
+function Stages({ stages, t, tooth, lang, onTooth }: { stages: NonNullable<Plan['stages']>; t: T; tooth: number | null; lang: Lang; onTooth?: (n: number) => void }) {
   const many = stages.length > 1
   return (
     <>
@@ -243,7 +246,7 @@ function Stages({ stages, t, tooth, lang }: { stages: NonNullable<Plan['stages']
           <ul>
             {(st.items ?? []).map((item, i) => (
               <li key={i} className={item.tooth != null && item.tooth === tooth ? 'selected' : undefined}>
-                <span>{item.tooth ? <b>{t('planTooth', { n: item.tooth })} · </b> : null}{item.title}<Canals item={item} t={t} /><PlanItemStory title={item.title} lang={lang} /></span>
+                <span>{item.tooth ? <b>{t('planTooth', { n: item.tooth })} · </b> : null}{item.title}<Canals item={item} t={t} /><PlanItemStory title={item.title} lang={lang} tooth={item.tooth} onTooth={onTooth} /></span>
                 <Price item={item} t={t} />
               </li>
             ))}
@@ -262,7 +265,7 @@ function Stages({ stages, t, tooth, lang }: { stages: NonNullable<Plan['stages']
 type Group = NonNullable<Plan['priorities']>[number]
 
 /** Процедуры группами по срочности: заголовок с суммой группы, у срочных — «лучше не откладывать»; пустых групп сервер не шлёт. */
-function PriorityGroups({ stages, groups, t, tooth, lang }: { stages: NonNullable<Plan['stages']>; groups: Group[]; t: T; tooth: number | null; lang: Lang }) {
+function PriorityGroups({ stages, groups, t, tooth, lang, onTooth }: { stages: NonNullable<Plan['stages']>; groups: Group[]; t: T; tooth: number | null; lang: Lang; onTooth?: (n: number) => void }) {
   const many = stages.length > 1
   const items = stages.flatMap((st) => (st.items ?? []).map((item) => ({ ...item, stage: st.stage })))
   return (
@@ -278,7 +281,7 @@ function PriorityGroups({ stages, groups, t, tooth, lang }: { stages: NonNullabl
             <ul>
               {mine.map((item, i) => (
                 <li key={i} className={item.tooth != null && item.tooth === tooth ? 'selected' : undefined}>
-                  <span>{item.tooth ? <b>{t('planTooth', { n: item.tooth })} · </b> : null}{item.title}<Canals item={item} t={t} /><PlanItemStory title={item.title} lang={lang} />
+                  <span>{item.tooth ? <b>{t('planTooth', { n: item.tooth })} · </b> : null}{item.title}<Canals item={item} t={t} /><PlanItemStory title={item.title} lang={lang} tooth={item.tooth} onTooth={onTooth} />
                     {many && <span className="hint small"> · {t('planChartStages', { n: item.stage })}</span>}</span>
                   <Price item={item} t={t} />
                 </li>
@@ -321,8 +324,8 @@ type Chart = NonNullable<Plan['chart']>
  * остальные зубы здоровые. Нажал на зуб плана — под рисунком карточка: что по нему в плане (этап, процедура, цена), и его
  * строки подсвечены в списке. Сменный прикус: какие постоянные уже стоят вместо молочных — chart.permanent.
  */
-function PlanTeeth({ chart, stages, t, lang, selected, onSelect }: {
-  chart: Chart; stages: NonNullable<Plan['stages']>; t: T; lang: Lang; selected: number | null; onSelect: (n: number) => void
+function PlanTeeth({ chart, stages, t, lang, selected, onSelect, auto3d }: {
+  chart: Chart; stages: NonNullable<Plan['stages']>; t: T; lang: Lang; selected: number | null; onSelect: (n: number) => void; auto3d: number | null
 }) {
   const [view] = usePatientTeethView()
   const teeth = chart.teeth ?? []
@@ -373,7 +376,7 @@ function PlanTeeth({ chart, stages, t, lang, selected, onSelect }: {
           }} />
       )}
       <PatientProstheses list={chart.prostheses} t={t} />
-      {selected != null && planned.has(selected) ? <ToothSteps n={selected} now={teeth.find((x) => x.number === selected)} stages={stages} t={t} lang={lang} onClose={() => onSelect(selected)} />
+      {selected != null && planned.has(selected) ? <ToothSteps n={selected} autoOpen={auto3d === selected} now={teeth.find((x) => x.number === selected)} stages={stages} t={t} lang={lang} onClose={() => onSelect(selected)} />
         : <p className="hint small">{view === 'arch' ? t('planArchTap') : t('planChartHint')}</p>}
     </div>
   )
@@ -384,12 +387,12 @@ function PlanTeeth({ chart, stages, t, lang, selected, onSelect }: {
  * «3D: как будем лечить» (2026-12-17): зуб сейчас → по шагам каким станет (пломба, каналы, коронка, имплант) — нужен WebGL и
  * понятное лечение (у «другого» шагов нет — кнопки нет).
  */
-function ToothSteps({ n, now, stages, t, lang, onClose }: {
-  n: number; now?: NonNullable<Chart['teeth']>[number]; stages: NonNullable<Plan['stages']>; t: T; lang: Lang; onClose: () => void
+function ToothSteps({ n, now, stages, t, lang, onClose, autoOpen }: {
+  autoOpen: boolean; n: number; now?: NonNullable<Chart['teeth']>[number]; stages: NonNullable<Plan['stages']>; t: T; lang: Lang; onClose: () => void
 }) {
   const many = stages.length > 1
   const items = stages.flatMap((st) => (st.items ?? []).filter((i) => i.tooth === n).map((i) => ({ ...i, stage: st.stage })))
-  const [open3d, setOpen3d] = useState(false)
+  const [open3d, setOpen3d] = useState(autoOpen)
   const kinds = items.map((i) => planKind({ title: i.title, canals: i.canals }))
   const story = planStory({ state: now?.state ?? null, surfaces: now?.surfaces ?? null, endo: now?.endo ?? null }, kinds)
   const can3d = story.steps.length > 0 && hasWebGL()
