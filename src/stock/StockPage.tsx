@@ -174,7 +174,7 @@ export function StockPage({ me, initialSupply }: {
   return (
     <div className={side && side.kind !== 'delivery' ? 'schedule with-panel' : 'schedule'}>
       <section className="schedule-main">
-        <PageHead title={title}>
+        <PageHead title={title} className="stock-head">
           {/* Вид — первым: «Материалы / Товары» решают, что ниже в списке, и что заводит «＋ Новый» */}
           {all.length > 0 && (
             <div className="segments tabs stock-kinds" role="group" aria-label="Что на складе">

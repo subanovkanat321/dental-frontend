@@ -53,3 +53,14 @@
   .stock-kinds button { flex: 1 1 0; }
 }
 .panel .supply-kind { justify-self: start; width: max-content; margin: 2px 0 6px; }
+
+/* Панель склада: вторичные кнопки («Настройки», «Пересчитать», «Приход по накладной») делят строки поровну, главная — на всю ширину;
+   на телефоне фильтры не растягиваются на пол-экрана */
+.stock-head .btn:not(.primary) { flex: 0 1 auto; }
+@media (max-width: 759px) {
+  .stock-head { gap: 8px; }
+  .stock-head .btn:not(.primary) { flex: 1 1 calc(50% - 8px); min-width: 0; padding-inline: 10px; white-space: normal; }
+  .stock-head .btn.ghost { flex: 0 0 auto; }
+  .stock-head .search { flex: 1 1 100%; }
+  .stock-head .check { flex: 1 1 auto; }
+}
