@@ -5,6 +5,7 @@ import { ALL_FDI, isUpper } from '../fdi'
 import { alignAt, BRACKET_H, BRACKET_TEETH, crowdedPose, type OrthoId } from '../geometry/orthoModel'
 import { realTooth, type RealMesh } from '../geometry/realJaw'
 import type { Materials } from './materials'
+import { createLigatures } from './ligatures'
 import { createPlayer, progressOf, type Player } from './player'
 import { cropBy, cropCrown, hitSurface, ownBone, realGeometry, realToothFrame, realToothGeometry, REAL_CLOSE_DY } from './realParts'
 import { cloneSurface } from './surface'
@@ -49,6 +50,7 @@ export function createRealBracesScene(m: Materials, meshes: Map<string, RealMesh
   const boneLower = own(ownBone(m.jawBone, 0.34))
   for (const b of [boneUpper, boneLower]) { b.color.set(b === boneLower ? '#6f9cf0' : '#b296f2'); b.emissiveIntensity = 0.4 }
 
+  const lig = createLigatures()
   const bracketGeo = keep(new RoundedBoxGeometry(0.26, 0.24, 0.09, 2, 0.03))
   const slotGeo = keep(new THREE.BoxGeometry(0.3, 0.05, 0.05))
   slotGeo.translate(0, 0, 0.045)
@@ -102,6 +104,7 @@ export function createRealBracesScene(m: Materials, meshes: Map<string, RealMesh
       const box = new THREE.Mesh(bracketGeo, metal)
       box.castShadow = true
       b.add(box, new THREE.Mesh(slotGeo, metal))
+      lig.attach(b, isUpper(tooth.fdi))
       mesh.add(b)
       const slot = new THREE.Object3D()
       slot.position.copy(surf).addScaledVector(frame.out, 0.09)
@@ -161,6 +164,8 @@ export function createRealBracesScene(m: Materials, meshes: Map<string, RealMesh
   let id: OrthoId = 'braces'
   let player: Player = createPlayer(DURATIONS.braces)
   let lastA = -1
+  // Кабинет пациента: доля лечения задана врачом (null — ролик с шагами)
+  let fixed: number | null = null
   const q = new THREE.Quaternion()
 
   /** Зубы на доле лечения a: сдвиги orthoModel — в осях места зуба (к губе, вдоль дуги, к плоскости смыкания). */
@@ -184,11 +189,16 @@ export function createRealBracesScene(m: Materials, meshes: Map<string, RealMesh
       lastA = -1
       wireKey = ''
     },
+    /** Показать лечение пациента на доле a (0 — до, 1 — после); null — вернуть ролик. */
+    setFixed(a: number | null) { fixed = a; lastA = -1; wireKey = '' },
+    setLigatures(upper: string | null, lower: string | null) { lig.set(upper, lower) },
     replay(time: number) { player.start(time); wireKey = '' },
     stepTo(step: number, time: number) { player.go(step, time); wireKey = '' },
     viewDir: () => new THREE.Vector3(0, 0.12, 1).normalize(),
     update(time: number): number {
-      const { step, k } = player.update(time)
+      const tick = player.update(time)
+      const step = fixed === null ? tick.step : 3
+      const k = fixed === null ? tick.k : fixed
       const braces = id === 'braces'
       // Доля лечения: шаг 4 (индекс 3) — зубы двигаются; у элайнеров — ступеньками, по одной каппе
       let a = step < 3 ? 0 : step > 3 ? 1 : k
@@ -243,6 +253,7 @@ export function createRealBracesScene(m: Materials, meshes: Map<string, RealMesh
       for (const g of geos) g.dispose()
       for (const w of [...wires, ...retainers]) w.geometry.dispose()
       for (const x of mats) x.dispose()
+      lig.dispose()
     },
   }
 }

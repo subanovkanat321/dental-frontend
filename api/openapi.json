@@ -2991,6 +2991,68 @@
         }
       }
     },
+    "/api/patients/{patientId}/ortho/plan" : {
+      "get" : {
+        "tags" : [ "ortho-controller" ],
+        "operationId" : "plan",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrthoPlansView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "ortho-controller" ],
+        "operationId" : "savePlan",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OrthoPlansPlanRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrthoPlansView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/{patientId}/files/{fileId}/site" : {
       "put" : {
         "tags" : [ "before-after-works-controller" ],
@@ -13169,7 +13231,7 @@
     "/api/patients/{patientId}/plan" : {
       "get" : {
         "tags" : [ "chart-controller" ],
-        "operationId" : "plan",
+        "operationId" : "plan_1",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -13910,6 +13972,43 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/FamilyMoneyControllerPaid"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/patients/{patientId}/ortho/stages" : {
+      "post" : {
+        "tags" : [ "ortho-controller" ],
+        "operationId" : "mark_3",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OrthoPlansStageRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrthoPlansView"
                 }
               }
             }
@@ -22771,7 +22870,7 @@
     "/web/plan/{token}" : {
       "get" : {
         "tags" : [ "plan-page-controller" ],
-        "operationId" : "plan_1",
+        "operationId" : "plan_2",
         "parameters" : [ {
           "name" : "token",
           "in" : "path",
@@ -28683,7 +28782,7 @@
     "/api/clinic/plan" : {
       "get" : {
         "tags" : [ "billing-controller" ],
-        "operationId" : "plan_2",
+        "operationId" : "plan_3",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -30862,6 +30961,41 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ClinicPaymentsPlan"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/patients/{patientId}/ortho/stages/{id}" : {
+      "delete" : {
+        "tags" : [ "ortho-controller" ],
+        "operationId" : "deleteStage",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrthoPlansView"
                 }
               }
             }
@@ -35314,6 +35448,103 @@
           "dueOn" : {
             "type" : "string",
             "format" : "date"
+          }
+        }
+      },
+      "OrthoPlansPlanRequest" : {
+        "properties" : {
+          "startedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "plannedMonths" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "template" : {
+            "type" : "string"
+          },
+          "poses" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "$ref" : "#/components/schemas/OrthoPlansPose"
+            }
+          }
+        }
+      },
+      "OrthoPlansPose" : {
+        "properties" : {
+          "dn" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "dt" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "dy" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "rot" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        },
+        "required" : [ "dn", "dt", "dy", "rot" ]
+      },
+      "OrthoPlansPlan" : {
+        "properties" : {
+          "startedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "plannedMonths" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "template" : {
+            "type" : "string"
+          },
+          "poses" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "$ref" : "#/components/schemas/OrthoPlansPose"
+            }
+          },
+          "stages" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/OrthoPlansStage"
+            }
+          }
+        },
+        "required" : [ "plannedMonths", "poses", "stages", "startedOn", "template" ]
+      },
+      "OrthoPlansStage" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "day" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "percent" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "note" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "day", "id", "percent" ]
+      },
+      "OrthoPlansView" : {
+        "properties" : {
+          "plan" : {
+            "$ref" : "#/components/schemas/OrthoPlansPlan"
           }
         }
       },
@@ -43159,6 +43390,21 @@
           }
         },
         "required" : [ "leftDebtSom" ]
+      },
+      "OrthoPlansStageRequest" : {
+        "properties" : {
+          "day" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "percent" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "note" : {
+            "type" : "string"
+          }
+        }
       },
       "OrthoItemsPlace" : {
         "properties" : {

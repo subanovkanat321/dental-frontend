@@ -7,6 +7,7 @@ import { alignAt, BRACKET_H, BRACKET_TEETH, crowdedPose, labialZ, lingualZ, type
 import { cropAbove } from './archScene'
 import { gumGeometry } from './jawScene'
 import type { Materials } from './materials'
+import { createLigatures } from './ligatures'
 import { createPlayer, progressOf, type Player } from './player'
 import { cloneSurface } from './surface'
 
@@ -37,6 +38,7 @@ export function createBracesScene(m: Materials, shapes: Map<string, THREE.Buffer
   const metal = own(new THREE.MeshPhysicalMaterial({ color: '#d4d9de', metalness: 1, roughness: 0.25 }))
   const wireMat = own(new THREE.MeshPhysicalMaterial({ color: '#c9ced4', metalness: 1, roughness: 0.2 }))
 
+  const lig = createLigatures()
   const bracketGeo = new RoundedBoxGeometry(0.26, 0.24, 0.09, 2, 0.03)
   const slotGeo = new THREE.BoxGeometry(0.3, 0.05, 0.05)
   slotGeo.translate(0, 0, 0.045)
@@ -79,6 +81,7 @@ export function createBracesScene(m: Materials, shapes: Map<string, THREE.Buffer
       const box = new THREE.Mesh(bracketGeo, metal)
       box.castShadow = true
       b.add(box, new THREE.Mesh(slotGeo, metal))
+      lig.attach(b, isUpper(fdi))
       mesh.add(b)
       const slot = new THREE.Object3D()
       slot.position.set(0, y, z + 0.09)
@@ -133,6 +136,8 @@ export function createBracesScene(m: Materials, shapes: Map<string, THREE.Buffer
   let id: OrthoId = 'braces'
   let player: Player = createPlayer(DURATIONS.braces)
   let lastA = -1
+  // Кабинет пациента: доля лечения задана врачом (null — ролик с шагами)
+  let fixed: number | null = null
 
   function pose(a: number) {
     if (Math.abs(a - lastA) < 1e-4) return
@@ -153,11 +158,16 @@ export function createBracesScene(m: Materials, shapes: Map<string, THREE.Buffer
       lastA = -1
       wireKey = ''
     },
+    /** Показать лечение пациента на доле a (0 — до, 1 — после); null — вернуть ролик. */
+    setFixed(a: number | null) { fixed = a; lastA = -1; wireKey = '' },
+    setLigatures(upper: string | null, lower: string | null) { lig.set(upper, lower) },
     replay(time: number) { player.start(time); wireKey = '' },
     stepTo(step: number, time: number) { player.go(step, time); wireKey = '' },
     viewDir: () => new THREE.Vector3(0, 0.12, 1).normalize(),
     update(time: number): number {
-      const { step, k } = player.update(time)
+      const tick = player.update(time)
+      const step = fixed === null ? tick.step : 3
+      const k = fixed === null ? tick.k : fixed
       const braces = id === 'braces'
       // Доля лечения: шаг 4 (индекс 3) — зубы двигаются; у элайнеров — ступеньками, по одной каппе
       let a = step < 3 ? 0 : step > 3 ? 1 : k
@@ -212,6 +222,7 @@ export function createBracesScene(m: Materials, shapes: Map<string, THREE.Buffer
       for (const g of geos) g.dispose()
       for (const w of [...wires, ...retainers]) w.geometry.dispose()
       for (const x of mats) x.dispose()
+      lig.dispose()
     },
   }
 }

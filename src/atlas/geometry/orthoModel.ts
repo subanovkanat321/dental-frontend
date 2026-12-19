@@ -44,8 +44,21 @@ const CROWDED: Partial<Record<number, ToothPose>> = {
   33: { dn: -0.05, dt: 0, dy: 0, rot: 6 },
 }
 
+/**
+ * Положение зубов конкретного пациента (кабинет: «Мои брекеты в 3D»): врач задал исходный вид — движок берёт его вместо типовой
+ * скученности. null — типовая картина. Одно на всё приложение: в кабинете пациента показывается одна сцена брекетов.
+ */
+let patientCrowding: Partial<Record<number, ToothPose>> | null = null
+export function setPatientCrowding(poses: Partial<Record<number, ToothPose>> | null): void {
+  patientCrowding = poses
+}
+/** Типовая скученность — стартовый шаблон для врача («Типовая скученность» в редакторе). */
+export function crowdedTemplate(): Record<number, ToothPose> {
+  return Object.fromEntries(Object.entries(CROWDED).map(([k, v]) => [Number(k), { ...v! }]))
+}
+
 export function crowdedPose(fdi: number): ToothPose {
-  return CROWDED[fdi] ?? ZERO
+  return patientCrowding ? patientCrowding[fdi] ?? ZERO : CROWDED[fdi] ?? ZERO
 }
 /** Положение после лечения: зуб на своём месте дуги (одно на все зубы). */
 export function normalPose(): ToothPose {

@@ -996,6 +996,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{patientId}/ortho/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["plan"];
+        put: operations["savePlan"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{patientId}/files/{fileId}/site": {
         parameters: {
             query?: never;
@@ -5051,7 +5067,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["plan"];
+        get: operations["plan_1"];
         put?: never;
         post: operations["addStep"];
         delete?: never;
@@ -5294,6 +5310,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["pay_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/patients/{patientId}/ortho/stages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["mark_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9099,7 +9131,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["plan_1"];
+        get: operations["plan_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12395,7 +12427,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["plan_2"];
+        get: operations["plan_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13535,6 +13567,22 @@ export interface paths {
         put?: never;
         post?: never;
         delete: operations["undo_1"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/patients/{patientId}/ortho/stages/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["deleteStage"];
         options?: never;
         head?: never;
         patch?: never;
@@ -15412,6 +15460,49 @@ export interface components {
             doctorId?: number;
             /** Format: date */
             dueOn?: string;
+        };
+        OrthoPlansPlanRequest: {
+            /** Format: date */
+            startedOn?: string;
+            /** Format: int32 */
+            plannedMonths?: number;
+            template?: string;
+            poses?: {
+                [key: string]: components["schemas"]["OrthoPlansPose"];
+            };
+        };
+        OrthoPlansPose: {
+            /** Format: double */
+            dn: number;
+            /** Format: double */
+            dt: number;
+            /** Format: double */
+            dy: number;
+            /** Format: double */
+            rot: number;
+        };
+        OrthoPlansPlan: {
+            /** Format: date */
+            startedOn: string;
+            /** Format: int32 */
+            plannedMonths: number;
+            template: string;
+            poses: {
+                [key: string]: components["schemas"]["OrthoPlansPose"];
+            };
+            stages: components["schemas"]["OrthoPlansStage"][];
+        };
+        OrthoPlansStage: {
+            /** Format: int64 */
+            id: number;
+            /** Format: date */
+            day: string;
+            /** Format: int32 */
+            percent: number;
+            note?: string;
+        };
+        OrthoPlansView: {
+            plan?: components["schemas"]["OrthoPlansPlan"];
         };
         BeforeAfterPublicationsRequest: {
             /** Format: int64 */
@@ -18535,6 +18626,13 @@ export interface components {
             applied?: components["schemas"]["FamilyMoneyControllerApplied"][];
             /** Format: int32 */
             leftDebtSom: number;
+        };
+        OrthoPlansStageRequest: {
+            /** Format: date */
+            day?: string;
+            /** Format: int32 */
+            percent?: number;
+            note?: string;
         };
         OrthoItemsPlace: {
             /** @enum {string} */
@@ -27391,6 +27489,54 @@ export interface operations {
             };
         };
     };
+    plan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrthoPlansView"];
+                };
+            };
+        };
+    };
+    savePlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrthoPlansPlanRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrthoPlansView"];
+                };
+            };
+        };
+    };
     publish: {
         parameters: {
             query?: never;
@@ -35810,7 +35956,7 @@ export interface operations {
             };
         };
     };
-    plan: {
+    plan_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -36313,6 +36459,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FamilyMoneyControllerPaid"];
+                };
+            };
+        };
+    };
+    mark_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrthoPlansStageRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrthoPlansView"];
                 };
             };
         };
@@ -43294,7 +43466,7 @@ export interface operations {
             };
         };
     };
-    plan_1: {
+    plan_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -47904,7 +48076,7 @@ export interface operations {
             };
         };
     };
-    plan_2: {
+    plan_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -49504,6 +49676,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClinicPaymentsPlan"];
+                };
+            };
+        };
+    };
+    deleteStage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrthoPlansView"];
                 };
             };
         };
