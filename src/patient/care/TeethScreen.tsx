@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 
 import { api, unwrap } from '../../api/client'
 import { dateOf } from '../../lib/time'
@@ -194,8 +194,11 @@ function ToothCard({ n, m, t, lang, planTooth, prosthesis, onClose, onPlan }: {
   const steps = treatmentStory(look).map((x) => x.step)
   const can3d = steps.length > 0 && hasWebGL()
   const [open3d, setOpen3d] = useState(false)
+  // Карточка открывается под формулой, на телефоне за экраном: подводим к ней (jsdom метода не знает)
+  const card = useRef<HTMLElement>(null)
+  useEffect(() => { card.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }) }, [n])
   return (
-    <section className="booking-card care-tooth" aria-label={toothName(n, lang, t)} aria-live="polite">
+    <section ref={card} className="booking-card care-tooth" aria-label={toothName(n, lang, t)} aria-live="polite">
       <div className="care-tooth-head">
         <h2>{toothName(n, lang, t)}</h2>
         <button type="button" className="link" onClick={onClose}>{t('teethClose')}</button>
