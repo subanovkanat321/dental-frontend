@@ -140,7 +140,7 @@ export function timelineText(i: TimelineItem): string {
     case 'PLAN_ACCEPTED': return 'План принят'
     case 'PLAN_VARIANT_ADDED': return `Добавлен вариант плана: Вариант ${i.count ?? ''}${i.extra ? ` — ${i.extra}` : ''}`
     case 'PLAN_VARIANT_CHOSEN': return `Пациент выбрал вариант ${i.count ?? ''}${i.extra ? ` — ${i.extra}` : ''}${CHOSEN_VIA[i.detail ?? ''] ?? ''}`
-    case 'PLAN_REFUSED': return 'Отказался от плана'
+    case 'PLAN_REFUSED': return 'Отказ от плана'
     case 'BOT_INVITED': return `Пригласили в бот${via(i.detail)}`
     case 'BOT_JOINED': return 'Подключился к боту'
     case 'BIRTHDAY': return `Поздравили с днём рождения${via(i.detail)}`

@@ -15,7 +15,7 @@ export const PLAN_STATUS: Record<PlanStatus, { label: string; tone: string }> = 
   AGREED: { label: 'Согласован', tone: 'ok' },
   IN_PROGRESS: { label: 'В работе', tone: 'here' },
   COMPLETED: { label: 'Завершён', tone: 'done' },
-  REFUSED: { label: 'Отказался', tone: 'bad' },
+  REFUSED: { label: 'Отказ', tone: 'bad' },
 }
 
 /** Ключ кэша статуса — внутри ['plan', id]: кто сбрасывает план пациента целиком, сбросит и статус. */

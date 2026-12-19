@@ -61,8 +61,8 @@ test('редактор плана: «Пациент согласен» → Со�
   await waitFor(() => expect(bar).toHaveTextContent('Согласован'))
   await user.click(screen.getByRole('button', { name: 'Снять отметку' }))
   await waitFor(() => expect(bar).toHaveTextContent('Предложен'))
-  await user.click(screen.getByRole('button', { name: 'Отказался' }))
-  await waitFor(() => expect(bar).toHaveTextContent('Отказался'))
+  await user.click(screen.getByRole('button', { name: 'Отказ' }))
+  await waitFor(() => expect(bar).toHaveTextContent('Отказ'))
   expect(marks).toEqual(['AGREED', 'NONE', 'REFUSED'])
 })
 
@@ -70,7 +70,7 @@ test('ассистент видит статус без кнопок', async () 
   server.use(http.get('*/api/patients/7/plan/status', () => HttpResponse.json(inWork)))
   wrap(<PlanStatusBar patientId={7} readOnly />)
   expect(await screen.findByRole('group', { name: 'Статус плана лечения' })).toHaveTextContent('В работе')
-  expect(screen.queryByRole('button', { name: 'Отказался' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Отказ' })).toBeNull()
 })
 
 test('карточка приёма: в строке «План лечения» — статус чипом и короткий прогресс', async () => {
@@ -116,7 +116,7 @@ test('карточка приёма, предложенный план со ск
   expect(bar).not.toHaveTextContent('Предложен')
   expect(bar).not.toHaveTextContent(/из 2/)
   expect(within(screen.getByRole('region', { name: 'План лечения пациента' })).queryByText(/к оплате/)).toBeNull()
-  expect(within(bar).getByRole('button', { name: 'Отказался' })).toBeInTheDocument()
+  expect(within(bar).getByRole('button', { name: 'Отказ' })).toBeInTheDocument()
   await user.click(within(bar).getByRole('button', { name: 'Пациент согласен' }))
   await waitFor(() => expect(head).toHaveTextContent('Согласован'))
   expect(marks).toEqual(['AGREED'])

@@ -61,7 +61,7 @@ export function PlanStatusBar({ patientId, readOnly, actionsOnly = false }: { pa
         <span className={proposed ? 'plan-status-actions decide' : 'plan-status-actions'}>
           {proposed && <button type="button" className="btn small plan-agree" disabled={mark.isPending} onClick={() => mark.mutate('AGREED')}><span aria-hidden="true">✓ </span>Пациент согласен</button>}
           {(proposed || s === 'AGREED' || s === 'IN_PROGRESS') && (
-            <button type="button" className={proposed ? 'btn small' : 'link small quiet'} disabled={mark.isPending} onClick={() => mark.mutate('REFUSED')}>Отказался</button>
+            <button type="button" className={proposed ? 'btn small' : 'link small quiet'} disabled={mark.isPending} onClick={() => mark.mutate('REFUSED')}>Отказ</button>
           )}
           {(s === 'REFUSED' || (s === 'AGREED' && p.manualAgreed)) && (
             <button type="button" className="link small quiet" disabled={mark.isPending} onClick={() => mark.mutate('NONE')}>Снять отметку</button>

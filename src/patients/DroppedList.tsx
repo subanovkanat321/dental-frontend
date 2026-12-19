@@ -116,9 +116,9 @@ export function DroppedList({ me, onOpen, onBook, callAll }: {
                     { label: '＋ Записать', onSelect: () => onBook({ id: r.patientId, fullName: r.fullName ?? '', phone: r.phone, telegram: r.telegram }) },
                     { label: '＋ Задача', onSelect: () => setTask(r) },
                     { label: 'Не напоминать 30 дней', disabled: busy, onSelect: () => hide.mutate({ patientId: r.patientId, how: 'snooze' }) },
-                    { label: 'Отказался от лечения', tone: 'bad', disabled: busy, onSelect: () => void ask(
-                      `${r.fullName ?? 'Пациент'} отказался от лечения? Статус плана станет «Отказался», из списка уйдёт.`,
-                      { ok: 'Отказался' },
+                    { label: 'Отказ от лечения', tone: 'bad', disabled: busy, onSelect: () => void ask(
+                      `Отказ от лечения: ${r.fullName ?? 'пациент'}? Статус плана станет «Отказ», из списка уйдёт.`,
+                      { ok: 'Отказ' },
                     ).then((ok) => ok && hide.mutate({ patientId: r.patientId, how: 'refuse' })) },
                   ]} />
                 )} />

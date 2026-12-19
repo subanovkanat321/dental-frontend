@@ -107,9 +107,9 @@ test('«Позвать снова» → «Бросили лечение» (ст�
   // «Отказался от лечения» — сначала вопрос
   vi.stubGlobal('confirm', vi.fn(() => true))
   await user.click(within(items[0]!).getByRole('button', { name: 'Ещё: Бакыт М.' }))
-  await user.click(screen.getByRole('menuitem', { name: 'Отказался от лечения' }))
+  await user.click(screen.getByRole('menuitem', { name: 'Отказ от лечения' }))
   await waitFor(() => expect(hidden).toEqual(['snooze 3', 'refuse 2']))
-  expect(vi.mocked(window.confirm).mock.calls[0]?.[0]).toContain('отказался от лечения')
+  expect(vi.mocked(window.confirm).mock.calls[0]?.[0]).toContain('Отказ от лечения')
 
   // «Позвать всех 2» — «Позвать группу» для группы «Бросили лечение» (30 дней, как у сервера)
   await user.click(screen.getByRole('button', { name: 'Позвать всех 2' }))
