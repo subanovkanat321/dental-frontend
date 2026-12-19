@@ -95,14 +95,17 @@ function StaleShell({ title, text, children }: { title: string; text?: string; c
  * «Перенести», «Записаться», «План» — экраны PatientApp (firstScreen читает ?screen=… через rememberLaunch). В браузере
  * адрес меняется на /my (шаг истории): «Назад» возвращает в кабинет.
  */
-export function CabinetRoute({ me }: { me: Me }) {
-  const [app, setApp] = useState(false)
+export function CabinetRoute({ me, startInApp = false }: { me: Me; startInApp?: boolean }) {
+  const [app, setApp] = useState(startInApp)
   useEffect(() => {
     const back = () => setApp(!isCabinetPath() && !telegram())
     window.addEventListener('popstate', back)
     return () => window.removeEventListener('popstate', back)
   }, [])
-  if (app) return <Suspense fallback={<Loading className="screen" />}><PatientApp me={me} /></Suspense>
+  if (app) return <Suspense fallback={<Loading className="screen" />}><PatientApp me={me} onCabinet={() => {
+    if (!telegram()) window.history.pushState(null, '', '/my')
+    setApp(false)
+  }} /></Suspense>
   return (
     <Cabinet me={me} onOpenApp={(search) => {
       rememberLaunch(search)

@@ -81,8 +81,8 @@ test('из «Моей улыбки» — «Мои зубы»: нажал на з
     http.get('*/api/patient/plans', () => HttpResponse.json([plan])),
   )
   const user = userEvent.setup()
+  window.history.replaceState(null, '', '/?screen=smile')
   renderApp()
-  await user.click(await screen.findByRole('button', { name: 'Моя улыбка' }))
   await user.click(await screen.findByRole('button', { name: /Мои зубы/ }))
   expect(await screen.findByRole('heading', { name: 'Мои зубы' })).toBeInTheDocument()
   expect(screen.getByText('Пломбы: 2')).toBeInTheDocument()
@@ -115,9 +115,8 @@ test('зубов ещё нет — входа «Мои зубы» нет', async
     http.get('*/api/patient/smile', () => HttpResponse.json({ ...smile, clinics: [{ ...smile.clinics![1]!, visits: [{ ...smile.clinics![1]!.visits![0]!, teeth: [] }] }] })),
     http.get('*/api/patient/plans', () => HttpResponse.json([])),
   )
-  const user = userEvent.setup()
+  window.history.replaceState(null, '', '/?screen=smile')
   renderApp()
-  await user.click(await screen.findByRole('button', { name: 'Моя улыбка' }))
   expect(await screen.findByText('🏥 Улыбка Б')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /Мои зубы/ })).not.toBeInTheDocument()
 })
@@ -131,8 +130,8 @@ test('«Как это было»: у вылеченного зуба — 3D по
     http.get('*/api/patient/plans', () => HttpResponse.json([plan])),
   )
   const user = userEvent.setup()
+  window.history.replaceState(null, '', '/?screen=smile')
   renderApp()
-  await user.click(await screen.findByRole('button', { name: 'Моя улыбка' }))
   await user.click(await screen.findByRole('button', { name: /Мои зубы/ }))
   await user.click(await screen.findByRole('button', { name: /^36 · пломба/ }))
   const card = screen.getByRole('region', { name: /^36 —/ })
@@ -164,8 +163,8 @@ test('удалённый зуб мудрости: «Как это было» —
     http.get('*/api/patient/plans', () => HttpResponse.json([])),
   )
   const user = userEvent.setup()
+  window.history.replaceState(null, '', '/?screen=smile')
   renderApp()
-  await user.click(await screen.findByRole('button', { name: 'Моя улыбка' }))
   await user.click(await screen.findByRole('button', { name: /Мои зубы/ }))
   await user.click(await screen.findByRole('button', { name: /^48 · / }))
   const card = screen.getByRole('region', { name: /^48 —/ })
@@ -184,8 +183,8 @@ test('«🦷 Все зубы в 3D»: челюсть цветом по запи�
     http.get('*/api/patient/plans', () => HttpResponse.json([plan])),
   )
   const user = userEvent.setup()
+  window.history.replaceState(null, '', '/?screen=smile')
   renderApp()
-  await user.click(await screen.findByRole('button', { name: 'Моя улыбка' }))
   await user.click(await screen.findByRole('button', { name: /Мои зубы/ }))
   await user.click(await screen.findByRole('button', { name: '🦷 Все зубы в 3D' }))
   const dialog = screen.getByRole('dialog', { name: 'Мои зубы в 3D' })
@@ -218,8 +217,8 @@ test('протез на всю дугу (All-on-4) в «Моих зубах»: �
     http.get('*/api/patient/plans', () => HttpResponse.json([allOn])),
   )
   const user = userEvent.setup()
+  window.history.replaceState(null, '', '/?screen=smile')
   renderApp()
-  await user.click(await screen.findByRole('button', { name: 'Моя улыбка' }))
   await user.click(await screen.findByRole('button', { name: /Мои зубы/ }))
   const row = await screen.findByRole('region', { name: 'Протез на имплантах' })
   expect(row).toHaveTextContent('Постоянный несъёмный протез на имплантах, на балке · зубы 45–35, опоры: 45, 42, 32, 35')

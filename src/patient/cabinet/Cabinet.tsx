@@ -137,6 +137,7 @@ export function Cabinet({ me, onOpenApp }: { me: Me; onOpenApp: OpenApp }) {
               onMove={() => onOpenApp('?screen=reschedule')} onOpen={() => onOpenApp('')} onBook={() => void book(upcoming[0]?.c ?? current)} />
             <nav className="cab-quick" aria-label={t('quick')}>
               <Quick icon="📅" label={t('bookAgain')} onClick={() => void book(visited[0] ?? current)} />
+              <Quick icon="🔎" label={t('findDoctor')} onClick={() => onOpenApp('?screen=find')} />
               {contact.whatsapp && <Quick icon="💬" label={t('whatsapp')} href={waLink(contact.whatsapp)} tone="wa" />}
               {contact.telegram && <Quick icon="✈️" label={t('telegram')} href={`https://t.me/${contact.telegram}`} />}
               {contact.phones[0] && <Quick icon="📞" label={t('call')} hint={formatPhone(contact.phones[0])} href={`tel:+${contact.phones[0]}`} />}

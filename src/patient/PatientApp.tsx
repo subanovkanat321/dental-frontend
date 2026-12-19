@@ -84,7 +84,7 @@ type Screen =
   | { name: 'bonuses'; back: Screen | null; cardId?: number }
 
 /** go и reload — с подтверждением что вышло («Запись отменена»): без него экран просто сменился, и непонятно, получилось ли. */
-type Ctx = { me: Me; t: T; lang: Lang; go: (s: Screen, notice?: string) => void; reload: (notice?: string) => void; screen: Screen }
+type Ctx = { me: Me; t: T; lang: Lang; cabinet?: () => void; go: (s: Screen, notice?: string) => void; reload: (notice?: string) => void; screen: Screen }
 
 
 /** «Мои записи»: свои и родственников, ближайшие первыми (старый сервер присылал только booking). */
@@ -175,7 +175,7 @@ const daysOf = (me: Me) => stripLength(me.daysAhead)
  * Самозапись пациента в Telegram (этап 3 ADR 0002): всё, что видит не-сотрудник. Язык — русский
  * или кыргызский: выбор уходит на сервер, на нём пишет и бот. Перенесено из static/js/patient.js.
  */
-export default function PatientApp({ me }: { me: Me }) {
+export default function PatientApp({ me, onCabinet }: { me: Me; onCabinet?: () => void }) {
   const client = useQueryClient()
   const [lang, setLangState] = useState<Lang>(() => normalizeLang(me.lang || telegram()?.initDataUnsafe?.user?.language_code))
   const [screen, setScreen] = useState<Screen | null>(null)
@@ -222,7 +222,7 @@ export default function PatientApp({ me }: { me: Me }) {
   }
   const current = screen ?? firstScreen(me)
   const ctx: Ctx = {
-    me, t, lang, screen: current,
+    me, t, lang, screen: current, cabinet: onCabinet,
     go: (s, done = '') => {
       setScreen(s)
       setNotice(done)
@@ -279,7 +279,7 @@ export default function PatientApp({ me }: { me: Me }) {
   )
 }
 
-type Tab = 'home' | 'find' | 'bookings' | 'smile'
+type Tab = 'home' | 'find' | 'bookings' | 'cabinet'
 
 /**
  * Какая вкладка подсвечена: главная (и её «Врачи», «Клиника»), поиск, «Моя улыбка» или записи (запись, перенос).
@@ -290,11 +290,11 @@ type Tab = 'home' | 'find' | 'bookings' | 'smile'
 function tabOf(s: Screen): Tab {
   if (s.name === 'home' || s.name === 'doctors' || s.name === 'clinic') return 'home'
   if (s.name === 'book' || s.name === 'plan' || s.name === 'news' || s.name === 'privacy' || s.name === 'profile') return s.back ? tabOf(s.back) : 'home'
-  return s.name === 'find' || s.name === 'opinion' ? 'find' : s.name === 'smile' || s.name === 'teeth' || s.name === 'brush' || s.name === 'bonuses' ? 'smile' : 'bookings'
+  return s.name === 'find' || s.name === 'opinion' ? 'find' : s.name === 'smile' || s.name === 'teeth' || s.name === 'brush' || s.name === 'bonuses' ? 'cabinet' : 'bookings'
 }
 
 /**
- * Нижние вкладки Mini App, как в приложениях Telegram: «🏠 Главная», «🔎 Найти врача», «📅 Мои записи», «😁 Моя улыбка». Высота 60px
+ * Нижние вкладки Mini App, как в приложениях Telegram: «🏠 Главная», «🔎 Найти врача», «📅 Мои записи», «🌐 Кабинет». Высота 60px
  * и отступ безопасной зоны iPhone; открытая — цветом и полоской. Пока внизу своя главная кнопка («Записаться»,
  * «Перенести») — вкладки прячутся (patient.css, :has): две полосы внизу путают. «Назад» Telegram — у каждого экрана свой.
  */
@@ -304,11 +304,11 @@ function TabBar({ ctx }: { ctx: Ctx }) {
   const go = (tab: Tab) => {
     if (tab === 'home') ctx.go({ name: 'home' })
     else if (tab === 'find') ctx.go({ name: 'find', back: null })
-    else if (tab === 'smile') ctx.go({ name: 'smile', back: null })
+    else if (tab === 'cabinet') { if (ctx.cabinet) ctx.cabinet(); else ctx.go({ name: 'smile', back: null }) }
     // Записей нет — «Записей пока нет» с «Записаться» (клиника выбрана) или «Найти врача», а не сразу мастер записи
     else ctx.go({ name: 'booking' })
   }
-  const tabs: [Tab, string, string][] = [['home', '🏠', t('tabHome')], ['find', '🔎', t('tabFind')], ['bookings', '📅', t('tabBookings')], ['smile', '😁', t('tabSmile')]]
+  const tabs: [Tab, string, string][] = [['home', '🏠', t('tabHome')], ['find', '🔎', t('tabFind')], ['bookings', '📅', t('tabBookings')], ['cabinet', '🌐', t('tabCabinet')]]
   return (
     <nav className="tab-bar" aria-label={t('tabs')}>
       {tabs.map(([tab, icon, label]) => (

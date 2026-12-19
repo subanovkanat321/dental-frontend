@@ -206,8 +206,8 @@ test('«Мои зубы»: дуга — зуб с историей отмече�
     http.get('*/api/patient/plans', () => HttpResponse.json([PLAN])),
   )
   const user = userEvent.setup()
+  window.history.replaceState(null, '', '/?screen=smile')
   renderApp()
-  await user.click(await screen.findByRole('button', { name: 'Моя улыбка' }))
   await user.click(await screen.findByRole('button', { name: /Мои зубы/ }))
   const chart = await screen.findByRole('region', { name: 'Зубная формула' })
   expect(chart.querySelector('.tooth-arch')).not.toBeNull()

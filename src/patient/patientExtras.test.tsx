@@ -89,7 +89,7 @@ test('«Мои записи» в браузере: «В календарь» с�
   await user.click(await screen.findByRole('button', { name: /Прошедшие визиты/ }))
   expect(await screen.findByRole('heading', { name: 'Моя улыбка' })).toBeInTheDocument()
   // Экран — «Моя улыбка», её вкладка и подсвечена; «Назад» Telegram вернёт в «Мои записи»
-  expect(within(screen.getByRole('navigation', { name: 'Разделы' })).getByRole('button', { name: 'Моя улыбка' })).toHaveAttribute('aria-current', 'page')
+  expect(within(screen.getByRole('navigation', { name: 'Разделы' })).getByRole('button', { name: 'Кабинет' })).toHaveAttribute('aria-current', 'page')
 })
 
 test('в Telegram «В календарь» — Google Календарь ссылкой: без имени пациента и услуги в адресе', async () => {
@@ -194,11 +194,12 @@ test('в Telegram в профиле выхода нет; «Записаться 
   expect(await screen.findByRole('heading', { name: 'Профиль' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Выйти на всех устройствах' })).not.toBeInTheDocument()
 
-  await user.click(screen.getByRole('button', { name: 'Моя улыбка' }))
+  await user.click(screen.getByRole('button', { name: 'Мои записи' }))
+  await user.click(await screen.findByRole('button', { name: /Прошедшие визиты/ }))
   await user.click(await screen.findByRole('button', { name: 'Записаться снова к врачу Айгерим Садыкова' }))
   // Врач и услуга уже выбраны — сразу день
   expect(await screen.findByRole('heading', { name: /Выберите дату|Выберите день/ })).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Моя улыбка' })).toHaveAttribute('aria-current', 'page')
+  expect(screen.getByRole('button', { name: 'Кабинет' })).toHaveAttribute('aria-current', 'page')
 })
 
 test('«Найти врача» без клиник: пустое состояние, а не пустота', async () => {

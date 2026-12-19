@@ -96,6 +96,7 @@ const TEXTS: Record<WebLang, Record<string, string>> = {
     tabFind: 'Найти врача',
     tabBookings: 'Мои записи',
     tabSmile: 'Моя улыбка',
+    tabCabinet: 'Кабинет',
     // «Второе мнение и сравнение цен» (бэклог 2026-11-30, п. 8)
     opEntry: '💬 Второе мнение / сравнить цены',
     opEntryHint: 'Опишите, что нужно, — клиники вашего города пришлют цену и срок',
@@ -769,6 +770,7 @@ const TEXTS: Record<WebLang, Record<string, string>> = {
     tabFind: 'Дарыгер табуу',
     tabBookings: 'Жазылууларым',
     tabSmile: 'Жылмаюум',
+    tabCabinet: 'Кабинет',
     // «Экинчи пикир» (бэклог 2026-11-30, п. 8)
     opEntry: '💬 Экинчи пикир / бааларды салыштыруу',
     opEntryHint: 'Эмне керек экенин жазыңыз — шаарыңыздагы клиникалар баасын жана мөөнөтүн жиберет',

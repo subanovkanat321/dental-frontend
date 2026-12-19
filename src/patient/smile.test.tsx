@@ -51,9 +51,9 @@ const smile = (extra: Partial<Smile> = {}): Smile => ({
   ...extra,
 })
 
-async function openSmile(user: ReturnType<typeof userEvent.setup>) {
+async function openSmile() {
+  window.history.replaceState(null, '', '/?screen=smile')
   renderApp()
-  await user.click(await screen.findByRole('button', { name: 'Моя улыбка' }))
   return screen.findByRole('heading', { name: 'Моя улыбка' })
 }
 
@@ -64,7 +64,7 @@ test('визиты по клиникам, сообщение врача, про�
     http.get('*/api/patient/smile', () => HttpResponse.json(smile())),
   )
   const user = userEvent.setup()
-  await openSmile(user)
+  await openSmile()
 
   expect(await screen.findByText('🏥 Улыбка Б')).toBeInTheDocument()
   expect(screen.getByText(/Стоматология «Тест»$/, { selector: 'p.big' })).toBeInTheDocument()
@@ -91,7 +91,7 @@ test('напоминание о профосмотре — только когд
     }),
   )
   const user = userEvent.setup()
-  await openSmile(user)
+  await openSmile()
   const box = await screen.findByRole('checkbox', { name: /Напоминать о профосмотре в боте/ })
   expect(box).not.toBeChecked()
   expect(screen.getByText('Напоминание выключено')).toBeInTheDocument()
@@ -116,7 +116,7 @@ test('«Записаться» на осмотр в другую клинику:
     }),
   )
   const user = userEvent.setup()
-  await openSmile(user)
+  await openSmile()
   const mine = (await screen.findByText('Вы')).closest('.smile-card') as HTMLElement
   await user.click(within(mine).getByRole('button', { name: 'Записаться' }))
 
@@ -134,7 +134,7 @@ test('визитов нет — «Найти стоматолога» откры
     http.get('*/api/patient/clinics', () => HttpResponse.json([])),
   )
   const user = userEvent.setup()
-  await openSmile(user)
+  await openSmile()
   expect(await screen.findByText('Пока нет визитов в Tish')).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Найти стоматолога' }))
   expect(await screen.findByRole('heading', { level: 1, name: 'Найти стоматолога' })).toBeInTheDocument()
@@ -148,9 +148,8 @@ test('кыргызча: «Менин жылмаюум»', async () => {
     http.get('*/api/patient/me', () => HttpResponse.json(me({ lang: 'ky' }))),
     http.get('*/api/patient/smile', () => HttpResponse.json(smile())),
   )
-  const user = userEvent.setup()
+  window.history.replaceState(null, '', '/?screen=smile')
   renderApp()
-  await user.click(await screen.findByRole('button', { name: 'Жылмаюум' }))
   expect(await screen.findByRole('heading', { name: 'Менин жылмаюум' })).toBeInTheDocument()
   expect(await screen.findByText('🦷 Профилактикалык кароого убакыт келди (мөөнөтү — 30-май, 2026)')).toBeInTheDocument()
   expect(screen.getByText('Сиз')).toBeInTheDocument()
@@ -165,8 +164,7 @@ test('«🎁 Бонусы» клиник: остаток в сомах и до �
       { clinicId: 1, clinicName: 'Стоматология «Тест»', balanceSom: 450, spendPercent: 30, cardId: 77 },
     ] satisfies Schemas['CashbackBalance'][])),
   )
-  const user = userEvent.setup()
-  await openSmile(user)
+  await openSmile()
   expect(await screen.findByText(/🎁 Бонусы: 450 сом в «Стоматология «Тест»»/)).toBeInTheDocument()
   expect(screen.getByText(/Спишутся при оплате в этой клинике — до 30\s% счёта/)).toBeInTheDocument()
 })
@@ -194,7 +192,7 @@ test('«🎁 Карта бонусов»: остаток, как это рабо
     }),
   )
   const user = userEvent.setup()
-  await openSmile(user)
+  await openSmile()
   await user.click(await screen.findByRole('button', { name: 'Открыть карту бонусов' }))
   const card = await screen.findByRole('region', { name: '🎁 Карта бонусов' })
   expect(within(card).getByText('450 сом')).toBeInTheDocument()
