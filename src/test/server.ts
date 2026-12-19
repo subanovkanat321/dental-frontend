@@ -379,6 +379,7 @@ export const server = setupServer(
   // Протезы на дугу (V442): по умолчанию нет
   http.get('*/api/patients/:id/prostheses', () => HttpResponse.json([] satisfies Schemas['ProsthesesView'][])),
   // Брекеты (V446): журнал пуст; кнопки размеров — обычная последовательность
+  http.get('*/api/patients/:id/ortho/plan', () => HttpResponse.json({} satisfies Schemas['OrthoPlansView'])),
   http.get('*/api/patients/:id/ortho', () => HttpResponse.json({ items: [], active: [] } satisfies Schemas['OrthoItemsLog'])),
   http.get('*/api/ortho/wire-sizes', () => HttpResponse.json(([['0.012', '12'], ['0.014', '14'], ['0.016', '16'], ['0.018', '18'],
     ['0.016x0.022', '16×22'], ['0.017x0.025', '17×25'], ['0.019x0.025', '19×25']] as const)

@@ -132,3 +132,41 @@ test('пусто — одна строка-подсказка; пружина �
   await user.click(screen.getByRole('button', { name: 'Сохранить' }))
   await waitForSlow(() => expect(body).toMatchObject({ kind: 'ELASTIC', variant: 'CLASS_II', side: 'BOTH' }))
 })
+
+test('ход лечения: плана нет — врач задаёт исходное положение, потом отмечает осмотр; ассистент не правит', async () => {
+  let plan: Schemas['OrthoPlansPlan'] | undefined
+  let put: Schemas['OrthoPlansPlanRequest'] | undefined
+  server.use(
+    http.get('*/api/patients/:id/ortho', () => HttpResponse.json({ items: [wire({})], active: [wire({})] } satisfies Schemas['OrthoItemsLog'])),
+    http.get('*/api/patients/:id/ortho/plan', () => HttpResponse.json({ plan } satisfies Schemas['OrthoPlansView'])),
+    http.put('*/api/patients/:id/ortho/plan', async ({ request }) => {
+      put = (await request.json()) as Schemas['OrthoPlansPlanRequest']
+      plan = { startedOn: put.startedOn!, plannedMonths: put.plannedMonths!, template: put.template!, poses: put.poses ?? {}, stages: [] }
+      return HttpResponse.json({ plan } satisfies Schemas['OrthoPlansView'])
+    }),
+    http.post('*/api/patients/:id/ortho/stages', async ({ request }) => {
+      const b = (await request.json()) as Schemas['OrthoPlansStageRequest']
+      plan = { ...plan!, stages: [{ id: 5, day: b.day!, percent: b.percent! }] }
+      return HttpResponse.json({ plan } satisfies Schemas['OrthoPlansView'])
+    }),
+  )
+  const user = userEvent.setup()
+  wrap(<OrthoBlock patientId={7} readOnly={false} hint />)
+  await user.click(await screen.findByRole('button', { name: /Задать исходное положение/ }))
+  expect(put?.template).toBe('CROWDED')
+  expect(Object.keys(put?.poses ?? {}).length).toBeGreaterThan(5)
+  await user.click(await screen.findByRole('button', { name: 'Отметить осмотр' }))
+  const list = await screen.findByRole('list', { name: 'Осмотры' })
+  expect(within(list).getByText(/выровнено 30 %/)).toBeTruthy()
+})
+
+test('ход лечения: ассистент видит отметки, но не правит', async () => {
+  server.use(
+    http.get('*/api/patients/:id/ortho', () => HttpResponse.json({ items: [wire({})], active: [wire({})] } satisfies Schemas['OrthoItemsLog'])),
+    http.get('*/api/patients/:id/ortho/plan', () => HttpResponse.json({ plan: { startedOn: '2026-06-01', plannedMonths: 18, template: 'CROWDED', poses: {},
+      stages: [{ id: 1, day: '2026-09-01', percent: 40 }] } } satisfies Schemas['OrthoPlansView'])),
+  )
+  wrap(<OrthoBlock patientId={7} readOnly hint />)
+  expect((await screen.findAllByText(/выровнено 40 %/)).length).toBeGreaterThan(0)
+  expect(screen.queryByRole('button', { name: 'Отметить осмотр' })).toBeNull()
+})
