@@ -44,8 +44,8 @@ test('вошёл на сайте: «Выйти» в шапке на любой �
   window.history.replaceState(null, '', '/my')
   const user = userEvent.setup()
   renderApp()
-  // Не только на главной: вкладка «Мои записи»
-  await user.click(await screen.findByRole('button', { name: /Мои записи/ }))
+  // Не только на главной: вкладка «Мои визиты»
+  await user.click(await screen.findByRole('button', { name: /Мои визиты/ }))
   await user.click(screen.getByRole('button', { name: 'Выйти' }))
   let dialog = await screen.findByRole('alertdialog')
   expect(dialog).toHaveTextContent('Выйти из «Моих записей» на этом устройстве?')
@@ -69,6 +69,6 @@ test('в Telegram Mini App «Выйти» нет: вход — сам Telegram',
   window.Telegram = { WebApp: { initData: 'query_id=1&user=%7B%22id%22%3A222%7D&hash=abc', ready() {}, expand() {} } }
   backend(patient())
   renderApp()
-  expect(await screen.findByRole('button', { name: /Мои записи/ })).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: /Мои визиты/ })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Выйти' })).not.toBeInTheDocument()
 })

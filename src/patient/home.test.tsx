@@ -51,7 +51,7 @@ test('главная: ближайший приём (врач, когда, ус�
   expect(within(card).getByText('✅ Подтверждена')).toBeInTheDocument()
 
   const quick = screen.getByRole('navigation', { name: 'Быстрые действия' })
-  expect(within(quick).getAllByRole('button').map((b) => b.textContent)).toEqual(['📅Записаться', '🧑‍⚕️Врачи', '🗂️Мои записи', '🏥Клиника'])
+  expect(within(quick).getAllByRole('button').map((b) => b.textContent)).toEqual(['📅Записаться', '🧑‍⚕️Врачи', '🗂️Мои визиты', '🏥Клиника'])
   await user.click(within(quick).getByRole('button', { name: 'Врачи' }))
   expect(await screen.findByRole('heading', { name: 'Врачи клиники' })).toBeInTheDocument()
   expect(screen.getByText('Лечу бережно')).toBeInTheDocument()

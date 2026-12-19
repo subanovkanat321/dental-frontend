@@ -55,7 +55,7 @@ afterEach(() => {
   window.history.replaceState(null, '', '/')
 })
 
-test('«Мои записи» в браузере: «В календарь» скачивает .ics своей записи, «Как добраться» — 2ГИС; «Прошедшие визиты» — «Моя улыбка»', async () => {
+test('«Мои визиты» в браузере: «В календарь» скачивает .ics своей записи, «Как добраться» — 2ГИС; «Прошедшие визиты» — «Моя улыбка»', async () => {
   const asked: string[] = []
   server.use(
     http.get('*/api/patient/me', () => HttpResponse.json(patient({ patientLogin: true }))),
@@ -71,8 +71,8 @@ test('«Мои записи» в браузере: «В календарь» с�
   window.history.replaceState(null, '', '/my')
   const user = userEvent.setup()
   renderApp()
-  await user.click(within(await screen.findByRole('navigation', { name: 'Разделы' })).getByRole('button', { name: 'Мои записи' }))
-  expect(await screen.findByRole('heading', { name: 'Мои записи' })).toBeInTheDocument()
+  await user.click(within(await screen.findByRole('navigation', { name: 'Разделы' })).getByRole('button', { name: 'Мои визиты' }))
+  expect(await screen.findByRole('heading', { name: 'Мои визиты' })).toBeInTheDocument()
   const items = screen.getAllByRole('listitem')
   await user.click(within(items[1]!).getByRole('button', { name: 'В календарь' }))
   await waitForSlow(() => expect(asked).toEqual(['10']))
@@ -88,7 +88,7 @@ test('«Мои записи» в браузере: «В календарь» с�
   await user.click(screen.getByRole('button', { name: '‹ Все записи' }))
   await user.click(await screen.findByRole('button', { name: /Мои визиты по всем клиникам/ }))
   expect(await screen.findByRole('heading', { name: 'Моя улыбка' })).toBeInTheDocument()
-  // Экран — «Моя улыбка», её вкладка и подсвечена; «Назад» Telegram вернёт в «Мои записи»
+  // Экран — «Моя улыбка», её вкладка и подсвечена; «Назад» Telegram вернёт в «Мои визиты»
   expect(within(screen.getByRole('navigation', { name: 'Разделы' })).getByRole('button', { name: 'Кабинет' })).toHaveAttribute('aria-current', 'page')
 })
 
@@ -116,7 +116,7 @@ test('Google-ссылка по-кыргызски, без конца приём�
   expect(url.searchParams.get('details')).toContain('Доктур: Айгерим Садыкова')
 })
 
-test('во время новой записи с главной подсвечена «Главная», а не «Мои записи»', async () => {
+test('во время новой записи с главной подсвечена «Главная», а не «Мои визиты»', async () => {
   fakeTelegram()
   server.use(http.get('*/api/patient/me', () => HttpResponse.json(patient())), http.get('*/api/patient/plans', () => HttpResponse.json([])))
   const user = userEvent.setup()
@@ -125,10 +125,10 @@ test('во время новой записи с главной подсвече
   await user.click(within(quick).getByRole('button', { name: 'Записаться' }))
   const tabs = screen.getByRole('navigation', { name: 'Разделы' })
   expect(within(tabs).getByRole('button', { name: 'Главная' })).toHaveAttribute('aria-current', 'page')
-  expect(within(tabs).getByRole('button', { name: 'Мои записи' })).not.toHaveAttribute('aria-current')
+  expect(within(tabs).getByRole('button', { name: 'Мои визиты' })).not.toHaveAttribute('aria-current')
 })
 
-test('записей нет: первый экран — запись под «Главной»; вкладка «Мои записи» — «Записаться» и «Прошедшие визиты», а не сразу мастер', async () => {
+test('записей нет: первый экран — запись под «Главной»; вкладка «Мои визиты» — «Записаться» и «Прошедшие визиты», а не сразу мастер', async () => {
   fakeTelegram()
   server.use(http.get('*/api/patient/me', () => HttpResponse.json(patient({ booking: undefined, bookings: [] }))),
     http.get('*/api/patient/plans', () => HttpResponse.json([])))
@@ -137,12 +137,37 @@ test('записей нет: первый экран — запись под «�
   expect(await screen.findByRole('heading', { name: 'Запись к стоматологу' })).toBeInTheDocument()
   const tabs = screen.getByRole('navigation', { name: 'Разделы' })
   expect(within(tabs).getByRole('button', { name: 'Главная' })).toHaveAttribute('aria-current', 'page')
-  await user.click(within(tabs).getByRole('button', { name: 'Мои записи' }))
+  await user.click(within(tabs).getByRole('button', { name: 'Мои визиты' }))
   expect(await screen.findByText('Записей пока нет')).toBeInTheDocument()
-  expect(within(tabs).getByRole('button', { name: 'Мои записи' })).toHaveAttribute('aria-current', 'page')
+  expect(within(tabs).getByRole('button', { name: 'Мои визиты' })).toHaveAttribute('aria-current', 'page')
   expect(screen.getByRole('button', { name: /Мои визиты по всем клиникам/ })).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Записаться' }))
   expect(await screen.findByRole('heading', { name: 'Запись к стоматологу' })).toBeInTheDocument()
+})
+
+test('«Мои визиты»: запись в другой клинике — в списке; нажал — клиника переключается и открывается запись', async () => {
+  fakeTelegram()
+  const calls: unknown[] = []
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(patient({ booking: undefined, bookings: [] }))),
+    http.get('*/api/patient/plans', () => HttpResponse.json([])),
+    http.get('*/api/patient/smile', () => HttpResponse.json({ reminders: false, checkups: [], clinics: [
+      { clinicId: 1, name: 'Стоматология «Тест»', current: true, canBook: true, upcoming: [], visits: [] },
+      { clinicId: 2, name: 'Улыбка Б', current: false, canBook: true, visits: [], upcoming: [{ id: 77, startAt: at, serviceName: 'Осмотр', doctorName: 'Бакыт Б.', status: 'SCHEDULED', patientName: 'Айгуль Вымышленная', self: true }] },
+    ] })),
+    http.put('*/api/patient/clinic', async ({ request }) => {
+      calls.push(await request.json())
+      return new HttpResponse(null, { status: 204 })
+    }),
+  )
+  const user = userEvent.setup()
+  renderApp()
+  const tabs = await screen.findByRole('navigation', { name: 'Разделы' })
+  await user.click(within(tabs).getByRole('button', { name: 'Мои визиты' }))
+  const block = await screen.findByRole('region', { name: 'Записи в других клиниках' })
+  expect(within(block).getByText(/Улыбка Б/)).toBeInTheDocument()
+  await user.click(within(block).getByRole('button', { name: /Осмотр/ }))
+  await waitForSlow(() => expect(calls).toEqual([{ clinicId: 2 }]))
 })
 
 test('«Профиль»: имя, телефон, язык и семья; вне Telegram — «Выйти на всех устройствах» с подтверждением', async () => {
@@ -217,7 +242,7 @@ test('в Telegram в профиле выхода нет; «Записаться 
   expect(await screen.findByRole('heading', { name: 'Профиль' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Выйти на всех устройствах' })).not.toBeInTheDocument()
 
-  await user.click(screen.getByRole('button', { name: 'Мои записи' }))
+  await user.click(screen.getByRole('button', { name: 'Мои визиты' }))
   await user.click(await screen.findByRole('button', { name: /Мои визиты по всем клиникам/ }))
   await user.click(await screen.findByRole('button', { name: 'Записаться снова к врачу Айгерим Садыкова' }))
   // Врач и услуга уже выбраны — сразу день

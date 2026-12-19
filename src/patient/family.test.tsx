@@ -11,7 +11,7 @@ import { pickSlot } from '../test/wizard'
 import { waitForSlow } from '../test/wait'
 
 /**
- * Мама записывает детей из своего Telegram: «Кого записываем?», новый ребёнок, «Мои записи» с
+ * Мама записывает детей из своего Telegram: «Кого записываем?», новый ребёнок, «Мои визиты» с
  * именами. Люди вымышленные.
  */
 type Me = Schemas['BookingViewsMe']
@@ -99,7 +99,7 @@ test('у мамы своя запись: «Записать ещё» → «Ко�
     comment: '', relative: { fullName: 'Бекзат Асанов', birthDate: '2020-03-15', relation: 'CHILD' } })
   // Назад — ко всем записям: теперь их две
   await user.click(screen.getByRole('button', { name: '‹ Все записи' }))
-  expect(await screen.findByRole('heading', { name: 'Мои записи' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Мои визиты' })).toBeInTheDocument()
 })
 
 test('первая запись — сразу ребёнка: спрашиваем и своё имя', async () => {
@@ -153,7 +153,7 @@ test('по-кыргызски: «Кимди жаздырабыз?» — бала
   expect(booked!).not.toHaveProperty('relative')
 })
 
-test('«Мои записи» по-русски и по-кыргызски: чьи записи; отменить запись ребёнка — по её id', async () => {
+test('«Мои визиты» по-русски и по-кыргызски: чьи записи; отменить запись ребёнка — по её id', async () => {
   fakeTelegram()
   let me = mom({ lang: 'ky', booking: own, bookings: [own, childBooking] })
   const cancelled: (string | null)[] = []
@@ -170,7 +170,7 @@ test('«Мои записи» по-русски и по-кыргызски: чь
   // Главная: ближайшая — своя запись, «Бардык жазылуулар: 2» — список
   expect(await screen.findByRole('heading', { name: 'Жакынкы кабыл алууңуз' })).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: /Бардык жазылуулар: 2/ }))
-  expect(await screen.findByRole('heading', { name: 'Менин жазылууларым' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Менин визиттерим' })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: /Сиз/ })).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: /Аружан Асанова/ }))
   expect(await screen.findByRole('heading', { name: 'Жазылуу: Аружан Асанова' })).toBeInTheDocument()

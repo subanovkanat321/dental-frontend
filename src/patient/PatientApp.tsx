@@ -419,6 +419,7 @@ function NoBookingsScreen({ ctx }: { ctx: Ctx }) {
       <h1>{t('myBookings')}</h1>
       <TimeRequestCard ctx={ctx} />
       <EmptyState title={t('noBookings')} action={action}>{me.clinicChoices?.length ? t('noBookingsHint') : t('homeNoneHint')}</EmptyState>
+      <OtherClinicBookings ctx={ctx} />
       <PastVisitsLink ctx={ctx} />
     </section>
   )
@@ -1240,6 +1241,46 @@ function whose(t: T, b: Booking): string {
   return b.self === false ? b.patientName ?? '' : t('forMe')
 }
 
+/**
+ * «Мои визиты»: записи в ДРУГИХ клиниках (в текущей они в списке выше). Нажал — клиника переключается сама и открывается
+ * запись: там «Перенести» и «Отменить» (они работают в выбранной клинике). Данные — «Моя улыбка», отдельного запроса нет.
+ */
+function OtherClinicBookings({ ctx }: { ctx: Ctx }) {
+  const { t, lang } = ctx
+  const client = useQueryClient()
+  const smile = useQuery({ queryKey: ['patient-smile'], queryFn: () => unwrap(api.GET('/api/patient/smile')) })
+  const open = useMutation<void, ApiError, { clinicId: number; id: number }>({
+    mutationFn: async ({ clinicId, id }) => {
+      await unwrap(api.PUT('/api/patient/clinic', { body: { clinicId } }))
+      await client.invalidateQueries({ queryKey: ['me'] })
+      ctx.go({ name: 'booking', id })
+    },
+    onError: () => haptic('error'),
+  })
+  const others = (smile.data?.clinics ?? []).filter((c) => !c.current && (c.upcoming?.length ?? 0) > 0)
+  if (!others.length) return null
+  return (
+    <section className="other-bookings" aria-label={t('otherClinicBookings')}>
+      <h2>{t('otherClinicBookings')}</h2>
+      {others.map((c) => (
+        <div key={c.clinicId}>
+          <p className="hint">🏥 {c.name}</p>
+          {c.upcoming!.map((u) => (
+            <button key={u.id} type="button" className="doctor-card my-booking" disabled={open.isPending} onClick={() => open.mutate({ clinicId: c.clinicId, id: u.id })}>
+              <span className="doctor-card-text">
+                <strong>📅 {whenAt(lang, u.startAt!)}</strong>
+                <span className="hint">{u.self ? t('forMe') : u.patientName} · {serviceEmoji(u.serviceName)} {u.serviceName || t('defaultService')} · {u.doctorName}</span>
+              </span>
+              <span className="chevron" aria-hidden="true">›</span>
+            </button>
+          ))}
+        </div>
+      ))}
+      {open.error && <p className="error" role="alert">{errorText(t, open.error, ctx.me.clinicContact)}</p>}
+    </section>
+  )
+}
+
 /** «Мои записи»: несколько записей — свои и детей; нажать — открыть запись. */
 function MyBookingsScreen({ ctx, bookings }: { ctx: Ctx; bookings: Booking[] }) {
   const { t, lang } = ctx
@@ -1266,6 +1307,7 @@ function MyBookingsScreen({ ctx, bookings }: { ctx: Ctx; bookings: Booking[] }) 
           </li>
         ))}
       </ul>
+      <OtherClinicBookings ctx={ctx} />
       <PastVisitsLink ctx={ctx} />
       <button type="button" className="btn" onClick={() => ctx.go({ name: 'book', back: ctx.screen })}>{t('bookAnother')}</button>
       <ClinicCard ctx={ctx} />
