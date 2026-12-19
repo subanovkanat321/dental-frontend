@@ -3654,6 +3654,27 @@
         }
       }
     },
+    "/api/patient/profile" : {
+      "put" : {
+        "tags" : [ "patient-booking-controller" ],
+        "operationId" : "profile",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PatientBookingControllerProfile"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/patient/news/subscription" : {
       "put" : {
         "tags" : [ "news-controller" ],
@@ -4847,7 +4868,7 @@
     "/api/doctors/{id}/profile" : {
       "put" : {
         "tags" : [ "doctor-controller" ],
-        "operationId" : "profile",
+        "operationId" : "profile_1",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -5976,7 +5997,7 @@
     "/api/clinic/profile" : {
       "get" : {
         "tags" : [ "clinic-profile-controller" ],
-        "operationId" : "profile_1",
+        "operationId" : "profile_2",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -35729,6 +35750,17 @@
         },
         "required" : [ "enabled" ]
       },
+      "PatientBookingControllerProfile" : {
+        "properties" : {
+          "fullName" : {
+            "type" : "string"
+          },
+          "birthDate" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }
+      },
       "NewsControllerSubscription" : {
         "properties" : {
           "subscribed" : {
@@ -54856,6 +54888,10 @@
           },
           "phone" : {
             "type" : "string"
+          },
+          "birthDate" : {
+            "type" : "string",
+            "format" : "date"
           },
           "booking" : {
             "$ref" : "#/components/schemas/BookingViewsBooking"

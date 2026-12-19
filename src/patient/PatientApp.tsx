@@ -506,7 +506,7 @@ function ProfileScreen({ ctx, back, onLang }: { ctx: Ctx; back: Screen; onLang: 
       <BackButton onBack={() => ctx.go(back)} />
       <h1>{t('profileTitle')}</h1>
       <div className="booking-card profile-card">
-        <div className="profile-row"><span className="hint">{t('profileName')}</span><strong>{me.fullName || '—'}</strong></div>
+        <ProfileEdit ctx={ctx} />
         <div className="profile-row"><span className="hint">{t('phone')}</span>
           <strong className="num">{me.phone ? formatPhone(me.phone) : '—'}</strong></div>
         {me.phone && <p className="hint">{t('phoneFromTelegram')}</p>}
@@ -544,6 +544,43 @@ function ProfileScreen({ ctx, back, onLang }: { ctx: Ctx; back: Screen; onLang: 
       )}
       <button type="button" className="link privacy-link" onClick={() => ctx.go({ name: 'privacy', back: ctx.screen })}>{t('privacy')}</button>
     </section>
+  )
+}
+
+/**
+ * Имя и дата рождения правит сам пациент: сервер обновляет карточку в клиниках, где этот Telegram — своя карточка, —
+ * врач видит то же самое. Карточки ещё нет (первая запись впереди) — поля скрыты: править нечего.
+ */
+function ProfileEdit({ ctx }: { ctx: Ctx }) {
+  const { me, t } = ctx
+  const client = useQueryClient()
+  const [name, setName] = useState(me.fullName ?? '')
+  const [birth, setBirth] = useState(me.birthDate ?? '')
+  const [saved, setSaved] = useState(false)
+  const save = useMutation<unknown, ApiError>({
+    mutationFn: () => unwrap(api.PUT('/api/patient/profile', { body: { fullName: name.trim() || undefined, birthDate: birth || undefined } })),
+    onSuccess: async () => {
+      setSaved(true)
+      haptic('success')
+      await client.invalidateQueries({ queryKey: ['me'] })
+    },
+    onError: () => haptic('error'),
+  })
+  if (!me.hasCard) {
+    return <div className="profile-row"><span className="hint">{t('profileName')}</span><strong>{me.fullName || '—'}</strong></div>
+  }
+  const changed = name.trim() !== (me.fullName ?? '') || birth !== (me.birthDate ?? '')
+  return (
+    <form className="profile-edit" onSubmit={(e) => { e.preventDefault(); setSaved(false); save.mutate() }}>
+      <label>{t('profileName')}
+        <input value={name} maxLength={200} autoComplete="name" onChange={(e) => { setName(e.target.value); setSaved(false) }} /></label>
+      <label>{t('profileBirth')}
+        <DateInput birth locale={ctx.lang} min="1900-01-01" max={todayIn()} value={birth}
+          onChange={(e) => { setBirth(e.target.value); setSaved(false) }} /></label>
+      <button type="submit" className="btn primary" disabled={!changed || save.isPending || name.trim().length < 2}>{t('profileSave')}</button>
+      {saved && !changed && <p className="hint" role="status">{t('profileSaved')}</p>}
+      {save.error && <p className="error" role="alert">{errorText(t, save.error, me.clinicContact)}</p>}
+    </form>
   )
 }
 

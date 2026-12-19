@@ -76,3 +76,15 @@
   .ui-v3 .patient .wiz-list > .wiz-card:nth-child(n+4) { animation-delay: 120ms; }
 }
 @media (prefers-reduced-motion: reduce) { .ui-v3 .patient .wiz-card:active { transform: none; } }
+
+/* Пустой экран пациента («Пока нет визитов», «Записей пока нет»…) — за фразой большой белый зуб сайта, как в CRM
+   (владелец, 2026-12-19: «как в приложении у врача»); Тишка-значок при этом не нужен */
+.ui-v3 .patient .empty-state:not(.compact) { position: relative; isolation: isolate; overflow: clip; min-height: 360px; justify-content: center; }
+.ui-v3 .patient .empty-state:not(.compact)::before {
+  content: ''; position: absolute; z-index: -1; inset: 2% 0; background: url('/about/hero-tooth.svg') center / contain no-repeat;
+  opacity: .75; filter: drop-shadow(0 26px 34px color-mix(in srgb, var(--v3-b) 16%, transparent)); pointer-events: none;
+  animation: v3-empty-float 9s ease-in-out infinite alternate;
+}
+.ui-v3 .patient .empty-state:not(.compact) .empty-mark { display: none; }
+@media (prefers-reduced-motion: reduce) { .ui-v3 .patient .empty-state:not(.compact)::before { animation: none; } }
+:root.ui-v3[data-theme=dark] .patient .empty-state:not(.compact)::before { opacity: .08; filter: none; }

@@ -161,7 +161,7 @@ test('«Профиль»: имя, телефон, язык и семья; вне
   renderApp()
   await user.click(await screen.findByRole('button', { name: 'Профиль' }))
   expect(await screen.findByRole('heading', { name: 'Профиль' })).toBeInTheDocument()
-  expect(screen.getByText('Айгуль Вымышленная')).toBeInTheDocument()
+  expect(screen.getByLabelText('Имя')).toHaveValue('Айгуль Вымышленная')
   expect(screen.getByText('+996 700 111 222')).toBeInTheDocument()
   expect(screen.getByText('Айсулуу Вымышленная')).toBeInTheDocument()
   expect(screen.getByText('· Ребёнок')).toBeInTheDocument()
@@ -170,6 +170,29 @@ test('«Профиль»: имя, телефон, язык и семья; вне
   await user.click(within(dialog).getByRole('button', { name: 'Выйти на всех устройствах' }))
   await waitForSlow(() => expect(assign).toHaveBeenCalledWith('/my'))
   expect(calls).toEqual(['all'])
+})
+
+test('«Профиль»: пациент меняет имя — уходит PUT /profile, кнопка «Сохранить» только при изменении', async () => {
+  const sent: unknown[] = []
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(patient({ patientLogin: true, hasCard: true }))),
+    http.put('*/api/patient/profile', async ({ request }) => {
+      sent.push(await request.json())
+      return new HttpResponse(null, { status: 204 })
+    }),
+  )
+  window.history.replaceState(null, '', '/my')
+  const user = userEvent.setup()
+  renderApp()
+  await user.click(await screen.findByRole('button', { name: 'Профиль' }))
+  const save = await screen.findByRole('button', { name: 'Сохранить' })
+  expect(save).toBeDisabled()
+  const name = screen.getByLabelText('Имя')
+  await user.clear(name)
+  await user.type(name, 'Айгуль Новая')
+  expect(save).toBeEnabled()
+  await user.click(save)
+  await waitForSlow(() => expect(sent).toEqual([{ fullName: 'Айгуль Новая' }]))
 })
 
 test('«Профиль»: ребёнок, которого клиника завела с мамой-представителем, — в «Семье» с пометкой «записывает клиника», не «Пока никого»', async () => {

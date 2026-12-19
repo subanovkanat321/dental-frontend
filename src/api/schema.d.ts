@@ -1220,6 +1220,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patient/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["profile"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patient/news/subscription": {
         parameters: {
             query?: never;
@@ -1692,7 +1708,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["profile"];
+        put: operations["profile_1"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2123,7 +2139,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["profile_1"];
+        get: operations["profile_2"];
         put: operations["update_25"];
         post?: never;
         delete?: never;
@@ -15567,6 +15583,11 @@ export interface components {
         MySmileReminders: {
             enabled: boolean;
         };
+        PatientBookingControllerProfile: {
+            fullName?: string;
+            /** Format: date */
+            birthDate?: string;
+        };
         NewsControllerSubscription: {
             subscribed: boolean;
         };
@@ -23092,6 +23113,8 @@ export interface components {
             bookingEnabled: boolean;
             fullName?: string;
             phone?: string;
+            /** Format: date */
+            birthDate?: string;
             booking?: components["schemas"]["BookingViewsBooking"];
             services?: components["schemas"]["ServiceTypeView"][];
             clinicContact?: string;
@@ -27820,6 +27843,28 @@ export interface operations {
             };
         };
     };
+    profile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatientBookingControllerProfile"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     subscribe: {
         parameters: {
             query?: never;
@@ -28854,7 +28899,7 @@ export interface operations {
             };
         };
     };
-    profile: {
+    profile_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -29830,7 +29875,7 @@ export interface operations {
             };
         };
     };
-    profile_1: {
+    profile_2: {
         parameters: {
             query?: never;
             header?: never;
