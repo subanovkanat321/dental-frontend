@@ -12,6 +12,8 @@ import { cabinetText, toothStateText, type CT } from './texts'
 import { BonusCard } from '../BonusCard'
 import { Documents } from './Documents'
 import { Braces } from './Braces'
+import { ServiceDialog } from './ServiceDialog'
+import { storyOf } from './serviceStory'
 import { Extract } from './Extract'
 import { Health } from './Health'
 import { RateVisit } from './RateVisit'
@@ -406,6 +408,8 @@ function Timeline({ items, t, lang, showWho }: { items: { v: Visit; c: Clinic }[
 
 function VisitItem({ v, c, t, lang, showWho }: { v: Visit; c: Clinic; t: CT; lang: Lang; showWho: boolean }) {
   const [open, setOpen] = useState(false)
+  const [story3d, setStory3d] = useState(false)
+  const story = storyOf(v.serviceName)
   const teeth = v.teeth ?? []
   return (
     <li className="cab-visit">
@@ -427,6 +431,10 @@ function VisitItem({ v, c, t, lang, showWho }: { v: Visit; c: Clinic; t: CT; lan
             ))}
           </ul>
         )}
+        {story && (
+          <button type="button" className="cab-link" onClick={() => setStory3d(true)}>🦷 {t('story3d')}</button>
+        )}
+        {story && story3d && <ServiceDialog story={story} t={t} onClose={() => setStory3d(false)} />}
         {v.report && (
           <div className="cab-report">
             <button type="button" className="cab-link" aria-expanded={open} onClick={() => setOpen((o) => !o)}>

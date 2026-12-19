@@ -1,0 +1,49 @@
+import type { LearnId } from '../../atlas/engine/learnScene'
+import type { AtlasMode } from '../../atlas/ids'
+
+/**
+ * Что показать пациенту про услугу визита («Что это было — в 3D», 2026-12-20): по названию услуги в прайсе клиники.
+ * Сцены — готовые из 3D-атласа (learnScene): чистка — зуб с налётом и камнем и он же чистый; отбеливание — улыбка до и после
+ * (ролик); герметик, заживление лунки после удаления — ролики; имплант — ролик атласа по шагам. Для винира сцены ещё нет.
+ */
+export type StoryId = 'clean' | 'whiten' | 'sealant' | 'extract' | 'implant'
+
+type Vec = readonly [number, number, number]
+
+export interface StoryScene {
+  /** Сцена презентаций (learnScene) или режим зуба атласа */
+  learn?: LearnId
+  mode?: AtlasMode
+  /** Камера: откуда, куда, угол */
+  pose?: { pos: Vec; target: Vec; fov: number }
+  /** Ролик со временем: кнопка «Ещё раз» */
+  replay: boolean
+}
+
+const DIR = (() => { const v = [2.65, 1.78, 5.0]; const l = Math.hypot(...v); return v.map((x) => x / l) })()
+const cam = (target: Vec, dist: number, fov: number, dir = DIR) => ({
+  pos: target.map((t, i) => t + dir[i]! * dist) as unknown as Vec, target, fov,
+})
+
+export const SCENES: Record<StoryId, { before?: StoryScene; main: StoryScene }> = {
+  clean: {
+    before: { learn: 'tartar', pose: cam([0.1, -0.2, 0], 4.1, 34), replay: false },
+    main: { mode: 'healthy', pose: cam([0.1, -0.2, 0], 4.1, 34), replay: false },
+  },
+  whiten: { main: { learn: 'whiten', pose: { pos: [0, 0.95, 6.4], target: [0, 0.62, 0.5], fov: 26 }, replay: true } },
+  sealant: { main: { learn: 'sealant-apply', pose: cam([0, 0.55, 0], 2.9, 30, [0.9 / 3.3, 3.0 / 3.3, 2.2 / 3.3]), replay: true } },
+  extract: { main: { learn: 'socket-heal', pose: cam([0.1, -0.62, 0], 5.04, 42), replay: true } },
+  implant: { main: { mode: 'implant', replay: true } },
+}
+
+/** Какая история подходит услуге; null — для этой услуги сцены нет. */
+export function storyOf(serviceName: string | undefined | null): StoryId | null {
+  const s = (serviceName ?? '').toLowerCase()
+  if (!s) return null
+  if (/отбел|whiten|агарт/.test(s)) return 'whiten'
+  if (/герметик|фиссур/.test(s)) return 'sealant'
+  if (/чистк|гигиен|камн|налёт|налет|скейлинг|тазалоо/.test(s)) return 'clean'
+  if (/имплант/.test(s) && !/коронк|абатмент|удален/.test(s)) return 'implant'
+  if (/удален|экстракц|жулуу/.test(s) && !/нерв|пульп|канал/.test(s)) return 'extract'
+  return null
+}

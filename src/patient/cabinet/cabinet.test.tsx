@@ -288,6 +288,20 @@ test('«Мои брекеты»: врач задал план — кнопка 3
   expect(within(dialog).getByText(/Обычно лечение занимает около 14 мес/)).toBeInTheDocument()
 })
 
+test('визит с отбеливанием: «Что это было — в 3D» открывает объяснение', async () => {
+  window.history.replaceState(null, '', '/me')
+  patientData()
+  const base = smile()
+  base.clinics![0]!.visits = [{ id: 51, canRate: false, startAt: '2026-10-01T06:00:00Z', serviceName: 'Отбеливание ZOOM', doctorName: 'Айгерим Садыкова',
+    patientName: 'Жылдыз Тестова', self: true }]
+  server.use(http.get('*/api/patient/me', () => HttpResponse.json(me())), http.get('*/api/patient/smile', () => HttpResponse.json(base)))
+  const user = userEvent.setup()
+  renderApp()
+  await user.click(await screen.findByRole('button', { name: /Что это было — в 3D/ }))
+  const dialog = await screen.findByRole('dialog', { name: 'Отбеливание' })
+  expect(within(dialog).getByText(/разрушает красящие пигменты/)).toBeInTheDocument()
+})
+
 test('«Мои брекеты»: лечение капами — ползунок по номеру капы', async () => {
   window.history.replaceState(null, '', '/me')
   patientData()
