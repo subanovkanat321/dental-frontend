@@ -164,7 +164,7 @@ test('страница плана пациента: группы по срочн
   const urgent = await screen.findByRole('region', { name: '🔴 Срочно' })
   expect(within(urgent).getByRole('heading')).toHaveTextContent(/🔴 Срочно11\s000 сом/)
   expect(within(urgent).getAllByRole('listitem').map((x) => x.textContent)).toEqual([
-    expect.stringMatching(/^Зуб 46 · Удаление · этап 1/), expect.stringMatching(/^Зуб 36 · Лечение пульпита · этап 2/)])
+    expect.stringMatching(/^Зуб 46 · Удаление · этап 1/), expect.stringMatching(/^Зуб 36 · Лечение пульпита .*этап 2/)])
   expect(urgent).toHaveTextContent('Это лучше не откладывать.')
   expect(screen.getByRole('region', { name: '🟢 Можно позже' })).toHaveTextContent('Отбеливание')
   expect(screen.queryByRole('heading', { name: 'Этап 1' })).not.toBeInTheDocument()

@@ -45,6 +45,7 @@ function partNote(p: Part, lang: Lang): string {
 export function Braces({ t, lang }: { t: CT; lang: Lang }) {
   const braces = useQuery({ queryKey: ['patient-braces'], queryFn: () => unwrap(api.GET('/api/patient/braces')) })
   const cards = braces.data?.cards ?? []
+  if (braces.isError) return <p className="cab-small" role="alert">{t('loadError')}</p>
   if (!cards.length) return null
   return (
     <section className="cab-band" id="braces" aria-labelledby="cab-braces">

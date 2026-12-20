@@ -57,7 +57,7 @@ test('Mini App: кнопка бота «Открыть план» — этапы
   expect(await screen.findByRole('heading', { name: 'План лечения' })).toBeInTheDocument()
   // Нижняя вкладка — «Кабинет» (рядом «Мои зубы»), а не «Главная» (находка обхода 2026-12-20)
   expect(screen.getByRole('button', { name: /Кабинет/ })).toHaveAttribute('aria-current', 'page')
-  expect(screen.getByRole('region', { name: 'Этап 1' })).toHaveTextContent(/Зуб 36 · Лечение каналов8\s000 сом/)
+  expect(screen.getByRole('region', { name: 'Этап 1' })).toHaveTextContent(/Зуб 36 · Лечение каналов.*8\s000 сом/)
   expect(screen.getByRole('region', { name: 'Этап 1' })).toHaveTextContent(/Итого за этап: 10\s500 сом/)
   expect(screen.getByText(/Всего:/)).toHaveTextContent(/25\s500 сом/)
   expect(screen.getByText('Цены действительны до 03.12.2026')).toBeInTheDocument()

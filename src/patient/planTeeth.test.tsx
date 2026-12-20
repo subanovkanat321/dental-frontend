@@ -154,8 +154,8 @@ test('/plan: у импланта кнопка «Этапы на моём зуб�
   await userEvent.click(screen.getByRole('button', { name: /Этапы на моём зубе — в 3D/ }))
   expect(await screen.findByRole('region', { name: 'Зуб 46' })).toBeInTheDocument()
   expect(await screen.findByTestId('plan-3d')).toBeInTheDocument()
-  // Общего ролика у импланта с зубом больше нет: «Как это делают» остался только у профчистки
-  expect(screen.getAllByRole('button', { name: /Как это делают — в 3D/ })).toHaveLength(1)
+  // Общего ролика у импланта с зубом больше нет: «Как это делают» — у профчистки и лечения каналов
+  expect(screen.getAllByRole('button', { name: /Как это делают — в 3D/ })).toHaveLength(2)
 })
 
 test('/plan: зуб уже выбран на рисунке — кнопка импланта всё равно открывает рассказ; без WebGL кнопки шагов нет', async () => {

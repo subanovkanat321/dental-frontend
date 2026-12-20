@@ -60,7 +60,7 @@ export default function ServiceViewer({ scene, replayKey, onFail, loadingText }:
 
   return (
     <div className="jaw3d-view">
-      <canvas ref={canvas} className="jaw3d-canvas" role="img" aria-label="3D" />
+      <canvas ref={canvas} className="jaw3d-canvas" role="img" aria-label="3D-модель" />
       {loading && <p className="jaw3d-loading">{loadingText}</p>}
     </div>
   )

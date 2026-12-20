@@ -68,6 +68,7 @@ export function OrthoPlanSection({ patientId, readOnly }: { patientId: number; r
     // save.mutate стабилен; current меняется только после ответа сервера
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [draftPoses])
+  if (q.isError && !readOnly) return <p className="hint small" role="alert">Не получилось загрузить «Ход лечения». Закройте карточку и откройте снова.</p>
   if (!q.data) return null
   const plan: Plan | undefined = q.data.plan
   const error = save.error ?? mark.error ?? drop.error
