@@ -6,7 +6,7 @@ import type { AtlasMode } from '../../atlas/ids'
  * Сцены — готовые из 3D-атласа (learnScene): чистка — зуб с налётом и камнем и он же чистый; отбеливание — улыбка до и после
  * (ролик); виниры — тонкие фарфоровые накладки встают на передние зубы (ролик, 2026-12-20); герметик, заживление лунки после удаления — ролики; имплант — ролик атласа по шагам.
  */
-export type StoryId = 'clean' | 'whiten' | 'veneer' | 'sealant' | 'extract' | 'implant'
+export type StoryId = 'clean' | 'whiten' | 'veneer' | 'sealant' | 'extract' | 'implant' | 'periodontitis' | 'canals'
 
 type Vec = readonly [number, number, number]
 
@@ -30,6 +30,11 @@ export const SCENES: Record<StoryId, { before?: StoryScene; main: StoryScene }> 
     before: { learn: 'gingivitis', pose: cam([0.1, -0.2, 0], 4.1, 34), replay: false },
     main: { learn: 'healthy', pose: cam([0.1, -0.2, 0], 4.1, 34), replay: false },
   },
+  periodontitis: {
+    before: { learn: 'abscess', pose: cam([0.1, -0.62, 0], 5.04, 42), replay: false },
+    main: { mode: 'endo', replay: true },
+  },
+  canals: { main: { mode: 'endo', replay: true } },
   whiten: { main: { learn: 'whiten', pose: { pos: [0, 0.95, 6.4], target: [0, 0.62, 0.5], fov: 26 }, replay: true } },
   veneer: { main: { learn: 'veneer', pose: { pos: [0, 0.95, 6.4], target: [0, 0.62, 0.5], fov: 26 }, replay: true } },
   sealant: { main: { learn: 'sealant-apply', pose: cam([0, 0.55, 0], 2.9, 30, [0.9 / 3.3, 3.0 / 3.3, 2.2 / 3.3]), replay: true } },
@@ -47,5 +52,7 @@ export function storyOf(serviceName: string | undefined | null): StoryId | null 
   if (/чистк|гигиен|отложен|камн|налёт|налет|скейлинг|тазалоо/.test(s)) return 'clean'
   if (/имплант/.test(s) && !/коронк|абатмент|удален/.test(s)) return 'implant'
   if (/^(простое |сложное |хирургическое |атипичное )?удаление (зуба|зубов|корня|молочного|мудрости|восьмерки)|экстракц|жулуу/.test(s)) return 'extract'
+  if (/периодонтит|періодонтит/.test(s)) return 'periodontitis'
+  if (/канал|пульпит|эндодонт|депульп|түтүк/.test(s)) return 'canals'
   return null
 }
