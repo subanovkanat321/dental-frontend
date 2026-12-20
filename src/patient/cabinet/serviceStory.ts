@@ -27,8 +27,8 @@ const cam = (target: Vec, dist: number, fov: number, dir = DIR) => ({
 
 export const SCENES: Record<StoryId, { before?: StoryScene; main: StoryScene }> = {
   clean: {
-    before: { learn: 'tartar', pose: cam([0.1, -0.2, 0], 4.1, 34), replay: false },
-    main: { mode: 'healthy', pose: cam([0.1, -0.2, 0], 4.1, 34), replay: false },
+    before: { learn: 'gingivitis', pose: cam([0.1, -0.2, 0], 4.1, 34), replay: false },
+    main: { learn: 'healthy', pose: cam([0.1, -0.2, 0], 4.1, 34), replay: false },
   },
   whiten: { main: { learn: 'whiten', pose: { pos: [0, 0.95, 6.4], target: [0, 0.62, 0.5], fov: 26 }, replay: true } },
   veneer: { main: { learn: 'veneer', pose: { pos: [0, 0.95, 6.4], target: [0, 0.62, 0.5], fov: 26 }, replay: true } },

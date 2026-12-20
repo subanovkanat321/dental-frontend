@@ -18,7 +18,7 @@ import {
  */
 
 export type SectionId =
-  | 'plaque' | 'tartar' | 'gingivitis' | 'tartar-below' | 'perio' | 'perio-severe'
+  | 'healthy' | 'plaque' | 'tartar' | 'gingivitis' | 'tartar-below' | 'perio' | 'perio-severe'
   | 'pulp-dead' | 'abscess' | 'spot' | 'crack-line' | 'crack-chip' | 'crack-split' | 'sealant'
   | 'socket' | 'kid' | 'kid-caries' | 'kid-deep' | 'kid-lost'
 export type SegmentId = 'wisdom-tilt' | 'wisdom-half' | 'wisdom-decay' | 'gap-1' | 'gap-2' | 'gap-3' | FixId
@@ -99,6 +99,7 @@ interface SectionOpts {
 }
 
 const SECTION: Record<Exclude<SectionId, 'socket' | 'kid' | 'kid-caries' | 'kid-deep' | 'kid-lost'>, SectionOpts> = {
+  healthy: {},
   plaque: { deposit: 'plaque' },
   tartar: { deposit: 'above' },
   gingivitis: { deposit: 'above', swollen: true },
@@ -691,6 +692,7 @@ const perioGum = (loss: number): Vec => [0.85, -0.13 - 0.36 * loss, 0]
 /** Кость в кадре «шейка» (ниже — за краем кадра). */
 const NECK_BONE: Vec = [0.85, -0.85, 0]
 export const LEARN_ANCHORS: Record<LearnId, Partial<Record<string, Vec>>> = {
+  healthy: { ...SECTION_BASE, bone: NECK_BONE },
   plaque: { ...SECTION_BASE, bone: NECK_BONE, plaque: [0.615, 0.3, 0] },
   tartar: { ...SECTION_BASE, bone: NECK_BONE, tartar: [0.63, 0.17, 0] },
   gingivitis: { ...SECTION_BASE, bone: NECK_BONE, tartar: [0.63, 0.2, 0] },

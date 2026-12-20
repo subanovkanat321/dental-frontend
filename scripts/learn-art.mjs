@@ -88,7 +88,7 @@ const SHOTS = [
     .map(([name, ortho, step]) => ({ name, frame: 'arch', set: { view: 'braces', ortho }, step, noLabels: true })),
   // Сцены презентаций сверх режимов атласа (src/atlas/engine/learnScene.ts): тем же светом и материалами
   ...['pulp-dead', 'abscess', 'socket', 'kid', 'kid-caries', 'kid-deep', 'kid-lost'].map((id) => ({ name: id, frame: 'tooth', set: { learn: id } })),
-  ...['plaque', 'tartar', 'gingivitis', 'tartar-below', 'perio', 'perio-severe'].map((id) => ({ name: id, frame: 'neck', set: { learn: id } })),
+  ...['healthy', 'plaque', 'tartar', 'gingivitis', 'tartar-below', 'perio', 'perio-severe'].map((id) => ({ name: id, frame: 'neck', set: { learn: id } })),
   // Здоровая десна в том же кадре — первая карточка стадий «Дёсен»
   { name: 'healthy-neck', frame: 'neck', set: { view: 'tooth', mode: 'healthy' } },
   // Первая стадия кариеса — белое меловое пятно на щёчной стороне (в атласе пятно в фиссуре почти не видно)
