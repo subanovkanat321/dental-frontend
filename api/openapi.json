@@ -15920,6 +15920,26 @@
         }
       }
     },
+    "/api/patient/booking/ticket/send" : {
+      "post" : {
+        "tags" : [ "patient-booking-controller" ],
+        "operationId" : "sendTicket",
+        "parameters" : [ {
+          "name" : "appointmentId",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/patient/booking/reschedule" : {
       "post" : {
         "tags" : [ "patient-booking-controller" ],
@@ -27233,6 +27253,34 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/MyBracesView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/patient/booking/ticket" : {
+      "get" : {
+        "tags" : [ "patient-booking-controller" ],
+        "operationId" : "ticket",
+        "parameters" : [ {
+          "name" : "appointmentId",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
                 }
               }
             }
