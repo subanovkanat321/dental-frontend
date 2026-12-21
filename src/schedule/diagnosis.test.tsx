@@ -94,6 +94,9 @@ test('Esc в подсказках закрывает их, а не карточ�
   expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
   expect(onKey).not.toHaveBeenCalled()
   window.removeEventListener('keydown', onKey)
+  // Пустой поиск + Enter: частый код наугад не добавляется
+  await user.keyboard('{Enter}')
+  expect(screen.queryByRole('list', { name: 'Диагнозы МКБ-10' })).not.toBeInTheDocument()
   await user.type(box, 'кар')
   await screen.findByRole('option', { name: /^K02\.1 Кариес/ })
   await user.keyboard('{Enter}')

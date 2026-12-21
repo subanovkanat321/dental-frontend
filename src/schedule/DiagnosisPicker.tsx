@@ -114,6 +114,8 @@ export function DiagnosisPicker({ codes, text, onCodes, onText, autoFocus, noToo
             }
             if (e.key === 'Enter') {
               e.preventDefault()
+              // Пустой поиск + Enter не добавляет «частый код» наугад: диагноз врач выбирает сам
+              if (!query.trim()) return
               if (icd[0]) addCode(icd[0])
               else if (own[0]) pickOwn(own[0])
             }
