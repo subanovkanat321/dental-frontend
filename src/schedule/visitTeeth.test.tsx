@@ -7,6 +7,7 @@ import type { Schemas } from '../api/client'
 import { createQueryClient } from '../api/queryClient'
 import { TeethHistory } from '../medical/TeethHistory'
 import { appointment, me, renderApp, expand, openVisitTeeth } from '../test/fixtures'
+import { ConfirmHost } from '../layout/Confirm'
 import { fixNow } from '../test/now'
 import { server } from '../test/server'
 import { todayIn } from '../lib/time'
@@ -59,7 +60,7 @@ async function medcard() {
  * тот же компонент, без «Зубы и медкарта ›».
  */
 async function inline(visit: Schemas['AppointmentView'], who: Schemas['BookingViewsMe'] = me, readOnly = false) {
-  render(<QueryClientProvider client={createQueryClient({ queries: { retry: false } })}><VisitTeeth appointment={visit} me={who} readOnly={readOnly} /></QueryClientProvider>)
+  render(<QueryClientProvider client={createQueryClient({ queries: { retry: false } })}><VisitTeeth appointment={visit} me={who} readOnly={readOnly} /><ConfirmHost /></QueryClientProvider>)
   return screen.findByRole('region', { name: 'Зубы этого приёма' })
 }
 
@@ -123,6 +124,7 @@ test('приём не из расписания: формула прямо в с
   expect(within(list).getByText('36 · Пломба')).toBeInTheDocument()
   expect(calls.put).toEqual([{ number: 36, state: 'FILLING', surfaces: [], endo: 'NONE' }])
   await userEvent.click(within(list).getByRole('button', { name: 'Убрать зуб 36 из приёма' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Убрать' }))
   await waitFor(() => expect(calls.del).toEqual(['36']))
   await waitFor(() => expect(within(block).queryByRole('list', { name: 'Отмеченные зубы приёма' })).not.toBeInTheDocument())
   expect(within(block).getByRole('button', { name: '＋ Отметить зуб' })).toBeInTheDocument()

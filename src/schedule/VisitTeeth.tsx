@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
+import { ask } from '../lib/confirm'
 import { Fold } from '../layout/Fold'
 import { MultiToothPanel } from '../medical/MultiTeeth'
 import { SurfacePicker } from '../medical/SurfaceDiagram'
@@ -212,7 +213,7 @@ export function VisitTeeth({ appointment: a, me, readOnly, onMedical, onOpen, op
               )}
               {!readOnly && (
                 <button type="button" className="link" aria-label={`Убрать зуб ${t.number} из приёма`} disabled={unmark.isPending}
-                  onClick={() => unmark.mutate(t.number, { onSuccess: reset })}>убрать</button>
+                  onClick={() => void ask(`Убрать зуб ${t.number} из этого приёма?`, { ok: 'Убрать' }).then((ok) => ok && unmark.mutate(t.number, { onSuccess: reset }))}>убрать</button>
               )}
             </li>
           ))}

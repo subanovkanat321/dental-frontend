@@ -99,6 +99,7 @@ test('«Услуги» в карточке: строка с зубами и ко
   expect(await within(block).findByText(/×\s3/)).toBeInTheDocument()
 
   await userEvent.click(within(block).getByRole('button', { name: 'Убрать: Профгигиена' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Убрать' }))
   expect(await within(block).findByText(/^Лечение кариеса$/)).toBeInTheDocument()
   // Цену не трогали — её и скидку не шлём: сервер оставит как было
   expect(sent).toEqual([{ update: 2, teeth: [36, 37, 46], qty: 3 }, { remove: 1 }])

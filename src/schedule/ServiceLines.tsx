@@ -3,6 +3,7 @@ import { useState } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { ServicePicker } from '../clinic/ServicePicker'
+import { ask } from '../lib/confirm'
 import { EditButton } from '../layout/EditButton'
 import { servicesOfDoctor } from '../lib/doctorServices'
 import { serviceEmoji } from '../lib/serviceEmoji'
@@ -108,7 +109,7 @@ export function ServiceLines({ appointment: a, me, canEdit, prices }: { appointm
                     <span className="service-line-actions">
                       <EditButton label={`Изменить: ${line.name}`} onClick={() => setEditing(line.id)} />
                       <button type="button" className="chip-x" aria-label={`Убрать: ${line.name}`} disabled={action.isPending}
-                        onClick={() => action.mutate({ kind: 'removeLine', lineId: line.id })}>✕</button>
+                        onClick={() => void ask(`Убрать из приёма «${line.name}»? Сумма приёма изменится.`, { ok: 'Убрать' }).then((ok) => ok && action.mutate({ kind: 'removeLine', lineId: line.id }))}>✕</button>
                     </span>
                   )}
                 </>
