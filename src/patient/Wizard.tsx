@@ -5,6 +5,7 @@ import { groupLabel, groupServices, type ServiceGroup } from '../clinic/services
 import { Loading } from '../layout/Loading'
 import { DoctorArt } from '../lib/DoctorArt'
 import { servicesOfDoctor } from '../lib/doctorServices'
+import { collapseVariants } from '../lib/serviceVariants'
 import { BackButton } from '../lib/MainButton'
 import { textMatches } from '../lib/search'
 import { addDays, slotInstant, timeOf, todayIn } from '../lib/time'
@@ -133,19 +134,29 @@ export function BookingWizard({ t, lang, services, doctors, doctorServices, leng
   audience?: Audience | null
 }) {
   const links = doctorServices ?? undefined
-  const doesService = (d: WizardDoctor, s: WizardService) => servicesOfDoctor(services, links, d.id).some((x) => x.id === s.id)
+  const variants = collapseVariants(services)
+  // Схлопнутая строка («Лечение каналов (1…4)» → одна) подходит врачу, если он делает любой из её вариантов
+  const doesService = (d: WizardDoctor, s: WizardService) => {
+    const done = servicesOfDoctor(services, links, d.id)
+    return variants.variantsOf(s.id).some((v) => done.some((x) => x.id === v.id))
+  }
   // Услуга, которую не делает ни один врач, — не показываем: записаться на неё нельзя
-  const offered = services.filter((s) => doctors.some((d) => doesService(d, s)))
+  const offered = variants.list.filter((s) => doctors.some((d) => doesService(d, s)))
+  // Услуга по id: схлопнутая строка — но если ссылка (или «Записаться снова») называет конкретный вариант, остаётся он
+  const byId = (id: number | null | undefined) => {
+    const row = offered.find((x) => variants.variantsOf(x.id).some((v) => v.id === id))
+    return row ? variants.variantsOf(row.id).find((v) => v.id === id) ?? row : undefined
+  }
   // Готовый выбор годится, только если такая услуга есть и этот врач её делает
   const preset = (() => {
     if (!initial) return null
-    const s = offered.find((x) => x.id === initial.serviceId)
+    const s = byId(initial.serviceId)
     const d = doctors.find((x) => x.id === initial.doctorId)
     return s && d && doesService(d, s) ? { service: s, ...initial } : null
   })()
   // Услуги раздела со страницы услуги (initialGroup) — решаем один раз при открытии
   const [inGroup] = useState(() => (initialGroup && !preset ? offered.filter((s) => (s.group ?? 'OTHER') === initialGroup) : []))
-  const [service, setService] = useState<WizardService | null>(() => preset?.service ?? offered.find((x) => x.id === initialService)
+  const [service, setService] = useState<WizardService | null>(() => preset?.service ?? byId(initialService)
     ?? (inGroup.length === 1 ? inGroup[0]! : null))
   const [doctor, setDoctor] = useState<DoctorPick | null>(() => (preset ? preset.doctorId
     : doctors.some((d) => d.id === initialDoctor) ? initialDoctor! : null))
@@ -162,7 +173,7 @@ export function BookingWizard({ t, lang, services, doctors, doctorServices, leng
   // Решаем один раз при открытии: шаг не появляется и не исчезает посреди записи
   const [reasons] = useState(() => {
     const all = visitReasons(offered, audience ?? 'MIXED')
-    const fromScratch = !preset && !inGroup.length && !doctors.some((d) => d.id === initialDoctor) && !offered.some((x) => x.id === initialService)
+    const fromScratch = !preset && !inGroup.length && !doctors.some((d) => d.id === initialDoctor) && !byId(initialService)
       && offered.length > 1
     return fromScratch && all.length >= 2 ? all : []
   })

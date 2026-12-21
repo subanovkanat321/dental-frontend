@@ -7,6 +7,7 @@ import { SaveBar } from '../layout/SaveBar'
 import { useClose } from '../lib/useClose'
 import { useDirty } from '../lib/unsaved'
 import { canEditPrices, canEditServices, isAssistant, PRICES_BY_HEAD } from '../lib/roles'
+import { variantGroups } from '../lib/serviceVariants'
 import { somNumber, somText } from '../lib/time'
 import { ServiceMemo } from './MemosTab'
 import { ServiceSupplies } from './ServiceSupplies'
@@ -143,6 +144,13 @@ export function ServicesTab({ me, header, onPanel }: { me: Me; header: ReactNode
             <p className="hint small">Из прайса выбирают пациенты в боте и на сайте и вы — в записи, плане лечения и оплате.
               Цены общие для клиники; в карточке врача — какие услуги он делает.</p>
             {!prices && <p className="hint small" role="note">{PRICES_BY_HEAD}.</p>}
+            {/* «Лечение каналов (1)…(4)»: пациент не знает, сколько каналов; в прайсе лучше одна услуга «за один канал» */}
+            {prices && variantGroups(services).map((g) => (
+              <p key={g.base} className="hint small" role="note">
+                «{g.base}»: {g.count} услуги с числом в скобках. Пациенты видят их одной строкой, но в прайсе удобнее одна услуга с ценой
+                «за один канал» (число каналов врач укажет в плане). Откройте лишние и нажмите «Объединить с…».
+              </p>
+            ))}
           </div>
           {/* Прайс меняет руководитель; остальным сервер ответит 403: только список */}
           {prices && (
