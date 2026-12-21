@@ -5,6 +5,7 @@ import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../api/client'
 import { createQueryClient } from '../api/queryClient'
+import { ConfirmHost } from '../layout/Confirm'
 import { MedicalRecord } from './MedicalRecord'
 import { stateText, surfacesText, visitToothText } from './toothStates'
 import { medTab } from '../test/fixtures'
@@ -59,6 +60,7 @@ function open(readOnly = false) {
   const client = createQueryClient({ queries: { retry: false } })
   render(<QueryClientProvider client={client}>
     <MedicalRecord patient={{ id: 2, fullName: 'Вымышленная Пациентка', telegram: false }} onBack={() => {}} readOnly={readOnly} />
+    <ConfirmHost />
   </QueryClientProvider>)
 }
 
@@ -210,6 +212,8 @@ test('несколько зубов: каналы — «Не менять» по
   await userEvent.click(within(panel).getByRole('button', { name: /Лечится/ }))
   await userEvent.click(within(within(panel).getByRole('group', { name: 'Каналы для всех выбранных' })).getByRole('button', { name: 'Нет' }))
   await userEvent.click(within(panel).getByRole('button', { name: 'Поставить всем: лечится' }))
+  // На карте у 16 уже «Пломба» — «Поставить всем» затрёт её: сначала вопрос
+  await userEvent.click(await screen.findByRole('button', { name: 'Заменить' }))
   await waitFor(() => expect(calls.batch).toEqual([{ numbers: [16, 26], state: 'TREATING', surfaces: [], endo: 'NONE' }]))
   expect(await screen.findByRole('button', { name: /^Зуб 16: Лечится$/ })).toBeInTheDocument()
 
@@ -316,4 +320,16 @@ test('зуб без плана — строки о плане нет', async () 
   open()
   await userEvent.click(await screen.findByRole('button', { name: 'Зуб 36: Здоров' }))
   expect(within(screen.getByRole('form', { name: 'Зуб 36' })).queryByRole('button', { name: 'Открыть план ›' })).not.toBeInTheDocument()
+})
+
+test('несколько зубов: «Поставить всем» спрашивает, если затрёт прежнее состояние; «Отмена» — ничего не пишет', async () => {
+  const calls = backend([{ number: 36, state: 'CROWN' }])
+  open()
+  for (const n of [36, 46]) await userEvent.click(await screen.findByRole('button', { name: new RegExp(`^Зуб ${n}: `) }))
+  const panel = screen.getByRole('region', { name: 'Действия с выбранными зубами' })
+  await userEvent.click(within(panel).getByRole('button', { name: /Кариес/ }))
+  await userEvent.click(within(panel).getByRole('button', { name: 'Поставить всем: кариес' }))
+  expect(await screen.findByText(/Заменить отметки на карте: 36 — коронка/)).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Отмена' }))
+  expect(calls.batch).toEqual([])
 })

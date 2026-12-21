@@ -22,3 +22,31 @@ export function prescriptionLine(i: Item): string {
   const tail = [i.how, i.days ? `${i.days} дн.` : null].filter(Boolean).join(' · ')
   return tail ? `${head} — ${tail}` : head
 }
+
+/** Группы препаратов: аллергия на одно — под подозрением всё в группе (пенициллин — амоксициллин, аспирин — ибупрофен). */
+const DRUG_GROUPS: string[][] = [
+  ['пенициллин', 'амоксициллин', 'ампициллин', 'амоксиклав', 'аугментин', 'флемоксин', 'бензилпенициллин'],
+  ['ибупрофен', 'нурофен', 'аспирин', 'ацетилсалицил', 'диклофенак', 'кетопрофен', 'кеторол', 'нимесулид', 'нпвс', 'нпвп', 'кетанов', 'индометацин'],
+  ['лидокаин', 'артикаин', 'ультракаин', 'убистезин', 'новокаин', 'мепивакаин', 'скандонест'],
+]
+
+const stem = (word: string) => word.slice(0, 5)
+
+/**
+ * Назначения, которые похожи на названную пациентом аллергию («Аллергия: пенициллин» → «Амоксициллин»): по названию
+ * препарата и по группе. Только подсказка врачу — решает он; нет текста аллергии — пусто.
+ */
+export function allergyConflicts(allergy: string | null | undefined, drugs: readonly string[]): string[] {
+  const words = (allergy ?? '').toLowerCase().replace(/ё/g, 'е').split(/[\s,;/.()]+/).filter((w) => w.length >= 4)
+  if (words.length === 0) return []
+  const same = (a: string, b: string) => stem(a) === stem(b)
+  const out: string[] = []
+  for (const drug of drugs) {
+    const d = drug.toLowerCase().replace(/ё/g, 'е').trim()
+    if (!d) continue
+    const hit = words.some((w) => d.split(/[\s,;/()]+/).some((x) => x.length >= 4 && same(x, w))
+      || DRUG_GROUPS.some((g) => g.some((m) => same(m, w) || w.startsWith(m)) && g.some((m) => d.startsWith(stem(m)))))
+    if (hit) out.push(drug.trim())
+  }
+  return out
+}

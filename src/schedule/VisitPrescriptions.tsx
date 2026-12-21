@@ -7,7 +7,8 @@ import { useWorkSave } from '../lib/workSave'
 import { useUnsaved } from '../lib/unsaved'
 import { PrescriptionPaper } from '../print/PrescriptionPaper'
 import { PrintSheet } from '../print/PrintSheet'
-import { prescriptionLine, PRESCRIPTION_TEMPLATES } from './prescriptions'
+import { allergyConflicts, prescriptionLine, PRESCRIPTION_TEMPLATES } from './prescriptions'
+import { useAnamnesis } from '../api/anamnesis'
 
 type Appointment = Schemas['AppointmentView']
 type Item = Schemas['VisitPrescriptionsItem']
@@ -44,6 +45,8 @@ export function VisitPrescriptions({ appointment: a }: { appointment: Appointmen
     queryFn: () => unwrap(api.GET('/api/appointments/{id}/prescriptions', { params: { path: { id: a.id } } })),
     retry: false,
   })
+  const anamnesis = useAnamnesis(a.patient.id ?? undefined)
+  const allergy = (anamnesis.data?.items ?? []).find((i) => i.code === 'ALLERGY')
   const [rows, setRows] = useState<Row[] | null>(null)
   const [printing, setPrinting] = useState(false)
   const save = useMutation<Read, ApiError, Item[]>({
@@ -84,6 +87,8 @@ export function VisitPrescriptions({ appointment: a }: { appointment: Appointmen
   const set = (k: number, patch: Partial<Row>) => setRows(current.map((r, j) => (j === k ? { ...r, ...patch } : r)))
   const addTemplate = (t: Item[]) => setRows([...current.filter(filled), ...t.map(rowOf)])
   const error = save.error ? Object.values(save.error.fieldErrors)[0] ?? save.error.message : null
+  // У пациента названа аллергия, а в назначениях похожий препарат — красная строка до «Сохранить» (решает врач)
+  const risky = allergyConflicts(allergy?.yes || allergy?.text ? allergy.text ?? 'аллергия' : null, current.filter(filled).map((r) => r.drug))
 
   return (
     <Fold title="Назначения" meta={meta} defaultOpen={items.length > 0}>
@@ -119,6 +124,9 @@ export function VisitPrescriptions({ appointment: a }: { appointment: Appointmen
           ))}
           {current.length < 20 && (
             <button type="button" className="link" onClick={() => setRows([...current, EMPTY])}>＋ Ещё строка</button>
+          )}
+          {risky.length > 0 && (
+            <p className="error" role="alert">⚠ У пациента аллергия{allergy?.text ? `: ${allergy.text}` : ''} — проверьте препарат: {risky.join(', ')}</p>
           )}
           <p className="hint small">Шаблон — только заготовка: дозу и дни подберите под пациента.</p>
           {error && <p className="error" role="alert">{error}</p>}

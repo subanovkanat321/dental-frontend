@@ -65,3 +65,16 @@ test('регистратура: сервер ответил 403 — блока �
   await new Promise((r) => setTimeout(r, 50))
   expect(screen.queryByRole('region', { name: 'Назначения' })).not.toBeInTheDocument()
 })
+
+test('аллергия пациента на пенициллин: «＋ Антибиотик» (амоксициллин) — красная строка до «Сохранить»', async () => {
+  server.use(http.get('*/api/patients/:id/anamnesis', () => HttpResponse.json({
+    items: [{ questionId: 1, code: 'ALLERGY', title: 'Аллергия', alert: true, yes: true, text: 'пенициллин' }],
+  } as Schemas['AnamnesisView'])))
+  renderRx({ items: [], editable: true })
+  await userEvent.click(await screen.findByRole('button', { name: /Назначения/ }))
+  await userEvent.click(screen.getByRole('button', { name: '＋ Добавить назначение' }))
+  const form = screen.getByRole('form', { name: 'Назначения к приёму' })
+  expect(within(form).queryByText(/У пациента аллергия/)).not.toBeInTheDocument()
+  await userEvent.click(within(form).getByRole('button', { name: '＋ Антибиотик' }))
+  expect(await within(form).findByRole('alert')).toHaveTextContent('⚠ У пациента аллергия: пенициллин — проверьте препарат: Амоксициллин')
+})

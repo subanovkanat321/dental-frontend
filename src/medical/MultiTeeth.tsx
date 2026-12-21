@@ -3,6 +3,7 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { Select } from '../layout/Select'
+import { ask } from '../lib/confirm'
 import { somText } from '../lib/time'
 import { planSaved } from '../lib/planStatus'
 import { SurfacePicker } from './SurfaceDiagram'
@@ -43,6 +44,22 @@ export function MultiToothPanel({ numbers, states, onApply, applying, error, pat
   const [endo, setEndo] = useState<ToothEndo | null>(null)
   const [planning, setPlanning] = useState(false)
   const sorted = [...numbers].sort((a, b) => a - b)
+  // Что на карте сейчас (тот же запрос, что у карты зубов): «Поставить всем» затрёт прежнее состояние — спросим до этого
+  const chart = useQuery({
+    queryKey: ['teeth', patientId],
+    queryFn: () => unwrap(api.GET('/api/patients/{patientId}/teeth', { params: { path: { patientId: patientId! } } })),
+    enabled: patientId != null,
+    retry: false,
+  })
+  const apply = async () => {
+    if (!state) return
+    const replaced = sorted.flatMap((n) => {
+      const was = chart.data?.find((t) => t.number === n)?.state
+      return was && was !== 'HEALTHY' && was !== state ? [`${n} — ${TOOTH_STATES[was][0].toLowerCase()}`] : []
+    })
+    if (replaced.length > 0 && !await ask(`Заменить отметки на карте: ${replaced.join(', ')}? Прежнее состояние этих зубов (и поверхности) будет заменено на «${TOOTH_STATES[state][0].toLowerCase()}».`, { ok: 'Заменить' })) return
+    onApply(state, hasSurfaces(state) ? surfaces : [], hasCanals(state) && endo ? endo : undefined)
+  }
   if (numbers.length === 0) {
     return <p className="hint small" role="status">Нажмите зубы, которые нужно отметить, — у выбранных появится галочка.</p>
   }
@@ -76,7 +93,7 @@ export function MultiToothPanel({ numbers, states, onApply, applying, error, pat
       {error && <p className="error" role="alert">{Object.values(error.fieldErrors)[0] ?? error.message}</p>}
       <div className="actions">
         <button type="button" className="btn primary" disabled={!state || applying}
-          onClick={() => state && onApply(state, hasSurfaces(state) ? surfaces : [], hasCanals(state) && endo ? endo : undefined)}>
+          onClick={() => void apply()}>
           Поставить всем{state ? `: ${TOOTH_STATES[state][0].toLowerCase()}` : ''}
         </button>
         {patientId != null && (

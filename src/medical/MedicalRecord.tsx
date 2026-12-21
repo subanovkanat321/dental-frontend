@@ -221,6 +221,8 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly,
   })
   const changeDentition = (d: Dentition | null) => {
     setSaved(d)
+    // Другой прикус — другие зубы на экране: выбранные раньше исчезли бы, а «Поставить всем» записало бы им состояние
+    setPicked([])
     if (!readOnly) saveDentition.mutate(d)
   }
   // Выбор зубов — всегда «несколько» (владелец 2026-12-10: без кнопки «Несколько зубов»): нажали зуб — выбран, ещё раз — снят.

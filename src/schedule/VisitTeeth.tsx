@@ -97,7 +97,13 @@ export function VisitTeeth({ appointment: a, me, readOnly, onMedical, onOpen, op
       </section>
     )
   }
-  if (teeth.error || !teeth.data) return null
+  // Зубы приёма не пришли — не «блока нет», а повтор: иначе врач решит, что отметить зубы здесь нельзя
+  if (teeth.error) {
+    return (
+      <p className="hint small" role="alert">Не удалось загрузить зубы приёма. <button type="button" className="link" onClick={() => void teeth.refetch()}>Повторить</button></p>
+    )
+  }
+  if (!teeth.data) return null
   const marked = teeth.data
   if (readOnly && marked.length === 0) return null
   const byNumber = new Map(marked.map((t) => [t.number, t]))
