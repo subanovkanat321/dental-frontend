@@ -155,9 +155,12 @@ test('ход лечения: плана нет — врач задаёт исх�
   await user.click(await screen.findByRole('button', { name: /Задать исходное положение/ }))
   expect(put?.template).toBe('CROWDED')
   expect(Object.keys(put?.poses ?? {}).length).toBeGreaterThan(5)
-  await user.click(await screen.findByRole('button', { name: 'Отметить осмотр' }))
+  // Первый осмотр — сразу 10 % (следующий шаг), без ползунка
+  await user.click(await screen.findByRole('button', { name: 'Отметить осмотр: 10 %' }))
   const list = await screen.findByRole('list', { name: 'Осмотры' })
-  expect(within(list).getByText(/выровнено 30 %/)).toBeTruthy()
+  expect(within(list).getByText(/выровнено 10 %/)).toBeTruthy()
+  // Второй — уже на 10 % больше прежнего
+  expect(await screen.findByRole('button', { name: 'Отметить осмотр: 20 %' })).toBeTruthy()
 })
 
 test('ход лечения: ассистент видит отметки, но не правит', async () => {
@@ -166,9 +169,16 @@ test('ход лечения: ассистент видит отметки, но 
     http.get('*/api/patients/:id/ortho/plan', () => HttpResponse.json({ plan: { startedOn: '2026-06-01', plannedMonths: 18, template: 'CROWDED', poses: {},
       stages: [{ id: 1, day: '2026-09-01', percent: 40 }] } } satisfies Schemas['OrthoPlansView'])),
   )
-  wrap(<OrthoBlock patientId={7} readOnly hint />)
-  expect((await screen.findAllByText(/выровнено 40 %/)).length).toBeGreaterThan(0)
-  expect(screen.queryByRole('button', { name: 'Отметить осмотр' })).toBeNull()
+  // Время зафиксировано: начало 2026-06-01, срок 18 мес.; к 2026-12-20 прошло ~34 % срока, сделано 40 % — идём по плану
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-20T09:00:00Z') })
+  try {
+    wrap(<OrthoBlock patientId={7} readOnly hint />)
+    expect((await screen.findAllByText(/выровнено 40 %/)).length).toBeGreaterThan(0)
+    expect(await screen.findByText(/Идём по плану/)).toBeTruthy()
+  } finally {
+    vi.useRealTimers()
+  }
+  expect(screen.queryByRole('button', { name: /Отметить осмотр/ })).toBeNull()
 })
 
 test('ход лечения капами: врач задаёт число кап и отмечает «капа N из M»', async () => {
@@ -192,8 +202,10 @@ test('ход лечения капами: врач задаёт число ка�
   wrap(<OrthoBlock patientId={7} readOnly={false} hint />)
   await user.click(await screen.findByRole('button', { name: /Лечение капами/ }))
   expect(await screen.findByText(/Сейчас капа 1 из 24/)).toBeTruthy()
-  await user.click(screen.getByRole('button', { name: 'Отметить осмотр' }))
+  await user.click(screen.getByRole('button', { name: 'Отметить осмотр: капа 1' }))
   const list = await screen.findByRole('list', { name: 'Осмотры' })
   expect(within(list).getByText(/капа 1 из 24/)).toBeTruthy()
   expect(stage?.percent).toBe(4)
+  // Следующий осмотр предлагает следующую капу
+  expect(await screen.findByRole('button', { name: 'Отметить осмотр: капа 2' })).toBeTruthy()
 })

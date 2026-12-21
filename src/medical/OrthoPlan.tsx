@@ -4,6 +4,7 @@ import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { crowdedTemplate } from '../atlas/geometry/orthoModel'
 import { ask } from '../lib/confirm'
 import { todayIn } from '../lib/time'
+import { dateText } from './ortho'
 
 const OrthoPose3d = lazy(() => import('./OrthoPose3d'))
 
@@ -39,9 +40,10 @@ export function OrthoPlanSection({ patientId, readOnly }: { patientId: number; r
   })
   const [today] = useState(() => todayIn())
   const [day, setDay] = useState(today)
-  const [percent, setPercent] = useState(30)
+  // Осмотр: сразу следующий шаг (капа +1, выровнено +10 %); врач двигает ползунок, только если шаг другой
+  const [pctPick, setPctPick] = useState<number | null>(null)
   const [tooth, setTooth] = useState(FDI[0]!)
-  const [tray, setTray] = useState(1)
+  const [trayPick, setTrayPick] = useState<number | null>(null)
   // Нет 3D (старый телефон, нет WebGL) — правка числами, как раньше
   const [no3d, setNo3d] = useState(false)
   const mark = useMutation<PlanView, ApiError, number>({
@@ -100,12 +102,28 @@ export function OrthoPlanSection({ patientId, readOnly }: { patientId: number; r
   const trays = plan.alignerTrays ?? 0
   const trayOf = (pc: number) => Math.round((pc * trays) / 100)
   const latest = plan.stages.length ? plan.stages[plan.stages.length - 1]! : null
+  const nextTray = Math.min(Math.max(trays, 1), latest ? trayOf(latest.percent) + 1 : 1)
+  const nextPct = Math.min(100, latest ? latest.percent + 10 : 10)
+  const tray = trayPick ?? nextTray
+  const percent = pctPick ?? nextPct
+  // По времени ли идём: доля прошедшего срока против доли сделанного (отставание больше 15 пунктов — предупреждаем)
+  const elapsed = Math.max(0, (Date.parse(`${today}T00:00:00Z`) - Date.parse(`${plan.startedOn}T00:00:00Z`)) / 86_400_000 / 30.4)
+  const dueNow = Math.min(100, Math.round((elapsed / Math.max(plan.plannedMonths, 1)) * 100))
+  const done = latest?.percent ?? 0
+  const pace = !latest || elapsed < 1 ? null : done + 15 < dueNow ? 'late' : 'ok'
   return (
     <div className="ortho-plan">
       <h4>Ход лечения</h4>
       <p className="hint">
-        Начало {plan.startedOn.split('-').reverse().join('.')}, срок {plan.plannedMonths} мес.{trays > 0 ? ` Капы: ${trays}.` : ''}{latest ? (trays > 0 ? ` Последний осмотр: капа ${trayOf(latest.percent)} из ${trays}.` : ` Последний осмотр: выровнено ${latest.percent} %.`) : ''}
+        Начало {dateText(plan.startedOn)}, срок {plan.plannedMonths} мес.{trays > 0 ? ` Капы: ${trays}.` : ''}{latest ? (trays > 0 ? ` Последний осмотр: капа ${trayOf(latest.percent)} из ${trays}.` : ` Последний осмотр: выровнено ${latest.percent} %.`) : ''}
       </p>
+      {pace && (
+        <p className={pace === 'late' ? 'hint ortho-pace late' : 'hint ortho-pace'} role="status">
+          {pace === 'late'
+            ? `Отстаём от срока: прошло ${dueNow} % срока, выровнено ${done} %. Стоит обсудить с пациентом.`
+            : `Идём по плану: прошло ${dueNow} % срока, выровнено ${done} %.`}
+        </p>
+      )}
       {!readOnly && (
         <>
           {trays > 0 && (
@@ -144,22 +162,23 @@ export function OrthoPlanSection({ patientId, readOnly }: { patientId: number; r
             </Suspense>
           )}
           <form className="ortho-stage-form" aria-label="Отметить осмотр"
-            onSubmit={(e) => { e.preventDefault(); mark.mutate(trays ? Math.round((tray * 100) / trays) : percent) }}>
+            onSubmit={(e) => { e.preventDefault(); mark.mutate(trays ? Math.round((tray * 100) / trays) : percent, { onSuccess: () => { setTrayPick(null); setPctPick(null) } }) }}>
             <label className="ortho-field">Дата осмотра
               <input type="date" value={day} max={today} onChange={(e) => setDay(e.target.value)} />
             </label>
             {trays > 0 ? (
               <label className="ortho-field">Сейчас капа {tray} из {trays}
                 <input type="range" min={0} max={trays} step={1} value={tray} aria-label="Номер капы"
-                  onChange={(e) => setTray(Number(e.target.value))} />
+                  onChange={(e) => setTrayPick(Number(e.target.value))} />
               </label>
             ) : (
               <label className="ortho-field">Выровнено: {percent} %
                 <input type="range" min={0} max={100} step={5} value={percent} aria-label="Выровнено, %"
-                  onChange={(e) => setPercent(Number(e.target.value))} />
+                  onChange={(e) => setPctPick(Number(e.target.value))} />
               </label>
             )}
-            <button type="submit" className="btn primary" disabled={mark.isPending}>Отметить осмотр</button>
+            <button type="submit" className="btn primary" disabled={mark.isPending}>
+              {trays > 0 ? `Отметить осмотр: капа ${tray}` : `Отметить осмотр: ${percent} %`}</button>
           </form>
         </>
       )}
@@ -167,7 +186,7 @@ export function OrthoPlanSection({ patientId, readOnly }: { patientId: number; r
         <ul aria-label="Осмотры">
           {plan.stages.map((s) => (
             <li key={s.id}>
-              {s.day}: {trays > 0 ? `капа ${trayOf(s.percent)} из ${trays}` : `выровнено ${s.percent} %`}
+              {dateText(s.day)}: {trays > 0 ? `капа ${trayOf(s.percent)} из ${trays}` : `выровнено ${s.percent} %`}
               {!readOnly && (
                 <button type="button" className="btn small ghost" aria-label={`Удалить отметку ${s.day}`} disabled={drop.isPending}
                   onClick={async () => { if (await ask(`Удалить отметку осмотра за ${s.day}? Пациент перестанет видеть её в 3D.`, { ok: 'Удалить' })) drop.mutate(s.id) }}>✕</button>

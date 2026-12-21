@@ -51,3 +51,6 @@
 .ortho-field input, .ortho-field select { font: inherit; color: var(--text, inherit); padding: 8px 10px; border-radius: 10px; border: 1px solid var(--separator); background: var(--card); }
 .ortho-stage-form { display: grid; gap: 10px; padding: 10px; border-radius: 10px; background: var(--sunken); }
 .ortho-pose3d-bar button { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--separator); background: var(--card); color: var(--text, inherit); font: inherit; font-size: .85rem; cursor: pointer; }
+
+.ortho-pace { margin: 0; }
+.ortho-pace.late { color: var(--warn, #b54708); font-weight: 600; }
