@@ -33,7 +33,7 @@ import { applyLook } from './lib/theme'
 import { applyUi } from './lib/uiVersion'
 import { listenInstallPrompt } from './pwa/pwa'
 import { startVersionCheck } from './pwa/version'
-import { startNative } from './native/native'
+import { isNativeApp, startNative } from './native/native'
 import { applySeasonIcons } from './lib/season'
 
 // Регистратура держит вкладку открытой весь день: вернулись на вкладку — свежие данные
@@ -58,6 +58,19 @@ applySeasonIcons()
 telegram()?.onEvent?.('themeChanged', applyLook)
 window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', applyLook)
 
+/**
+ * Приложение из магазина: расписание, сохранённое на телефоне, возвращаем в память до первой отрисовки —
+ * без интернета врач сразу видит свой день (src/offline/scheduleCache.ts). Не вышло или долго — рисуем как обычно.
+ */
+async function startOfflineCache(): Promise<void> {
+  try {
+    const cache = await import('./offline/scheduleCache')
+    await Promise.race([cache.startScheduleCache(queryClient), new Promise<void>((done) => setTimeout(done, 1500))])
+  } catch {
+    // нет IndexedDB или куска кода — приложение работает без кэша
+  }
+}
+
 function render(): void {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
@@ -72,6 +85,7 @@ function render(): void {
 
 // На ноутбуке (npm run dev) — сначала вход без Telegram (lib/telegram.ts → startDevLogin)
 if (import.meta.env.DEV) void startDevLogin().then(render)
+else if (isNativeApp()) void startOfflineCache().then(render)
 else render()
 
 // Эмодзи у кнопок по подписи — как в прежнем приложении

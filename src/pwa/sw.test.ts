@@ -59,3 +59,35 @@ test('видео — мимо service worker (плееру нужны куски
   // Ответ из кэша не ждём: в поддельном self кэша нет — гасим отказ, чтобы он не всплыл после теста
   ;(js.mock.calls[0]![0] as Promise<unknown>).catch(() => {})
 })
+
+test('без сети главная открывается из последней копии, а если копии нет — «Нет интернета»', async () => {
+  const store = new Map<string, Response>()
+  const cache = { put: (r: Request, res: Response) => { store.set(new URL(r.url).pathname, res); return Promise.resolve() } }
+  const caches = {
+    open: () => Promise.resolve(cache),
+    match: (r: Request | string) => Promise.resolve(store.get(new URL(typeof r === 'string' ? r : r.url, 'https://tish.test').pathname)?.clone()),
+  }
+  let online = true
+  const net = vi.fn(() => online
+    ? Promise.resolve(Object.defineProperty(new Response('<html>CRM</html>', { headers: { 'Content-Type': 'text/html' } }), 'type', { value: 'basic' }))
+    : Promise.reject(new TypeError('offline')))
+  const handlers: Record<string, Handler> = {}
+  const self = { location: new URL('https://tish.test/sw.js'), addEventListener: (t: string, h: Handler) => { handlers[t] = h }, clients: {}, skipWaiting: vi.fn() }
+  new Function('self', 'caches', 'fetch', source)(self, caches, net)
+  const go = async () => {
+    let answer: Promise<Response> | undefined
+    handlers.fetch!({ request: { method: 'GET', url: 'https://tish.test/', mode: 'navigate', headers: new Headers() }, respondWith: (p: Promise<Response>) => { answer = p } })
+    return answer!
+  }
+  store.set('/offline.html', new Response('Нет интернета'))
+  // Копии ещё нет — страница «Нет интернета»
+  online = false
+  expect(await (await go()).text()).toBe('Нет интернета')
+  // С сетью — страница приходит, копия кладётся
+  online = true
+  expect(await (await go()).text()).toBe('<html>CRM</html>')
+  await new Promise((done) => setTimeout(done, 0))
+  // Сети нет — та же копия
+  online = false
+  expect(await (await go()).text()).toBe('<html>CRM</html>')
+})

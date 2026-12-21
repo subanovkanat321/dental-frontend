@@ -7,7 +7,7 @@
  * Что кэшируем:
  * - /assets/* — файлы сборки с хешем в имени (JS, CSS, шрифты): не меняются → «сначала кэш»;
  * - значки, манифест и страница «Нет интернета» — при установке;
- * - переходы по страницам — «сначала сеть»; сети нет — страница «Нет интернета».
+ * - переходы по страницам — «сначала сеть»; сети нет — последняя главная страница, а если её ещё нет — «Нет интернета».
  * Никогда не кэшируем: /api, /web, /telegram, /doctors (данные пациентов, вход), чужие сайты
  * (telegram.org) и запросы с заголовком входа — им браузер ходит в сеть как без service worker.
  */
@@ -57,11 +57,25 @@ self.addEventListener('fetch', (event) => {
   if (STATIC_FILE.test(url.pathname)) event.respondWith(cacheFirst(request, STATIC_CACHE))
 })
 
-/** Страница — всегда свежая из сети (новая сборка сразу); сети нет — «Нет интернета». */
+/**
+ * Страница — всегда свежая из сети (новая сборка сразу). Удачную копию кладём в кэш: сети нет — отдаём её
+ * (приложение открывается без интернета, данные дня показывает кэш расписания, src/offline); копии нет —
+ * «Нет интернета». Файлы страницы одинаковые для всех (HTML без данных), данных пациентов в них нет.
+ */
 async function networkFirst(request) {
+  const url = new URL(request.url)
+  const shell = new Request(url.origin + '/__shell')
   try {
-    return await fetch(request)
+    const response = await fetch(request)
+    const type = response.headers.get('Content-Type') || ''
+    if (response.ok && response.type === 'basic' && type.startsWith('text/html') && url.pathname === '/') {
+      const copy = response.clone()
+      quietly(caches.open(STATIC_CACHE).then((cache) => cache.put(shell, copy)))
+    }
+    return response
   } catch {
+    const cached = url.pathname === '/' ? await caches.match(shell) : null
+    if (cached) return cached
     const offline = await caches.match(OFFLINE)
     return offline || Response.error()
   }

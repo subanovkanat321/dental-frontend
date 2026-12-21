@@ -570,6 +570,7 @@ function markLoggedOut(): void {
  */
 export async function logout(): Promise<void> {
   await forgetPushSubscription()
+  await forgetOfflineCache()
   await globalThis.fetch(new Request(new URL('/web/logout', window.location.origin), {
     method: 'POST', credentials: 'same-origin', headers: { 'X-Dental-Web': '1' },
   })).catch(() => null)
@@ -584,10 +585,20 @@ export async function logout(): Promise<void> {
  */
 export async function logoutEverywhere(): Promise<void> {
   if (!telegram()) await forgetPushSubscription()
+  await forgetOfflineCache()
   await unwrap(api.POST('/api/me/logout-all'))
   if (telegram()) return
   markLoggedOut()
   window.location.reload()
+}
+
+/** Сохранённое расписание на телефоне (src/offline) — не следующему, кто войдёт; нет кэша или не вышло — не мешает выйти. */
+async function forgetOfflineCache(): Promise<void> {
+  try {
+    await (await import('../offline/scheduleCache')).forget()
+  } catch {
+    // нет IndexedDB — стирать нечего
+  }
 }
 
 /**
