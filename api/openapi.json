@@ -26578,6 +26578,27 @@
         }
       }
     },
+    "/api/patients/telegram-waiting" : {
+      "get" : {
+        "tags" : [ "patient-controller" ],
+        "operationId" : "allWaiting",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/PatientServiceWaitingRow"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/recent" : {
       "get" : {
         "tags" : [ "patient-list-controller" ],
@@ -55165,6 +55186,31 @@
           }
         },
         "required" : [ "appointmentId" ]
+      },
+      "PatientServiceWaitingRow" : {
+        "properties" : {
+          "patientId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "fullName" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          },
+          "firstName" : {
+            "type" : "string"
+          },
+          "sharedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "cardHasOther" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "cardHasOther", "patientId" ]
       },
       "PatientListControllerPatientRow" : {
         "properties" : {

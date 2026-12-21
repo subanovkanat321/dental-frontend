@@ -183,3 +183,25 @@ test('«Telegram ждёт привязки»: имя в Telegram видно, «�
   await user.click(await screen.findByRole('button', { name: 'Привязать' }))
   await waitFor(() => expect(sent).toEqual(['link']))
 })
+
+test('«Ждут привязки» во вкладке «Без бота»: строка с именем в Telegram, «Привязать» → подтверждение → запрос', async () => {
+  const sent: string[] = []
+  window.location.hash = '/patients/nobot'
+  backend([], [
+    http.get('*/api/patients/no-bot', () => HttpResponse.json({ items: [], coverage: { inBot: 1, total: 1, percent: 100 } })),
+    http.get('*/api/patients/telegram-waiting', () => HttpResponse.json([
+      { patientId: 2, fullName: 'Айгуль Т.', phone: '996700333444', firstName: 'Dana', sharedAt: '2026-12-21T06:00:00Z', cardHasOther: false },
+    ] satisfies Schemas['PatientServiceWaitingRow'][])),
+    http.post('*/api/patients/2/telegram-link', () => {
+      sent.push('link')
+      return new HttpResponse(null, { status: 204 })
+    }),
+  ])
+  const user = userEvent.setup()
+  renderApp()
+  const box = await screen.findByRole('region', { name: 'Ждут привязки' })
+  expect(box).toHaveTextContent('Dana')
+  await user.click(within(box).getByRole('button', { name: 'Привязать' }))
+  await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Привязать' }))
+  await waitFor(() => expect(sent).toEqual(['link']))
+})

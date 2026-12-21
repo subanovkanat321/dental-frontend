@@ -62,6 +62,9 @@ test('«💎 План есть, не записались» — первая к�
   const link = await findSub(/^Позвать снова/)
   await waitFor(() => expect(link).toHaveTextContent('2'))
   await userEvent.click(link)
+  // Сначала карточки (2026-12-21, владелец), список — после выбора
+  expect(screen.queryByRole('list', { name: 'Кого вернуть' })).not.toBeInTheDocument()
+  await userEvent.click(within(await screen.findByRole('group', { name: 'Кого позвать' })).getByRole('button', { name: /План есть/ }))
   const list = await screen.findByRole('list', { name: 'Кого вернуть' })
   const items = within(list).getAllByRole('listitem')
   expect(items[0]).toHaveTextContent('Вымышленная Асель')
@@ -86,7 +89,7 @@ test('«💎 План есть, не записались» — первая к�
   expect(JSON.stringify({ ...localStorage })).not.toMatch(/Асель|996700/)
 })
 
-test('никого с планом — ни плашки, ни карточки по умолчанию: открывается «Все»', async () => {
+test('никого с планом — ни плашки, ни карточки «План есть»: карточки, «Все» — после выбора', async () => {
   server.use(
     http.get('*/api/patient/me', () => HttpResponse.json(me)),
     http.get('*/api/patients/recent', () => HttpResponse.json([])),
@@ -94,8 +97,9 @@ test('никого с планом — ни плашки, ни карточки 
   renderApp()
   await userEvent.click(await findSub(/^Позвать снова/))
   const cards = await screen.findByRole('group', { name: 'Кого позвать' })
-  expect(within(cards).getByRole('button', { name: /Все/ })).toHaveAttribute('aria-pressed', 'true')
   expect(within(cards).queryByRole('button', { name: /План есть/ })).not.toBeInTheDocument()
+  await userEvent.click(within(cards).getByRole('button', { name: /Все/ }))
+  expect(within(screen.getByRole('group', { name: 'Кого позвать' })).getByRole('button', { name: /Все/ })).toHaveAttribute('aria-pressed', 'true')
   expect(screen.queryByRole('region', { name: 'Можно вернуть' })).not.toBeInTheDocument()
 })
 
@@ -148,8 +152,9 @@ test('одна карточка вместо «План отправлен»: п
   renderApp()
   await user.click(await findSub(/^Позвать снова/))
   const cards = await screen.findByRole('group', { name: 'Кого позвать' })
-  expect(within(cards).getByRole('button', { name: /План есть/ })).toHaveAttribute('aria-pressed', 'true')
   expect(within(cards).queryByRole('button', { name: /План отправлен/ })).not.toBeInTheDocument()
+  await user.click(within(cards).getByRole('button', { name: /План есть/ }))
+  expect(within(cards).getByRole('button', { name: /План есть/ })).toHaveAttribute('aria-pressed', 'true')
   const list = await screen.findByRole('list', { name: 'Кого вернуть' })
   const row = within(list).getAllByRole('listitem').find((li) => li.textContent?.includes('Вымышленный Чолпон'))!
   expect(row).toHaveTextContent('📨 план отправлен 8 дек')
@@ -189,6 +194,8 @@ test('телефон: в листе «Кого позвать» «Все» — �
   )
   window.location.hash = '/patients/comeback'
   renderApp()
+  // Без карточки в адресе — плитки; «План есть» выбрали — дальше строка с листом
+  await userEvent.click(within(await screen.findByRole('group', { name: 'Кого позвать' })).getByRole('button', { name: /План есть/ }))
   const pick = await screen.findByRole('button', { name: /^Кого позвать: / })
   await userEvent.click(pick)
   const options = within(screen.getByRole('listbox', { name: 'Кого позвать' })).getAllByRole('option')

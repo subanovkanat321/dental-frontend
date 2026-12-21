@@ -120,10 +120,12 @@ export function ComebackTab({ me, onOpen, onBook, canEditServices = false }: {
   const phone = useMedia(PHONE)
   // Карточка — из адреса (#/patients/comeback/dropped: старые ссылки «Бросили лечение», закладки); без неё — «💎 План есть,
   // не записались», если там кто-то есть (2026-12-05, владелец: «их — первыми»), иначе «Все»
-  const [picked, choose] = useState<CardKey | null>(() => keyOfSlug(comebackCardInHash()))
+  const [picked, choose] = useState<CardKey | null>(() => keyOfSlug(comebackCardInHash()) ?? (doctorPreset() != null ? 'PLAN' : null))
   const totals = usePlanTotals(me)
   const planned = totals.data?.allPatients ?? 0
   const filter: CardKey = picked ?? (planned > 0 ? 'PLAN' : 'ALL')
+  // Карточку не выбирали и в адресе её нет — показываем только карточки (список — после выбора)
+  const overview = picked == null
   // Отборы карточки «План есть»: врач (кто видит всю клинику), давно ли был, звали ли, остаток плана
   // Врач у «План есть» — по умолчанию вся клиника (руководитель видит, сколько стоит вернуть всем; врачу сервер и так даёт своих)
   const [planDoctor, setPlanDoctor] = useState<number | null>(() => doctorPreset() ?? null)
@@ -168,7 +170,7 @@ export function ComebackTab({ me, onOpen, onBook, canEditServices = false }: {
         setTishList(true)
         return
       }
-      const next = keyOfSlug(comebackCardInHash())
+      const next = keyOfSlug(comebackCardInHash()) ?? (doctorPreset() != null ? 'PLAN' : null)
       if (next === picked) return
       choose(next)
       setLimit(PAGE)
@@ -247,7 +249,7 @@ export function ComebackTab({ me, onOpen, onBook, canEditServices = false }: {
   const current = cards.find((c) => c.key === filter)
   const pick = (key: string) => {
     if (key === NEW_GROUP) setEditing('new')
-    else setFilter(key === filter && key !== 'ALL' ? 'ALL' : key as CardKey)
+    else setFilter(!overview && key === filter && key !== 'ALL' ? 'ALL' : key as CardKey)
   }
   const book = (c: Candidate) => onBook({ id: c.patientId, fullName: c.fullName ?? '', phone: c.phone, telegram: c.telegram },
     c.cancelled ? { doctorId: c.cancelled.doctorId, serviceId: c.cancelled.serviceId, duration: c.cancelled.minutes } : undefined)
@@ -263,12 +265,15 @@ export function ComebackTab({ me, onOpen, onBook, canEditServices = false }: {
   const pickDoctor = (source === 'group' || source === 'plans') && doctors.length > 1 && (me.admin || me.reception)
   const p = plans.data
 
-  return (
-    <div className="comeback calm-stack">
-      <SubHelp title="Позвать снова">Кого стоит позвать — карточками: план есть, а не записались (у кого план отправлен — с датой), бросили лечение, отменили или не пришли и не перезаписались, кому
-        пора на осмотр, давно не были, долг и ваши группы. «Пригласить» — готовый текст в Telegram или WhatsApp; записать,
-        задача и «Не звать» — в «⋯». «Позвать всех» — задачи на обзвон или сообщение сразу всем (одному пациенту — не чаще раза в неделю).</SubHelp>
-      {phone ? (
+  const help = (
+    <SubHelp title="Позвать снова">Кого стоит позвать — карточками: план есть, а не записались (у кого план отправлен — с датой), бросили лечение, отменили или не пришли и не перезаписались, кому
+      пора на осмотр, давно не были, долг и ваши группы. «Пригласить» — готовый текст в Telegram или WhatsApp; записать,
+      задача и «Не звать» — в «⋯». «Позвать всех» — задачи на обзвон или сообщение сразу всем (одному пациенту — не чаще раза в неделю).</SubHelp>
+  )
+  // Карточки «кого звать»: телефон — одна строка с выбранной (лист), компьютер — плитки; пока ничего не выбрано — плитки везде
+  const cardsView = (
+    <>
+      {phone && !overview ? (
         <HeadTools>
           {/* Телефон: одна строка с выбранной карточкой, нажали — лист со всеми (layout/Segments → ChoicePick) */}
           <Segments className="comeback-filter" label="Кого позвать" value={filter as string} onChange={pick}
@@ -278,7 +283,7 @@ export function ComebackTab({ me, onOpen, onBook, canEditServices = false }: {
       ) : (
         <div className="cb-cards" role="group" aria-label="Кого позвать">
           {shown.map((c) => (
-            <button key={c.key} type="button" className="cb-card" aria-pressed={c.key === filter} title={c.hint} onClick={() => pick(c.key)}>
+            <button key={c.key} type="button" className="cb-card" aria-pressed={!overview && c.key === filter} title={c.hint} onClick={() => pick(c.key)}>
               <span className="cb-card-icon" aria-hidden="true">{c.icon}</span>
               <span className="cb-card-name">{c.name}</span>
               {c.count != null && <span className="cb-card-count num">{c.count}</span>}
@@ -288,6 +293,29 @@ export function ComebackTab({ me, onOpen, onBook, canEditServices = false }: {
             <span className="cb-card-icon" aria-hidden="true">＋</span><span className="cb-card-name">Своя группа</span></button>
         </div>
       )}
+
+    </>
+  )
+  // Зашли в «Позвать снова» без карточки в адресе (2026-12-21, владелец): сначала карточки, а какой-то один список — только после выбора
+  if (overview) {
+    return (
+      <div className="comeback calm-stack">
+        {help}
+        {cardsView}
+        <AutoInvitesLine data={autoInvites.data} onShow={() => setTishList(true)} />
+        <p className="hint" role="status">Выберите, кого позвать.</p>
+        {tishList && <AutoInvitesSheet onClose={closeTish} onOpen={onOpen} />}
+        {editing === 'new' && (
+          <GroupEditor me={me} onClose={() => setEditing(null)} onSaved={(g) => g.groupId != null && setFilter(`group-${g.groupId}`)} />
+        )}
+      </div>
+    )
+  }
+
+  return (
+    <div className="comeback calm-stack">
+      {help}
+      {cardsView}
 
       <AutoInvitesLine data={autoInvites.data} onShow={() => setTishList(true)} />
 

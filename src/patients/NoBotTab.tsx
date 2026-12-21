@@ -10,6 +10,7 @@ import { formatPhone, shortDate } from '../lib/time'
 import { BotInviteSheet } from '../schedule/BotInvite'
 import { coverageText, invitedHint } from '../schedule/botInvite'
 import { CalmRow } from './CalmList'
+import { TelegramWaitingList } from './TelegramWaitingList'
 
 type Row = Schemas['BotCoverageControllerNoBotRow']
 
@@ -38,6 +39,7 @@ export function NoBotTab({ onOpen }: { onOpen: (patientId: number) => void }) {
       <SubHelp title="Без бота">Пациенты, которым бот не может написать о записи: напоминаете им в WhatsApp или звонком. Пригласите в бот —
         напоминания станут бесплатными, пациент сам ответит «Приду» или перенесёт. «📲 Пригласить» — личная ссылка в WhatsApp или SMS.
         Считаются пациенты с приёмом за последний год или записью вперёд.</SubHelp>
+      <TelegramWaitingList onOpen={onOpen} />
       <HeadTools>
         <input type="search" className="search" aria-label="Поиск пациента" placeholder="Имя или номер телефона"
           value={query} onChange={(e) => setQuery(e.target.value)} />
