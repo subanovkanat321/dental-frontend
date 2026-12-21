@@ -128,6 +128,23 @@ test('приём не из расписания: формула прямо в с
   expect(within(block).getByRole('button', { name: '＋ Отметить зуб' })).toBeInTheDocument()
 })
 
+test('приём не из расписания: переключатель прикуса в формуле — молочные зубы, выбор уходит на сервер', async () => {
+  const visit = appointment(10, 1, '00:05', 'Бакыт М.', { status: 'DONE', version: 1 })
+  backend(visit)
+  const sent: unknown[] = []
+  server.use(http.put('*/api/patients/:id/dentition', async ({ request }) => {
+    const body = await request.json()
+    sent.push(body)
+    return HttpResponse.json({ ...visit.patient, dentition: 'PRIMARY' })
+  }))
+  const block = await inline(visit)
+  await expand(block)
+  await userEvent.click(await within(block).findByRole('button', { name: 'Молочные' }))
+  await waitFor(() => expect(sent).toEqual([{ dentition: 'PRIMARY' }]))
+  expect(within(block).getByRole('button', { name: 'Молочные' })).toHaveAttribute('aria-pressed', 'true')
+  expect(within(block).getAllByRole('button', { name: /^Зуб \d\d:/ })).toHaveLength(20)
+})
+
 test('«изменить»: в редакторе — то, что уже отмечено', async () => {
   const calls = backend(appointment(10, 1, '00:05', 'Бакыт М.', { status: 'DONE', version: 1 }), me,
     [{ number: 46, state: 'TREATING', note: 'каналы' }])

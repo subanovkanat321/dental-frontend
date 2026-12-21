@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
@@ -8,7 +8,8 @@ import { SurfacePicker } from '../medical/SurfaceDiagram'
 import { ToothFormula } from '../medical/ToothFormula'
 import { TeethViewSwitch, ToothArch, type ArchInfo } from '../medical/ToothArch'
 import { useTeethView } from '../medical/teethView'
-import { dentitionOf } from '../medical/dentition'
+import { dentitionByAge, type Dentition } from '../medical/dentition'
+import { DentitionSwitch } from '../medical/DentitionSwitch'
 import { ToothFullscreen } from '../medical/ToothFullscreen'
 import { ToothFigure } from '../medical/ToothGlyph'
 import { TOOTH_STATES, hasCanals, hasSurfaces, stateText, visitToothText, withCanals, type Surface, type ToothEndo, type ToothState } from '../medical/toothStates'
@@ -85,6 +86,23 @@ export function VisitTeeth({ appointment: a, me, readOnly, onMedical, onOpen, op
   }
   // Долгое нажатие (телефон) или правая кнопка (компьютер) на зубе — то же, что нажатие: добавить к выбору или снять
   const longPress = useLongPress()
+  // Прикус (V163) — тот же переключатель, что в медкарте: ребёнку со сменным прикусом не нужно уходить из приёма. Ассистент меняет только у себя на экране
+  const client = useQueryClient()
+  const [savedDentition, setSavedDentition] = useState<Dentition | null>(a.patient.dentition ?? null)
+  const saveDentition = useMutation<Schemas['PatientView'], ApiError, Dentition | null>({
+    mutationFn: (d) => unwrap(api.PUT('/api/patients/{patientId}/dentition', { params: { path: { patientId: patientId! } }, body: d ? { dentition: d } : {} })),
+    onSuccess: (fresh) => {
+      setSavedDentition(fresh.dentition ?? null)
+      void client.invalidateQueries({ queryKey: ['patient-card', patientId] })
+      void client.invalidateQueries({ queryKey: ['appointments'] })
+    },
+    onError: () => setSavedDentition(a.patient.dentition ?? null),
+  })
+  const changeDentition = (d: Dentition | null) => {
+    setSavedDentition(d)
+    setPicked([])
+    if (!readOnly && patientId != null) saveDentition.mutate(d)
+  }
   const meta = teeth.data ? (teeth.data.length ? teeth.data.map((t) => t.number).join(', ') : 'не отмечены') : ''
   if (onOpen) {
     return (
@@ -111,7 +129,7 @@ export function VisitTeeth({ appointment: a, me, readOnly, onMedical, onOpen, op
     <button type="button" className="btn small chart-full" onClick={() => setFull(true)} aria-label="На весь экран" title="На весь экран — показать пациенту">⛶</button>
   )
   // Прикус — как на карте зубов в медкарте: выбранный у пациента или по возрасту (V163)
-  const dentition = dentitionOf(a.patient)
+  const dentition = savedDentition ?? dentitionByAge(a.patient.birthDate)
 
   // Сохранили — выбор с нуля: следующий зуб не добавится к прошлым
   function reset() {
@@ -218,6 +236,9 @@ export function VisitTeeth({ appointment: a, me, readOnly, onMedical, onOpen, op
             <TeethViewSwitch />
             {patientId != null && fullButton}
           </div>
+          <DentitionSwitch value={dentition} saved={savedDentition} birthDate={a.patient.birthDate} onChange={changeDentition}
+            disabled={saveDentition.isPending} />
+          {saveDentition.error && <p className="error" role="alert">{saveDentition.error.message}</p>}
           {view === 'arch' ? (
             // Проведение пальцем — когда выбор начат: с пустым выбором палец листает страницу
             <ToothArch dentition={dentition} teeth={chart.data} info={archInfo} picked={picked} active={open} multi={picked.length > 0} onTap={tapTooth}
