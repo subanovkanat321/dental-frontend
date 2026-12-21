@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { api, ApiError, botUsername, isUpdatingError, logout, type Schemas, unwrap, upload, WEB_CONFIG_KEY, webConfig } from '../api/client'
-import { usePlatformInfo } from '../api/platform'
+import { usePatientPlatformInfo } from '../api/platform'
 import { download } from '../lib/download'
 import { ask } from '../lib/confirm'
 import { Festive } from '../lib/Festive'
@@ -565,7 +565,7 @@ function ProfileScreen({ ctx, back, onLang }: { ctx: Ctx; back: Screen; onLang: 
 
 /** «О Tish»: сайт и техподдержка платформы — данные задаёт владелец платформы («Платформа → Настройки»); пустых строк нет. */
 function AboutTish({ t }: { t: T }) {
-  const info = usePlatformInfo().data
+  const info = usePatientPlatformInfo().data
   const phones = (info?.supportPhones?.length ? info.supportPhones : info?.supportPhone ? [info.supportPhone] : []).filter(Boolean)
   const tg = info?.supportUrl || (info?.supportTelegram ? `https://t.me/${info.supportTelegram.replace(/^@/, '')}` : '')
   const wa = (info?.supportWhatsapp ?? '').replace(/\D/g, '')

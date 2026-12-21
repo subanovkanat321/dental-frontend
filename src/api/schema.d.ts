@@ -11204,6 +11204,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patient/platform-info": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["forPatient_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patient/plans": {
         parameters: {
             query?: never;
@@ -46477,6 +46493,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BookingViewsPromo"];
+                };
+            };
+        };
+    };
+    forPatient_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformInfoInfo"];
                 };
             };
         };

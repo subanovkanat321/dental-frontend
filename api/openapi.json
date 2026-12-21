@@ -26707,6 +26707,24 @@
         }
       }
     },
+    "/api/patient/platform-info" : {
+      "get" : {
+        "tags" : [ "platform-info-controller" ],
+        "operationId" : "forPatient_1",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlatformInfoInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patient/plans" : {
       "get" : {
         "tags" : [ "plan-offer-controller" ],
