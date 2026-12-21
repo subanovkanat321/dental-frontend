@@ -94,6 +94,9 @@ test('у мамы своя запись: «Записать ещё» → «Ко�
   await user.click(screen.getByRole('checkbox', { name: /Я законный представитель: Бекзат Асанов/ }))
   await user.click(screen.getByRole('button', { name: 'Записаться' }))
 
+  // Сразу после записи — «Талон на приём» (2026-12-21); «К моей записи» ведёт к карточке записи
+  expect(await screen.findByRole('group', { name: /^Талон на приём №/ })).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'К моей записи' }))
   expect(await screen.findByRole('heading', { name: 'Запись: Бекзат Асанов' })).toBeInTheDocument()
   expect(booked).toEqual({ doctorId: 1, serviceTypeId: 5, startAt: slotInstant(tomorrow, 660), fullName: 'Жылдыз Асанова', consent: true,
     comment: '', relative: { fullName: 'Бекзат Асанов', birthDate: '2020-03-15', relation: 'CHILD' } })

@@ -41,6 +41,7 @@ import { PatientPushCard } from './PatientPushCard'
 import { disablePush } from './patientPush'
 import { DoctorsScreen, HomeScreen } from './HomeScreen'
 import { BookingLinks } from './BookingLinks'
+import { TicketScreen } from './TicketScreen'
 import { minutesOf, stripLength } from './slots'
 import './patient.css'
 import '../ui-v3-tokens.css'
@@ -70,6 +71,8 @@ type Screen =
     only?: boolean }
   /** Без id: одна запись — она, несколько — список «Мои записи» */
   | { name: 'booking'; id?: number }
+  /** «Талон на приём» сразу после записи (2026-12-21): лента как чек и «Скачать талон» */
+  | { name: 'ticket'; id: number }
   | { name: 'reschedule'; id: number }
   | { name: 'news'; back: Screen }
   | { name: 'privacy'; back: Screen }
@@ -246,7 +249,7 @@ export default function PatientApp({ me, onCabinet }: { me: Me; onCabinet?: () =
     },
   }
   // Какая запись открыта: id с экрана, а без него — единственная
-  const opened = current.name === 'booking' || current.name === 'reschedule'
+  const opened = current.name === 'booking' || current.name === 'reschedule' || current.name === 'ticket'
     ? current.id == null ? (bookings.length === 1 ? bookings[0] : undefined) : bookings.find((b) => b.id === current.id)
     : undefined
 
@@ -268,6 +271,8 @@ export default function PatientApp({ me, onCabinet }: { me: Me; onCabinet?: () =
         only={current.only} />}
       {current.name === 'booking' && (opened ? <BookingScreen key={opened.id} ctx={ctx} b={opened} />
         : bookings.length > 0 ? <MyBookingsScreen ctx={ctx} bookings={bookings} /> : <NoBookingsScreen ctx={ctx} />)}
+      {current.name === 'ticket' && opened && <TicketScreen t={t} lang={lang} b={opened} clinic={me.clinic}
+        doctorName={(me.doctors ?? []).find((d) => d.id === opened.doctorId)?.fullName ?? opened.doctorName} onDone={() => ctx.go({ name: 'booking', id: opened.id })} />}
       {current.name === 'reschedule' && opened && <RescheduleScreen ctx={ctx} b={opened} />}
       {current.name === 'news' && <NewsScreen ctx={ctx} back={current.back} />}
       {current.name === 'privacy' && <PrivacyScreen ctx={ctx} back={current.back} />}
@@ -853,7 +858,7 @@ function BookContacts({ ctx, chosen, active, onTaken }: { ctx: Ctx } & ContactsA
       // Сразу «Ваша запись» (ближайшая остаётся в booking); новый родственник и порядок — со свежим me
       client.setQueryData<Me>(['me'], (old) => (old ? { ...old, booking: old.booking ?? booking, bookings: [...(old.bookings ?? []), booking], phone } : old))
       void client.invalidateQueries({ queryKey: ['me'] })
-      ctx.go({ name: 'booking', id: booking.id }, t('bookedNotice'))
+      ctx.go({ name: 'ticket', id: booking.id }, t('bookedNotice'))
     },
     onError: (e) => {
       haptic('error')

@@ -88,8 +88,11 @@ test('запись: врач → дата (свободные дни) → вре
   await user.click(screen.getByRole('checkbox', { name: /ИП Тест обрабатывает мои данные/ }))
   await user.click(screen.getByRole('button', { name: 'Записаться' }))
 
-  expect(await screen.findByRole('heading', { name: 'Ваша запись' })).toBeInTheDocument()
+  // Сразу после записи — «Талон на приём» (2026-12-21); «К моей записи» ведёт к карточке записи
+  expect(await screen.findByRole('group', { name: /^Талон на приём №/ })).toBeInTheDocument()
   expect(screen.getByRole('status')).toHaveTextContent('Вы записаны')
+  await userEvent.click(screen.getByRole('button', { name: 'К моей записи' }))
+  expect(await screen.findByRole('heading', { name: 'Ваша запись' })).toBeInTheDocument()
   expect(screen.getByText(/Завтра, в 11:00/)).toBeInTheDocument()
   expect(screen.getByText(/Ждёт подтверждения врача/)).toBeInTheDocument()
   expect(booked).toEqual({ doctorId: 1, serviceTypeId: 5, startAt: slotInstant(tomorrow, 660), fullName: 'Айгуль', consent: true, comment: '' })

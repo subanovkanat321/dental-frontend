@@ -76,6 +76,9 @@ test('промокод при записи: «Проверить» показы�
   expect(await screen.findByRole('status')).toHaveTextContent('✓ Промокод принят: −10%. Скидку применяет клиника на приёме.')
 
   await user.click(screen.getByRole('button', { name: 'Записаться' }))
+  // Сразу после записи — «Талон на приём» (2026-12-21); «К моей записи» ведёт к карточке записи
+  expect(await screen.findByRole('group', { name: /^Талон на приём №/ })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'К моей записи' }))
   expect(await screen.findByRole('heading', { name: 'Ваша запись' })).toBeInTheDocument()
   expect(booked).toMatchObject({ promoCode: 'ZUBY10' })
   expect(screen.getByText(/Промокод ZUBY10 — скидку применяет клиника на приёме/)).toBeInTheDocument()

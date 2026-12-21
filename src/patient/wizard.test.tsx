@@ -145,6 +145,9 @@ test('«Любой свободный врач»: сетка и запись б�
   await user.click(screen.getByRole('checkbox'))
   await user.click(screen.getByRole('button', { name: 'Записаться' }))
 
+  // Сразу после записи — «Талон на приём» (2026-12-21); «К моей записи» ведёт к карточке записи
+  expect(await screen.findByRole('group', { name: /^Талон на приём №/ })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'К моей записи' }))
   expect(await screen.findByRole('heading', { name: 'Ваша запись' })).toBeInTheDocument()
   expect(booked).not.toHaveProperty('doctorId')
   expect(booked).toMatchObject({ serviceTypeId: 6, startAt: slotInstant(tomorrow, 780) })
