@@ -1,7 +1,8 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { lazy, Suspense, useState } from 'react'
 
 import { api, unwrap, type Schemas } from '../../api/client'
+import { todayIn } from '../../lib/time'
 import { dateYear, type Lang } from '../i18n'
 import { bracesWords } from './bracesText'
 import type { CT } from './texts'
@@ -64,6 +65,11 @@ function BracesCard({ c, many, t, lang }: { c: Card; many: boolean; t: CT; lang:
   const [now] = useState(() => Date.now())
   const wires = c.wires
   const [open3d, setOpen3d] = useState(false)
+  const client = useQueryClient()
+  const change = useMutation({
+    mutationFn: () => unwrap(api.POST('/api/patient/braces/{patientId}/tray', { params: { path: { patientId: c.patientId } } })),
+    onSuccess: (fresh) => client.setQueryData(['patient-braces'], fresh),
+  })
   const changes = Math.max(0, wires.length - 1)
   // Самая новая стоящая дуга: стоит от 6 недель — подсказка «пора на замену» (бот пишет о том же один раз)
   const newest = c.active.filter((p) => p.kind === 'WIRE').map((p) => Date.parse(`${p.placedOn}T00:00:00+06:00`)).sort((a, b) => b - a)[0]
@@ -87,6 +93,7 @@ function BracesCard({ c, many, t, lang }: { c: Card; many: boolean; t: CT; lang:
             })}
           </ul>
         )}
+        {c.progress?.alignerTrays ? <TrayLine c={c} t={t} lang={lang} change={change} /> : null}
         {wireDue && <p className="cab-braces-due" role="status">{t('bracesDue')}</p>}
         {changes > 0 && <p className="cab-small">{t('bracesChanges', { n: String(changes) })}</p>}
         {c.progress && (
@@ -101,5 +108,30 @@ function BracesCard({ c, many, t, lang }: { c: Card; many: boolean; t: CT; lang:
         )}
       </div>
     </article>
+  )
+}
+
+/**
+ * Лечение капами: «Сейчас капа 7 из 24» и кнопка «Сменил капу». Номер — последняя отметка пациента или осмотр врача
+ * (что больше); одна отметка в день, на последней капе кнопки нет.
+ */
+function TrayLine({ c, t, lang, change }: { c: Card; t: CT; lang: Lang; change: { mutate: () => void; isPending: boolean; isError: boolean } }) {
+  const p = c.progress!
+  const trays = p.alignerTrays!
+  const last = p.stages.length ? p.stages[p.stages.length - 1]!.percent : 0
+  const now = Math.min(trays, Math.max(p.trayNow ?? 0, Math.round((last * trays) / 100)))
+  const [day] = useState(() => todayIn())
+  const today = p.trayChangedOn === day
+  return (
+    <div className="cab-tray">
+      {now > 0 && <p><strong>{t('trayNow', { n: String(now), m: String(trays) })}</strong>{p.trayChangedOn ? <span className="cab-small"> · {t('traySince', { date: dateYear(lang, p.trayChangedOn) })}</span> : null}</p>}
+      {now >= trays ? <p className="cab-small">{t('trayLast')}</p> : today ? <p className="cab-small" role="status">{t('trayToday')}</p> : (
+        <>
+          <button type="button" className="btn" disabled={change.isPending} onClick={() => change.mutate()}>{t('trayButton')}</button>
+          <p className="cab-small">{t('trayHint')}</p>
+        </>
+      )}
+      {change.isError && <p className="error" role="alert">{t('trayError')}</p>}
+    </div>
   )
 }

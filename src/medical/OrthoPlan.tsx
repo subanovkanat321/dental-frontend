@@ -117,6 +117,9 @@ export function OrthoPlanSection({ patientId, readOnly }: { patientId: number; r
       <p className="hint">
         Начало {dateText(plan.startedOn)}, срок {plan.plannedMonths} мес.{trays > 0 ? ` Капы: ${trays}.` : ''}{latest ? (trays > 0 ? ` Последний осмотр: капа ${trayOf(latest.percent)} из ${trays}.` : ` Последний осмотр: выровнено ${latest.percent} %.`) : ''}
       </p>
+      {plan.trayNow != null && plan.trayChangedOn && (
+        <p className="hint" role="status">Пациент отметил: надел капу {plan.trayNow}{trays > 0 ? ` из ${trays}` : ''} — {dateText(plan.trayChangedOn)}.</p>
+      )}
       {pace && (
         <p className={pace === 'late' ? 'hint ortho-pace late' : 'hint ortho-pace'} role="status">
           {pace === 'late'

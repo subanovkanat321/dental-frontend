@@ -6068,6 +6068,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patient/braces/{patientId}/tray": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["changeTray"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patient/booking": {
         parameters: {
             query?: never;
@@ -15495,6 +15511,10 @@ export interface components {
             stages: components["schemas"]["OrthoPlansStage"][];
             /** Format: int32 */
             alignerTrays?: number;
+            /** Format: int32 */
+            trayNow?: number;
+            /** Format: date */
+            trayChangedOn?: string;
         };
         OrthoPlansStage: {
             /** Format: int64 */
@@ -19038,6 +19058,65 @@ export interface components {
         };
         MyHealthLink: {
             url: string;
+        };
+        MyBracesCard: {
+            /** Format: int64 */
+            patientId: number;
+            /** Format: int64 */
+            clinicId: number;
+            clinicName: string;
+            active: components["schemas"]["PatientBracesPart"][];
+            wires: components["schemas"]["PatientBracesPart"][];
+            progress?: components["schemas"]["PatientBracesProgress"];
+        };
+        MyBracesView: {
+            cards: components["schemas"]["MyBracesCard"][];
+        };
+        PatientBracesPart: {
+            kind: string;
+            /** Format: date */
+            placedOn: string;
+            jaw?: string;
+            shape?: string;
+            size?: string;
+            label?: string;
+            material?: string;
+            variant?: string;
+            detail?: string;
+            force?: string;
+            side?: string;
+        };
+        PatientBracesPose: {
+            /** Format: double */
+            dn: number;
+            /** Format: double */
+            dt: number;
+            /** Format: double */
+            dy: number;
+            /** Format: double */
+            rot: number;
+        };
+        PatientBracesProgress: {
+            /** Format: date */
+            startedOn: string;
+            /** Format: int32 */
+            plannedMonths: number;
+            poses: {
+                [key: string]: components["schemas"]["PatientBracesPose"];
+            };
+            stages: components["schemas"]["PatientBracesStage"][];
+            /** Format: int32 */
+            alignerTrays?: number;
+            /** Format: int32 */
+            trayNow?: number;
+            /** Format: date */
+            trayChangedOn?: string;
+        };
+        PatientBracesStage: {
+            /** Format: date */
+            day: string;
+            /** Format: int32 */
+            percent: number;
         };
         PatientBookingControllerBook: {
             /** Format: int64 */
@@ -23405,61 +23484,6 @@ export interface components {
             status?: string;
             details?: string;
             hasQr: boolean;
-        };
-        MyBracesCard: {
-            /** Format: int64 */
-            patientId: number;
-            /** Format: int64 */
-            clinicId: number;
-            clinicName: string;
-            active: components["schemas"]["PatientBracesPart"][];
-            wires: components["schemas"]["PatientBracesPart"][];
-            progress?: components["schemas"]["PatientBracesProgress"];
-        };
-        MyBracesView: {
-            cards: components["schemas"]["MyBracesCard"][];
-        };
-        PatientBracesPart: {
-            kind: string;
-            /** Format: date */
-            placedOn: string;
-            jaw?: string;
-            shape?: string;
-            size?: string;
-            label?: string;
-            material?: string;
-            variant?: string;
-            detail?: string;
-            force?: string;
-            side?: string;
-        };
-        PatientBracesPose: {
-            /** Format: double */
-            dn: number;
-            /** Format: double */
-            dt: number;
-            /** Format: double */
-            dy: number;
-            /** Format: double */
-            rot: number;
-        };
-        PatientBracesProgress: {
-            /** Format: date */
-            startedOn: string;
-            /** Format: int32 */
-            plannedMonths: number;
-            poses: {
-                [key: string]: components["schemas"]["PatientBracesPose"];
-            };
-            stages: components["schemas"]["PatientBracesStage"][];
-            /** Format: int32 */
-            alignerTrays?: number;
-        };
-        PatientBracesStage: {
-            /** Format: date */
-            day: string;
-            /** Format: int32 */
-            percent: number;
         };
         CashbackBalance: {
             /** Format: int64 */
@@ -37920,6 +37944,28 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    changeTray: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyBracesView"];
+                };
             };
         };
     };

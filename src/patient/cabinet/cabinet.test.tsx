@@ -324,6 +324,33 @@ test('«Мои брекеты»: лечение капами — ползуно�
   expect(within(dialog).getByText('капа 10 из 20')).toBeInTheDocument()
 })
 
+test('«Мои брекеты»: «Сменил капу» — номер следующей капы, после нажатия «Сегодня уже отмечено»', async () => {
+  window.history.replaceState(null, '', '/me')
+  patientData()
+  const base = { patientId: 5, clinicId: 1, clinicName: 'Стоматология «Тест»', active: [], wires: [] }
+  const progress = (trayNow?: number, trayChangedOn?: string) => ({ startedOn: '2026-11-15', plannedMonths: 10, poses: {},
+    stages: [{ day: '2026-12-10', percent: 50 }], alignerTrays: 20, trayNow, trayChangedOn })
+  let posted = 0
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me())),
+    http.get('*/api/patient/braces', () => HttpResponse.json({ cards: [{ ...base, progress: progress() }] } satisfies Schemas['MyBracesView'])),
+    http.post('*/api/patient/braces/5/tray', () => {
+      posted += 1
+      return HttpResponse.json({ cards: [{ ...base, progress: progress(11, todayIn()) }] } satisfies Schemas['MyBracesView'])
+    }),
+  )
+  const user = userEvent.setup()
+  renderApp()
+  const band = await screen.findByRole('region', { name: 'Мои брекеты' })
+  // Врач отметил 50 % из 20 кап — капа 10; пациент ещё не отмечал
+  expect(await within(band).findByText('Сейчас капа 10 из 20')).toBeInTheDocument()
+  await user.click(within(band).getByRole('button', { name: 'Сменил капу' }))
+  expect(await within(band).findByText('Сейчас капа 11 из 20')).toBeInTheDocument()
+  expect(within(band).getByText('Сегодня уже отмечено')).toBeInTheDocument()
+  expect(within(band).queryByRole('button', { name: 'Сменил капу' })).toBeNull()
+  expect(posted).toBe(1)
+})
+
 test('«Мои брекеты»: дуга стоит 6 недель и больше — подсказка «пора на замену»; свежая — без неё', async () => {
   window.history.replaceState(null, '', '/me')
   patientData()

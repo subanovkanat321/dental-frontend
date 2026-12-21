@@ -15865,6 +15865,33 @@
         }
       }
     },
+    "/api/patient/braces/{patientId}/tray" : {
+      "post" : {
+        "tags" : [ "my-braces-controller" ],
+        "operationId" : "changeTray",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MyBracesView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patient/booking" : {
       "post" : {
         "tags" : [ "patient-booking-controller" ],
@@ -35525,6 +35552,14 @@
           "alignerTrays" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "trayNow" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "trayChangedOn" : {
+            "type" : "string",
+            "format" : "date"
           }
         },
         "required" : [ "plannedMonths", "poses", "stages", "startedOn", "template" ]
@@ -44412,6 +44447,158 @@
           }
         },
         "required" : [ "url" ]
+      },
+      "MyBracesCard" : {
+        "properties" : {
+          "patientId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "clinicId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "clinicName" : {
+            "type" : "string"
+          },
+          "active" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PatientBracesPart"
+            }
+          },
+          "wires" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PatientBracesPart"
+            }
+          },
+          "progress" : {
+            "$ref" : "#/components/schemas/PatientBracesProgress"
+          }
+        },
+        "required" : [ "active", "clinicId", "clinicName", "patientId", "wires" ]
+      },
+      "MyBracesView" : {
+        "properties" : {
+          "cards" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MyBracesCard"
+            }
+          }
+        },
+        "required" : [ "cards" ]
+      },
+      "PatientBracesPart" : {
+        "properties" : {
+          "kind" : {
+            "type" : "string"
+          },
+          "placedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "jaw" : {
+            "type" : "string"
+          },
+          "shape" : {
+            "type" : "string"
+          },
+          "size" : {
+            "type" : "string"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "material" : {
+            "type" : "string"
+          },
+          "variant" : {
+            "type" : "string"
+          },
+          "detail" : {
+            "type" : "string"
+          },
+          "force" : {
+            "type" : "string"
+          },
+          "side" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "kind", "placedOn" ]
+      },
+      "PatientBracesPose" : {
+        "properties" : {
+          "dn" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "dt" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "dy" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "rot" : {
+            "type" : "number",
+            "format" : "double"
+          }
+        },
+        "required" : [ "dn", "dt", "dy", "rot" ]
+      },
+      "PatientBracesProgress" : {
+        "properties" : {
+          "startedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "plannedMonths" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "poses" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "$ref" : "#/components/schemas/PatientBracesPose"
+            }
+          },
+          "stages" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PatientBracesStage"
+            }
+          },
+          "alignerTrays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "trayNow" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "trayChangedOn" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        },
+        "required" : [ "plannedMonths", "poses", "stages", "startedOn" ]
+      },
+      "PatientBracesStage" : {
+        "properties" : {
+          "day" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "percent" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "day", "percent" ]
       },
       "PatientBookingControllerBook" : {
         "properties" : {
@@ -55647,150 +55834,6 @@
           }
         },
         "required" : [ "amountSom", "appointmentId", "hasQr" ]
-      },
-      "MyBracesCard" : {
-        "properties" : {
-          "patientId" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "clinicId" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "clinicName" : {
-            "type" : "string"
-          },
-          "active" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/PatientBracesPart"
-            }
-          },
-          "wires" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/PatientBracesPart"
-            }
-          },
-          "progress" : {
-            "$ref" : "#/components/schemas/PatientBracesProgress"
-          }
-        },
-        "required" : [ "active", "clinicId", "clinicName", "patientId", "wires" ]
-      },
-      "MyBracesView" : {
-        "properties" : {
-          "cards" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/MyBracesCard"
-            }
-          }
-        },
-        "required" : [ "cards" ]
-      },
-      "PatientBracesPart" : {
-        "properties" : {
-          "kind" : {
-            "type" : "string"
-          },
-          "placedOn" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "jaw" : {
-            "type" : "string"
-          },
-          "shape" : {
-            "type" : "string"
-          },
-          "size" : {
-            "type" : "string"
-          },
-          "label" : {
-            "type" : "string"
-          },
-          "material" : {
-            "type" : "string"
-          },
-          "variant" : {
-            "type" : "string"
-          },
-          "detail" : {
-            "type" : "string"
-          },
-          "force" : {
-            "type" : "string"
-          },
-          "side" : {
-            "type" : "string"
-          }
-        },
-        "required" : [ "kind", "placedOn" ]
-      },
-      "PatientBracesPose" : {
-        "properties" : {
-          "dn" : {
-            "type" : "number",
-            "format" : "double"
-          },
-          "dt" : {
-            "type" : "number",
-            "format" : "double"
-          },
-          "dy" : {
-            "type" : "number",
-            "format" : "double"
-          },
-          "rot" : {
-            "type" : "number",
-            "format" : "double"
-          }
-        },
-        "required" : [ "dn", "dt", "dy", "rot" ]
-      },
-      "PatientBracesProgress" : {
-        "properties" : {
-          "startedOn" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "plannedMonths" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "poses" : {
-            "type" : "object",
-            "additionalProperties" : {
-              "$ref" : "#/components/schemas/PatientBracesPose"
-            }
-          },
-          "stages" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/PatientBracesStage"
-            }
-          },
-          "alignerTrays" : {
-            "type" : "integer",
-            "format" : "int32"
-          }
-        },
-        "required" : [ "plannedMonths", "poses", "stages", "startedOn" ]
-      },
-      "PatientBracesStage" : {
-        "properties" : {
-          "day" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "percent" : {
-            "type" : "integer",
-            "format" : "int32"
-          }
-        },
-        "required" : [ "day", "percent" ]
       },
       "CashbackBalance" : {
         "properties" : {
