@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import type { Schemas } from '../../api/client'
@@ -6,6 +6,7 @@ import type { ToothPose } from '../../atlas/geometry/orthoModel'
 import { hasWebGL } from '../../atlas/webgl'
 import '../../jaw3d/jaw3d.css'
 import { useBack } from '../../lib/back'
+import { useDialog } from '../../lib/useDialog'
 import { dateYear, type Lang } from '../i18n'
 import { ligaturesOf } from './bracesColors'
 import type { CT } from './texts'
@@ -37,31 +38,16 @@ export function BracesDialog({ progress, active, t, lang, onClose }: {
   const [pct, setPct] = useState(current)
   const [flat, setFlat] = useState(() => !hasWebGL())
   const close = useRef<HTMLButtonElement>(null)
-  const closeFn = useRef(onClose)
-  useEffect(() => { closeFn.current = onClose })
   useBack(onClose)
-  useEffect(() => {
-    close.current?.focus()
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
-      e.stopPropagation()
-      closeFn.current()
-    }
-    window.addEventListener('keydown', onKey, true)
-    const overflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => {
-      window.removeEventListener('keydown', onKey, true)
-      document.body.style.overflow = overflow
-    }
-  }, [])
+  const dialog = useRef<HTMLDivElement>(null)
+  useDialog(onClose, dialog, close)
   const trays = progress.alignerTrays ?? 0
   const tray = trays ? Math.round((pct * trays) / 100) : 0
   const lig = ligaturesOf(active)
   const poses = progress.poses as Partial<Record<number, ToothPose>>
   const posesByNumber = Object.fromEntries(Object.entries(poses).map(([k, v]) => [Number(k), v])) as Partial<Record<number, ToothPose>>
   return createPortal(
-    <div className="jaw3d" role="dialog" aria-modal="true" aria-label={t(trays ? 'alignerViewTitle' : 'bracesViewTitle')}>
+    <div ref={dialog} className="jaw3d" role="dialog" aria-modal="true" aria-label={t(trays ? 'alignerViewTitle' : 'bracesViewTitle')}>
       <div className="jaw3d-stage">
         <div className="jaw3d-bar">
           <div>

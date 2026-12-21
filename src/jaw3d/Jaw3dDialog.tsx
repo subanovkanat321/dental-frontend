@@ -1,8 +1,9 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
 import { hasWebGL } from '../atlas/webgl'
 import { useBack } from '../lib/back'
+import { useDialog } from '../lib/useDialog'
 import { JAW3D_TEXTS, JAW_LAYER_TEXT, JAW_LOOK_TEXT, JAW_PAINT, jawLayers, jawLegend, jawPaint, type JawLang, type JawLayer, type JawLook, type JawSlot } from './model'
 import './jaw3d.css'
 
@@ -40,33 +41,16 @@ export function Jaw3dDialog({ title, sub, slots, lang = 'ru', looks, info, list,
   const legend = jawLegend(slots)
   const layers = jawLayers(slots)
   const closeBtn = useRef<HTMLButtonElement>(null)
-  const close = useRef(onClose)
-  useEffect(() => {
-    close.current = onClose
-  })
   useBack(onClose)
-  useEffect(() => {
-    closeBtn.current?.focus()
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
-      e.stopPropagation()
-      close.current()
-    }
-    window.addEventListener('keydown', onKey, true)
-    const overflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => {
-      window.removeEventListener('keydown', onKey, true)
-      document.body.style.overflow = overflow
-    }
-  }, [])
+  const dialog = useRef<HTMLDivElement>(null)
+  useDialog(onClose, dialog, closeBtn)
   const picked = selected == null ? null : slots.get(selected) ?? null
   // Табличка у зуба на модели: номер и что на нём («36 · Кариес»), цветом карты — глазами не нужно спускаться к карточке
   const tag = picked?.number != null
     ? { number: String(picked.number), text: looks?.[picked.look] ?? JAW_LOOK_TEXT[lang][picked.look], color: JAW_PAINT[picked.look].color }
     : null
   return createPortal(
-    <div className="jaw3d" role="dialog" aria-modal="true" aria-label={title}>
+    <div ref={dialog} className="jaw3d" role="dialog" aria-modal="true" aria-label={title}>
       <div className="jaw3d-stage">
         <div className="jaw3d-bar">
           <div>

@@ -1,9 +1,10 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import { hasWebGL } from '../../atlas/webgl'
 import '../../jaw3d/jaw3d.css'
 import { useBack } from '../../lib/back'
+import { useDialog } from '../../lib/useDialog'
 import { SCENES, type StoryId } from './serviceStory'
 import type { CT } from './texts'
 
@@ -22,26 +23,11 @@ export function ServiceDialog({ story, t, onClose }: { story: StoryId; t: CT; on
   const [flat, setFlat] = useState(() => !hasWebGL())
   const scene = !after && def.before ? def.before : def.main
   const close = useRef<HTMLButtonElement>(null)
-  const closeFn = useRef(onClose)
-  useEffect(() => { closeFn.current = onClose })
   useBack(onClose)
-  useEffect(() => {
-    close.current?.focus()
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
-      e.stopPropagation()
-      closeFn.current()
-    }
-    window.addEventListener('keydown', onKey, true)
-    const overflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    return () => {
-      window.removeEventListener('keydown', onKey, true)
-      document.body.style.overflow = overflow
-    }
-  }, [])
+  const dialog = useRef<HTMLDivElement>(null)
+  useDialog(onClose, dialog, close)
   return createPortal(
-    <div className="jaw3d" role="dialog" aria-modal="true" aria-label={t(`story_${story}_title`)}>
+    <div ref={dialog} className="jaw3d" role="dialog" aria-modal="true" aria-label={t(`story_${story}_title`)}>
       <div className="jaw3d-stage">
         <div className="jaw3d-bar">
           <div>
