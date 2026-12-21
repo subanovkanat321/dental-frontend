@@ -297,7 +297,9 @@ test('визит с отбеливанием: «Что это было — в 3D
   server.use(http.get('*/api/patient/me', () => HttpResponse.json(me())), http.get('*/api/patient/smile', () => HttpResponse.json(base)))
   const user = userEvent.setup()
   renderApp()
-  await user.click(await screen.findByRole('button', { name: /Что это было — в 3D/ }))
+  // В списке визитов есть и другие услуги с 3D (пломба, коронка): берём кнопку именно у отбеливания
+  const visit = (await screen.findByText(/Отбеливание ZOOM/)).closest('li')!
+  await user.click(within(visit).getByRole('button', { name: /Что это было — в 3D/ }))
   const dialog = await screen.findByRole('dialog', { name: 'Отбеливание' })
   expect(within(dialog).getByText(/разрушает красящие пигменты/)).toBeInTheDocument()
 })
