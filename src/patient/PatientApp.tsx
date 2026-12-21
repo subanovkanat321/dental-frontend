@@ -343,6 +343,7 @@ function HomeView({ ctx, bookings }: { ctx: Ctx; bookings: Booking[] }) {
       bottom={<ForYouView ctx={ctx} />} actions={{
       open: (id) => ctx.go({ name: 'booking', id }),
       move: (id) => ctx.go({ name: 'reschedule', id }),
+      ticket: (id) => ctx.go({ name: 'ticket', id }),
       all: () => ctx.go({ name: 'booking' }),
       book: () => ctx.go({ name: 'book', back: { name: 'home' } }),
       brush: () => ctx.go({ name: 'brush', back: { name: 'home' } }),
@@ -1327,7 +1328,7 @@ function MyBookingsScreen({ ctx, bookings }: { ctx: Ctx; bookings: Booking[] }) 
               </span>
               <span className="chevron" aria-hidden="true">›</span>
             </button>
-            <BookingLinks t={t} b={b} clinic={ctx.me.clinic} doctorName={b.doctorName} />
+            <BookingLinks t={t} b={b} clinic={ctx.me.clinic} doctorName={b.doctorName} onTicket={() => ctx.go({ name: 'ticket', id: b.id! })} />
           </li>
         ))}
       </ul>

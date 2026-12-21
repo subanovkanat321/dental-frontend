@@ -18,6 +18,8 @@ export type HomeActions = {
   /** Открыть запись («Подробнее») */
   open: (id: number) => void
   move: (id: number) => void
+  /** «🎫 Талон» — экран талона */
+  ticket: (id: number) => void
   /** «Мои записи» — список */
   all: () => void
   book: () => void
@@ -124,7 +126,7 @@ function NextCard({ t, lang, me, b, count, actions }: { t: T; lang: Lang; me: Me
         <button type="button" className="btn" onClick={() => actions.move(b.id)}>{t('homeMove')}</button>
       </div>
       <PrepareTips t={t} service={b.serviceName} />
-      <BookingLinks t={t} b={b} clinic={me.clinic} doctorName={name} />
+      <BookingLinks t={t} b={b} clinic={me.clinic} doctorName={name} onTicket={() => actions.ticket(b.id)} />
       <button type="button" className="link home-cancel" disabled={cancel.isPending}
         onClick={() => (sure ? cancel.mutate() : setSure(true))}>{sure ? t('cancelSure') : t('cancel')}</button>
       {cancel.error && <p className="error" role="alert">{actions.errorText(cancel.error)}</p>}

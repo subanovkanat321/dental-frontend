@@ -15960,6 +15960,42 @@
         }
       }
     },
+    "/api/patient/booking/ticket/send-image" : {
+      "post" : {
+        "tags" : [ "patient-booking-controller" ],
+        "operationId" : "sendTicketImage",
+        "parameters" : [ {
+          "name" : "appointmentId",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "file" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "file" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/patient/booking/reschedule" : {
       "post" : {
         "tags" : [ "patient-booking-controller" ],

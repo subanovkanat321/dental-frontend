@@ -267,45 +267,20 @@ test('«Найти врача» без клиник: пустое состоян
   expect(await screen.findByText('Клиник пока нет')).toBeInTheDocument()
 })
 
-test('«Талон»: в браузере скачивает PDF записи; в Telegram бот присылает талон в чат', async () => {
-  const asked: string[] = []
-  const sent: string[] = []
+test('«Талон» на карточке приёма открывает экран талона, а не скачивает файл', async () => {
+  const downloaded: string[] = []
   server.use(
     http.get('*/api/patient/me', () => HttpResponse.json(patient({ patientLogin: true }))),
     http.get('*/api/patient/booking/ticket', ({ request }) => {
-      asked.push(new URL(request.url).searchParams.get('appointmentId') ?? '')
+      downloaded.push(request.url)
       return new HttpResponse('%PDF-1.4', { headers: { 'Content-Type': 'application/pdf' } })
     }),
-    http.post('*/api/patient/booking/ticket/send', ({ request }) => {
-      sent.push(new URL(request.url).searchParams.get('appointmentId') ?? '')
-      return new HttpResponse(null, { status: 204 })
-    }),
     http.get('*/api/patient/plans', () => HttpResponse.json([])),
-  )
-  if (!('createObjectURL' in URL)) Object.assign(URL, { createObjectURL: () => 'blob:x', revokeObjectURL: () => {} })
-  const user = userEvent.setup()
-  renderApp()
-  const card = await screen.findByRole('region', { name: 'Ваш ближайший приём' })
-  await user.click(within(card).getByRole('button', { name: 'Талон' }))
-  await waitForSlow(() => expect(asked).toEqual(['9']))
-  expect(sent).toEqual([])
-})
-
-test('«Талон» в Telegram: бот присылает файл в чат, а не скачивает со страницы', async () => {
-  const sent: string[] = []
-  fakeTelegram()
-  server.use(
-    http.get('*/api/patient/me', () => HttpResponse.json(patient())),
-    http.get('*/api/patient/plans', () => HttpResponse.json([])),
-    http.post('*/api/patient/booking/ticket/send', ({ request }) => {
-      sent.push(new URL(request.url).searchParams.get('appointmentId') ?? '')
-      return new HttpResponse(null, { status: 204 })
-    }),
   )
   const user = userEvent.setup()
   renderApp()
   const card = await screen.findByRole('region', { name: 'Ваш ближайший приём' })
   await user.click(within(card).getByRole('button', { name: 'Талон' }))
-  await waitForSlow(() => expect(sent).toEqual(['9']))
-  expect(await within(card).findByText('Талон отправлен вам в чат — сохраните его.')).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: /Скачать талон/ })).toBeInTheDocument()
+  expect(downloaded).toEqual([])
 })
