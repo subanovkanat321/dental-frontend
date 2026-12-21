@@ -14946,6 +14946,26 @@
         }
       }
     },
+    "/api/patients/{id}/telegram-link" : {
+      "post" : {
+        "tags" : [ "patient-controller" ],
+        "operationId" : "telegramLink",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/patients/{id}/recall-invited" : {
       "post" : {
         "tags" : [ "patient-controller" ],
@@ -26470,6 +26490,33 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/CashbackAccount"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/patients/{id}/telegram-waiting" : {
+      "get" : {
+        "tags" : [ "patient-controller" ],
+        "operationId" : "telegramWaiting",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientControllerWaitingTelegram"
                 }
               }
             }
@@ -54871,6 +54918,21 @@
           }
         },
         "required" : [ "deltaSom", "id" ]
+      },
+      "PatientControllerWaitingTelegram" : {
+        "properties" : {
+          "firstName" : {
+            "type" : "string"
+          },
+          "sharedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "cardHasOther" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "cardHasOther" ]
       },
       "PatientReferralsLink" : {
         "properties" : {

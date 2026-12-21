@@ -5652,6 +5652,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{id}/telegram-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["telegramLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{id}/recall-invited": {
         parameters: {
             query?: never;
@@ -11036,6 +11052,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["account"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/patients/{id}/telegram-waiting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["telegramWaiting"];
         put?: never;
         post?: never;
         delete?: never;
@@ -23157,6 +23189,12 @@ export interface components {
             /** Format: date-time */
             at?: string;
             by?: string;
+        };
+        PatientControllerWaitingTelegram: {
+            firstName?: string;
+            /** Format: date-time */
+            sharedAt?: string;
+            cardHasOther: boolean;
         };
         PatientReferralsLink: {
             code: string;
@@ -37354,6 +37392,26 @@ export interface operations {
             };
         };
     };
+    telegramLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     recallInvited: {
         parameters: {
             query?: never;
@@ -46448,6 +46506,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CashbackAccount"];
+                };
+            };
+        };
+    };
+    telegramWaiting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientControllerWaitingTelegram"];
                 };
             };
         };

@@ -178,3 +178,7 @@
 .q-lost { margin: 0 0 8px; }
 .q-lost > summary { cursor: pointer; color: var(--hint); font-weight: 600; padding: 4px 0; }
 .q-lost-list { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; }
+
+/* «Telegram ждёт привязки» в карточке пациента */
+.telegram-waiting { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; margin: 8px 0; border-radius: 12px; background: var(--surface-2, #eef6f4); }
+.telegram-waiting p { margin: 0; flex: 1 1 220px; }

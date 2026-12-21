@@ -34,6 +34,7 @@ import { advanceText, useAdvance } from './advance'
 import { PatientTasks } from '../tasks/PatientTasks'
 import { PatientLab } from '../lab/PatientLab'
 import { GuardianBox } from './GuardianBox'
+import { TelegramWaiting } from './TelegramWaiting'
 import { KidInfo } from './KidInfo'
 import { PatientExpenses } from './PatientExpenses'
 import { ContractBox } from '../contract/ContractBox'
@@ -367,6 +368,7 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
       {patient && <PlanProgressLine patientId={patient.id} enabled={clinical && medicalOk} />}
 
       {/* «＋ Задача» и «＋ Заказ в лабораторию» — в «⋯» шапки; здесь — открытые задачи и работы техника, если есть */}
+      {patient && <TelegramWaiting patientId={patient.id} canLink={Boolean(mine)} />}
       {patient && <PatientTasks patient={{ id: patient.id, fullName: patient.fullName }} adding={adding === 'task'} onAdding={(on) => setAdding(on ? 'task' : null)} />}
       {patient && <PatientLab me={me} patient={{ id: patient.id, fullName: patient.fullName }} adding={adding === 'lab'} onAdding={(on) => setAdding(on ? 'lab' : null)}
         onBook={(_, doctorId) => onBook(patient, { doctorId })} />}

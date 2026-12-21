@@ -159,3 +159,27 @@ test('«Касса → Аналитика»: плитка «Пациенты в 
   expect(tile).toHaveTextContent('(120 из 285)')
   expect(within(tile).getByRole('link', { name: 'Без бота: 165' })).toHaveAttribute('href', '#/patients/nobot')
 })
+
+test('«Telegram ждёт привязки»: имя в Telegram видно, «Привязать этот Telegram» → подтверждение → запрос', async () => {
+  const sent: string[] = []
+  backend([], [
+    http.get('*/api/appointments/by-patient/2', () => HttpResponse.json({
+      patient: { id: 2, fullName: 'Айгуль Т.', phone: '996700333444', telegram: false },
+      done: 1, noShow: 0, cancelled: 0, upcoming: [], past: [],
+    })),
+    http.get('*/api/patients/2/telegram-waiting', () => HttpResponse.json({ firstName: 'Dana', sharedAt: '2026-12-21T06:00:00Z', cardHasOther: false } satisfies Schemas['PatientControllerWaitingTelegram'])),
+    http.post('*/api/patients/2/telegram-link', () => {
+      sent.push('link')
+      return new HttpResponse(null, { status: 204 })
+    }),
+  ])
+  const user = userEvent.setup()
+  renderApp()
+  await user.click(await screen.findByRole('button', { name: 'Айгуль Т.' }))
+  const panel = await screen.findByRole('complementary', { name: 'Карточка пациента' })
+  const box = await within(panel).findByRole('region', { name: 'Telegram ждёт привязки' })
+  expect(box).toHaveTextContent('Dana')
+  await user.click(within(box).getByRole('button', { name: 'Привязать этот Telegram' }))
+  await user.click(await screen.findByRole('button', { name: 'Привязать' }))
+  await waitFor(() => expect(sent).toEqual(['link']))
+})
