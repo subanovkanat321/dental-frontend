@@ -57,6 +57,7 @@ function backend() {
     http.get('*/api/service-types', () => HttpResponse.json(SERVICES)),
     http.get('*/api/patients/2/plan', () => HttpResponse.json(plan)),
     http.get('*/api/patients/2/plan/variants', () => HttpResponse.json(view())),
+    http.get('*/api/patients/2/plan/installments', () => HttpResponse.json({ totalSom: 0, paidSom: 0, installments: [] } as unknown as Schemas['PlanInstallmentsSchedule'])),
     http.post('*/api/patients/2/plan', async ({ request }) => {
       const body = (await request.json()) as Schemas['ChartControllerStep']
       const variant = new URL(request.url).searchParams.get('variantId')
@@ -169,6 +170,7 @@ test('варианты: «⧉ Ещё вариант» → вкладки с ит
   expect(within(tabs).getByRole('tab', { name: /Вариант 2 — Эконом/ })).toHaveAttribute('aria-selected', 'true')
   expect(sent).toContainEqual({ variant: {} })
   // Сравнение столбцами
+  expect(screen.queryByRole('button', { name: '💳 График платежей' })).not.toBeInTheDocument()
   expect(screen.getByLabelText('Сравнение вариантов')).toHaveTextContent(/Вариант 1.*Имплант.*Вариант 2 — Эконом.*Имплант/)
 
   // Этап — в открытый (второй) вариант: ?variantId=102
@@ -188,6 +190,8 @@ test('варианты: «⧉ Ещё вариант» → вкладки с ит
   expect(await screen.findByText(/Вариант 2 — Эконом — выбран пациентом · отметил сотрудник/)).toBeInTheDocument()
   // Остальные — свёрнуты в «Другие варианты»
   expect(screen.getByText('Другие варианты (1)')).toBeInTheDocument()
+  // График платежей — после выбора: выбранный вариант стал основным
+  expect(await screen.findByRole('button', { name: '💳 График платежей' })).toBeInTheDocument()
 })
 
 test('страница плана по ссылке: варианты вкладками с итогом, «Выбрать этот вариант» уходит с номером варианта', async () => {

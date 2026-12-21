@@ -327,8 +327,8 @@ export function TreatmentPlan({ patient, prefill = null, readOnly, heading = tru
           onAdded={(fresh) => { saved(fresh); setTool(null); setPicked([]) }} />
       )}
       {tool === 'prices' && <PlanRepriceSheet patientId={patientId} onClose={() => setTool(null)} onSaved={(fresh) => { saved(fresh); setTool(null) }} />}
-      {/* График платежей (V349) — к основному плану; ассистенту (readOnly) не показываем: он денег не видит */}
-      {!readOnly && !multi && loaded && (plan.data?.length ?? 0) > 0 && (
+      {/* График платежей (V349) — к основному плану (при вариантах — после выбора: выбранный становится основным); ассистенту (readOnly) не показываем: он денег не видит */}
+      {!readOnly && (!multi || (!!selected?.chosenAt && isCurrent)) && loaded && (plan.data?.length ?? 0) > 0 && (
         <PlanInstallments patientId={patientId} planSom={(plan.data ?? []).reduce((sum, x) => sum + (x.netSom ?? x.priceSom ?? 0), 0)} />
       )}
       {/* «✨ Объяснить пациенту» (V390) — рядом с «Отправить план пациенту»: сохранённое пациент видит в плане по ссылке и в Mini App */}
