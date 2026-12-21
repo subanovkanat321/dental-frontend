@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import { api, unwrap, type Schemas } from '../api/client'
 import { useSwipeDown } from '../layout/useSwipeDown'
 import { useBack } from '../lib/back'
+import { nativePushOn } from '../native/push'
 import { telegram } from '../lib/telegram'
 import { fetchTour, TOUR_KEY, useFirstScreen } from '../tour/state'
 import { launchedAsApp } from './pwa'
@@ -72,7 +73,7 @@ export function PushPrompt({ me }: { me: Me }) {
   // Решаем один раз: после «В приложение» канал станет APP, но окно должно остаться с «Готово ✓»
   const [shown, setShown] = useState<{ publicKey: string | null; noTelegram: boolean } | null>(null)
   const data = view.data
-  if (!shown && !closed && ready && here != null && data?.enabled && (native ? data.nativePush : data.publicKey)
+  if (!shown && !closed && ready && here != null && data?.enabled && (native ? nativePushOn(data) : data.publicKey)
     && !(here && data.channel === 'APP')) {
     setShown({ publicKey: data.publicKey ?? null, noTelegram: data.noTelegram === true })
   }

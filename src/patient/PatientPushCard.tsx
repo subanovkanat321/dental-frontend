@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import { ApiError } from '../api/client'
+import { nativePushOn } from '../native/push'
 import { telegram } from '../lib/telegram'
 import { pushSupport } from '../pwa/push'
 import { registerServiceWorker } from '../pwa/pwa'
@@ -40,7 +41,7 @@ export function PatientPushCard({ t, patientLogin }: { t: T; patientLogin?: bool
     )
   }
   if (!view) return null
-  const available = support === 'native' ? view.nativePush : view.enabled
+  const available = support === 'native' ? nativePushOn(view) : view.enabled
   if (!available) return null
 
   const run = async (action: () => Promise<PatientPushView | 'denied' | null>) => {

@@ -33076,9 +33076,12 @@
           },
           "nativePush" : {
             "type" : "boolean"
+          },
+          "nativePushIos" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "enabled", "nativePush", "noTelegram" ]
+        "required" : [ "enabled", "nativePush", "nativePushIos", "noTelegram" ]
       },
       "TreatmentProtocolsCheckFields" : {
         "properties" : {
@@ -44570,11 +44573,14 @@
           "nativePush" : {
             "type" : "boolean"
           },
+          "nativePushIos" : {
+            "type" : "boolean"
+          },
           "here" : {
             "type" : "boolean"
           }
         },
-        "required" : [ "enabled", "here", "nativePush" ]
+        "required" : [ "enabled", "here", "nativePush", "nativePushIos" ]
       },
       "OpinionsMyRequest" : {
         "properties" : {

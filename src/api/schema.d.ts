@@ -14581,6 +14581,7 @@ export interface components {
             devices?: string[];
             noTelegram: boolean;
             nativePush: boolean;
+            nativePushIos: boolean;
         };
         TreatmentProtocolsCheckFields: {
             doctorName?: string;
@@ -19152,6 +19153,7 @@ export interface components {
             enabled: boolean;
             publicKey?: string;
             nativePush: boolean;
+            nativePushIos: boolean;
             here: boolean;
         };
         OpinionsMyRequest: {

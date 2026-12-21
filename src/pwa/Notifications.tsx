@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 
 import { api, ApiError, unwrap } from '../api/client'
+import { nativePushOn } from '../native/push'
 import { telegram } from '../lib/telegram'
 import { connectedHere, pushSupport } from './push'
 import { PUSH_KEY, useEnablePush, type PushView } from './useEnablePush'
@@ -50,18 +51,9 @@ function NotificationsBody() {
   }, [])
 
   if (view.isPending) return null
-  // Приложение для iPhone из App Store: своих уведомлений пока нет (src/native/push.ts) — честно говорим, куда они идут
-  if (support === 'native-later') {
-    return (
-      <Section>
-        <p>Уведомления о записях, переносах и вопросах пациентов приходят в Telegram — от бота клиники.</p>
-        <p className="hint">Уведомления в приложение Tish для iPhone появятся в следующей версии.</p>
-      </Section>
-    )
-  }
   const native = support === 'native'
   // Ключей нет на сервере — выбора нет, всё в Telegram: так и говорим, а не пустая страница с одним заголовком
-  if (!view.data?.enabled || (native ? !view.data.nativePush : !view.data.publicKey)) {
+  if (!view.data?.enabled || (native ? !nativePushOn(view.data) : !view.data.publicKey)) {
     return (
       <Section>
         <p>Уведомления о записях, переносах и вопросах пациентов приходят в Telegram — от бота клиники.</p>

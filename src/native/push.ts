@@ -1,23 +1,21 @@
 import { nativePlatform } from './native'
 
 /**
- * Уведомления в приложение из магазина (FCM, ADR 0010) — со стороны телефона: разрешение и токен устройства через
+ * Уведомления в приложение из магазина (ADR 0010) — со стороны телефона: разрешение и токен устройства через
  * @capacitor/push-notifications (грузится только в приложении). Токен получает бэкенд (POST /api/push/app-token).
  *
- * Пока только Android: токен iPhone — от Apple (APNs), а сервер шлёт через FCM. Чтобы iPhone дал токен FCM, в приложение
- * нужно добавить Firebase (GoogleService-Info.plist от владельца) — docs/APPS.md, «Уведомления на iPhone».
+ * Android отдаёт токен Firebase (FCM), iPhone — токен Apple (APNs, hex): сервер шлёт на iPhone напрямую в Apple, без
+ * Firebase. Есть ли на сервере ключ для этой платформы, говорит PushView: nativePush (Android) и nativePushIos.
  */
-export const IOS_PUSH_READY = false
 
-/** Приложение может подключить свои уведомления (платформа готова; включён ли FCM на сервере — PushView.nativePush). */
+/** Приложение из магазина может подключить свои уведомления (обе платформы умеют). */
 export function nativePushSupported(): boolean {
-  const platform = nativePlatform()
-  return platform === 'android' || (platform === 'ios' && IOS_PUSH_READY)
+  return nativePlatform() !== null
 }
 
-/** В приложении для iPhone, где уведомления ещё не подключены: подсказка «пока в Telegram». */
-export function nativePushLater(): boolean {
-  return nativePlatform() === 'ios' && !IOS_PUSH_READY
+/** На сервере есть ключ для платформы этого приложения: FCM на Android, APNs на iPhone. */
+export function nativePushOn(view: { nativePush: boolean; nativePushIos: boolean }): boolean {
+  return nativePlatform() === 'ios' ? view.nativePushIos : view.nativePush
 }
 
 /** Метка «это устройство подключено» — не ПДн и не токен: по ней «Уведомления» показывают «Работает ✓». */

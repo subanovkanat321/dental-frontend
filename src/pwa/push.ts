@@ -1,4 +1,4 @@
-import { nativeConnected, nativePermission, nativePushLater, nativePushSupported } from '../native/push'
+import { nativeConnected, nativePermission, nativePushSupported } from '../native/push'
 import { isNativeApp } from '../native/native'
 import { isIos, isStandalone } from './pwa'
 
@@ -11,13 +11,12 @@ import { isIos, isStandalone } from './pwa'
 
 /**
  * ok — можно (Web Push); ios-install — iPhone в Safari: push только у приложения с экрана «Домой»; unsupported — браузер
- * не умеет; native — приложение из магазина, свои уведомления (FCM, src/native/push.ts); native-later — приложение для
- * iPhone, где их ещё нет (уведомления пока в Telegram).
+ * не умеет; native — приложение из магазина, свои уведомления (FCM на Android, APNs на iPhone, src/native/push.ts).
  */
-export type PushSupport = 'ok' | 'ios-install' | 'unsupported' | 'native' | 'native-later'
+export type PushSupport = 'ok' | 'ios-install' | 'unsupported' | 'native'
 
 export function pushSupport(): PushSupport {
-  if (isNativeApp()) return nativePushSupported() ? 'native' : nativePushLater() ? 'native-later' : 'unsupported'
+  if (isNativeApp()) return nativePushSupported() ? 'native' : 'unsupported'
   if ('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window) return 'ok'
   return isIos() && !isStandalone() ? 'ios-install' : 'unsupported'
 }

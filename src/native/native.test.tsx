@@ -39,7 +39,7 @@ function nativeApp(platform: 'android' | 'ios') {
 }
 
 function view(patch: Partial<Schemas['PushControllerPushView']> = {}): Schemas['PushControllerPushView'] {
-  return { enabled: true, publicKey: 'web-key', channel: 'TELEGRAM', devices: [], noTelegram: false, nativePush: true, ...patch }
+  return { enabled: true, publicKey: 'web-key', channel: 'TELEGRAM', devices: [], noTelegram: false, nativePush: true, nativePushIos: true, ...patch }
 }
 
 function renderBlock() {
@@ -69,12 +69,36 @@ test('браузер — не приложение; в приложении — 
   expect(pushSupport()).toBe('native')
 })
 
-test('iPhone-приложение: своих уведомлений пока нет — «пока в Telegram»', async () => {
+test('iPhone-приложение: «В приложение» — токен Apple уходит на сервер с платформой IOS (ключ Apple на сервере есть)', async () => {
   nativeApp('ios')
-  expect(pushSupport()).toBe('native-later')
-  server.use(http.get('*/api/push', () => HttpResponse.json(view())))
+  expect(pushSupport()).toBe('native')
+  const bodies: unknown[] = []
+  server.use(
+    http.get('*/api/push', () => HttpResponse.json(view({ nativePush: false, nativePushIos: true }))),
+    http.post('*/api/push/app-token', async ({ request }) => {
+      bodies.push(await request.json())
+      return HttpResponse.json(view({ nativePush: false, nativePushIos: true, devices: ['Приложение · iPhone'] }))
+    }),
+    http.put('*/api/push/channel', async ({ request }) => {
+      bodies.push(await request.json())
+      push.state.receive = 'granted'
+      return HttpResponse.json(view({ nativePush: false, nativePushIos: true, channel: 'APP', devices: ['Приложение · iPhone'] }))
+    }),
+  )
   renderBlock()
-  expect(await screen.findByText(/появятся в следующей версии/)).toBeInTheDocument()
+  await userEvent.click(await screen.findByRole('button', { name: 'В приложение' }))
+  await waitFor(() => expect(bodies).toEqual([
+    { token: 'fcm-token-of-test-phone-0123456789', platform: 'IOS' },
+    { channel: 'APP' },
+  ]))
+})
+
+test('iPhone-приложение: ключа Apple нет (есть только Firebase) — уведомления в Telegram, включить нельзя', async () => {
+  nativeApp('ios')
+  server.use(http.get('*/api/push', () => HttpResponse.json(view({ nativePush: true, nativePushIos: false }))))
+  renderBlock()
+  expect(await screen.findByText(/в установленное приложение здесь пока не включены/)).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'В приложение' })).toBeNull()
 })
 
 test('ссылки: свой сайт — путь внутри приложения, чужой — мимо', () => {
