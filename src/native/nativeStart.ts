@@ -5,6 +5,7 @@ import { StatusBar, Style } from '@capacitor/status-bar'
 import { api } from '../api/client'
 import { startLock } from './appLock'
 import { nativePlatform, sameSitePath } from './native'
+import { installNativeShare } from './share'
 import { nativeConnected, nativePermission, nativePushSupported, registerNativePush, rememberNativeConnected } from './push'
 
 /** Ссылку, с которой приложение запустили, открываем один раз: дальше страницы перезагружаются, а запуск тот же. */
@@ -27,6 +28,8 @@ export function start(): void {
   void App.addListener('appUrlOpen', ({ url }) => open(url))
   // Блокировка по Face ID / отпечатку — если сотрудник включил её в «Моём профиле» (appLock.ts)
   startLock((listener) => App.addListener('appStateChange', listener))
+  // «Поделиться» и «Скачать» файлом — системное окно телефона (share.ts)
+  installNativeShare()
   void App.getLaunchUrl().then((launch) => {
     if (!launch?.url || alreadyOpened(launch.url)) return
     open(launch.url)
