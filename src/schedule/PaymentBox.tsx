@@ -24,6 +24,8 @@ import { Loading } from '../layout/Loading'
 import { discountText, reasonText } from '../lib/discount'
 import { discountText as promoDiscountText, expired, usePromoCodes } from '../lib/promo'
 import { DiscountField } from './DiscountField'
+import { DiscountApproval } from './DiscountApproval'
+import { approvedSomOf, useDiscountRequest } from './discountRequest'
 import { tagDiscount, usePatientTags, type TagDiscount } from '../tags/tags'
 import { initialPayView, type PayView } from './payView'
 import { draftOf, draftProblem, draftSom, useDiscountPolicy, type DiscountDraft } from './discountDraft'
@@ -426,6 +428,7 @@ function PayForm({ a, me, billOnly, parts: initialParts, spentHere = 0, prefillC
   const [cost, setCost] = useState(String(prefillCost ?? a.discount?.priceSom ?? a.chargeSom ?? a.paidSom ?? a.servicesTotalSom ?? a.servicePriceSom ?? ''))
   const [discount, setDiscount] = useState<DiscountDraft | null>(() => draftOf(a.discount))
   const policy = useDiscountPolicy()
+  const approvedSom = approvedSomOf(useDiscountRequest(a.id).data)
   // Скидка по метке (V255 бэкенда): у пациента «Друг» со скидкой 10 % — подставим её в новую оплату (ещё нет ни оплаты,
   // ни скидки), если сотруднику можно давать такую скидку («Настройки → Пациенты и скидки → Скидки»). Больше его предела — не подставляем и не
   // урезаем молча, а подсказываем: решает руководитель. Деньги меняются, только когда сотрудник сохранит оплату
@@ -499,7 +502,7 @@ function PayForm({ a, me, billOnly, parts: initialParts, spentHere = 0, prefillC
       setProblem('Впишите, сколько стоит приём')
       return
     }
-    const discountError = draftProblem(priceNum, discount, policy.data)
+    const discountError = draftProblem(priceNum, discount, policy.data, approvedSom)
     if (discountError) {
       setProblem(discountError)
       return
@@ -623,9 +626,11 @@ function PayForm({ a, me, billOnly, parts: initialParts, spentHere = 0, prefillC
             max={policy.data.myMaxPercent} discount={discount} onApply={() => setDiscount(tagDraft(offer))} />}
           {cashback.data && <BonusNote account={cashback.data} price={priceNum} spentHere={bonusHere} discount={discount} onChange={setDiscount} />}
           {/* Подставленная по метке — без фокуса в поле: на телефоне не выскочит клавиатура; бонусы — своей строкой выше */}
-          {discount?.reason !== 'BONUS' && <DiscountField price={priceNum} value={discount} onChange={setDiscount} policy={policy.data}
+          {discount?.reason !== 'BONUS' && <DiscountField price={priceNum} value={discount} onChange={setDiscount} policy={policy.data} approvedSom={approvedSom}
             autoFocus={!(offer && sameDiscount(discount, offer)) && !birthday.offers.some((o) => sameDraft(discount, o.draft))
               && !referral.hints.some((h) => sameDraft(discount, h.draft))} />}
+          <DiscountApproval appointmentId={a.id} price={priceNum} policy={policy.data} discount={discount}
+            onUse={(som) => setDiscount({ kind: 'som', value: String(som), reason: '', comment: '' })} />
           <PromoField a={a} me={me} onDiscount={(percent) => {
             // Код со скидкой в процентах — подставим её, если скидку ещё не вписали (решает сотрудник: можно убрать)
             if (!discount && policy.data?.canGive) setDiscount({ kind: 'percent', value: String(percent), reason: 'PROMO', comment: '' })

@@ -18110,6 +18110,43 @@
         }
       }
     },
+    "/api/discount-requests/{id}/decision" : {
+      "post" : {
+        "tags" : [ "discount-approval-controller" ],
+        "operationId" : "decide",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DiscountApprovalControllerDecision"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DiscountApprovalsView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/directory/{id}/copy" : {
       "post" : {
         "tags" : [ "city-directory-controller" ],
@@ -21824,6 +21861,68 @@
         }
       }
     },
+    "/api/appointments/{id}/discount-request" : {
+      "get" : {
+        "tags" : [ "discount-approval-controller" ],
+        "operationId" : "latest",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DiscountApprovalsView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "discount-approval-controller" ],
+        "operationId" : "ask_3",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DiscountApprovalControllerAsk"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DiscountApprovalsView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/appointments/{id}/dictation/parse" : {
       "post" : {
         "tags" : [ "visit-dictation-controller" ],
@@ -23731,7 +23830,7 @@
     "/api/tish-news" : {
       "get" : {
         "tags" : [ "tish-news-controller" ],
-        "operationId" : "latest",
+        "operationId" : "latest_1",
         "parameters" : [ {
           "name" : "limit",
           "in" : "query",
@@ -45562,6 +45661,52 @@
           }
         }
       },
+      "DiscountApprovalControllerDecision" : {
+        "properties" : {
+          "approve" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "approve" ]
+      },
+      "DiscountApprovalsView" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "appointmentId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "PENDING", "APPROVED", "REJECTED", "USED" ]
+          },
+          "priceSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "discountSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "comment" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "mine" : {
+            "type" : "boolean"
+          },
+          "canDecide" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "appointmentId", "canDecide", "createdAt", "discountSom", "id", "mine", "priceSom", "status" ]
+      },
       "CityDirectoryViewsCopy" : {
         "properties" : {
           "to" : {
@@ -47884,6 +48029,22 @@
           }
         },
         "required" : [ "amountSom", "cancellable", "id", "priceSom", "qty" ]
+      },
+      "DiscountApprovalControllerAsk" : {
+        "properties" : {
+          "priceSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "discountSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "comment" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "discountSom", "priceSom" ]
       },
       "VisitDictationControllerText" : {
         "properties" : {

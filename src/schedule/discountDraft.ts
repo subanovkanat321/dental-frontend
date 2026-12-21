@@ -32,7 +32,7 @@ export function draftSom(price: number | null, d: DiscountDraft | null): number 
 }
 
 /** Что не так со скидкой — текст ошибки; пусто — всё верно. Те же правила, что у сервера. */
-export function draftProblem(price: number | null, d: DiscountDraft | null, policy?: Policy): string {
+export function draftProblem(price: number | null, d: DiscountDraft | null, policy?: Policy, approvedSom = 0): string {
   if (!d) return ''
   const value = Number(d.value)
   if (!(value > 0) || !Number.isInteger(value)) return d.kind === 'percent' ? 'Впишите скидку в процентах' : 'Впишите скидку в сомах'
@@ -43,7 +43,9 @@ export function draftProblem(price: number | null, d: DiscountDraft | null, poli
   if (d.kind === 'som' && value > price) return 'Скидка больше цены приёма'
   // Бонусы — пациента, не скидка сотрудника: предел — у бонусов (проверит сервер), не «Кто может давать скидку»
   if (d.reason === 'BONUS') return ''
-  const max = policy?.myMaxPercent ?? 100
+  // Руководитель разрешил такую скидку — предел сотрудника не мешает (проверит сервер)
+  if (approvedSom > 0 && draftSom(price, d) <= approvedSom) return ''
+  const max = policy?.canGive ? policy.myMaxPercent ?? 100 : 0
   if (draftSom(price, d) * 100 > price * max) return `Ваш предел скидки — до ${max} % от цены`
   return ''
 }

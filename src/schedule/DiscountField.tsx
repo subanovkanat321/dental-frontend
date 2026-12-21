@@ -17,15 +17,17 @@ function percentOf(som: number, price: number): string {
  * «＋ Скидка» под стоимостью: % или сом, размер, причина кнопками, комментарий. Ниже — «Скидка 10 % — 600 сом ·
  * К оплате 5 400 сом». Кому скидку давать нельзя («Настройки → Пациенты и скидки → Скидки»), кнопки нет вовсе.
  */
-export function DiscountField({ price, value, onChange, policy, autoFocus = true }: {
+export function DiscountField({ price, value, onChange, policy, approvedSom = 0, autoFocus = true }: {
   price: number | null
   value: DiscountDraft | null
   onChange: (d: DiscountDraft | null) => void
   policy?: Policy
+  /** Руководитель разрешил такую скидку, сом: поле есть и у тех, кому скидку давать нельзя */
+  approvedSom?: number
   /** Курсор в поле размера, когда блок открылся («＋ Скидка»); подставленная сама (по метке) — без фокуса */
   autoFocus?: boolean
 }) {
-  if (!policy?.canGive) return null
+  if (!policy?.canGive && approvedSom < 1) return null
   if (!value) {
     return (
       <button type="button" className="link pay-discount-add" onClick={() => onChange({ kind: 'percent', value: '', reason: '', comment: '' })}>
@@ -34,7 +36,7 @@ export function DiscountField({ price, value, onChange, policy, autoFocus = true
     )
   }
   const som = draftSom(price, value)
-  const max = policy.myMaxPercent ?? 100
+  const max = policy?.canGive ? policy.myMaxPercent ?? 100 : 100
   return (
     <div className="pay-discount" role="group" aria-label="Скидка">
       <div className="pay-discount-row">
@@ -67,7 +69,7 @@ export function DiscountField({ price, value, onChange, policy, autoFocus = true
           placeholder={value.reason === 'OTHER' ? 'За что скидка' : 'Комментарий (можно не писать)'}
           onChange={(e) => onChange({ ...value, comment: e.target.value })} />
       )}
-      {max < 100 && <p className="hint small">Ваш предел — до {max} % от цены</p>}
+      {max < 100 && policy?.canGive && <p className="hint small">Ваш предел — до {max} % от цены</p>}
       {price != null && som > 0 && (
         <p className="pay-discount-sum" aria-label="Итог со скидкой">
           {value.kind === 'percent' ? `Скидка ${value.value} % — ${somText(som)}`

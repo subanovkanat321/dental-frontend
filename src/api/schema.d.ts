@@ -7092,6 +7092,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/discount-requests/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["decide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/directory/{id}/copy": {
         parameters: {
             query?: never;
@@ -8612,6 +8628,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/appointments/{id}/discount-request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["latest"];
+        put?: never;
+        post: operations["ask_3"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/appointments/{id}/dictation/parse": {
         parameters: {
             query?: never;
@@ -9611,7 +9643,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["latest"];
+        get: operations["latest_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -19530,6 +19562,26 @@ export interface components {
         DoctorControllerSelfRequest: {
             fullName?: string;
         };
+        DiscountApprovalControllerDecision: {
+            approve: boolean;
+        };
+        DiscountApprovalsView: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            appointmentId: number;
+            /** @enum {string} */
+            status: "PENDING" | "APPROVED" | "REJECTED" | "USED";
+            /** Format: int32 */
+            priceSom: number;
+            /** Format: int32 */
+            discountSom: number;
+            comment?: string;
+            /** Format: date-time */
+            createdAt: string;
+            mine: boolean;
+            canDecide: boolean;
+        };
         CityDirectoryViewsCopy: {
             /** @enum {string} */
             to?: "SUPPLIER" | "LAB";
@@ -20439,6 +20491,13 @@ export interface components {
             /** Format: date-time */
             at?: string;
             cancellable: boolean;
+        };
+        DiscountApprovalControllerAsk: {
+            /** Format: int32 */
+            priceSom: number;
+            /** Format: int32 */
+            discountSom: number;
+            comment?: string;
         };
         VisitDictationControllerText: {
             text?: string;
@@ -39862,6 +39921,32 @@ export interface operations {
             };
         };
     };
+    decide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiscountApprovalControllerDecision"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscountApprovalsView"];
+                };
+            };
+        };
+    };
     directoryCopy: {
         parameters: {
             query?: never;
@@ -42715,6 +42800,54 @@ export interface operations {
             };
         };
     };
+    latest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscountApprovalsView"];
+                };
+            };
+        };
+    };
+    ask_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DiscountApprovalControllerAsk"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscountApprovalsView"];
+                };
+            };
+        };
+    };
     parse: {
         parameters: {
             query?: never;
@@ -44215,7 +44348,7 @@ export interface operations {
             };
         };
     };
-    latest: {
+    latest_1: {
         parameters: {
             query?: {
                 limit?: number;

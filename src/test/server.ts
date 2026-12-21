@@ -84,6 +84,8 @@ export const server = setupServer(
   http.get('*/api/doctors/:id/pay/bank-qr', () => HttpResponse.json({} satisfies Schemas['PayRequisitesBankQrSettings'])),
   http.get('*/api/clinic/discounts', () => HttpResponse.json(
     { who: 'ADMIN', maxPercent: 10, canGive: true, myMaxPercent: 100 } satisfies Schemas['DiscountPoliciesPolicy'])),
+  // «Согласование скидки»: по умолчанию заявок нет (204)
+  http.get('*/api/appointments/:id/discount-request', () => new HttpResponse(null, { status: 204 })),
   // Диагнозы (шаг 3): подсказки в «Диагнозе» и «Аналитика → Диагнозы за период» — по умолчанию пусто
   http.get('*/api/diagnoses/suggest', () => HttpResponse.json({ codes: [], own: [] } satisfies Schemas['DiagnosesSuggestions'])),
   // Протоколы лечения: клинике — проверенные врачом, владельцу платформы — все; по умолчанию нет
