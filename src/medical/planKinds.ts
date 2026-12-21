@@ -98,3 +98,19 @@ export function afterPlan(state: ToothState | null | undefined, endo: ToothEndo 
   if (planned('OTHER') && parts.length === 0) parts.push('other')
   return { state: s, endo: e, parts, done: work.done.length > 0 }
 }
+
+/**
+ * Подсказка «какое состояние поставить зубу» по работе, которую делают на приёме или ведут по плану: каналы (в том числе
+ * «Лечение периодонтита») — «Лечится», пока врач не закончит и сам не поставит «Пломба»; пломба, коронка, имплант, удаление —
+ * своё состояние. Мост и «другое» — без подсказки (зависит от зуба). Если несколько работ — главная: удаление, имплант, каналы,
+ * коронка, пломба.
+ */
+export function suggestedState(plan: readonly PlanKind[] | undefined): ToothState | null {
+  if (!plan?.length) return null
+  if (plan.includes('EXTRACTION')) return 'MISSING'
+  if (plan.includes('IMPLANT')) return 'IMPLANT'
+  if (plan.includes('ENDO')) return 'TREATING'
+  if (plan.includes('CROWN')) return 'CROWN'
+  if (plan.includes('FILLING')) return 'FILLING'
+  return null
+}

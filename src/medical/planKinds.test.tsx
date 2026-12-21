@@ -5,7 +5,7 @@ import { http, HttpResponse } from 'msw'
 import type { Schemas } from '../api/client'
 import { createQueryClient } from '../api/queryClient'
 import { server } from '../test/server'
-import { afterPlan, planKind, toothWork } from './planKinds'
+import { afterPlan, planKind, suggestedState, toothWork } from './planKinds'
 import { PlanTeethPicker } from './PlanTeethPicker'
 import { resetTeethViewForTest } from './teethView'
 import { PlanWorkLegend } from './PlanWorkLegend'
@@ -152,4 +152,17 @@ test('план лечения, «Дуга»: тот же рисунок по л�
   expect(t46.querySelector('.arch-glyph')).toHaveAttribute('data-plan', 'crown endo')
   expect(t46.querySelector('.arch-count-badge')).toHaveTextContent('2')
   expect(screen.getByRole('button', { name: /^Зуб 36:/ }).querySelector('.arch-glyph')).toHaveAttribute('data-plan', 'implant')
+})
+
+test('подсказка состояния зуба по работе: каналы — «Лечится», периодонтит — тоже каналы', () => {
+  expect(suggestedState(undefined)).toBeNull()
+  expect(suggestedState([])).toBeNull()
+  expect(suggestedState([planKind({ title: 'Лечение периодонтита' })])).toBe('TREATING')
+  expect(suggestedState(['ENDO', 'CROWN'])).toBe('TREATING')
+  expect(suggestedState(['CROWN', 'FILLING'])).toBe('CROWN')
+  expect(suggestedState(['FILLING'])).toBe('FILLING')
+  expect(suggestedState(['IMPLANT', 'ENDO'])).toBe('IMPLANT')
+  expect(suggestedState(['EXTRACTION', 'CROWN'])).toBe('MISSING')
+  expect(suggestedState(['BRIDGE'])).toBeNull()
+  expect(suggestedState(['OTHER'])).toBeNull()
 })

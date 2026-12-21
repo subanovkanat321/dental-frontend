@@ -19,7 +19,7 @@ import { EditButton } from '../layout/EditButton'
 import { revealOnMount } from '../lib/reveal'
 import { contactPhone } from '../lib/guardian'
 import { BigToothPreview } from '../medical/BigTooth'
-import type { PlanKind } from '../medical/planKinds'
+import { suggestedState, type PlanKind } from '../medical/planKinds'
 import { ToothHistoryButton } from '../medical/ToothHistory'
 import { ToothWatch } from '../medical/ToothWatch'
 import { useLongPress } from '../medical/longPress'
@@ -272,6 +272,7 @@ export function VisitToothEditor({ appointmentId, number, marked, patientId, pho
   const [note, setNote] = useState(marked?.note ?? '')
   const [surfaces, setSurfaces] = useState<Surface[]>(marked?.surfaces ?? [])
   const [endo, setEndo] = useState<ToothEndo>(marked?.endo ?? onChartEndo ?? 'NONE')
+  const suggested = suggestedState(plan)
   const sentEndo: ToothEndo = hasCanals(state) ? endo : 'NONE'
   const [startCanals] = useState(() => toDrafts(marked?.canals?.length ? marked.canals : onChartCanals))
   const [canals, setCanals] = useState(startCanals)
@@ -305,6 +306,12 @@ export function VisitToothEditor({ appointmentId, number, marked, patientId, pho
           <button key={k} type="button" aria-pressed={state === k} onClick={() => setState(k)}>{TOOTH_STATES[k][1]} {TOOTH_STATES[k][0]}</button>
         ))}
       </div>
+      {!state && suggested && suggested !== onChart && (
+        <p className="hint tooth-suggest">
+          По работе на этом зубе подойдёт:{' '}
+          <button type="button" className="link" onClick={() => setState(suggested)}>{TOOTH_STATES[suggested][1]} {TOOTH_STATES[suggested][0]}</button>
+        </p>
+      )}
       {hasSurfaces(state) && <SurfacePicker number={number} value={surfaces} onChange={setSurfaces} state={state} />}
       {state && hasCanals(state) && <EndoPicker value={endo} onChange={setEndo} />}
       {state && hasCanals(state) && <CanalsEditor number={number} value={canals} onChange={setCanals} expanded={sentEndo !== 'NONE'} />}
