@@ -120,7 +120,8 @@ export function VisitTeeth({ appointment: a, me, readOnly, onMedical, onOpen, op
   }
   function saved(fresh: VisitTooth[]) {
     store(fresh)
-    reset()
+    // Формула остаётся открытой: врач отмечает зубы подряд, без лишнего нажатия
+    setPicked([])
   }
   const cancelPicking = () => {
     setPicking(false)
