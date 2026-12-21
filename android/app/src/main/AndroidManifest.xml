@@ -69,6 +69,12 @@
          только примерное, а на Android 7–11 без FINE в списке геопозиция не работает совсем -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- Микрофон: «Голосом» в Tish AI и «🎙 Диктовка» (src/account/VoiceButton.tsx, src/schedule/Dictation.tsx). Без этой строки
+         Android-WebView не даёт странице микрофон вовсе; разрешение спрашивает приложение при первом нажатии «Голосом».
+         MODIFY_AUDIO_SETTINGS — чтобы запись шла с Bluetooth-гарнитуры, если она подключена -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <!-- GPS и камера не обязательны: Google Play не прячет приложение от планшетов и телефонов без них -->
     <uses-feature android:name="android.hardware.location" android:required="false" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { api, ApiError, unwrap, upload, type Schemas } from '../api/client'
 import { Spinner } from '../layout/Loading'
 import { speechRecognition, type Recognition } from '../lib/speech'
+import { SPEECH_AUDIO, watchSpeechEnd } from '../lib/voiceRecording'
 
 /** Дольше фраза помощнику не нужна: запись остановится сама (сервер берёт до 2 МБ). */
 export const MAX_SECONDS = 60
@@ -19,7 +20,7 @@ function canRecord(): boolean {
 }
 
 /**
- * Микрофон в чате «Tish AI»: нажал — говорите, нажал ещё раз — текст встаёт в поле — сотрудник видит, что поняли, и сам
+ * Микрофон в чате «Tish AI»: нажал — говорите, замолчали (или нажали ещё раз) — текст встаёт в поле — сотрудник видит, что поняли, и сам
  * жмёт «Спросить». Распознаёт сервер (`POST /api/assist/voice`, если включён STT), а без него — сам браузер, как
  * «🎤 Надиктовать» в приёме (2026-12-17: на сервере STT не настроен — кнопки не было вовсе). Запись нигде не хранится.
  * Ни сервер, ни браузер не умеют — кнопки нет.
@@ -32,6 +33,7 @@ export function VoiceButton({ onText }: { onText: (text: string) => void }) {
   const recorder = useRef<MediaRecorder | null>(null)
   const listener = useRef<Recognition | null>(null)
   const timer = useRef<number | null>(null)
+  const unwatch = useRef<(() => void) | null>(null)
 
   const stopTimer = () => {
     if (timer.current != null) window.clearInterval(timer.current)
@@ -40,6 +42,7 @@ export function VoiceButton({ onText }: { onText: (text: string) => void }) {
   // Закрыли чат во время записи — отпустить микрофон
   useEffect(() => () => {
     stopTimer()
+    unwatch.current?.()
     const r = recorder.current
     if (r && r.state !== 'inactive') {
       r.onstop = null
@@ -131,7 +134,7 @@ export function VoiceButton({ onText }: { onText: (text: string) => void }) {
     setError(null)
     let stream: MediaStream
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      stream = await navigator.mediaDevices.getUserMedia({ audio: SPEECH_AUDIO })
     }
     catch {
       setError('Нет доступа к микрофону — разрешите его в настройках браузера или напишите словами')
@@ -155,6 +158,14 @@ export function VoiceButton({ onText }: { onText: (text: string) => void }) {
     }
     recorder.current = r
     r.start()
+    // Договорил и замолчал — запись останавливается сама: врачу в перчатках не нужно снова нажимать
+    unwatch.current = watchSpeechEnd(stream, () => recorder.current?.stop())
+    const done = r.onstop
+    r.onstop = (e) => {
+      unwatch.current?.()
+      unwatch.current = null
+      done?.call(r, e)
+    }
     tick(() => recorder.current?.stop())
   }
 
