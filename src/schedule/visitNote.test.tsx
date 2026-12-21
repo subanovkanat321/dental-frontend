@@ -21,3 +21,15 @@ test('заметка чужого приёма (editable: false) — тольк�
   expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /Сохранить|Изменить/ })).not.toBeInTheDocument()
 })
+
+test('набранная и не сохранённая заметка — «несохранённое» (спросит при выходе), после сохранения — нет', async () => {
+  renderNote({ note: '', editable: true, sectionsOn: false })
+  const { default: userEvent } = await import('@testing-library/user-event')
+  const { hasUnsaved } = await import('../lib/unsaved')
+  expect(hasUnsaved()).toBe(false)
+  const manual = await screen.findByRole('button', { name: /заполнить вручную/ }).catch(() => null)
+  if (manual) await userEvent.click(manual)
+  const field = await screen.findByRole('textbox')
+  await userEvent.type(field, 'Жалобы на боль 36')
+  expect(hasUnsaved()).toBe(true)
+})

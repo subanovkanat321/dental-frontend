@@ -2,6 +2,7 @@ import { kindText, markText, statusTone } from '../lib/whatsapp'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { KidInfo } from '../patients/KidInfo'
 import { ask } from '../lib/confirm'
+import { confirmLeave, guarded } from '../lib/unsaved'
 import { contactPhone } from '../lib/guardian'
 import { PatientHistory } from './PatientHistory'
 import { useEffect, useRef, useState } from 'react'
@@ -15,6 +16,7 @@ import { SourceLine } from '../patients/SourceLine'
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { anamnesisStale, useAnamnesis } from '../api/anamnesis'
 import { AnamnesisBlock, MedAlertPill } from '../medical/Anamnesis'
+import { QuickAllergy } from '../medical/QuickAllergy'
 import { HomeSignButton } from '../contract/HomeSign'
 import { useVisitLayout } from '../lib/visitLayout'
 import { VisitSteps } from './VisitSteps'
@@ -300,7 +302,8 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
     reply,
     arrive,
     seat,
-    done: () => void setStatus('DONE'),
+    // Заметка или назначения набраны, но не сохранены — спросим, а не закроем приём без них
+    done: () => { if (confirmLeave()) void setStatus('DONE') },
     noShow: () => setReasonFor('NO_SHOW'),
     cancel: () => setReasonFor('CANCELLED'),
   }) : null
@@ -320,7 +323,7 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
     confirm: () => void setStatus('SCHEDULED'),
     arrive: () => arrive(true),
     seat: () => seat(true),
-    done: () => void setStatus('DONE'),
+    done: () => { if (confirmLeave()) void setStatus('DONE') },
   }[step.kind] }
   // Долг пациента за все визиты (кто видит «Должников»; врачу — за его приёмы; регистратуре — по всей клинике, она
   // принимает оплату) и за прошлые — без этого приёма
@@ -518,7 +521,7 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
   const teethReadOnly = lockedForMe(a, me) || !(seesAllMoney(me) || (a.doctorId != null && a.doctorId === me.doctorId))
   const stepSection = stepMode && (
     <VisitSteps appointment={a} prices={!isAssistant(me)} phone={phone}
-      canFinish={a.status === 'SCHEDULED' && started} finishing={action.isPending} onFinish={() => void setStatus('DONE')}
+      canFinish={a.status === 'SCHEDULED' && started} finishing={action.isPending} onFinish={() => { if (confirmLeave()) void setStatus('DONE') }}
       before={{ summary: <ContinueTreatment appointment={a} open={a.status === 'SCHEDULED'} onMedical={medical} /> }}
       note={(part) => <VisitNote appointment={a} me={me} part={part} />}
       after={{
@@ -565,7 +568,7 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
               Править приём нельзя (закрыт, чужой, ассистент) — медкарта как обычно */}
           {teethRow && (
             <VisitTeeth appointment={a} me={me} onMedical={medical} readOnly={teethReadOnly} title={medical ? 'Зубы и медкарта' : undefined}
-              onOpen={medical && onMedical ? () => onMedical(a.patient, 'teeth', teethReadOnly ? undefined : a) : undefined} />
+              onOpen={medical && onMedical ? guarded(() => onMedical(a.patient, 'teeth', teethReadOnly ? undefined : a)) : undefined} />
           )}
           {/* Приём открыт не из расписания (из карточки пациента) — медкарты рядом нет: план и снимки на месте, как раньше */}
           {visitTools && clinical && a.patient.id != null && !medical && <VisitPlan appointment={a} me={me} />}
@@ -734,10 +737,17 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
           const tags = (a.patient.tagIds?.length ?? 0) > 0
           // Пациент ответил в боте «Да, изменилось» (V435 бэкенда) и анкету ещё не заполнил — уточнить до лечения; нажать — анкета
           const changed = clinical && a.status !== 'CANCELLED' && anamnesis.data?.botAnswer === 'CHANGED'
-          if (!pill && !changed && !showAlert && !showDebt && !a.patient.vip && !tags) return null
+          // «＋ Аллергия» прямо в приёме: пациент назвал аллергию у кресла — запись в ту же анкету, без ухода из карточки (ассистент анкету не правит)
+          const quick = clinical && a.status !== 'CANCELLED' && !isAssistant(me) && a.patient.id != null && anamnesis.data
+            ? <QuickAllergy patientId={a.patient.id} an={anamnesis.data} /> : null
+          // Анкета не открылась — не «чистая карточка»: врач должен знать, что аллергии не видны
+          const failed = clinical && a.status !== 'CANCELLED' && anamnesis.isError
+          if (!pill && !quick && !failed && !changed && !showAlert && !showDebt && !a.patient.vip && !tags) return null
           return (
             <div className="appt-marks">
               {pill}
+              {quick}
+              {failed && <span className="chip s-bad appt-mark" role="alert"><span className="ico" aria-hidden="true">⚠</span>Анкета не загрузилась — аллергии не видны</span>}
               {changed && (onMedical
                 ? <button type="button" className="med-pill" title="Пациент ответил в боте: в здоровье есть изменения — уточните перед лечением"
                   onClick={() => onMedical(a.patient, 'anamnesis')}><span aria-hidden="true">✏️</span><span className="med-pill-text">Здоровье изменилось</span></button>

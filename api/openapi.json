@@ -30822,6 +30822,24 @@
         }
       }
     },
+    "/api/appointments/cash-forecast" : {
+      "get" : {
+        "tags" : [ "month-forecast-controller" ],
+        "operationId" : "cash",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CashForecastView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/appointments/cash-entries" : {
       "get" : {
         "tags" : [ "appointment-controller" ],
@@ -60107,6 +60125,81 @@
           }
         },
         "required" : [ "id", "name", "notified" ]
+      },
+      "CashForecastView" : {
+        "properties" : {
+          "today" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "weeks" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CashForecastWeek"
+            }
+          },
+          "avgDaySom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "avgCheckSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "sampleDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "debtsNoDateSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "totalSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "avgCheckSom", "avgDaySom", "debtsNoDateSom", "sampleDays", "today", "totalSom", "weeks" ]
+      },
+      "CashForecastWeek" : {
+        "properties" : {
+          "from" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "to" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "receivedSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "bookedSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "bookedVisits" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "fillSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "forecastSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "debtsDueSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "current" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "bookedSom", "bookedVisits", "current", "debtsDueSom", "fillSom", "forecastSom", "from", "receivedSom", "to" ]
       },
       "PaymentQueryCashEntry" : {
         "properties" : {

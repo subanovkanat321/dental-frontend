@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { Fold } from '../layout/Fold'
 import { useWorkSave } from '../lib/workSave'
+import { useUnsaved } from '../lib/unsaved'
 import { PrescriptionPaper } from '../print/PrescriptionPaper'
 import { PrintSheet } from '../print/PrintSheet'
 import { prescriptionLine, PRESCRIPTION_TEMPLATES } from './prescriptions'
@@ -54,6 +55,8 @@ export function VisitPrescriptions({ appointment: a }: { appointment: Appointmen
   })
   // «Дальше ›» (по шагам): открытая форма назначений — тем же PUT, что её «Сохранить»
   useWorkSave('prescriptions', rows == null ? null : () => save.mutateAsync(rows.filter(filled).map(itemOf)))
+  // Заполненная и не сохранённая строка назначений: закрытие карточки спросит, а не сотрёт её
+  useUnsaved(rows != null && rows.some(filled))
 
   if (read.isPending || read.error) return null
   const items = read.data.items ?? []

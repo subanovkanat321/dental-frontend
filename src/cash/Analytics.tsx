@@ -17,6 +17,7 @@ import { PotentialTile } from './PotentialTile'
 import { PlanFunnelTile } from './PlanFunnelTile'
 import { CardCheckTile } from './CardCheckTile'
 import { MonthForecastTile } from './MonthForecastTile'
+import { CashForecastTile } from './CashForecastTile'
 import { AdSpendTile } from './AdSpendTile'
 import { BotTile } from './BotTile'
 import { AiAdminTile } from './AiAdminTile'
@@ -147,6 +148,7 @@ export function AnalyticsTab({ me, doctorId, seesAll, onOpenPatient }: {
       {valid && <CardCheckTile from={period.from} to={period.to} label={period.label} doctorId={doctorId} onOpenPatient={onOpenPatient} />}
       {/* Выручка месяца и прогноз на конец месяца (волна 2) — первым: главное число руководителя; выручка всей клиники */}
       {seesAll && doctorId == null && <MonthForecastTile />}
+      {seesAll && doctorId == null && <CashForecastTile />}
       {/* «Tish принёс» (2026-12-05) — первым: сколько денег дала программа и как считали; руководителю (выручка клиники) */}
       {seesAll && doctorId == null && <TishEffect />}
       {/* «Пациенты от Tish» — одна цифра для руководителя: выручка клиники, только тому, кто видит всех врачей; помесячно —

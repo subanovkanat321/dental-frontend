@@ -227,8 +227,12 @@ export function VisitTeeth({ appointment: a, me, readOnly, onMedical, onOpen, op
               addService={me && a.status !== 'CANCELLED' ? (done) => <TeethServiceAdd appointment={a} me={me} teeth={[...picked].sort((x, y) => x - y)} onDone={done} /> : undefined} />
           )}
           {open != null && (
-            <VisitToothEditor key={open} appointmentId={a.id} number={open} marked={byNumber.get(open)}
+            // Карта ещё не пришла (или не пришла вовсе) — редактор не начинает с пустых каналов, заметки и поверхностей: иначе «Сохранить» стёрло бы их на карте
+            <VisitToothEditor key={chart.data || patientId == null ? open : `${open}-loading`} appointmentId={a.id} number={open} marked={byNumber.get(open)}
               patientId={patientId} phone={contactPhone(a.patient)}
+              chartStatus={patientId == null ? 'ok' : chart.data ? 'ok' : chart.isError ? 'failed' : 'loading'}
+              onChartNote={chart.data?.find((t) => t.number === open)?.note}
+              onChartSurfaces={chart.data?.find((t) => t.number === open)?.surfaces}
               onChart={chart.data?.find((t) => t.number === open)?.state}
               onChartEndo={chart.data?.find((t) => t.number === open)?.endo}
               onChartCanals={chart.data?.find((t) => t.number === open)?.canals}
@@ -251,13 +255,19 @@ export function VisitTeeth({ appointment: a, me, readOnly, onMedical, onOpen, op
 }
 
 /** @param onMore «＋ Выбрать несколько зубов»: к формуле, выбор остаётся — нажать ещё зубы и поставить всем одно состояние */
-export function VisitToothEditor({ appointmentId, number, marked, patientId, phone, onChart, onChartEndo, onChartCanals, plan, onSaved, onCancel, onMore }: {
+export function VisitToothEditor({ appointmentId, number, marked, patientId, phone, onChart, chartStatus, onChartNote, onChartSurfaces, onChartEndo, onChartCanals, plan, onSaved, onCancel, onMore }: {
   appointmentId: number
   number: number
   marked?: VisitTooth
   patientId?: number | null
   phone?: string | null
   onChart?: ToothState
+  /** Карта зубов пациента: пришла, ещё грузится или не загрузилась (тогда не сохраняем — можно стереть каналы и заметку на карте) */
+  chartStatus?: 'ok' | 'loading' | 'failed'
+  /** Заметка зуба на карте — с неё начинаем: отметка приёма её не стирает */
+  onChartNote?: string
+  /** Поверхности зуба на карте — с них начинаем: врач правит, а не вводит заново */
+  onChartSurfaces?: Surface[]
   /** Каналы на карте сейчас — с них начинаем: отметка приёма их не стирает */
   onChartEndo?: ToothEndo
   /** Каналы с РДЗ на карте (V332): записаны в этом приёме — с них, иначе с карты; не меняли — не отправляем */
@@ -269,8 +279,8 @@ export function VisitToothEditor({ appointmentId, number, marked, patientId, pho
   onMore: () => void
 }) {
   const [state, setState] = useState<ToothState | null>(marked?.state ?? null)
-  const [note, setNote] = useState(marked?.note ?? '')
-  const [surfaces, setSurfaces] = useState<Surface[]>(marked?.surfaces ?? [])
+  const [note, setNote] = useState(marked?.note ?? onChartNote ?? '')
+  const [surfaces, setSurfaces] = useState<Surface[]>(marked?.surfaces ?? onChartSurfaces ?? [])
   const [endo, setEndo] = useState<ToothEndo>(marked?.endo ?? onChartEndo ?? 'NONE')
   const suggested = suggestedState(plan)
   const sentEndo: ToothEndo = hasCanals(state) ? endo : 'NONE'
@@ -318,9 +328,10 @@ export function VisitToothEditor({ appointmentId, number, marked, patientId, pho
       <label className="field"><span>Заметка — необязательно</span>
         <input maxLength={500} value={note} placeholder="Материал" onChange={(e) => setNote(e.target.value)} />
       </label>
+      {chartStatus === 'failed' && <p className="error" role="alert">Карта зубов не загрузилась — закройте карточку и откройте снова, иначе сохранение могло бы стереть каналы и заметку на карте.</p>}
       {error && <p className="error" role="alert">{Object.values(error.fieldErrors)[0] ?? error.message}</p>}
       <div className="actions">
-        <button type="submit" className="btn primary" disabled={busy || !state || Boolean(canalsError)}>Сохранить</button>
+        <button type="submit" className="btn primary" disabled={busy || !state || Boolean(canalsError) || chartStatus === 'loading' || chartStatus === 'failed'}>Сохранить</button>
         {/* Отметили по ошибке: на карте вернётся, как было до приёма (если её с тех пор не меняли) */}
         {marked && <button type="button" className="btn" disabled={busy} onClick={() => remove.mutate()}>Убрать</button>}
         <button type="button" className="btn ghost" onClick={onCancel}>Отмена</button>

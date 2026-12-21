@@ -13460,6 +13460,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/appointments/cash-forecast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["cash"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/appointments/cash-entries": {
         parameters: {
             query?: never;
@@ -25251,6 +25267,40 @@ export interface components {
             name: string;
             colleague?: string;
             notified: string[];
+        };
+        CashForecastView: {
+            /** Format: date */
+            today: string;
+            weeks: components["schemas"]["CashForecastWeek"][];
+            /** Format: int64 */
+            avgDaySom: number;
+            /** Format: int64 */
+            avgCheckSom: number;
+            /** Format: int32 */
+            sampleDays: number;
+            /** Format: int64 */
+            debtsNoDateSom: number;
+            /** Format: int64 */
+            totalSom: number;
+        };
+        CashForecastWeek: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** Format: int64 */
+            receivedSom: number;
+            /** Format: int64 */
+            bookedSom: number;
+            /** Format: int32 */
+            bookedVisits: number;
+            /** Format: int64 */
+            fillSom: number;
+            /** Format: int64 */
+            forecastSom: number;
+            /** Format: int64 */
+            debtsDueSom: number;
+            current: boolean;
         };
         PaymentQueryCashEntry: {
             /** Format: date-time */
@@ -49688,6 +49738,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChairCheckView"];
+                };
+            };
+        };
+    };
+    cash: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashForecastView"];
                 };
             };
         };

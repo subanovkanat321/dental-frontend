@@ -264,7 +264,8 @@ export function TreatmentPlan({ patient, prefill = null, readOnly, heading = tru
                         { label: 'Ниже', icon: '↓', disabled: at >= mine.length - 1 || move.isPending, onSelect: () => move.mutate({ stepId: s.id, up: false }) },
                       ] : []),
                       { label: 'Прикрепить PDF', hint: 'отчёт Blue Sky Plan, coDiagnostiX', icon: '📎', onSelect: () => setAttaching(s.id) },
-                      { label: 'Удалить этап', icon: 'trash', danger: true, onSelect: () => void ask(`Удалить этап «${s.title}»?`).then((ok) => ok && remove.mutate(s.id)) },
+                      // Сделанный этап уже в счёте приёма и на карте зубов — сначала «вернуть в план» (снять галочку), потом удалять
+                      ...(!s.doneAt || !isCurrent ? [{ label: 'Удалить этап', icon: 'trash', danger: true, onSelect: () => void ask(`Удалить этап «${s.title}»?`).then((ok) => ok && remove.mutate(s.id)) }] : []),
                     ]} />
                   )}
                 </>

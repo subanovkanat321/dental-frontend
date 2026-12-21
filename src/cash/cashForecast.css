@@ -1,0 +1,13 @@
+/* «Прогноз кассы на 8 недель»: строка недели — даты, полоса (записано + досчитано), сумма */
+.cash-forecast-weeks { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }
+.cash-forecast-weeks li { display: grid; grid-template-columns: 9.5rem 1fr auto; align-items: center; gap: 8px; }
+.cash-forecast-weeks li.current .cash-forecast-name { font-weight: 600; }
+.cash-forecast-bar { display: flex; height: 10px; border-radius: 5px; background: var(--sunken); overflow: hidden; }
+.cash-forecast-bar .booked { background: var(--chart-1); }
+.cash-forecast-bar .fill { background: var(--chart-1); opacity: .35; }
+.cash-forecast-debt { grid-column: 2 / -1; }
+@media (max-width: 760px) {
+  .cash-forecast-weeks li { grid-template-columns: 1fr auto; }
+  .cash-forecast-bar { grid-column: 1 / -1; order: 3; }
+  .cash-forecast-debt { grid-column: 1 / -1; order: 4; }
+}

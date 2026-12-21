@@ -407,3 +407,17 @@ test('протез на всю дугу (All-on-4) в «Зубах этого п
   expect(block.querySelector('[data-part="prosthesis"][data-prosthesis="FIXED_TEMPORARY"]')).not.toBeNull()
   expect(block.querySelectorAll('[data-part="pontic"]')).toHaveLength(6)
 })
+
+test('заметка зуба с карты не стирается отметкой приёма: редактор начинает с неё; «Сохранить» ждёт карту', async () => {
+  const calls = backend(appointment(10, 1, '00:05', 'Бакыт М.', { status: 'DONE', version: 1 }))
+  server.use(http.get('*/api/patients/:id/teeth', () => HttpResponse.json([
+    { number: 46, state: 'CARIES', surfaces: ['O', 'D'], note: 'бруксизм, скол' },
+  ] satisfies Schemas['ToothView'][])))
+  const block = await expand(await inline(appointment(10, 1, '00:05', 'Бакыт М.', { status: 'DONE', version: 1 })))
+  await userEvent.click(await within(block).findByRole('button', { name: /^Зуб 46:/ }))
+  const editor = await within(block).findByRole('form', { name: 'Зуб 46' })
+  await waitFor(() => expect(within(editor).getByRole('textbox')).toHaveValue('бруксизм, скол'))
+  await userEvent.click(within(editor).getByRole('button', { name: /Пломба/ }))
+  await userEvent.click(within(editor).getByRole('button', { name: 'Сохранить' }))
+  await waitFor(() => expect(calls.put).toEqual([{ number: 46, state: 'FILLING', surfaces: ['O', 'D'], endo: 'NONE', note: 'бруксизм, скол' }]))
+})

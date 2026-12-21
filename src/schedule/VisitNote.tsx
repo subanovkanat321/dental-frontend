@@ -10,6 +10,7 @@ import { PreviousSheet, SaveTemplateSheet, TemplateSheet } from './VisitNoteShee
 import { DiagnosisPicker } from './DiagnosisPicker'
 import { LOCKED_HINT, lockedForMe } from './lineLabel'
 import { useWorkSave } from '../lib/workSave'
+import { useUnsaved } from '../lib/unsaved'
 
 type Appointment = Schemas['AppointmentView']
 type Me = Schemas['BookingViewsMe']
@@ -107,6 +108,8 @@ export function VisitNote({ appointment: a, me, part }: { appointment: Appointme
   })
   // «Дальше ›» (по шагам) — тот же PUT, что «Сохранить заметку»
   useWorkSave('note', changed && note.data?.editable !== false ? save.mutateAsync : null)
+  // Набранная и не сохранённая заметка: Esc, ✕, «назад» и переход в медкарту спросят, а не сотрут её молча
+  useUnsaved(changed && note.data?.editable !== false)
 
   if (note.isPending || note.error) return null
   if (note.data.editable === false) {
