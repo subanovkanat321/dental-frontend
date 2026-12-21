@@ -3,6 +3,7 @@ import { PushNotifications } from '@capacitor/push-notifications'
 import { StatusBar, Style } from '@capacitor/status-bar'
 
 import { api } from '../api/client'
+import { startLock } from './appLock'
 import { nativePlatform, sameSitePath } from './native'
 import { nativeConnected, nativePermission, nativePushSupported, registerNativePush, rememberNativeConnected } from './push'
 
@@ -24,6 +25,8 @@ export function start(): void {
     else void App.minimizeApp()
   })
   void App.addListener('appUrlOpen', ({ url }) => open(url))
+  // Блокировка по Face ID / отпечатку — если сотрудник включил её в «Моём профиле» (appLock.ts)
+  startLock((listener) => App.addListener('appStateChange', listener))
   void App.getLaunchUrl().then((launch) => {
     if (!launch?.url || alreadyOpened(launch.url)) return
     open(launch.url)

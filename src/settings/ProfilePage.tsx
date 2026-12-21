@@ -16,6 +16,7 @@ import { telegram } from '../lib/telegram'
 import { PasswordSection } from './PasswordSection'
 import { DeleteAccountSection } from './DeleteAccountSection'
 import { TelegramSection } from './TelegramSection'
+import { AppLockSection } from './AppLockSection'
 import { PasskeySection } from './PasskeySection'
 import { showsPlatform } from '../platform/platformAccess'
 import { HelpHint } from '../help/HelpHint'
@@ -66,6 +67,8 @@ export function ProfilePage({ me, onBack, footer }: { me: Me; onBack: () => void
       <TelegramSection />
       {/* Вход по отпечатку / Face ID (passkey): добавочный способ, без пароля */}
       <PasskeySection />
+      {/* Только в приложении из магазина: Face ID / отпечаток при запуске (закрывает экран, не выход) */}
+      <AppLockSection />
       {/* Внизу, не «надо сделать»: логин с паролем — для входа без Telegram */}
       <PasswordSection platform={showsPlatform(me)} />
       {/* Совсем внизу: удалить свой аккаунт, руководителю — попросить удалить клинику (Apple 5.1.1(v)) */}

@@ -37,6 +37,9 @@
 	<!-- Долгое нажатие на картинку → «Сохранить в Фото» (WebView) -->
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Tish сохранит картинку в «Фото», когда вы нажмёте «Сохранить» — например, план лечения или бонусную карту.</string>
+	<!-- «Блокировка по Face ID» (src/native/appLock.ts): без этой строки iPhone не даёт спросить лицо -->
+	<key>NSFaceIDUsageDescription</key>
+	<string>Face ID закрывает Tish от посторонних: данные пациентов откроются только вам.</string>
 	<!-- «🎙 Диктовка» заметки к приёму (src/schedule/Dictation.tsx): речь в текст средствами iPhone -->
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Микрофон нужен для диктовки: вы говорите заметку к приёму, Tish записывает её текстом.</string>
