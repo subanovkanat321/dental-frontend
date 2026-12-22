@@ -184,12 +184,17 @@ test('«Позвать снова»: «🔴 есть срочное» у пац�
     http.get('*/api/patient/me', () => HttpResponse.json(me)),
     http.get('*/api/comebacks', () => HttpResponse.json({ patients, planSom: 15000, planPatients: 2, noShows: 0, recalls: 0, total: 2, sent: 0,
       agreed: 0, cancelled: 0 } satisfies Schemas['ComebacksBoard'])),
+    // «План есть» грузится своим адресом (2026-12-21: карточки)
+    http.get('*/api/comebacks/plans', () => HttpResponse.json({ patients, total: 2, totalSom: 15000, allPatients: 2, allSom: 15000, days: 30,
+      doctors: [], sent: 0 } satisfies Schemas['ComebacksPlanBoard'])),
   )
   server.use(http.get('*/api/patients/recent', () => HttpResponse.json([])),
     http.get('*/api/comebacks/result', () => HttpResponse.json({ invited: 0, returned: 0, returnedPlanSom: 0, paidSom: 0 })))
   window.location.hash = '/patients'
   renderApp()
   await userEvent.click(await findSub('Позвать снова'))
+  // «Позвать снова» открывается карточками (2026-12-21): список — после выбора карточки «План есть»
+  await userEvent.click(within(await screen.findByRole('group', { name: 'Кого позвать' })).getByRole('button', { name: /План есть/ }))
   const list = await screen.findByRole('list', { name: 'Кого вернуть' })
   const rows = within(list).getAllByRole('listitem')
   expect(rows[0]).toHaveTextContent('🔴 есть срочное')

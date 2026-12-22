@@ -7,6 +7,7 @@ import { phoneFromInput, phoneToInput } from '../clinic/phone'
 import { ask } from '../lib/confirm'
 import { GUARDIAN_RELATION, guardianLine, type GuardianRelation } from '../lib/guardian'
 import { Select } from '../layout/Select'
+import { usePhoneHidden } from './usePhoneHidden'
 
 type Patient = Schemas['PatientView']
 
@@ -54,6 +55,7 @@ export function GuardianBox({ patient, canEdit }: { patient: Patient; canEdit: b
 }
 
 function GuardianForm({ patient, onDone, onCancel }: { patient: Patient; onDone: () => void; onCancel: () => void }) {
+  const phoneHidden = usePhoneHidden()
   const g = patient.guardian
   const [f, setF] = useState({ fullName: g?.fullName ?? '', relation: g?.relation ?? 'MOTHER', phone: phoneToInput(g?.phone) })
   const save = useMutation<Patient, ApiError>({
@@ -79,9 +81,13 @@ function GuardianForm({ patient, onDone, onCancel }: { patient: Patient; onDone:
           {RELATIONS.map(([key, text]) => <option key={key} value={key}>{text}</option>)}
         </Select></label>
       {err('relation') && <p className="error">{err('relation')}</p>}
-      <label className="field"><span>Телефон представителя</span>
-        <PhoneInput label="Телефон представителя" value={f.phone} onChange={(v) => setF({ ...f, phone: v })} /></label>
-      <p className="hint small">Пусто — номер из карточки пациента.</p>
+      {phoneHidden
+        ? <p className="hint small">Номер представителя скрыт — его видит руководитель; он остаётся как был.</p>
+        : <>
+            <label className="field"><span>Телефон представителя</span>
+              <PhoneInput label="Телефон представителя" value={f.phone} onChange={(v) => setF({ ...f, phone: v })} /></label>
+            <p className="hint small">Пусто — номер из карточки пациента.</p>
+          </>}
       {err('phone') && <p className="error">{err('phone')}</p>}
       {save.error && !Object.keys(save.error.fieldErrors).length && <p className="error" role="alert">{save.error.message}</p>}
       <div className="actions">

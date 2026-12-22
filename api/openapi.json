@@ -6359,6 +6359,34 @@
         }
       }
     },
+    "/api/clinic/hide-patient-phone" : {
+      "put" : {
+        "tags" : [ "clinic-controller" ],
+        "operationId" : "hidePatientPhone",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ClinicControllerHidePatientPhone"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ClinicControllerHidePatientPhone"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/clinic/festive" : {
       "put" : {
         "tags" : [ "festive-settings-controller" ],
@@ -38194,6 +38222,9 @@
           },
           "logoUrl" : {
             "type" : "string"
+          },
+          "hidePatientPhone" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "independentDoctors", "listed", "ownHours", "recallMonths", "separateSupplies", "settingUp" ]
@@ -38876,6 +38907,13 @@
           }
         },
         "required" : [ "on" ]
+      },
+      "ClinicControllerHidePatientPhone" : {
+        "properties" : {
+          "hidePatientPhone" : {
+            "type" : "boolean"
+          }
+        }
       },
       "FestiveSettingsControllerFestiveView" : {
         "properties" : {
@@ -55870,6 +55908,9 @@
             "items" : {
               "$ref" : "#/components/schemas/RelativesWard"
             }
+          },
+          "phoneHidden" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "admin", "bookingEnabled", "canChangeClinic", "daysAhead", "doctor", "hasCard", "hasReception", "maxRelatives", "owner", "platform", "platformPasswordShort", "reception", "waiting" ]

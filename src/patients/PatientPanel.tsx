@@ -26,6 +26,7 @@ import { SourceLine } from './SourceLine'
 import { FamilyBox } from './FamilyBox'
 import { FamilyLine, FamilySheet } from './FamilyView'
 import { useFamilyOverview } from './family'
+import { usePhoneHidden } from './usePhoneHidden'
 import { useMedia } from '../lib/useMedia'
 import type { BookPreset } from './ComebackTab'
 import { ReferralBox } from '../refer/ReferralBox'
@@ -143,6 +144,7 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
   // Семья целиком (владелец 2026-12-02: «семейный бюджет … сейчас незаметно»): чип под именем и окно «Семья»
   const family = useFamilyOverview(patientId)
   // Телефон: рядом с именем — кнопки, левая колонка шапки узкая: семья — своей строкой во всю ширину под шапкой
+  const phoneHidden = usePhoneHidden()
   const phone = useMedia('(max-width: 640px)')
   const debts = useQuery({
     queryKey: ['debts', 'patient', patientId],
@@ -282,6 +284,7 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
                 : <span key="phone" className="num">{formatPhone(patient.phone)}</span>)
                 // Записали без номера, «как в тетради» (V274): добавить — та же форма, что ✏️
                 // У ребёнка с номером представителя — пишем представителю, «добавить номер» не нужно
+                : phoneHidden ? <span key="phone" className="hint">номер скрыт</span>
                 : patient?.guardian?.phone ? null
                 : patient && mine ? <button key="phone" type="button" className="link patient-add-phone" onClick={() => { setTab('more'); setEditing(true) }}>＋ Добавить номер</button>
                 : patient ? <span key="phone">без номера</span> : null,

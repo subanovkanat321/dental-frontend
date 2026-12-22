@@ -4,6 +4,7 @@ import { rowOpen } from '../lib/rowClick'
 import { formatPhone, shortDate, somNumber, somText, todayIn } from '../lib/time'
 import { tagsOf, type Tag } from '../tags/tags'
 import { nextSort, type Sort, type SortBy } from './patientSort'
+import { usePhoneHidden } from './usePhoneHidden'
 
 type Row = Schemas['PatientListControllerPatientRow']
 type Doctor = Schemas['DoctorView']
@@ -70,6 +71,7 @@ export function PatientTableRow({ p, open, active, money, doctors, colorDoctors,
   /** В семье: значок «👨‍👩‍👧 4» у имени (название семьи — подсказкой) */
   family?: { name?: string; count: number }
 }) {
+  const hidden = usePhoneHidden()
   const doctor = p.doctorId != null ? doctors.find((d) => d.id === p.doctorId) : undefined
   const shownTags = tagsOf(p, tags)
   return (
@@ -77,7 +79,7 @@ export function PatientTableRow({ p, open, active, money, doctors, colorDoctors,
       <span className="calm-main">
         <span className="calm-title"><button type="button" className="row-link calm-name" onClick={open}>{p.fullName}</button>
           {family && <span className="family-badge" title={family.name} aria-label={`${family.name ?? 'Семья'}: ${family.count}`}><span aria-hidden="true">👨‍👩‍👧 {family.count}</span></span>}</span>
-        <span className="calm-sub">{p.phone ? <span className="num">{formatPhone(p.phone)}</span> : 'без телефона'}</span>
+        <span className="calm-sub">{p.phone ? <span className="num">{formatPhone(p.phone)}</span> : hidden ? 'номер скрыт' : 'без телефона'}</span>
       </span>
       {/* Телефон: одна дата справа — следующая запись или когда был */}
       <span className="calm-meta pl-phone-meta">

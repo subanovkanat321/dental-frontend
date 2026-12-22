@@ -22,6 +22,7 @@ import { plural } from '../lib/plural'
 import { PhoneInput } from './PhoneInput'
 import { PhoneListInput } from './PhoneListInput'
 import { FestiveSetting } from './FestiveSetting'
+import { HidePhoneSetting } from './HidePhoneSetting'
 import { SetupChecklist } from './SetupChecklist'
 import { hoursText } from './setupSteps'
 import { phoneText } from '../team/texts'
@@ -73,6 +74,11 @@ function AboutChapters({ me, clinic: c }: { me: Me; clinic: Clinic }) {
         {me.admin && (
           <Chapter id="payment" single summary={deposit.data && (DEPOSIT_SHORT[deposit.data.mode ?? 'OFF'] + (deposit.data.hasQr ? ' · QR есть' : ''))}>
             <DepositSettings />
+          </Chapter>
+        )}
+        {me.admin && (
+          <Chapter id="phone-hidden" single summary={c.hidePatientPhone ? 'скрыт от врачей' : 'виден всем'}>
+            <HidePhoneSetting canEdit={me.admin} clinic={c} />
           </Chapter>
         )}
         <Chapter id="festive" single summary={c.festiveOff ? 'выключено' : 'включено'}><FestiveSetting canEdit={me.admin} clinic={c} /></Chapter>

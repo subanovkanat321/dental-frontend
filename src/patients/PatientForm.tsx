@@ -13,6 +13,7 @@ import { formatPhone, todayIn } from '../lib/time'
 import { useClose } from '../lib/useClose'
 import { Select } from '../layout/Select'
 import { advanceOnEnter } from '../lib/advance'
+import { usePhoneHidden } from './usePhoneHidden'
 
 type Patient = Schemas['PatientView']
 
@@ -30,6 +31,7 @@ export function PatientForm({ patient: p, onSaved, onOpenOther, onCancel }: {
   onOpenOther?: (id: number) => void
   onCancel?: () => void
 }) {
+  const phoneHidden = usePhoneHidden()
   const client = useQueryClient()
   const [f, setF] = useState({ fullName: p?.fullName ?? '', phone: phoneToInput(p?.phone), birthDate: p?.birthDate ?? '', workplace: p?.workplace ?? '', source: p?.sourceId != null ? String(p.sourceId) : '' })
   const sources = useSources()
@@ -77,12 +79,14 @@ export function PatientForm({ patient: p, onSaved, onOpenOther, onCancel }: {
       <label className="field"><span>Имя пациента</span>
         <input ref={nameRef} value={f.fullName} required maxLength={200} autoComplete={autofill ? 'name' : 'off'} autoFocus enterKeyHint="next" onChange={(e) => set('fullName')(e.target.value)} /></label>
       {err('fullName') && <p className="error">{err('fullName')}</p>}
-      <label className="field"><span>Телефон</span>
-        <PhoneInput label="Телефон" value={f.phone} onChange={set('phone')} trailing={p ? null : contactButton.button} autoFillTel={autofill} /></label>
+      {phoneHidden && p
+        ? <p className="field"><span>Телефон</span><span className="hint">номер скрыт — его видит руководитель</span></p>
+        : <label className="field"><span>Телефон</span>
+            <PhoneInput label="Телефон" value={f.phone} onChange={set('phone')} trailing={p ? null : contactButton.button} autoFillTel={autofill} /></label>}
       {!p && contactButton.hint}
       {err('phone') && <p className="error">{err('phone')}</p>}
       {/* Как в тетради (2026-11-30): новый пациент — можно без номера; номер, который уже был, — только исправить */}
-      {!p?.phone && !f.phone.trim() && !err('phone') && <p className="hint small">{p ? 'Номера пока нет — впишите, когда узнаете' : 'Номера нет под рукой — можно без него: добавите потом'}</p>}
+      {!(phoneHidden && p) && !p?.phone && !f.phone.trim() && !err('phone') && <p className="hint small">{p ? 'Номера пока нет — впишите, когда узнаете' : 'Номера нет под рукой — можно без него: добавите потом'}</p>}
       {!p && <ContactPick onContact={fromContact} picker={false} />}
       <div className="row">
         <label className="field"><span>Дата рождения</span>
