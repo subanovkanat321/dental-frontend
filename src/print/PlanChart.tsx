@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 
 import { api, unwrap, type Schemas } from '../api/client'
 import { dentitionOf } from '../medical/dentition'
-import { PlanArchChart } from './PlanArchChart'
+import { PlanPanoChart } from './PlanPanoChart'
 import { toothWork } from '../medical/planKinds'
 import { TOOTH_ENDO, TOOTH_STATES } from '../medical/toothStates'
 
@@ -18,7 +18,7 @@ const TEXTS = {
 }
 
 /**
- * Зубная формула на листе плана (шаг 4А, опыт Dentist Plus; с 2026-12-22 — «челюстью», {@link PlanArchChart}): обе челюсти рисунком из карты зубов — состояние цветом
+ * Зубная формула на листе плана (шаг 4А, опыт Dentist Plus; с 2026-12-22 — «челюстью», {@link PlanPanoChart}): обе челюсти рисунком из карты зубов — состояние цветом
  * (кариес, пломба, коронка, имплант, удалён), зуб, у которого есть несделанный этап плана, — в пунктирной рамке.
  * Рисунок — общий с планом у пациента ({@link PlanFormula}); здесь — вся карта зубов, у пациента — только зубы плана.
  * Карту не дали (нет доступа) — формулы нет, лист печатается без неё.
@@ -39,5 +39,5 @@ export function PlanChart({ patient, steps }: { patient: Patient; steps: Step[] 
   if (stageList.size > 1) {
     for (const x of steps) if (!x.doneAt && x.tooth != null && (!stages.has(x.tooth) || x.stage < stages.get(x.tooth)!)) stages.set(x.tooth, x.stage)
   }
-  return <PlanArchChart dentition={dentitionOf(patient)} teeth={teeth.data} planned={planned} texts={TEXTS} work={toothWork(steps)} stages={stages} />
+  return <PlanPanoChart dentition={dentitionOf(patient)} teeth={teeth.data} planned={planned} texts={TEXTS} work={toothWork(steps)} stages={stages} />
 }

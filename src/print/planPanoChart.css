@@ -1,0 +1,22 @@
+/* Формула плана «как на панораме»: зубы спереди по дуге, кость челюсти мягкой подложкой */
+.plan-pano .pano-canvas { position: relative; width: 100%; container-type: inline-size; }
+.plan-pano .pano-row { position: absolute; inset: 0; pointer-events: none; }
+.plan-pano .pano-tooth { position: absolute; display: block; }
+.plan-pano .pano-tooth .tooth-glyph { width: 100%; max-width: none; }
+.plan-pano .pano-num {
+  position: absolute; left: 50%; transform: translateX(-50%) rotate(calc(-1 * var(--a, 0deg))); font-size: 2.1cqw; font-weight: 600; line-height: 1;
+  color: var(--text, #1b2a2e); white-space: nowrap;
+}
+.plan-pano [data-jaw="upper"] .pano-num { top: -3.4cqw; }
+.plan-pano [data-jaw="lower"] .pano-num { bottom: -3.4cqw; }
+.plan-pano .pano-tooth.planned { outline: 0.25cqw dashed var(--accent, #0f7c6c); outline-offset: 0.4cqw; border-radius: 1cqw; background: color-mix(in srgb, var(--accent, #0f7c6c) 10%, transparent); }
+.plan-pano .pano-stage {
+  position: absolute; right: -0.6cqw; top: 40%; min-width: 2.6cqw; height: 2.6cqw; border-radius: 50%; display: grid; place-items: center;
+  background: #b4741a; color: #fff; font: 600 1.7cqw/1 inherit; font-style: normal;
+}
+/* «Кость»: две плавные полосы под корнями — светло-голубые, как на панораме */
+.plan-pano .pano-bone { position: absolute; left: 3%; right: 3%; height: 30%; border-radius: 50% / 100%; background: linear-gradient(180deg, #e8f1f6, #f4f8fb); }
+.plan-pano .pano-bone.upper { top: 4%; border-radius: 0 0 50% 50% / 0 0 100% 100%; background: linear-gradient(0deg, #e6eff5, #f6f9fc); height: 38%; }
+.plan-pano .pano-bone.lower { bottom: 4%; border-radius: 50% 50% 0 0 / 100% 100% 0 0; height: 38%; }
+.plan-pano { break-inside: avoid; }
+.plan-pano svg { print-color-adjust: exact; -webkit-print-color-adjust: exact; }

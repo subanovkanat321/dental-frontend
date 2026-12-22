@@ -76,7 +76,7 @@ test('лист плана: формула обеих челюстей с сос�
   expect(within(chart).getByLabelText('36 · Кариес · в плане')).toBeInTheDocument()
   expect(within(chart).getByLabelText('46 · Удалён · в плане')).toBeInTheDocument()
   expect(within(chart).getByLabelText('16 · Коронка')).toBeInTheDocument()
-  // Формула — челюстями (дуги, вид сверху): зубы плана — в рамке «planned», легенда — виды работ (имплант, пломба, коронка)
+  // Формула — как на панораме (зубы спереди по дуге): зубы плана — в рамке «planned», легенда — виды работ (имплант, пломба, коронка)
   expect(within(chart).getByLabelText('46 · Удалён · в плане')).toHaveClass('planned')
   expect(within(chart).getByLabelText('36 · Кариес · в плане')).toHaveClass('planned')
   expect(within(chart).getByLabelText('16 · Коронка')).not.toHaveClass('planned')
