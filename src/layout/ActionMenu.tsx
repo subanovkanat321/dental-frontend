@@ -184,6 +184,8 @@ export function ActionMenu({ label, title, items, className = 'btn', disabled, c
   const [up, setUp] = useState(false)
   // Сколько места до края окна в сторону списка: длиннее — прокрутка внутри списка, а не обрезка краем
   const [room, setRoom] = useState<number | null>(null)
+  // Где кнопка на экране: список ставим по этим координатам (position: fixed) — его не режут шапка карточки и края панели
+  const [box, setBox] = useState<{ top?: number; bottom?: number; left?: number; right?: number; minWidth: number } | null>(null)
   const wrap = useRef<HTMLSpanElement>(null)
   const menu = useRef<HTMLDivElement>(null)
   const button = useRef<HTMLButtonElement>(null)
@@ -212,10 +214,18 @@ export function ActionMenu({ label, title, items, className = 'btn', disabled, c
       setOpen(false)
     }
     document.addEventListener('keydown', onKey, true)
+    // Список привязан к окну, а не к кнопке: прокрутили страницу или изменили окно — закрываем, чтобы не «висел» в воздухе
+    const onMove = (e: Event) => { if (!menu.current?.contains(e.target as Node)) setOpen(false) }
+    if (!sheet) {
+      window.addEventListener('scroll', onMove, true)
+      window.addEventListener('resize', onMove)
+    }
     // На телефоне фон листа сам закрывает по нажатию: pointerdown ловит только компьютерный список
     if (!sheet) document.addEventListener('pointerdown', onDown)
     return () => {
       document.removeEventListener('keydown', onKey, true)
+      window.removeEventListener('scroll', onMove, true)
+      window.removeEventListener('resize', onMove)
       document.removeEventListener('pointerdown', onDown)
     }
   }, [open, sheet])
@@ -224,7 +234,10 @@ export function ActionMenu({ label, title, items, className = 'btn', disabled, c
 
   const list = (
     <div ref={menu} id={id} role="menu" aria-label={label} className={['pop-menu action-menu', sheet && 'sheet', !sheet && up && 'up', !sheet && align === 'right' && 'right'].filter(Boolean).join(' ')} onKeyDown={onMenuKey}
-      style={!sheet && room != null ? { maxHeight: room, overflowY: 'auto' } : undefined}>
+      style={!sheet && room != null ? {
+        maxHeight: room, overflowY: 'auto',
+        ...(box ? { position: 'fixed', top: box.top ?? 'auto', bottom: box.bottom ?? 'auto', left: box.left ?? 'auto', right: box.right ?? 'auto', minWidth: box.minWidth } : {}),
+      } : undefined}>
       {title && <div className="menu-title" role="presentation">{title}</div>}
       <MenuItems items={items} onPick={() => close(false)} />
     </div>
@@ -243,6 +256,10 @@ export function ActionMenu({ label, title, items, className = 'btn', disabled, c
           const goUp = below < items.length * 52 + 24 && above > below
           setUp(goUp)
           setRoom(Math.max(160, (goUp ? above : below) - 16))
+          if (rect) {
+            setBox({ top: goUp ? undefined : rect.bottom + 4, bottom: goUp ? window.innerHeight - rect.top + 4 : undefined,
+              ...(align === 'right' ? { right: Math.max(8, window.innerWidth - rect.right) } : { left: Math.max(8, rect.left) }), minWidth: rect.width })
+          }
           setOpen((v) => !v)
         }}>
         {content ?? label}{caret && <> <span aria-hidden="true" className="action-menu-caret">▾</span></>}

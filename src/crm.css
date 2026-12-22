@@ -3210,6 +3210,8 @@ a.menu-item { box-sizing: border-box; text-decoration: none; }
 .pop-menu.action-menu { position: absolute; top: calc(100% + 4px); left: 0; width: max-content; min-width: 100%; max-width: min(320px, calc(100vw - 32px)); }
 .pop-menu.action-menu.up { top: auto; bottom: calc(100% + 4px); }
 .pop-menu.action-menu.right { left: auto; right: 0; }
+/* Открытый список «⋯» стоит по координатам окна (fixed): шапка карточки с z-index выше тела не должна его перекрывать */
+.panel-head:has(.pop-menu.action-menu), .appt-card .panel-head:has(.pop-menu.action-menu) { z-index: 40; }
 .pop-menu.action-menu.sheet { position: static; cursor: auto; width: 100%; max-width: none; min-width: 0; gap: 2px; padding: 10px 10px calc(14px + env(safe-area-inset-bottom));
   border: 0; border-radius: 20px 20px 0 0; animation: sheet-up .2s ease-out; }
 .pop-menu.action-menu.sheet::before { content: ""; justify-self: center; width: 40px; height: 4px; margin-bottom: 6px; border-radius: 2px; background: var(--line-strong); }
