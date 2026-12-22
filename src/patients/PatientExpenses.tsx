@@ -105,6 +105,7 @@ export function PatientExpenses({ patient, me, doctorId }: {
             <input type="number" min={1} inputMode="numeric" required autoFocus value={amount} onChange={(e) => setAmount(e.target.value)} /></label>
           <div className="field"><span>Статья</span>
             <CategoryPick value={category} other={other} onChange={setCategory} onOther={setOther} /></div>
+            {category === LAB && <p className="hint small">Работу техника лучше оформить заказом в лабораторию («⋯ → В лабораторию»): расход запишется сам при оплате. Не вносите его в обоих местах — он посчитается дважды.</p>}
           <label className="field"><span>Комментарий (необязательно)</span>
             <input maxLength={200} placeholder="Например: коронка, 2 зуба" value={comment} onChange={(e) => setComment(e.target.value)} /></label>
           <ExpenseOwner me={me} value={owner} onChange={setOwner} />

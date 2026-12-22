@@ -159,6 +159,24 @@ test('оплата технику: «⋯ → Оплатить технику…�
   expect(await within(group).findByText(/оплачено/)).toBeInTheDocument()
 })
 
+test('оплата технику: расход на технику уже записан вручную — галочка снята и предупреждение, расход не дублируется', async () => {
+  window.location.hash = '/lab'
+  const calls = backend([ready])
+  server.use(http.get('*/api/patients/:id/expenses', () => HttpResponse.json([
+    { id: 9, spentOn: todayIn(), amountSom: 10000, category: 'Техник', fromCash: false },
+  ])))
+  renderApp()
+  const group = await screen.findByRole('region', { name: 'Готово — ждёт установки' })
+  await userEvent.click(within(group).getByRole('button', { name: 'Ещё: Винир 11' }))
+  await userEvent.click(screen.getByRole('menuitem', { name: 'Оплатить технику…' }))
+  const dialog = await screen.findByRole('dialog', { name: 'Оплатить технику' })
+  expect(await within(dialog).findByRole('status')).toHaveTextContent(/уже записан расход на технику: Техник 10\s000 сом/)
+  expect(within(dialog).getByRole('checkbox', { name: /Записать в «Расходы»/ })).not.toBeChecked()
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Оплачено' }))
+  await waitForSlow(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(calls).toContainEqual({ path: 'pay 3', body: { expense: false } })
+})
+
 test('карточка приёма: «⋯ → Заказ в лабораторию» — пациент, врач и примерка (этот приём впереди) уже выбраны', async () => {
   const visit = appointment(10, 1, '15:00', 'Бакыт Тестов')
   const calls = backend([])

@@ -1,4 +1,7 @@
+import { useQuery } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
+
+import { api, unwrap } from '../api/client'
 
 import { addDays, somText, todayIn } from '../lib/time'
 import { DateInput } from '../layout/DateInput'
@@ -40,7 +43,17 @@ export function ReworkDialog({ order, onClose }: { order: LabOrder; onClose: () 
  * Второй раз не записать: оплаченную работу сервер не оплачивает (409), пункт пропадает.
  */
 export function PayDialog({ order, onClose, fromLab = false }: { order: LabOrder; onClose: () => void; fromLab?: boolean }) {
+  // Расход на технику по этому пациенту уже записан вручную («Расход (техник, лаборатория)» в приёме) — второй раз не
+  // записываем, иначе он посчитается дважды: галочка снята, а над ней предупреждение
+  const existing = useQuery({
+    queryKey: ['expenses', 'patient', order.patientId],
+    queryFn: () => unwrap(api.GET('/api/patients/{patientId}/expenses', { params: { path: { patientId: order.patientId } } })),
+    retry: false,
+  })
+  const alreadyNoted = (existing.data ?? []).filter((x) => /техник|лаборатор/i.test(x.category ?? ''))
   const [expense, setExpense] = useState(true)
+  const [touched, setTouched] = useState(false)
+  const record = touched ? expense : expense && alreadyNoted.length === 0
   const noPrice = !((order.priceSom ?? 0) > 0)
   const ask = fromLab || noPrice
   const [price, setPrice] = useState(fromLab && order.labPriceSom != null ? String(order.labPriceSom) : '')
@@ -48,7 +61,7 @@ export function PayDialog({ order, onClose, fromLab = false }: { order: LabOrder
   const submit = (e: FormEvent) => {
     e.preventDefault()
     if (ask && !(Number(price) > 0)) return
-    pay.mutate({ id: order.id, paid: true, expense, priceSom: ask ? Number(price) : undefined }, { onSuccess: onClose })
+    pay.mutate({ id: order.id, paid: true, expense: record, priceSom: ask ? Number(price) : undefined }, { onSuccess: onClose })
   }
   const error = pay.error?.fieldErrors.priceSom ?? pay.error?.message
   return (
@@ -67,9 +80,15 @@ export function PayDialog({ order, onClose, fromLab = false }: { order: LabOrder
         <p>«{order.labName}» — {order.work}, {order.patientName}: <strong className="num">{somText(order.priceSom ?? 0)}</strong></p>
       )}
       <label className="check">
-        <input type="checkbox" checked={expense} onChange={(e) => setExpense(e.target.checked)} />
+        <input type="checkbox" checked={record} onChange={(e) => { setTouched(true); setExpense(e.target.checked) }} />
         Записать в «Расходы» — статья «Зуботехническая лаборатория», врач {order.doctorName}
       </label>
+      {alreadyNoted.length > 0 && (
+        <p className="warning small" role="status">
+          У пациента уже записан расход на технику: {alreadyNoted.map((x) => `${x.category} ${somText(x.amountSom)}`).join(', ')}. Галочка снята — чтобы не посчитать
+          дважды. Если это другая работа, поставьте её.
+        </p>
+      )}
       <p className="hint small">Расход врача: виден в «Расходах», «Моих расходах» и в «Чистыми за месяц». Уже записали расход сами — снимите галочку.</p>
       {error && <p className="error" role="alert">{error}</p>}
       <div className="confirm-actions">
