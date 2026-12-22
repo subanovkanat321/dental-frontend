@@ -35,7 +35,7 @@ export function Jaw3dDialog({ title, sub, slots, lang = 'ru', looks, info, list,
   const [layer, setLayer] = useState<JawLayer>('all')
   const [selected, setSelected] = useState<number | null>(null)
   // Покраска меняется только с картой: новый Map с теми же зубами (перерисовка страницы) не перекрашивает 3D
-  const paintKey = [...slots].map(([k, v]) => `${k}:${v.look}:${v.canals ? 1 : 0}`).join(',')
+  const paintKey = [...slots].map(([k, v]) => `${k}:${v.look}:${v.canals ? 1 : 0}:${v.perioMm ?? ''}`).join(',')
   // eslint-disable-next-line react-hooks/exhaustive-deps -- slots читаем по paintKey
   const paint = useMemo(() => jawPaint(slots, layer), [paintKey, layer])
   const legend = jawLegend(slots)

@@ -1,8 +1,12 @@
+import { QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
 import { vi } from 'vitest'
 
 import type { Schemas } from '../api/client'
+import { createQueryClient } from '../api/queryClient'
+import { server } from '../test/server'
 import { PatientJaw3d } from '../medical/PatientJaw3d'
 import { JAW_PAINT, jawLayers, jawLegend, jawPaint, jawSlots, lookOf } from './model'
 
@@ -93,6 +97,12 @@ test('молочные зубы на 3D: в молочном прикусе 20 �
   expect([...jawPaint(jawSlots([], 'PERMANENT')).values()].some((p) => p.primary)).toBe(false)
 })
 
+/** Окно читает пародонтальную карту пациента: свой клиент запросов и ответ сервера (по умолчанию — осмотров нет). */
+function renderJaw(ui: React.ReactElement, perio: Schemas['PerioTooth'][] = []) {
+  server.use(http.get('*/api/patients/1/perio', () => HttpResponse.json({ teeth: perio } satisfies Schemas['PerioCard'])))
+  return render(<QueryClientProvider client={createQueryClient()}>{ui}</QueryClientProvider>)
+}
+
 const TEETH: Schemas['ToothView'][] = [
   { number: 36, state: 'CARIES', surfaces: ['O', 'D'], note: 'Тест: глубокая', updatedAt: '2026-12-10T05:00:00Z', doctorName: 'Иванова', endo: 'NONE' },
   { number: 26, state: 'CROWN', endo: 'CANALS_FILLED' },
@@ -106,7 +116,7 @@ test('врач: окно «Зубы в 3D» — легенда с числом �
   const user = userEvent.setup()
   const onTooth = vi.fn()
   const onClose = vi.fn()
-  render(<PatientJaw3d teeth={TEETH} dentition="PERMANENT" watches={new Map([[47, WATCH]])} onTooth={onTooth} onClose={onClose} />)
+  renderJaw(<PatientJaw3d patientId={1} teeth={TEETH} dentition="PERMANENT" watches={new Map([[47, WATCH]])} onTooth={onTooth} onClose={onClose} />)
   const dialog = screen.getByRole('dialog', { name: 'Зубы в 3D' })
   const legend = within(dialog).getByRole('list', { name: 'Цвета зубов' })
   expect(legend).toHaveTextContent('Кариес · 1')
@@ -132,7 +142,7 @@ test('врач: окно «Зубы в 3D» — легенда с числом �
 
 test('ребёнок: модель получает 20 молочных зубов, у зуба — табличка «55 · Здоров»', async () => {
   const user = userEvent.setup()
-  render(<PatientJaw3d teeth={[]} dentition="PRIMARY" watches={new Map()} onTooth={vi.fn()} onClose={vi.fn()} />)
+  renderJaw(<PatientJaw3d patientId={1} teeth={[]} dentition="PRIMARY" watches={new Map()} onTooth={vi.fn()} onClose={vi.fn()} />)
   expect(await screen.findByText('молочных: 20')).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'модель: место 15' }))
   expect(screen.getByText('метка 55 · Здоров')).toBeInTheDocument()
@@ -159,7 +169,7 @@ test('слои: «Проблемы», «Пломбы и коронки», «Ка
 
 test('врач: фишка «Проблемы» гасит остальные зубы, «Всё» — снова все цветом', async () => {
   const user = userEvent.setup()
-  render(<PatientJaw3d teeth={TEETH} dentition="PERMANENT" watches={new Map([[47, WATCH]])} onTooth={vi.fn()} onClose={vi.fn()} />)
+  renderJaw(<PatientJaw3d patientId={1} teeth={TEETH} dentition="PERMANENT" watches={new Map([[47, WATCH]])} onTooth={vi.fn()} onClose={vi.fn()} />)
   const chips = screen.getByRole('group', { name: 'Что показать на модели' })
   expect(within(chips).getAllByRole('button').map((b) => b.textContent)).toEqual(['Всё', 'Проблемы · 2', 'Пломбы и коронки · 1', 'Каналы · 1'])
   expect(await screen.findByText('бледных: 0')).toBeInTheDocument()
@@ -178,4 +188,19 @@ test('зуб здоров на карте, но в плане лечения —
   const legend = jawLegend(slots)
   expect(legend.find((l) => l.look === 'planned')?.count).toBe(1)
   expect(jawLayers(slots).find((l) => l.layer === 'problems')?.count).toBe(2)
+})
+
+test('пародонт: слой «Пародонт» только у зубов с карманом от 4 мм, у зуба — таблица глубин и кнопка внести', async () => {
+  const user = userEvent.setup()
+  renderJaw(<PatientJaw3d patientId={1} teeth={TEETH} dentition="PERMANENT" watches={new Map()} onTooth={vi.fn()} onClose={vi.fn()} />, [
+    { number: 36, depths: [3, 5, 4, 2, 6, 3], bleeding: true, mobility: 1, examinedAt: '2026-12-22T05:00:00Z' },
+    { number: 11, depths: [2, 2, 2, 2, 2, 2], bleeding: false, mobility: 0, examinedAt: '2026-12-22T05:00:00Z' },
+  ])
+  const dialog = screen.getByRole('dialog', { name: 'Зубы в 3D' })
+  // Слой есть, потому что у одного зуба (36) карман; зуб 11 с нормой в слой не входит
+  expect(await within(dialog).findByRole('button', { name: /Пародонт/ })).toHaveTextContent('Пародонт · 1')
+  await user.click(await screen.findByRole('button', { name: 'модель: место 36' }))
+  const card = screen.getByRole('region', { name: 'Зуб 36' })
+  expect(await within(card).findByLabelText('Пародонт, зуб 36')).toHaveTextContent('до 6 мм — глубокий карман, кровоточит, подвижность 1')
+  expect(within(card).getByRole('button', { name: 'Пародонт: изменить' })).toBeInTheDocument()
 })

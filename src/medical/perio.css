@@ -1,0 +1,10 @@
+.perio-summary { margin: 8px 0; }
+.perio-summary p { margin: 0 0 6px; }
+.perio-table { border-collapse: collapse; font-size: 0.85rem; }
+.perio-table th, .perio-table td { padding: 3px 10px; text-align: center; border: 1px solid var(--line); }
+.perio-table thead th, .perio-table tbody th { color: var(--muted); font-weight: 500; }
+.perio-table td.deep { background: color-mix(in srgb, #E3A21A 25%, var(--surface)); font-weight: 600; }
+.perio-form { display: grid; gap: 12px; }
+.perio-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; border: 0; padding: 0; margin: 0; }
+.perio-row legend { font-weight: 600; margin-bottom: 4px; padding: 0; grid-column: 1 / -1; }
+.perio-row .num { width: 100%; text-align: center; }

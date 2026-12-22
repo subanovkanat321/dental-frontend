@@ -546,7 +546,7 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly,
       )}
       {report && <ToothReport patientId={patientId} phone={contactPhone(patient)} onClose={() => setReport(false)} />}
       {jaw3d && teeth && (
-        <PatientJaw3d teeth={teeth} dentition={dentition} watches={watches} plan={plan} onClose={() => setJaw3d(false)}
+        <PatientJaw3d patientId={patientId} readOnly={readOnly} teeth={teeth} dentition={dentition} watches={watches} plan={plan} onClose={() => setJaw3d(false)}
           onTooth={(n) => { setJaw3d(false); batch.reset(); setPicked([n]) }} />
       )}
       {full && teeth && <ToothFullscreen teeth={teeth} dentition={dentition} patientName={patientName} onClose={() => setFull(false)} />}

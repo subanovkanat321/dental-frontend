@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 
 import type { Schemas } from '../api/client'
 import { Jaw3dDialog } from '../jaw3d/Jaw3dDialog'
@@ -7,6 +7,8 @@ import { shortDate } from '../lib/time'
 import type { Task } from '../tasks/api'
 import { toothName } from './bigToothText'
 import { canalsText } from './canals'
+import { PerioSheet, PerioSummary } from './Perio'
+import { deepest, usePerio } from './perioApi'
 import { PLAN_WORK_RU, toothWork } from './planKinds'
 import type { Step } from './planMarks'
 import type { Dentition } from './dentition'
@@ -20,7 +22,10 @@ type Tooth = Schemas['ToothView']
  * «под наблюдением». Нажал зуб — что на нём, кто и когда отметил, заметка; «Открыть на карте» закрывает 3D и открывает
  * карточку этого зуба (правка — там). Данные — те же, что у карты (`/teeth`, задачи), новых запросов нет.
  */
-export function PatientJaw3d({ teeth, dentition, watches, plan, onTooth, onClose }: {
+export function PatientJaw3d({ patientId, readOnly = false, teeth, dentition, watches, plan, onTooth, onClose }: {
+  patientId: number
+  /** Только просмотр (чужая карта, ассистент): внести осмотр нельзя */
+  readOnly?: boolean
   teeth: readonly Tooth[]
   /** План лечения пациента: зубы с несделанной работой помечены «В плане» (зуб на карте при этом может быть здоров). */
   plan?: readonly Step[]
@@ -31,13 +36,18 @@ export function PatientJaw3d({ teeth, dentition, watches, plan, onTooth, onClose
   onClose: () => void
 }) {
   const byNumber = new Map(teeth.map((t) => [t.number, t]))
+  const perio = usePerio(patientId)
+  const [perioOf, setPerioOf] = useState<number | null>(null)
+  const perioByTooth = useMemo(() => new Map((perio.data?.teeth ?? []).map((x) => [x.number, x])), [perio.data])
+  const depth = useMemo(() => new Map([...perioByTooth].map(([n, x]) => [n, deepest(x)])), [perioByTooth])
   const work = useMemo(() => toothWork(plan), [plan])
   const planned = useMemo(() => new Set([...work].filter(([, w]) => w.plan.length > 0).map(([n]) => n)), [work])
-  const slots = useMemo(() => jawSlots(teeth, dentition, new Set(watches.keys()), planned), [teeth, dentition, watches, planned])
+  const slots = useMemo(() => jawSlots(teeth, dentition, new Set(watches.keys()), planned, depth), [teeth, dentition, watches, planned, depth])
   const list = teeth.filter((t) => t.state !== 'HEALTHY' || (t.endo && t.endo !== 'NONE')).sort((a, b) => a.number - b.number)
   const plannedOnly = [...planned].filter((n) => !list.some((t) => t.number === n)).sort((a, b) => a - b)
   const planText = (n: number) => (work.get(n)?.plan ?? []).map((k) => PLAN_WORK_RU[k]).join(', ')
   return (
+    <>
     <Jaw3dDialog title="Зубы в 3D" sub="Цветом по карте пациента · модель общая, не снимок" slots={slots} onClose={onClose}
       list={list.length || plannedOnly.length ? (
         <ul className="jaw3d-list">
@@ -64,10 +74,16 @@ export function PatientJaw3d({ teeth, dentition, watches, plan, onTooth, onClose
             {planned.has(n) && <p>🗂 В плане: {planText(n)}</p>}
             {watch && <p>🔍 {JAW_LOOK_TEXT.ru.watch}{why ? ` — ${why}` : ''}{watch.dueAt ? `, пересмотреть ${shortDate(watch.dueAt)}` : ''}</p>}
             {t?.note && <p className="hint">Заметка: {t.note}</p>}
+            {perioByTooth.get(n) && <PerioSummary tooth={perioByTooth.get(n)!} />}
             {t?.updatedAt && <p className="hint small">Отметил{t.doctorName ? ` ${t.doctorName},` : ''} {shortDate(t.updatedAt)}</p>}
-            <div><button type="button" className="btn" onClick={() => onTooth(n)}>Открыть на карте</button></div>
+            <div className="form-actions">
+              <button type="button" className="btn" onClick={() => onTooth(n)}>Открыть на карте</button>
+              {!readOnly && n < 49 && <button type="button" className="btn" onClick={() => setPerioOf(n)}>{perioByTooth.has(n) ? 'Пародонт: изменить' : 'Пародонт: внести'}</button>}
+            </div>
           </section>
         )
       }} />
+    {perioOf != null && <PerioSheet patientId={patientId} number={perioOf} current={perioByTooth.get(perioOf)} onClose={() => setPerioOf(null)} />}
+    </>
   )
 }

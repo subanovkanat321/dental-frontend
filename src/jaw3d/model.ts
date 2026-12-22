@@ -47,13 +47,13 @@ export const JAW_LOOK_TEXT: Record<JawLang, Record<JawLook, string>> = {
  * Фишки-слои над сценой (шаг 3 «3D как у Diagnocat», 2026-12-17): «Всё» или одна группа зубов — остальные становятся
  * бледным стеклом. «Десна и кость» из плана нет: десны в модели нет, а пародонтограмму в Tish не заполняют.
  */
-export type JawLayer = 'all' | 'problems' | 'restorations' | 'canals' | 'implants'
-export const JAW_LAYERS: readonly JawLayer[] = ['all', 'problems', 'restorations', 'canals', 'implants']
+export type JawLayer = 'all' | 'problems' | 'restorations' | 'canals' | 'implants' | 'perio'
+export const JAW_LAYERS: readonly JawLayer[] = ['all', 'problems', 'restorations', 'canals', 'implants', 'perio']
 
 /** Подписи слоёв. Кыргызские — черновик (проверить владельцу). */
 export const JAW_LAYER_TEXT: Record<JawLang, Record<JawLayer, string>> = {
-  ru: { all: 'Всё', problems: 'Проблемы', restorations: 'Пломбы и коронки', canals: 'Каналы', implants: 'Импланты' },
-  ky: { all: 'Баары', problems: 'Көйгөйлөр', restorations: 'Пломба, коронка', canals: 'Каналдар', implants: 'Импланттар' },
+  ru: { all: 'Всё', problems: 'Проблемы', restorations: 'Пломбы и коронки', canals: 'Каналы', implants: 'Импланты', perio: 'Пародонт' },
+  ky: { all: 'Баары', problems: 'Көйгөйлөр', restorations: 'Пломба, коронка', canals: 'Каналдар', implants: 'Импланттар', perio: 'Пародонт' },
 }
 
 /** Зуб в слое: проблемы — кариес, «лечится», «под наблюдением»; пломбы и коронки; каналы лечили; импланты. */
@@ -65,6 +65,7 @@ export function inLayer(s: JawSlot, layer: JawLayer): boolean {
     case 'restorations': return s.look === 'treated' || s.look === 'crown'
     case 'canals': return s.canals
     case 'implants': return s.look === 'implant'
+    case 'perio': return (s.perioMm ?? 0) >= PERIO_PROBLEM_MM
   }
 }
 
@@ -112,6 +113,9 @@ export interface JawChartTooth {
 }
 
 /** Место в челюсти (номер постоянного зуба, 11–48) → какой зуб там сейчас и как он выглядит. */
+/** Глубина зондирования от этого значения (мм) — карман: зуб попадает в слой «Пародонт» (норма — до 3 мм). */
+export const PERIO_PROBLEM_MM = 4
+
 export interface JawSlot {
   /** Номер зуба на этом месте: постоянный или молочный (55 на месте 15); null — на месте зуба нет (молочный прикус, моляры 6–8). */
   number: number | null
@@ -120,6 +124,8 @@ export interface JawSlot {
   canals: boolean
   /** На месте молочный зуб (51–85): на 3D он меньше, на местах 4–5 — молочный моляр (форма «шестёрки»). */
   primary: boolean
+  /** Самая большая глубина зондирования у зуба, мм (пародонтальная карта); нет осмотра — не задано. */
+  perioMm?: number
 }
 
 /** Вид зуба по состоянию карты; «под наблюдением» — только у здорового (у кариеса важнее кариес). */
@@ -142,7 +148,7 @@ export function lookOf(state: ToothState | null | undefined, endo: ToothEndo | n
  * постоянного, на 3D — уменьшенный постоянный аналог (`primary`, см. primaryShape в atlas/geometry/realJaw.ts).
  */
 export function jawSlots(teeth: readonly JawChartTooth[], dentition: Dentition, watched: ReadonlySet<number> = new Set(),
-  planned: ReadonlySet<number> = new Set()): Map<number, JawSlot> {
+  planned: ReadonlySet<number> = new Set(), perio: ReadonlyMap<number, number> = new Map()): Map<number, JawSlot> {
   const byNumber = new Map(teeth.map((t) => [t.number, t]))
   const charted = teeth.map((t) => ({ number: t.number, state: t.state ?? undefined }))
   const out = new Map<number, JawSlot>()
@@ -154,7 +160,8 @@ export function jawSlots(teeth: readonly JawChartTooth[], dentition: Dentition, 
     // Зуб здоров на карте, но в плане есть работа — «В плане» (текущее состояние до лечения); больной зуб остаётся как есть
     if (look === 'healthy' && planned.has(number)) look = 'planned'
     const canals = Boolean(t?.endo && t.endo !== 'NONE') && look !== 'missing' && look !== 'implant'
-    out.set(slot, { number, look, canals, primary: isPrimaryTooth(number) })
+    const perioMm = perio.get(number)
+    out.set(slot, { number, look, canals, primary: isPrimaryTooth(number), ...(perioMm != null ? { perioMm } : {}) })
   }
   return out
 }
@@ -165,6 +172,8 @@ export function jawPaint(slots: ReadonlyMap<number, JawSlot>, layer: JawLayer = 
     const paint: JawPaint = { ...JAW_PAINT[s.look], canals: s.canals }
     if (s.primary) paint.primary = true
     if (layer !== 'all' && s.look !== 'missing' && !inLayer(s, layer)) paint.faded = true
+    // Слой «Пародонт»: карман 4–5 мм — янтарный зуб, 6 мм и глубже — красный; остальные приглушены
+    if (layer === 'perio' && (s.perioMm ?? 0) >= PERIO_PROBLEM_MM) paint.color = (s.perioMm ?? 0) >= 6 ? '#D3301F' : '#E3A21A'
     return [slot, paint]
   }))
 }
