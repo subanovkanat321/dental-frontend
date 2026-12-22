@@ -31,10 +31,16 @@ export function PotentialTile({ onOpenPatient }: { onOpenPatient?: (patientId: n
       {r.notBooked.count > 0 && (
         <p className="hint small">Из них без записи: <span className="num">{somText(r.notBooked.leftSom)}</span> · {r.notBooked.count} {plural(r.notBooked.count, 'пациент', 'пациента', 'пациентов')}</p>
       )}
+      {/* Доли этапов в сумме: полоса, цвета — в строке ниже по порядку */}
+      {r.all.leftSom > 0 && (
+        <div className="potential-bar" aria-hidden="true">
+          {stages.map(([title, s], i) => s.leftSom > 0 && <span key={title} className={`seg-${i}`} style={{ width: `${(s.leftSom / r.all.leftSom) * 100}%` }} />)}
+        </div>
+      )}
       {/* Числа не переносятся (.num), а вся строка — переносится: иначе на телефоне экран уезжал вбок (2026-12-17) */}
       <p className="hint small" aria-label="По этапам">
-        {stages.filter(([, s]) => s.count > 0).map(([title, s], i) => (
-          <span key={title}>{i > 0 && ' · '}{title}: <span className="num">{somText(s.leftSom)}</span> ({s.count})</span>
+        {stages.map(([title, s], k) => [title, s, k] as const).filter(([, s]) => s.count > 0).map(([title, s, k], i) => (
+          <span key={title}>{i > 0 && ' · '}<i className={`potential-dot seg-${k}`} aria-hidden="true" />{title}: <span className="num">{somText(s.leftSom)}</span> ({s.count})</span>
         ))}
       </p>
       {r.call.length > 0 && (

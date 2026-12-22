@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../api/client'
-import { contactMenu, findSub, me, renderApp } from '../test/fixtures'
+import { contactMenu, findSub, me, renderApp , openAnalyticsSection } from '../test/fixtures'
 import { server } from '../test/server'
 import { coverageText, dayMonth, invitedHint } from '../schedule/botInvite'
 
@@ -154,6 +154,7 @@ test('«Касса → Аналитика»: плитка «Пациенты в 
     http.get('*/api/patients/bot-coverage', () => HttpResponse.json({ inBot: 120, total: 285, percent: 42 } satisfies Schemas['BotCoverageControllerCoverage'])),
   )
   renderApp()
+  await openAnalyticsSection('Реклама и источники')
   const tile = await screen.findByRole('region', { name: 'Пациенты в боте' })
   expect(tile).toHaveTextContent('42 %')
   expect(tile).toHaveTextContent('(120 из 285)')

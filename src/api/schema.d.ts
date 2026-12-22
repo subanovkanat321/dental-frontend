@@ -11140,6 +11140,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{id}/telegram-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["telegramAccounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{id}/referral/link": {
         parameters: {
             query?: never;
@@ -21998,7 +22014,11 @@ export interface components {
             noDiagnosis: number;
             /** Format: int32 */
             noConsent: number;
-            checks: ("NOTE" | "DIAGNOSIS" | "CONSENT")[];
+            /** Format: int32 */
+            noService: number;
+            /** Format: int32 */
+            noTeeth: number;
+            checks: ("NOTE" | "DIAGNOSIS" | "CONSENT" | "SERVICE" | "TEETH")[];
             rows: components["schemas"]["CardChecksRow"][];
             /** Format: int32 */
             total: number;
@@ -22014,7 +22034,7 @@ export interface components {
             /** Format: int64 */
             doctorId: number;
             doctor: string;
-            gaps: ("NOTE" | "DIAGNOSIS" | "CONSENT")[];
+            gaps: ("NOTE" | "DIAGNOSIS" | "CONSENT" | "SERVICE" | "TEETH")[];
         };
         PurchaseViewsDraftGroup: {
             /** Format: int64 */
@@ -23289,6 +23309,16 @@ export interface components {
             /** Format: date-time */
             sharedAt?: string;
             cardHasOther: boolean;
+        };
+        PatientServiceAccount: {
+            firstName?: string;
+            /** Format: date-time */
+            sharedAt?: string;
+        };
+        PatientServiceAccounts: {
+            linked: boolean;
+            linkedName?: string;
+            others?: components["schemas"]["PatientServiceAccount"][];
         };
         PatientReferralsLink: {
             code: string;
@@ -46748,6 +46778,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PatientControllerWaitingTelegram"];
+                };
+            };
+        };
+    };
+    telegramAccounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientServiceAccounts"];
                 };
             };
         };

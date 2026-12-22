@@ -311,3 +311,9 @@ export async function pickTime(scope: HTMLElement, time: string) {
   const pick = await screen.findByRole('dialog', { name: 'Время: выбор времени' })
   await userEvent.click(within(within(pick).getByRole('group', { name: 'Свободно' })).getByRole('button', { name: time }))
 }
+
+/** Раздел «Аналитики» (вкладки Деньги / Пациенты и лечение / Загрузка и приёмы / Реклама и источники): карточка запрашивает данные, пока её раздел открыт. */
+export async function openAnalyticsSection(name: string) {
+  const { default: userEvent } = await import('@testing-library/user-event')
+  await userEvent.click(await screen.findByRole('tab', { name }))
+}

@@ -2,6 +2,7 @@ import { DoctorFilter } from '../layout/DoctorFilter'
 import { doctorOptions } from '../layout/doctorOptions'
 import { SHARED_OPTION } from './ownerOption'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import './stockSort.css'
 import { useCallback, useEffect, useState } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
@@ -53,6 +54,8 @@ export function StockPage({ me, initialSupply }: {
   const { sub, subTitle } = useSection('stock', me)
   const [query, setQuery] = useState('')
   const [lowOnly, setLowOnly] = useState(false)
+  // Порядок по умолчанию — «заканчивается» сверху; клик по заголовку — по названию, остатку или минимуму (ещё клик — обратно)
+  const [order, setOrder] = useState<Order>(null)
   // «Срок годности»: просроченные и истекающие в ближайшие 30 дней (V367)
   const [expiringOnly, setExpiringOnly] = useState(false)
   // Вкладка «Материалы / Товары» (V396): склад один, список, поиск, фильтры, пересчёт и «＋ Новый» — внутри вкладки
@@ -114,7 +117,12 @@ export function StockPage({ me, initialSupply }: {
   const shown = inTab
     .filter((s) => (!lowOnly || s.low) && (!expiringOnly || expiryOf(s.expiresOn)?.soon) && (!text || s.name?.toLowerCase().includes(text)))
     // Заканчивается — сверху: это то, что надо заказать сегодня
-    .sort((a, b) => Number(b.low) - Number(a.low) || (a.name ?? '').localeCompare(b.name ?? '', 'ru'))
+    .sort((a, b) => {
+      const byName = (a.name ?? '').localeCompare(b.name ?? '', 'ru')
+      if (!order) return Number(b.low) - Number(a.low) || byName
+      const key = order.by === 'name' ? byName : order.by === 'quantity' ? a.quantity - b.quantity : a.minQuantity - b.minQuantity
+      return (order.desc ? -key : key) || byName
+    })
   const low = inTab.filter((s) => s.low).length
   const expiring = inTab.filter((s) => expiryOf(s.expiresOn)?.soon).length
   const selected = side?.kind === 'supply' ? all.find((s) => s.id === side.id) ?? null : null
@@ -248,11 +256,11 @@ export function StockPage({ me, initialSupply }: {
           <table className="table" aria-label={goodsTab ? 'Товары' : 'Материалы'}>
             <thead>
               <tr>
-                <th>{goodsTab ? 'Товар' : 'Материал'}</th>
-                <th>Осталось</th>
+                <SortTh by="name" order={order} onSort={setOrder}>{goodsTab ? 'Товар' : 'Материал'}</SortTh>
+                <SortTh by="quantity" order={order} onSort={setOrder}>Осталось</SortTh>
                 {goodsTab && <th>Цена</th>}
                 {goodsTab && seesMoney && <th>Наценка</th>}
-                {!goodsTab && <th>Минимум</th>}
+                {!goodsTab && <SortTh by="min" order={order} onSort={setOrder}>Минимум</SortTh>}
                 {separate && <th>Склад</th>}
                 <th>Заказ</th>
                 <th><span className="sr-only">Списать</span></th>
@@ -313,4 +321,17 @@ function MarkupText({ supply: s }: { supply: Supply }) {
   const m = markup(s.salePriceSom, s.unitCostSom)
   if (!m) return <span title="Нет цены продажи или суммы закупки">—</span>
   return <span className={m.som < 0 ? 'tone-bad' : undefined}>{m.som >= 0 ? '+' : '−'}{somText(Math.abs(m.som))}{m.percent != null ? ` · ${m.percent >= 0 ? '+' : ''}${m.percent} %` : ''}</span>
+}
+
+type Order = { by: 'name' | 'quantity' | 'min'; desc: boolean } | null
+
+/** Заголовок столбца, по которому можно отсортировать: первый клик — по возрастанию, второй — по убыванию, третий — сброс. */
+function SortTh({ by, order, onSort, children }: { by: 'name' | 'quantity' | 'min'; order: Order; onSort: (o: Order) => void; children: string }) {
+  const mine = order?.by === by
+  const next = () => onSort(!mine ? { by, desc: false } : !order.desc ? { by, desc: true } : null)
+  return (
+    <th aria-sort={mine ? (order.desc ? 'descending' : 'ascending') : 'none'}>
+      <button type="button" className="th-sort" onClick={next}>{children}{mine ? (order.desc ? ' ↓' : ' ↑') : ''}</button>
+    </th>
+  )
 }

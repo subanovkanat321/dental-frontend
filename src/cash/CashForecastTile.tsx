@@ -24,11 +24,15 @@ export function CashForecastTile() {
   return (
     <section className="card-block cash-forecast" aria-label="Прогноз кассы на 8 недель">
       <h2>Прогноз кассы на 8 недель</h2>
-      <p className="hint small">Всего за 8 недель: <b className="num">{somText(f.totalSom)}</b>. Недели — с понедельника по воскресенье.</p>
+      <p className="cash-forecast-total">Всего за 8 недель <b className="num">{somText(f.totalSom)}</b></p>
+      <p className="hint small">Недели — с понедельника по воскресенье.</p>
+      <p className="cash-forecast-legend hint small" aria-hidden="true">
+        <span><i className="booked" />записано и получено</span><span><i className="fill" />досчитано средней выручкой</span>
+      </p>
       <ul className="cash-forecast-weeks">
         {f.weeks.map((w) => (
           <li key={w.from} className={w.current ? 'current' : undefined}>
-            <span className="cash-forecast-name">{day(w.from)} – {day(w.to)}{w.current ? ' · сейчас' : ''}</span>
+            <span className="cash-forecast-name">{day(w.from)} – {day(w.to)}{w.current && <em className="cash-forecast-now">сейчас</em>}</span>
             <span className="cash-forecast-bar" aria-hidden="true">
               <span className="booked" style={{ width: `${((w.receivedSom + w.bookedSom) / max) * 100}%` }} />
               <span className="fill" style={{ width: `${(w.fillSom / max) * 100}%` }} />

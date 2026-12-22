@@ -1,13 +1,26 @@
 /* «Прогноз кассы на 8 недель»: строка недели — даты, полоса (записано + досчитано), сумма */
-.cash-forecast-weeks { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; }
-.cash-forecast-weeks li { display: grid; grid-template-columns: 9.5rem 1fr auto; align-items: center; gap: 8px; }
+.cash-forecast-total { margin: 0 0 2px; font-size: 1.05rem; color: var(--hint); }
+.cash-forecast-total b { display: block; font-size: 1.7rem; line-height: 1.2; color: var(--text); font-variant-numeric: tabular-nums; }
+.cash-forecast-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 4px 0 6px; }
+.cash-forecast-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.cash-forecast-legend i { width: 12px; height: 12px; border-radius: 4px; background: var(--chart-1); }
+.cash-forecast-legend i.fill { opacity: .35; }
+.cash-forecast-weeks { list-style: none; margin: 8px 0 12px; padding: 0; display: grid; gap: 2px; }
+.cash-forecast-weeks li { display: grid; grid-template-columns: 8.75rem minmax(0, 1fr) 7.5rem; align-items: center; gap: 4px 12px; padding: 9px 10px; border-radius: 12px; }
+.cash-forecast-weeks li.current { background: color-mix(in srgb, var(--chart-1) 9%, transparent); }
 .cash-forecast-weeks li.current .cash-forecast-name { font-weight: 600; }
-.cash-forecast-bar { display: flex; height: 10px; border-radius: 5px; background: var(--sunken); overflow: hidden; }
+.cash-forecast-name { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; white-space: nowrap; }
+.cash-forecast-now { font-style: normal; font-size: .75rem; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: var(--chart-1); color: #fff; }
+.cash-forecast-bar { display: flex; height: 12px; border-radius: 6px; background: var(--sunken); overflow: hidden; }
 .cash-forecast-bar .booked { background: var(--chart-1); }
 .cash-forecast-bar .fill { background: var(--chart-1); opacity: .35; }
+.cash-forecast-weeks li > b { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .cash-forecast-debt { grid-column: 2 / -1; }
+.forecast-how { margin-top: 8px; padding: 10px 14px; border-radius: 12px; background: var(--sunken); }
+.forecast-how summary { cursor: pointer; font-weight: 600; color: var(--accent, var(--chart-1)); }
+.forecast-how p { margin: 8px 0 0; line-height: 1.5; }
 @media (max-width: 760px) {
-  .cash-forecast-weeks li { grid-template-columns: 1fr auto; }
+  .cash-forecast-weeks li { grid-template-columns: 1fr auto; padding: 10px; }
   .cash-forecast-bar { grid-column: 1 / -1; order: 3; }
   .cash-forecast-debt { grid-column: 1 / -1; order: 4; }
 }

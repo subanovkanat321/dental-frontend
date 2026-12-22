@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../api/client'
-import { me, renderApp, findSub } from '../test/fixtures'
+import { me, renderApp, findSub , openAnalyticsSection } from '../test/fixtures'
 import { fixNow } from '../test/now'
 import { server } from '../test/server'
 
@@ -47,6 +47,7 @@ test('«Tish принёс» в аналитике: итог, три катего
   const user = userEvent.setup()
   renderApp()
   await user.click(await findSub('Аналитика'))
+  await openAnalyticsSection('Реклама и источники')
   const block = await screen.findByRole('region', { name: 'Tish принёс' })
   const big = await within(block).findByLabelText('Итог')
   expect(big).toHaveTextContent(/~21\s000 сом/)

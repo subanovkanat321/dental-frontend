@@ -9,7 +9,17 @@ import { server } from '../test/server'
 
 beforeEach(() => {
   window.location.hash = '/cash'
+  localStorage.removeItem('tish.analytics.section')
 })
+
+async function openSection(name: string) {
+  await userEvent.click(await screen.findByRole('tab', { name }))
+}
+
+// Пройти все разделы «Аналитики» — каждая карточка запрашивает свои данные только когда её раздел открыт
+async function visitAll() {
+  for (const name of ['Загрузка и приёмы', 'Пациенты и лечение', 'Реклама и источники', 'Деньги']) await openSection(name)
+}
 afterEach(() => {
   window.location.hash = ''
 })
@@ -72,6 +82,7 @@ test('аналитика: выручка по месяцам, по врачам,
   expect(within(within(methods).getByRole('list', { name: 'Способы оплаты' })).getAllByRole('button')).toHaveLength(2)
   expect(within(methods).getByText('касса').previousSibling).toHaveTextContent(/[\d\s]+ сом/)
   // Чем закончились приёмы: все три пришли — в центре 100% «пришли»
+  await openSection('Загрузка и приёмы')
   const outcomes = screen.getByRole('region', { name: 'Чем закончились приёмы' })
   expect(within(outcomes).getByRole('img').getAttribute('aria-label')).toBe('Чем закончились приёмы: Пришли 3 (100%)')
   expect(within(outcomes).getByText('пришли').previousSibling).toHaveTextContent('100%')
@@ -80,6 +91,7 @@ test('аналитика: выручка по месяцам, по врачам,
   expect(within(load).getByText(/Пик —/)).toBeInTheDocument()
   expect(within(load).getByRole('table', { name: 'Приёмы по дням недели и часам' })).toBeInTheDocument()
 
+  await openSection('Реклама и источники')
   const sources = screen.getByRole('region', { name: 'Откуда новые пациенты' })
   // В центре бублика — сколько новых (3 + 2 + 1)
   expect((await within(sources).findByText('новых пациентов')).previousSibling).toHaveTextContent('6')
@@ -90,6 +102,7 @@ test('аналитика: выручка по месяцам, по врачам,
   expect(within(sources).getAllByRole('listitem')[2]).toHaveTextContent(/Не указано/)
   expect(within(sources).getByText(/Не указано» — в карточке/)).toBeInTheDocument()
   // Первичные и повторные: бублик, в центре — доля повторных; цифры — строкой под ним
+  await openSection('Загрузка и приёмы')
   const visits = screen.getByRole('region', { name: 'Первичные и повторные визиты' })
   expect(within(visits).getByRole('img').getAttribute('aria-label')).toBe('Первичные и повторные визиты: Первичные 4 (25%), Повторные 12 (75%)')
   expect(within(visits).getByText('повторных').previousSibling).toHaveTextContent('75%')
@@ -116,6 +129,7 @@ test('аналитика: отмены и неявки по причинам —
   const user = userEvent.setup()
   renderApp()
   await user.click(await findSub('Аналитика'))
+  await openSection('Загрузка и приёмы')
   const block = await screen.findByRole('region', { name: 'Отмены и неявки по причинам' })
   expect(await within(block).findByText(/не состоялось/)).toHaveTextContent('8 не состоялось · отмен 6, неявок 2')
   const rows = within(block).getAllByRole('listitem')
@@ -139,6 +153,7 @@ test('аналитика: «Диагнозы за период» — коды М
   const user = userEvent.setup()
   renderApp()
   await user.click(await findSub('Аналитика'))
+  await openSection('Пациенты и лечение')
   const block = await screen.findByRole('region', { name: 'Диагнозы за период' })
   expect(await within(block).findByText(/диагнозов/)).toHaveTextContent('15 диагнозов · кодов 2 · предварительных 2')
   const rows = within(block).getAllByRole('listitem')
@@ -264,6 +279,7 @@ test('«Аналитика»: один переключатель периода
   await user.click(await findSub('Аналитика'))
   // Переключатель периода — один (раньше над загрузкой был второй: «Эта неделя / Этот месяц / Свои даты»)
   // «Tish принёс» — своя карточка со своим окном (месяц / 3 месяца / с начала, считает сервер) — её группа отдельно
+  await visitAll()
   expect(await screen.findAllByRole('group', { name: 'Период аналитики' })).toHaveLength(1)
   expect(screen.queryByRole('group', { name: 'Период загрузки и конверсии' })).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Эта неделя' })).not.toBeInTheDocument()
@@ -273,25 +289,32 @@ test('«Аналитика»: один переключатель периода
   expect(asked.revenue).toContain(last30)
   expect(asked.sources).toContain(last30)
   // Заголовки карточек периода — с периодом; у карточек со своим окном — окно в заголовке
+  await openSection('Загрузка и приёмы')
   expect(screen.getByRole('heading', { name: /^Загрузка врачей за 30 дней/ })).toBeInTheDocument()
+  await openSection('Деньги')
   expect(screen.getByRole('heading', { name: 'Выручка по дням за 30 дней' })).toBeInTheDocument()
   expect(screen.getByRole('heading', { name: 'Растём или нет? · 6 месяцев' })).toBeInTheDocument()
+  await openSection('Загрузка и приёмы')
   expect(screen.getByRole('heading', { name: 'Сколько теряем на неявках · 12 недель' })).toBeInTheDocument()
 
   // «Неделя» — выручка и источники с понедельника по сегодня, загрузка и конверсия — вся неделя (с записанным впереди)
   await user.click(screen.getByRole('button', { name: 'Неделя' }))
   const monday = (() => { const d = new Date(`${today}T12:00:00Z`); return addDays(today, -((d.getUTCDay() + 6) % 7)) })()
+  await visitAll()
   await waitFor(() => expect(asked.load).toContain(`${monday}..${addDays(monday, 6)}`))
   expect(asked.conversion).toContain(`${monday}..${addDays(monday, 6)}`)
   await waitFor(() => expect(asked.sources).toContain(`${monday}..${today}`))
   expect(asked.revenue).toContain(`${monday}..${today}`)
   await waitFor(() => expect(asked.promo).toContain(`${monday}..${today}`))
+  await openSection('Деньги')
   expect(screen.getByRole('heading', { name: 'Выручка по дням за эту неделю' })).toBeInTheDocument()
+  await openSection('Загрузка и приёмы')
   expect(screen.getByRole('heading', { name: /^Конверсия пациентов за эту неделю/ })).toBeInTheDocument()
 
   // «Свои даты» — тот же период у всех карточек
   await user.click(screen.getByRole('button', { name: 'Свои даты' }))
   fireEvent.change(screen.getByLabelText('С какого дня'), { target: { value: addDays(today, -9) } })
+  await visitAll()
   const ten = `${addDays(today, -9)}..${today}`
   await waitFor(() => expect(asked.load).toContain(ten))
   await waitFor(() => expect(asked.revenue).toContain(ten))
@@ -299,8 +322,10 @@ test('«Аналитика»: один переключатель периода
   // «с» позже «по» — ошибка, карточки периода не спрашивают сервер; «6 месяцев» и «12 недель» остаются
   fireEvent.change(screen.getByLabelText('С какого дня'), { target: { value: addDays(today, 5) } })
   expect(screen.getByText('Период — до года, «с» не позже «по».')).toBeInTheDocument()
+  await openSection('Деньги')
   expect(screen.queryByRole('region', { name: 'Выручка по дням' })).not.toBeInTheDocument()
   expect(screen.getByRole('region', { name: 'Выручка за 6 месяцев' })).toBeInTheDocument()
+  await openSection('Загрузка и приёмы')
   expect(screen.getByRole('region', { name: 'Неявки по неделям' })).toBeInTheDocument()
 })
 
@@ -336,6 +361,7 @@ test('аналитика: загрузка врачей и кресел — св
   const user = userEvent.setup()
   renderApp()
   await user.click(await findSub('Аналитика'))
+  await openSection('Загрузка и приёмы')
   const load = await screen.findByRole('region', { name: 'Загрузка врачей и кресел' })
   expect(await within(load).findByText('64%')).toBeInTheDocument()
   const doctors = within(within(load).getByRole('list', { name: 'Загрузка врачей' })).getAllByRole('listitem')
@@ -379,6 +405,7 @@ test('аналитика: конверсия без права на деньги
   )
   renderApp()
   await userEvent.click(await findSub('Аналитика'))
+  await openSection('Загрузка и приёмы')
   const conv = await screen.findByRole('region', { name: 'Конверсия пациентов' })
   expect(await within(conv).findByLabelText('Продолжили лечение')).toBeInTheDocument()
   expect(within(conv).queryByLabelText('Средний чек')).not.toBeInTheDocument()
@@ -400,6 +427,7 @@ test('аналитика: «Обращения → записаны» по ис�
   )
   renderApp()
   await userEvent.click(await findSub('Аналитика'))
+  await openSection('Загрузка и приёмы')
   const box = await screen.findByRole('region', { name: 'Обращения → записаны' })
   expect(await within(box).findByText('40%')).toBeInTheDocument()
   expect(box).toHaveTextContent('4 из 10 обращений · отказались 2')

@@ -106,6 +106,17 @@ function periodNote(p: Period, today: string): string {
   return p.end > p.to ? `${days} · загрузка и конверсия — по ${datesText({ from: p.end, to: p.end })}, с уже записанным` : days
 }
 
+type Section = 'money' | 'patients' | 'load' | 'marketing'
+const SECTIONS: [Section, string][] = [['money', 'Деньги'], ['patients', 'Пациенты и лечение'], ['load', 'Загрузка и приёмы'], ['marketing', 'Реклама и источники']]
+const SECTION_KEY = 'tish.analytics.section'
+
+function savedSection(): Section {
+  try {
+    const v = localStorage.getItem(SECTION_KEY)
+    return SECTIONS.some(([k]) => k === v) ? (v as Section) : 'money'
+  } catch { return 'money' }
+}
+
 export function AnalyticsTab({ me, doctorId, seesAll, onOpenPatient }: {
   me: Me
   doctorId: number | null
@@ -119,6 +130,11 @@ export function AnalyticsTab({ me, doctorId, seesAll, onOpenPatient }: {
   const scope = doctorId == null ? {} : { doctorId }
   const period = periodOf(kind, month, custom, today)
   // Свои даты — до года, «с» не позже «по» (загрузку дальше сервер не считает)
+  const [section, setSection] = useState<Section>(savedSection)
+  const pick = (key: Section) => {
+    setSection(key)
+    try { localStorage.setItem(SECTION_KEY, key) } catch { /* без памяти браузера — просто не запомним */ }
+  }
   const valid = kind !== 'custom' || (custom.from <= custom.to && custom.from >= addDays(custom.to, -366))
   return (
     <>
@@ -146,56 +162,74 @@ export function AnalyticsTab({ me, doctorId, seesAll, onOpenPatient }: {
       {/* «Проверка карт» (2026-12-16) — самой первой (2026-12-17, владелец: «трудно найти»): это список дел, а не цифры; приёмы без
           заметки, диагноза или договора — права и «всё дописано» (плитки нет) решает сервер */}
       {valid && <CardCheckTile from={period.from} to={period.to} label={period.label} doctorId={doctorId} onOpenPatient={onOpenPatient} />}
-      {/* Выручка месяца и прогноз на конец месяца (волна 2) — первым: главное число руководителя; выручка всей клиники */}
-      {seesAll && doctorId == null && <MonthForecastTile />}
-      {seesAll && doctorId == null && <CashForecastTile />}
-      {/* «Tish принёс» (2026-12-05) — первым: сколько денег дала программа и как считали; руководителю (выручка клиники) */}
-      {seesAll && doctorId == null && <TishEffect />}
-      {/* «Пациенты от Tish» — одна цифра для руководителя: выручка клиники, только тому, кто видит всех врачей; помесячно —
-          выбранный месяц, иначе текущий (месяц — в заголовке карточки) */}
-      {seesAll && doctorId == null && <TishChart month={kind === 'month' ? month : null} />}
-      {/* «Бросили лечение» — свои пациенты врача или вся клиника (сервер); выбран другой врач — не показываем */}
-      {(doctorId == null || doctorId === me.doctorId) && <DroppedTile />}
-      {/* «Потенциал лечения» (2026-12-16): сколько осталось сделать по живым планам и кого позвать — те же права */}
-      {(doctorId == null || doctorId === me.doctorId) && <PotentialTile onOpenPatient={onOpenPatient} />}
-      {/* «Дорогие планы» (All-on-4 и др.) — рядом, те же права: свои пациенты врача или вся клиника */}
-      {(doctorId == null || doctorId === me.doctorId) && <ExpensivePlansTile />}
-      {/* Воронка планов лечения (волна 2) — рядом, те же права; планы, начатые в период; выбран врач — его воронка */}
-      {valid && <PlanFunnelTile me={me} from={period.from} to={period.to} label={period.label} doctorId={doctorId} onOpenPatient={onOpenPatient} />}
-      {/* Сколько пациентов в боте — вся клиника (ассистенту сервер считает только его врачей); выбран врач — не показываем */}
-      {doctorId == null && <BotTile />}
-      {/* «ИИ-админ окупился» (2026-12-17): что ИИ-администратор сделал без людей за месяц — руководителю (сервер: иначе 403) */}
-      {me.admin === true && doctorId == null && <AiAdminTile initialMonth={kind === 'month' ? month : today.slice(0, 7)} />}
-      {(doctorId == null || doctorId === me.doctorId) && <GroupsTile />}
-      {/* «Приведи друга» (2026-11-24): выручка клиники — тому, кто видит всех врачей */}
-      {valid && seesAll && doctorId == null && <ReferralTile from={period.from} to={period.to} />}
-      {/* Затраты на рекламу и окупаемость по источникам (волна 2) — руководителю; свой месяц: затраты помесячные */}
-      {seesAll && doctorId == null && <AdSpendTile initialMonth={kind === 'month' ? month : today.slice(0, 7)} />}
-      {/* Загрузка врачей и кресел, конверсия (шаг 5Б) — тот же период, но целиком (с записанным впереди); кто что видит — сервер */}
-      {valid && <LoadReports range={{ from: period.from, to: period.end }} label={period.label} doctorId={doctorId}
-        leads={(me.admin || me.reception) === true} />}
-      <MonthsChart month={kind === 'month' ? month : today.slice(0, 7)} scope={scope} />
-      {valid && (
-        <>
-          <DaysChart key={`${period.from}-${period.to}`} period={period} scope={scope} />
-          {seesAll && doctorId == null && (me.doctors ?? []).filter((d) => d.active !== false).length > 1 && <DoctorsChart me={me} period={period} />}
-          <ServicesChart period={period} scope={scope} />
-          <div className="chart-pair">
-            <MethodsChart period={period} scope={scope} />
-            <OutcomesChart period={period} scope={scope} />
-          </div>
-          <LoadHeatmap period={period} scope={scope} />
-          <div className="chart-pair">
-            <SourcesChart period={period} scope={scope} />
-            <VisitsChart period={period} scope={scope} />
-          </div>
-          <PromoChart period={period} scope={scope} />
-          <CancelReasonsChart period={period} scope={scope} />
-          {/* Диагнозы МКБ-10 (шаг 3) — врачам и руководителю: числа по кодам, без пациентов */}
-          {(me.admin || me.doctorId != null) && <DiagnosesChart period={period} scope={scope} />}
-        </>
-      )}
-      <NoShowChart scope={scope} />
+      {/* Разделы вместо одной длинной ленты (2026-12-22, владелец: «чтобы найти, нужно крутить вниз»): список дел сверху виден
+          всегда, остальное — вкладками; выбранная вкладка запоминается в браузере */}
+      <div className="segments tabs analytics-sections" role="tablist" aria-label="Разделы аналитики">
+        {SECTIONS.map(([key, title]) => (
+          <button key={key} type="button" role="tab" id={`analytics-tab-${key}`} aria-selected={section === key}
+            aria-controls="analytics-panel" onClick={() => pick(key)}>{title}</button>
+        ))}
+      </div>
+      <div id="analytics-panel" role="tabpanel" aria-labelledby={`analytics-tab-${section}`} className="analytics-panel">
+        {section === 'money' && (
+          <>
+            {seesAll && doctorId == null && <MonthForecastTile />}
+            {seesAll && doctorId == null && <CashForecastTile />}
+            <MonthsChart month={kind === 'month' ? month : today.slice(0, 7)} scope={scope} />
+            {valid && (
+              <>
+                <DaysChart key={`${period.from}-${period.to}`} period={period} scope={scope} />
+                {seesAll && doctorId == null && (me.doctors ?? []).filter((d) => d.active !== false).length > 1 && <DoctorsChart me={me} period={period} />}
+                <ServicesChart period={period} scope={scope} />
+                <MethodsChart period={period} scope={scope} />
+              </>
+            )}
+          </>
+        )}
+        {section === 'patients' && (
+          <>
+            {(doctorId == null || doctorId === me.doctorId) && <DroppedTile />}
+            {(doctorId == null || doctorId === me.doctorId) && <PotentialTile onOpenPatient={onOpenPatient} />}
+            {(doctorId == null || doctorId === me.doctorId) && <ExpensivePlansTile />}
+            {valid && <PlanFunnelTile me={me} from={period.from} to={period.to} label={period.label} doctorId={doctorId} onOpenPatient={onOpenPatient} />}
+            {(doctorId == null || doctorId === me.doctorId) && <GroupsTile />}
+            {valid && (me.admin || me.doctorId != null) && <DiagnosesChart period={period} scope={scope} />}
+          </>
+        )}
+        {section === 'load' && (
+          <>
+            {valid && <LoadReports range={{ from: period.from, to: period.end }} label={period.label} doctorId={doctorId}
+              leads={(me.admin || me.reception) === true} />}
+            {valid && (
+              <>
+                <LoadHeatmap period={period} scope={scope} />
+                <div className="chart-pair">
+                  <OutcomesChart period={period} scope={scope} />
+                  <VisitsChart period={period} scope={scope} />
+                </div>
+                <CancelReasonsChart period={period} scope={scope} />
+              </>
+            )}
+            <NoShowChart scope={scope} />
+          </>
+        )}
+        {section === 'marketing' && (
+          <>
+            {seesAll && doctorId == null && <TishEffect />}
+            {seesAll && doctorId == null && <TishChart month={kind === 'month' ? month : null} />}
+            {doctorId == null && <BotTile />}
+            {me.admin === true && doctorId == null && <AiAdminTile initialMonth={kind === 'month' ? month : today.slice(0, 7)} />}
+            {valid && seesAll && doctorId == null && <ReferralTile from={period.from} to={period.to} />}
+            {seesAll && doctorId == null && <AdSpendTile initialMonth={kind === 'month' ? month : today.slice(0, 7)} />}
+            {valid && (
+              <>
+                <SourcesChart period={period} scope={scope} />
+                <PromoChart period={period} scope={scope} />
+              </>
+            )}
+          </>
+        )}
+      </div>
     </>
   )
 }

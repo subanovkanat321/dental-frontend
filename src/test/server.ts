@@ -129,7 +129,7 @@ export const server = setupServer(
   http.get('*/api/patients/:id/referral', () => HttpResponse.json({ enabled: false, invited: 0, came: 0, rewardsAvailable: 0, rewardsUsed: 0,
     friends: [] } satisfies Schemas['PatientReferralsCard'])),
   // «Проверка карт» в «Аналитике»: по умолчанию всё дописано — плитки нет
-  http.get('*/api/reports/card-check', () => HttpResponse.json({ visits: 0, noNote: 0, noDiagnosis: 0, noConsent: 0, checks: ['NOTE'],
+  http.get('*/api/reports/card-check', () => HttpResponse.json({ visits: 0, noNote: 0, noDiagnosis: 0, noConsent: 0, noService: 0, noTeeth: 0, checks: ['SERVICE', 'TEETH'],
     rows: [], total: 0 } satisfies Schemas['CardChecksReport'])),
   http.get('*/api/reports/referrals', ({ request }) => {
     const q = new URL(request.url).searchParams
@@ -285,6 +285,7 @@ export const server = setupServer(
   http.get('*/web/booking/short-days', () => HttpResponse.json([] satisfies Schemas['BookingServiceShortDay'][])),
   http.get('*/api/patients/telegram-waiting', () => HttpResponse.json([])),
   http.get('*/api/patients/:id/telegram-waiting', () => new HttpResponse(null, { status: 204 })),
+  http.get('*/api/patients/:id/telegram-accounts', () => HttpResponse.json({ linked: false, others: [] })),
   http.get('*/api/plans/installments/due', () => HttpResponse.json({ rows: [], overdueCount: 0, overdueSom: 0, remindersOn: false } satisfies Schemas['InstallmentDuesBoard'])),
   http.get('*/api/clinic/auto-reminders', () => HttpResponse.json({ enabled: true, hour: 18, minute: 0, hours: [12, 15, 18], prepTip: true, aftercareTips: false, twoDays: false, anamnesis: false, installmentReminders: false } satisfies Schemas['AutoRemindersControllerAutoRemindersView'])),
   http.get('*/api/clinic/review-timing', () => HttpResponse.json({ timing: 'TWO_HOURS' } satisfies Schemas['ReviewSettingsControllerReviewTimingView'])),

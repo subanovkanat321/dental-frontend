@@ -88,13 +88,13 @@ function GoalForm({ f, onDone }: { f: Forecast; onDone: (saved: boolean) => void
   const had = f.goalSom != null || f.newPatientsGoal != null
   return (
     <form className="month-goal form" onSubmit={submit} aria-label="Цель месяца">
-      <label>
+      <label className="field">
         <span>Выручка за месяц, сом</span>
         <input inputMode="numeric" value={revenue} onChange={(e) => setRevenue(e.target.value)} aria-label="Цель по выручке, сом"
           aria-invalid={Boolean(save.error?.fieldErrors.revenueSom)} />
         {hint != null && f.goalSom == null && <span className="hint small">Подсказка: прошлый месяц + 10%</span>}
       </label>
-      <label>
+      <label className="field">
         <span>Новых пациентов <span className="hint">(необязательно)</span></span>
         <input inputMode="numeric" value={fresh} onChange={(e) => setFresh(e.target.value)} aria-label="Цель по новым пациентам" />
       </label>

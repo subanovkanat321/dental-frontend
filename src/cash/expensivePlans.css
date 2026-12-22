@@ -12,3 +12,13 @@
 .expensive-plans .link { display: inline; min-height: 0; height: auto; line-height: 1.3; white-space: normal; }
 /* «Проверка карт» первой в «Аналитике»: тёплая полоса слева — список дел, его видно сразу */
 .card-block.card-check { border-left: 4px solid var(--wait-ink); }
+
+/* «Потенциал лечения»: доли этапов полосой, строка пациента чище */
+.potential-bar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: var(--sunken); margin: 4px 0 10px; gap: 2px; }
+.potential-bar span, .potential-dot { background: var(--chart-1); }
+.potential-bar .seg-1, .potential-dot.seg-1 { background: var(--chart-2, #e0a030); }
+.potential-bar .seg-2, .potential-dot.seg-2 { background: var(--chart-3, #5b6ee1); }
+.potential-dot { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 5px; }
+.card-block h3.small { margin: 16px 0 2px; font-size: .8rem; letter-spacing: .04em; text-transform: uppercase; color: var(--hint); }
+.expensive-plans li { padding: 11px 0; }
+.expensive-plans .ep-sum { font-size: 1.02rem; font-variant-numeric: tabular-nums; }

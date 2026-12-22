@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../api/client'
-import { me, renderApp, findSub } from '../test/fixtures'
+import { me, renderApp, findSub , openAnalyticsSection } from '../test/fixtures'
 import { server } from '../test/server'
 
 /** Только агрегаты, вымышленная клиника. */
@@ -46,6 +46,7 @@ test('«Пациенты от Tish»: крупная цифра, пришли и
   renderApp()
   await user.click(await findSub('Аналитика'))
 
+  await openAnalyticsSection('Реклама и источники')
   const tish = await screen.findByRole('region', { name: 'Пациенты от Tish' })
   expect(within(tish).getByRole('heading')).toHaveTextContent('Пациенты от Tish · ноябрь')
   expect(await within(tish).findByLabelText('Новых пациентов через Tish')).toHaveTextContent('12новых пациентов через Tish — месяц идёт')
@@ -76,6 +77,7 @@ test('«Пациенты от Tish»: пусто — подсказка пост
   const user = userEvent.setup()
   const { unmount } = renderApp()
   await user.click(await findSub('Аналитика'))
+  await openAnalyticsSection('Реклама и источники')
   const tish = await screen.findByRole('region', { name: 'Пациенты от Tish' })
   expect(await within(tish).findByText('Пока никого через Tish')).toBeInTheDocument()
   expect(within(tish).getByText(/О клинике → Ссылки для записи/)).toBeInTheDocument()
@@ -85,6 +87,8 @@ test('«Пациенты от Tish»: пусто — подсказка пост
   server.use(http.get('*/api/patient/me', () => HttpResponse.json({ ...me, admin: false })))
   renderApp()
   await user.click(await findSub('Аналитика'))
+  await openAnalyticsSection('Деньги')
   await screen.findByRole('region', { name: 'Выручка за 6 месяцев' })
+  await openAnalyticsSection('Реклама и источники')
   expect(screen.queryByRole('region', { name: 'Пациенты от Tish' })).toBeNull()
 })

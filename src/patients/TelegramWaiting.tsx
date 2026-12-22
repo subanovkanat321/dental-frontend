@@ -23,8 +23,25 @@ export function TelegramWaiting({ patientId, canLink }: { patientId: number; can
       for (const key of ['telegram-waiting', 'patient-card', 'patients', 'appointments']) void client.invalidateQueries({ queryKey: [key] })
     },
   })
+  // Все аккаунты карточки: привязанный и ждущие (одна карточка — один привязанный Telegram)
+  const accounts = useQuery({
+    queryKey: ['telegram-waiting', patientId, 'accounts'],
+    queryFn: () => unwrap(api.GET('/api/patients/{id}/telegram-accounts', { params: { path: { id: patientId } } })),
+    enabled: canLink,
+    retry: false,
+  })
   const w = waiting.data
-  if (!canLink || !w) return null
+  if (!canLink) return null
+  const acc = accounts.data
+  const others = acc?.others ?? []
+  const more = others.slice(w ? 1 : 0)
+  const list = acc && (acc.linked || others.length > 0) ? (
+    <ul className="hint small" aria-label="Telegram-аккаунты">
+      {acc.linked && <li>✅ Привязан: «{acc.linkedName ?? 'имя неизвестно'}»</li>}
+      {more.map((o, i) => <li key={i}>Поделился этим номером, не привязан: «{o.firstName ?? 'без имени'}»{o.sharedAt ? ` (${shortDate(o.sharedAt, true)})` : ''}</li>)}
+    </ul>
+  ) : null
+  if (!w) return list
   const confirm = async () => {
     const text = w.cardHasOther
       ? `Привязать Telegram «${w.firstName ?? 'без имени'}» к этой карточке? Сейчас к ней привязан другой Telegram — он отвяжется.`
@@ -33,6 +50,7 @@ export function TelegramWaiting({ patientId, canLink }: { patientId: number; can
   }
   return (
     <section className="telegram-waiting" aria-label="Telegram ждёт привязки">
+      {list}
       <p>📱 В боте этим номером поделился Telegram «<b>{w.firstName ?? 'без имени'}</b>» ({w.sharedAt ? shortDate(w.sharedAt, true) : ''}), но карточку бот сам не привязал.</p>
       <button type="button" className="btn primary" disabled={link.isPending} onClick={() => void confirm()}>Привязать этот Telegram</button>
       {link.error && <p className="error" role="alert">{link.error.message}</p>}

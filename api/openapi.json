@@ -26660,6 +26660,33 @@
         }
       }
     },
+    "/api/patients/{id}/telegram-accounts" : {
+      "get" : {
+        "tags" : [ "patient-controller" ],
+        "operationId" : "telegramAccounts",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientServiceAccounts"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/{id}/referral/link" : {
       "get" : {
         "tags" : [ "patient-referral-controller" ],
@@ -51878,11 +51905,19 @@
             "type" : "integer",
             "format" : "int32"
           },
+          "noService" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "noTeeth" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "checks" : {
             "type" : "array",
             "items" : {
               "type" : "string",
-              "enum" : [ "NOTE", "DIAGNOSIS", "CONSENT" ]
+              "enum" : [ "NOTE", "DIAGNOSIS", "CONSENT", "SERVICE", "TEETH" ]
             }
           },
           "rows" : {
@@ -51896,7 +51931,7 @@
             "format" : "int32"
           }
         },
-        "required" : [ "checks", "noConsent", "noDiagnosis", "noNote", "rows", "total", "visits" ]
+        "required" : [ "checks", "noConsent", "noDiagnosis", "noNote", "noService", "noTeeth", "rows", "total", "visits" ]
       },
       "CardChecksRow" : {
         "properties" : {
@@ -51926,7 +51961,7 @@
             "type" : "array",
             "items" : {
               "type" : "string",
-              "enum" : [ "NOTE", "DIAGNOSIS", "CONSENT" ]
+              "enum" : [ "NOTE", "DIAGNOSIS", "CONSENT", "SERVICE", "TEETH" ]
             }
           }
         },
@@ -55126,6 +55161,34 @@
           }
         },
         "required" : [ "cardHasOther" ]
+      },
+      "PatientServiceAccount" : {
+        "properties" : {
+          "firstName" : {
+            "type" : "string"
+          },
+          "sharedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "PatientServiceAccounts" : {
+        "properties" : {
+          "linked" : {
+            "type" : "boolean"
+          },
+          "linkedName" : {
+            "type" : "string"
+          },
+          "others" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PatientServiceAccount"
+            }
+          }
+        },
+        "required" : [ "linked" ]
       },
       "PatientReferralsLink" : {
         "properties" : {

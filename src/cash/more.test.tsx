@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../api/client'
 import { todayIn, weekLabel } from '../lib/time'
-import { me, renderApp, findSub } from '../test/fixtures'
+import { me, renderApp, findSub , openAnalyticsSection } from '../test/fixtures'
 import { server } from '../test/server'
 import { pickDate } from '../test/date'
 import { choose } from '../test/select'
@@ -131,6 +131,7 @@ test('«Статистики» больше нет: старая ссылка в
   renderApp()
   expect(await findSub('Аналитика')).toHaveAttribute('aria-current', 'page')
   expect(screen.queryByRole('link', { name: 'Статистика' })).not.toBeInTheDocument()
+  await openAnalyticsSection('Загрузка и приёмы')
   expect(await screen.findByText(/Не отмечено «явка \/ неявка»: 1/)).toBeInTheDocument()
   await user.click(screen.getByText('Таблица по неделям'))
   expect(within(screen.getByRole('table', { name: 'Неявки по неделям, таблица' })).getAllByRole('row')).toHaveLength(4)

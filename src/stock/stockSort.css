@@ -1,0 +1,2 @@
+.th-sort { all: unset; cursor: pointer; font: inherit; color: inherit; }
+.th-sort:hover, .th-sort:focus-visible { text-decoration: underline; }

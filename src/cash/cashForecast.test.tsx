@@ -19,7 +19,7 @@ test('прогноз кассы: недели, долги по сроку отд
   server.use(http.get('*/api/appointments/cash-forecast', () => HttpResponse.json(view)))
   render(<QueryClientProvider client={new QueryClient()}><CashForecastTile /></QueryClientProvider>)
   const tile = await screen.findByRole('region', { name: 'Прогноз кассы на 8 недель' })
-  expect(tile).toHaveTextContent(/Всего за 8 недель: 330\s000 сом/)
+  expect(tile).toHaveTextContent(/Всего за 8 недель\s*330\s000 сом/)
   const rows = within(tile).getAllByRole('listitem')
   expect(rows[0]).toHaveTextContent(/сейчас.*100\s000 сом/)
   expect(rows[1]).toHaveTextContent(/120\s000 сом.*долги по сроку 12\s000 сом/)

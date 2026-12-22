@@ -7,7 +7,7 @@ import './expensivePlans.css'
 
 type Gap = Schemas['CardChecksRow']['gaps'][number]
 
-const GAP_TEXT: Record<Gap, string> = { NOTE: 'нет заметки', DIAGNOSIS: 'нет диагноза', CONSENT: 'нет договора' }
+const GAP_TEXT: Record<Gap, string> = { NOTE: 'нет заметки', DIAGNOSIS: 'нет диагноза', CONSENT: 'нет договора', SERVICE: 'не выбрана услуга', TEETH: 'не отмечены зубы' }
 
 // Сверху «Аналитики» — коротко: пять приёмов, остальное по кнопке
 const SHOWN = 5
@@ -20,8 +20,9 @@ const visitsWord = (n: number) => {
 
 /**
  * «Проверка карт» в «Аналитике» (бэклог, «Отчёты руководителю»): состоявшиеся приёмы за период, где в медкарте не
- * хватает заметки, диагноза (если заметка разделами) или договора (если клиника их подписывает), — дописать, пока
- * помнят приём. Права — сервер: руководитель всех, врач свои; регистратуре и ассистенту — 403, плитки нет. Всё
+ * хватает услуги, отмеченных зубов (если услуга про зуб: осмотру и консультации зуб не нужен), диагноза (если заметка
+ * разделами) или договора (если клиника их подписывает), — дописать, пока помнят приём. Заметку не требуем: врачи
+ * их почти не пишут. Права — сервер: руководитель всех, врач свои; регистратуре и ассистенту — 403, плитки нет. Всё
  * дописано — плитки тоже нет: тут только список дел.
  */
 export function CardCheckTile({ from, to, label, doctorId, onOpenPatient }: {
@@ -40,7 +41,7 @@ export function CardCheckTile({ from, to, label, doctorId, onOpenPatient }: {
   const r = data.data
   if (!r || r.total === 0) return null
   const rows = all ? r.rows : r.rows.slice(0, SHOWN)
-  const counts: [Gap, number][] = [['NOTE', r.noNote], ['DIAGNOSIS', r.noDiagnosis], ['CONSENT', r.noConsent]]
+  const counts: [Gap, number][] = [['SERVICE', r.noService], ['TEETH', r.noTeeth], ['DIAGNOSIS', r.noDiagnosis], ['CONSENT', r.noConsent]]
   return (
     <section className="card-block chart card-check" id="card-check" aria-label="Проверка карт">
       <h2>Проверка карт {label}</h2>
@@ -60,7 +61,7 @@ export function CardCheckTile({ from, to, label, doctorId, onOpenPatient }: {
       {r.rows.length > SHOWN && (
         <button type="button" className="btn ghost small" onClick={() => setAll(!all)}>{all ? 'Свернуть' : `Показать все ${r.rows.length}`}</button>
       )}
-      <p className="hint small">Дописать заметку и диагноз — в карточке приёма, договор — в карточке пациента.
+      <p className="hint small">Выбрать услугу и отметить зубы — в карточке приёма, договор — в карточке пациента.
         {!r.checks.includes('DIAGNOSIS') && <> Диагноз проверяем, когда заметка ведётся разделами — <a href="#/settings/visits/visit-templates">«Шаблоны приёма»</a>.</>}</p>
     </section>
   )
