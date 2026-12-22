@@ -16,6 +16,7 @@ import { ExpensivePlansTile } from './ExpensivePlansTile'
 import { PotentialTile } from './PotentialTile'
 import { PlanFunnelTile } from './PlanFunnelTile'
 import { CardCheckTile } from './CardCheckTile'
+import { DoctorsConversionTile } from './DoctorsConversionTile'
 import { WeekReviewTile } from './WeekReviewTile'
 import { MonthForecastTile } from './MonthForecastTile'
 import { CashForecastTile } from './CashForecastTile'
@@ -194,6 +195,7 @@ export function AnalyticsTab({ me, doctorId, seesAll, onOpenPatient }: {
             {(doctorId == null || doctorId === me.doctorId) && <PotentialTile onOpenPatient={onOpenPatient} />}
             {(doctorId == null || doctorId === me.doctorId) && <ExpensivePlansTile />}
             {valid && <PlanFunnelTile me={me} from={period.from} to={period.to} label={period.label} doctorId={doctorId} onOpenPatient={onOpenPatient} />}
+            {valid && seesAll && doctorId == null && <DoctorsConversionTile me={me} from={period.from} to={period.to} label={period.label} />}
             {(doctorId == null || doctorId === me.doctorId) && <GroupsTile />}
             {valid && (me.admin || me.doctorId != null) && <DiagnosesChart period={period} scope={scope} />}
           </>

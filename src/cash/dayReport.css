@@ -11,3 +11,12 @@
 .day-report-col .neg dd { color: var(--bad, #b42318); }
 @media (max-width: 900px) { .day-report { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 520px) { .day-report { grid-template-columns: 1fr; } }
+
+/* Цветные акценты колонок (мягкие пастельные, как в современных дашбордах) и тёмная карточка сальдо */
+.day-report-col:nth-child(1) { background: color-mix(in srgb, #2e8b57 12%, var(--card, #fff)); }
+.day-report-col:nth-child(2) { background: color-mix(in srgb, #e0a030 14%, var(--card, #fff)); }
+.day-report-col:nth-child(3) { background: color-mix(in srgb, #c62f2f 9%, var(--card, #fff)); }
+.day-report-col.saldo { background: linear-gradient(145deg, #0b6e66, #08607a); color: #fff; }
+.day-report-col.saldo dt, .day-report-col.saldo .total dt { color: rgba(255, 255, 255, .8); }
+.day-report-col.saldo .total { border-top-color: rgba(255, 255, 255, .35); }
+.day-report-col.saldo .total.neg dd { color: #ffd4d4; }

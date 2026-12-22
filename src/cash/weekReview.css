@@ -1,3 +1,10 @@
 .week-review-summary { margin: 4px 0 8px; font-size: 1.05rem; }
 .week-review-actions { margin: 0 0 12px; padding-left: 1.3rem; display: grid; gap: 10px; }
 .week-review-actions li span { display: block; margin-top: 2px; }
+
+/* «Разбор недели» — главная карточка раздела: тёмно-бирюзовая, как героическая карточка современных дашбордов */
+.card-block.week-review { background: linear-gradient(135deg, #0b6e66 0%, #08607a 100%); color: #fff; border-color: transparent; }
+.card-block.week-review h2, .card-block.week-review .week-review-summary { color: #fff; }
+.card-block.week-review .hint { color: rgba(255, 255, 255, .78); }
+.card-block.week-review .btn { background: #fff; color: #08607a; border-color: transparent; font-weight: 700; }
+.card-block.week-review .error { color: #ffd4d4; }

@@ -1,3 +1,4 @@
+import { AnimatedSom } from './AnimatedSom'
 import { useQuery } from '@tanstack/react-query'
 
 import { api, unwrap } from '../api/client'
@@ -24,7 +25,7 @@ export function CashForecastTile() {
   return (
     <section className="card-block cash-forecast" aria-label="Прогноз кассы на 8 недель">
       <h2>Прогноз кассы на 8 недель</h2>
-      <p className="cash-forecast-total">Всего за 8 недель <b className="num">{somText(f.totalSom)}</b></p>
+      <p className="cash-forecast-total">Всего за 8 недель <b className="num"><AnimatedSom som={f.totalSom} /></b></p>
       <p className="hint small">Недели — с понедельника по воскресенье.</p>
       <p className="cash-forecast-legend hint small" aria-hidden="true">
         <span><i className="booked" />записано и получено</span><span><i className="fill" />досчитано средней выручкой</span>

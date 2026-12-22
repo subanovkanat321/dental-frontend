@@ -1,3 +1,4 @@
+import { AnimatedSom } from './AnimatedSom'
 import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 
@@ -44,9 +45,9 @@ export function MonthForecastTile() {
     <section className="card-block month-forecast" aria-label="Выручка месяца и прогноз">
       <h2>Выручка за {monthName(f.month)}</h2>
       <ul className="survey-tiles tile-grid three" aria-label="Выручка месяца: числа">
-        <Tile title="Уже получено" value={somText(f.soFarSom)}
+        <Tile title="Уже получено" value={<AnimatedSom som={f.soFarSom} />}
           note={<><span className={`tone-${toDate.tone}`}>{toDate.text}</span> · {prev} по {day}-е: {somText(f.lastMonthToDateSom)}</>} />
-        <Tile title="Прогноз на конец месяца" value={somText(f.forecastSom)} hero
+        <Tile title="Прогноз на конец месяца" value={<AnimatedSom som={f.forecastSom} />} hero
           note={<><span className={`tone-${vsLast.tone}`}>{vsLast.text}</span> к прошлому месяцу</>} />
         <Tile title={`Прошлый месяц (${prev})`} value={somText(f.lastMonthSom)} note="весь месяц" />
       </ul>

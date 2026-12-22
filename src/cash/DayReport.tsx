@@ -1,3 +1,4 @@
+import { AnimatedSom } from './AnimatedSom'
 import { useQuery } from '@tanstack/react-query'
 
 import { api, unwrap, type Schemas } from '../api/client'
@@ -34,7 +35,7 @@ export function DayReport({ day, d }: { day: string; d: Day }) {
         <dl>
           {METHODS.filter(([k]) => (d.inByMethod?.[k] ?? 0) > 0).map(([k, title]) => <div key={k}><dt>{title}</dt><dd className="num">{somText(d.inByMethod![k]!)}</dd></div>)}
           {d.goodsSom > 0 && <div><dt>Товары</dt><dd className="num">{somText(d.goodsSom)}</dd></div>}
-          <div className="total"><dt>Итого</dt><dd className="num">{somText(revenueSom)}</dd></div>
+          <div className="total"><dt>Итого</dt><dd className="num"><AnimatedSom som={revenueSom} /></dd></div>
         </dl>
       </div>
       <div className="day-report-col">
