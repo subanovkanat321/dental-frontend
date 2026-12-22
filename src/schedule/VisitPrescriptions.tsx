@@ -1,8 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
-import { api, ApiError, unwrap, type Schemas } from '../api/client'
+import { api, ApiError, unwrap, upload, type Schemas } from '../api/client'
 import { Fold } from '../layout/Fold'
+import { Sheet } from '../layout/Sheet'
+import { contactPhone } from '../lib/guardian'
+import { DocPreview } from '../print/DocPreview'
 import { useWorkSave } from '../lib/workSave'
 import { useUnsaved } from '../lib/unsaved'
 import { PrescriptionPaper } from '../print/PrescriptionPaper'
@@ -49,6 +52,7 @@ export function VisitPrescriptions({ appointment: a }: { appointment: Appointmen
   const allergy = (anamnesis.data?.items ?? []).find((i) => i.code === 'ALLERGY')
   const [rows, setRows] = useState<Row[] | null>(null)
   const [printing, setPrinting] = useState(false)
+  const [sending, setSending] = useState(false)
   const save = useMutation<Read, ApiError, Item[]>({
     mutationFn: (items) => unwrap(api.PUT('/api/appointments/{id}/prescriptions', { params: { path: { id: a.id } }, body: { items } })),
     onSuccess: (saved) => {
@@ -71,6 +75,26 @@ export function VisitPrescriptions({ appointment: a }: { appointment: Appointmen
     </PrintSheet>
   )
 
+  // «Отправить пациенту» назначения листом-картинкой: в бот, «Поделиться» или WhatsApp (DocPreview → SheetSend)
+  const sendSheet = sending && (
+    <Sheet label="Отправить назначения пациенту" title="Назначения пациенту" onClose={() => setSending(false)}>
+      <DocPreview label="назначения" text="" telegram={Boolean(a.patient.telegram)} phone={contactPhone(a.patient)} sendable={false} autoImage
+        initialTab="paper"
+        paper={{
+          render: () => <PrescriptionPaper patient={a.patient.fullName} startAt={a.startAt} doctor={read.data.updatedBy} items={items} />,
+          image: {
+            fileName: 'naznacheniya.png',
+            send: (png) => {
+              const body = new FormData()
+              body.append('image', png, 'naznacheniya.png')
+              return upload(`/api/appointments/${a.id}/prescriptions/send-image`, body)
+            },
+          },
+        }}
+        onTelegram={() => undefined} onWhatsapp={() => undefined} onPrint={() => { setSending(false); setPrinting(true) }} />
+    </Sheet>
+  )
+
   if (!read.data.editable) {
     if (items.length === 0) return null
     return (
@@ -78,7 +102,9 @@ export function VisitPrescriptions({ appointment: a }: { appointment: Appointmen
         <ol className="rx-list">{items.map((i, k) => <li key={k}>{prescriptionLine(i)}</li>)}</ol>
         {read.data.updatedBy && <p className="hint small">Врач: {read.data.updatedBy}</p>}
         <button type="button" className="btn small" onClick={() => setPrinting(true)}>🖨 Распечатать назначения</button>
+        <button type="button" className="btn small" onClick={() => setSending(true)}>📤 Отправить пациенту</button>
         {sheet}
+        {sendSheet}
       </Fold>
     )
   }
@@ -99,6 +125,7 @@ export function VisitPrescriptions({ appointment: a }: { appointment: Appointmen
             <button type="button" className="btn small" onClick={() => setRows(items.length ? items.map(rowOf) : [EMPTY])}>
               {items.length ? 'Изменить' : '＋ Добавить назначение'}</button>
             {items.length > 0 && <button type="button" className="btn small" onClick={() => setPrinting(true)}>🖨 Распечатать назначения</button>}
+            {items.length > 0 && <button type="button" className="btn small" onClick={() => setSending(true)}>📤 Отправить пациенту</button>}
           </p>
         </>
       )}
@@ -137,6 +164,7 @@ export function VisitPrescriptions({ appointment: a }: { appointment: Appointmen
         </form>
       )}
       {sheet}
+      {sendSheet}
     </Fold>
   )
 }

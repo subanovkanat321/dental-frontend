@@ -78,3 +78,11 @@ test('аллергия пациента на пенициллин: «＋ Ант�
   await userEvent.click(within(form).getByRole('button', { name: '＋ Антибиотик' }))
   expect(await within(form).findByRole('alert')).toHaveTextContent('⚠ У пациента аллергия: пенициллин — проверьте препарат: Амоксициллин')
 })
+
+test('«📤 Отправить пациенту»: открывается окно отправки назначений листом', async () => {
+  renderRx({ items: [{ drug: 'Ибупрофен', dose: '400 мг', days: 3 }], updatedBy: 'Врач Тестов', editable: true })
+  // С назначениями раскрывашка уже открыта
+  await userEvent.click(await screen.findByRole('button', { name: '📤 Отправить пациенту' }))
+  expect(await screen.findByRole('dialog', { name: 'Отправить назначения пациенту' })).toBeInTheDocument()
+  expect(screen.getByRole('document', { name: 'Лист: назначения' })).toHaveTextContent('Ибупрофен')
+})

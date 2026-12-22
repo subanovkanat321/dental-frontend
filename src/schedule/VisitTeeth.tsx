@@ -53,9 +53,8 @@ export function VisitTeeth({ appointment: a, me, readOnly, onMedical, onOpen: on
   appointment: Appointment; me?: Me; readOnly: boolean; onMedical?: () => void; onOpen?: () => void; open?: boolean; title?: string
 }) {
   const patientId = a.patient.id
-  // Карточка из расписания: строка ведёт в медкарту, но зуб можно отметить и тут же, не теряя заметку (2026-12-22)
-  const [inline, setInline] = useState(false)
-  const onOpen = inline ? undefined : onOpenChart
+  // Строка ведёт сразу в медкарту (владелец, 2026-12-22: кнопка «Отметить зуб здесь» не нужна)
+  const onOpen = onOpenChart
   const { teeth, many, unmark, store } = useVisitMarks(a)
   // Шаг «Зубы» (по шагам) — формула сразу, без «＋ Отметить зуб»
   const [picking, setPicking] = useState(openFold && !readOnly)
@@ -116,9 +115,6 @@ export function VisitTeeth({ appointment: a, me, readOnly, onMedical, onOpen: on
           {meta && <span className="fold-meta">{meta}</span>}
           <span className="fold-chev" aria-hidden="true">›</span>
         </button>
-        {!readOnly && (
-          <button type="button" className="btn small visit-teeth-here" onClick={() => { setInline(true); setPicking(true) }}>🦷 Отметить зуб здесь</button>
-        )}
       </section>
     )
   }

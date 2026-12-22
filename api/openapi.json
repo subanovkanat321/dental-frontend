@@ -21878,6 +21878,42 @@
         }
       }
     },
+    "/api/appointments/{id}/prescriptions/send-image" : {
+      "post" : {
+        "tags" : [ "visit-prescription-controller" ],
+        "operationId" : "sendImage_1",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "multipart/form-data" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "image" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "image" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/appointments/{id}/plan-done" : {
       "post" : {
         "tags" : [ "chart-controller" ],
