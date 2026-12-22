@@ -171,6 +171,10 @@ test('каждое уведомление куда-то ведёт: своя с�
   expect(hash({ kind: 'OTHER', title: 'ИИ-помощник' })).toBe('settings/ai')
   expect(hash({ kind: 'OTHER', title: 'Приглашения Tish' })).toBe('settings/plan')
   expect(hash({ kind: 'DIGEST', title: 'Утро в клинике' })).toBe('schedule')
+  // Старые без ссылки: подключение Telegram — список «Ждут привязки»; «Карты за вчера» — «Проверка карт»; сводка смен
+  expect(hash({ kind: 'OTHER', title: 'Пациент с сайта подключает Telegram' })).toBe('patients/nobot')
+  expect(hash({ kind: 'DIGEST', title: 'Утро в клинике', body: '🩺 Карты за вчера: 6 приёмов без заметки — «Касса» → «Аналитика» → «Проверка карт».' })).toBe('cash/analytics')
+  expect(hash({ kind: 'DIGEST', title: 'На смене сегодня' })).toBe('clinic/shifts')
 })
 
 test('🎂 «Сегодня день рождения у 1 пациента» — нажать: прочитано и открыта карточка пациента; старое без ссылки — раздел', async () => {

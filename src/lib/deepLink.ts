@@ -131,6 +131,8 @@ export function readDeepLink(search: string, today = todayIn()): DeepLink | null
   if (screen === 'schedule') return { page: 'schedule' }
   // Готовые вопросы Tish AI (бэкенд QuickAsk): «Открыть «Позвать снова»», «Открыть должников»
   if (screen === 'comeback') return { page: 'patients', tab: 'comeback' }
+  // «Пациент с сайта подключает Telegram» без карточки (старые уведомления): «Пациенты → Без бота», список «Ждут привязки»
+  if (screen === 'nobot') return { page: 'patients', tab: 'nobot' }
   if (screen === 'debtors') return { page: 'cash', tab: 'debtors' }
   if (screen === 'ai') return { page: 'settings', tab: 'ai' }
   // «WhatsApp клиники отключился» (Meta сбросила токен) — «Настройки → WhatsApp» с кнопкой «Подключить WhatsApp»
