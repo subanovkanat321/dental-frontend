@@ -6,7 +6,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { bakeMatrix, cutCap, insetSurface, porcelain, smoothSurface } from '../atlas/engine/porcelain'
 import { watchVisible } from '../lib/visibleLoop'
 import { loadRealJaw, realTooth, type RealMesh } from '../atlas/geometry/realJaw'
-import { TOOTH3D_COLORS, type StoryStep } from '../medical/bigToothText'
+import { CUT_STEPS, TOOTH3D_COLORS, type StoryStep } from '../medical/bigToothText'
 import type { Surface, ToothEndo, ToothState } from '../medical/toothStates'
 
 /**
@@ -563,6 +563,7 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
       // Шаг пропущен (вкладка спала) — довести прошлые до конца
       for (let k = Math.max(0, story.at); k < i; k++) show[story.steps[k]!]?.(1, now / 1000)
       story.at = i
+      storySection = CUT_STEPS.has(story.steps[i]!)
       story.onStep(i)
     }
     const p = still ? 1 : Math.min(1, (el - i * (RISE + HOLD)) / RISE)
@@ -710,8 +711,8 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
     },
     play(steps, onStep, onEnd) {
       const now = performance.now()
-      // Нерв и каналы видны только в разрезе — рассказ про них сам включает разрез, после — как было
-      storySection = steps.some((s) => s === 'pulpitis' || s === 'nerve' || s === 'canals')
+      // Нерв и каналы видны только в разрезе — на этих шагах разрез включается сам, на остальных (кариес, пломба) зуб целый
+      storySection = steps[0] != null && CUT_STEPS.has(steps[0])
       blendTo(() => {
         after()
         before()

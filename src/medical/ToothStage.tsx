@@ -1,7 +1,7 @@
 import { lazy, Suspense, useState } from 'react'
 
 import { hasWebGL } from '../atlas/webgl'
-import { legendOf, treatmentStory, type BigToothLook, type StoryStep } from './bigToothText'
+import { CUT_STEPS, legendOf, treatmentStory, type BigToothLook, type StoryStep } from './bigToothText'
 import type { ToothPartTexts } from '../tooth3d/scene'
 import { ToothPreview } from './ToothGlyph'
 import './bigTooth.css'
@@ -39,6 +39,9 @@ export function ToothStage({ number, look, invite, story: ownSteps, labels: own,
   // Разрез: у своего зуба есть что показать внутри; у отсутствующего и импланта — нет
   const [section, setSection] = useState(false)
   const canCut = !flat && look.state !== 'MISSING' && look.state !== 'IMPLANT'
+  // Рассказ сам включает разрез на шагах про нерв и каналы: переключатель показывает то, что на экране, и пока идёт рассказ — его держит рассказ
+  const storyCut = playing && storySteps[Math.max(0, story.at)] != null && CUT_STEPS.has(storySteps[Math.max(0, story.at)]!)
+  const cutShown = section || storyCut
   // Имплант — «Собран / По частям»: коронка, абатмент и винт разъезжаются
   const [apart, setApart] = useState(false)
   const canApart = !flat && look.state === 'IMPLANT'
@@ -64,8 +67,8 @@ export function ToothStage({ number, look, invite, story: ownSteps, labels: own,
       )}
       {canCut && (
         <div className="big-tooth-modes big-tooth-cut" role="group" aria-label={L.view}>
-          <button type="button" aria-pressed={!section} onClick={() => setSection(false)}>{L.whole}</button>
-          <button type="button" aria-pressed={section} onClick={() => setSection(true)}>{L.cut}</button>
+          <button type="button" aria-pressed={!cutShown} disabled={playing} onClick={() => setSection(false)}>{L.whole}</button>
+          <button type="button" aria-pressed={cutShown} disabled={playing} onClick={() => setSection(true)}>{L.cut}</button>
         </div>
       )}
       {canApart && (

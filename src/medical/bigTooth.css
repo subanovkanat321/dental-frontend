@@ -87,6 +87,7 @@
   min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; color: var(--stage-soft); font: inherit; font-weight: 600; cursor: pointer; background: transparent;
 }
 .big-tooth-modes button[aria-pressed='true'] { color: var(--stage-ink); background: #fff; box-shadow: 0 1px 3px rgba(23, 48, 45, .14); }
+.big-tooth-modes button:disabled:not([aria-pressed='true']) { opacity: .5; cursor: default; }
 .big-tooth-modes button:focus-visible { outline: 2px solid var(--stage-ink); outline-offset: 2px; }
 
 /* Подписи частей зуба поверх 3D (2026-12-17): кольцо-точка на зубе, тонкая линия, тёмный текст за краем зуба — как

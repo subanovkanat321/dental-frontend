@@ -68,6 +68,12 @@ export function legendOf(n: number, look: BigToothLook): { color: string; text: 
 /** Шаг рассказа «Как лечили»: сцена (tooth3d/scene.ts) знает, как показать каждый ключ. */
 export type StoryStep = 'caries' | 'clean' | 'pulpitis' | 'nerve' | 'canals' | 'fill' | 'prep' | 'crown' | 'socket' | 'extract' | 'implant' | 'implantCrown'
 
+/**
+ * Шаги, которые видны только в разрезе: нерв и каналы лежат внутри зуба. Остальные (кариес, очистка, пломба, коронка) —
+ * на поверхности: в разрезе пятна и полость срезаны вместе с половиной зуба, поэтому на них зуб снова целый.
+ */
+export const CUT_STEPS: ReadonlySet<StoryStep> = new Set<StoryStep>(['pulpitis', 'nerve', 'canals'])
+
 const STORY_TEXT: Record<StoryStep, string> = {
   caries: 'Был кариес — бактерии разрушали эмаль',
   clean: 'Кариес убрали, зуб очистили',
