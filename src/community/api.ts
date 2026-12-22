@@ -109,6 +109,21 @@ export function useDelete() {
   })
 }
 
+/** Реакции в панели под сообщением — как на сервере (CommunityService.REACTIONS). */
+export const REACTIONS = ['👍', '❤️', '🙏', '🔥', '😊']
+
+/** Поставить реакцию; та же ещё раз — снимает. Обновляем только это сообщение в ленте, без перезагрузки канала. */
+export function useReact(channelId: number) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, emoji }: { id: number; emoji: string }) =>
+      unwrap(api.PUT('/api/community/messages/{id}/reaction', { params: { path: { id } }, body: { emoji } })),
+    onSuccess: (updated) => {
+      qc.setQueryData<Message[]>([...COMMUNITY, 'messages', channelId], (list) => list?.map((m) => (m.id === updated.id ? updated : m)))
+    },
+  })
+}
+
 export function useReport() {
   return useMutation({
     mutationFn: (id: number) => unwrap(api.POST('/api/community/messages/{id}/report', { params: { path: { id } } })),

@@ -23,7 +23,7 @@ const channels: Channel[] = [
 
 const msg = (id: number, text: string, extra: Partial<Message> = {}): Message => ({
   id, channelId: 1, authorName: 'Нурлан Б.', authorRole: 'врач', authorClinic: 'Стоматология «Улыбка»', platform: false, mine: false,
-  text, deleted: false, createdAt: '2026-11-11T05:00:00Z', reports: 0, ...extra,
+  text, deleted: false, createdAt: '2026-11-11T05:00:00Z', reports: 0, reactions: [], ...extra,
 })
 
 type Poll = Schemas['CommunityServicePollView']
@@ -342,4 +342,17 @@ test('«Позвать коллегу»: код клиники спрашива�
   await waitForSlow(() => expect(asked).toBe(1))
   await userEvent.click(within(own).getByRole('button', { name: 'Скопировать' }))
   await waitForSlow(() => expect(copied.at(-1)).toMatch(/\/join\?ref=abc123$/))
+})
+
+test('реакция: нажатие ставит её и показывает счётчик под сообщением', async () => {
+  backend()
+  server.use(http.put('*/api/community/messages/:id/reaction', async ({ params, request }) => {
+    const { emoji } = await request.json() as { emoji: string }
+    return HttpResponse.json(msg(Number(params.id), 'Всем привет!', { reactions: [{ emoji, count: 1, mine: true }] }))
+  }))
+  show()
+  const chat = await screen.findByRole('region', { name: 'Канал «Общий»' })
+  await userEvent.click((await within(chat).findAllByRole('button', { name: 'Добавить реакцию' }))[0]!)
+  await userEvent.click(within(chat).getByRole('button', { name: 'Поставить 👍' }))
+  expect(await within(chat).findByRole('button', { name: 'Реакция 👍: 1' })).toHaveAttribute('aria-pressed', 'true')
 })

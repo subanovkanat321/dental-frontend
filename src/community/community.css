@@ -399,3 +399,14 @@ img.community-avatar.logo { background: transparent; box-shadow: none; }
   .community-side { overflow: visible; }
   .community-chat { position: sticky; top: 12px; height: calc(100dvh - 120px); min-height: 420px; }
 }
+
+/* Реакции под текстом: нажатая — акцентной рамкой; «☺＋» открывает набор из пяти */
+.community-reactions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.community-reactions:empty { display: none; }
+.community-reactions .chip {
+  font: inherit; font-size: 0.85rem; line-height: 1; padding: 3px 8px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--line); background: var(--surface); color: var(--text);
+}
+.community-reactions .chip.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+.community-reactions .chip.add { color: var(--muted); opacity: 0.7; }
+.community-msg:hover .community-reactions .chip.add, .community-reactions .chip.add:focus-visible { opacity: 1; }

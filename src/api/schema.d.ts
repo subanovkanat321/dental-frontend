@@ -1908,6 +1908,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/community/messages/{id}/reaction": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["react"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/clinic": {
         parameters: {
             query?: never;
@@ -16769,6 +16785,13 @@ export interface components {
             editedAt?: string;
             /** Format: int32 */
             reports: number;
+            reactions: components["schemas"]["CommunityServiceReaction"][];
+        };
+        CommunityServiceReaction: {
+            emoji: string;
+            /** Format: int32 */
+            count: number;
+            mine: boolean;
         };
         CommunityServiceReplyView: {
             /** Format: int64 */
@@ -16776,6 +16799,9 @@ export interface components {
             authorName: string;
             text?: string;
             deleted: boolean;
+        };
+        CommunityControllerReaction: {
+            emoji: string;
         };
         ClinicControllerRequest: {
             brandName?: string;
@@ -30096,6 +30122,32 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    react: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommunityControllerReaction"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommunityServiceMessageView"];
+                };
             };
         };
     };

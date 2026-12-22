@@ -11,7 +11,7 @@ import { FULL_REFRESH_MS, useMessages, type Message } from './api'
 
 const msg = (id: number, text: string, extra: Partial<Message> = {}): Message => ({
   id, channelId: 7, authorName: 'Тест Нурлан', authorRole: 'врач', authorClinic: 'Клиника «Тест»', platform: false, mine: false,
-  text, deleted: false, createdAt: '2026-12-18T05:00:00Z', reports: 0, ...extra,
+  text, deleted: false, createdAt: '2026-12-18T05:00:00Z', reports: 0, reactions: [], ...extra,
 })
 
 afterEach(() => vi.restoreAllMocks())

@@ -10,7 +10,7 @@ import { ask, notify } from '../lib/confirm'
 import { addDays, dateOf, dayTitle, timeOf, todayIn } from '../lib/time'
 import { useMedia } from '../lib/useMedia'
 import {
-  loadEarlier, looksLikePhone, useBan, useChannels, useCommunityMe, useDelete, useEdit, useMarkRead, useMessages, usePost, useReport,
+  loadEarlier, looksLikePhone, useBan, useChannels, useCommunityMe, useDelete, useEdit, useMarkRead, useMessages, usePost, useReact, useReport, REACTIONS,
   type Channel, type Message,
 } from './api'
 import { InviteColleague, WeeklyPoll, WhoIsHere } from './Overview'
@@ -199,6 +199,8 @@ function Bubble({ message: m, compact, moderator, announcements, onReply, onEdit
 }) {
   const remove = useDelete()
   const report = useReport()
+  const react = useReact(m.channelId)
+  const [picking, setPicking] = useState(false)
   const ban = useBan()
   // Своё в обычном канале — справа, без фото и имени (как в WhatsApp). Сообщение команды Tish — всегда слева, с логотипом:
   // правила канала от владельца платформы выглядят так же, как в «Новостях Tish»
@@ -253,6 +255,20 @@ function Bubble({ message: m, compact, moderator, announcements, onReply, onEdit
           <p className="community-quote"><strong>{m.replyTo.authorName}</strong> {m.replyTo.deleted ? 'сообщение удалено' : m.replyTo.text}</p>
         )}
         <p className="community-text">{m.text}</p>
+        <div className="community-reactions">
+          {m.reactions.map((r) => (
+            <button key={r.emoji} type="button" className={r.mine ? 'chip on' : 'chip'} aria-pressed={r.mine}
+              aria-label={`Реакция ${r.emoji}: ${r.count}`} onClick={() => react.mutate({ id: m.id, emoji: r.emoji })}>
+              {r.emoji} {r.count}
+            </button>
+          ))}
+          {picking
+            ? REACTIONS.map((emoji) => (
+              <button key={emoji} type="button" className="chip pick" aria-label={`Поставить ${emoji}`}
+                onClick={() => { setPicking(false); react.mutate({ id: m.id, emoji }) }}>{emoji}</button>
+            ))
+            : <button type="button" className="chip add" aria-label="Добавить реакцию" onClick={() => setPicking(true)}>☺＋</button>}
+        </div>
         <p className="community-meta">
           {moderator && m.reports > 0 && <span className="community-reports">жалоб: {m.reports}</span>}
           {m.editedAt && <span>изменено</span>}

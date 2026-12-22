@@ -2,6 +2,24 @@ import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { api, ApiError, unwrap } from '../api/client'
+import { openLink } from '../lib/telegram'
+import { whatsappUrl } from '../lib/texts'
+
+/** Тот же текст, что уходит в бот (messages.properties, care.plan-done), — для WhatsApp, куда Tish сам не пишет. */
+const CONGRATS_TEXT = 'Здравствуйте! Ваше лечение по плану завершено — спасибо, что дошли до конца 🙏 '
+  + 'Чтобы результат сохранился, приходите на профилактический осмотр раз в полгода.'
+
+/** Нет бота, но есть телефон: поздравление — в WhatsApp с готовым текстом (номер уходит только в WhatsApp, на сервер нет). */
+export function PlanCongratsWhatsApp({ phone }: { phone: string }) {
+  return (
+    <div className="plan-congrats">
+      <p className="hint small">Все этапы плана сделаны. Бота у пациента нет — поздравить можно в WhatsApp.</p>
+      <button type="button" className="btn primary" onClick={() => openLink(whatsappUrl(phone, CONGRATS_TEXT))}>
+        🎉 План завершён — поздравить в WhatsApp
+      </button>
+    </div>
+  )
+}
 
 /**
  * «План завершён — поздравить пациента»: когда все этапы сделаны, одна кнопка отправляет пациенту в бот

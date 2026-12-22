@@ -5532,6 +5532,43 @@
         }
       }
     },
+    "/api/community/messages/{id}/reaction" : {
+      "put" : {
+        "tags" : [ "community-controller" ],
+        "operationId" : "react",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/CommunityControllerReaction"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CommunityServiceMessageView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/clinic" : {
       "get" : {
         "tags" : [ "clinic-controller" ],
@@ -38509,9 +38546,30 @@
           "reports" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "reactions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CommunityServiceReaction"
+            }
           }
         },
-        "required" : [ "authorClinic", "authorName", "authorRole", "channelId", "createdAt", "deleted", "id", "mine", "platform", "reports" ]
+        "required" : [ "authorClinic", "authorName", "authorRole", "channelId", "createdAt", "deleted", "id", "mine", "platform", "reactions", "reports" ]
+      },
+      "CommunityServiceReaction" : {
+        "properties" : {
+          "emoji" : {
+            "type" : "string"
+          },
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "mine" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "count", "emoji", "mine" ]
       },
       "CommunityServiceReplyView" : {
         "properties" : {
@@ -38530,6 +38588,14 @@
           }
         },
         "required" : [ "authorName", "deleted", "id" ]
+      },
+      "CommunityControllerReaction" : {
+        "properties" : {
+          "emoji" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "emoji" ]
       },
       "ClinicControllerRequest" : {
         "properties" : {

@@ -13,7 +13,7 @@ import { useMe } from '../api/me'
 import { LabOrderDialog } from '../lab/LabOrderDialog'
 import { labKindOf } from '../lab/text'
 import { planChartChanged, planSaved } from '../lib/planStatus'
-import { PlanCongrats } from './PlanCongrats'
+import { PlanCongrats, PlanCongratsWhatsApp } from './PlanCongrats'
 import { PlanStatusBar } from './PlanProgress'
 import { StepAssignForm, StepAssignMeta } from './PlanStepAssign'
 import { PlanExplanation } from './PlanExplanation'
@@ -305,7 +305,9 @@ export function TreatmentPlan({ patient, prefill = null, readOnly, heading = tru
           label={discounting === 'picked' ? `Скидка на выбранные: ${[...new Set(pickedSteps.map((x) => x.tooth))].join(', ')}` : 'Скидка на весь план'}
           onDone={(fresh) => { if (fresh) saved(fresh); setDiscounting(null) }} />
       )}
-      {!readOnly && loaded && isCurrent && !multi && steps.length > 0 && steps.every((x) => x.doneAt) && patient.telegram && <PlanCongrats patientId={patientId} />}
+      {!readOnly && loaded && isCurrent && !multi && steps.length > 0 && steps.every((x) => x.doneAt) && (patient.telegram
+        ? <PlanCongrats patientId={patientId} />
+        : patient.phone ? <PlanCongratsWhatsApp phone={patient.phone} /> : null)}
       {!readOnly && loaded && (
         <div className="actions plan-tools">
           {canDiscount && pickedSteps.length > 0 && (
