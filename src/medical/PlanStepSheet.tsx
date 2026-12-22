@@ -153,7 +153,7 @@ export function PlanStepSheet({ patientId, teeth, steps, variantId, onClose, onA
         )}
         {!service && active.length > 0 && (
           <div className="plan-step-search">
-            <input type="search" aria-label="Найти услугу в прайсе" placeholder="🔍 Найти в прайсе: пломба, имплант…" value={query}
+            <input type="search" aria-label="Найти услугу в прайсе" placeholder="🔍 Найти в прайсе: лечение, коронка, имплант…" value={query}
               onChange={(e) => setQuery(e.target.value)} />
             {found.length > 0 && (
               <ul className="plan-step-found" aria-label="Услуги прайса">

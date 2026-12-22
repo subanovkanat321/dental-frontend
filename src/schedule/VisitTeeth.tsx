@@ -360,7 +360,7 @@ export function VisitToothEditor({ appointmentId, number, marked, patientId, pho
       {hasSurfaces(state) && <SurfacePicker number={number} value={surfaces} onChange={setSurfaces} state={state} />}
       {state && hasCanals(state) && <EndoPicker value={endo} onChange={setEndo} />}
       {state && hasCanals(state) && <CanalsEditor number={number} value={canals} onChange={setCanals} expanded={sentEndo !== 'NONE'} />}
-      <label className="field"><span>Заметка — необязательно</span>
+      <label className="field"><span>Заметка (необязательно): например, материал пломбы</span>
         <input maxLength={500} value={note} placeholder="Материал" onChange={(e) => setNote(e.target.value)} />
       </label>
       {chartStatus === 'failed' && <p className="error" role="alert">Карта зубов не загрузилась — закройте карточку и откройте снова, иначе сохранение могло бы стереть каналы и заметку на карте.</p>}

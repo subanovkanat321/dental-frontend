@@ -357,6 +357,12 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
       body: { fullName: name.trim(), phone: phoneFromInput(phone), allowDuplicate, birthDate: birthDate || undefined, sourceId: source ? Number(source) : undefined },
     })),
   })
+  // Вопрос «Пациент с этим номером уже есть» появляется ниже экрана — показать его, а не молча «не работает» кнопку
+  const dupRef = useRef<HTMLDivElement>(null)
+  const dupCode = createPatient.error?.code
+  useEffect(() => {
+    if (dupCode === 'duplicate-patient') dupRef.current?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+  }, [dupCode])
 
   /** Строка листа ожидания — только пока выбран тот же пациент («Другой» — уже обычная запись). */
   const waitlistId = (p: Patient) => (fromWaitlist && fromWaitlist.patient?.id === p.id ? fromWaitlist.id : undefined)
@@ -753,7 +759,7 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
               </Fold>
               {fieldError('birthDate') && <p className="error">{fieldError('birthDate')}</p>}
               {createPatient.error?.code === 'duplicate-patient' && (
-                <div className="duplicate" role="alert">
+                <div className="duplicate" role="alert" ref={dupRef}>
                   <p>{createPatient.error.message}{duplicate ? `: ${duplicate.fullName}` : ''}</p>
                   {duplicate && (
                     <button type="button" className="btn small" onClick={() => { setPatient(duplicate); setAdding(false); createPatient.reset() }}>

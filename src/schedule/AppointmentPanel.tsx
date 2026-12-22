@@ -224,7 +224,7 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
     a.paidSom == null && a.chargeSom ? `счёт на кассу ${somText(a.chargeSom)}` : null,
     a.depositStatus === 'RECEIVED' && a.depositSom && !a.paidSom ? `предоплата ${somText(a.depositSom)}` : null,
   ].filter(Boolean)
-  const removeQuestion = 'Удалить запись насовсем? Для обычной отмены есть «Отменить запись».'
+  const removeQuestion = 'Удалить запись насовсем? Чтобы отменить запись, но сохранить её в истории, выберите статус «Отменён».'
   const forceQuestion = (what: string) => `У записи есть ${what}. Удалить всё вместе с ней? Оплаты пропадут из «Кассы» и отчётов, заметка — из медкарты. Вернуть нельзя.`
   // Владелец Tish: пустую запись — после обычного вопроса; с деньгами или заметкой — после второго,
   // где сказано, что пропадёт (сервер без force отвечает 409 has-records)

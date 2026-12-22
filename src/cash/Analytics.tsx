@@ -1,3 +1,4 @@
+import { plural } from '../lib/plural'
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { useRef, useState, type KeyboardEvent } from 'react'
 
@@ -714,7 +715,7 @@ function DiagnosesChart({ period, scope }: { period: Period; scope: { doctorId?:
           : !rows.length ? <EmptyState compact title="Диагнозов по МКБ-10 за этот период нет">Диагноз ставят в заметке о приёме: раздел «Диагноз» → поиск по МКБ-10.</EmptyState>
             : (
               <>
-                <p className="chart-headline"><b className="num">{total}</b> диагнозов<span className="hint"> · кодов {list.length}{preliminary > 0 && ` · предварительных ${preliminary}`}</span></p>
+                <p className="chart-headline"><b className="num">{total}</b> {plural(total, 'диагноз', 'диагноза', 'диагнозов')}<span className="hint"> · кодов {list.length}{preliminary > 0 && ` · предварительных ${preliminary}`}</span></p>
                 <HBars rows={rows} label="Диагнозы по МКБ-10" format={(n) => String(n)} />
               </>
             )}

@@ -226,7 +226,7 @@ function LeadConversionChart({ range, label }: { range: Range; label: string }) 
       <h2>Обращения → записаны {label}</h2>
       {data.isPending ? <Loading />
         : data.error ? <p className="error">{data.error.message}</p>
-          : !c || c.total === 0 ? <EmptyState compact title="Обращений за этот период нет">Добавляют в «Пациенты» → «Обращения».</EmptyState>
+          : !c || c.total === 0 ? <EmptyState compact title="Обращений за этот период нет">Сохраняют в «Новой записи» → «Не записался».</EmptyState>
             : (
               <>
                 <p className="chart-headline"><b className="num">{Math.round((c.booked / c.total) * 100)}%</b> записались
