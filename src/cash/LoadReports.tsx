@@ -1,3 +1,4 @@
+import { plural } from '../lib/plural'
 import { useQuery } from '@tanstack/react-query'
 
 import { api, unwrap, type Schemas } from '../api/client'
@@ -163,7 +164,7 @@ function ConversionBody({ c }: { c: Schemas['OwnerReportsConversionView'] }) {
           <div aria-label="Средний чек">
             <dt>Средний чек</dt>
             <dd><b className="num">{c.avgCheckSom == null ? '—' : somText(c.avgCheckSom)}</b>
-              {c.paidVisits ? <span className="hint"> · {somText(c.revenueSom ?? 0)} за {c.paidVisits} приёмов</span> : null}</dd>
+              {c.paidVisits ? <span className="hint"> · {somText(c.revenueSom ?? 0)} за {c.paidVisits} {plural(c.paidVisits, 'приём', 'приёма', 'приёмов')}</span> : null}</dd>
           </div>
         )}
       </dl>
