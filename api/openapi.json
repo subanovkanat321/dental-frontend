@@ -814,6 +814,90 @@
         }
       }
     },
+    "/api/salaries/{doctorId}/services/{serviceTypeId}" : {
+      "put" : {
+        "tags" : [ "salary-controller" ],
+        "operationId" : "setServicePercent",
+        "parameters" : [ {
+          "name" : "doctorId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "serviceTypeId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SalaryControllerServicePercentBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/SalaryControllerServicePercent"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "salary-controller" ],
+        "operationId" : "removeServicePercent",
+        "parameters" : [ {
+          "name" : "doctorId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "serviceTypeId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/SalaryControllerServicePercent"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/salaries/timesheet/norm" : {
       "put" : {
         "tags" : [ "timesheet-controller" ],
@@ -24565,6 +24649,36 @@
         }
       }
     },
+    "/api/salaries/{doctorId}/services" : {
+      "get" : {
+        "tags" : [ "salary-controller" ],
+        "operationId" : "servicePercents",
+        "parameters" : [ {
+          "name" : "doctorId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/SalaryControllerServicePercent"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/salaries/timesheet" : {
       "get" : {
         "tags" : [ "timesheet-controller" ],
@@ -33172,6 +33286,28 @@
           }
         },
         "required" : [ "earnedSom", "own", "revenueSom" ]
+      },
+      "SalaryControllerServicePercentBody" : {
+        "properties" : {
+          "percent" : {
+            "type" : "number"
+          }
+        }
+      },
+      "SalaryControllerServicePercent" : {
+        "properties" : {
+          "serviceTypeId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "percent" : {
+            "type" : "number"
+          }
+        },
+        "required" : [ "name", "serviceTypeId" ]
       },
       "TimesheetControllerNormRequest" : {
         "properties" : {

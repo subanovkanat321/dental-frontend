@@ -260,6 +260,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/salaries/{doctorId}/services/{serviceTypeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["setServicePercent"];
+        post?: never;
+        delete: operations["removeServicePercent"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/salaries/timesheet/norm": {
         parameters: {
             query?: never;
@@ -10020,6 +10036,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/salaries/{doctorId}/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["servicePercents"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/salaries/timesheet": {
         parameters: {
             query?: never;
@@ -14616,6 +14648,15 @@ export interface components {
             revenueSom: number;
             /** Format: int64 */
             earnedSom: number;
+        };
+        SalaryControllerServicePercentBody: {
+            percent?: number;
+        };
+        SalaryControllerServicePercent: {
+            /** Format: int64 */
+            serviceTypeId: number;
+            name: string;
+            percent?: number;
         };
         TimesheetControllerNormRequest: {
             /** Format: int64 */
@@ -26253,6 +26294,56 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SalaryControllerSalaryRow"];
+                };
+            };
+        };
+    };
+    setServicePercent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doctorId: number;
+                serviceTypeId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalaryControllerServicePercentBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalaryControllerServicePercent"][];
+                };
+            };
+        };
+    };
+    removeServicePercent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doctorId: number;
+                serviceTypeId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalaryControllerServicePercent"][];
                 };
             };
         };
@@ -45217,6 +45308,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SalaryControllerSalaryRow"][];
+                };
+            };
+        };
+    };
+    servicePercents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doctorId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalaryControllerServicePercent"][];
                 };
             };
         };
