@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 
 import type { Schemas } from '../api/client'
 import { ActionPopup, type ActionItem } from '../layout/ActionMenu'
-import { canEditDoctor, editableDoctors, seesMoneyOf } from '../lib/roles'
+import { canEditDoctor, editableDoctors, mustSendToCashier, seesMoneyOf } from '../lib/roles'
 import { dateOf, timeOf, todayIn } from '../lib/time'
 import { contactActionItems } from './contactItems'
 import type { Slot } from './NewAppointmentPanel'
@@ -43,7 +43,7 @@ function useQuickItems(a: Appointment, me: Me, h: QuickHandlers, act: {
   const items: ActionItem[] = []
   if (step) items.push({ label: step.label, icon: step.icon, onSelect: act.step })
   if (a.status === 'DONE' && seesMoneyOf(me, a.doctorId) && a.paidSom == null) {
-    items.push({ label: 'Принять оплату', icon: 'pay', onSelect: () => h.onOpen(a, 'pay') })
+    items.push({ label: mustSendToCashier(me) ? 'Передать на кассу' : 'Принять оплату', icon: 'pay', onSelect: () => h.onOpen(a, 'pay') })
   }
   items.push(...contactActionItems(contacts.items))
   if (canEdit && active) items.push({ label: 'Перенести', icon: 'move', group: 'Запись', onSelect: () => h.onOpen(a, 'move') })

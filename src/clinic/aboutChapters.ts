@@ -3,7 +3,7 @@
  * Список — отдельно от экрана: его читает и поиск по приложению (search/searchIndex) — найти «Предоплату» или
  * «Сертификаты» и открыть сразу нужную главу (адрес #/clinic/about/<глава>), не скачивая код экрана.
  */
-export type AboutChapterKey = 'main' | 'catalog' | 'doctors' | 'site' | 'faq' | 'photos' | 'awards' | 'documents' | 'links' | 'payment' | 'phone-hidden' | 'festive' | 'web'
+export type AboutChapterKey = 'main' | 'catalog' | 'doctors' | 'site' | 'faq' | 'photos' | 'awards' | 'documents' | 'links' | 'payment' | 'phone-hidden' | 'cashier-only' | 'festive' | 'web'
 
 export type AboutChapter = {
   key: AboutChapterKey
@@ -27,6 +27,7 @@ export const ABOUT_CHAPTERS: readonly AboutChapter[] = [
   { key: 'links', icon: '🔗', title: 'Ссылки для записи', hint: 'Своя ссылка для Instagram, 2ГИС, WhatsApp и QR на ресепшн' },
   { key: 'payment', icon: '💳', title: 'Предоплата и QR', hint: 'Предоплата за запись, реквизиты и QR для оплаты', adminOnly: true },
   { key: 'phone-hidden', icon: '📵', title: 'Телефон пациента у врачей', hint: 'Скрыть номер пациента от врачей', adminOnly: true },
+  { key: 'cashier-only', icon: '💳', title: 'Приём оплаты', hint: 'Кто принимает оплату: врач или только регистратор', adminOnly: true },
   { key: 'festive', icon: '🎄', title: 'Новогоднее оформление', hint: 'Новогодний узор в программе и на сайте' },
   { key: 'web', icon: '💻', title: 'Работать с компьютера', hint: 'Ссылка на программу в браузере' },
 ]

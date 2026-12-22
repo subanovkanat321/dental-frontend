@@ -146,3 +146,11 @@ export function takesAdvance(me: Me): boolean {
 export function refundsAdvance(me: Me): boolean {
   return Boolean(me.admin)
 }
+
+/**
+ * «Оплату принимает только регистратор» (V520): врач без роли регистратуры и руководителя деньги не берёт — пишет,
+ * сколько вышло, и передаёт приём на кассу. Как Staff.requireCanReceivePayment на сервере.
+ */
+export function mustSendToCashier(me: Me): boolean {
+  return Boolean(me.clinic?.cashierOnly) && !me.reception && !me.admin
+}

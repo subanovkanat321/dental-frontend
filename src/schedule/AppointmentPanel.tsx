@@ -70,7 +70,7 @@ import { BraveDocs } from '../print/BraveCertificate'
 import { LessonPicker } from '../learn/LessonButton'
 import { Fold } from '../layout/Fold'
 import { RebookOffer } from './RebookOffer'
-import { canEditDoctor, editableDoctors, isAssistant, seesMoneyOf, seesAllMoney } from '../lib/roles'
+import { canEditDoctor, editableDoctors, isAssistant, mustSendToCashier, seesMoneyOf, seesAllMoney } from '../lib/roles'
 import { GoodsBox } from './GoodsBox'
 import { cancelledWhen } from './cancelled'
 import { HelpHint } from '../help/HelpHint'
@@ -367,7 +367,7 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
   // Оплата: нижняя «Принять оплату» открывает форму в блоке (ключ — по деньгам приёма, как у самого блока);
   // пока форма открыта, нижней кнопки нет — её «Сохранить» и есть «Принять оплату»
   const payKey = [a.id, a.version, a.paidSom, a.chargeSom, a.debtSom, a.dueOn, a.depositStatus, a.payReportSom].join('-')
-  const [payOpen, setPayOpen] = useState<{ at: string; view: 'edit' | 'extra'; transfer?: boolean } | null>(null)
+  const [payOpen, setPayOpen] = useState<{ at: string; view: 'edit' | 'extra' | 'bill'; transfer?: boolean } | null>(null)
   const openNow = payOpen?.at === payKey ? payOpen.view : undefined
   const payMain = kind === 'pay' || kind === 'extra'
   // Врачу на приёме после «Приём состоялся», пока оплата не отмечена, — оплата сразу под статусом, клиническое ниже:
@@ -619,7 +619,7 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
     step: next ? { label: next.label, run: next.run } : null,
     remind: contacts.remindMain,
     reply: { label: 'Подтвердил', run: () => reply('CONFIRMED') },
-    pay: { label: 'Принять оплату', run: () => { setPayOpen({ at: payKey, view: 'edit' }); requestAnimationFrame(() => scrollTo('.appt-pay')) } },
+    pay: { label: mustSendToCashier(me) ? 'Передать на кассу' : 'Принять оплату', run: () => { setPayOpen({ at: payKey, view: mustSendToCashier(me) ? 'bill' : 'edit' }); requestAnimationFrame(() => scrollTo('.appt-pay')) } },
     extra: { label: 'Принять доплату', run: () => { setPayOpen({ at: payKey, view: 'extra' }); requestAnimationFrame(() => scrollTo('.appt-pay')) } },
     'next-visit': { label: 'Записать на следующий визит', run: () => bookAgain(nextVisitDay()) },
     'book-again': { label: 'Записать снова', run: () => bookAgain(todayIn()) },

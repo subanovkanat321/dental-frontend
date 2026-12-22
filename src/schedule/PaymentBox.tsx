@@ -14,7 +14,7 @@ import { DateInput } from '../layout/DateInput'
 import { Select } from '../layout/Select'
 import { serviceOptions, usePopularServices } from '../clinic/serviceOptions'
 import { useEarnings } from '../earnings/earnings'
-import { canEditDoctor, refundsAdvance, seesAdvance, seesOwnEarnings } from '../lib/roles'
+import { canEditDoctor, mustSendToCashier, refundsAdvance, seesAdvance, seesOwnEarnings } from '../lib/roles'
 import { useAdvance } from '../patients/advance'
 import { GiftRedeemForm } from '../patients/GiftRedeem'
 import { FamilyPayLine } from '../patients/FamilyView'
@@ -81,7 +81,7 @@ export function PaymentBox({ appointment: a, me, open, mainOutside = false, quie
   appointment: Appointment
   me: Me
   /** Открыть сразу форму: нажали «Принять оплату» / «Принять доплату» в нижней панели телефона */
-  open?: 'edit' | 'extra'
+  open?: 'edit' | 'extra' | 'bill'
   /** Главная кнопка («Принять оплату», «Принять доплату») — в нижней панели телефона: здесь её нет, блок — сводка */
   mainOutside?: boolean
   /** Главное действие карточки другое («Записать на следующий визит») — здесь залитых кнопок нет */
@@ -113,6 +113,16 @@ export function PaymentBox({ appointment: a, me, open, mainOutside = false, quie
   // Этот приём уже оплачен с аванса — при «Изменить» эти деньги снова доступны (сервер сотрёт прежние платежи)
   const spentHere = (history.data ?? []).filter((e) => e.method === 'ADVANCE').reduce((sum, e) => sum + e.amountSom, 0)
 
+  // «Оплату принимает только регистратор»: врач только пишет сумму и передаёт на кассу — ни оплаты, ни QR, ни «Бесплатно»
+  const cashierOnly = mustSendToCashier(me)
+  if (view === 'unpaid' && cashierOnly) {
+    return (
+      <div className="payment payment-unpaid">
+        <span className="payment-unpaid-text"><span aria-hidden="true">💳</span> Не передано на кассу</span>
+        {!mainOutside && <button type="button" className={quiet ? 'btn' : 'btn primary'} data-pay-main onClick={() => setView('bill')}>Передать на кассу</button>}
+      </div>
+    )
+  }
   if (view === 'unpaid') return <Unpaid a={a} onPay={mainOutside ? undefined : () => setView('edit')} primary={!quiet} qr={qr()} />
   if (view === 'extra') return <div className="payment"><ExtraForm a={a} me={me} initialMethod={qrMethod} onCancel={back} /></div>
   if (view === 'rest') return <div className="payment"><RestForm a={a} onCancel={back} /></div>
@@ -139,8 +149,8 @@ export function PaymentBox({ appointment: a, me, open, mainOutside = false, quie
           {doctorSide && <button type="button" className="link" onClick={() => setView('bill')}>Изменить сумму</button>}
         </p>
         <p className="hint small">{doctorSide ? 'Регистратура примет оплату — ей пришло сообщение.' : 'Пациент платит здесь — отметьте, как заплатил.'}</p>
-        {!mainOutside && <button type="button" className={mainClass} data-pay-main onClick={() => setView('edit')}>Принять оплату</button>}
-        {qr()}
+        {!mainOutside && !cashierOnly && <button type="button" className={mainClass} data-pay-main onClick={() => setView('edit')}>Принять оплату</button>}
+        {!cashierOnly && qr()}
       </div>
     )
   }
@@ -170,7 +180,7 @@ export function PaymentBox({ appointment: a, me, open, mainOutside = false, quie
           : a.chargeSom != null && !(a.discount && (a.paidSom ?? 0) >= a.chargeSom) ? `${somText(a.paidSom ?? 0)} из ${somText(a.chargeSom)}`
           : split ? somText(a.paidSom ?? 0) : `${somText(a.paidSom ?? 0)} · ${methodName(a.paymentMethod)}`}</span>
         {a.promoCode && <span className="hint payment-promo"> · {`🎟 ${a.promoCode}`}</span>}
-        {!installments && !refunded && <EditButton label="Изменить оплату" onClick={() => setView('edit')} />}
+        {!installments && !refunded && !cashierOnly && <EditButton label="Изменить оплату" onClick={() => setView('edit')} />}
       </p>
       {a.paidSom === 0 && !allInDebt && a.freeComment && <p className="hint small payment-note">{a.freeComment}</p>}
       {shown.length === 1 && shown[0]!.via && <p className="hint small payment-via">{shown[0]!.via === 'MKASSA' ? 'Через MKassa' : 'Банк сообщил об оплате сам'}</p>}
@@ -199,14 +209,14 @@ export function PaymentBox({ appointment: a, me, open, mainOutside = false, quie
         </p>
       )}
       {refunded && <Refunds a={a} />}
-      {refundsAdvance(me) && refundable > 0 && !mainOutside && (
+      {refundsAdvance(me) && refundable > 0 && !mainOutside && !cashierOnly && (
         <button type="button" className="link" onClick={() => setView('refund')}>Вернуть деньги</button>
       )}
-      {a.depositStatus === 'RECEIVED' && a.chargeSom == null && (
+      {a.depositStatus === 'RECEIVED' && a.chargeSom == null && !cashierOnly && (
         <button type="button" className={mainClass} onClick={() => setView('rest')}>Указать стоимость и принять остаток</button>
       )}
-      {debt && !mainOutside && <button type="button" className={mainClass} data-pay-main onClick={() => setView('extra')}>Принять доплату</button>}
-      {debt && qr()}
+      {debt && !mainOutside && !cashierOnly && <button type="button" className={mainClass} data-pay-main onClick={() => setView('extra')}>Принять доплату</button>}
+      {debt && !cashierOnly && qr()}
     </div>
   )
 }
@@ -473,7 +483,7 @@ function PayForm({ a, me, billOnly, parts: initialParts, spentHere = 0, prefillC
   const [problem, setProblem] = useState('')
   // «🎁 Есть сертификат» (V465): код → сумма в аванс пациента → способ «С аванса»
   const [redeeming, setRedeeming] = useState(false)
-  const toCashier = me.hasReception && !me.reception
+  const toCashier = (me.hasReception || mustSendToCashier(me)) && !me.reception
   // Долг пациента по другим визитам (2026-12-10): при первой оплате приёма — «＋ Принять и его» одним нажатием, тем же
   // способом и одной транзакцией (сервер: otherDebtsSom, старые первыми). Только те долги, что сервер отдал этому сотруднику
   const patientDebts = usePatientDebts(a.patient?.id, seesPatientDebts(me) && a.paidSom == null && !billOnly)
@@ -577,7 +587,7 @@ function PayForm({ a, me, billOnly, parts: initialParts, spentHere = 0, prefillC
   const error = problem || fieldError(action.error)
   const cashierButton = toCashier && (
     <button type="button" className={billOnly ? 'btn primary' : 'btn'} disabled={action.isPending} onClick={bill}>
-      На кассу — оплатит в регистратуре
+      {mustSendToCashier(me) ? 'Передать на кассу' : 'На кассу — оплатит в регистратуре'}
     </button>
   )
   const cancel = onCancel && <button type="button" className="link" onClick={onCancel}>Отмена</button>

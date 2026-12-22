@@ -1,4 +1,5 @@
 import type { Schemas } from '../api/client'
+import { mustSendToCashier } from '../lib/roles'
 
 type Me = Schemas['BookingViewsMe']
 type Appointment = Schemas['AppointmentView']
@@ -11,5 +12,6 @@ export const PAY_FORMS: PayView[] = ['edit', 'bill', 'extra', 'rest', 'refund']
 
 /** С чего блок откроется: регистратура со счётом с кассы — сразу форма оплаты; не оплачено — строка с кнопкой. */
 export function initialPayView(a: Appointment, me: Me): PayView {
+  if (a.paidSom == null && a.chargeSom == null && mustSendToCashier(me)) return 'bill'
   return a.paidSom != null ? 'show' : a.chargeSom != null && !me.reception ? 'billed' : a.chargeSom != null ? 'edit' : 'unpaid'
 }

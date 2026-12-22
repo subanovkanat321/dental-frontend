@@ -6897,6 +6897,34 @@
         }
       }
     },
+    "/api/clinic/cashier-only" : {
+      "put" : {
+        "tags" : [ "clinic-controller" ],
+        "operationId" : "cashierOnly",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ClinicControllerCashierOnly"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ClinicControllerCashierOnly"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/clinic/cashback" : {
       "get" : {
         "tags" : [ "cashback-controller" ],
@@ -38909,6 +38937,9 @@
           },
           "hidePatientPhone" : {
             "type" : "boolean"
+          },
+          "cashierOnly" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "independentDoctors", "listed", "ownHours", "recallMonths", "separateSupplies", "settingUp" ]
@@ -39845,6 +39876,13 @@
           }
         },
         "required" : [ "settings" ]
+      },
+      "ClinicControllerCashierOnly" : {
+        "properties" : {
+          "cashierOnly" : {
+            "type" : "boolean"
+          }
+        }
       },
       "CashbackGroupRule" : {
         "properties" : {

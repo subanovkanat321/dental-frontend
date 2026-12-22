@@ -233,6 +233,22 @@ test('на кассе: врач меняет сумму счёта', async () =>
   expect(sent).toEqual([{ path: 'bill', body: { chargeSom: 4500 } }])
 })
 
+test('«Оплату принимает только регистратор»: врач пишет сумму и передаёт на кассу, оплаты у него нет', async () => {
+  const doctor = { ...me, admin: false, hasReception: true, clinic: { ...me.clinic!, cashierOnly: true } }
+  const sent = backend(appointment(10, 1, '10:00', 'Бакыт М.', { status: 'DONE', version: 1 }),
+    (_, b) => ({ chargeSom: b.chargeSom as number }), { who: doctor })
+  renderApp()
+  const panel = await card()
+  expect(within(panel).queryByRole('button', { name: /Принять оплату/ })).not.toBeInTheDocument()
+  expect(within(panel).queryByRole('button', { name: 'Бесплатно' })).not.toBeInTheDocument()
+  const form = await within(panel).findByRole('form', { name: 'Сумма на кассу' })
+  await userEvent.type(within(form).getByLabelText('Сумма, сом'), '3500')
+  await userEvent.click(within(form).getByRole('button', { name: 'Передать на кассу' }))
+  expect(await within(panel).findByText(/К оплате на кассе: 3\s500 сом/)).toBeInTheDocument()
+  expect(sent).toEqual([{ path: 'bill', body: { chargeSom: 3500 } }])
+  expect(within(panel).queryByRole('button', { name: /Принять оплату/ })).not.toBeInTheDocument()
+})
+
 test('«Снять отметку оплаты» — отдельной кнопкой и только после вопроса', async () => {
   const sent = backend(appointment(10, 1, '10:00', 'Бакыт М.', { status: 'DONE', version: 1, paidSom: 1500, paymentMethod: 'CASH' }),
     (_, b) => ({ paidSom: b.amountSom as number | undefined }))
