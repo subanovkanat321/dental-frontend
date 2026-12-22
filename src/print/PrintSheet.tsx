@@ -24,8 +24,10 @@ import { PortalHost } from '../layout/portalHost'
  *
  * В Telegram (Mini App) печати нет: лист открывается без окна печати и без «🖨 Печать» — чтобы посмотреть и отправить листом.
  */
-export function PrintSheet({ title, onClose, formats = false, initialFormat = 'a4', tools, sheetRef, children }: {
+export function PrintSheet({ title, onClose, formats = false, initialFormat = 'a4', tools, sheetRef, bare = false, children }: {
   title: string
+  /** Без шапки клиники и подвала: листы наклеек (стерилизация) — на бумаге только сами наклейки */
+  bare?: boolean
   onClose: () => void
   formats?: boolean
   initialFormat?: PaperFormat
@@ -80,7 +82,7 @@ export function PrintSheet({ title, onClose, formats = false, initialFormat = 'a
         </div>
         <div className="print-tools">{host && <PortalHost.Provider value={host}>{tools}</PortalHost.Provider>}</div>
       </div>
-      <PaperSheet format={format} sheetRef={sheetRef}>{children(format)}</PaperSheet>
+      <PaperSheet format={format} sheetRef={sheetRef} bare={bare}>{children(format)}</PaperSheet>
     </div>,
     document.body,
   )
@@ -90,11 +92,12 @@ export function PrintSheet({ title, onClose, formats = false, initialFormat = 'a
  * Сам лист: шапка клиники из «О клинике» (логотип, название, юрлицо, адрес, телефон), содержимое и внизу — дата. Один и тот же
  * в окне печати (PrintSheet) и в «🔍 Просмотре» (DocPreview) — что видно в просмотре, то и выйдет на бумаге.
  */
-export function PaperSheet({ format, sheetRef, children }: { format: PaperFormat; sheetRef?: Ref<HTMLElement>; children: ReactNode }) {
+export function PaperSheet({ format, sheetRef, bare = false, children }: { format: PaperFormat; sheetRef?: Ref<HTMLElement>; bare?: boolean; children: ReactNode }) {
   const me = useMe()
   const clinic = me.data?.clinic
   const name = clinic?.brandName || clinic?.name || ''
   const now = new Date().toISOString()
+  if (bare) return <article ref={sheetRef} className="print-sheet bare">{children}</article>
   return (
     <article ref={sheetRef} className={format === 'receipt' ? 'print-sheet narrow' : 'print-sheet'}>
       <header className={clinic?.logoUrl ? 'doc-head with-logo' : 'doc-head'}>

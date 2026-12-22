@@ -5,6 +5,7 @@ import { api, unwrap, type ApiError, type Schemas } from '../api/client'
 import { EmptyState } from '../layout/EmptyState'
 import { Loading } from '../layout/Loading'
 import { shortDate, timeOf } from '../lib/time'
+import { SterilizationLabels } from './SterilizationLabels'
 import './sterilization.css'
 
 type Cycle = Schemas['SterilizationLogCycle']
@@ -26,6 +27,7 @@ export function SterilizationTab({ canDelete }: { canDelete: boolean }) {
   const [minutes, setMinutes] = useState('')
   const [passed, setPassed] = useState(true)
   const [note, setNote] = useState('')
+  const [labels, setLabels] = useState<Cycle | null>(null)
   const refresh = () => void client.invalidateQueries({ queryKey: ['sterilization'] })
   const add = useMutation<Cycle, ApiError, void>({
     mutationFn: () => unwrap(api.POST('/api/sterilization', {
@@ -79,11 +81,13 @@ export function SterilizationTab({ canDelete }: { canDelete: boolean }) {
                   <span className="what">{c.kit}</span>
                   <span className="sub hint small">{[c.device, c.temperatureC ? `${c.temperatureC} °C` : null, c.minutes ? `${c.minutes} мин` : null,
                     c.passed ? 'успешно' : 'НЕ прошёл', c.note].filter(Boolean).join(' · ')}</span>
+                  <button type="button" className="link" aria-label={`Наклейки: ${c.kit}`} onClick={() => setLabels(c)}>🏷 наклейки</button>
                   {canDelete && <button type="button" className="link" aria-label={`Удалить запись: ${c.kit}`} onClick={() => remove.mutate(c.id)}>удалить</button>}
                 </li>
               ))}
             </ul>
           )}
+      {labels && <SterilizationLabels cycle={labels} onClose={() => setLabels(null)} />}
     </section>
   )
 }

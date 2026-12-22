@@ -1,0 +1,19 @@
+.steril-label-tools { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+.steril-label-tools label { display: flex; gap: 6px; align-items: center; }
+.steril-label-tools label input { width: 56px; }
+.steril-label-days { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.steril-label-days input { width: 56px; }
+.print-sheet.bare { padding: 0; min-height: 0; max-width: 210mm; box-shadow: none; }
+/* Наклейки: рамка пунктиром по ячейке — на экране и для ровной резки; на белом листе сетка 3 × 8 */
+.steril-labels.a4 { display: grid; grid-template-columns: repeat(3, 70mm); grid-auto-rows: 37mm; justify-content: center; }
+.steril-labels.roll { display: block; }
+.steril-label {
+  box-sizing: border-box; overflow: hidden; padding: 2mm 3mm; display: flex; flex-direction: column; justify-content: center; gap: .6mm;
+  border: .2mm dashed #888; font: 8.5pt/1.2 system-ui, sans-serif; color: #000; break-inside: avoid;
+}
+.steril-labels.roll .steril-label { width: 58mm; height: 40mm; break-after: page; }
+.steril-label .clinic { font-size: 7pt; color: #333; }
+.steril-label .kit { font-size: 10.5pt; overflow-wrap: anywhere; }
+.steril-label .until { font-size: 11pt; }
+.steril-label small { font-size: 7pt; color: #222; }
+@media print { .steril-label { border-color: #bbb; } }
