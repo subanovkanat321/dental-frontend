@@ -1012,6 +1012,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{patientId}/perio/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["save_3"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{patientId}/ortho/plan": {
         parameters: {
             query?: never;
@@ -2444,7 +2460,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["settings_6"];
-        put: operations["save_3"];
+        put: operations["save_4"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2844,7 +2860,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get_11"];
-        put: operations["save_4"];
+        put: operations["save_5"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2972,7 +2988,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["report"];
-        put: operations["save_5"];
+        put: operations["save_6"];
         post?: never;
         delete?: never;
         options?: never;
@@ -3965,7 +3981,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["save_6"];
+        post: operations["save_7"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5053,7 +5069,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["save_7"];
+        post: operations["save_8"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5597,7 +5613,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["save_8"];
+        post: operations["save_9"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7789,7 +7805,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["save_9"];
+        post: operations["save_10"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11092,6 +11108,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{patientId}/perio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["card_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{patientId}/ortho": {
         parameters: {
             query?: never;
@@ -11867,7 +11899,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["card_2"];
+        get: operations["card_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13819,7 +13851,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["card_3"];
+        get: operations["card_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -15870,6 +15902,25 @@ export interface components {
             doctorId?: number;
             /** Format: date */
             dueOn?: string;
+        };
+        PerioControllerSave: {
+            depths?: number[];
+            bleeding: boolean;
+            /** Format: int32 */
+            mobility: number;
+        };
+        PerioCard: {
+            teeth: components["schemas"]["PerioTooth"][];
+        };
+        PerioTooth: {
+            /** Format: int32 */
+            number: number;
+            depths: number[];
+            bleeding: boolean;
+            /** Format: int32 */
+            mobility: number;
+            /** Format: date-time */
+            examinedAt: string;
         };
         OrthoPlansPlanRequest: {
             /** Format: date */
@@ -28156,6 +28207,33 @@ export interface operations {
             };
         };
     };
+    save_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PerioControllerSave"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PerioCard"];
+                };
+            };
+        };
+    };
     plan: {
         parameters: {
             query?: never;
@@ -31367,7 +31445,7 @@ export interface operations {
             };
         };
     };
-    save_3: {
+    save_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -32299,7 +32377,7 @@ export interface operations {
             };
         };
     };
-    save_4: {
+    save_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -32617,7 +32695,7 @@ export interface operations {
             };
         };
     };
-    save_5: {
+    save_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -34509,7 +34587,7 @@ export interface operations {
             };
         };
     };
-    save_6: {
+    save_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -36549,7 +36627,7 @@ export interface operations {
             };
         };
     };
-    save_7: {
+    save_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -37614,7 +37692,7 @@ export interface operations {
             };
         };
     };
-    save_8: {
+    save_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -41685,7 +41763,7 @@ export interface operations {
             };
         };
     };
-    save_9: {
+    save_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -46999,6 +47077,28 @@ export interface operations {
             };
         };
     };
+    card_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PerioCard"];
+                };
+            };
+        };
+    };
     list_26: {
         parameters: {
             query?: never;
@@ -48083,7 +48183,7 @@ export interface operations {
             };
         };
     };
-    card_2: {
+    card_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -50785,7 +50885,7 @@ export interface operations {
             };
         };
     };
-    card_3: {
+    card_4: {
         parameters: {
             query?: never;
             header?: never;

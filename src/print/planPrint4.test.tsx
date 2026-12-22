@@ -76,9 +76,10 @@ test('лист плана: формула обеих челюстей с сос�
   expect(within(chart).getByLabelText('36 · Кариес · в плане')).toBeInTheDocument()
   expect(within(chart).getByLabelText('46 · Удалён · в плане')).toBeInTheDocument()
   expect(within(chart).getByLabelText('16 · Коронка')).toBeInTheDocument()
-  // Зубы плана нарисованы по лечению: 46 — имплант (и коронка на нём), 36 — пломба; легенда — эти виды работы
-  expect(within(chart).getByLabelText('46 · Удалён · в плане').querySelector('svg.tooth-glyph')).toHaveAttribute('data-state', 'IMPLANT')
-  expect(within(chart).getByLabelText('36 · Кариес · в плане').querySelector('svg.tooth-glyph')).toHaveAttribute('data-plan', 'filling')
+  // Формула — челюстями (дуги, вид сверху): зубы плана — в рамке «planned», легенда — виды работ (имплант, пломба, коронка)
+  expect(within(chart).getByLabelText('46 · Удалён · в плане')).toHaveClass('planned')
+  expect(within(chart).getByLabelText('36 · Кариес · в плане')).toHaveClass('planned')
+  expect(within(chart).getByLabelText('16 · Коронка')).not.toHaveClass('planned')
   expect(within(chart).getByTestId('plan-work-legend')).toHaveTextContent(/Пломба.*Коронка.*Имплант/)
 
   const table = within(sheet).getByRole('table', { name: 'Этапы плана' })

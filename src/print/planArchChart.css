@@ -1,0 +1,6 @@
+/* Формула плана «челюстью»: две дуги рядом, зубы-картинки сверху, десна и нёбо (рисунок — ToothArch) */
+.plan-arch-pair { display: flex; gap: 10px; align-items: flex-start; justify-content: center; }
+.plan-arch-pair .tooth-arch { flex: 1 1 0; min-width: 0; max-width: 340px; }
+.plan-arch-pair .arch-svg { width: 100%; height: auto; display: block; }
+.plan-arch-chart .plan-chart-legend { margin-top: 8px; }
+.plan-arch-chart svg { print-color-adjust: exact; -webkit-print-color-adjust: exact; }

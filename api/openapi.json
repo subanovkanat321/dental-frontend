@@ -3075,6 +3075,51 @@
         }
       }
     },
+    "/api/patients/{patientId}/perio/{number}" : {
+      "put" : {
+        "tags" : [ "perio-controller" ],
+        "operationId" : "save_3",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "number",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PerioControllerSave"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PerioCard"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/{patientId}/ortho/plan" : {
       "get" : {
         "tags" : [ "ortho-controller" ],
@@ -6871,7 +6916,7 @@
       },
       "put" : {
         "tags" : [ "cashback-controller" ],
-        "operationId" : "save_3",
+        "operationId" : "save_4",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -7986,7 +8031,7 @@
       },
       "put" : {
         "tags" : [ "visit-prescription-controller" ],
-        "operationId" : "save_4",
+        "operationId" : "save_5",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -8410,7 +8455,7 @@
       },
       "put" : {
         "tags" : [ "ad-spend-controller" ],
-        "operationId" : "save_5",
+        "operationId" : "save_6",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -10703,7 +10748,7 @@
     "/api/supplies/invoice/save" : {
       "post" : {
         "tags" : [ "invoice-controller" ],
-        "operationId" : "save_6",
+        "operationId" : "save_7",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -13196,7 +13241,7 @@
     "/api/patients/{patientId}/tooth-report/save" : {
       "post" : {
         "tags" : [ "tooth-report-controller" ],
-        "operationId" : "save_7",
+        "operationId" : "save_8",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -14739,7 +14784,7 @@
     "/api/patients/{patientId}/documents/save" : {
       "post" : {
         "tags" : [ "document-pack-controller" ],
-        "operationId" : "save_8",
+        "operationId" : "save_9",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -19709,7 +19754,7 @@
     "/api/clinic/import/price-photo/save" : {
       "post" : {
         "tags" : [ "price-photo-controller" ],
-        "operationId" : "save_9",
+        "operationId" : "save_10",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -26627,6 +26672,33 @@
         }
       }
     },
+    "/api/patients/{patientId}/perio" : {
+      "get" : {
+        "tags" : [ "perio-controller" ],
+        "operationId" : "card_2",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PerioCard"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/{patientId}/ortho" : {
       "get" : {
         "tags" : [ "ortho-controller" ],
@@ -27983,7 +28055,7 @@
     "/api/patient/bonuses/{cardId}" : {
       "get" : {
         "tags" : [ "cashback-controller" ],
-        "operationId" : "card_2",
+        "operationId" : "card_3",
         "parameters" : [ {
           "name" : "cardId",
           "in" : "path",
@@ -31592,7 +31664,7 @@
     "/api/appointments/by-patient/{patientId}" : {
       "get" : {
         "tags" : [ "appointment-controller" ],
-        "operationId" : "card_3",
+        "operationId" : "card_4",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -36314,6 +36386,63 @@
             "format" : "date"
           }
         }
+      },
+      "PerioControllerSave" : {
+        "properties" : {
+          "depths" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "bleeding" : {
+            "type" : "boolean"
+          },
+          "mobility" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "bleeding", "mobility" ]
+      },
+      "PerioCard" : {
+        "properties" : {
+          "teeth" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PerioTooth"
+            }
+          }
+        },
+        "required" : [ "teeth" ]
+      },
+      "PerioTooth" : {
+        "properties" : {
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "depths" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "bleeding" : {
+            "type" : "boolean"
+          },
+          "mobility" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "examinedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "bleeding", "depths", "examinedAt", "mobility", "number" ]
       },
       "OrthoPlansPlanRequest" : {
         "properties" : {
