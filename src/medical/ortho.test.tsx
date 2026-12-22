@@ -133,7 +133,7 @@ test('пусто — одна строка-подсказка; пружина �
   await waitForSlow(() => expect(body).toMatchObject({ kind: 'ELASTIC', variant: 'CLASS_II', side: 'BOTH' }))
 })
 
-test('ход лечения: плана нет — врач задаёт исходное положение, потом отмечает осмотр; ассистент не правит', async () => {
+test('ход лечения: плана нет — врач начинает лечение, потом отмечает осмотр; ассистент не правит', async () => {
   let plan: Schemas['OrthoPlansPlan'] | undefined
   let put: Schemas['OrthoPlansPlanRequest'] | undefined
   server.use(
@@ -152,7 +152,7 @@ test('ход лечения: плана нет — врач задаёт исх�
   )
   const user = userEvent.setup()
   wrap(<OrthoBlock patientId={7} readOnly={false} hint />)
-  await user.click(await screen.findByRole('button', { name: /Задать исходное положение/ }))
+  await user.click(await screen.findByRole('button', { name: /Начать лечение брекетами/ }))
   expect(put?.template).toBe('CROWDED')
   expect(Object.keys(put?.poses ?? {}).length).toBeGreaterThan(5)
   // Первый осмотр — сразу 10 % (следующий шаг), без ползунка

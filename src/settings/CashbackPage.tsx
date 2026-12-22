@@ -75,6 +75,11 @@ export function CashbackPage({ onBack }: { onBack: () => void }) {
                   {[...new Set([...SPEND, value.spendPercent])].sort((a, b) => a - b).map((n) => <option key={n} value={n}>{n} % счёта</option>)}
                 </Select>
               </label>
+              <label className="check">
+                <input type="checkbox" checked={value.requireScan ?? false} disabled={off}
+                  onChange={(e) => change({ requireScan: e.target.checked })} />
+                <span>Списывать только по QR<span className="hint"> — пациент открывает карту бонусов в приложении, администратор сканирует её; после этого 30 минут можно списывать</span></span>
+              </label>
               <label>
                 Бонусы сгорают
                 <Select aria-label="Бонусы сгорают" value={value.expireMonths ?? 0} disabled={off}

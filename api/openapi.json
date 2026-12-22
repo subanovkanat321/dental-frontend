@@ -14994,6 +14994,26 @@
         }
       }
     },
+    "/api/patients/{id}/telegram-ignore" : {
+      "post" : {
+        "tags" : [ "patient-controller" ],
+        "operationId" : "telegramIgnore",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/patients/{id}/recall-invited" : {
       "post" : {
         "tags" : [ "patient-controller" ],
@@ -39266,6 +39286,9 @@
             "items" : {
               "$ref" : "#/components/schemas/CashbackGroupRule"
             }
+          },
+          "requireScan" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "earnPercent", "enabled", "spendPercent" ]

@@ -5684,6 +5684,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{id}/telegram-ignore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["telegramIgnore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{id}/recall-invited": {
         parameters: {
             query?: never;
@@ -17041,6 +17057,7 @@ export interface components {
             /** Format: int32 */
             welcomeSom?: number;
             groupRules?: components["schemas"]["CashbackGroupRule"][];
+            requireScan?: boolean;
         };
         AiAdminControllerHandoffChange: {
             reasons?: ("HUMAN" | "SYMPTOMS" | "MEDICAL" | "COMPLAINT" | "PAYMENT" | "DISCOUNT" | "CHILD" | "COMPLEX_PRICE" | "DOCTOR" | "NO_DATA" | "LIMIT" | "OTHER")[];
@@ -37505,6 +37522,26 @@ export interface operations {
         };
     };
     telegramLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    telegramIgnore: {
         parameters: {
             query?: never;
             header?: never;
