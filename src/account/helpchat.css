@@ -8,6 +8,10 @@
 .help-chat-left { margin-left: auto; font-size: .8rem; }
 .help-chat .help-chat-note { margin-top: -4px; font-size: .8rem; line-height: 1.35; }
 .help-chat textarea { resize: none; }
+/* Окно — колонка: шапка и поле ввода на месте, прокручивается только середина (приветствие, подсказки, переписка) */
+.help-float .panel.help-chat { display: flex; flex-direction: column; overflow: hidden; }
+.help-chat-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 10px; align-content: start; }
+.help-chat-foot { flex: none; padding-top: 8px; border-top: 1px solid var(--line, var(--separator)); }
 /* Ассистент (2026-12-12): чипы-подсказки в приветствии — нажал, вопрос ушёл; свои реплики — справа, ответы с кнопками
    бота (перевод в кнопки приложения): «✅ Да» — главная, остальные — обычные, рядами как в боте */
 .help-chat-chips { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -25,10 +29,12 @@
   html:has(.help-float), html:has(.help-float) body { overflow: hidden; overscroll-behavior: none; }
   .help-float .panel.help-chat { cursor: auto; position: static; inset: auto; align-self: flex-end; width: 100%; height: auto; max-height: min(85dvh, calc(var(--vv-height, 100dvh) - 24px));
     gap: 10px; padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); border: 0; border-radius: 20px 20px 0 0;
-    box-shadow: 0 -8px 24px rgba(0, 0, 0, .15); overflow-y: auto; overscroll-behavior: contain; animation: sheet-up .2s ease-out; }
+    box-shadow: 0 -8px 24px rgba(0, 0, 0, .15); overflow: hidden; animation: sheet-up .2s ease-out; }
   .help-float .panel.help-chat::before { content: ""; justify-self: center; width: 40px; height: 4px; border-radius: 2px; background: var(--line-strong); }
   .help-float .panel.help-chat > .panel-head { position: static; margin: 0; padding: 0; }
   .help-chat .form { gap: 8px; }
+  /* Лист занимает почти весь экран: ввод всегда в нижней части, приветствие и подсказки листаются над ним */
+  .help-float .panel.help-chat { height: min(85dvh, calc(var(--vv-height, 100dvh) - 24px)); }
   .help-chat textarea { font-size: max(16px, 1rem); max-height: 30dvh; }
   .help-chat-send .btn.primary { min-height: 44px; }
 }

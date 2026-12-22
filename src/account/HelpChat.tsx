@@ -152,6 +152,8 @@ export function HelpChatPanel({ me, ticketId, onClose, onOpenLink }: {
         <h2>Tish AI</h2>
         <button type="button" className="btn ghost" aria-label="Закрыть" onClick={onClose}>✕</button>
       </header>
+      {/* Прокручивается только это: поле вопроса, «Спросить» и микрофон прижаты к низу окна, их не надо искать (2026-12-22) */}
+      <div className="help-chat-body">
       {info.data && !info.data.ai && (
         <p className="hint" role="note">Помощник сейчас не отвечает сам — вопрос сразу уйдёт команде Tish, ответ придёт сюда и в Telegram.</p>
       )}
@@ -215,13 +217,14 @@ export function HelpChatPanel({ me, ticketId, onClose, onOpenLink }: {
       {t?.escalated && !closed && (
         <p className="tone-wait" role="status">Вопрос передан команде Tish — ответ придёт сюда и в Telegram.</p>
       )}
+      </div>
       {closed ? (
-        <div className="actions">
+        <div className="actions help-chat-foot">
           <p className="hint">Вопрос закрыт.</p>
           <button type="button" className="btn primary" onClick={newQuestion}>Новый вопрос</button>
         </div>
       ) : (
-        <form className="form" onSubmit={submit}>
+        <form className="form help-chat-foot" onSubmit={submit}>
           <label className="field"><span>{id == null ? 'Ваш вопрос' : 'Дописать'}</span>
             <textarea ref={field} rows={2} maxLength={info.data?.maxLength ?? 1000} required autoFocus value={text}
               placeholder={id == null ? 'Например: что у меня сегодня?' : 'Например: как принять доплату?'} onChange={(e) => setText(e.target.value)} /></label>
