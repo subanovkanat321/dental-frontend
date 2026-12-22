@@ -387,6 +387,9 @@ dd[aria-label="Чистыми"]:not(.tone-bad) { color: var(--accent-ink); }
 .rx-row .rx-how { grid-column: 1 / -1; }
 }
 .visit-checklist { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.date-typed { display: grid; gap: 4px; margin-bottom: 8px; }
+.date-typed input { width: 100%; min-height: 40px; padding: 0 10px; border: 1px solid var(--line-strong, #c8d3d5); border-radius: 10px; font: inherit; background: var(--surface, #fff); color: inherit; }
+.date-typed input[aria-invalid='true'] { border-color: var(--bad, #b42318); }
 
 /* ── из ui-v2.css ── */
 .ui-v2 body { background: var(--v2-page); }

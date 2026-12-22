@@ -43,6 +43,7 @@ export const P = {
   checkDoc: <><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z" /><path d="M14 3v5h5M9 15l2 2 4-4" /></>,
   layers: <path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5" />,
   image: <><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="2" /><path d="M21 16l-5-5-9 9" /></>,
+  shield: <><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z" /><path d="M9 12l2.2 2.2L15.5 10" /></>,
   sparkles: <path d="M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8zM19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z" />,
   pulse: <path d="M3 12h4l2-5 4 10 2-5h6" />,
   sliders: <><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12" /><circle cx="16" cy="6" r="2" /><circle cx="10" cy="12" r="2" /><circle cx="18" cy="18" r="2" /></>,
@@ -70,7 +71,7 @@ export const P = {
 export const SUB_ICONS: Partial<Record<Page, Record<string, ReactNode>>> = {
   patients: { all: P.list, booked: P.calendarCheck, waitlist: P.hourglass, birthdays: P.gift, comeback: P.comeback, dropped: P.dropped, groups: P.people, nobot: P.plane, recall: P.tooth, questions: P.chat, tasks: P.checkList, ratings: P.star },
   cash: { money: P.banknote, day: P.coins, earnings: P.wallet, analytics: P.trend, expenses: P.receipt, debtors: P.debtor, gifts: P.gift, salary: P.envelope, stats: P.bars, report: P.doc, month: P.clipCheck },
-  stock: { materials: P.box, spending: P.cart, purchase: P.receipt },
+  stock: { materials: P.box, spending: P.cart, purchase: P.receipt, sterilization: P.shield },
   platform: {
     clinics: P.buildings, analytics: P.trend, goals: P.bars, finance: P.coins, feedback: P.chat, mailing: P.send,
     ai: P.sparkles, health: P.pulse, settings: P.sliders,

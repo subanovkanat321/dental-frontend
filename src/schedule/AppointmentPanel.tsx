@@ -69,6 +69,7 @@ import { SendBundle } from '../print/SendBundle'
 import { BraveDocs } from '../print/BraveCertificate'
 import { LessonPicker } from '../learn/LessonButton'
 import { Fold } from '../layout/Fold'
+import { RebookOffer } from './RebookOffer'
 import { canEditDoctor, editableDoctors, isAssistant, seesMoneyOf, seesAllMoney } from '../lib/roles'
 import { GoodsBox } from './GoodsBox'
 import { cancelledWhen } from './cancelled'
@@ -481,6 +482,7 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
           {a.status === 'NO_SHOW' && (
             <>
               {reasonLine(a) && <p className="cancel-reason">{reasonLine(a)}</p>}
+              {canEditDoctor(me, a.doctorId) && a.patient.telegram && <RebookOffer appointmentId={a.id} />}
             </>
           )}
 
@@ -817,7 +819,7 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
           }} />
       )}
       {contacts.inviteSheet}
-      {contacts.error && <p className="error" role="alert">{Object.values(contacts.error.fieldErrors)[0] ?? contacts.error.message}</p>}
+      {contacts.error && <p className="error" role="alert">{Object.values(contacts.error.fieldErrors ?? {})[0] ?? contacts.error.message}</p>}
       {debtForm && a.patient.id && <DebtRemindForm patientId={a.patient.id} name={a.patient.fullName} onDone={() => setDebtForm(false)} />}
       {colleague && (
         <p className="appt-chair-mark" role="note"><span aria-hidden="true">🪑 </span>{colleagueMarkText(colleague)}</p>

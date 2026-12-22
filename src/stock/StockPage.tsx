@@ -8,11 +8,12 @@ import { useCallback, useEffect, useState } from 'react'
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { shortDate, somText } from '../lib/time'
 import { SpendingBlock } from './Spending'
+import { SterilizationTab } from './SterilizationTab'
 import { PurchaseTab } from './purchase/PurchaseTab'
 import { NewSupplyPanel, SupplyPanel } from './SupplyPanel'
 import { DeliverySheet, type StockScope } from './DeliverySheet'
 import { InvoicePanel } from './InvoicePanel'
-import { isAssistant, seesOwnPurchases } from '../lib/roles'
+import { isAssistant, seesAllMoney, seesOwnPurchases } from '../lib/roles'
 import { HeadSlotProvider, PageHead } from '../layout/PageHead'
 import { useHeadSlot } from '../layout/headSlot'
 import { EmptyState } from '../layout/EmptyState'
@@ -127,7 +128,7 @@ export function StockPage({ me, initialSupply }: {
   const expiring = inTab.filter((s) => expiryOf(s.expiresOn)?.soon).length
   const selected = side?.kind === 'supply' ? all.find((s) => s.id === side.id) ?? null : null
   // Открыли позицию другого вида (кнопка бота, «Внести остаток?», переключили «Материал / Товар» в карточке) — та вкладка
-  const selectedKind = selected && sub !== 'purchase' && sub !== 'spending' ? kindOf(selected) : null
+  const selectedKind = selected && sub !== 'purchase' && sub !== 'spending' && sub !== 'sterilization' ? kindOf(selected) : null
   // Подстройка состояния во время рендера (React: «adjusting state when a prop changes»), без лишнего эффекта
   const [shownKind, setShownKind] = useState<SupplyKind | null>(null)
   if (selectedKind !== shownKind) {
@@ -142,6 +143,18 @@ export function StockPage({ me, initialSupply }: {
 
   const [slot, setSlot] = useHeadSlot()
   const title = <SectionTitle page="stock" title="Склад" subTitle={subTitle} hint={<HelpHint hint="stock" />} />
+  if (sub === 'sterilization') {
+    return (
+      <div className="schedule">
+        <section className="schedule-main">
+          <HeadSlotProvider slot={slot}>
+            <PageHead title={title} slotRef={setSlot} />
+            <SterilizationTab canDelete={seesAllMoney(me)} />
+          </HeadSlotProvider>
+        </section>
+      </div>
+    )
+  }
   if (sub === 'purchase') {
     // «Заказ»: список к закупке по поставщикам (src/stock/purchase); материалы — для «＋ В заказ»
     // «⋯ → Поставить минимум» у позиции — карточка материала справа, как в «Материалах»

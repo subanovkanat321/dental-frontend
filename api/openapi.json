@@ -10747,10 +10747,67 @@
         }
       }
     },
+    "/api/sterilization" : {
+      "get" : {
+        "tags" : [ "sterilization-controller" ],
+        "operationId" : "list_4",
+        "parameters" : [ {
+          "name" : "days",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32",
+            "default" : 30
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/SterilizationLogCycle"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "sterilization-controller" ],
+        "operationId" : "add_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SterilizationLogNewCycle"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SterilizationLogCycle"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/staff" : {
       "post" : {
         "tags" : [ "staff-controller" ],
-        "operationId" : "add_1",
+        "operationId" : "add_2",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -10778,7 +10835,7 @@
     "/api/shifts" : {
       "get" : {
         "tags" : [ "shift-controller" ],
-        "operationId" : "list_4",
+        "operationId" : "list_5",
         "parameters" : [ {
           "name" : "from",
           "in" : "query",
@@ -11305,7 +11362,7 @@
     "/api/purchases" : {
       "get" : {
         "tags" : [ "purchase-controller" ],
-        "operationId" : "list_5",
+        "operationId" : "list_6",
         "parameters" : [ {
           "name" : "doctorId",
           "in" : "query",
@@ -11441,7 +11498,7 @@
       },
       "post" : {
         "tags" : [ "promo-code-controller" ],
-        "operationId" : "add_2",
+        "operationId" : "add_3",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -11528,7 +11585,7 @@
     "/api/platform/surveys" : {
       "get" : {
         "tags" : [ "survey-controller" ],
-        "operationId" : "list_6",
+        "operationId" : "list_7",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -12256,7 +12313,7 @@
       },
       "post" : {
         "tags" : [ "sales-controller" ],
-        "operationId" : "add_3",
+        "operationId" : "add_4",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -13006,7 +13063,7 @@
     "/api/plan-templates" : {
       "get" : {
         "tags" : [ "plan-template-controller" ],
-        "operationId" : "list_7",
+        "operationId" : "list_8",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -13278,7 +13335,7 @@
     "/api/patients/{patientId}/prostheses" : {
       "get" : {
         "tags" : [ "prosthesis-controller" ],
-        "operationId" : "list_8",
+        "operationId" : "list_9",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -13525,7 +13582,7 @@
     "/api/patients/{patientId}/plan/variants" : {
       "get" : {
         "tags" : [ "plan-variant-controller" ],
-        "operationId" : "list_9",
+        "operationId" : "list_10",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -16225,7 +16282,7 @@
       },
       "post" : {
         "tags" : [ "patient-tags-controller" ],
-        "operationId" : "add_4",
+        "operationId" : "add_5",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -16296,7 +16353,7 @@
       },
       "post" : {
         "tags" : [ "patient-sources-controller" ],
-        "operationId" : "add_5",
+        "operationId" : "add_6",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -16819,7 +16876,7 @@
     "/api/news" : {
       "get" : {
         "tags" : [ "news-controller" ],
-        "operationId" : "list_10",
+        "operationId" : "list_11",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -17359,7 +17416,7 @@
     "/api/leads" : {
       "get" : {
         "tags" : [ "lead-controller" ],
-        "operationId" : "list_11",
+        "operationId" : "list_12",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -17527,7 +17584,7 @@
     "/api/lab-orders" : {
       "get" : {
         "tags" : [ "lab-controller" ],
-        "operationId" : "list_12",
+        "operationId" : "list_13",
         "parameters" : [ {
           "name" : "fitted",
           "in" : "query",
@@ -17801,7 +17858,7 @@
     "/api/gift-certificates" : {
       "get" : {
         "tags" : [ "gift-certificate-controller" ],
-        "operationId" : "list_13",
+        "operationId" : "list_14",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -18062,7 +18119,7 @@
     "/api/expenses" : {
       "get" : {
         "tags" : [ "expense-controller" ],
-        "operationId" : "list_14",
+        "operationId" : "list_15",
         "parameters" : [ {
           "name" : "from",
           "in" : "query",
@@ -18106,7 +18163,7 @@
       },
       "post" : {
         "tags" : [ "expense-controller" ],
-        "operationId" : "add_6",
+        "operationId" : "add_7",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -19146,7 +19203,7 @@
     "/api/clinic/photos" : {
       "get" : {
         "tags" : [ "clinic-photo-controller" ],
-        "operationId" : "list_15",
+        "operationId" : "list_16",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -19165,7 +19222,7 @@
       },
       "post" : {
         "tags" : [ "clinic-photo-controller" ],
-        "operationId" : "add_7",
+        "operationId" : "add_8",
         "parameters" : [ {
           "name" : "caption",
           "in" : "query",
@@ -19772,7 +19829,7 @@
     "/api/clinic/documents" : {
       "get" : {
         "tags" : [ "clinic-document-controller" ],
-        "operationId" : "list_16",
+        "operationId" : "list_17",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -19791,7 +19848,7 @@
       },
       "post" : {
         "tags" : [ "clinic-document-controller" ],
-        "operationId" : "add_8",
+        "operationId" : "add_9",
         "parameters" : [ {
           "name" : "category",
           "in" : "query",
@@ -19960,7 +20017,7 @@
     "/api/clinic/awards" : {
       "get" : {
         "tags" : [ "clinic-award-controller" ],
-        "operationId" : "list_17",
+        "operationId" : "list_18",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -19979,7 +20036,7 @@
       },
       "post" : {
         "tags" : [ "clinic-award-controller" ],
-        "operationId" : "add_9",
+        "operationId" : "add_10",
         "parameters" : [ {
           "name" : "title",
           "in" : "query",
@@ -20132,7 +20189,7 @@
     "/api/chairs" : {
       "get" : {
         "tags" : [ "chair-assignment-controller" ],
-        "operationId" : "list_18",
+        "operationId" : "list_19",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -20312,7 +20369,7 @@
     "/api/cash-day/movements" : {
       "post" : {
         "tags" : [ "cash-day-controller" ],
-        "operationId" : "add_10",
+        "operationId" : "add_11",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -20368,7 +20425,7 @@
     "/api/care-memos" : {
       "get" : {
         "tags" : [ "care-memo-controller" ],
-        "operationId" : "list_19",
+        "operationId" : "list_20",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -21373,7 +21430,7 @@
     "/api/appointments/{id}/services" : {
       "post" : {
         "tags" : [ "appointment-lines-controller" ],
-        "operationId" : "add_11",
+        "operationId" : "add_12",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -22069,6 +22126,26 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/appointments/{id}/offer-rebook" : {
+      "post" : {
+        "tags" : [ "appointment-controller" ],
+        "operationId" : "offerRebook",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
           }
         }
       }
@@ -24641,7 +24718,7 @@
     "/api/salaries" : {
       "get" : {
         "tags" : [ "salary-controller" ],
-        "operationId" : "list_20",
+        "operationId" : "list_21",
         "parameters" : [ {
           "name" : "month",
           "in" : "query",
@@ -24928,7 +25005,7 @@
     "/api/protocols" : {
       "get" : {
         "tags" : [ "treatment-protocol-controller" ],
-        "operationId" : "list_21",
+        "operationId" : "list_22",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -25368,7 +25445,7 @@
     "/api/platform/outreach" : {
       "get" : {
         "tags" : [ "outreach-controller" ],
-        "operationId" : "list_22",
+        "operationId" : "list_23",
         "parameters" : [ {
           "name" : "group",
           "in" : "query",
@@ -25757,7 +25834,7 @@
     "/api/platform/before-after/works" : {
       "get" : {
         "tags" : [ "before-after-moderation-controller" ],
-        "operationId" : "list_23",
+        "operationId" : "list_24",
         "parameters" : [ {
           "name" : "hidden",
           "in" : "query",
@@ -26430,7 +26507,7 @@
     "/api/patients/{patientId}/plan/files" : {
       "get" : {
         "tags" : [ "plan-step-file-controller" ],
-        "operationId" : "list_24",
+        "operationId" : "list_25",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -26460,7 +26537,7 @@
     "/api/patients/{patientId}/ortho" : {
       "get" : {
         "tags" : [ "ortho-controller" ],
-        "operationId" : "list_25",
+        "operationId" : "list_26",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -27840,7 +27917,7 @@
     "/api/patient-questions" : {
       "get" : {
         "tags" : [ "question-controller" ],
-        "operationId" : "list_26",
+        "operationId" : "list_27",
         "parameters" : [ {
           "name" : "done",
           "in" : "query",
@@ -28111,7 +28188,7 @@
     "/api/opening-debts" : {
       "get" : {
         "tags" : [ "opening-debt-controller" ],
-        "operationId" : "list_27",
+        "operationId" : "list_28",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "query",
@@ -28141,7 +28218,7 @@
     "/api/members" : {
       "get" : {
         "tags" : [ "staff-members-controller" ],
-        "operationId" : "list_28",
+        "operationId" : "list_29",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -28246,7 +28323,7 @@
     "/api/me/notifications" : {
       "get" : {
         "tags" : [ "bell-controller" ],
-        "operationId" : "list_29",
+        "operationId" : "list_30",
         "parameters" : [ {
           "name" : "before",
           "in" : "query",
@@ -29496,7 +29573,7 @@
     "/api/clinic/opinions" : {
       "get" : {
         "tags" : [ "opinion-clinic-controller" ],
-        "operationId" : "list_30",
+        "operationId" : "list_31",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -30163,7 +30240,7 @@
     "/api/appointments/{id}/teeth" : {
       "get" : {
         "tags" : [ "visit-teeth-controller" ],
-        "operationId" : "list_31",
+        "operationId" : "list_32",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -31540,6 +31617,26 @@
         }
       }
     },
+    "/api/sterilization/{id}" : {
+      "delete" : {
+        "tags" : [ "sterilization-controller" ],
+        "operationId" : "delete_30",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/platform/managers/{telegramId}" : {
       "delete" : {
         "tags" : [ "platform-controller" ],
@@ -31563,7 +31660,7 @@
     "/api/platform/clinics/{id}" : {
       "delete" : {
         "tags" : [ "platform-controller" ],
-        "operationId" : "delete_30",
+        "operationId" : "delete_31",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -31655,7 +31752,7 @@
     "/api/patients/{patientId}/ortho/items/{id}" : {
       "delete" : {
         "tags" : [ "ortho-controller" ],
-        "operationId" : "delete_31",
+        "operationId" : "delete_32",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -31690,7 +31787,7 @@
     "/api/news/{id}" : {
       "delete" : {
         "tags" : [ "news-controller" ],
-        "operationId" : "delete_32",
+        "operationId" : "delete_33",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -31819,7 +31916,7 @@
     "/api/doctors/{id}" : {
       "delete" : {
         "tags" : [ "doctor-controller" ],
-        "operationId" : "delete_33",
+        "operationId" : "delete_34",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -31899,7 +31996,7 @@
     "/api/cash-day/movements/{id}" : {
       "delete" : {
         "tags" : [ "cash-day-controller" ],
-        "operationId" : "delete_34",
+        "operationId" : "delete_35",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -42750,6 +42847,71 @@
           }
         },
         "required" : [ "costSom", "created", "lines" ]
+      },
+      "SterilizationLogNewCycle" : {
+        "properties" : {
+          "doneAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "device" : {
+            "type" : "string"
+          },
+          "kit" : {
+            "type" : "string"
+          },
+          "temperatureC" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "minutes" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "passed" : {
+            "type" : "boolean"
+          },
+          "note" : {
+            "type" : "string"
+          }
+        }
+      },
+      "SterilizationLogCycle" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "doneAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "device" : {
+            "type" : "string"
+          },
+          "kit" : {
+            "type" : "string"
+          },
+          "temperatureC" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "minutes" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "passed" : {
+            "type" : "boolean"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "createdBy" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "doneAt", "id", "kit", "passed" ]
       },
       "StaffControllerAddRequest" : {
         "properties" : {

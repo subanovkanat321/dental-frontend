@@ -23,16 +23,30 @@ type Locale = 'ru' | 'ky'
 
 const LOCALE: Record<Locale, string> = { ru: 'ru-RU', ky: 'ky-KG' }
 const TEXT: Record<Locale, { pick: string; today: string; clear: string; prev: string; next: string; prevYear: string; nextYear: string;
-  months: string; years: string; prevYears: string; nextYears: string }> = {
+  months: string; years: string; prevYears: string; nextYears: string; typeIn: string; badDate: string }> = {
   ru: { pick: 'Выберите дату', today: 'Сегодня', clear: 'Очистить', prev: 'Предыдущий месяц', next: 'Следующий месяц',
     prevYear: 'Предыдущий год', nextYear: 'Следующий год', months: 'Выбрать месяц и год', years: 'Выбрать год',
-    prevYears: 'Раньше', nextYears: 'Позже' },
+    prevYears: 'Раньше', nextYears: 'Позже', typeIn: 'Или введите дату: ДД.ММ.ГГГГ', badDate: 'Такой даты нет или она вне допустимых' },
   ky: { pick: 'Күндү тандаңыз', today: 'Бүгүн', clear: 'Тазалоо', prev: 'Мурунку ай', next: 'Кийинки ай',
     prevYear: 'Мурунку жыл', nextYear: 'Кийинки жыл', months: 'Ай жана жылды тандоо', years: 'Жылды тандоо',
-    prevYears: 'Мурда', nextYears: 'Кийин' },
+    prevYears: 'Мурда', nextYears: 'Кийин', typeIn: 'Же датаны жазыңыз: КК.АА.ЖЖЖЖ', badDate: 'Мындай дата жок же ага болбойт' },
 }
 /** Лет на одной странице выбора года: 4 ряда по 4. */
 const YEARS = 16
+
+/** «15031990» → «15.03.1990»: точки ставятся сами, пока набирают. */
+const maskDate = (raw: string) => {
+  const d = raw.replace(/\D/g, '').slice(0, 8)
+  return [d.slice(0, 2), d.slice(2, 4), d.slice(4, 8)].filter(Boolean).join('.')
+}
+/** «15.03.1990» → '1990-03-15'; несуществующий день (31.02) — null. */
+function parseTyped(text: string): string | null {
+  const m = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(text)
+  if (!m) return null
+  const [, dd, mm, yyyy] = m
+  const d = new Date(Date.UTC(Number(yyyy), Number(mm) - 1, Number(dd)))
+  return d.getUTCFullYear() === Number(yyyy) && d.getUTCMonth() === Number(mm) - 1 && d.getUTCDate() === Number(dd) ? `${yyyy}-${mm}-${dd}` : null
+}
 
 const pad = (n: number) => String(n).padStart(2, '0')
 const iso = (y: number, m: number, d: number) => `${y}-${pad(m + 1)}-${pad(d)}`
@@ -102,6 +116,7 @@ export function DateInput({ value, onChange, min, max, required, name, disabled,
   const [open, setOpen] = useState(false)
   const [sheet, setSheet] = useState(false)
   const [mode, setMode] = useState<'days' | 'months' | 'years'>('days')
+  const [typed, setTyped] = useState('')
   const base = value || (birth ? '1990-01-01' : max && today() > max ? max : min && today() < min ? min : today())
   const [view, setView] = useState({ y: utc(base).getUTCFullYear(), m: utc(base).getUTCMonth() })
   const [focus, setFocus] = useState(base)
@@ -125,6 +140,7 @@ export function DateInput({ value, onChange, min, max, required, name, disabled,
     setView({ y: utc(start).getUTCFullYear(), m: utc(start).getUTCMonth() })
     setFocus(start)
     setMode(birth && !value ? 'years' : 'days')
+    setTyped('')
     setSheet(isPhone())
     setOpen(true)
   }
@@ -189,7 +205,8 @@ export function DateInput({ value, onChange, min, max, required, name, disabled,
       close()
       return
     }
-    if (mode !== 'days') return
+    // В поле ввода даты стрелки двигают курсор, а не день календаря
+    if (mode !== 'days' || (e.target as HTMLElement).tagName === 'INPUT') return
     const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key]
     if (step) {
       e.preventDefault()
@@ -207,6 +224,10 @@ export function DateInput({ value, onChange, min, max, required, name, disabled,
   const days = new Date(Date.UTC(view.y, view.m + 1, 0)).getUTCDate()
   const now = today()
   const label = aria['aria-label']
+  const typedValid = (() => {
+    const d = parseTyped(typed)
+    return d != null && allowed(d)
+  })()
   // Страница лет, на которой текущий год просмотра — в третьем ряду (видно и раньше, и позже)
   const yearFrom = view.y - 9
 
@@ -214,6 +235,20 @@ export function DateInput({ value, onChange, min, max, required, name, disabled,
     <div ref={pop} id={dialogId} role="dialog" aria-modal={sheet || undefined} aria-label={label ?? t.pick}
       className={`date-pop${sheet ? ' sheet' : ''}`} onKeyDown={onKey}
       style={sheet || !place ? undefined : { left: place.left, top: place.top, bottom: place.bottom }}>
+      <div className="date-typed">
+        <input inputMode="numeric" autoComplete="off" placeholder="ДД.ММ.ГГГГ" aria-label={t.typeIn} value={typed} maxLength={10}
+          aria-invalid={typed.length === 10 && !typedValid ? true : undefined}
+          onChange={(e) => {
+            const text = maskDate(e.target.value)
+            setTyped(text)
+            const d = parseTyped(text)
+            if (d && allowed(d)) pick(d)
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') e.preventDefault()
+          }} />
+        {typed.length === 10 && !typedValid && <span className="error small" role="alert">{t.badDate}</span>}
+      </div>
       {mode === 'days' ? (
         <>
           <div className="date-pop-head">
