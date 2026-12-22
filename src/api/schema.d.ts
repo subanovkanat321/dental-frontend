@@ -7028,6 +7028,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/finance/month-close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["closeView"];
+        put?: never;
+        post: operations["close_4"];
+        delete: operations["reopen_1"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/families/{id}/pay": {
         parameters: {
             query?: never;
@@ -7917,7 +7933,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["reopen_1"];
+        post: operations["reopen_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7949,7 +7965,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["close_4"];
+        post: operations["close_5"];
         delete?: never;
         options?: never;
         head?: never;
@@ -19735,6 +19751,13 @@ export interface components {
         };
         MonthReportControllerSendRequest: {
             month?: string;
+        };
+        MonthReportControllerCloseView: {
+            month?: string;
+            closed: boolean;
+            /** Format: date-time */
+            closedAt?: string;
+            closedBy?: string;
         };
         FamilyMoneyControllerPay: {
             /** Format: int32 */
@@ -39979,6 +40002,74 @@ export interface operations {
             };
         };
     };
+    closeView: {
+        parameters: {
+            query: {
+                month: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonthReportControllerCloseView"];
+                };
+            };
+        };
+    };
+    close_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MonthReportControllerSendRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonthReportControllerCloseView"];
+                };
+            };
+        };
+    };
+    reopen_1: {
+        parameters: {
+            query: {
+                month: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonthReportControllerCloseView"];
+                };
+            };
+        };
+    };
     pay_4: {
         parameters: {
             query?: never;
@@ -41695,7 +41786,7 @@ export interface operations {
             };
         };
     };
-    reopen_1: {
+    reopen_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -41743,7 +41834,7 @@ export interface operations {
             };
         };
     };
-    close_4: {
+    close_5: {
         parameters: {
             query?: never;
             header?: never;

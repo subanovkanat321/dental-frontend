@@ -54,6 +54,17 @@ export function MonthReportTab({ initialMonth }: { initialMonth?: string }) {
     mutationFn: (autoSend: boolean) => unwrap(api.PUT('/api/finance/month-report/settings', { body: { autoSend } })),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['month-report'] }),
   })
+  const closed = useQuery({
+    queryKey: ['month-close', month],
+    queryFn: () => unwrap(api.GET('/api/finance/month-close', { params: { query: { month } } })),
+    retry: false,
+  })
+  const toggleClose = useMutation({
+    mutationFn: (close: boolean) => close
+      ? unwrap(api.POST('/api/finance/month-close', { body: { month } }))
+      : unwrap(api.DELETE('/api/finance/month-close', { params: { query: { month } } })),
+    onSuccess: (fresh) => queryClient.setQueryData(['month-close', month], fresh),
+  })
   const view = report.data
   return (
     <>
@@ -63,6 +74,16 @@ export function MonthReportTab({ initialMonth }: { initialMonth?: string }) {
         <button type="button" className="btn" disabled={!view || view.empty || send.isPending} onClick={() => send.mutate()}>
           Отправить себе в Telegram</button>
       </HeadTools>
+      {closed.data && (
+        <section className="card-block month-close" aria-label="Закрытие месяца">
+          {closed.data.closed
+            ? <p><b>🔒 Месяц закрыт</b>{closed.data.closedBy ? ` · ${closed.data.closedBy}` : ''}. Расходы за него не добавить, не исправить и не удалить.</p>
+            : <p className="hint small">Сверили месяц? Закройте его — расходы за этот месяц задним числом уже не поменять. Открыть можно в любой момент.</p>}
+          <button type="button" className="btn" disabled={toggleClose.isPending} onClick={() => toggleClose.mutate(!closed.data!.closed)}>
+            {closed.data.closed ? 'Открыть месяц снова' : '🔒 Закрыть месяц'}</button>
+          {toggleClose.error && <p className="error" role="alert">{toggleClose.error.message}</p>}
+        </section>
+      )}
       {send.isSuccess && <p className="tone-ok" role="status">Сводка за {monthText(month)} отправлена вам в Telegram</p>}
       {send.error && <p className="error" role="alert">{send.error.message}</p>}
       {report.isPending ? <Loading />

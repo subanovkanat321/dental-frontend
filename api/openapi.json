@@ -17844,6 +17844,82 @@
         }
       }
     },
+    "/api/finance/month-close" : {
+      "get" : {
+        "tags" : [ "month-report-controller" ],
+        "operationId" : "closeView",
+        "parameters" : [ {
+          "name" : "month",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MonthReportControllerCloseView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "month-report-controller" ],
+        "operationId" : "close_4",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MonthReportControllerSendRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MonthReportControllerCloseView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "month-report-controller" ],
+        "operationId" : "reopen_1",
+        "parameters" : [ {
+          "name" : "month",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MonthReportControllerCloseView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/families/{id}/pay" : {
       "post" : {
         "tags" : [ "family-money-controller" ],
@@ -20106,7 +20182,7 @@
     "/api/cash-day/reopen" : {
       "post" : {
         "tags" : [ "cash-day-controller" ],
-        "operationId" : "reopen_1",
+        "operationId" : "reopen_2",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -20162,7 +20238,7 @@
     "/api/cash-day/close" : {
       "post" : {
         "tags" : [ "cash-day-controller" ],
-        "operationId" : "close_4",
+        "operationId" : "close_5",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -45957,6 +46033,24 @@
             "type" : "string"
           }
         }
+      },
+      "MonthReportControllerCloseView" : {
+        "properties" : {
+          "month" : {
+            "type" : "string"
+          },
+          "closed" : {
+            "type" : "boolean"
+          },
+          "closedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "closedBy" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "closed" ]
       },
       "FamilyMoneyControllerPay" : {
         "properties" : {

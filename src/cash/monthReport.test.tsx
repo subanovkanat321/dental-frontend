@@ -130,3 +130,22 @@ test('кнопка бота открывает отчёт за свой меся
   expect(readDeepLink('?screen=month-report&month=2026-10')).toEqual({ page: 'cash', tab: 'month', month: '2026-10' })
   expect(readDeepLink('?screen=month-report&month=<script>')).toEqual({ page: 'cash', tab: 'month', month: undefined })
 })
+
+test('«Закрыть месяц» и «Открыть месяц снова»', async () => {
+  backend(me)
+  const calls: string[] = []
+  let closed = false
+  server.use(
+    http.get('*/api/finance/month-close', () => HttpResponse.json({ month: '2026-11', closed })),
+    http.post('*/api/finance/month-close', () => { calls.push('close'); closed = true; return HttpResponse.json({ month: '2026-11', closed: true, closedBy: 'Айгерим' }) }),
+    http.delete('*/api/finance/month-close', () => { calls.push('open'); closed = false; return HttpResponse.json({ month: '2026-11', closed: false }) }),
+  )
+  const user = userEvent.setup()
+  renderApp()
+  await user.click(await findSub('Отчёт за месяц'))
+  await user.click(await screen.findByRole('button', { name: '🔒 Закрыть месяц' }))
+  expect(await screen.findByText(/Месяц закрыт/)).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Открыть месяц снова' }))
+  expect(await screen.findByRole('button', { name: '🔒 Закрыть месяц' })).toBeInTheDocument()
+  expect(calls).toEqual(['close', 'open'])
+})
