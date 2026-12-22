@@ -15990,6 +15990,9 @@ export interface components {
             /** Format: int32 */
             ageTo?: number;
             notBooked?: boolean;
+            hasDebt?: boolean;
+            /** Format: int64 */
+            sourceId?: number;
         };
         SegmentServiceSaveGroup: {
             name: string;

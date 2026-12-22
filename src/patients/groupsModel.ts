@@ -108,7 +108,7 @@ export function insertAt(text: string, token: string, start: number | null, end:
 }
 
 /** Условия своей группы коротко — серая строка в списке групп. */
-export function filterText(f: GroupFilter | undefined, names: { doctor?: string; tag?: string; service?: string }): string {
+export function filterText(f: GroupFilter | undefined, names: { doctor?: string; tag?: string; service?: string; source?: string }): string {
   if (!f) return ''
   const parts: string[] = []
   if (f.lastVisitOlderMonths != null) parts.push(`не были ${f.lastVisitOlderMonths}+ мес.`)
@@ -120,5 +120,7 @@ export function filterText(f: GroupFilter | undefined, names: { doctor?: string;
   if (f.inBot != null) parts.push(f.inBot ? 'в боте' : 'без бота')
   if (f.ageFrom != null || f.ageTo != null) parts.push(`возраст ${f.ageFrom ?? 0}–${f.ageTo ?? '…'}`)
   if (f.notBooked) parts.push('без записи')
+  if (f.hasDebt != null) parts.push(f.hasDebt ? 'с долгом' : 'без долга')
+  if (f.sourceId != null) parts.push(names.source ?? 'источник')
   return parts.join(' · ')
 }

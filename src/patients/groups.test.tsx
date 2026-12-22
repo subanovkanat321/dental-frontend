@@ -152,6 +152,27 @@ test('редактор своей группы: условия, число по�
   await waitFor(() => expect(window.location.hash).toBe('#/patients/comeback/group-8'))
 })
 
+test('редактор своей группы: «С долгом» и «Откуда узнали» уходят в условия, в списке — подпись', async () => {
+  base()
+  const counts: unknown[] = []
+  server.use(
+    http.get('*/api/patient-sources', () => HttpResponse.json([{ id: 4, emoji: '📸', title: 'Instagram', active: true }] satisfies Schemas['PatientSourcesOption'][])),
+    http.post('*/api/patient-groups/count', async ({ request }) => {
+      counts.push(await request.json())
+      return HttpResponse.json({ total: 2 } satisfies Schemas['SegmentServiceCount'])
+    }),
+  )
+  const user = userEvent.setup()
+  renderApp()
+  await user.click(await findSub('Позвать снова'))
+  await user.click(within(await screen.findByRole('group', { name: 'Кого позвать' })).getByRole('button', { name: /Своя группа/ }))
+  const dialog = await screen.findByRole('dialog', { name: 'Своя группа' })
+  await user.click(within(dialog).getByRole('button', { name: 'С долгом' }))
+  await choose(within(dialog).getByLabelText('Откуда узнали'), '📸 Instagram')
+  await waitFor(() => expect(counts.at(-1)).toEqual({ notBooked: true, hasDebt: true, sourceId: 4 }))
+  expect(filterText({ hasDebt: false, sourceId: 4 }, { source: '📸 Instagram' })).toBe('без долга · 📸 Instagram')
+})
+
 test('карточка группы: пациенты, «⋯» строки, «Позвать всех» → задачи на обзвон одним нажатием, «Что уже делали» внизу', async () => {
   base()
   const created: Schemas['SegmentServiceTasksRequest'][] = []

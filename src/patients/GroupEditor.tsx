@@ -7,6 +7,7 @@ import { useDebounced } from '../lib/useDebounced'
 import { Select } from '../layout/Select'
 import { Segments } from '../layout/Segments'
 import { Sheet } from '../layout/Sheet'
+import { sourceChoices, useSources } from '../lib/sources'
 import { usePatientTags } from '../tags/tags'
 import { GROUPS, PLAN_STATUS_TEXT, patientsText, type GroupFilter, type GroupItem, type PlanStatus } from './groupsModel'
 
@@ -16,6 +17,7 @@ const OLDER = [3, 6, 12, 24]
 const NEWER = [1, 3, 6, 12]
 
 type Bot = 'any' | 'yes' | 'no'
+type Debt = 'any' | 'yes' | 'no'
 
 /**
  * «＋ Своя группа» и ✏️ «Изменить группу»: название и простые условия (все — «и»). Пока выбираете — число подходящих
@@ -42,6 +44,9 @@ export function GroupEditor({ me, group, onClose, onSaved, onDeleted }: {
   const [ageFrom, setAgeFrom] = useState(start.ageFrom != null ? String(start.ageFrom) : '')
   const [ageTo, setAgeTo] = useState(start.ageTo != null ? String(start.ageTo) : '')
   const [notBooked, setNotBooked] = useState(Boolean(start.notBooked))
+  const [debt, setDebt] = useState<Debt>(start.hasDebt == null ? 'any' : start.hasDebt ? 'yes' : 'no')
+  const [sourceId, setSourceId] = useState(start.sourceId != null ? String(start.sourceId) : '')
+  const sources = useSources()
   const tags = usePatientTags()
   const services = useQuery({ queryKey: ['service-types'], queryFn: () => unwrap(api.GET('/api/service-types')), staleTime: 5 * 60_000 })
   const doctors = (me.doctors ?? []).filter((d) => d.active !== false)
@@ -52,6 +57,7 @@ export function GroupEditor({ me, group, onClose, onSaved, onDeleted }: {
     lastVisitOlderMonths: num(older), lastVisitNewerMonths: num(newer), doctorId: num(doctorId), tagId: num(tagId),
     serviceTypeId: num(serviceId), planStatus: (plan || undefined) as PlanStatus | undefined,
     inBot: bot === 'any' ? undefined : bot === 'yes', ageFrom: num(ageFrom), ageTo: num(ageTo), notBooked: notBooked || undefined,
+    hasDebt: debt === 'any' ? undefined : debt === 'yes', sourceId: num(sourceId),
   }
   const empty = Object.values(filter).every((v) => v === undefined)
   const asked = useDebounced(JSON.stringify(filter))
@@ -138,6 +144,15 @@ export function GroupEditor({ me, group, onClose, onSaved, onDeleted }: {
               <input type="number" inputMode="numeric" min={0} max={120} aria-label="Возраст до" placeholder="до" value={ageTo}
                 onChange={(e) => setAgeTo(e.target.value)} />
             </div>
+          </div>
+          <label className="field"><span>Откуда узнали</span>
+            <Select value={sourceId} onChange={(e) => setSourceId(e.target.value)}>
+              <option value="">любой</option>
+              {sourceChoices(sources.data, num(sourceId)).map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+            </Select></label>
+          <div className="field group-editor-wide"><span>Долг</span>
+            <Segments label="Долг" value={debt} onChange={setDebt}
+              options={[{ value: 'any', label: 'Неважно' }, { value: 'yes', label: 'С долгом' }, { value: 'no', label: 'Без долга' }]} />
           </div>
           <div className="field group-editor-wide"><span>Бот клиники</span>
             <Segments label="Бот клиники" value={bot} onChange={setBot}

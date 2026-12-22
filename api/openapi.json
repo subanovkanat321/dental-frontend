@@ -36586,6 +36586,13 @@
           },
           "notBooked" : {
             "type" : "boolean"
+          },
+          "hasDebt" : {
+            "type" : "boolean"
+          },
+          "sourceId" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         }
       },

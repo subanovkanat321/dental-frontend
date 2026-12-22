@@ -1,3 +1,4 @@
+import { sourceText, useSources } from '../lib/sources'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 
@@ -217,6 +218,8 @@ export function ComebackTab({ me, onOpen, onBook, canEditServices = false }: {
     onError: () => haptic('error'),
   })
 
+  const sources = useSources()
+
   if (board.isPending || (picked == null && totals.isPending && seesPlans(me))) return <Loading />
   if (board.error) return <p className="error">{board.error.message}</p>
   const b = board.data
@@ -224,6 +227,7 @@ export function ComebackTab({ me, onOpen, onBook, canEditServices = false }: {
   const ready = (key: string) => groups.data?.ready.find((g) => g.ready === key)?.count
   const doctorName = (id?: number) => me.doctors?.find((d) => d.id === id)?.fullName
   const tagName = (id?: number) => tags.data?.find((t) => t.id === id)?.name
+  const sourceName = (id?: number) => (id == null ? undefined : sourceText(sources.data, id))
   const custom = groups.data?.custom ?? []
   const group = filter.startsWith('group-') ? custom.find((g) => `group-${g.groupId}` === filter) : undefined
 
@@ -242,7 +246,7 @@ export function ComebackTab({ me, onOpen, onBook, canEditServices = false }: {
   const cards: Card[] = [
     ...COMEBACK_CARDS.map((c): Card => ({ ...c, ...extra[c.key] })),
     ...custom.map((g): Card => ({ key: `group-${g.groupId!}`, icon: '⭐', name: g.name,
-      hint: filterText(g.filter, { doctor: doctorName(g.filter?.doctorId), tag: tagName(g.filter?.tagId) }) || 'Своя группа', ...num(g.count), keep: true })),
+      hint: filterText(g.filter, { doctor: doctorName(g.filter?.doctorId), tag: tagName(g.filter?.tagId), source: sourceName(g.filter?.sourceId) }) || 'Своя группа', ...num(g.count), keep: true })),
   ]
   // Пустые карточки не показываем (кроме выбранной и своих групп); ещё не посчитанные — тоже
   const shown = cards.filter((c) => c.key === filter || c.keep || (c.n ?? 0) > 0)
