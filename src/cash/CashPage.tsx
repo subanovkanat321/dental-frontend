@@ -257,6 +257,11 @@ export function CashPage({ me, onOpenPatient, initialMonth }: {
                       {r.cash?.advancesSom ? ` · из них авансы: ${somText(r.cash.advancesSom)}` : ''}
                       {r.cash?.giftsSom ? ` · из них сертификаты: ${somText(r.cash.giftsSom)}` : ''}
                     </p>
+                    {(r.cash?.refundsSom ?? 0) > 0 && (
+                      <p className="hint" aria-label="Возвраты за период">
+                        Возвращено пациентам: −{somText(r.cash!.refundsSom)} · чистыми <b className="num">{somText((r.cash?.totalSom ?? 0) - r.cash!.refundsSom)}</b>
+                      </p>
+                    )}
                     <CashEntries from={range.from} to={range.to} doctorId={doctorId} count={r.cash?.paymentsCount ?? 0}
                       onOpen={setOpened} onOpenPatient={onOpenPatient} active={opened} />
                   </div>

@@ -25345,6 +25345,8 @@ export interface components {
             advancesSom: number;
             /** Format: int64 */
             giftsSom: number;
+            /** Format: int64 */
+            refundsSom: number;
         };
         RevenueViewDay: {
             /** Format: date */

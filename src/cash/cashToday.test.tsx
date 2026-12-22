@@ -23,7 +23,7 @@ function backend(who: Schemas['BookingViewsMe'], o: { forecast?: Partial<Schemas
       const day = q.get('from') === today && q.get('to') === today
       return HttpResponse.json({ totalSom: 0, paidCount: 0, unpaidCount: 0, freeCount: 0, prepaidCount: 0, debtCount: 0, debtSom: 0, partialCount: 0,
         partialDebtSom: 0, discountCount: 0, discountSom: 0, byMethod: {}, days: [],
-        cash: { totalSom: day ? 18500 : 250000, paymentsCount: 3, byMethod: {}, days: [], depositsSom: 0, openingDebtsSom: 0, advancesSom: 0, giftsSom: 0 } } satisfies Schemas['RevenueView'])
+        cash: { totalSom: day ? 18500 : 250000, paymentsCount: 3, byMethod: {}, days: [], depositsSom: 0, openingDebtsSom: 0, advancesSom: 0, giftsSom: 0, refundsSom: 0 } } satisfies Schemas['RevenueView'])
     }),
     http.get('*/api/appointments/debts', () => HttpResponse.json([
       debt(7, 'Вымышленный Бакыт', { debtSom: 10000 }), debt(8, 'Вымышленная Асель', { debtSom: 5000 }), debt(9, 'Вымышленная Асель', { patientId: 8, debtSom: 0 }),

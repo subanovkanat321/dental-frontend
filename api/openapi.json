@@ -60241,9 +60241,13 @@
           "giftsSom" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "refundsSom" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         },
-        "required" : [ "advancesSom", "depositsSom", "giftsSom", "openingDebtsSom", "paymentsCount", "totalSom" ]
+        "required" : [ "advancesSom", "depositsSom", "giftsSom", "openingDebtsSom", "paymentsCount", "refundsSom", "totalSom" ]
       },
       "RevenueViewDay" : {
         "properties" : {
