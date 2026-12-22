@@ -1,3 +1,5 @@
+import './sayExample.css'
+import { SurfaceDiagram } from '../medical/SurfaceDiagram'
 import { useMutation } from '@tanstack/react-query'
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
 
@@ -251,6 +253,7 @@ export function Dictation({ appointment: a, current, onActive, ref }: {
         <section className="dictation" aria-label="Диктовка">
           <h3>Диктовка</h3>
           <p className="dictation-hint">{DICTATION_HINT}</p>
+          <SayExample />
           <MoreHint />
           <div className="actions">
             <button type="button" className="btn primary dictation-go" onClick={listen}>🎤 Начать запись</button>
@@ -286,6 +289,7 @@ export function Dictation({ appointment: a, current, onActive, ref }: {
         {!canSpeak && <>
           <p className="hint small">{micProblem || 'Браузер не распознаёт речь.'} Нажмите микрофон на клавиатуре или напишите текстом.</p>
           <p className="dictation-hint">{DICTATION_HINT}</p>
+          <SayExample />
           <MoreHint />
         </>}
         {canSpeak && pauseNote && <p className="hint small" role="status">{pauseNote}</p>}
@@ -307,6 +311,19 @@ export function Dictation({ appointment: a, current, onActive, ref }: {
   return (
     <ProposalReview appointment={a} initial={review!}
       onSaved={(done) => { setSaved(done); setReview(null); putText(''); go('idle') }} onCancel={cancel} />
+  )
+}
+
+/** Наглядный пример фразы: какой зуб, какие поверхности (О — жевательная, М — передняя…), что было и что сделали. */
+function SayExample() {
+  return (
+    <figure className="say-example" aria-label="Пример фразы">
+      <SurfaceDiagram number={27} value={['O', 'M']} state="CARIES" className="say-example-tooth" label="Пример: зуб 27, поверхности О и М" />
+      <figcaption>
+        <b>«27, О М — кариес, поставили пломбу»</b>
+        <span className="hint small">зуб 27 · поверхности О и М · что было: кариес · что сделали: пломба. Поверхности называть необязательно.</span>
+      </figcaption>
+    </figure>
   )
 }
 
