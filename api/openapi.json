@@ -814,6 +814,90 @@
         }
       }
     },
+    "/api/salaries/{doctorId}/services/{serviceTypeId}" : {
+      "put" : {
+        "tags" : [ "salary-controller" ],
+        "operationId" : "setServicePercent",
+        "parameters" : [ {
+          "name" : "doctorId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "serviceTypeId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/SalaryControllerServicePercentBody"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/SalaryControllerServicePercent"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "salary-controller" ],
+        "operationId" : "removeServicePercent",
+        "parameters" : [ {
+          "name" : "doctorId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "serviceTypeId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/SalaryControllerServicePercent"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/salaries/timesheet/norm" : {
       "put" : {
         "tags" : [ "timesheet-controller" ],
@@ -17844,6 +17928,82 @@
         }
       }
     },
+    "/api/finance/month-close" : {
+      "get" : {
+        "tags" : [ "month-report-controller" ],
+        "operationId" : "closeView",
+        "parameters" : [ {
+          "name" : "month",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MonthReportControllerCloseView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "month-report-controller" ],
+        "operationId" : "close_4",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/MonthReportControllerSendRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MonthReportControllerCloseView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "month-report-controller" ],
+        "operationId" : "reopen_1",
+        "parameters" : [ {
+          "name" : "month",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MonthReportControllerCloseView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/families/{id}/pay" : {
       "post" : {
         "tags" : [ "family-money-controller" ],
@@ -20106,7 +20266,7 @@
     "/api/cash-day/reopen" : {
       "post" : {
         "tags" : [ "cash-day-controller" ],
-        "operationId" : "reopen_1",
+        "operationId" : "reopen_2",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -20162,7 +20322,7 @@
     "/api/cash-day/close" : {
       "post" : {
         "tags" : [ "cash-day-controller" ],
-        "operationId" : "close_4",
+        "operationId" : "close_5",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -24481,6 +24641,36 @@
                   "type" : "array",
                   "items" : {
                     "$ref" : "#/components/schemas/SalaryControllerSalaryRow"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/salaries/{doctorId}/services" : {
+      "get" : {
+        "tags" : [ "salary-controller" ],
+        "operationId" : "servicePercents",
+        "parameters" : [ {
+          "name" : "doctorId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/SalaryControllerServicePercent"
                   }
                 }
               }
@@ -33096,6 +33286,28 @@
           }
         },
         "required" : [ "earnedSom", "own", "revenueSom" ]
+      },
+      "SalaryControllerServicePercentBody" : {
+        "properties" : {
+          "percent" : {
+            "type" : "number"
+          }
+        }
+      },
+      "SalaryControllerServicePercent" : {
+        "properties" : {
+          "serviceTypeId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "percent" : {
+            "type" : "number"
+          }
+        },
+        "required" : [ "name", "serviceTypeId" ]
       },
       "TimesheetControllerNormRequest" : {
         "properties" : {
@@ -45958,6 +46170,24 @@
           }
         }
       },
+      "MonthReportControllerCloseView" : {
+        "properties" : {
+          "month" : {
+            "type" : "string"
+          },
+          "closed" : {
+            "type" : "boolean"
+          },
+          "closedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "closedBy" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "closed" ]
+      },
       "FamilyMoneyControllerPay" : {
         "properties" : {
           "amountSom" : {
@@ -51913,11 +52143,15 @@
             "type" : "integer",
             "format" : "int32"
           },
+          "noOrder" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "checks" : {
             "type" : "array",
             "items" : {
               "type" : "string",
-              "enum" : [ "NOTE", "DIAGNOSIS", "CONSENT", "SERVICE", "TEETH" ]
+              "enum" : [ "NOTE", "DIAGNOSIS", "CONSENT", "SERVICE", "TEETH", "ORDER" ]
             }
           },
           "rows" : {
@@ -51931,7 +52165,7 @@
             "format" : "int32"
           }
         },
-        "required" : [ "checks", "noConsent", "noDiagnosis", "noNote", "noService", "noTeeth", "rows", "total", "visits" ]
+        "required" : [ "checks", "noConsent", "noDiagnosis", "noNote", "noOrder", "noService", "noTeeth", "rows", "total", "visits" ]
       },
       "CardChecksRow" : {
         "properties" : {
@@ -51961,7 +52195,7 @@
             "type" : "array",
             "items" : {
               "type" : "string",
-              "enum" : [ "NOTE", "DIAGNOSIS", "CONSENT", "SERVICE", "TEETH" ]
+              "enum" : [ "NOTE", "DIAGNOSIS", "CONSENT", "SERVICE", "TEETH", "ORDER" ]
             }
           }
         },

@@ -20,6 +20,7 @@ import { DoctorEarnings } from '../earnings/EarningsTab'
 import { salaryDoctorInHash } from '../lib/route'
 import { MoneyTermsHint } from '../help/MoneyTermsHint'
 import { SectionBreakdown, SectionPercentsField } from './SalarySections'
+import { SalaryServicePercents } from './SalaryServicePercents'
 import { ownSections, sectionsBody, type SectionDraft } from './sectionPercents'
 
 type Row = Schemas['SalaryControllerSalaryRow']
@@ -422,6 +423,7 @@ function TermsForm({ row: r, month, independent, onDone, onCancel }: { row: Row;
       {!isEmployee(r) && (after
         ? sections.length > 0 && <p className="hint small" role="note">Процент по разделам — только от выручки: с «после расходов» он не действует и сохранится пустым.</p>
         : <SectionPercentsField value={sections} onChange={setSections} basePercent={percent} />)}
+      {!isEmployee(r) && !after && r.doctorId != null && <SalaryServicePercents doctorId={r.doctorId} basePercent={percent} />}
       {/* Аренда кабинета, поделённая общим расходом, и аренда кресла здесь — одно и то же дважды */}
       {independent && !isEmployee(r) && (
         <p className="hint small" role="note">

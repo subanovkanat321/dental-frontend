@@ -260,6 +260,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/salaries/{doctorId}/services/{serviceTypeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["setServicePercent"];
+        post?: never;
+        delete: operations["removeServicePercent"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/salaries/timesheet/norm": {
         parameters: {
             query?: never;
@@ -7028,6 +7044,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/finance/month-close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["closeView"];
+        put?: never;
+        post: operations["close_4"];
+        delete: operations["reopen_1"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/families/{id}/pay": {
         parameters: {
             query?: never;
@@ -7917,7 +7949,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["reopen_1"];
+        post: operations["reopen_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7949,7 +7981,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["close_4"];
+        post: operations["close_5"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9996,6 +10028,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["list_20"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/salaries/{doctorId}/services": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["servicePercents"];
         put?: never;
         post?: never;
         delete?: never;
@@ -14600,6 +14648,15 @@ export interface components {
             revenueSom: number;
             /** Format: int64 */
             earnedSom: number;
+        };
+        SalaryControllerServicePercentBody: {
+            percent?: number;
+        };
+        SalaryControllerServicePercent: {
+            /** Format: int64 */
+            serviceTypeId: number;
+            name: string;
+            percent?: number;
         };
         TimesheetControllerNormRequest: {
             /** Format: int64 */
@@ -19736,6 +19793,13 @@ export interface components {
         MonthReportControllerSendRequest: {
             month?: string;
         };
+        MonthReportControllerCloseView: {
+            month?: string;
+            closed: boolean;
+            /** Format: date-time */
+            closedAt?: string;
+            closedBy?: string;
+        };
         FamilyMoneyControllerPay: {
             /** Format: int32 */
             amountSom?: number;
@@ -22018,7 +22082,9 @@ export interface components {
             noService: number;
             /** Format: int32 */
             noTeeth: number;
-            checks: ("NOTE" | "DIAGNOSIS" | "CONSENT" | "SERVICE" | "TEETH")[];
+            /** Format: int32 */
+            noOrder: number;
+            checks: ("NOTE" | "DIAGNOSIS" | "CONSENT" | "SERVICE" | "TEETH" | "ORDER")[];
             rows: components["schemas"]["CardChecksRow"][];
             /** Format: int32 */
             total: number;
@@ -22034,7 +22100,7 @@ export interface components {
             /** Format: int64 */
             doctorId: number;
             doctor: string;
-            gaps: ("NOTE" | "DIAGNOSIS" | "CONSENT" | "SERVICE" | "TEETH")[];
+            gaps: ("NOTE" | "DIAGNOSIS" | "CONSENT" | "SERVICE" | "TEETH" | "ORDER")[];
         };
         PurchaseViewsDraftGroup: {
             /** Format: int64 */
@@ -26228,6 +26294,56 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SalaryControllerSalaryRow"];
+                };
+            };
+        };
+    };
+    setServicePercent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doctorId: number;
+                serviceTypeId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SalaryControllerServicePercentBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalaryControllerServicePercent"][];
+                };
+            };
+        };
+    };
+    removeServicePercent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doctorId: number;
+                serviceTypeId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalaryControllerServicePercent"][];
                 };
             };
         };
@@ -39979,6 +40095,74 @@ export interface operations {
             };
         };
     };
+    closeView: {
+        parameters: {
+            query: {
+                month: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonthReportControllerCloseView"];
+                };
+            };
+        };
+    };
+    close_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MonthReportControllerSendRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonthReportControllerCloseView"];
+                };
+            };
+        };
+    };
+    reopen_1: {
+        parameters: {
+            query: {
+                month: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MonthReportControllerCloseView"];
+                };
+            };
+        };
+    };
     pay_4: {
         parameters: {
             query?: never;
@@ -41695,7 +41879,7 @@ export interface operations {
             };
         };
     };
-    reopen_1: {
+    reopen_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -41743,7 +41927,7 @@ export interface operations {
             };
         };
     };
-    close_4: {
+    close_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -45124,6 +45308,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SalaryControllerSalaryRow"][];
+                };
+            };
+        };
+    };
+    servicePercents: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                doctorId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalaryControllerServicePercent"][];
                 };
             };
         };

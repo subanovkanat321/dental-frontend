@@ -18,7 +18,7 @@ export function SectionBreakdown({ row: r }: { row: Row }) {
       <h3>Процент по разделам прайса</h3>
       <ul>
         {list.map((s) => (
-          <li key={s.group ?? 'none'}>
+          <li key={s.group ?? s.label}>
             <span>{s.label}{s.own ? '' : <span className="hint"> · общий</span>}</span>
             <span className="num">{somText(s.revenueSom)} × {pct(s.percent)} = <b>{somText(s.earnedSom)}</b></span>
           </li>
