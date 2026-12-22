@@ -48,6 +48,8 @@ export function CashEntries({ from, to, doctorId, count, onOpen, onOpenPatient, 
       {open && (entries.isPending ? <Loading />
         : entries.error ? <p className="error">{entries.error.message}</p>
         : (
+          <>
+            <EntriesSummary entries={entries.data} />
           <ul className="cash-entries" aria-label="Поступления">
             {entries.data.map((e, i) => {
               const target = e.appointmentId != null ? () => onOpen(e.appointmentId!)
@@ -72,7 +74,28 @@ export function CashEntries({ from, to, doctorId, count, onOpen, onOpenPatient, 
               )
             })}
           </ul>
+          </>
         ))}
     </div>
+  )
+}
+
+/** Свод над списком: сколько пришло каким способом и кто принял (по «Движению денег» Dentist+: когда, как, кто принял). */
+function EntriesSummary({ entries }: { entries: Entry[] }) {
+  const byMethod = new Map<string, number>()
+  const byWho = new Map<string, number>()
+  entries.forEach((e) => {
+    const m = METHODS[e.method ?? ''] ?? e.method ?? 'другое'
+    byMethod.set(m, (byMethod.get(m) ?? 0) + e.amountSom)
+    const who = e.viaBot ? 'через бот' : e.takenBy ?? 'не указано'
+    byWho.set(who, (byWho.get(who) ?? 0) + e.amountSom)
+  })
+  if (entries.length < 2) return null
+  const line = (m: Map<string, number>) => [...m].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${somText(v)}`).join(' · ')
+  return (
+    <p className="hint small cash-entries-summary" aria-label="Свод поступлений">
+      <span>По способам: {line(byMethod)}</span><br />
+      <span>Кто принял: {line(byWho)}</span>
+    </p>
   )
 }
