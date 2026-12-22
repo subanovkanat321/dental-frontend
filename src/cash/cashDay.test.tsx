@@ -148,3 +148,25 @@ test('касса дня: товары — своей строкой, налич�
   expect(list).toHaveTextContent(/Ирригатор × 1 · переводом, не в ящик\+6\s000 сом/)
   expect(within(block).getByRole('heading', { name: /Товары · 7\s000 сом/ })).toBeInTheDocument()
 })
+
+test('«Отчёт за день»: выручка по способам, расходы по статьям, возвраты и сальдо', async () => {
+  server.use(
+    http.get('*/api/cash-day', () => HttpResponse.json(view({ goodsSom: 500 }))),
+    http.get('*/api/expenses', () => HttpResponse.json([
+      { id: 1, spentOn: todayIn(), amountSom: 400, category: 'Материалы', fromCash: true },
+      { id: 2, spentOn: todayIn(), amountSom: 1000, category: 'Материалы', fromCash: false },
+      { id: 3, spentOn: todayIn(), amountSom: 2000, category: 'Аренда', fromCash: false },
+    ])),
+  )
+  const user = userEvent.setup()
+  renderApp()
+  await user.click(await findSub('Касса дня'))
+  const report = await screen.findByRole('region', { name: 'Отчёт за день' })
+  expect(report).toHaveTextContent(/Наличные\s*4\s000 сом/)
+  expect(report).toHaveTextContent(/Перевод\s*1\s500 сом/)
+  expect(report).toHaveTextContent(/Товары\s*500 сом/)
+  expect(await within(report).findByText(/Материалы/)).toBeInTheDocument()
+  expect(report).toHaveTextContent(/Аренда\s*2\s000 сом/)
+  // Доход 6 200 + 500 товаров = 6 700; расходы 3 400 → сальдо 3 300
+  expect(report).toHaveTextContent(/Сальдо дня[\s\S]*Итого\s*3\s300 сом/)
+})

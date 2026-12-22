@@ -1,0 +1,13 @@
+/* «Отчёт за день»: четыре колонки-карточки, на телефоне — друг под другом */
+.day-report { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
+.day-report-col { padding: 12px 14px; border-radius: 14px; background: var(--sunken); }
+.day-report-col h3 { margin: 0 0 8px; font-size: .95rem; }
+.day-report-col dl { margin: 0; display: grid; gap: 6px; }
+.day-report-col dl > div { display: flex; justify-content: space-between; gap: 8px; }
+.day-report-col dt { color: var(--hint); }
+.day-report-col dd { margin: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.day-report-col .total { padding-top: 6px; border-top: 1px solid var(--line-strong); font-weight: 700; }
+.day-report-col .total dt { color: var(--text); }
+.day-report-col .neg dd { color: var(--bad, #b42318); }
+@media (max-width: 900px) { .day-report { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .day-report { grid-template-columns: 1fr; } }

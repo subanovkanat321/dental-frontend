@@ -7028,6 +7028,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/finance/week-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["weekReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/finance/month-report/send": {
         parameters: {
             query?: never;
@@ -19790,6 +19806,14 @@ export interface components {
             method?: "CASH" | "TRANSFER" | "CARD" | "ADVANCE";
             reason?: string;
         };
+        WeekReviewAction: {
+            title: string;
+            why: string;
+        };
+        WeekReviewView: {
+            summary: string;
+            actions: components["schemas"]["WeekReviewAction"][];
+        };
         MonthReportControllerSendRequest: {
             month?: string;
         };
@@ -22972,7 +22996,7 @@ export interface components {
         };
         AiUsageStoreKindRow: {
             /** @enum {string} */
-            kind?: "VISIT_REPORT" | "DICTATION" | "QUESTION_DRAFT" | "POST_TEXT" | "PHOTO_FRAME" | "COMEBACK" | "BOT_ANSWER" | "MEMO_TRANSLATION" | "CHAT_TRANSLATION" | "STAFF_ASSIST" | "PLAN_EXPLANATION" | "CONCERN" | "PRICE_LIST" | "INVOICE" | "VOICE_TEXT" | "SUPPORT" | "OTHER";
+            kind?: "VISIT_REPORT" | "DICTATION" | "QUESTION_DRAFT" | "POST_TEXT" | "PHOTO_FRAME" | "COMEBACK" | "BOT_ANSWER" | "MEMO_TRANSLATION" | "CHAT_TRANSLATION" | "STAFF_ASSIST" | "PLAN_EXPLANATION" | "CONCERN" | "PRICE_LIST" | "INVOICE" | "VOICE_TEXT" | "SUPPORT" | "WEEK_REVIEW" | "OTHER";
             label?: string;
             /** Format: int64 */
             actions: number;
@@ -40069,6 +40093,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GiftCertificatesCertificate"];
+                };
+            };
+        };
+    };
+    weekReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeekReviewView"];
                 };
             };
         };

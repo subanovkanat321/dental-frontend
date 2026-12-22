@@ -33,3 +33,11 @@
 /* Разделы «Аналитики» */
 .analytics-sections { margin: 4px 0 14px; }
 .analytics-panel { display: grid; gap: 14px; }
+
+/* Живость как в современных дашбордах: карточки чуть приподнимаются под курсором, раздел «Аналитики» плавно появляется */
+@media (prefers-reduced-motion: no-preference) {
+  .analytics-panel > .card-block { transition: transform .18s ease, box-shadow .18s ease; }
+  .analytics-panel > .card-block:hover { transform: translateY(-2px); box-shadow: 0 8px 22px color-mix(in srgb, var(--text) 10%, transparent); }
+  .analytics-panel { animation: analytics-in .22s ease both; }
+  @keyframes analytics-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+}

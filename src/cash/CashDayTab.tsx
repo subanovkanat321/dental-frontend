@@ -6,6 +6,7 @@ import { ask } from '../lib/confirm'
 import { shortDate, somText, timeOf, todayIn } from '../lib/time'
 import { DateBar } from '../layout/DateBar'
 import { Loading } from '../layout/Loading'
+import { DayReport } from './DayReport'
 import { PrintSheet } from '../print/PrintSheet'
 import { docDate } from '../print/paper'
 import { ExpenseDialog } from './ExpenseDialog'
@@ -67,6 +68,7 @@ export function CashDayTab({ me }: { me: Me }) {
     <section className="card-block cash-day" aria-label="Касса дня">
       {/* Дата крупно, как на главной: ‹ «Сегодня ▾ / пятница, 20 ноября» › */}
       <DateBar date={day} today={today} max={today} onDate={setDay} label="День кассы" />
+      {d && admin && <DayReport day={day} d={d} />}
       {cash.isPending ? <Loading /> : cash.error ? <p className="error" role="alert">{cash.error.message}</p> : d && (
         <div className="cash-day-cols">
           {/* Компьютер: итог и действия слева, списки за день справа — без пустой полосы справа (2026-12-03) */}

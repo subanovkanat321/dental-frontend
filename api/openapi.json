@@ -17907,6 +17907,24 @@
         }
       }
     },
+    "/api/finance/week-review" : {
+      "post" : {
+        "tags" : [ "month-report-controller" ],
+        "operationId" : "weekReview",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WeekReviewView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/finance/month-report/send" : {
       "post" : {
         "tags" : [ "month-report-controller" ],
@@ -46163,6 +46181,31 @@
           }
         }
       },
+      "WeekReviewAction" : {
+        "properties" : {
+          "title" : {
+            "type" : "string"
+          },
+          "why" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "title", "why" ]
+      },
+      "WeekReviewView" : {
+        "properties" : {
+          "summary" : {
+            "type" : "string"
+          },
+          "actions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/WeekReviewAction"
+            }
+          }
+        },
+        "required" : [ "actions", "summary" ]
+      },
       "MonthReportControllerSendRequest" : {
         "properties" : {
           "month" : {
@@ -54376,7 +54419,7 @@
         "properties" : {
           "kind" : {
             "type" : "string",
-            "enum" : [ "VISIT_REPORT", "DICTATION", "QUESTION_DRAFT", "POST_TEXT", "PHOTO_FRAME", "COMEBACK", "BOT_ANSWER", "MEMO_TRANSLATION", "CHAT_TRANSLATION", "STAFF_ASSIST", "PLAN_EXPLANATION", "CONCERN", "PRICE_LIST", "INVOICE", "VOICE_TEXT", "SUPPORT", "OTHER" ]
+            "enum" : [ "VISIT_REPORT", "DICTATION", "QUESTION_DRAFT", "POST_TEXT", "PHOTO_FRAME", "COMEBACK", "BOT_ANSWER", "MEMO_TRANSLATION", "CHAT_TRANSLATION", "STAFF_ASSIST", "PLAN_EXPLANATION", "CONCERN", "PRICE_LIST", "INVOICE", "VOICE_TEXT", "SUPPORT", "WEEK_REVIEW", "OTHER" ]
           },
           "label" : {
             "type" : "string"

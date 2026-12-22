@@ -16,6 +16,7 @@ import { ExpensivePlansTile } from './ExpensivePlansTile'
 import { PotentialTile } from './PotentialTile'
 import { PlanFunnelTile } from './PlanFunnelTile'
 import { CardCheckTile } from './CardCheckTile'
+import { WeekReviewTile } from './WeekReviewTile'
 import { MonthForecastTile } from './MonthForecastTile'
 import { CashForecastTile } from './CashForecastTile'
 import { AdSpendTile } from './AdSpendTile'
@@ -173,6 +174,7 @@ export function AnalyticsTab({ me, doctorId, seesAll, onOpenPatient }: {
       <div id="analytics-panel" role="tabpanel" aria-labelledby={`analytics-tab-${section}`} className="analytics-panel">
         {section === 'money' && (
           <>
+            {seesAll && doctorId == null && <WeekReviewTile />}
             {seesAll && doctorId == null && <MonthForecastTile />}
             {seesAll && doctorId == null && <CashForecastTile />}
             <MonthsChart month={kind === 'month' ? month : today.slice(0, 7)} scope={scope} />
