@@ -80,6 +80,7 @@ function ShareAppLink() {
       <p className="pwa-link"><input readOnly aria-label="Ссылка «Скачать Tish»" value={url} onFocus={(e) => e.currentTarget.select()} /></p>
       <div className="actions">
         <button type="button" className="btn" onClick={share}>{typeof navigator.share === 'function' ? 'Поделиться с коллегами' : 'Скопировать для коллег'}</button>
+        <a className="btn" href={url} target="_blank" rel="noopener noreferrer">Открыть в новой вкладке</a>
       </div>
       {done && <p className="tone-ok" role="status">{done}</p>}
     </div>
