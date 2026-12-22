@@ -1,22 +1,28 @@
-/* Формула плана «как на панораме»: зубы спереди по дуге, кость челюсти мягкой подложкой */
-.plan-pano .pano-canvas { position: relative; width: 100%; container-type: inline-size; }
+/* Формула плана «как цветной снимок»: тёмная подложка, розовая десна по дуге, зубы светятся поверх */
+.plan-pano .pano-canvas {
+  position: relative; width: 100%; container-type: inline-size; border-radius: 2.4cqw; overflow: hidden;
+  background: radial-gradient(ellipse at 50% 50%, #4a5b6b 0%, #27323d 60%, #151b22 100%);
+  box-shadow: inset 0 0 8cqw rgb(0 0 0 / .6);
+}
+.plan-pano .pano-gum { position: absolute; inset: 0; width: 100%; height: 100%; }
+.plan-pano .pano-bone { stroke: #eaf4fb; stroke-width: .6; vector-effect: non-scaling-stroke; stroke-opacity: .55; }
+.plan-pano .pano-grain { opacity: .22; mix-blend-mode: soft-light; }
+.plan-pano .pano-cavity { fill: #10161c; opacity: .55; filter: blur(.35cqw); }
+.plan-pano .pano-canal { fill: none; stroke: #f0d3b4; stroke-width: 1.6; vector-effect: non-scaling-stroke; opacity: .55; stroke-linecap: round; }
+.plan-pano .pano-gumline { fill: none; stroke: #f3a9b4; stroke-width: 1; vector-effect: non-scaling-stroke; opacity: .75; }
 .plan-pano .pano-row { position: absolute; inset: 0; pointer-events: none; }
-.plan-pano .pano-tooth { position: absolute; display: block; }
+.plan-pano .pano-tooth { position: absolute; display: block; filter: drop-shadow(0 .5cqw .7cqw rgb(0 0 0 / .45)) drop-shadow(0 0 .5cqw rgb(255 255 255 / .22)); }
 .plan-pano .pano-tooth .tooth-glyph { width: 100%; max-width: none; }
 .plan-pano .pano-num {
   position: absolute; left: 50%; transform: translateX(-50%) rotate(calc(-1 * var(--a, 0deg))); font-size: 2.1cqw; font-weight: 600; line-height: 1;
-  color: var(--text, #1b2a2e); white-space: nowrap;
+  color: #eef5fa; white-space: nowrap; text-shadow: 0 0 .6cqw rgb(0 0 0 / .6);
 }
 .plan-pano [data-jaw="upper"] .pano-num { top: -3.4cqw; }
 .plan-pano [data-jaw="lower"] .pano-num { bottom: -3.4cqw; }
-.plan-pano .pano-tooth.planned { outline: 0.25cqw dashed var(--accent, #0f7c6c); outline-offset: 0.4cqw; border-radius: 1cqw; background: color-mix(in srgb, var(--accent, #0f7c6c) 10%, transparent); }
+.plan-pano .pano-tooth.planned { outline: 0.3cqw dashed #7fe3d0; outline-offset: 0.4cqw; border-radius: 1cqw; background: rgb(127 227 208 / .16); }
 .plan-pano .pano-stage {
   position: absolute; right: -0.6cqw; top: 40%; min-width: 2.6cqw; height: 2.6cqw; border-radius: 50%; display: grid; place-items: center;
-  background: #b4741a; color: #fff; font: 600 1.7cqw/1 inherit; font-style: normal;
+  background: #e0a030; color: #fff; font: 600 1.7cqw/1 inherit; font-style: normal;
 }
-/* «Кость»: две плавные полосы под корнями — светло-голубые, как на панораме */
-.plan-pano .pano-bone { position: absolute; left: 3%; right: 3%; height: 30%; border-radius: 50% / 100%; background: linear-gradient(180deg, #e8f1f6, #f4f8fb); }
-.plan-pano .pano-bone.upper { top: 4%; border-radius: 0 0 50% 50% / 0 0 100% 100%; background: linear-gradient(0deg, #e6eff5, #f6f9fc); height: 38%; }
-.plan-pano .pano-bone.lower { bottom: 4%; border-radius: 50% 50% 0 0 / 100% 100% 0 0; height: 38%; }
 .plan-pano { break-inside: avoid; }
-.plan-pano svg { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.plan-pano .pano-canvas, .plan-pano svg { print-color-adjust: exact; -webkit-print-color-adjust: exact; }

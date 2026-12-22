@@ -17,8 +17,8 @@ import './planPanoChart.css'
  */
 
 /** Ширина зуба и шаг по дуге, % ширины рисунка: 16 зубов в ряд помещаются с запасом. */
-const STEP = 5.9
-const WIDTH = 5.5
+const STEP = 5.15
+const WIDTH = 4.8
 /** Высота рисунка, % его ширины: два ряда зубов с линией смыкания и номерами. */
 const ASPECT = 0.5
 /** Зуб 40 × 72: высота в процентах высоты рисунка. */
@@ -26,6 +26,46 @@ const TOOTH_H = ((WIDTH * 72) / 40 / ASPECT)
 /** Линия смыкания: у середины — Y0 % высоты, к краям поднимается на RISE %. */
 const Y0 = 52
 const RISE = 12
+
+/** Подложка «как панорамный снимок»: кости челюстей голубым по тёмному — нижняя с ветвями вверх и каналом, верхняя с носовой полостью и пазухами. */
+function GumLayer() {
+  const occ = (x: number) => Y0 - RISE * ((x - 50) / (7.5 * STEP)) ** 2
+  const xs = Array.from({ length: 41 }, (_, i) => 10 + i * 2)
+  const line = (dy: number, list = xs) => list.map((x) => `${x.toFixed(1)} ${(occ(x) + dy).toFixed(2)}`).join(' L')
+  const up = -0.42 * TOOTH_H
+  const down = 0.8 + 0.42 * TOOTH_H
+  const rev = [...xs].reverse()
+  return (
+    <svg className="pano-gum" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <filter id="soft" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation=".45" /></filter>
+        <filter id="grain" x="0" y="0" width="100%" height="100%">
+          <feTurbulence type="fractalNoise" baseFrequency=".9 .5" numOctaves="3" seed="7" result="n" />
+          <feColorMatrix in="n" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .9 -.35" />
+        </filter>
+        <linearGradient id="boneG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#c7def0" stopOpacity=".7" /><stop offset="1" stopColor="#6d93b3" stopOpacity=".65" />
+        </linearGradient>
+        <linearGradient id="boneL" x1="0" y1="1" x2="0" y2="0">
+          <stop offset="0" stopColor="#c7def0" stopOpacity=".7" /><stop offset="1" stopColor="#6d93b3" stopOpacity=".65" />
+        </linearGradient>
+      </defs>
+      {/* верхняя челюсть: кость до линии десны, носовая полость и пазухи тёмными */}
+      <path d={`M2 0 L${line(up)} L98 0 Z`} fill="url(#boneG)" className="pano-bone" filter="url(#soft)" />
+      <path d="M47 4 C45 12 46 20 48.5 23 L51.5 23 C54 20 55 12 53 4 Z" className="pano-cavity" />
+      <path d="M20 19 C24 14 31 14 35 18 C37 22 35 28 31 29 C25 30 20 27 20 19 Z" className="pano-cavity" />
+      <path d="M80 19 C76 14 69 14 65 18 C63 22 65 28 69 29 C75 30 80 27 80 19 Z" className="pano-cavity" />
+      {/* нижняя челюсть: тело, ветви вверх к суставам, канал */}
+      <path d={`M3 6 C1 34 3 64 11 80 C22 95 38 99 50 99 C62 99 78 95 89 80 C97 64 99 34 97 6 L91 6 C90 26 92 44 94 52 L${line(down, rev)} L6 52 C8 44 10 26 9 6 Z`}
+        fill="url(#boneL)" className="pano-bone" filter="url(#soft)" />
+      {/* зерно снимка: мягкая трабекулярная текстура кости */}
+      <rect x="0" y="0" width="100" height="100" filter="url(#grain)" className="pano-grain" />
+      <path d="M8 42 C11 74 30 88 50 90 C70 88 89 74 92 42" className="pano-canal" />
+      <path d={`M${line(up)}`} className="pano-gumline" />
+      <path d={`M${line(down)}`} className="pano-gumline" />
+    </svg>
+  )
+}
 
 export function PlanPanoChart({ dentition, teeth, planned, texts, work, stages }: {
   dentition: Dentition
@@ -48,8 +88,7 @@ export function PlanPanoChart({ dentition, teeth, planned, texts, work, stages }
   return (
     <section className="plan-chart plan-pano" aria-label={texts.title}>
       <div className="pano-canvas" style={{ aspectRatio: `1 / ${ASPECT}` }}>
-        <i className="pano-bone upper" aria-hidden="true" />
-        <i className="pano-bone lower" aria-hidden="true" />
+        <GumLayer />
         {rows.map(({ jaw, numbers }) => (
           <div key={jaw} className="pano-row" role="group" aria-label={jawName(jaw)} data-jaw={jaw}>
             {numbers.map((n, i) => {
