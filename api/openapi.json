@@ -52007,11 +52007,15 @@
             "type" : "integer",
             "format" : "int32"
           },
+          "noOrder" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "checks" : {
             "type" : "array",
             "items" : {
               "type" : "string",
-              "enum" : [ "NOTE", "DIAGNOSIS", "CONSENT", "SERVICE", "TEETH" ]
+              "enum" : [ "NOTE", "DIAGNOSIS", "CONSENT", "SERVICE", "TEETH", "ORDER" ]
             }
           },
           "rows" : {
@@ -52025,7 +52029,7 @@
             "format" : "int32"
           }
         },
-        "required" : [ "checks", "noConsent", "noDiagnosis", "noNote", "noService", "noTeeth", "rows", "total", "visits" ]
+        "required" : [ "checks", "noConsent", "noDiagnosis", "noNote", "noOrder", "noService", "noTeeth", "rows", "total", "visits" ]
       },
       "CardChecksRow" : {
         "properties" : {
@@ -52055,7 +52059,7 @@
             "type" : "array",
             "items" : {
               "type" : "string",
-              "enum" : [ "NOTE", "DIAGNOSIS", "CONSENT", "SERVICE", "TEETH" ]
+              "enum" : [ "NOTE", "DIAGNOSIS", "CONSENT", "SERVICE", "TEETH", "ORDER" ]
             }
           }
         },

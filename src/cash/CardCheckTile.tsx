@@ -7,7 +7,7 @@ import './expensivePlans.css'
 
 type Gap = Schemas['CardChecksRow']['gaps'][number]
 
-const GAP_TEXT: Record<Gap, string> = { NOTE: 'нет заметки', DIAGNOSIS: 'нет диагноза', CONSENT: 'нет договора', SERVICE: 'не выбрана услуга', TEETH: 'не отмечены зубы' }
+const GAP_TEXT: Record<Gap, string> = { NOTE: 'нет заметки', DIAGNOSIS: 'нет диагноза', CONSENT: 'нет договора', SERVICE: 'не выбрана услуга', TEETH: 'не отмечены зубы', ORDER: 'нет наряда в лабораторию' }
 
 // Сверху «Аналитики» — коротко: пять приёмов, остальное по кнопке
 const SHOWN = 5
@@ -41,7 +41,7 @@ export function CardCheckTile({ from, to, label, doctorId, onOpenPatient }: {
   const r = data.data
   if (!r || r.total === 0) return null
   const rows = all ? r.rows : r.rows.slice(0, SHOWN)
-  const counts: [Gap, number][] = [['SERVICE', r.noService], ['TEETH', r.noTeeth], ['DIAGNOSIS', r.noDiagnosis], ['CONSENT', r.noConsent]]
+  const counts: [Gap, number][] = [['SERVICE', r.noService], ['TEETH', r.noTeeth], ['ORDER', r.noOrder], ['DIAGNOSIS', r.noDiagnosis], ['CONSENT', r.noConsent]]
   return (
     <section className="card-block chart card-check" id="card-check" aria-label="Проверка карт">
       <h2>Проверка карт {label}</h2>

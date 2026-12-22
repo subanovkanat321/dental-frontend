@@ -22041,7 +22041,9 @@ export interface components {
             noService: number;
             /** Format: int32 */
             noTeeth: number;
-            checks: ("NOTE" | "DIAGNOSIS" | "CONSENT" | "SERVICE" | "TEETH")[];
+            /** Format: int32 */
+            noOrder: number;
+            checks: ("NOTE" | "DIAGNOSIS" | "CONSENT" | "SERVICE" | "TEETH" | "ORDER")[];
             rows: components["schemas"]["CardChecksRow"][];
             /** Format: int32 */
             total: number;
@@ -22057,7 +22059,7 @@ export interface components {
             /** Format: int64 */
             doctorId: number;
             doctor: string;
-            gaps: ("NOTE" | "DIAGNOSIS" | "CONSENT" | "SERVICE" | "TEETH")[];
+            gaps: ("NOTE" | "DIAGNOSIS" | "CONSENT" | "SERVICE" | "TEETH" | "ORDER")[];
         };
         PurchaseViewsDraftGroup: {
             /** Format: int64 */

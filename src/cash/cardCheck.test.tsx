@@ -11,7 +11,7 @@ type Report = Schemas['CardChecksReport']
 
 /** «Проверка карт» в «Аналитике»: итоги, причины у каждого приёма, открыть пациента. Пациенты вымышленные. */
 const report: Report = {
-  visits: 12, noNote: 0, noDiagnosis: 1, noConsent: 2, noService: 1, noTeeth: 1, checks: ['SERVICE', 'TEETH', 'DIAGNOSIS', 'CONSENT'], total: 2,
+  visits: 12, noNote: 0, noDiagnosis: 1, noConsent: 2, noService: 1, noTeeth: 1, noOrder: 0, checks: ['SERVICE', 'TEETH', 'DIAGNOSIS', 'CONSENT'], total: 2,
   rows: [
     { appointmentId: 5, startAt: '2026-12-12T04:00:00Z', patientId: 7, patient: 'Айбек Т.', doctorId: 1, doctor: 'Айгерим', gaps: ['SERVICE', 'CONSENT'] },
     { appointmentId: 4, startAt: '2026-12-11T04:00:00Z', patientId: 8, patient: 'Нурай Т.', doctorId: 1, doctor: 'Айгерим', gaps: ['DIAGNOSIS', 'CONSENT'] },
