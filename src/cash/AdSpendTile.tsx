@@ -115,7 +115,7 @@ export function AdSpendTile({ initialMonth }: { initialMonth: string }) {
       <div className="table-scroll">
         <table className="table ad-spend-table" aria-label="Окупаемость по источникам">
           <thead>
-            <tr><th>Источник</th><th className="num">Новых</th><th className="num">Их оплаты</th><th className="num">Затраты</th>
+            <tr><th>Источник</th><th className="num">Новых</th><th className="num">Дошли</th><th className="num">Вернулись</th><th className="num">Их оплаты</th><th className="num">Затраты</th>
               <th className="num">За пациента</th><th className="num">Окупаемость</th></tr>
           </thead>
           <tbody>
@@ -123,6 +123,8 @@ export function AdSpendTile({ initialMonth }: { initialMonth: string }) {
               <tr key={s.sourceId ?? 'none'}>
                 <td>{sourceLabel(s)}{s.active === false && <span className="hint"> (скрыт)</span>}</td>
                 <td className="num">{s.newPatients}</td>
+                <td className="num">{s.came}</td>
+                <td className="num">{s.returned}</td>
                 <td className="num">{somText(s.revenueSom)}</td>
                 <td className="num">
                   {s.sourceId == null ? <span className="hint">—</span>

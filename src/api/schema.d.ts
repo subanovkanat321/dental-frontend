@@ -17637,6 +17637,10 @@ export interface components {
             costPerPatientSom?: number;
             /** Format: int32 */
             roiPercent?: number;
+            /** Format: int32 */
+            came: number;
+            /** Format: int32 */
+            returned: number;
         };
         SignupControllerSignupRequest: {
             clinicName?: string;

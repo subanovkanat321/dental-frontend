@@ -40801,9 +40801,17 @@
           "roiPercent" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "came" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "returned" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         },
-        "required" : [ "active", "newPatients", "revenueSom", "spendSom" ]
+        "required" : [ "active", "came", "newPatients", "returned", "revenueSom", "spendSom" ]
       },
       "SignupControllerSignupRequest" : {
         "properties" : {

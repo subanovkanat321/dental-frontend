@@ -14,12 +14,12 @@ type Report = Schemas['AdSpendReport']
 const report = (spend: number): Report => ({
   month: '2026-11',
   sources: [
-    { sourceId: 11, emoji: '📱', title: 'Instagram', active: true, newPatients: 4, revenueSom: 60_000, spendSom: spend,
+    { sourceId: 11, emoji: '📱', title: 'Instagram', active: true, newPatients: 4, came: 3, returned: 1, revenueSom: 60_000, spendSom: spend,
       costPerPatientSom: spend ? spend / 4 : undefined, roiPercent: spend ? Math.round(((60_000 - spend) * 100) / spend) : undefined },
-    { sourceId: 12, emoji: '🗺', title: '2ГИС', active: true, newPatients: 1, revenueSom: 3_000, spendSom: 0 },
-    { active: true, newPatients: 2, revenueSom: 0, spendSom: 0 },
+    { sourceId: 12, emoji: '🗺', title: '2ГИС', active: true, newPatients: 1, came: 1, returned: 0, revenueSom: 3_000, spendSom: 0 },
+    { active: true, newPatients: 2, came: 0, returned: 0, revenueSom: 0, spendSom: 0 },
   ],
-  total: { title: 'Всего', active: true, newPatients: 7, revenueSom: 63_000, spendSom: spend, roiPercent: spend ? Math.round(((63_000 - spend) * 100) / spend) : undefined },
+  total: { title: 'Всего', active: true, newPatients: 7, came: 4, returned: 1, revenueSom: 63_000, spendSom: spend, roiPercent: spend ? Math.round(((63_000 - spend) * 100) / spend) : undefined },
 })
 
 test('затраты вносят в строке — цена пациента и окупаемость пересчитаны сервером', async () => {
@@ -37,7 +37,7 @@ test('затраты вносят в строке — цена пациента 
   render(<QueryClientProvider client={new QueryClient()}><AdSpendTile initialMonth="2026-11" /></QueryClientProvider>)
   const tile = await screen.findByRole('region', { name: 'Реклама: окупаемость' })
   const rows = within(within(tile).getByRole('table', { name: 'Окупаемость по источникам' })).getAllByRole('row')
-  expect(rows[1]).toHaveTextContent(/📱 Instagram460\s000 сом/)
+  expect(rows[1]).toHaveTextContent(/📱 Instagram43160\s000 сом/)
   expect(rows[3]).toHaveTextContent('Не указано')
   expect(within(rows[3]!).queryByRole('textbox')).not.toBeInTheDocument()
 
