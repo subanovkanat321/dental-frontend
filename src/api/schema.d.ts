@@ -6324,6 +6324,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patient-questions/{id}/assign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["assign_3"];
+        delete: operations["unassign"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patient-questions/{id}/answer": {
         parameters: {
             query?: never;
@@ -19405,6 +19421,10 @@ export interface components {
             aiReason?: "HUMAN" | "SYMPTOMS" | "MEDICAL" | "COMPLAINT" | "PAYMENT" | "DISCOUNT" | "CHILD" | "COMPLEX_PRICE" | "DOCTOR" | "NO_DATA" | "LIMIT" | "OTHER";
             /** Format: date-time */
             aiPausedUntil?: string;
+            /** Format: int64 */
+            assigneeId?: number;
+            assigneeName?: string;
+            mine?: boolean;
         };
         QuestionFilesFileRef: {
             /** Format: int64 */
@@ -38596,6 +38616,50 @@ export interface operations {
         };
     };
     close_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientQuestionsQuestionView"];
+                };
+            };
+        };
+    };
+    assign_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientQuestionsQuestionView"];
+                };
+            };
+        };
+    };
+    unassign: {
         parameters: {
             query?: never;
             header?: never;

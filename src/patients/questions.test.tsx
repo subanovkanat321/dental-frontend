@@ -462,3 +462,40 @@ test('пауза ИИ в чате (V467): «▶ Вернуть боту» у п�
   expect(within(panel).getByRole('button', { name: '▶ Вернуть боту' })).toBeInTheDocument()
   expect(calls).toEqual(['pause', 'resume'])
 })
+
+test('«Вопросы»: «Взять себе», фильтры «Мои» и «Без ответственного»', async () => {
+  window.location.hash = '/patients'
+  let questions: Question[] = [
+    { ...fromCard, assigneeId: 9, assigneeName: 'Жылдыз', mine: false },
+    stranger,
+  ]
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me)),
+    http.get('*/api/patients/recent', () => HttpResponse.json([])),
+    http.get('*/api/patient-questions/new-count', () => HttpResponse.json({ count: 2 })),
+    http.get('*/api/patient-questions', () =>
+      HttpResponse.json({ questions, ai: false, aiAvailable: false, botAi: false } satisfies Schemas['QuestionControllerQuestionList'])),
+    http.get('*/api/patient-questions/:id', ({ params }) => HttpResponse.json(questions.find((q) => q.id === Number(params.id)))),
+    http.post('*/api/patient-questions/:id/assign', ({ params }) => {
+      questions = questions.map((q) => (q.id === Number(params.id) ? { ...q, assigneeId: 1, assigneeName: 'Вы', mine: true } : q))
+      return HttpResponse.json(questions.find((q) => q.id === Number(params.id)))
+    }),
+  )
+  const user = userEvent.setup()
+  renderApp()
+  await user.click(await findSub('Вопросы: 2 без ответа'))
+  const list = await screen.findByRole('list', { name: 'Вопросы пациентов' })
+  expect(list).toHaveTextContent('Ведёт Жылдыз')
+  // «Без ответственного» — только незнакомец; «Мои» — пока никого
+  await user.click(screen.getByRole('button', { name: 'Без ответственного' }))
+  expect(screen.getByRole('list', { name: 'Вопросы пациентов' })).not.toHaveTextContent('Айгуль Т.')
+  expect(screen.getByRole('list', { name: 'Вопросы пациентов' })).toHaveTextContent('Вы работаете в субботу?')
+  await user.click(screen.getByRole('button', { name: 'Мои' }))
+  expect(await screen.findByText('У вас нет вопросов')).toBeInTheDocument()
+  // Берём вопрос незнакомца себе — он появляется в «Мои»
+  await user.click(screen.getByRole('button', { name: 'Все' }))
+  await user.click(await screen.findByText('Вы работаете в субботу?'))
+  await user.click(await screen.findByRole('button', { name: 'Взять себе' }))
+  await user.click(screen.getByRole('button', { name: 'Мои' }))
+  expect(await screen.findByRole('list', { name: 'Вопросы пациентов' })).toHaveTextContent('Вы работаете в субботу?')
+})

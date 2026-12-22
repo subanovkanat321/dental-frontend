@@ -156,7 +156,7 @@ test('редактор своей группы: «С долгом» и «Отк�
   base()
   const counts: unknown[] = []
   server.use(
-    http.get('*/api/patient-sources', () => HttpResponse.json([{ id: 4, emoji: '📸', title: 'Instagram', active: true }] satisfies Schemas['PatientSourcesOption'][])),
+    http.get('*/api/patient-sources', () => HttpResponse.json([{ id: 4, emoji: '📸', title: 'Instagram', active: true, position: 1, patients: 0 }] satisfies Schemas['PatientSourcesOption'][])),
     http.post('*/api/patient-groups/count', async ({ request }) => {
       counts.push(await request.json())
       return HttpResponse.json({ total: 2 } satisfies Schemas['SegmentServiceCount'])

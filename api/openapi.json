@@ -16351,6 +16351,58 @@
         }
       }
     },
+    "/api/patient-questions/{id}/assign" : {
+      "post" : {
+        "tags" : [ "question-controller" ],
+        "operationId" : "assign_3",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientQuestionsQuestionView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "question-controller" ],
+        "operationId" : "unassign",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientQuestionsQuestionView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patient-questions/{id}/answer" : {
       "post" : {
         "tags" : [ "question-controller" ],
@@ -45178,6 +45230,16 @@
           "aiPausedUntil" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "assigneeId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "assigneeName" : {
+            "type" : "string"
+          },
+          "mine" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "channel", "files", "id" ]

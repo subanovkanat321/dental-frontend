@@ -106,7 +106,10 @@ function WeekLine({ onOpen }: { onOpen: (id: number) => void }) {
  */
 export function QuestionsTab({ selected, onOpen }: { selected: number | null; onOpen: (id: number) => void }) {
   const [done, setDone] = useState(false)
+  // «Чьи»: все, мои или ничьи — в «Ждут ответа», где диалоги делят между собой (V510 бэкенда)
+  const [owner, setOwner] = useState<'all' | 'mine' | 'free'>('all')
   const list = useQuestions(done)
+  const shown = (list.data?.questions ?? []).filter((q) => done || owner === 'all' || (owner === 'mine' ? q.mine : q.assigneeId == null))
   return (
     <>
       <HeadTools>
@@ -116,6 +119,13 @@ export function QuestionsTab({ selected, onOpen }: { selected: number | null; on
           ))}
         </div>
       </HeadTools>
+      {!done && (
+        <div className="segments" role="group" aria-label="Чьи вопросы">
+          {([['all', 'Все'], ['mine', 'Мои'], ['free', 'Без ответственного']] as const).map(([key, title]) => (
+            <button key={key} type="button" aria-pressed={owner === key} onClick={() => setOwner(key)}>{title}</button>
+          ))}
+        </div>
+      )}
       <WeekLine onOpen={onOpen} />
       <ReplyStyleBox />
       {list.isPending && <Loading />}
@@ -124,18 +134,19 @@ export function QuestionsTab({ selected, onOpen }: { selected: number | null; on
         <SubHelp title="Вопросы">В боте пациентам сначала отвечает ИИ-помощник — его ответы в «Отвеченных» с пометкой «ответил ИИ», ответы сотрудников — «ответил сотрудник».
           Медицинский вопрос, жалобу или просьбу позвать человека он передаёт сюда, в «Ждут ответа».</SubHelp>
       )}
-      {list.isSuccess && !list.data.questions?.length && (
-        <EmptyState fill title={done ? 'Отвеченных вопросов пока нет' : 'Новых вопросов нет'} />
+      {list.isSuccess && !shown.length && (
+        <EmptyState fill title={done ? 'Отвеченных вопросов пока нет' : owner === 'all' ? 'Новых вопросов нет' : owner === 'mine' ? 'У вас нет вопросов' : 'Вопросов без ответственного нет'} />
       )}
-      {list.isSuccess && Boolean(list.data.questions?.length) && (
+      {list.isSuccess && shown.length > 0 && (
         <ul className="calm-list" aria-label="Вопросы пациентов">
-          {list.data.questions!.map((q) => (
+          {shown.map((q) => (
             <CalmRow key={q.id} open={() => onOpen(q.id)} active={q.id === selected} name={who(q)}
               late={!done && q.status === 'NEW' && isLate(q.createdAt, QUESTION_LATE_MS) && 'Ждёт ответа больше 2 часов'}
               sub={q.text}
               meta={<>
                 <span>{shortDate(q.createdAt!, true)}</span>
                 {q.channel === 'WHATSAPP' && <span className="chip calm-flag">{q.waDoctorName ? `WhatsApp · ${q.waDoctorName}` : 'WhatsApp'}</span>}
+                {!done && q.assigneeName && <span className="chip calm-flag">{q.mine ? 'Ведёте вы' : `Ведёт ${q.assigneeName}`}</span>}
                 {q.status === 'CLOSED' ? <span>без ответа</span> : done ? <span>{answeredBy(q)}</span> : null}
               </>} />
           ))}
@@ -261,6 +272,17 @@ export function QuestionPanel({ questionId, onClose, onOpenPatient }: {
     },
   })
   // Пауза ИИ в этой беседе (V467): POST — остановить на 24 ч, DELETE — вернуть боту
+  // «Взять себе» / «Снять с себя»: кто ведёт диалог (V510)
+  const assign = useMutation<Question, ApiError, boolean>({
+    mutationFn: (take) => unwrap(take
+      ? api.POST('/api/patient-questions/{id}/assign', { params: { path: { id: questionId } } })
+      : api.DELETE('/api/patient-questions/{id}/assign', { params: { path: { id: questionId } } })),
+    onSuccess: () => {
+      haptic('success')
+      void refresh()
+    },
+    onError: () => haptic('error'),
+  })
   const pause = useMutation<Question, ApiError, boolean>({
     mutationFn: (on) => on
       ? unwrap(api.POST('/api/patient-questions/{id}/ai-pause', { params: { path: { id: questionId } } }))
@@ -296,6 +318,14 @@ export function QuestionPanel({ questionId, onClose, onOpenPatient }: {
           {q.patientId == null && <p className="hint small">{q.channel === 'WHATSAPP'
             ? 'Этого номера нет в базе клиники (или он общий у нескольких карточек).'
             : 'Человек написал боту впервые — его ещё нет в базе клиники.'}</p>}
+          {q.status === 'NEW' && (
+            <p className="hint small">
+              {q.assigneeId == null ? 'Диалог никто не ведёт. ' : q.mine ? 'Диалог ведёте вы. ' : `Диалог ведёт ${q.assigneeName ?? 'коллега'}. `}
+              <button type="button" className="link" disabled={assign.isPending} onClick={() => assign.mutate(!q.mine)}>
+                {q.mine ? 'Снять с себя' : q.assigneeId == null ? 'Взять себе' : 'Забрать себе'}</button>
+            </p>
+          )}
+          {assign.error && <p className="error" role="alert">{assign.error.message}</p>}
           <p className="question-text">{q.text}</p>
           {ai && q.text && (translated
             ? <p className="question-translation"><span className="hint small">Перевод ИИ:</span> {translated}</p>
