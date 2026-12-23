@@ -307,7 +307,7 @@ export function TreatmentPlan({ patient, prefill = null, readOnly, heading = tru
       )}
       {!readOnly && loaded && isCurrent && !multi && steps.length > 0 && steps.every((x) => x.doneAt) && (patient.telegram
         ? <PlanCongrats patientId={patientId} />
-        : patient.phone ? <PlanCongratsWhatsApp phone={patient.phone} /> : null)}
+        : patient.phone ? <PlanCongratsWhatsApp patientId={patientId} phone={patient.phone} /> : null)}
       {!readOnly && loaded && (
         <div className="actions plan-tools">
           {canDiscount && pickedSteps.length > 0 && (

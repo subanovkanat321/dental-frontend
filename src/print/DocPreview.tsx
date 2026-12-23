@@ -75,7 +75,8 @@ export function DocPreview({ label, text, telegramText, telegram, phone, parts, 
   return (
     <div className="doc-preview" role="region" aria-label={`Просмотр: ${label}`}>
       {hint}
-      {paper && (
+      {/* Сообщения у документа нет (назначения — только листом) — выбирать не из чего */}
+      {paper && Boolean(text || telegramText) && (
         <div className="segments" role="group" aria-label="Что показать">
           <button type="button" aria-pressed={tab === 'message'} onClick={() => setTab('message')}>💬 Сообщение</button>
           <button type="button" aria-pressed={tab === 'paper'} onClick={() => setTab('paper')}>📄 Лист</button>

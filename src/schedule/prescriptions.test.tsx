@@ -85,4 +85,6 @@ test('«📤 Отправить пациенту»: открывается ок�
   await userEvent.click(await screen.findByRole('button', { name: '📤 Отправить пациенту' }))
   expect(await screen.findByRole('dialog', { name: 'Отправить назначения пациенту' })).toBeInTheDocument()
   expect(screen.getByRole('document', { name: 'Лист: назначения' })).toHaveTextContent('Ибупрофен')
+  // Сообщения у назначений нет — и вкладки «Сообщение» нет
+  expect(screen.queryByRole('button', { name: '💬 Сообщение' })).not.toBeInTheDocument()
 })
