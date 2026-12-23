@@ -373,6 +373,31 @@ test('озвучка сервера: текст ответа — на /api/assis
   await paused()
 })
 
+test('озвучка сервера по кускам: первая фраза ответа уходит на сервер сразу, остальное — следующим запросом; звучит весь ответ', async () => {
+  vi.stubGlobal('AudioContext', FakeAudioContext)
+  const sent: string[] = []
+  server.use(
+    voice({ speech: true }),
+    http.post('*/api/assist/chat', () => HttpResponse.json(
+      plain('🦷 Сегодня у вас три приёма, первый начинается в 09:00.\nПотом окно до 12:00.\nВечером — два приёма подряд.') satisfies Answered)),
+    http.post('*/api/assist/speak', async ({ request }) => {
+      sent.push((await request.json() as { text: string }).text)
+      return HttpResponse.arrayBuffer(new Uint8Array([73, 68, 51, 4]).buffer, { headers: { 'Content-Type': 'audio/mpeg' } })
+    }),
+  )
+  phrases = ['что у меня сегодня']
+  const { user, panel } = await openChat()
+  await user.click(await within(panel).findByRole('button', { name: 'Альтрон' }))
+  // Звук начинается, не дожидаясь, пока сервер озвучит весь ответ: первый запрос — одна фраза (подробно — speaker.test.ts)
+  await waitForSlow(() => expect(sent).toEqual([
+    'Слушаю.', 'Сегодня у вас три приёма, первый начинается в 9:00.', 'Потом окно до 12:00. Вечером, два приёма подряд.',
+  ]))
+  await waitForSlow(() => expect(played).toBe(3))
+  // Голос устройства не понадобился; ответ отзвучал — разговор идёт дальше как обычно
+  expect(spoken).toEqual([])
+  await paused()
+})
+
 test('нет доступа к микрофону — подсказка; ничего не сказали с самого начала — «не услышал»; закрыли экран — подсказка в чате', async () => {
   micError = 'not-allowed'
   const { user, panel } = await openChat()

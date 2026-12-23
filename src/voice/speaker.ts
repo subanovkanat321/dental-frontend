@@ -1,15 +1,18 @@
 import { fetchBlob } from '../api/client'
-import { speechChunks } from './speechText'
+import { serverChunks, speechChunks } from './speechText'
 
 /**
  * Голос «Альтрона»: произнести ответ. Два способа:
  * — сервер (`POST /api/assist/speak`, если владелец включил озвучку): mp3 играем через Web Audio — звук разрешается одним
  *   нажатием в начале разговора и дальше играет без нажатий (iPhone иначе не даёт), а правилам страницы (CSP) не нужен
- *   `blob:` для медиа;
+ *   `blob:` для медиа. Звук просим по кускам ({@link serverChunks}): пока звучит один, готовится следующий — первое
+ *   слово слышно через долю секунды, а не когда сервер озвучит весь ответ;
  * — голос самого устройства (`speechSynthesis`): русский голос, по возможности встроенный, — текст никуда не уходит.
  *   Какой именно — {@link russianVoice}: из встроенных выбираем лучший и мужской (владелец 2026-12-23: «серьёзный
  *   грамотный голос»), читаем без спешки.
- * Сервер не ответил (нет озвучки, потолок на сутки, сеть) — эта и следующие реплики разговора звучат голосом устройства.
+ * Сервер не ответил (нет озвучки, потолок на сутки, сеть, не уложился в срок) — эта реплика (или её остаток, если начало
+ * уже прозвучало) и следующие реплики разговора звучат голосом устройства. Нет у устройства своего голоса — следующая
+ * реплика снова пробует сервер.
  * Громкость ответа ({@link Speaker.level}) — для шара на экране «Альтрона»: он движется вместе с голосом.
  * <p>
  * Один на приложение: «разбудить» звук нужно прямо в нажатии («Помощь → Альтрон»), а окно чата появляется позже.
@@ -26,8 +29,9 @@ export type Speaker = {
   /** Короткий тихий сигнал «ваша очередь говорить» — чтобы не смотреть на экран. Ждём, пока отзвучит: не записать его. */
   cue: () => Promise<void>
   /**
-   * Громкость ответа прямо сейчас, 0…1 — шар «Альтрона» движется с голосом. Звук сервера меряем по-настоящему; у голоса
-   * устройства звук нам не виден — null (шар тогда движется по словам: {@link Speaker.words}).
+   * Громкость ответа прямо сейчас, 0…1 — шар «Альтрона» движется с голосом. Звук сервера меряем по-настоящему (в тишине
+   * между его кусками — 0); у голоса устройства звук нам не виден — null (шар тогда движется по словам:
+   * {@link Speaker.words}).
    */
   level: () => number | null
   /** Сколько слов голос устройства уже произнёс в этом разговоре — шар отмечает каждое лёгким толчком. */
@@ -92,6 +96,19 @@ export function canSpeakHere(): boolean {
 
 const CUE_MS = 240
 
+/**
+ * Сколько ждём от сервера звук первого куска ответа. Кусок короткий и готовится за доли секунды, а ждём его в тишине:
+ * восемь секунд молчания — уже предел. Не дождались — запрос отменяем, ответ читает голос устройства.
+ */
+export const FIRST_CHUNK_TIMEOUT_MS = 8000
+/**
+ * Сколько ждём звук следующих кусков. Они длиннее (секунды синтеза), зато готовятся, пока звучит предыдущий кусок, —
+ * человек этого ожидания обычно не слышит, поэтому срок больше.
+ */
+export const NEXT_CHUNK_TIMEOUT_MS = 12_000
+/** Сколько отказов сервера подряд терпит устройство без своего голоса, прежде чем перестать просить звук у сервера. */
+const SERVER_FAILS_MAX = 2
+
 export function createSpeaker(): Speaker {
   let context: AudioContext | null = null
   let source: AudioBufferSourceNode | null = null
@@ -100,6 +117,13 @@ export function createSpeaker(): Speaker {
   // Номер текущей реплики: stop() и новая реплика обрывают прежнюю
   let turn = 0
   let finish: (() => void) | null = null
+  // Идущий запрос звука к серверу (больше одного не бывает): stop() и новая реплика его отменяют — синтезатору незачем
+  // готовить то, что уже не прозвучит
+  let request: AbortController | null = null
+  // Идёт ли ответ голосом сервера: с первого звука до конца последнего куска, включая тишину между кусками
+  let serverSpeaking = false
+  // Сколько реплик подряд сервер не смог озвучить (до конца): считаем для устройств без своего голоса
+  let serverFails = 0
   // Говорит ли сейчас голос устройства: чужую (беззвучную «будящую») реплику не отменяем
   let deviceSpeaking = false
   // Громкость звука сервера — для шара: анализатор стоит между источником и динамиком
@@ -121,46 +145,101 @@ export function createSpeaker(): Speaker {
 
   const stopNow = () => {
     turn++
+    request?.abort()
+    request = null
     if (source) {
       source.onended = null
       try { source.stop() } catch { /* уже остановлен */ }
       source = null
     }
+    serverSpeaking = false
     if (deviceSpeaking && canSpeakHere()) window.speechSynthesis.cancel()
     deviceSpeaking = false
     finish?.()
     finish = null
   }
 
-  const fromServer = async (text: string, mine: number): Promise<boolean> => {
-    const ctx = audio()
-    if (!ctx) throw new Error('no audio')
-    const blob = await fetchBlob('/api/assist/speak', { text })
-    const sound = await ctx.decodeAudioData(await blob.arrayBuffer())
-    if (mine !== turn) return true
-    if (ctx.state === 'suspended') await ctx.resume().catch(() => {})
-    await new Promise<void>((resolve) => {
-      const node = ctx.createBufferSource()
-      node.buffer = sound
-      // Анализатора может не быть (старый браузер, тест) — тогда звук идёт напрямую, а шар движется сам
-      try {
-        meter ??= ctx.createAnalyser()
-        meter.fftSize = 256
-        node.connect(meter)
-        meter.connect(ctx.destination)
-      } catch {
-        meter = null
-        node.connect(ctx.destination)
-      }
+  /** Звук одного куска от сервера. Дольше {@code timeoutMs} ответа не ждём: запрос отменяется, и это — отказ. */
+  const load = async (ctx: AudioContext, chunk: string, timeoutMs: number): Promise<AudioBuffer> => {
+    const control = new AbortController()
+    request = control
+    // Свой таймер, а не AbortSignal.timeout: его нет в Safari до 16. Без причины в abort(): тогда запрос падает с
+    // AbortError, и клиент (api/client.ts) не принимает отмену за «сервер не отвечает»
+    const timer = window.setTimeout(() => control.abort(), timeoutMs)
+    let blob: Blob
+    try {
+      blob = await fetchBlob('/api/assist/speak', { text: chunk }, control.signal)
+    } finally {
+      window.clearTimeout(timer)
+      if (request === control) request = null
+    }
+    return ctx.decodeAudioData(await blob.arrayBuffer())
+  }
+
+  /** Проиграть кусок; обещание — когда он отзвучал или его оборвали (stop, новая реплика). */
+  const play = (ctx: AudioContext, sound: AudioBuffer): Promise<void> => {
+    const node = ctx.createBufferSource()
+    node.buffer = sound
+    // Анализатора может не быть (старый браузер, тест) — тогда звук идёт напрямую, а шар движется сам
+    try {
+      meter ??= ctx.createAnalyser()
+      meter.fftSize = 256
+      node.connect(meter)
+      meter.connect(ctx.destination)
+    } catch {
+      meter = null
+      node.connect(ctx.destination)
+    }
+    const ended = new Promise<void>((resolve) => {
       node.onended = () => {
         if (source === node) source = null
         resolve()
       }
-      source = node
       finish = resolve
-      node.start()
     })
-    return true
+    node.start()
+    source = node
+    return ended
+  }
+
+  /**
+   * Ответ голосом сервера — по кускам. Запросы идут по одному и не дальше чем на кусок вперёд: пока кусок звучит,
+   * готовится следующий, а после «стоп» сервер не озвучивает то, что уже не прозвучит. Куски играем встык, без своих
+   * пауз: паузы между фразами есть в самом звуке.
+   *
+   * @return null — ответ прозвучал (или его прервали); текст — остаток, который сервер не отдал: его дочитает голос
+   * устройства. Не получился первый же кусок — исключение: голос устройства читает ответ целиком
+   */
+  const fromServer = async (text: string, mine: number): Promise<string | null> => {
+    const ctx = audio()
+    if (!ctx) throw new Error('no audio')
+    const chunks = serverChunks(text)
+    const first = chunks[0]
+    if (first === undefined) return null
+    let sound = await load(ctx, first, FIRST_CHUNK_TIMEOUT_MS)
+    if (mine !== turn) return null
+    if (ctx.state === 'suspended') await ctx.resume().catch(() => {})
+    // Пока «будили» звук, разговор могли прервать — играть уже нечего
+    if (mine !== turn) return null
+    try {
+      for (let i = 0; ; i++) {
+        const ended = play(ctx, sound)
+        serverSpeaking = true
+        // Следующий кусок просим, только когда заиграл этот. Отказ не бросаем, а запоминаем (null): узнаем о нём, когда
+        // этот кусок отзвучит
+        const after = chunks[i + 1]
+        const next = after === undefined ? null : load(ctx, after, NEXT_CHUNK_TIMEOUT_MS).catch(() => null)
+        await ended
+        if (mine !== turn || !next) return null
+        const loaded = await next
+        if (mine !== turn) return null
+        // Очередной кусок не получился: начало уже прозвучало — остальное дочитает голос устройства, без повтора
+        if (!loaded) return chunks.slice(i + 1).join(' ')
+        sound = loaded
+      }
+    } finally {
+      if (mine === turn) serverSpeaking = false
+    }
   }
 
   const fromDevice = async (text: string, mine: number): Promise<boolean> => {
@@ -205,6 +284,7 @@ export function createSpeaker(): Speaker {
   return {
     begin(options) {
       server = options.server && audioContextClass() != null
+      serverFails = 0
     },
     unlock() {
       const ctx = audio()
@@ -246,25 +326,46 @@ export function createSpeaker(): Speaker {
       stopNow()
       const mine = turn
       if (!text.trim()) return true
+      // Что читать голосом устройства: весь ответ или только остаток, который не отдал сервер
+      let rest = text
+      // Начало уже прозвучало голосом сервера — ответ человек слышал, даже если остаток прочитать нечем
+      let heard = false
       if (server) {
         try {
-          return await fromServer(text, mine)
+          const left = await fromServer(text, mine)
+          if (left === null) {
+            // Ответ прозвучал целиком (а не оборван на полуслове) — сервер в порядке
+            if (mine === turn) serverFails = 0
+            return true
+          }
+          rest = left
+          heard = true
         } catch {
-          server = false
-          if (mine !== turn) return true
+          // Не получился первый же кусок — голос устройства читает весь ответ
         }
+        // Прервали (stop, новая реплика): запрос отменили мы сами — это не отказ сервера
+        if (mine !== turn) return true
+        // Дальше в этом разговоре — голос устройства. Нет у устройства своего голоса (окно Telegram на Android) —
+        // сервер сразу не бросаем: один сбой (сеть моргнула) не должен оставить весь разговор без звука. Два отказа
+        // подряд — бросаем: ждать каждый ответ в тишине незачем
+        serverFails++
+        if (canSpeakHere() || serverFails >= SERVER_FAILS_MAX) server = false
       }
       try {
-        return await fromDevice(text, mine)
+        return (await fromDevice(rest, mine)) || heard
       } catch {
-        return false
+        return heard
       } finally {
         if (mine === turn) finish = null
       }
     },
     stop: stopNow,
     level() {
-      if (!source || !meter) return null
+      // Говорит не сервер (голос устройства, тишина) или мерить нечем — шар движется сам
+      if (!serverSpeaking || !meter) return null
+      // Между кусками (прежний отзвучал, следующий ещё готовится) — тишина, а не «мерить нечем»: иначе шар на это время
+      // перешёл бы на придуманное движение и «говорил» в тишине
+      if (!source) return 0
       samples ??= new Uint8Array(meter.fftSize)
       meter.getByteTimeDomainData(samples)
       // Среднеквадратичное отклонение от тишины (128): речь даёт 0,05–0,3 — растягиваем до 0…1

@@ -97,7 +97,8 @@ function updatingError(request: Request, retryAfter: string | null): ApiError {
  * fetch, у которого обрыв сети — тоже {@link ApiError}, а не голый TypeError «Failed to fetch»:
  * экраны показывают e.message и e.fieldErrors любой ошибки запроса — у TypeError fieldErrors нет, и
  * Object.values(undefined) ронял карточку приёма на телефоне с плохой связью. Отмену запроса
- * (AbortError — React Query отменил устаревший) пропускаем как есть.
+ * (AbortError — React Query отменил устаревший, голос «Альтрона» не дождался звука) пропускаем как есть:
+ * это не «сервер не ответил», плашка «обновляется» тут не нужна.
  * - Браузер без сети (navigator.onLine false) — ApiError 0 «Нет связи… проверьте интернет».
  * - Сеть есть, а сервер не ответил или ответил «обновляется» — ApiError 503 с кодом {@link UPDATING}
  *   и флаг «обновляется» (api/updating.ts): плашка вместо ошибки, чтения повторяются сами.
@@ -108,7 +109,8 @@ async function send(request: Request): Promise<Response> {
   try {
     response = await globalThis.fetch(request)
   } catch (e) {
-    if (e instanceof DOMException && e.name === 'AbortError') throw e
+    // По имени, а не только по классу DOMException: у fetch в тестах (Node) класс свой, и отмена выглядела бы обрывом сети
+    if ((e instanceof DOMException || e instanceof Error) && e.name === 'AbortError') throw e
     if (navigator.onLine === false) throw new ApiError(0, 'Нет связи с сервером — проверьте интернет и повторите')
     setUpdating(true)
     throw updatingError(request, null)
@@ -163,13 +165,15 @@ export async function upload<T>(path: string, form: FormData): Promise<T> {
 /**
  * Картинка или файл с сервера (снимок пациента, PDF плана) — с заголовком сайта; в <img> — через URL.createObjectURL.
  * @param json есть — POST с этим телом (PDF плана: примечание листа — в теле, не в адресе)
+ * @param signal отмена запроса (AbortController): голос «Альтрона» не ждёт звук дольше срока и бросает его по «стоп».
+ * Отменённый запрос падает с AbortError, а не с {@link ApiError}
  */
-export async function fetchBlob(path: string, json?: unknown): Promise<Blob> {
+export async function fetchBlob(path: string, json?: unknown, signal?: AbortSignal): Promise<Blob> {
   const response = await send(new Request(new URL(path, window.location.origin), json === undefined
-    ? { credentials: 'same-origin', headers: { 'X-Dental-Web': '1', ...authHeaders() } }
+    ? { credentials: 'same-origin', headers: { 'X-Dental-Web': '1', ...authHeaders() }, signal }
     : {
         method: 'POST', body: JSON.stringify(json), credentials: 'same-origin',
-        headers: { 'X-Dental-Web': '1', 'Content-Type': 'application/json', ...authHeaders() },
+        headers: { 'X-Dental-Web': '1', 'Content-Type': 'application/json', ...authHeaders() }, signal,
       }))
   if (!response.ok) {
     throw toApiError(response.status, await response.json().catch(() => null))

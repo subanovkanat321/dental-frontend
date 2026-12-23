@@ -205,6 +205,54 @@ export function speechChunks(text: string, max = 180): string[] {
   return out
 }
 
+/** Первая фраза короче этого («Готово.») — её звук кончится раньше, чем придёт следующий кусок: приклеиваем к ней следующие. */
+const SERVER_FIRST_SHORT = 40
+/** …пока первый кусок не длиннее этого: его звук ещё готовится за секунду с небольшим. */
+const SERVER_FIRST_MAX = 120
+/** Остальные куски: столько звучит секунд пятнадцать — следующий кусок успевает подготовиться, пока звучит этот. */
+const SERVER_CHUNK_MAX = 220
+
+/**
+ * Длинная фраза (перечисление через запятые) — по запятым, кусками не длиннее {@code max}: целиком её звук готовился
+ * бы секунды. Знак остаётся в конце куска — голос ведёт фразу дальше, а не «закрывает» её.
+ */
+function clauses(sentence: string, max: number): string[] {
+  if (sentence.length <= max) return [sentence]
+  const out: string[] = []
+  for (const part of sentence.split(/(?<=[,;:])\s+/)) {
+    const last = out[out.length - 1]
+    if (last !== undefined && last.length + part.length + 1 <= max) out[out.length - 1] = `${last} ${part}`
+    else out.push(part)
+  }
+  return out
+}
+
+/**
+ * Куски для голоса сервера: звук просим и играем по частям (voice/speaker.ts). Свой синтезатор сервера готовит звук всего
+ * в 5–10 раз быстрее, чем тот звучит: ответ на 600 знаков целиком — это 4–8 секунд тишины перед первым словом, а одна
+ * фраза — доли секунды. Поэтому первый кусок — одна фраза (длинная — до первой запятой после {@link SERVER_FIRST_MAX}
+ * знаков): звук начинается сразу. Совсем короткую фразу склеиваем со следующими (короткий ответ так и уходит одним
+ * запросом). Дальше — фразы, склеенные до {@link SERVER_CHUNK_MAX} знаков.
+ * Порядок и текст не меняются: куски через пробел — те же {@link sentences} через пробел.
+ */
+export function serverChunks(text: string): string[] {
+  const out: string[] = []
+  // До скольких знаков может вырасти кусок, который собираем сейчас
+  let room = 0
+  const pieces = sentences(text).flatMap((s, i) => clauses(s, i === 0 ? SERVER_FIRST_MAX : SERVER_CHUNK_MAX))
+  for (const s of pieces) {
+    const last = out[out.length - 1]
+    if (last !== undefined && last.length + s.length + 1 <= room) {
+      out[out.length - 1] = `${last} ${s}`
+      continue
+    }
+    // Новый кусок. Первый — одна фраза, растёт он только от совсем короткой; остальные — до общего предела
+    room = out.length > 0 ? SERVER_CHUNK_MAX : s.length < SERVER_FIRST_SHORT ? SERVER_FIRST_MAX : 0
+    out.push(s)
+  }
+  return out
+}
+
 // После имени — знак или пробел (или конец фразы): «Альтронов пришёл» — фамилия, а не обращение
 const WAKE = new RegExp(`^\\s*(?:(?:эй|окей|ок|привет|слушай|скажи)[,!\\s]+)?(?:${VOICE_NAME_HEARD.join('|')})(?:[,.!?:;\\s]+|$)`, 'i')
 
@@ -247,12 +295,21 @@ const ORDINALS: string[][] = [
   ['четвертый', 'четвертая', 'четвертое', 'четвертого', 'четвертую', 'четвертым', 'четыре', '4'],
   ['пятый', 'пятая', 'пятое', 'пятого', 'пятую', 'пятым', 'пять', '5'],
 ]
+/** Сколько первых форм в строке {@link ORDINALS} — порядковые («второй»); дальше — «два» и «2»: у времени это час. */
+const ORDINAL_WORDS = 6
+const NUMBERED = /(^|\s)(номер|вариант)(\s|$)/
+/** «16:00», «9.30» — одним словом «16ч00»: время сравниваем целиком, а не по цифрам («16» есть и в «ср 16 дек»). */
+const CLOCK = /(?<!\d)(\d{1,2})[:.](\d{2})(?!\d)/g
+const HAS_CLOCK = /(?<!\d)\d{1,2}:\d{2}(?!\d)/
+const clockWords = (text: string) => text.replace(CLOCK, (_m, h: string, m: string) => ` ${h.padStart(2, '0')}ч${m} `)
 /** Слова вокруг выбора: «пусть будет второй вариант», «давай на 15:00». */
 const CHOICE_FILLERS = new Set(['вариант', 'номер', 'пусть', 'будет', 'давай', 'выбираю', 'выбери', 'это', 'этот', 'эта', 'на', 'в', 'к', 'у', 'да', 'ну', 'тогда', 'пожалуйста'])
 
 /** Одно ли это слово: «Асанова» и «Асанов», «наличными» и «Наличные» — разные окончания одного слова. */
 function sameWord(a: string, b: string): boolean {
   if (a === b) return true
+  // Числа и время — только точно: «09:00» и «09:05» — разные кнопки
+  if (/\d/.test(a) || /\d/.test(b)) return false
   const short = Math.min(a.length, b.length)
   if (short < 4) return false
   let common = 0
@@ -266,22 +323,57 @@ function sameWord(a: string, b: string): boolean {
  * Выбирать так можно только внутри карточки (роль кнопки `choice`): до «Да» она ничего не меняет.
  */
 export function pickChoice(heard: string, labels: string[]): number {
-  const words = plain(stripWakeWord(heard)).split(' ').filter((w) => w && !CHOICE_FILLERS.has(w))
+  const words = plain(clockWords(stripWakeWord(heard))).split(' ').filter((w) => w && !CHOICE_FILLERS.has(w))
   if (words.length === 0) return -1
+  // Кнопки со временем («завтра 15:30»): число без минут («в 16», «в три») — это время, а не номер варианта и не
+  // число из подписи («ср 16 дек 17:30»). Его разберёт сервер: «в 16» — 16:00 того же дня, даже если такой кнопки нет.
+  // Сказали «номер 2», «вариант три» — это всё-таки номер
+  const timed = labels.length > 0 && labels.every((l) => HAS_CLOCK.test(l)) && !NUMBERED.test(plain(heard))
+  if (timed && words.some((w) => /^\d+$/.test(w))) return -1
   if (words.length === 1) {
-    const n = ORDINALS.findIndex((forms) => forms.includes(words[0]!))
+    const n = ORDINALS.findIndex((forms) => (timed ? forms.slice(0, ORDINAL_WORDS) : forms).includes(words[0]!))
     if (n >= 0) return n < labels.length ? n : -1
   }
   const hits = labels
-    .map((label, i) => ({ i, tokens: plain(label.replace(EMOJI, ' ')).split(' ').filter(Boolean) }))
+    .map((label, i) => ({ i, tokens: plain(clockWords(label.replace(EMOJI, ' '))).split(' ').filter(Boolean) }))
     .filter(({ tokens }) => words.every((w) => tokens.some((t) => sameWord(w, t))))
   return hits.length === 1 ? hits[0]!.i : -1
 }
 
 const NTH = ['первый', 'второй', 'третий', 'четвёртый', 'пятый']
 
-/** Варианты карточки вслух: до четырёх — перечисляем («первый — …; второй — …»), больше — «на экране». */
+/** Сколько кнопок со временем называем вслух: больше — уже не запомнить, «на экране». */
+const TIMES_ALOUD = 8
+const CLOCK_LAST = /^(.*?)[\s,·]*(\d{1,2}:\d{2})\s*$/
+
+/**
+ * Кнопки со временем («завтра 15:30», «пт 25 дек 09:00») — называем само время по дням: «Завтра: 14:30, 15:30 и 16:00.
+ * Назовите время.» Раньше при шести кнопках звучало только «варианты на экране» — в разговоре голосом выбрать было не
+ * из чего (владелец 2026-12-23). Не время или кнопок слишком много — null.
+ */
+function timesPhrase(labels: string[]): string | null {
+  if (labels.length === 0 || labels.length > TIMES_ALOUD) return null
+  const days: { day: string; times: string[] }[] = []
+  for (const label of labels) {
+    const m = CLOCK_LAST.exec(label.replace(EMOJI, ' ').trim())
+    if (!m) return null
+    const day = m[1]!.trim()
+    const last = days[days.length - 1]
+    if (last && last.day === day) last.times.push(m[2]!)
+    else days.push({ day, times: [m[2]!] })
+  }
+  const list = (times: string[]) => (times.length > 1 ? `${times.slice(0, -1).join(', ')} и ${times[times.length - 1]}` : times[0]!)
+  const said = days.map((d) => (d.day ? `${d.day}: ${list(d.times)}` : list(d.times))).join('; ')
+  return `${said[0]!.toUpperCase()}${said.slice(1)}. ${days.length > 1 ? 'Назовите день и время.' : 'Назовите время.'}`
+}
+
+/**
+ * Варианты карточки вслух: время — по дням ({@link timesPhrase}); остальное до четырёх — перечисляем («первый — …;
+ * второй — …»), больше — «на экране».
+ */
 export function choicesPhrase(labels: string[]): string {
+  const times = timesPhrase(labels)
+  if (times) return times
   const names = labels.map((l) => speakable(l).replace(/[.!?]+$/, '')).filter(Boolean)
   if (names.length === 0) return ''
   if (names.length > 4) return 'Варианты — на экране: назовите нужный или нажмите.'
