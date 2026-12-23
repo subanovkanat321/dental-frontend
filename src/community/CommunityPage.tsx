@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type KeyboardEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type FormEvent, type KeyboardEvent } from 'react'
 
 import { ApiError } from '../api/client'
 import { ActionMenu, type ActionItem } from '../layout/ActionMenu'
@@ -10,10 +10,14 @@ import { ask, notify } from '../lib/confirm'
 import { addDays, dateOf, dayTitle, timeOf, todayIn } from '../lib/time'
 import { useMedia } from '../lib/useMedia'
 import {
-  loadEarlier, looksLikePhone, useBan, useChannels, useCommunityMe, useDelete, useEdit, useMarkRead, useMessages, usePost, useReact, useReport, REACTIONS,
+  loadEarlier, looksLikePhone, useBan, useChannels, useCommunityMe, useDelete, useEdit, useMarkRead, useMessages, usePin, usePinned, usePost, useReact,
+  useReport, REACTIONS,
   type Channel, type Message,
 } from './api'
+import { onChannelRequest, peekChannelRequest, takeChannelRequest } from './intent'
 import { InviteColleague, WeeklyPoll, WhoIsHere } from './Overview'
+import { PinnedBar } from './Pinned'
+import { MessageBody } from './RichText'
 import './community.css'
 
 /** Сколько знаков можно в сообщении (сервер: CommunityService.MAX_LENGTH). */
@@ -31,9 +35,17 @@ export function CommunityPage({ admin = false }: { admin?: boolean }) {
   const channels = useChannels()
   const [openId, setOpenId] = useState<number | null>(null)
   const list = channels.data ?? []
+  // Просьба извне («Помощь» → «Обучающие видео»): пока её не сняли — открыт этот канал с раскрытым закреплённым.
+  // Снимается, когда человек сам выбирает канал, жмёт «назад» или уходит из раздела (intent.ts следит за адресом)
+  const wanted = useSyncExternalStore(onChannelRequest, peekChannelRequest)
+  const wantedChannel = wanted ? list.find((c) => c.slug === wanted.slug) : undefined
+  const pick = (id: number | null) => {
+    takeChannelRequest()
+    setOpenId(id)
+  }
   // Компьютер: сразу первый канал; телефон — список, пока не выбрали
-  const current = list.find((c) => c.id === openId) ?? (phone ? undefined : list[0])
-  useBack(phone && current ? () => setOpenId(null) : null)
+  const current = wantedChannel ?? list.find((c) => c.id === openId) ?? (phone ? undefined : list[0])
+  useBack(phone && current ? () => pick(null) : null)
   return (
     <div className="schedule">
       <section className="schedule-main">
@@ -46,12 +58,13 @@ export function CommunityPage({ admin = false }: { admin?: boolean }) {
                 {/* 2026-12-17 (владелец: «просто и скромно»): кто здесь, каналы, «Позвать коллегу»; «Тема недели» — в канале «Общий» */}
                 <WhoIsHere />
                 <nav className="community-channels" aria-label="Каналы">
-                  {list.map((c) => <ChannelRow key={c.id} channel={c} active={c.id === current?.id} onOpen={() => setOpenId(c.id)} />)}
+                  {list.map((c) => <ChannelRow key={c.id} channel={c} active={c.id === current?.id} onOpen={() => pick(c.id)} />)}
                 </nav>
                 {list.length > 0 && <InviteColleague admin={admin} />}
               </div>
             )}
-            {current && <ChannelChat key={current.id} channel={current} channels={list} onDiscuss={setOpenId} onBack={phone ? () => setOpenId(null) : undefined} />}
+            {current && <ChannelChat key={current.id} channel={current} channels={list} onDiscuss={pick} onBack={phone ? () => pick(null) : undefined}
+              pinnedOpen={Boolean(wanted?.pinned) && current === wantedChannel} />}
           </div>
         </HeadSlotProvider>
       </section>
@@ -78,8 +91,10 @@ function ChannelRow({ channel: c, active, onOpen }: { channel: Channel; active: 
   )
 }
 
-function ChannelChat({ channel, channels, onDiscuss, onBack }: {
+function ChannelChat({ channel, channels, onDiscuss, onBack, pinnedOpen = false }: {
   channel: Channel; channels: Channel[]; onDiscuss: (channelId: number) => void; onBack?: () => void
+  /** Пришли за закреплённым («Помощь» → «Обучающие видео») — список названий раскрыт сразу */
+  pinnedOpen?: boolean
 }) {
   const fresh = useMessages(channel.id)
   const me = useCommunityMe().data
@@ -92,6 +107,8 @@ function ChannelChat({ channel, channels, onDiscuss, onBack }: {
   const markRead = useMarkRead()
   const marked = useRef(0)
   const latest = fresh.data ?? []
+  // Что уже закреплено — чтобы у сообщения было «Открепить», а не «Закрепить» (команде Tish)
+  const pinnedIds = new Set((usePinned(channel.id).data ?? []).map((m) => m.id))
   // Старые страницы + свежие 50; одно и то же сообщение — один раз (свежие — главнее: там правки и удаления)
   const ids = new Set(latest.map((m) => m.id))
   const messages = [...older.filter((m) => !ids.has(m.id)), ...latest]
@@ -141,6 +158,7 @@ function ChannelChat({ channel, channels, onDiscuss, onBack }: {
           <span className="hint">{channel.about}</span>
         </span>
       </header>
+      <PinnedBar key={`${channel.id}-${pinnedOpen}`} channelId={channel.id} moderator={Boolean(me?.moderator)} startOpen={pinnedOpen} />
       {channel.slug === 'general' && <WeeklyPoll channels={channels} channelId={channel.id} moderator={Boolean(me?.moderator)} onDiscuss={onDiscuss} />}
       <div className="community-feed" ref={feed} role="log" aria-live="polite" aria-label="Сообщения"
         onScroll={(e) => {
@@ -176,6 +194,7 @@ function ChannelChat({ channel, channels, onDiscuss, onBack }: {
             <div key={m.id}>
               {newDay && <p className="community-day"><span>{dayLabel(day)}</span></p>}
               <Bubble message={m} compact={Boolean(sameAuthor)} moderator={me?.moderator ?? false} announcements={channel.teamOnly}
+                pinned={pinnedIds.has(m.id)}
                 onReply={readOnly ? undefined : () => { setEditing(null); setReply(m) }} onEdit={() => { setReply(null); setEditing(m) }} />
             </div>
           )
@@ -192,8 +211,10 @@ function ChannelChat({ channel, channels, onDiscuss, onBack }: {
   )
 }
 
-function Bubble({ message: m, compact, moderator, announcements, onReply, onEdit }: {
+function Bubble({ message: m, compact, moderator, announcements, pinned, onReply, onEdit }: {
   message: Message; compact: boolean; moderator: boolean; onReply?: () => void; onEdit: () => void
+  /** Закреплено сверху канала — в меню команды Tish «Открепить» вместо «Закрепить», у времени значок 📌 */
+  pinned: boolean
   /** Канал-объявления («Новости Tish»): все посты слева с фото и именем — и у автора, он видит их как клиники */
   announcements: boolean
 }) {
@@ -202,6 +223,7 @@ function Bubble({ message: m, compact, moderator, announcements, onReply, onEdit
   const react = useReact(m.channelId)
   const [picking, setPicking] = useState(false)
   const ban = useBan()
+  const pin = usePin()
   // Своё в обычном канале — справа, без фото и имени (как в WhatsApp). Сообщение команды Tish — всегда слева, с логотипом:
   // правила канала от владельца платформы выглядят так же, как в «Новостях Tish»
   const right = m.mine && !announcements && !m.platform
@@ -223,6 +245,10 @@ function Bubble({ message: m, compact, moderator, announcements, onReply, onEdit
             }
           })
       },
+    }] : []),
+    ...(moderator ? [{
+      label: pinned ? 'Открепить' : 'Закрепить', hint: pinned ? undefined : 'сверху канала, видят все', icon: '📌',
+      onSelect: () => pin.mutate({ id: m.id, on: !pinned }),
     }] : []),
     ...(m.mine || moderator ? [{
       label: 'Удалить', icon: 'trash' as const, danger: true,
@@ -254,7 +280,7 @@ function Bubble({ message: m, compact, moderator, announcements, onReply, onEdit
         {m.replyTo && (
           <p className="community-quote"><strong>{m.replyTo.authorName}</strong> {m.replyTo.deleted ? 'сообщение удалено' : m.replyTo.text}</p>
         )}
-        <p className="community-text">{m.text}</p>
+        <MessageBody text={m.text ?? ''} />
         <div className="community-reactions">
           {m.reactions.map((r) => (
             <button key={r.emoji} type="button" className={r.mine ? 'chip on' : 'chip'} aria-pressed={r.mine}
@@ -271,6 +297,7 @@ function Bubble({ message: m, compact, moderator, announcements, onReply, onEdit
         </div>
         <p className="community-meta">
           {moderator && m.reports > 0 && <span className="community-reports">жалоб: {m.reports}</span>}
+          {pinned && <span title="Закреплено сверху канала">📌 закреплено</span>}
           {m.editedAt && <span>изменено</span>}
           <time dateTime={m.createdAt}>{timeOf(m.createdAt)}</time>
         </p>

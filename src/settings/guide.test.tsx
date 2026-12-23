@@ -37,9 +37,13 @@ test('у каждого раздела свой адрес: якоря не по
   expect(CHAPTERS.map((c) => c.title)).toEqual(expect.arrayContaining(['Начало работы', 'Расписание', 'Пациенты', 'Для пациента', 'Касса', 'Склад', 'Клиника', 'Настройки']))
 })
 
-test('установка приложения — одна строка «Я → Установить приложение»; видео-инструкций нет', () => {
+test('установка приложения — одна строка «Я → Установить приложение»; обучающие видео — раздел «Помощи», смотреть в «Сообществе»', () => {
   const all = CHAPTERS.flatMap((c) => c.sections)
+  // Старой страницы «Видео: как сделать» (materials/howto) и поля video у разделов нет: ролики закреплены в «Новостях Tish»
   expect(JSON.stringify(CHAPTERS)).not.toMatch(/"video"|materials\/howto/)
+  const videos = all.find((s) => s.id === 'obuchayushchie-video')!
+  expect(videos.text).toMatch(/«Помощь» → «Обучающие видео».*«Сообщество» → «Новости Tish»/)
+  expect(videos.steps.length).toBeGreaterThan(3)
   const install = all.find((s) => s.id === 'ustanovit-prilozhenie')!
   expect(install.text).toMatch(/«Я» → «Установить приложение»/)
   expect(install.steps).toHaveLength(0)

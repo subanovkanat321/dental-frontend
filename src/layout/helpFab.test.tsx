@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
+import { peekChannelRequest } from '../community/intent'
 import { me, renderApp } from '../test/fixtures'
 import { server } from '../test/server'
 import { waitForSlow } from '../test/wait'
@@ -29,7 +30,7 @@ test('«Помощь» внизу меню (компьютер): список �
   // Карусели «Новости и советы» в «Помощи» больше нет (владелец 2026-12-18) — она в правой колонке расписания
   expect(within(menu).queryByRole('region', { name: 'Новости и советы' })).not.toBeInTheDocument()
   expect(within(menu).getAllByRole('button').map((b) => b.querySelector('.menu-title')?.textContent)).toEqual([
-    'Спросить помощника', 'Руководство', 'Написать в Tish', 'Конфиденциальность', 'Пройти тур ещё раз', 'Tish в Instagram',
+    'Спросить помощника', 'Руководство', 'Написать в Tish', 'Конфиденциальность', 'Обучающие видео', 'Пройти тур ещё раз', 'Tish в Instagram',
   ])
   await userEvent.click(within(menu).getByRole('button', { name: /^Спросить помощника/ }))
   expect(screen.queryByRole('dialog', { name: 'Помощь' })).not.toBeInTheDocument()
@@ -117,7 +118,7 @@ test('телефон: «Ещё → Помощь» — страница «‹ П�
   expect(screen.queryByRole('region', { name: 'Ещё разделы' })).not.toBeInTheDocument()
   // У каждого пункта свой оттенок иконки (data-icon → --ico-*, crm.css) и линейный значок: без эмодзи 🎬 и ↗
   const items = within(page).getAllByRole('button').filter((b) => b.classList.contains('menu-item'))
-  expect(items.map((b) => b.getAttribute('data-icon'))).toEqual(['chat', 'guide', 'support', 'privacy', 'tour', 'instagram'])
+  expect(items.map((b) => b.getAttribute('data-icon'))).toEqual(['chat', 'guide', 'support', 'privacy', 'videos', 'tour', 'instagram'])
   for (const b of items) expect(b.querySelector('.menu-ico svg')).not.toBeNull()
   expect(page).not.toHaveTextContent(/🎬|↗/)
   expect(within(page).getByRole('button', { name: /^Tish в Instagram/ }).querySelector('.menu-out svg')).not.toBeNull()
@@ -148,4 +149,20 @@ test('«Помощь»: Telegram-группы врачей нет (её заме
   const menu = screen.getByRole('dialog', { name: 'Помощь' })
   expect(await within(menu).findByRole('button', { name: /^Tish в Instagram/ })).toBeInTheDocument()
   expect(within(menu).queryByRole('button', { name: /Группа врачей/ })).not.toBeInTheDocument()
+})
+
+test('«Помощь» → «Обучающие видео»: открывает «Сообщество» с просьбой показать закреплённое в «Новостях Tish»', async () => {
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me)),
+    http.get('*/api/appointments', () => HttpResponse.json([])),
+    http.get('*/api/appointments/to-pay', () => HttpResponse.json([])),
+  )
+  renderApp()
+  await userEvent.click(await screen.findByRole('button', { name: 'Помощь' }))
+  await userEvent.click(within(await screen.findByRole('dialog', { name: 'Помощь' })).getByRole('button', { name: /^Обучающие видео/ }))
+  await waitFor(() => expect(window.location.hash).toBe('#/community'))
+  expect(peekChannelRequest()).toEqual({ slug: 'news', pinned: true })
+  // Ушли из «Сообщества» — просьба снята: в следующий раз раздел откроется как обычно
+  window.location.hash = '#/schedule'
+  await waitFor(() => expect(peekChannelRequest()).toBeNull())
 })

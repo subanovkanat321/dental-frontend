@@ -341,6 +341,7 @@ export const server = setupServer(
   // «Сообщество Tish»: число непрочитанного у раздела (Shell), каналы и «кто я» — пусто
   http.get('*/api/community/summary', () => HttpResponse.json({ unread: 0 } satisfies Schemas['CommunityControllerSummary'])),
   http.get('*/api/community/channels', () => HttpResponse.json([] satisfies Schemas['CommunityServiceChannelView'][])),
+  http.get('*/api/community/channels/:id/pinned', () => HttpResponse.json([] satisfies Schemas['CommunityServiceMessageView'][])),
   http.get('*/api/community/me', () => HttpResponse.json({ name: 'Айгерим Садыкова', clinic: 'Стоматология «Демо»', moderator: false, banned: false } satisfies Schemas['CommunityServiceMe'])),
   http.get('*/api/labs', () => HttpResponse.json([] satisfies Schemas['LabView'][])),
   // Вопросы пациентов (V142): по умолчанию новых нет — бейджа у «Пациентов» нет

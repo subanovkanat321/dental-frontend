@@ -360,6 +360,28 @@ img.community-avatar.logo { background: transparent; box-shadow: none; }
 /* Телефон: та же высота полосы, но нажимается вся — 44px, а не 32 */
 @media (hover: none) { .community-pin { padding-block: 0; } .community-pin-line { min-height: 44px; } }
 
+/* Закреплённое: раскрытый список названий — та же карточка, что у «Темы недели»; раскрытое сообщение — под названием */
+.community-pinned { gap: 6px; }
+.community-chat > .community-pinned { flex: none; margin: 8px 14px 0; max-height: 62%; overflow-y: auto; }
+.community-pinned-list { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.community-pinned-list > li { border-radius: 10px; background: var(--card); border: 1px solid var(--separator); }
+.community-pinned-list > li.on { border-color: color-mix(in srgb, var(--accent) 45%, var(--separator)); }
+.community-pinned-title { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; padding: 4px 12px; border: 0;
+  background: none; color: var(--text); font: inherit; font-weight: 600; text-align: left; cursor: pointer; border-radius: 10px; }
+.community-pinned-title:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+.community-pinned-title:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.community-pinned-caret { flex: none; color: var(--hint); font-size: .8em; }
+.community-pinned-body { display: grid; gap: 8px; padding: 2px 12px 12px; justify-items: start; }
+.community-pinned-body .community-text { font-size: .94em; }
+.community-pinned .link.danger { color: var(--destructive); }
+@media (hover: none) { .community-pinned-title { min-height: 44px; } }
+
+/* Ролик Tish в сообщении: по ширине пузыря, пропорции кадра 16:9, пока грузится — не прыгает */
+.community-video { display: block; width: min(100%, 560px); aspect-ratio: 16 / 9; margin-top: 6px; border-radius: 10px; background: #0f2a30; }
+.community-video-off { margin: 6px 0 0; }
+.community-text a { color: var(--accent-ink, var(--accent)); text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+.community-msg.mine .community-text a { color: inherit; }
+
 /* «Позвать коллегу» — внизу колонки, компактно (владелец 2026-12-17: «поменьше»): заголовок и две кнопки одной строкой */
 .community-invite { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 10px 12px; border-radius: var(--radius); background: var(--card);
   border: 1px dashed color-mix(in srgb, var(--accent) 40%, var(--separator)); }

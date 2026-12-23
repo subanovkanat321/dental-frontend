@@ -676,7 +676,7 @@ test('«За что цена»: готовый вариант и свой тек
   const panel = await screen.findByRole('complementary', { name: 'Услуга' })
   const field = within(panel).getByRole('combobox', { name: 'За что цена' })
   await choose(field, 'за один зуб')
-  expect(within(panel).getByText('Пациент увидит: «от 1 500 сом · за один зуб»')).toBeInTheDocument()
+  expect(within(panel).getByText('Например, пациент увидит: «от 1 500 сом · за один зуб»')).toBeInTheDocument()
   await user.click(within(panel).getByRole('button', { name: 'Сохранить' }))
   await waitForSlow(() => expect(bodies).toHaveLength(1))
   expect(bodies[0]).toMatchObject({ priceUnit: 'за один зуб' })

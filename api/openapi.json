@@ -5614,6 +5614,44 @@
         }
       }
     },
+    "/api/community/messages/{id}/pin" : {
+      "put" : {
+        "tags" : [ "community-controller" ],
+        "operationId" : "pin",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "community-controller" ],
+        "operationId" : "unpin",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/clinic" : {
       "get" : {
         "tags" : [ "clinic-controller" ],
@@ -29409,6 +29447,36 @@
                   "type" : "array",
                   "items" : {
                     "$ref" : "#/components/schemas/CommunityServiceChannelView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/community/channels/{id}/pinned" : {
+      "get" : {
+        "tags" : [ "community-controller" ],
+        "operationId" : "pinned",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/CommunityServiceMessageView"
                   }
                 }
               }

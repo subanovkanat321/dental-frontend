@@ -124,6 +124,27 @@ export function useReact(channelId: number) {
   })
 }
 
+/** Закреплённые сообщения канала (плашка сверху): меняются редко — раз в минуту и сразу после своего «Закрепить». */
+export function usePinned(channelId: number | null) {
+  return useQuery({
+    queryKey: [...COMMUNITY, 'pinned', channelId],
+    queryFn: () => unwrap(api.GET('/api/community/channels/{id}/pinned', { params: { path: { id: channelId! } } })),
+    enabled: channelId != null,
+    refetchInterval: 60_000,
+  })
+}
+
+/** Команда Tish: закрепить сообщение сверху канала или открепить. */
+export function usePin() {
+  const refresh = useRefresh()
+  return useMutation({
+    mutationFn: ({ id, on }: { id: number; on: boolean }) => unwrap(on
+      ? api.PUT('/api/community/messages/{id}/pin', { params: { path: { id } } })
+      : api.DELETE('/api/community/messages/{id}/pin', { params: { path: { id } } })),
+    onSuccess: refresh,
+  })
+}
+
 export function useReport() {
   return useMutation({
     mutationFn: (id: number) => unwrap(api.POST('/api/community/messages/{id}/report', { params: { path: { id } } })),

@@ -10,6 +10,8 @@ import { server } from '../test/server'
 import { waitForSlow } from '../test/wait'
 import { looksLikePhone } from './api'
 import { CommunityPage } from './CommunityPage'
+import { openChannel, peekChannelRequest } from './intent'
+import { pinTitle, splitMessage, videoPath } from './text'
 
 type Message = Schemas['CommunityServiceMessageView']
 type Channel = Schemas['CommunityServiceChannelView']
@@ -33,7 +35,8 @@ const POLL: Poll = {
   options: [{ text: 'Композит' }, { text: 'Стеклоиономер' }, { text: 'Вкладки' }],
 }
 
-function backend(o: { banned?: boolean; moderator?: boolean; poll?: Poll } = {}) {
+function backend(o: { banned?: boolean; moderator?: boolean; poll?: Poll; pinned?: Message[] } = {}) {
+  let pinned = o.pinned ?? []
   let messages: Message[] = [msg(10, 'Всем привет!'), msg(11, 'Кто на конференции?', { authorName: 'Команда Tish', platform: true, authorClinic: '' })]
   const calls: { path: string; body?: unknown }[] = []
   let poll = o.poll
@@ -56,6 +59,18 @@ function backend(o: { banned?: boolean; moderator?: boolean; poll?: Poll } = {})
     http.get('*/api/community/channels', () => HttpResponse.json(channels)),
     http.get('*/api/community/me', () => HttpResponse.json({ name: 'Айгерим С.', clinic: 'Демо', moderator: o.moderator ?? false, banned: o.banned ?? false })),
     http.get('*/api/community/channels/:id/messages', () => HttpResponse.json(messages)),
+    http.get('*/api/community/channels/:id/pinned', () => HttpResponse.json(pinned)),
+    http.put('*/api/community/messages/:id/pin', ({ params }) => {
+      calls.push({ path: `pin ${params.id}` })
+      const m = messages.find((x) => x.id === Number(params.id))
+      if (m && !pinned.some((x) => x.id === m.id)) pinned = [...pinned, m]
+      return new HttpResponse(null, { status: 204 })
+    }),
+    http.delete('*/api/community/messages/:id/pin', ({ params }) => {
+      calls.push({ path: `unpin ${params.id}` })
+      pinned = pinned.filter((x) => x.id !== Number(params.id))
+      return new HttpResponse(null, { status: 204 })
+    }),
     http.post('*/api/community/channels/:id/read', async ({ request }) => {
       calls.push({ path: 'read', body: await request.json() })
       return new HttpResponse(null, { status: 204 })
@@ -355,4 +370,112 @@ test('реакция: нажатие ставит её и показывает �
   await userEvent.click((await within(chat).findAllByRole('button', { name: 'Добавить реакцию' }))[0]!)
   await userEvent.click(within(chat).getByRole('button', { name: 'Поставить 👍' }))
   expect(await within(chat).findByRole('button', { name: 'Реакция 👍: 1' })).toHaveAttribute('aria-pressed', 'true')
+})
+
+const VIDEO_1 = '🎬 Видео 1 · Первый день в Tish\n\nРегистрация клиники и первая запись.\n\nhttps://tish.kg/video/01-pervyj-den.mp4'
+const VIDEO_2 = '🎬 Видео 2 · Запись пациента\n\nСвободные окна, перенос, отметки.\n\nhttps://tish.kg/video/02-zapis-pacienta.mp4'
+
+test('закреплённое: строка сверху канала → список названий → сообщение с роликом на месте; не команде — без «Открепить»', async () => {
+  const user = userEvent.setup()
+  backend({ pinned: [msg(30, VIDEO_1, { platform: true }), msg(31, VIDEO_2, { platform: true })] })
+  show()
+  const chat = await screen.findByRole('region', { name: 'Канал «Общий»' })
+  // Свёрнуто — одна строка: сколько закреплено и название первого
+  const line = await within(chat).findByRole('button', { name: 'Закреплено: 🎬 Видео 1 · Первый день в Tish и ещё 1 — открыть' })
+  expect(line).toHaveTextContent('Закреплено · 2:')
+  await user.click(line)
+  const pinned = within(chat).getByRole('region', { name: 'Закреплённые сообщения' })
+  const second = within(pinned).getByRole('button', { name: '🎬 Видео 2 · Запись пациента' })
+  expect(second).toHaveAttribute('aria-expanded', 'false')
+  expect(within(pinned).queryByLabelText('Видео')).not.toBeInTheDocument()
+  // Название раскрывает сообщение: текст без голой ссылки и плеер с файлом со своего сайта
+  await user.click(second)
+  expect(second).toHaveAttribute('aria-expanded', 'true')
+  expect(within(pinned).getByText(/Свободные окна, перенос, отметки\./)).toBeInTheDocument()
+  expect(within(pinned).queryByText(/tish\.kg\/video/)).not.toBeInTheDocument()
+  expect(within(pinned).getByLabelText('Видео')).toHaveAttribute('src', '/video/02-zapis-pacienta.mp4#t=0.1')
+  expect(within(pinned).queryByRole('button', { name: 'Открепить' })).not.toBeInTheDocument()
+  // Файла на сервере нет — вместо сломанного плеера строка
+  fireEvent.error(within(pinned).getByLabelText('Видео'))
+  expect(within(pinned).getByText('Видео пока недоступно — попробуйте позже.')).toBeInTheDocument()
+  await user.click(within(pinned).getByRole('button', { name: 'Свернуть' }))
+  expect(await within(chat).findByRole('button', { name: /^Закреплено:/ })).toBeInTheDocument()
+})
+
+test('команда Tish закрепляет сообщение из «⋯» и открепляет в плашке (с подтверждением)', async () => {
+  const user = userEvent.setup()
+  const calls = backend({ moderator: true })
+  show()
+  const chat = await screen.findByRole('region', { name: 'Канал «Общий»' })
+  const hello = (await within(chat).findByText('Всем привет!')).closest('article')!
+  expect(within(chat).queryByRole('button', { name: /^Закреплено/ })).not.toBeInTheDocument()
+  await user.click(within(hello).getByRole('button', { name: 'Действия с сообщением' }))
+  await user.click(await screen.findByRole('menuitem', { name: /Закрепить/ }))
+  await waitForSlow(() => expect(calls).toContainEqual({ path: 'pin 10' }))
+  // Одно закреплённое — строка открывает его сразу; у сообщения в ленте пометка, в меню — «Открепить»
+  await user.click(await within(chat).findByRole('button', { name: 'Закреплено: Всем привет! — открыть' }))
+  expect(within(hello).getByText('📌 закреплено')).toBeInTheDocument()
+  const pinned = within(chat).getByRole('region', { name: 'Закреплённые сообщения' })
+  await user.click(within(pinned).getByRole('button', { name: 'Открепить' }))
+  await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Открепить' }))
+  await waitForSlow(() => expect(calls).toContainEqual({ path: 'unpin 10' }))
+  await waitForSlow(() => expect(within(chat).queryByRole('region', { name: 'Закреплённые сообщения' })).not.toBeInTheDocument())
+})
+
+test('ссылка в сообщении нажимается и открывается в новой вкладке', async () => {
+  backend({ pinned: [] })
+  server.use(http.get('*/api/community/channels/:id/messages', () => HttpResponse.json([msg(40, 'Таблица для переезда: https://tish.kg/web/import/tish-perenos.xlsx.')])))
+  show()
+  const chat = await screen.findByRole('region', { name: 'Канал «Общий»' })
+  const link = await within(chat).findByRole('link', { name: 'tish.kg/web/import/tish-perenos.xlsx' })
+  expect(link).toHaveAttribute('href', 'https://tish.kg/web/import/tish-perenos.xlsx')
+  expect(link).toHaveAttribute('target', '_blank')
+  expect(link).toHaveAttribute('rel', expect.stringContaining('noopener'))
+})
+
+test('разбор текста: ссылки, хвостовая пунктуация, ролик только со своего сайта', () => {
+  expect(splitMessage('Просто текст').pieces).toEqual([{ text: 'Просто текст' }])
+  expect(splitMessage('См. (https://example.com/a?b=1), потом https://tish.kg/guide.').pieces).toEqual([
+    { text: 'См. (' }, { link: 'https://example.com/a?b=1' }, { text: '), потом ' }, { link: 'https://tish.kg/guide' }, { text: '.' },
+  ])
+  const video = splitMessage(VIDEO_1)
+  expect(video.videos).toEqual(['/video/01-pervyj-den.mp4'])
+  expect(video.pieces).toEqual([{ text: '🎬 Видео 1 · Первый день в Tish\n\nРегистрация клиники и первая запись.' }])
+  // Один и тот же ролик дважды — один плеер; только ссылка — текста нет вовсе
+  expect(splitMessage('https://tish.kg/video/a.mp4 https://tish.kg/video/a.mp4')).toEqual({ pieces: [], videos: ['/video/a.mp4'] })
+  // Ролик — только наш сервер (или адрес самого приложения) и только /video/*.mp4: чужое остаётся ссылкой
+  expect(videoPath('https://tish.kg/video/02-zapis-pacienta.mp4')).toBe('/video/02-zapis-pacienta.mp4')
+  expect(videoPath('https://crm.example.kg/video/x.mp4', 'crm.example.kg')).toBe('/video/x.mp4')
+  expect(videoPath('https://evil.example/video/x.mp4', 'tish.kg')).toBeNull()
+  expect(videoPath('https://tish.kg/video/../secret.mp4')).toBeNull()
+  expect(videoPath('https://tish.kg/video/sub/x.mp4')).toBeNull()
+  expect(videoPath('https://tish.kg/files/x.mp4')).toBeNull()
+  expect(videoPath('javascript:alert(1)')).toBeNull()
+  expect(splitMessage('https://evil.example/video/x.mp4').pieces).toEqual([{ link: 'https://evil.example/video/x.mp4' }])
+})
+
+test('название закреплённого — первая непустая строка, длинная обрезается', () => {
+  expect(pinTitle(msg(1, '\n  🎬 Видео 3 · Зубная карта  \n\nОписание'))).toBe('🎬 Видео 3 · Зубная карта')
+  expect(pinTitle(msg(2, 'я'.repeat(120)))).toBe(`${'я'.repeat(89)}…`)
+  expect(pinTitle(msg(3, '', { text: undefined }))).toBe('Сообщение')
+})
+
+test('«Помощь» → «Обучающие видео»: открывается «Новости Tish» с раскрытым закреплённым; выбрал другой канал — просьба снята', async () => {
+  const user = userEvent.setup()
+  backend({ pinned: [msg(30, VIDEO_1, { platform: true, channelId: 3 })] })
+  server.use(http.get('*/api/community/channels', () => HttpResponse.json([
+    ...channels, { id: 3, slug: 'news', title: 'Новости Tish', about: 'Обновления программы', emoji: '📣', teamOnly: true, unread: 0 },
+  ])))
+  openChannel('news', true)
+  expect(window.location.hash).toBe('#/community')
+  show()
+  const chat = await screen.findByRole('region', { name: 'Канал «Новости Tish»' })
+  // Список закреплённого раскрыт сразу, единственное сообщение — тоже
+  const pinned = await within(chat).findByRole('region', { name: 'Закреплённые сообщения' })
+  expect(within(pinned).getByRole('button', { name: '🎬 Видео 1 · Первый день в Tish' })).toBeInTheDocument()
+  // Сам выбрал «Общий» — дальше раздел ведёт себя как обычно
+  await user.click(within(screen.getByRole('navigation', { name: 'Каналы' })).getByRole('button', { name: /^Общий/ }))
+  expect(await screen.findByRole('region', { name: 'Канал «Общий»' })).toBeInTheDocument()
+  expect(peekChannelRequest()).toBeNull()
+  window.location.hash = ''
 })

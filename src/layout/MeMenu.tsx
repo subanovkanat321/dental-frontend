@@ -7,6 +7,7 @@ import { useBack } from '../lib/back'
 import { openHelpChat } from '../lib/helpChat'
 import { openMine } from '../lib/route'
 import { openLink, telegram } from '../lib/telegram'
+import { openChannel } from '../community/intent'
 import { HELP_ITEMS, ME_ITEMS } from '../settings/items'
 import { startTour } from '../tour/state'
 import { useTipsOff, useTipsState } from '../tips/state'
@@ -129,6 +130,8 @@ const ME_ICON: Record<string, ReactNode> = {
   // Лампочка — «Совет дня»
   tips: <MiniIcon d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z" />,
   tour: <MiniIcon d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15.5 8.5l-2 5-5 2 2-5z" />,
+  // Кадр с треугольником «играть» — «Обучающие видео»
+  video: <MiniIcon d="M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM10 9l5 3-5 3z" />,
   instagram: <MiniIcon d="M4 4h16v16H4zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM17 7h.01" />,
   // «👥» — линией, как остальные значки меню
 }
@@ -199,6 +202,11 @@ export function HelpMenuItems({ me, onChat, onPick }: { me: Me; onChat: () => vo
       {HELP_ITEMS.filter((i) => !i.hidden && i.show(me)).map((i) => (
         <Item key={i.key} icon={ME_ICON[i.key]} tone={i.key} title={i.title} onClick={() => { onPick(); openMine('help', i.key) }} />
       ))}
+      {/* Обучающие ролики закреплены в «Сообщество» → «Новости Tish» (2026-12-22): отсюда — сразу к списку названий */}
+      {me.doctor && (
+        <Item icon={ME_ICON.video} tone="videos" title="Обучающие видео" hint="8 коротких роликов по разделам Tish"
+          onClick={() => { onPick(); openChannel('news', true) }} />
+      )}
       {/* Тот же тур, что при первом входе: 4–6 подсказок по главным местам */}
       <Item icon={ME_ICON.tour} tone="tour" title="Пройти тур ещё раз" hint="Подсказки по главным местам Tish" onClick={() => { onPick(); startTour() }} />
       <TipsAgainItem me={me} onPick={onPick} />

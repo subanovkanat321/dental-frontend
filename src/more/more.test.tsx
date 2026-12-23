@@ -90,14 +90,16 @@ test('руководитель: сверху карусель «Новости �
   expect(window.location.hash).toBe('#/cash')
 })
 
-test('ассистент: без выручки и без «Касса» в карусели; нет новостей — первым идёт совет', async () => {
+test('ассистент: без выручки и без «Касса» в карусели; нет новостей — карусель из советов и «Как сделать»', async () => {
   as(assistant, { news: [] })
   const page = await openMore()
   const today = within(page).getByRole('region', { name: 'Моя клиника сегодня' })
   expect(await within(today).findByRole('button', { name: '2 приёма' })).toBeInTheDocument()
   expect(within(today).queryByRole('button', { name: /выручка/ })).not.toBeInTheDocument()
   const slides = await slidesOf(page)
-  expect(slides[0]).toMatch(/^Совет\|/)
+  // Советы и «Как сделать» перемешаны (с 2026-12-17 порядок каждый заход свой) — первым может быть любой из них
+  expect(slides[0]).toMatch(/^(Совет|Как сделать)\|/)
+  expect(slides.some((x) => x.startsWith('Совет|'))).toBe(true)
   expect(slides).not.toContain('Как сделать|Касса')
   expect(slides.some((x) => x.startsWith('Новость'))).toBe(false)
 })
