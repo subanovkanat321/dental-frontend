@@ -237,7 +237,7 @@ test('«Провести»: подтверждение со свежими ит�
   const user = userEvent.setup()
   renderApp()
   await user.click(await screen.findByRole('button', { name: 'Продолжить: Весь склад' }))
-  await user.type(await screen.findByLabelText(/Комментарий к ведомости/), 'плановая')
+  await user.type(await screen.findByLabelText(/Комментарий к инвентаризации/), 'плановая')
   await user.click(screen.getByRole('button', { name: 'Провести' }))
   const dialog = await screen.findByRole('alertdialog')
   expect(dialog).toHaveTextContent('Провести инвентаризацию? Посчитано 2 из 3.')

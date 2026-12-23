@@ -264,14 +264,18 @@ export function StocktakeSheet({ sheet, me, back, onClose, onPosted }: {
       )}
 
       <label className="stocktake-field stocktake-note">
-        <span>Комментарий к ведомости <span className="hint">(необязательно)</span></span>
+        <span>Комментарий к инвентаризации <span className="hint">(необязательно)</span></span>
         <input value={note} maxLength={300} placeholder="Например: плановая, конец квартала" onChange={(e) => setNote(e.target.value)} />
       </label>
       {failed && <p className="error" role="alert">{failed.fieldErrors.items ?? failed.fieldErrors.note ?? failed.message}</p>}
       {checkError && <p className="error" role="alert">{checkError}</p>}
       {invalid && <p className="error" role="alert">Количество — целое число от 0 до 100 000: поправьте выделенные строки</p>}
-      <div className="save-bar stocktake-save" data-state={saver.state === 'idle' ? undefined : saver.state === 'dirty' ? 'saving' : saver.state}>
-        <span className="save-bar-text" role="status">{saveText}<span className="stocktake-save-count"> · посчитано {counted} из {lines.length}</span></span>
+      {/* Полоса всегда на экране, поэтому «Сохранено» — спокойным текстом, а не зелёной полосой; красная — только ошибка */}
+      <div className="save-bar stocktake-save" data-state={saver.state === 'error' ? 'error' : saver.state === 'dirty' || saver.state === 'saving' ? 'saving' : undefined}>
+        <span className="save-bar-text" role="status">
+          <span className={saver.state === 'saved' ? 'tone-ok' : undefined}>{saveText}</span>
+          <span className="stocktake-save-count"> · посчитано {counted} из {lines.length}</span>
+        </span>
         <span className="stocktake-save-actions">
           {saver.state === 'error' && <button type="button" className="btn" onClick={() => void flush()}>Повторить</button>}
           <button type="button" className="btn primary" disabled={counted === 0 || invalid || post.isPending}
