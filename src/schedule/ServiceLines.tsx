@@ -120,7 +120,7 @@ export function ServiceLines({ appointment: a, me, canEdit, prices }: { appointm
       )}
       {editable && (adding ? (
         <div className="service-line-add">
-          <ServicePicker aria-label="Добавить услугу" services={offered} value="" prices={prices} placeholder="Выберите услугу…"
+          <ServicePicker instant aria-label="Добавить услугу" services={offered} value="" prices={prices} placeholder="Выберите услугу…"
             onChange={(id) => {
               if (id === '') return
               // Та же услуга уже есть (без зубов) — «× 2» к ней, а не вторая такая же строка (2026-11-21, владелец)

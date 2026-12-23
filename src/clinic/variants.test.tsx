@@ -2,7 +2,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import type { Schemas } from '../api/client'
 import { createQueryClient } from '../api/queryClient'
@@ -81,18 +81,38 @@ test('из обычной услуги — варианты по готовом�
   expect(within(panel).getAllByLabelText('Цена «от», сом')[0]).toHaveValue(3000)
 })
 
-test('выбор услуги: сначала услуга, потом вариант кнопкой', async () => {
+function renderPicker(node: ReactNode) {
+  render(<QueryClientProvider client={createQueryClient({ queries: { retry: false } })}>{node}</QueryClientProvider>)
+}
+const variant = (name: RegExp) => within(screen.getByRole('group', { name: 'Вариант: Лечение каналов' })).getByRole('button', { name })
+
+test('новая запись: выбрали услугу — сразу первый вариант, кнопки появились только теперь', async () => {
   const user = userEvent.setup()
   function Host() {
-    const [value, setValue] = useState<number | ''>('')
-    return <><ServicePicker aria-label="Услуга" prices value={value} services={FAMILY} onChange={(id) => setValue(id)} /><output>{value}</output></>
+    const [ids, setIds] = useState<number[]>([])
+    return <><ServicePicker multiple aria-label="Услуга" prices values={ids} services={FAMILY} onChange={setIds} /><output>{ids.join()}</output></>
   }
-  render(<QueryClientProvider client={createQueryClient({ queries: { retry: false } })}><Host /></QueryClientProvider>)
+  renderPicker(<Host />)
+  expect(screen.queryByRole('group', { name: 'Вариант: Лечение каналов' })).not.toBeInTheDocument()
   await choose(screen.getByRole('combobox', { name: 'Услуга' }), 'Лечение каналов · 2 варианта')
-  expect(screen.getByRole('status')).toHaveTextContent('')
-  await user.click(within(screen.getByRole('group', { name: 'Вариант: Лечение каналов' })).getByRole('button', { name: /2 канала/ }))
-  expect(screen.getByRole('status')).toHaveTextContent('2')
-  // Выбрали — варианты остаются под рукой: можно поменять одним нажатием
-  await user.click(screen.getByRole('button', { name: /1 канал/ }))
-  expect(screen.getByRole('status')).toHaveTextContent('1')
+  expect(screen.getByRole('status')).toHaveTextContent(/^1$/)
+  expect(variant(/1 канал/)).toHaveAttribute('aria-pressed', 'true')
+  await user.click(variant(/2 канала/))
+  expect(screen.getByRole('status')).toHaveTextContent(/^2$/)
+  await user.click(screen.getByRole('button', { name: 'Убрать: Лечение каналов (2 канала)' }))
+  expect(screen.queryByRole('group', { name: 'Вариант: Лечение каналов' })).not.toBeInTheDocument()
+})
+
+test('услуги приёма: вариант можно поменять до «Добавить» — лишняя строка не появляется', async () => {
+  const user = userEvent.setup()
+  const add = vi.fn()
+  renderPicker(<ServicePicker instant aria-label="Услуга" value="" services={FAMILY} onChange={(id) => add(id)} />)
+  await choose(screen.getByRole('combobox', { name: 'Услуга' }), 'Лечение каналов · 2 варианта')
+  expect(add).not.toHaveBeenCalled()
+  expect(screen.getByRole('button', { name: 'Добавить: 1 канал' })).toBeInTheDocument()
+  await user.click(variant(/2 канала/))
+  await user.click(screen.getByRole('button', { name: 'Добавить: 2 канала' }))
+  expect(add.mock.calls).toEqual([[2]])
+  await choose(screen.getByRole('combobox', { name: 'Услуга' }), 'Лечение кариеса · 60 мин')
+  expect(add.mock.calls).toEqual([[2], [3]])
 })

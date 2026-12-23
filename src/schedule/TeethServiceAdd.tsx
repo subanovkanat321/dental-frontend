@@ -45,7 +45,7 @@ export function TeethServiceAdd({ appointment: a, me, teeth, onDone }: { appoint
   const error = action.error ? action.error.fieldErrors.teeth ?? action.error.fieldErrors.qty ?? action.error.fieldErrors.serviceTypeId ?? action.error.message : null
   return (
     <div className="teeth-service">
-      <ServicePicker aria-label="Услуга на выбранные зубы" services={offered} value="" prices={prices} placeholder="Выберите услугу…"
+      <ServicePicker instant aria-label="Услуга на выбранные зубы" services={offered} value="" prices={prices} placeholder="Выберите услугу…"
         onChange={pick} />
       <p className="hint small">Одна строка в «Услугах» приёма: зубы {teeth.join(', ')}, количество — по числу зубов ({teeth.length}), у цены «за посещение», «за челюсть» и «за час» — 1. Цена — по прайсу.</p>
       {added && (
