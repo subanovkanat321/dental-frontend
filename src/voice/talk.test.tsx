@@ -313,7 +313,8 @@ test('вопрос о приложении — помощнику по базе 
   phrases = ['как принять доплату']
   const { user, panel } = await openChat()
   await user.click(await within(panel).findByRole('button', { name: 'Альтрон' }))
-  await waitForSlow(() => expect(spoken).toEqual(['Слушаю.', 'Карточка приёма → Принять доплату.']))
+  // Стрелка пути вслух — пауза
+  await waitForSlow(() => expect(spoken).toEqual(['Слушаю.', 'Карточка приёма, Принять доплату.']))
   expect(support).toBe(1)
   await paused()
   // Ответ помощника по базе знаний — тоже на экране; пометки «без ИИ» у него нет

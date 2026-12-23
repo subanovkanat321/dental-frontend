@@ -206,6 +206,7 @@ export const HELP_SCREENS: Record<string, string> = {
   'pomosh/pomosch': 'm:help/support',
   'pomosh/tish-ai': 'a:chat',
   'pomosh/golosovoj-pomoshchnik': 'a:chat — в чате нажмите «Альтрон»',
+  'pomosh/klinicheskie-protokoly': 'a:chat — спросите в чате или голосом у «Альтрона»',
   'pomosh/soobshestvo': 'p:community',
   'pomosh/obuchayushchie-video': 'p:community',
   'pomosh/poisk': '',

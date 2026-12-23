@@ -51,6 +51,22 @@ const UNIT = new RegExp(`(\\d+(?:[.,]\\d+)?)\\s*(мин|шт|мес|нед|дн|
 const sentenceDot = (dot: string, rest: string) => (dot && /^[ \t]*(?:$|\n|[A-ZА-ЯЁ])/.test(rest) ? '.' : '')
 const PERCENT = /(\d+(?:[.,]\d+)?)\s*%/g
 
+/** «11.06.2012» (так пишут дату приказа) — «11 июня 2012 года»: по цифрам голос читает «одиннадцать ноль шесть…». */
+const MONTH_BY_NUMBER = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября',
+  'декабря']
+const NUMERIC_DATE = /(?<![\d.])(\d{1,2})\.(\d{2})\.(\d{4})(?![\d.])/g
+
+/**
+ * ЗАГОЛОВОК ПРОПИСНЫМИ (так в текстах клинических протоколов) голос может прочитать по буквам — читаем обычными, с
+ * заглавной. Короткие сокращения («МКБ», «МЗ КР», «ОПГ и КЛКТ») не трогаем: в куске должно быть слово от пяти букв.
+ */
+const CAPS_RUN = /(?<![\p{L}\p{N}])\p{Lu}+(?:[\s,–—-]+\p{Lu}+)*(?![\p{L}\p{N}])/gu
+const calm = (run: string) =>
+  (/\p{Lu}{5}/u.test(run) ? run[0]! + run.slice(1).toLowerCase() : run)
+
+/** «Приказ МЗ КР», «протокол МЗ КР» — «Минздрава Кыргызстана»: буквы «эм-зэ ка-эр» на слух не разобрать. */
+const MINISTRY = /((?:протокол|приказ|руководств)\p{L}*)\s+МЗ\s+КР(?![\p{L}\p{N}])/giu
+
 /** «1 минута», «2 минуты», «5 минут»; дробное («1,5») — «часа». */
 function plural(number: string, forms: [string, string, string]): string {
   if (/[.,]/.test(number)) return forms[1]
@@ -72,7 +88,8 @@ const SAID: [RegExp, string][] = [
 /**
  * Грамотное чтение (владелец 2026-12-23: «серьёзный грамотный голос»): то, что на экране записано коротко, вслух
  * звучит словами — «ср 24 дек.» → «среда, 24 декабря», «10:00–10:30» → «с 10:00 до 10:30», «+15 мин» → «плюс 15 минут»,
- * «№ 3» → «номер 3», «20%» → «20 процентов», «Tish AI» → «Тиш эй-ай».
+ * «№ 3» → «номер 3», «20%» → «20 процентов», «Tish AI» → «Тиш эй-ай», «Приказ МЗ КР № 327 от 11.06.2012» → «Приказ
+ * Минздрава Кыргызстана номер 327 от 11 июня 2012 года», «ЛЕЧЕНИЕ ГИНГИВИТА» → «Лечение гингивита».
  */
 function literate(text: string): string {
   let out = text
@@ -84,6 +101,11 @@ function literate(text: string): string {
     .replace(UNIT, (m: string, n: string, unit: string, dot: string, at: number, all: string) =>
       `${n} ${plural(n, UNITS[unit.toLowerCase()]!)}${sentenceDot(dot, all.slice(at + m.length))}`)
     .replace(PERCENT, (_m, n: string) => `${n} ${plural(n, ['процент', 'процента', 'процентов'])}`)
+    .replace(NUMERIC_DATE, (m: string, day: string, month: string, year: string) =>
+      (Number(day) >= 1 && Number(day) <= 31 && MONTH_BY_NUMBER[Number(month) - 1]
+        ? `${Number(day)} ${MONTH_BY_NUMBER[Number(month) - 1]} ${year} года` : m))
+    .replace(MINISTRY, '$1 Минздрава Кыргызстана')
+    .replace(CAPS_RUN, calm)
     .replace(/№\s*(?=\d)/g, 'номер ')
     .replace(/(^|[\s(])\+(?=\d)/gm, '$1плюс ')
     .replace(/(^|[\s(])−(?=\d)/gm, '$1минус ')
@@ -108,7 +130,9 @@ export function speakable(text: string, maxChars = SPEECH_MAX_CHARS): string {
     .replace(/(^|[^\d:])0(\d:[0-5]\d)(?![\d:])/g, '$1$2')
     // «10:00 — Асанова А.»: тире между частями — пауза
     .replace(/\s+[—–]\s+/g, ', ')
-    .replace(/[*_`#>|]+/g, ' ')
+    // «Касса → Принять оплату», «раздел → подраздел»: стрелка — пауза; скобки пометок «[…]» вслух не нужны
+    .replace(/\s*→\s*/g, ', ')
+    .replace(/[*_`#>|[\]]+/g, ' ')
     .replace(/[«»"]/g, '')
     .split('\n')
     .map((line) => line.replace(/^\s*(?:[-•·▪◦]|\d+[.)])\s+/, '').replace(/\s*·\s*/g, ', ').replace(/\s+/g, ' ').trim())
