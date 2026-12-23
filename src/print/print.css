@@ -508,10 +508,10 @@ html .doc-preview > .segments.segments > button { white-space: nowrap; }
 /* Лист «Назначения» (V369): ширина колонок задана — длинное название или доза переносятся, а не раздвигают таблицу */
 .print-sheet .rx-table { table-layout: fixed; }
 .print-sheet .rx-table :is(th, td) { overflow-wrap: break-word; hyphens: auto; }
-.print-sheet .rx-table th:nth-child(1) { width: 7%; }
-.print-sheet .rx-table th:nth-child(2) { width: 31%; }
-.print-sheet .rx-table th:nth-child(3) { width: 20%; }
-.print-sheet .rx-table th:nth-child(5) { width: 13%; }
+.print-sheet .rx-table th:nth-child(1) { width: 6%; }
+.print-sheet .rx-table th:nth-child(2) { width: 36%; }
+.print-sheet .rx-table th:nth-child(3) { width: 19%; }
+.print-sheet .rx-table th:nth-child(5) { width: 12%; }
 
 /* «Выписка из медкарты» (бэкенд MedicalExtracts): разделы, приёмы не рвутся между страницами */
 .print-sheet .extract-h { margin: 14px 0 4px; font-size: 1.05em; }
