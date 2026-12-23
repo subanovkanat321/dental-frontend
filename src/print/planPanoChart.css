@@ -6,19 +6,15 @@
 .plan-pano .pano-gum { position: absolute; inset: 0; width: 100%; height: 100%; filter: blur(1cqw); }
 .plan-pano .pano-gum path { fill: #f2b3b0; opacity: .5; }
 .plan-pano .pano-row { position: absolute; inset: 0; pointer-events: none; }
-.plan-pano .pano-tooth { position: absolute; display: block; filter: drop-shadow(0 .25cqw .4cqw rgb(60 40 30 / .28)); }
-.plan-pano .pano-tooth .tooth-glyph { width: 100%; max-width: none; }
-.plan-pano .pano-num {
-  position: absolute; left: 50%; transform: translateX(-50%) rotate(calc(-1 * var(--a, 0deg))); font-size: 2.3cqw; font-weight: 600; line-height: 1;
-  color: #4a5f5e; white-space: nowrap;
-}
-.plan-pano [data-jaw="upper"] .pano-num { top: -3.4cqw; }
-.plan-pano [data-jaw="lower"] .pano-num { bottom: -3.4cqw; }
-.plan-pano .pano-tooth.planned { outline: 0.3cqw dashed #0f8577; outline-offset: 0.4cqw; border-radius: 1cqw; background: rgb(15 133 119 / .1); }
+.plan-pano .pano-tooth { position: absolute; display: block; }
+.plan-pano .pano-tooth .tooth-glyph { position: relative; display: block; width: 100%; max-width: none; filter: drop-shadow(0 .2cqw .3cqw rgb(60 40 30 / .28)); }
+.plan-pano .pano-num { position: absolute; transform: translate(-50%, -50%); font-size: 2.6cqw; font-weight: 600; line-height: 1; color: #4a5f5e; white-space: nowrap; }
+.plan-pano .planned .pano-num { padding: .5cqw .9cqw; border-radius: 2cqw; background: #0f8577; color: #fff; font-weight: 700; }
+.plan-pano .pano-back { position: absolute; border-radius: 1.4cqw; background: #bfe6df; }
 .plan-pano .pano-stage {
-  position: absolute; right: -0.6cqw; top: 40%; min-width: 2.6cqw; height: 2.6cqw; border-radius: 50%; display: grid; place-items: center;
-  background: #e0a030; color: #fff; font: 600 1.7cqw/1 inherit; font-style: normal;
+  position: absolute; left: 50%; top: 14%; transform: translateX(-50%); min-width: 3cqw; height: 3cqw; border-radius: 50%; display: grid; place-items: center;
+  background: #e0a030; color: #fff; font: 600 2cqw/1 inherit; font-style: normal;
 }
+.plan-pano .pano-stage[data-jaw="lower"] { top: auto; bottom: 14%; }
 .plan-pano { break-inside: avoid; }
 .plan-pano .pano-canvas, .plan-pano svg { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-.plan-pano .planned .pano-num { color: #0b6b60; font-weight: 700; }
