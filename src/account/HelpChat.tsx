@@ -2,6 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
+import { LinkedText } from '../lib/LinkedText'
+import { openLink } from '../lib/telegram'
 import { shortDate, timeOf } from '../lib/time'
 import { useClose } from '../lib/useClose'
 import { useMedia } from '../lib/useMedia'
@@ -238,7 +240,7 @@ export function HelpChatPanel({ me, ticketId, voice, onClose, onOpenLink }: {
     else if (button.link) {
       onClose()
       onOpenLink?.(button.link)
-    } else if (button.url) window.open(button.url, '_blank', 'noopener')
+    } else if (button.url) openLink(button.url)
   }
   const t = thread.data?.ticket
   const messages = id == null ? [] : thread.data?.messages ?? []
@@ -332,7 +334,7 @@ export function HelpChatPanel({ me, ticketId, voice, onClose, onOpenLink }: {
         {lines.map((l) => (
           <div key={`a${l.key}`} className={l.mine ? 'ticket-msg assist-msg mine' : 'ticket-msg assist-msg from-platform'}>
             {!l.mine && <p className="hint">Tish AI{l.template && <span className="assist-template"> · ⚡ без ИИ — лимит не тратится</span>}</p>}
-            <p className="assist-text">{l.text}</p>
+            <p className="assist-text"><LinkedText text={l.text} /></p>
             {l.rows && l.rows.length > 0 && (
               <div className="assist-buttons">
                 {l.rows.map((row, r) => (
@@ -352,7 +354,7 @@ export function HelpChatPanel({ me, ticketId, voice, onClose, onOpenLink }: {
         {messages.filter((m) => m.fromPlatform || !lines.some((l) => l.mine && l.text.trim() === m.text?.trim())).map((m) => (
           <div key={m.id} className={m.fromPlatform ? 'ticket-msg from-platform' : 'ticket-msg'}>
             <p className="hint">{m.fromBot ? '🤖 ' : ''}{m.author} · {m.createdAt ? `${shortDate(m.createdAt)} ${timeOf(m.createdAt)}` : ''}</p>
-            <p>{m.text}</p>
+            <p><LinkedText text={m.text ?? ''} /></p>
           </div>
         ))}
         {ask.isPending && <p className="hint"><Spinner />{info.data?.ai === false ? 'Отправляем…' : 'Помощник думает…'}</p>}

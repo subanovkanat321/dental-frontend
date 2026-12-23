@@ -734,7 +734,7 @@ details.agreement-box { max-height: none; }
 .ticket-thread { display: grid; gap: 8px; }
 .ticket-msg { padding: 8px 10px; border-radius: var(--r-md); background: var(--sunken); }
 .ticket-msg.from-platform { background: var(--accent-soft); }
-.ticket-msg p { margin: 0; white-space: pre-wrap; }
+.ticket-msg p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .faq { padding: 8px 0; border-top: 1px solid var(--separator); }
 .faq summary { cursor: pointer; font-weight: 600; }
 .faq p { margin: 6px 0 0; }

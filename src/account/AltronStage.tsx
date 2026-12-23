@@ -6,6 +6,7 @@ import { api, unwrap, type Schemas } from '../api/client'
 import { useNewQuestions } from '../api/questions'
 import { useBack } from '../lib/back'
 import { plural } from '../lib/plural'
+import { openLink } from '../lib/telegram'
 import { somNumber, timeOf, ZONE } from '../lib/time'
 import { useDialog } from '../lib/useDialog'
 import { useWakeLock } from '../lib/wakeLock'
@@ -105,7 +106,7 @@ export function AltronStage({ me, state, heard, asked, answer, note, level, beat
   const line = state === 'listening' && heard ? `«${heard}»` : asked ? `«${asked}»` : HINT[state]
   const open = (link?: string, url?: string) => {
     if (link) onOpen(link)
-    else if (url) window.open(url, '_blank', 'noopener')
+    else if (url) openLink(url)
   }
   return createPortal(
     <div ref={dialog} className="altron" role="dialog" aria-modal="true" aria-label={`${VOICE_NAME} — разговор голосом`} data-state={state}>
