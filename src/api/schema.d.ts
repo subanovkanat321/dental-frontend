@@ -8244,6 +8244,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/assist/speak": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["speak"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/assist/quick": {
         parameters: {
             query?: never;
@@ -20533,6 +20549,9 @@ export interface components {
         AssistControllerHeard: {
             text: string;
         };
+        AssistControllerSpeak: {
+            text: string;
+        };
         AssistChatQuick: {
             id: string;
         };
@@ -20548,6 +20567,8 @@ export interface components {
             data?: string;
             link?: string;
             url?: string;
+            /** @enum {string} */
+            role?: "yes" | "no" | "choice";
         };
         AssistChatPress: {
             data: string;
@@ -23237,7 +23258,7 @@ export interface components {
         };
         AiUsageStoreKindRow: {
             /** @enum {string} */
-            kind?: "VISIT_REPORT" | "DICTATION" | "QUESTION_DRAFT" | "POST_TEXT" | "PHOTO_FRAME" | "COMEBACK" | "BOT_ANSWER" | "MEMO_TRANSLATION" | "CHAT_TRANSLATION" | "STAFF_ASSIST" | "PLAN_EXPLANATION" | "CONCERN" | "PRICE_LIST" | "INVOICE" | "VOICE_TEXT" | "SUPPORT" | "WEEK_REVIEW" | "OTHER";
+            kind?: "VISIT_REPORT" | "DICTATION" | "QUESTION_DRAFT" | "POST_TEXT" | "PHOTO_FRAME" | "COMEBACK" | "BOT_ANSWER" | "MEMO_TRANSLATION" | "CHAT_TRANSLATION" | "STAFF_ASSIST" | "PLAN_EXPLANATION" | "CONCERN" | "PRICE_LIST" | "INVOICE" | "VOICE_TEXT" | "VOICE_SPEECH" | "SUPPORT" | "WEEK_REVIEW" | "OTHER";
             label?: string;
             /** Format: int64 */
             actions: number;
@@ -25253,6 +25274,9 @@ export interface components {
         };
         AssistControllerVoice: {
             available: boolean;
+            speech: boolean;
+            /** Format: int32 */
+            speechMaxChars: number;
         };
         AssistChatQuickChip: {
             id: string;
@@ -42763,6 +42787,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AssistControllerHeard"];
+                };
+            };
+        };
+    };
+    speak: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssistControllerSpeak"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
                 };
             };
         };

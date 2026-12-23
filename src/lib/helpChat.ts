@@ -11,8 +11,11 @@ import { useSyncExternalStore } from 'react'
  * эффект страницы срабатывает раньше, чем Shell успел бы подписаться, — событие потерялось бы.
  */
 
-/** Что открыто: переписка `ticketId` или новый вопрос; null — чат закрыт. */
-export type HelpChatRequest = { ticketId?: number }
+/**
+ * Что открыто: переписка `ticketId` или новый вопрос; null — чат закрыт. `voice` — просьба сразу говорить с «Альтроном»
+ * (номер просьбы: новый номер — новый разговор, даже если чат уже открыт).
+ */
+export type HelpChatRequest = { ticketId?: number; voice?: number }
 
 let current: HelpChatRequest | null = null
 const listeners = new Set<() => void>()
@@ -24,6 +27,16 @@ function set(next: HelpChatRequest | null): void {
 
 export function openHelpChat(ticketId?: number): void {
   set({ ticketId })
+}
+
+let voiceRequests = 0
+
+/**
+ * «Альтрон» с любого экрана («Помощь → Альтрон»): открыть чат и сразу говорить. Звать прямо из обработчика нажатия —
+ * тот, кто зовёт, сам «будит» звук (voice/speaker: браузер разрешает его только в нажатии).
+ */
+export function openTalk(): void {
+  set({ ticketId: current?.ticketId, voice: ++voiceRequests })
 }
 
 export function closeHelpChat(): void {

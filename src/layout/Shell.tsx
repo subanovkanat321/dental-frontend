@@ -762,7 +762,7 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
       )}
       {help && (
         <div className="help-float" onClick={(e) => e.target === e.currentTarget && closeHelpChat()}>
-          <Suspense fallback={null}><HelpChatPanel key={help.ticketId ?? 'new'} me={me} ticketId={help.ticketId} onClose={closeHelpChat}
+          <Suspense fallback={null}><HelpChatPanel key={help.ticketId ?? 'new'} me={me} ticketId={help.ticketId} voice={help.voice} onClose={closeHelpChat}
             onOpenLink={(link) => whenHistorySettled(() => onOpenLink?.(link))} /></Suspense>
         </div>
       )}

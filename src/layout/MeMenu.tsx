@@ -4,7 +4,10 @@ import { createPortal } from 'react-dom'
 import { logout, type Schemas } from '../api/client'
 import { TISH_INSTAGRAM, TISH_INSTAGRAM_NAME } from '../lib/brand'
 import { useBack } from '../lib/back'
-import { openHelpChat } from '../lib/helpChat'
+import { openTalk, openHelpChat } from '../lib/helpChat'
+import { mayListen } from '../voice/listener'
+import { VOICE_NAME } from '../voice/persona'
+import { appSpeaker } from '../voice/speaker'
 import { openMine } from '../lib/route'
 import { openLink, telegram } from '../lib/telegram'
 import { openChannel } from '../community/intent'
@@ -132,6 +135,8 @@ const ME_ICON: Record<string, ReactNode> = {
   tour: <MiniIcon d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15.5 8.5l-2 5-5 2 2-5z" />,
   // Кадр с треугольником «играть» — «Обучающие видео»
   video: <MiniIcon d="M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM10 9l5 3-5 3z" />,
+  // Микрофон — «Альтрон», разговор голосом
+  talk: <MiniIcon d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3M8.5 21h7" />,
   instagram: <MiniIcon d="M4 4h16v16H4zM12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM17 7h.01" />,
   // «👥» — линией, как остальные значки меню
 }
@@ -199,6 +204,12 @@ export function HelpMenuItems({ me, onChat, onPick }: { me: Me; onChat: () => vo
   return (
     <>
       <Item icon={ME_ICON.chat} tone="chat" title="Спросить помощника" hint="Чат: ответит сразу, не знает — передаст команде Tish" onClick={() => { onPick(); onChat() }} />
+      {/* «Альтрон» (2026-12-23) — тот же помощник голосом, с любого экрана. Звук «будим» прямо в нажатии: окно чата
+          появится позже, а браузер разрешает голос только в ответ на действие человека */}
+      {me.doctor && mayListen() && (
+        <Item icon={ME_ICON.talk} tone="talk" title={`${VOICE_NAME} — голосом`} hint="Спросите вслух — ответ прозвучит"
+          onClick={() => { onPick(); appSpeaker().unlock(); openTalk() }} />
+      )}
       {HELP_ITEMS.filter((i) => !i.hidden && i.show(me)).map((i) => (
         <Item key={i.key} icon={ME_ICON[i.key]} tone={i.key} title={i.title} onClick={() => { onPick(); openMine('help', i.key) }} />
       ))}

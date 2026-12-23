@@ -20940,6 +20940,35 @@
         }
       }
     },
+    "/api/assist/speak" : {
+      "post" : {
+        "tags" : [ "assist-controller" ],
+        "operationId" : "speak",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AssistControllerSpeak"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/assist/quick" : {
       "get" : {
         "tags" : [ "assist-controller" ],
@@ -47922,6 +47951,16 @@
         },
         "required" : [ "text" ]
       },
+      "AssistControllerSpeak" : {
+        "properties" : {
+          "text" : {
+            "type" : "string",
+            "maxLength" : 4000,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "text" ]
+      },
       "AssistChatQuick" : {
         "properties" : {
           "id" : {
@@ -47971,6 +48010,10 @@
           },
           "url" : {
             "type" : "string"
+          },
+          "role" : {
+            "type" : "string",
+            "enum" : [ "yes", "no", "choice" ]
           }
         },
         "required" : [ "text" ]
@@ -54946,7 +54989,7 @@
         "properties" : {
           "kind" : {
             "type" : "string",
-            "enum" : [ "VISIT_REPORT", "DICTATION", "QUESTION_DRAFT", "POST_TEXT", "PHOTO_FRAME", "COMEBACK", "BOT_ANSWER", "MEMO_TRANSLATION", "CHAT_TRANSLATION", "STAFF_ASSIST", "PLAN_EXPLANATION", "CONCERN", "PRICE_LIST", "INVOICE", "VOICE_TEXT", "SUPPORT", "WEEK_REVIEW", "OTHER" ]
+            "enum" : [ "VISIT_REPORT", "DICTATION", "QUESTION_DRAFT", "POST_TEXT", "PHOTO_FRAME", "COMEBACK", "BOT_ANSWER", "MEMO_TRANSLATION", "CHAT_TRANSLATION", "STAFF_ASSIST", "PLAN_EXPLANATION", "CONCERN", "PRICE_LIST", "INVOICE", "VOICE_TEXT", "VOICE_SPEECH", "SUPPORT", "WEEK_REVIEW", "OTHER" ]
           },
           "label" : {
             "type" : "string"
@@ -60031,9 +60074,16 @@
         "properties" : {
           "available" : {
             "type" : "boolean"
+          },
+          "speech" : {
+            "type" : "boolean"
+          },
+          "speechMaxChars" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         },
-        "required" : [ "available" ]
+        "required" : [ "available", "speech", "speechMaxChars" ]
       },
       "AssistChatQuickChip" : {
         "properties" : {

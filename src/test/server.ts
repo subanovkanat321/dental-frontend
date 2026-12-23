@@ -163,7 +163,7 @@ export const server = setupServer(
   // Карточка дня Tish AI: пустой день — без денег и медкарты (тесты дня ставят свои цифры)
   http.get('*/api/assist/day', () => HttpResponse.json({ own: true, total: 0, done: 0, left: 0, unconfirmedTomorrow: 0,
     unconfirmedLink: 'screen=booked&day=tomorrow&unconfirmed=1', tasks: 0 } satisfies Schemas['DayCardDay'])),
-  http.get('*/api/assist/voice', () => HttpResponse.json({ available: false } satisfies Schemas['AssistControllerVoice'])),
+  http.get('*/api/assist/voice', () => HttpResponse.json({ available: false, speech: false, speechMaxChars: 600 } satisfies Schemas['AssistControllerVoice'])),
   http.get('*/api/me/password', () => HttpResponse.json({ phoneLogin: false, passwordSet: false, temporary: false, telegram: false, telegramCode: false } satisfies Schemas['PasswordControllerPasswordState'])),
   // «Мой профиль → Почта»: по умолчанию почта на сервере не настроена — блока нет (почту проверяет profileEmail.test)
   http.get('*/api/me/email', () => HttpResponse.json({ email: undefined, phoneLogin: false, available: false } satisfies Schemas['MyEmailControllerMyEmail'])),

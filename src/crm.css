@@ -3408,6 +3408,7 @@ a.menu-item { box-sizing: border-box; text-decoration: none; }
 .menu-item[data-icon=chat] .menu-ico { color: var(--ico-help); }
 .menu-item[data-icon=guide] .menu-ico { color: var(--ico-learn); }
 .menu-item[data-icon=videos] .menu-ico { color: var(--ico-appearance); }
+.menu-item[data-icon=talk] .menu-ico { color: var(--ico-schedule); }
 .menu-item[data-icon=support] .menu-ico { color: var(--ico-support); }
 .menu-item[data-icon=survey] .menu-ico { color: var(--ico-stock); }
 .menu-item[data-icon=privacy] .menu-ico { color: var(--ico-settings); }

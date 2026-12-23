@@ -4,20 +4,10 @@ import { useEffect, useRef, useState } from 'react'
 import { api, ApiError, unwrap, upload, type Schemas } from '../api/client'
 import { Spinner } from '../layout/Loading'
 import { speechRecognition, type Recognition } from '../lib/speech'
-import { SPEECH_AUDIO, watchSpeechEnd } from '../lib/voiceRecording'
+import { canRecord, recordingFileName, recordingMimeType, SPEECH_AUDIO, watchSpeechEnd } from '../lib/voiceRecording'
 
 /** Дольше фраза помощнику не нужна: запись остановится сама (сервер берёт до 2 МБ). */
 export const MAX_SECONDS = 60
-
-/** Что умеет записывать браузер: Chrome и Android — webm/opus, iPhone (Safari) — mp4. */
-function mimeType(): string | undefined {
-  const types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus']
-  return types.find((t) => typeof MediaRecorder.isTypeSupported === 'function' && MediaRecorder.isTypeSupported(t))
-}
-
-function canRecord(): boolean {
-  return typeof window !== 'undefined' && typeof window.MediaRecorder === 'function' && Boolean(navigator.mediaDevices?.getUserMedia)
-}
 
 /**
  * Микрофон в чате «Tish AI»: нажал — говорите, замолчали (или нажали ещё раз) — текст встаёт в поле — сотрудник видит, что поняли, и сам
@@ -117,8 +107,7 @@ export function VoiceButton({ onText }: { onText: (text: string) => void }) {
     setState('sending')
     try {
       const form = new FormData()
-      const ext = blob.type.includes('mp4') ? 'm4a' : blob.type.includes('ogg') ? 'ogg' : 'webm'
-      form.append('file', blob, `voice.${ext}`)
+      form.append('file', blob, recordingFileName(blob.type))
       const heard = await upload<Schemas['AssistControllerHeard']>('/api/assist/voice', form)
       onText(heard.text)
     }
@@ -140,7 +129,7 @@ export function VoiceButton({ onText }: { onText: (text: string) => void }) {
       setError('Нет доступа к микрофону — разрешите его в настройках браузера или напишите словами')
       return
     }
-    const type = mimeType()
+    const type = recordingMimeType()
     const r = new MediaRecorder(stream, type ? { mimeType: type } : undefined)
     const chunks: Blob[] = []
     r.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data) }

@@ -7,6 +7,9 @@ import { useClose } from '../lib/useClose'
 import { useMedia } from '../lib/useMedia'
 import { Spinner } from '../layout/Loading'
 import { useSwipeDown } from '../layout/useSwipeDown'
+import { VOICE_NAME } from '../voice/persona'
+import { TalkIcon, TalkStage } from '../voice/TalkStage'
+import { useTalk, type TalkAnswer } from '../voice/useTalk'
 import { DayCard } from './DayCard'
 import { VoiceButton } from './VoiceButton'
 import './helpchat.css'
@@ -29,6 +32,10 @@ const FALLBACK = ['Расписание на сегодня', 'Кто не по�
 /** Готовых вопросов на виду сразу; остальные — под «Ещё вопросы ▾». */
 export const QUICK_SHOWN = 5
 
+/** Что «Альтрон» говорит, когда вопрос ушёл людям, а не получил ответ сразу. */
+const VOICE_PASSED = 'Передал вопрос команде Tish — ответ придёт сюда и в Telegram.'
+const VOICE_NO_BOT = 'На этот вопрос я не отвечу голосом. Напишите его текстом — передам команде Tish.'
+
 /**
  * Чат «Ассистент Tish» (кнопка посередине нижнего меню телефона, круглая справа внизу на компьютере, «Помощь → Спросить
  * помощника»). С 2026-12-12 — как в боте сотрудников: сообщение сначала рабочему помощнику (`POST /api/assist/chat`:
@@ -37,12 +44,17 @@ export const QUICK_SHOWN = 5
  * только по «✅ Да» под карточкой (сервер). Не его («как добавить врача?») — помощнику техподдержки по базе знаний,
  * как раньше: не уверен — вопрос уходит команде Tish, их ответ придёт сюда же и в Telegram; такая переписка — обычное
  * обращение (видно в «Ваших обращениях»). Разговор с рабочим помощником нигде не хранится — только в открытом окне.
+ * <p>
+ * «Альтрон» (2026-12-23) — тот же помощник голосом: кнопка в шапке, дальше руки свободны (voice/useTalk). Вопрос и
+ * ответ встают в переписку как обычно — «Альтрон» ещё и читает ответ вслух; карточку подтверждают словом «да».
  */
-export function HelpChatPanel({ me, ticketId, onClose, onOpenLink }: {
+export function HelpChatPanel({ me, ticketId, voice, onClose, onOpenLink }: {
   /** Сотрудник — сверху нового разговора карточка дня (DayCard); нет — только чат */
   me?: Me
   /** Продолжить эту переписку; нет — новый вопрос. */
   ticketId?: number
+  /** Открыли сразу голосом («Помощь → Альтрон»): номер просьбы — новый номер начинает разговор */
+  voice?: number
   onClose: () => void
   /** Кнопка-ссылка ассистента («appointment=12», «assist=…») — открыть в приложении, как уведомление колокольчика */
   onOpenLink?: (link: string) => void
@@ -80,7 +92,11 @@ export function HelpChatPanel({ me, ticketId, onClose, onOpenLink }: {
   // Рабочий помощник: сначала он; «не его» (handled: false) — тот же текст техподдержке (ask)
   const [lines, setLines] = useState<Line[]>([])
   const seq = useRef(0)
-  const push = (line: Omit<Line, 'key'>) => setLines((all) => [...all, { ...line, key: ++seq.current }])
+  const push = (line: Omit<Line, 'key'>): number => {
+    const key = ++seq.current
+    setLines((all) => [...all, { ...line, key }])
+    return key
+  }
   const assist = useMutation<Answered, ApiError, string>({
     mutationFn: (q) => unwrap(api.POST('/api/assist/chat', { body: { text: q } })),
     onMutate: (q) => {
@@ -101,15 +117,82 @@ export function HelpChatPanel({ me, ticketId, onClose, onOpenLink }: {
     onSuccess: (a) => push({ mine: false, text: a.text ?? '', rows: a.rows, template: a.template }),
     onError: (e) => push({ mine: false, text: e.message }),
   })
+  /** Ответ на нажатие кнопки под сообщением `line`; возвращает номер новой реплики (нет текста — null). */
+  const pressed = (a: Answered, line: number): number | null => {
+    // Как в боте: после ответа кнопки под нажатым сообщением убираем (кроме справки — keepButtons)
+    if (!a.keepButtons) setLines((all) => all.map((l) => (l.key === line ? { ...l, rows: undefined } : l)))
+    return a.text ? push({ mine: false, text: a.text, rows: a.rows }) : null
+  }
   const press = useMutation<Answered, ApiError, { line: number; button: ChatButton }>({
     mutationFn: ({ button }) => unwrap(api.POST('/api/assist/press', { body: { data: button.data! } })),
-    onSuccess: (a, { line }) => {
-      // Как в боте: после ответа кнопки под нажатым сообщением убираем (кроме справки — keepButtons)
-      if (!a.keepButtons) setLines((all) => all.map((l) => (l.key === line ? { ...l, rows: undefined } : l)))
-      if (a.text) push({ mine: false, text: a.text, rows: a.rows })
-    },
+    onSuccess: (a, { line }) => { pressed(a, line) },
     onError: (e) => push({ mine: false, text: e.message }),
   })
+  // ———— «Альтрон»: тот же разговор голосом ————
+  /** Ответ помощника → что сказать и что можно ответить голосом: «да»/«нет» карточки и варианты внутри неё (роль кнопки). */
+  const spoken = (a: Answered, line: number | null): TalkAnswer => {
+    const buttons = line == null ? [] : (a.rows ?? []).flat().filter((b) => b.data)
+    const by = (b: ChatButton) => () => voicePress(line!, b)
+    const yes = buttons.find((b) => b.role === 'yes')
+    const no = buttons.find((b) => b.role === 'no')
+    return {
+      text: a.text ?? '',
+      yes: yes && by(yes),
+      no: no && by(no),
+      choices: buttons.filter((b) => b.role === 'choice').map((b) => ({ label: b.text, pick: by(b) })),
+    }
+  }
+  const voiceFailed = (e: unknown): TalkAnswer => {
+    const text = e instanceof ApiError ? e.message : 'Не получилось ответить. Попробуйте ещё раз.'
+    push({ mine: false, text })
+    return { text }
+  }
+  const voicePress = async (line: number, button: ChatButton): Promise<TalkAnswer> => {
+    try {
+      const a = await unwrap(api.POST('/api/assist/press', { body: { data: button.data! } }))
+      return spoken(a, pressed(a, line))
+    } catch (e) {
+      return voiceFailed(e)
+    }
+  }
+  const voiceAsk = async (q: string): Promise<TalkAnswer> => {
+    push({ mine: true, text: q })
+    let a: Answered | null = null
+    try {
+      a = await unwrap(api.POST('/api/assist/chat', { body: { text: q } }))
+    } catch {
+      // Ассистент недоступен (сеть, демо) — как в чате: вопрос помощнику по базе знаний
+    }
+    if (a?.handled) return spoken(a, push({ mine: false, text: a.text ?? '', rows: a.rows, template: a.template }))
+    // Не рабочий вопрос («как добавить врача?») — помощнику по базе знаний. Он выключен — людям голосом не пишем:
+    // нерасслышанная фраза не должна становиться обращением в техподдержку
+    if (info.data?.ai === false) return { text: VOICE_NO_BOT }
+    try {
+      const t = await ask.mutateAsync(q)
+      if (t.ticket?.escalated) return { text: VOICE_PASSED }
+      const answer = [...(t.messages ?? [])].reverse().find((m) => m.fromPlatform)
+      return { text: answer?.text ?? VOICE_PASSED }
+    } catch (e) {
+      // Текст ошибки (лимит на сегодня) уже под формой — его же и говорим
+      return { text: e instanceof ApiError ? e.message : 'Не получилось ответить. Попробуйте ещё раз.' }
+    }
+  }
+  const voiceInfo = useQuery({ queryKey: ['assist-voice'], queryFn: () => unwrap(api.GET('/api/assist/voice')), staleTime: 30 * 60_000, retry: false })
+  const orb = useRef<HTMLButtonElement>(null)
+  const talk = useTalk({
+    stt: Boolean(voiceInfo.data?.available),
+    tts: Boolean(voiceInfo.data?.speech),
+    maxChars: voiceInfo.data?.speechMaxChars || undefined,
+    ask: voiceAsk,
+    // Громкость речи (RMS обычно 0,02–0,2) → 0…1 для ореола кружка; мимо React: приходит каждые 80 мс
+    onLevel: (level) => {
+      const el = orb.current
+      if (!el) return
+      el.dataset.level = '1'
+      el.style.setProperty('--talk-level', Math.min(1, level * 6).toFixed(2))
+    },
+  })
+  const talking = talk.state !== 'off'
   const tap = (line: number, button: ChatButton) => {
     if (button.data) press.mutate({ line, button })
     else if (button.link) {
@@ -120,7 +203,7 @@ export function HelpChatPanel({ me, ticketId, onClose, onOpenLink }: {
   const t = thread.data?.ticket
   const messages = id == null ? [] : thread.data?.messages ?? []
   const end = useRef<HTMLDivElement>(null)
-  useEffect(() => { end.current?.scrollIntoView?.({ block: 'end' }) }, [messages.length, ask.isPending, lines.length, assist.isPending])
+  useEffect(() => { end.current?.scrollIntoView?.({ block: 'end' }) }, [messages.length, ask.isPending, lines.length, assist.isPending, talking])
   useLayoutEffect(() => {
     const el = field.current
     if (!el) return
@@ -140,6 +223,18 @@ export function HelpChatPanel({ me, ticketId, onClose, onOpenLink }: {
     e.preventDefault()
     send(text)
   }
+  // «Альтрон» есть там, где устройство умеет слушать; в закрытой переписке спрашивать некого
+  const canTalk = Boolean(me?.doctor) && !voiceInfo.isPending && talk.supported && !closed
+  // «Помощь → Альтрон»: окно открылось уже с просьбой говорить — начинаем, как только знаем, кто распознаёт речь
+  // (звук «разбудили» в самом нажатии). Одна просьба — один разговор: номер запоминаем
+  const startTalk = talk.start
+  const voiceDone = useRef(0)
+  useEffect(() => {
+    if (!voice || voiceDone.current === voice || voiceInfo.isPending) return
+    voiceDone.current = voice
+    if (canTalk) startTalk()
+  }, [voice, canTalk, voiceInfo.isPending, startTalk])
+  const deaf = voice != null && Boolean(me?.doctor) && !voiceInfo.isPending && !talk.supported
   const newQuestion = () => {
     setId(undefined)
     setText('')
@@ -150,6 +245,12 @@ export function HelpChatPanel({ me, ticketId, onClose, onOpenLink }: {
     <aside ref={box} className="panel help-chat" aria-label="Помощь">
       <header className="panel-head">
         <h2>Tish AI</h2>
+        {canTalk && (
+          <button type="button" className={talking ? 'talk-start on' : 'talk-start'} aria-pressed={talking}
+            title={`${VOICE_NAME} — разговор голосом: спросите вслух, ответ прозвучит`} onClick={talking ? talk.stop : talk.start}>
+            <span className="talk-start-orb" aria-hidden="true"><TalkIcon /></span>{talking ? 'Закончить' : VOICE_NAME}
+          </button>
+        )}
         <button type="button" className="btn ghost" aria-label="Закрыть" onClick={onClose}>✕</button>
       </header>
       {/* Прокручивается только это: поле вопроса, «Спросить» и микрофон прижаты к низу окна, их не надо искать (2026-12-22) */}
@@ -161,6 +262,15 @@ export function HelpChatPanel({ me, ticketId, onClose, onOpenLink }: {
         <>
           {me?.doctor && <DayCard me={me} onOpen={(link) => { onClose(); onOpenLink?.(link) }}
             onQuick={(code) => { const c = chips.data?.find((x) => x.id === code); if (c && !busy) quick.mutate(c) }} />}
+          {canTalk && !talking && (
+            <div className="talk-invite">
+              <div className="talk-invite-text">
+                <strong>{VOICE_NAME} — голосом</strong>
+                <span className="hint">Спросите вслух — ответ прозвучит. Руки свободны: замолчали — он отвечает и слушает дальше.</span>
+              </div>
+              <button type="button" className="btn" onClick={talk.start}>Говорить</button>
+            </div>
+          )}
           <p className="hint">Спросите словами: «запиши Бакыта на пятницу в 15:00», «Асель не пришла» — или как что-то сделать в Tish. Изменения — только после вашего «✅ Да».</p>
           <div className="help-chat-chips" role="group" aria-label="Быстрые вопросы">
             {chips.data && chips.data.length > 0 ? (
@@ -218,13 +328,17 @@ export function HelpChatPanel({ me, ticketId, onClose, onOpenLink }: {
         <p className="tone-wait" role="status">Вопрос передан команде Tish — ответ придёт сюда и в Telegram.</p>
       )}
       </div>
-      {closed ? (
+      {talking ? (
+        <TalkStage state={talk.state as Exclude<typeof talk.state, 'off'>} heard={talk.interim} orb={orb} onTap={talk.tap} onStop={talk.stop} />
+      ) : closed ? (
         <div className="actions help-chat-foot">
           <p className="hint">Вопрос закрыт.</p>
           <button type="button" className="btn primary" onClick={newQuestion}>Новый вопрос</button>
         </div>
       ) : (
         <form className="form help-chat-foot" onSubmit={submit}>
+          {talk.note && <p className="hint talk-note" role="status">{talk.note}</p>}
+          {deaf && <p className="hint talk-note" role="status">«{VOICE_NAME}» на этом устройстве не слышит: распознавания речи нет. Напишите вопрос — отвечу текстом.</p>}
           <label className="field"><span>{id == null ? 'Ваш вопрос' : 'Дописать'}</span>
             <textarea ref={field} rows={2} maxLength={info.data?.maxLength ?? 1000} required autoFocus value={text}
               placeholder={id == null ? 'Например: что у меня сегодня?' : 'Например: как принять доплату?'} onChange={(e) => setText(e.target.value)} /></label>

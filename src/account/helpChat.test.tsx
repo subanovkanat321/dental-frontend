@@ -341,7 +341,7 @@ test('голос в Tish AI: «Голосом» → «Готово» — рас�
   let asked = 0
   server.use(
     http.get('*/api/support/chat', () => HttpResponse.json(INFO)),
-    http.get('*/api/assist/voice', () => HttpResponse.json({ available: true } satisfies Schemas['AssistControllerVoice'])),
+    http.get('*/api/assist/voice', () => HttpResponse.json({ available: true, speech: false, speechMaxChars: 600 } satisfies Schemas['AssistControllerVoice'])),
     http.post('*/api/assist/voice', async ({ request }) => {
       uploaded = (await request.formData()).get('file') as File
       return HttpResponse.json({ text: 'Кто не подтвердил завтра' } satisfies Schemas['AssistControllerHeard'])

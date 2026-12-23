@@ -47,11 +47,28 @@ export function createSilenceDetector(): (level: number, nowMs: number) => 'cont
   }
 }
 
+/** Что умеет записывать браузер: Chrome и Android — webm/opus, iPhone (Safari) — mp4. */
+export function recordingMimeType(): string | undefined {
+  const types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus']
+  return types.find((t) => typeof MediaRecorder.isTypeSupported === 'function' && MediaRecorder.isTypeSupported(t))
+}
+
+/** Умеет ли браузер записывать с микрофона (для распознавания на сервере). */
+export function canRecord(): boolean {
+  return typeof window !== 'undefined' && typeof window.MediaRecorder === 'function' && Boolean(navigator.mediaDevices?.getUserMedia)
+}
+
+/** Имя файла записи по типу: сервер распознавания узнаёт формат по расширению. */
+export function recordingFileName(type: string): string {
+  return `voice.${type.includes('mp4') ? 'm4a' : type.includes('ogg') ? 'ogg' : 'webm'}`
+}
+
 /**
  * Следит за громкостью потока и зовёт {@code onEnd}, когда человек договорил (или не заговорил).
  * Возвращает «перестать следить». Нет Web Audio — не следит: остановит кнопка или лимит времени.
+ * {@code onLevel} — громкость 0…1 каждые 80 мс: по ней «дышит» кружок голосового помощника.
  */
-export function watchSpeechEnd(stream: MediaStream, onEnd: () => void): () => void {
+export function watchSpeechEnd(stream: MediaStream, onEnd: () => void, onLevel?: (level: number) => void): () => void {
   const Context = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
   if (!Context) return () => {}
   let context: AudioContext
@@ -69,7 +86,9 @@ export function watchSpeechEnd(stream: MediaStream, onEnd: () => void): () => vo
     analyser.getFloatTimeDomainData(samples)
     let sum = 0
     for (const s of samples) sum += s * s
-    if (decide(Math.sqrt(sum / samples.length), performance.now()) !== 'continue') onEnd()
+    const level = Math.sqrt(sum / samples.length)
+    onLevel?.(level)
+    if (decide(level, performance.now()) !== 'continue') onEnd()
   }, 80)
   return () => {
     window.clearInterval(timer)
