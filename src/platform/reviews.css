@@ -1,0 +1,3 @@
+/* «Платформа → Отзывы» (platform/ReviewsTab) */
+.rating-mark { font-size: .78rem; }
+.review-tools { display: flex; flex-wrap: wrap; gap: 6px; }
