@@ -502,6 +502,43 @@
         }
       }
     },
+    "/api/stocktakes/{id}/lines" : {
+      "put" : {
+        "tags" : [ "stocktake-controller" ],
+        "operationId" : "saveStocktakeLines",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StocktakeControllerFacts"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StocktakeViewSaved"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/staff/roles" : {
       "put" : {
         "tags" : [ "staff-controller" ],
@@ -10888,6 +10925,154 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/PurchaseViewsSupplierView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/stocktakes" : {
+      "get" : {
+        "tags" : [ "stocktake-controller" ],
+        "operationId" : "stocktakes",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/StocktakeView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "stocktake-controller" ],
+        "operationId" : "startStocktake",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StocktakeControllerStart"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StocktakeViewSheet"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/stocktakes/{id}/rebase" : {
+      "post" : {
+        "tags" : [ "stocktake-controller" ],
+        "operationId" : "rebaseStocktake",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StocktakeControllerRebase"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StocktakeViewSheet"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/stocktakes/{id}/post" : {
+      "post" : {
+        "tags" : [ "stocktake-controller" ],
+        "operationId" : "postStocktake",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/StocktakeControllerPost"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StocktakeViewSheet"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/stocktakes/{id}/fill" : {
+      "post" : {
+        "tags" : [ "stocktake-controller" ],
+        "operationId" : "fillStocktake",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StocktakeViewSheet"
                 }
               }
             }
@@ -24733,6 +24918,51 @@
         }
       }
     },
+    "/api/stocktakes/{id}" : {
+      "get" : {
+        "tags" : [ "stocktake-controller" ],
+        "operationId" : "stocktake",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StocktakeViewSheet"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "stocktake-controller" ],
+        "operationId" : "cancelStocktake",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/slots" : {
       "get" : {
         "tags" : [ "slot-controller" ],
@@ -33233,6 +33463,124 @@
           }
         },
         "required" : [ "archived", "id", "name" ]
+      },
+      "StocktakeControllerFacts" : {
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/StocktakesFact"
+            }
+          }
+        }
+      },
+      "StocktakesFact" : {
+        "properties" : {
+          "lineId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "actual" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "StocktakeViewLine" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "supplyId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "unit" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "MATERIAL", "GOODS" ]
+          },
+          "ownerName" : {
+            "type" : "string"
+          },
+          "expected" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "actual" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "current" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "applied" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "diffSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "gone" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "expected", "gone", "id", "kind", "name", "unit" ]
+      },
+      "StocktakeViewSaved" : {
+        "properties" : {
+          "totals" : {
+            "$ref" : "#/components/schemas/StocktakeViewTotals"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/StocktakeViewLine"
+            }
+          }
+        },
+        "required" : [ "lines", "totals" ]
+      },
+      "StocktakeViewTotals" : {
+        "properties" : {
+          "total" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "counted" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "diffs" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "changed" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "shortageSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "surplusSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "unpriced" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "changed", "counted", "diffs", "total", "unpriced" ]
       },
       "StaffControllerRolesRequest" : {
         "properties" : {
@@ -43233,6 +43581,102 @@
           }
         },
         "required" : [ "costSom", "created", "lines" ]
+      },
+      "StocktakeControllerStart" : {
+        "properties" : {
+          "owner" : {
+            "type" : "string",
+            "enum" : [ "ALL", "SHARED", "DOCTOR" ]
+          },
+          "doctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "MATERIAL", "GOODS" ]
+          }
+        }
+      },
+      "StocktakeView" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "DRAFT", "DONE" ]
+          },
+          "owner" : {
+            "type" : "string",
+            "enum" : [ "ALL", "SHARED", "DOCTOR" ]
+          },
+          "doctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "doctorName" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "MATERIAL", "GOODS" ]
+          },
+          "startedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "startedBy" : {
+            "type" : "string"
+          },
+          "postedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "postedBy" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "totals" : {
+            "$ref" : "#/components/schemas/StocktakeViewTotals"
+          }
+        },
+        "required" : [ "id", "note", "owner", "startedAt", "startedBy", "status", "totals" ]
+      },
+      "StocktakeViewSheet" : {
+        "properties" : {
+          "stocktake" : {
+            "$ref" : "#/components/schemas/StocktakeView"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/StocktakeViewLine"
+            }
+          }
+        },
+        "required" : [ "lines", "stocktake" ]
+      },
+      "StocktakeControllerRebase" : {
+        "properties" : {
+          "lineIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int64"
+            }
+          }
+        }
+      },
+      "StocktakeControllerPost" : {
+        "properties" : {
+          "note" : {
+            "type" : "string"
+          }
+        }
       },
       "SterilizationLogNewCycle" : {
         "properties" : {

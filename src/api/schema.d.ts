@@ -164,6 +164,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stocktakes/{id}/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["saveStocktakeLines"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/staff/roles": {
         parameters: {
             query?: never;
@@ -4030,6 +4046,70 @@ export interface paths {
         get: operations["suppliers"];
         put?: never;
         post: operations["addSupplier"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stocktakes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["stocktakes"];
+        put?: never;
+        post: operations["startStocktake"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stocktakes/{id}/rebase": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["rebaseStocktake"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stocktakes/{id}/post": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["postStocktake"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/stocktakes/{id}/fill": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["fillStocktake"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10068,6 +10148,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/stocktakes/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["stocktake"];
+        put?: never;
+        post?: never;
+        delete: operations["cancelStocktake"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/slots": {
         parameters: {
             query?: never;
@@ -14667,6 +14763,57 @@ export interface components {
             note?: string;
             archived: boolean;
         };
+        StocktakeControllerFacts: {
+            items?: components["schemas"]["StocktakesFact"][];
+        };
+        StocktakesFact: {
+            /** Format: int64 */
+            lineId?: number;
+            /** Format: int32 */
+            actual?: number;
+        };
+        StocktakeViewLine: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            supplyId?: number;
+            name: string;
+            unit: string;
+            /** @enum {string} */
+            kind: "MATERIAL" | "GOODS";
+            ownerName?: string;
+            /** Format: int32 */
+            expected: number;
+            /** Format: int32 */
+            actual?: number;
+            /** Format: int32 */
+            current?: number;
+            /** Format: int32 */
+            applied?: number;
+            /** Format: int64 */
+            diffSom?: number;
+            gone: boolean;
+        };
+        StocktakeViewSaved: {
+            totals: components["schemas"]["StocktakeViewTotals"];
+            lines: components["schemas"]["StocktakeViewLine"][];
+        };
+        StocktakeViewTotals: {
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            counted: number;
+            /** Format: int32 */
+            diffs: number;
+            /** Format: int32 */
+            changed: number;
+            /** Format: int64 */
+            shortageSom?: number;
+            /** Format: int64 */
+            surplusSom?: number;
+            /** Format: int32 */
+            unpriced: number;
+        };
         StaffControllerRolesRequest: {
             /** Format: int64 */
             doctorId?: number;
@@ -18632,6 +18779,45 @@ export interface components {
             /** Format: int64 */
             costSom: number;
             summary?: string;
+        };
+        StocktakeControllerStart: {
+            /** @enum {string} */
+            owner?: "ALL" | "SHARED" | "DOCTOR";
+            /** Format: int64 */
+            doctorId?: number;
+            /** @enum {string} */
+            kind?: "MATERIAL" | "GOODS";
+        };
+        StocktakeView: {
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            status: "DRAFT" | "DONE";
+            /** @enum {string} */
+            owner: "ALL" | "SHARED" | "DOCTOR";
+            /** Format: int64 */
+            doctorId?: number;
+            doctorName?: string;
+            /** @enum {string} */
+            kind?: "MATERIAL" | "GOODS";
+            /** Format: date-time */
+            startedAt: string;
+            startedBy: string;
+            /** Format: date-time */
+            postedAt?: string;
+            postedBy?: string;
+            note: string;
+            totals: components["schemas"]["StocktakeViewTotals"];
+        };
+        StocktakeViewSheet: {
+            stocktake: components["schemas"]["StocktakeView"];
+            lines: components["schemas"]["StocktakeViewLine"][];
+        };
+        StocktakeControllerRebase: {
+            lineIds?: number[];
+        };
+        StocktakeControllerPost: {
+            note?: string;
         };
         SterilizationLogNewCycle: {
             /** Format: date-time */
@@ -26346,6 +26532,32 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    saveStocktakeLines: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StocktakeControllerFacts"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StocktakeViewSaved"];
+                };
             };
         };
     };
@@ -34793,6 +35005,124 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PurchaseViewsSupplierView"];
+                };
+            };
+        };
+    };
+    stocktakes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StocktakeView"][];
+                };
+            };
+        };
+    };
+    startStocktake: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StocktakeControllerStart"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StocktakeViewSheet"];
+                };
+            };
+        };
+    };
+    rebaseStocktake: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StocktakeControllerRebase"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StocktakeViewSheet"];
+                };
+            };
+        };
+    };
+    postStocktake: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StocktakeControllerPost"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StocktakeViewSheet"];
+                };
+            };
+        };
+    };
+    fillStocktake: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StocktakeViewSheet"];
                 };
             };
         };
@@ -45698,6 +46028,48 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SpendingView"];
                 };
+            };
+        };
+    };
+    stocktake: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StocktakeViewSheet"];
+                };
+            };
+        };
+    };
+    cancelStocktake: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

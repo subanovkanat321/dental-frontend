@@ -10,6 +10,7 @@ import { shortDate, somText } from '../lib/time'
 import { SpendingBlock } from './Spending'
 import { SterilizationTab } from './SterilizationTab'
 import { PurchaseTab } from './purchase/PurchaseTab'
+import { StocktakeTab } from './stocktake/StocktakeTab'
 import { NewSupplyPanel, SupplyPanel } from './SupplyPanel'
 import { DeliverySheet, type StockScope } from './DeliverySheet'
 import { InvoicePanel } from './InvoicePanel'
@@ -128,7 +129,7 @@ export function StockPage({ me, initialSupply }: {
   const expiring = inTab.filter((s) => expiryOf(s.expiresOn)?.soon).length
   const selected = side?.kind === 'supply' ? all.find((s) => s.id === side.id) ?? null : null
   // Открыли позицию другого вида (кнопка бота, «Внести остаток?», переключили «Материал / Товар» в карточке) — та вкладка
-  const selectedKind = selected && sub !== 'purchase' && sub !== 'spending' && sub !== 'sterilization' ? kindOf(selected) : null
+  const selectedKind = selected && sub !== 'purchase' && sub !== 'spending' && sub !== 'sterilization' && sub !== 'stocktake' ? kindOf(selected) : null
   // Подстройка состояния во время рендера (React: «adjusting state when a prop changes»), без лишнего эффекта
   const [shownKind, setShownKind] = useState<SupplyKind | null>(null)
   if (selectedKind !== shownKind) {
@@ -150,6 +151,19 @@ export function StockPage({ me, initialSupply }: {
           <HeadSlotProvider slot={slot}>
             <PageHead title={title} slotRef={setSlot} />
             <SterilizationTab canDelete={seesAllMoney(me)} />
+          </HeadSlotProvider>
+        </section>
+      </div>
+    )
+  }
+  if (sub === 'stocktake') {
+    // «Инвентаризация»: пересчёт склада документом (src/stock/stocktake) — список, лист пересчёта, проведённые
+    return (
+      <div className="schedule">
+        <section className="schedule-main">
+          <HeadSlotProvider slot={slot}>
+            <PageHead title={title} slotRef={setSlot} />
+            <StocktakeTab me={me} />
           </HeadSlotProvider>
         </section>
       </div>

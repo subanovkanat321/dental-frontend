@@ -40,7 +40,7 @@ const SUB_HINTS: Partial<Record<Page, Record<string, string>>> = {
     report: 'Все приёмы с оплатой, в бот', month: 'Итоги месяца и выводы',
   },
   stock: {
-    materials: 'Материалы и товары: остатки, списание', spending: 'Покупки по месяцам', purchase: 'Что купить у поставщиков', sterilization: 'Журнал циклов автоклава',
+    materials: 'Материалы и товары: остатки, списание', spending: 'Покупки по месяцам', purchase: 'Что купить у поставщиков', stocktake: 'Пересчёт склада и расхождения', sterilization: 'Журнал циклов автоклава',
   },
   platform: {
     clinics: 'Все клиники и тарифы', analytics: 'Рост и активность', goals: 'Цели месяца всех врачей', finance: 'Оплаты клиник', feedback: 'Обращения и опросы',
@@ -93,6 +93,8 @@ export function isLoud(loud: ReadonlySet<string> | undefined, page: Page, key: s
 
 /** «Склад → Заказ» — список к закупке у поставщиков. «Лаборатория» с 2026-12-03 — свой раздел меню (Shell). */
 const PURCHASE_SUB: Sub = { key: 'purchase', title: 'Заказ' }
+/** «Склад → Инвентаризация» (V540) — пересчёт склада документом; всем, кто ведёт склад (права проверяет сервер). */
+const STOCKTAKE_SUB: Sub = { key: 'stocktake', title: 'Инвентаризация' }
 /** «Склад → Стерилизация» — журнал циклов автоклава; всем сотрудникам клиники. */
 const STERILIZATION_SUB: Sub = { key: 'sterilization', title: 'Стерилизация' }
 
@@ -149,10 +151,10 @@ function rawSubsOf(page: Page, me: Me): Sub[] {
       // админ-врач при «врачи работают независимо» закупок чужих складов не видит. Врачу в независимой
       // клинике со своим складом — «Мои закупки»: тот же экран по его складу; остальным — только материалы
       // «Заказ» (что купить у поставщиков) — всем, кто ведёт склад: права как у поставки
-      if (seesAllMoney(me)) return [{ key: 'materials', title: 'Остатки' }, { key: 'spending', title: 'Расходы на склад' }, PURCHASE_SUB, STERILIZATION_SUB]
+      if (seesAllMoney(me)) return [{ key: 'materials', title: 'Остатки' }, { key: 'spending', title: 'Расходы на склад' }, PURCHASE_SUB, STOCKTAKE_SUB, STERILIZATION_SUB]
       return seesOwnPurchases(me)
-        ? [{ key: 'materials', title: 'Остатки' }, { key: 'spending', title: 'Мои закупки' }, PURCHASE_SUB, STERILIZATION_SUB]
-        : [{ key: 'materials', title: 'Остатки' }, PURCHASE_SUB, STERILIZATION_SUB]
+        ? [{ key: 'materials', title: 'Остатки' }, { key: 'spending', title: 'Мои закупки' }, PURCHASE_SUB, STOCKTAKE_SUB, STERILIZATION_SUB]
+        : [{ key: 'materials', title: 'Остатки' }, PURCHASE_SUB, STOCKTAKE_SUB, STERILIZATION_SUB]
     case 'platform':
       // 14 вкладок в строку не влезали — с 2026-11-14 их 9 (с 2026-11-27 — 8, «Маркетинг» убран): «Обратная связь»
       // (обращения + опросы), «Рассылка клиникам» (по одной в WhatsApp + всем сразу в бот); «Договор» и «Тарифы» — в
@@ -268,9 +270,9 @@ export function visibleSubs(page: Page, subs: Sub[], o: { active?: string | null
 
 /**
  * Пустой склад (ни одного материала — на «Материалах» мастер «Заполнить склад за минуту»): «Расходы на склад»
- * («Мои закупки») и «Заказ» пустые и только уводят от мастера — прячем, пока склад не заполнят (QA 2026-12-03).
+ * («Мои закупки»), «Заказ» и «Инвентаризация» пустые и только уводят от мастера — прячем, пока склад не заполнят (QA 2026-12-03).
  */
-const EMPTY_STOCK_HIDDEN: ReadonlySet<string> = new Set(['spending', 'purchase'])
+const EMPTY_STOCK_HIDDEN: ReadonlySet<string> = new Set(['spending', 'purchase', 'stocktake'])
 
 /**
  * Вкладки «Настроек», нужные только команде (2026-11-30): частной практике (`solo`) не показываем «Скидки» (кто из

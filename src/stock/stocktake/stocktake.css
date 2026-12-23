@@ -1,0 +1,90 @@
+/* «Склад → Инвентаризация» (V540): список, лист пересчёта (черновик) и проведённая ведомость. */
+.stocktake { display: grid; gap: 12px; align-content: start; }
+.stocktake h2 { margin: 0; font-size: 1.1rem; }
+.stocktake h3 { margin: 6px 0 0; font-size: 1rem; }
+.stocktake p { margin: 0; }
+.stocktake-lead { max-width: 72ch; }
+/* Цвет расхождения — текстом, без плашек: минус (недостача) — красным, плюс (излишек) — зелёным */
+.stocktake .tone-ok { color: var(--ok-ink); }
+.stocktake .tone-bad { color: var(--bad-ink); }
+.stocktake .tone-wait { color: var(--wait-ink); }
+
+/* Полоса «посчитано N из M» — как прогресс дня на «Сегодня» */
+.stocktake-bar { height: 8px; border-radius: 999px; background: var(--sunken); overflow: hidden; }
+.stocktake-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width .2s; }
+
+/* Незавершённые: плитка с «Продолжить» */
+.stocktake-drafts { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.stocktake-draft { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; padding: 12px; border-radius: var(--r-md); background: var(--sunken); }
+.stocktake-draft-text { display: grid; gap: 2px; min-width: 0; }
+.stocktake-draft .stocktake-bar { grid-column: 1 / -1; background: var(--card); }
+.stocktake-draft-count { grid-column: 1 / -1; }
+
+/* Новая инвентаризация */
+.stocktake-start { display: grid; gap: 8px; }
+.stocktake-start-fields { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 12px; }
+.stocktake-start-fields .btn { min-height: 40px; }
+.stocktake-start .error { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.stocktake-field { display: grid; gap: 4px; font-size: .9rem; }
+.stocktake-field input { min-width: 0; height: 40px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--card); color: var(--text); font: inherit; font-size: 1rem; }
+.stocktake-note { max-width: 480px; }
+
+/* Шапка открытого документа */
+.stocktake-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 4px 12px; }
+.stocktake-back { grid-column: 1; justify-self: start; }
+.stocktake-title { grid-column: 1; min-width: 0; }
+.stocktake-title p { margin-top: 2px; }
+.stocktake-cancel { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+.stocktake-posted { padding: 8px 12px; border-radius: var(--r-md); background: var(--ok-bg); color: var(--ok-ink); font-weight: 600; }
+.stocktake-tiles { margin: 0; }
+
+/* Остаток изменился, пока считали */
+.notice.stocktake-changed { flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; }
+.stocktake-changed p { flex: 1 1 280px; }
+.stocktake-changed-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Поиск, фильтр, «как в учёте» */
+.stocktake-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.stocktake-tools .search { flex: 1 1 200px; min-width: 0; max-width: 320px; height: 40px; }
+
+/* Лист: строка — название · «в учёте» · поле «Факт» и «✓» · расхождение; строки через линию, без карточек */
+.stocktake-lines { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.stocktake-line { display: grid; grid-template-columns: minmax(0, 1fr) minmax(110px, auto) auto minmax(170px, auto); align-items: center; gap: 4px 16px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.st-name { font-weight: 600; overflow-wrap: anywhere; }
+.st-book { text-align: right; white-space: nowrap; }
+.st-fact { display: flex; align-items: center; gap: 6px; }
+/* Поле — под палец: 48 px высотой, шрифт крупнее 16 px (iPhone не приближает экран при вводе) */
+.st-fact input { width: 96px; height: 48px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--card); color: var(--text); font: 600 1.15rem var(--display); font-variant-numeric: tabular-nums; text-align: center; }
+.st-fact input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.st-fact input[aria-invalid=true] { border-color: var(--bad-ink); }
+.st-fact input:disabled { background: var(--sunken); color: var(--hint); }
+.st-fact .st-same { width: 48px; min-height: 48px; padding: 0; font-size: 1.1rem; }
+.st-fact .st-same[aria-pressed=true] { background: var(--ok-bg); border-color: transparent; color: var(--ok-ink); }
+.st-diff { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.st-diff:empty { display: none; }
+.stocktake .st-diff.hint { font-weight: 400; }
+.st-som { font-weight: 400; color: var(--hint); }
+.st-note { grid-column: 1 / -1; }
+.stocktake-line-changed { color: var(--wait-ink); }
+
+/* Полоса сохранения: статус слева, «Провести» справа */
+.stocktake-save-count { font-weight: 400; }
+.stocktake-save-actions { display: flex; gap: 8px; margin-left: auto; }
+.save-bar .stocktake-save-actions .btn { margin-left: 0; }
+
+/* Проведённая */
+.stocktake-doc-note { display: block; }
+
+@media (max-width: 640px) {
+  .stocktake-start-fields > * { flex: 1 1 100%; }
+  .stocktake-head { grid-template-columns: minmax(0, 1fr); }
+  .stocktake-cancel { grid-column: 1; grid-row: auto; justify-self: start; }
+  .stocktake-tools .search { flex-basis: 100%; max-width: none; height: 44px; }
+  .stocktake-tools > .btn { width: 100%; min-height: 44px; }
+  /* Телефон: название — строкой; под ним «в учёте» слева, «Факт» и «✓» справа; расхождение — третьей строкой */
+  .stocktake-line { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; padding: 10px 0; }
+  .st-name, .st-diff { grid-column: 1 / -1; }
+  .st-book { text-align: left; }
+  .st-fact input { width: 104px; font-size: 1.25rem; }
+  .stocktake-save-count { display: none; }
+}
