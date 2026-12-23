@@ -22280,6 +22280,7 @@ export interface components {
             category?: string;
             /** @enum {string} */
             group?: "EXAM" | "HYGIENE" | "THERAPY" | "SURGERY" | "PROSTHETICS" | "ORTHODONTICS" | "IMPLANTS" | "AESTHETICS" | "KIDS" | "XRAY" | "OTHER";
+            variantOf?: string;
         };
         WebBookingControllerWaPass: {
             phone: string;

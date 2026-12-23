@@ -52488,6 +52488,9 @@
           "group" : {
             "type" : "string",
             "enum" : [ "EXAM", "HYGIENE", "THERAPY", "SURGERY", "PROSTHETICS", "ORTHODONTICS", "IMPLANTS", "AESTHETICS", "KIDS", "XRAY", "OTHER" ]
+          },
+          "variantOf" : {
+            "type" : "string"
           }
         },
         "required" : [ "durationMinutes", "id", "name" ]
