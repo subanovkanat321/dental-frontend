@@ -111,6 +111,7 @@ export const HELP_SCREENS: Record<string, string> = {
   'pacienty/zadachi-i-napominaniya': 's:patients/tasks',
   'pacienty/knopki-bota-segodnya-sleduyuschiy': '',
   'pacienty/pisat-botu-slovami': '',
+  'pacienty/zhurnal-rentgena': 's:patients/xray',
   'pacienty/pozvat-snova': 's:patients/comeback|s:patients/recall',
   'pacienty/profosmotr-u-assistenta': 's:patients/recall|s:patients/comeback/recall',
 

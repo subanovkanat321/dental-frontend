@@ -339,6 +339,7 @@ export const server = setupServer(
   http.get('*/api/labs/recent', () => HttpResponse.json({} satisfies Schemas['LabControllerRecentLab'])),
   http.get('*/api/lab-orders', () => HttpResponse.json([] satisfies Schemas['LabOrderView'][])),
   // «Гарантии на работы»: у пациента гарантий нет — блока в карточке и подсказки в приёме нет; в кабинете пациента — тоже пусто
+  http.get('*/api/patients/:patientId/xrays', () => HttpResponse.json({ exams: [], yearUsv: 0, yearShots: 0, yearEstimated: false, presets: [] } satisfies Schemas['XrayLogPatientLog'])),
   http.get('*/api/patients/:patientId/warranties', () => HttpResponse.json([] satisfies Schemas['WarrantyView'][])),
   http.get('*/api/patient/warranties', () => HttpResponse.json({ cards: [] } satisfies Schemas['MyWarrantiesView'])),
   // «Сообщество Tish»: число непрочитанного у раздела (Shell), каналы и «кто я» — пусто

@@ -5172,6 +5172,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{patientId}/xrays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ofPatient"];
+        put?: never;
+        post: operations["add_5"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{patientId}/warranties/{warrantyId}/void": {
         parameters: {
             query?: never;
@@ -6011,7 +6027,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["ofPatient"];
+        get: operations["ofPatient_1"];
         put?: never;
         post: operations["join"];
         delete: operations["leave"];
@@ -6477,7 +6493,7 @@ export interface paths {
         };
         get: operations["all_4"];
         put?: never;
-        post: operations["add_5"];
+        post: operations["add_6"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6509,7 +6525,7 @@ export interface paths {
         };
         get: operations["all_5"];
         put?: never;
-        post: operations["add_6"];
+        post: operations["add_7"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7325,7 +7341,7 @@ export interface paths {
         };
         get: operations["list_15"];
         put?: never;
-        post: operations["add_7"];
+        post: operations["add_8"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7821,7 +7837,7 @@ export interface paths {
         };
         get: operations["list_16"];
         put?: never;
-        post: operations["add_8"];
+        post: operations["add_9"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8013,7 +8029,7 @@ export interface paths {
         };
         get: operations["list_17"];
         put?: never;
-        post: operations["add_9"];
+        post: operations["add_10"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8061,7 +8077,7 @@ export interface paths {
         };
         get: operations["list_18"];
         put?: never;
-        post: operations["add_10"];
+        post: operations["add_11"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8205,7 +8221,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["add_11"];
+        post: operations["add_12"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8653,7 +8669,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["add_12"];
+        post: operations["add_13"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9996,6 +10012,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["page_10"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/xrays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["journal"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11419,7 +11451,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["ofPatient_1"];
+        get: operations["ofPatient_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -14244,6 +14276,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{patientId}/xrays/{xrayId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["delete_32"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{patientId}/warranties/{warrantyId}/claims/{claimId}": {
         parameters: {
             query?: never;
@@ -14286,7 +14334,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["delete_32"];
+        delete: operations["delete_33"];
         options?: never;
         head?: never;
         patch?: never;
@@ -14302,7 +14350,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["delete_33"];
+        delete: operations["delete_34"];
         options?: never;
         head?: never;
         patch?: never;
@@ -14398,7 +14446,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["delete_34"];
+        delete: operations["delete_35"];
         options?: never;
         head?: never;
         patch?: never;
@@ -14462,7 +14510,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["delete_35"];
+        delete: operations["delete_36"];
         options?: never;
         head?: never;
         patch?: never;
@@ -19356,6 +19404,56 @@ export interface components {
             telegram?: string;
             solo: boolean;
         };
+        XrayLogNewExam: {
+            /** @enum {string} */
+            kind?: "INTRAORAL" | "PANORAMIC" | "CEPH" | "CBCT" | "OTHER";
+            /** Format: date */
+            doneOn?: string;
+            area?: string;
+            /** Format: int32 */
+            shots?: number;
+            doseUsv?: number;
+            device?: string;
+            note?: string;
+            /** Format: int64 */
+            fileId?: number;
+        };
+        XrayLogExam: {
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            kind: "INTRAORAL" | "PANORAMIC" | "CEPH" | "CBCT" | "OTHER";
+            /** Format: date */
+            doneOn: string;
+            area: string;
+            /** Format: int32 */
+            shots: number;
+            doseUsv: number;
+            totalUsv: number;
+            estimated: boolean;
+            device: string;
+            note: string;
+            createdName: string;
+            /** Format: int64 */
+            fileId?: number;
+            canDelete: boolean;
+        };
+        XrayLogPatientLog: {
+            exams: components["schemas"]["XrayLogExam"][];
+            yearUsv: number;
+            /** Format: int32 */
+            yearShots: number;
+            yearEstimated: boolean;
+            presets: components["schemas"]["XrayLogPreset"][];
+        };
+        XrayLogPreset: {
+            /** @enum {string} */
+            kind: "INTRAORAL" | "PANORAMIC" | "CEPH" | "CBCT" | "OTHER";
+            title: string;
+            doseUsv?: number;
+            estimated: boolean;
+            device: string;
+        };
         WarrantyControllerVoidRequest: {
             reason?: string;
         };
@@ -22205,6 +22303,14 @@ export interface components {
             heading: string;
             paragraphs: string[];
             items: string[];
+        };
+        XrayLogJournalRow: {
+            /** Format: int64 */
+            patientId: number;
+            patientName: string;
+            /** Format: date */
+            birthDate?: string;
+            exam: components["schemas"]["XrayLogExam"];
         };
         WaitlistWindowsFreeWindow: {
             /** Format: int64 */
@@ -37279,6 +37385,54 @@ export interface operations {
             };
         };
     };
+    ofPatient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["XrayLogPatientLog"];
+                };
+            };
+        };
+    };
+    add_5: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["XrayLogNewExam"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["XrayLogPatientLog"];
+                };
+            };
+        };
+    };
     annul: {
         parameters: {
             query?: never;
@@ -38904,7 +39058,7 @@ export interface operations {
             };
         };
     };
-    ofPatient: {
+    ofPatient_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -39699,7 +39853,7 @@ export interface operations {
             };
         };
     };
-    add_5: {
+    add_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -39763,7 +39917,7 @@ export interface operations {
             };
         };
     };
-    add_6: {
+    add_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -41296,7 +41450,7 @@ export interface operations {
             };
         };
     };
-    add_7: {
+    add_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -42221,7 +42375,7 @@ export interface operations {
             };
         };
     };
-    add_8: {
+    add_9: {
         parameters: {
             query?: {
                 caption?: string;
@@ -42596,7 +42750,7 @@ export interface operations {
             };
         };
     };
-    add_9: {
+    add_10: {
         parameters: {
             query?: {
                 category?: "LICENSE" | "WASTE" | "SANITARY" | "FIRE" | "EQUIPMENT" | "CONTRACT" | "OTHER";
@@ -42740,7 +42894,7 @@ export interface operations {
             };
         };
     };
-    add_10: {
+    add_11: {
         parameters: {
             query?: {
                 title?: string;
@@ -42986,7 +43140,7 @@ export interface operations {
             };
         };
     };
-    add_11: {
+    add_12: {
         parameters: {
             query?: never;
             header?: never;
@@ -43873,7 +44027,7 @@ export interface operations {
             };
         };
     };
-    add_12: {
+    add_13: {
         parameters: {
             query?: never;
             header?: never;
@@ -46033,6 +46187,29 @@ export interface operations {
             };
         };
     };
+    journal: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["XrayLogJournalRow"][];
+                };
+            };
+        };
+    };
     windows: {
         parameters: {
             query?: never;
@@ -48050,7 +48227,7 @@ export interface operations {
             };
         };
     };
-    ofPatient_1: {
+    ofPatient_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -51952,6 +52129,27 @@ export interface operations {
             };
         };
     };
+    delete_32: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+                xrayId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     deleteClaim: {
         parameters: {
             query?: never;
@@ -51999,7 +52197,7 @@ export interface operations {
             };
         };
     };
-    delete_32: {
+    delete_33: {
         parameters: {
             query?: never;
             header?: never;
@@ -52022,7 +52220,7 @@ export interface operations {
             };
         };
     };
-    delete_33: {
+    delete_34: {
         parameters: {
             query?: never;
             header?: never;
@@ -52144,7 +52342,7 @@ export interface operations {
             };
         };
     };
-    delete_34: {
+    delete_35: {
         parameters: {
             query?: never;
             header?: never;
@@ -52224,7 +52422,7 @@ export interface operations {
             };
         };
     };
-    delete_35: {
+    delete_36: {
         parameters: {
             query?: never;
             header?: never;

@@ -11,6 +11,7 @@ import { AnamnesisBlock, MedAlerts } from './Anamnesis'
 import { useAnamnesis } from '../api/anamnesis'
 import { TreatmentPlan } from './TreatmentPlan'
 import { TOOTH_STATES, endoText, hasCanals, hasSurfaces, stateText, surfacesText, visitToothText, withCanals, type Surface, type ToothEndo, type ToothState } from './toothStates'
+import { PatientXrays } from '../xray/PatientXrays'
 import { PatientFiles } from './PatientFiles'
 import { ToothFormula } from './ToothFormula'
 import { DentitionSwitch } from './DentitionSwitch'
@@ -179,7 +180,12 @@ export function MedicalRecord({ patient, onBack, backLabel = '← К списк�
           {tab === 'history' && <TeethHistory patientId={id} phone={contactPhone(patient)} />}
           {tab === 'plan' && <TreatmentPlan patient={patient} prefill={planTooth} readOnly={readOnly} />}
           {tab === 'anamnesis' && <AnamnesisBlock patientId={id} readOnly={readOnly} />}
-          {tab === 'files' && <PatientFiles patientId={id} readOnly={readOnly} phone={contactPhone(patient)} />}
+          {tab === 'files' && (
+            <>
+              <PatientFiles patientId={id} readOnly={readOnly} phone={contactPhone(patient)} />
+              <PatientXrays patientId={id} />
+            </>
+          )}
           {tab === 'notes' && <Notes patientId={id} />}
         </>
       )}

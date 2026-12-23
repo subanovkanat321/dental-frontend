@@ -13489,6 +13489,68 @@
         }
       }
     },
+    "/api/patients/{patientId}/xrays" : {
+      "get" : {
+        "tags" : [ "xray-controller" ],
+        "operationId" : "ofPatient",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/XrayLogPatientLog"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "xray-controller" ],
+        "operationId" : "add_5",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/XrayLogNewExam"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/XrayLogPatientLog"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/{patientId}/warranties/{warrantyId}/void" : {
       "post" : {
         "tags" : [ "warranty-controller" ],
@@ -15815,7 +15877,7 @@
     "/api/patients/{id}/family" : {
       "get" : {
         "tags" : [ "family-controller" ],
-        "operationId" : "ofPatient",
+        "operationId" : "ofPatient_1",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -16760,7 +16822,7 @@
       },
       "post" : {
         "tags" : [ "patient-tags-controller" ],
-        "operationId" : "add_5",
+        "operationId" : "add_6",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -16831,7 +16893,7 @@
       },
       "post" : {
         "tags" : [ "patient-sources-controller" ],
-        "operationId" : "add_6",
+        "operationId" : "add_7",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -18641,7 +18703,7 @@
       },
       "post" : {
         "tags" : [ "expense-controller" ],
-        "operationId" : "add_7",
+        "operationId" : "add_8",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -19700,7 +19762,7 @@
       },
       "post" : {
         "tags" : [ "clinic-photo-controller" ],
-        "operationId" : "add_8",
+        "operationId" : "add_9",
         "parameters" : [ {
           "name" : "caption",
           "in" : "query",
@@ -20326,7 +20388,7 @@
       },
       "post" : {
         "tags" : [ "clinic-document-controller" ],
-        "operationId" : "add_9",
+        "operationId" : "add_10",
         "parameters" : [ {
           "name" : "category",
           "in" : "query",
@@ -20514,7 +20576,7 @@
       },
       "post" : {
         "tags" : [ "clinic-award-controller" ],
-        "operationId" : "add_10",
+        "operationId" : "add_11",
         "parameters" : [ {
           "name" : "title",
           "in" : "query",
@@ -20847,7 +20909,7 @@
     "/api/cash-day/movements" : {
       "post" : {
         "tags" : [ "cash-day-controller" ],
-        "operationId" : "add_11",
+        "operationId" : "add_12",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -21937,7 +21999,7 @@
     "/api/appointments/{id}/services" : {
       "post" : {
         "tags" : [ "appointment-lines-controller" ],
-        "operationId" : "add_12",
+        "operationId" : "add_13",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -24721,6 +24783,44 @@
         }
       }
     },
+    "/api/xrays" : {
+      "get" : {
+        "tags" : [ "xray-controller" ],
+        "operationId" : "journal",
+        "parameters" : [ {
+          "name" : "from",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/XrayLogJournalRow"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/waitlist/windows" : {
       "get" : {
         "tags" : [ "waitlist-controller" ],
@@ -27363,7 +27463,7 @@
     "/api/patients/{patientId}/expenses" : {
       "get" : {
         "tags" : [ "expense-controller" ],
-        "operationId" : "ofPatient_1",
+        "operationId" : "ofPatient_2",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -32407,6 +32507,34 @@
         }
       }
     },
+    "/api/patients/{patientId}/xrays/{xrayId}" : {
+      "delete" : {
+        "tags" : [ "xray-controller" ],
+        "operationId" : "delete_32",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "xrayId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/patients/{patientId}/warranties/{warrantyId}/claims/{claimId}" : {
       "delete" : {
         "tags" : [ "warranty-controller" ],
@@ -32488,7 +32616,7 @@
     "/api/patients/{patientId}/ortho/items/{id}" : {
       "delete" : {
         "tags" : [ "ortho-controller" ],
-        "operationId" : "delete_32",
+        "operationId" : "delete_33",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -32523,7 +32651,7 @@
     "/api/news/{id}" : {
       "delete" : {
         "tags" : [ "news-controller" ],
-        "operationId" : "delete_33",
+        "operationId" : "delete_34",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -32652,7 +32780,7 @@
     "/api/doctors/{id}" : {
       "delete" : {
         "tags" : [ "doctor-controller" ],
-        "operationId" : "delete_34",
+        "operationId" : "delete_35",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -32732,7 +32860,7 @@
     "/api/cash-day/movements/{id}" : {
       "delete" : {
         "tags" : [ "cash-day-controller" ],
-        "operationId" : "delete_35",
+        "operationId" : "delete_36",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -44960,6 +45088,135 @@
         },
         "required" : [ "solo" ]
       },
+      "XrayLogNewExam" : {
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "INTRAORAL", "PANORAMIC", "CEPH", "CBCT", "OTHER" ]
+          },
+          "doneOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "area" : {
+            "type" : "string"
+          },
+          "shots" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "doseUsv" : {
+            "type" : "number"
+          },
+          "device" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "fileId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "XrayLogExam" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "INTRAORAL", "PANORAMIC", "CEPH", "CBCT", "OTHER" ]
+          },
+          "doneOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "area" : {
+            "type" : "string"
+          },
+          "shots" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "doseUsv" : {
+            "type" : "number"
+          },
+          "totalUsv" : {
+            "type" : "number"
+          },
+          "estimated" : {
+            "type" : "boolean"
+          },
+          "device" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "createdName" : {
+            "type" : "string"
+          },
+          "fileId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "canDelete" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "area", "canDelete", "createdName", "device", "doneOn", "doseUsv", "estimated", "id", "kind", "note", "shots", "totalUsv" ]
+      },
+      "XrayLogPatientLog" : {
+        "properties" : {
+          "exams" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/XrayLogExam"
+            }
+          },
+          "yearUsv" : {
+            "type" : "number"
+          },
+          "yearShots" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "yearEstimated" : {
+            "type" : "boolean"
+          },
+          "presets" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/XrayLogPreset"
+            }
+          }
+        },
+        "required" : [ "exams", "presets", "yearEstimated", "yearShots", "yearUsv" ]
+      },
+      "XrayLogPreset" : {
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "INTRAORAL", "PANORAMIC", "CEPH", "CBCT", "OTHER" ]
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "doseUsv" : {
+            "type" : "number"
+          },
+          "estimated" : {
+            "type" : "boolean"
+          },
+          "device" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "device", "estimated", "kind", "title" ]
+      },
       "WarrantyControllerVoidRequest" : {
         "properties" : {
           "reason" : {
@@ -52316,6 +52573,25 @@
           }
         },
         "required" : [ "heading", "items", "paragraphs" ]
+      },
+      "XrayLogJournalRow" : {
+        "properties" : {
+          "patientId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "patientName" : {
+            "type" : "string"
+          },
+          "birthDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "exam" : {
+            "$ref" : "#/components/schemas/XrayLogExam"
+          }
+        },
+        "required" : [ "exam", "patientId", "patientName" ]
       },
       "WaitlistWindowsFreeWindow" : {
         "properties" : {

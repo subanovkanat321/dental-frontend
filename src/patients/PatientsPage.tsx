@@ -32,6 +32,7 @@ import { TasksTab } from '../tasks/TasksTab'
 import { RatingsTab } from './RatingsTab'
 import { PatientQuestionsTab } from './PatientQuestionsTab'
 import { NoBotTab } from './NoBotTab'
+import { XrayJournal } from '../xray/XrayJournal'
 import { DuplicatePairs } from './Duplicates'
 import { useDismissedPairs, useDuplicatePairs } from './duplicatesModel'
 import { FamiliesList } from './FamiliesList'
@@ -91,7 +92,7 @@ export function PatientsPage({ me, onBook, onBookLead, initialPatient, initialQu
   // лечение» и «Группы»), вопросы —
   // в меню слева (на телефоне — лист из заголовка), адрес #/patients/<подраздел>
   const { sub, subTitle } = useSection('patients', me)
-  const tab = sub as 'all' | 'booked' | 'waitlist' | 'birthdays' | 'recall' | 'comeback' | 'nobot' | 'questions' | 'tasks' | 'ratings'
+  const tab = sub as 'all' | 'booked' | 'waitlist' | 'birthdays' | 'recall' | 'comeback' | 'nobot' | 'xray' | 'questions' | 'tasks' | 'ratings'
   const close = useCallback(() => setSelected(null), [])
   // Вопрос пациента справа (вкладка «Вопросы»); открыли карточку пациента — вопрос закрываем, и наоборот
   const [question, setQuestion] = useState<number | null>(initialQuestion ?? null)
@@ -222,6 +223,7 @@ export function PatientsPage({ me, onBook, onBookLead, initialPatient, initialQu
           onBookLead={isAssistant(me) ? undefined : (id) => onBookLead?.(id)} />}
         {tab === 'ratings' && <RatingsTab me={me} onOpenAppointment={onOpenAppointment} onOpenPatient={setSelected} />}
         {tab === 'nobot' && <NoBotTab onOpen={setSelected} />}
+        {tab === 'xray' && <XrayJournal onOpen={setSelected} />}
         {tab === 'comeback' && <ComebackTab me={me} onOpen={setSelected} onBook={onBook} canEditServices={canEditServices(me)} />}
         {/* Сводка и дела на сегодня — над списком, пока не ищут (при поиске наверху — результаты) */}
         {tab === 'all' && !dupsOnly && !familiesOnly && !text && <PatientsToday me={me} all={counts.data?.all} doctorId={doctorId} />}

@@ -13,6 +13,7 @@ import { isComposite } from './composite'
 import { uploadPatientPdf, uploadPatientPhoto } from './uploadPhoto'
 import { isPdfFile, isPdfView, MAX_PDF_BYTES } from './pdf'
 import { Thumb } from './Thumb'
+import { FileXray } from '../xray/FileXray'
 
 type FileView = Schemas['PatientFilesView']
 type Kind = NonNullable<FileView['kind']>
@@ -159,6 +160,7 @@ export function PatientFiles({ patientId, compact = false, defaultKind = 'XRAY',
               <FileHead name={f.caption ?? kindName(f.kind) ?? 'Снимок'} onDelete={f.canDelete ? () => void ask('Удалить снимок?').then((ok) => ok && remove.mutate(f.id)) : undefined}
                 what="снимок" />
               <span className="hint">{f.takenOn ? shortDate(`${f.takenOn}T12:00:00Z`) : ''}{f.createdBy ? ` · ${f.createdBy}` : ''}</span>
+              {!compact && f.kind === 'XRAY' && <FileXray patientId={patientId} file={{ id: f.id!, takenOn: f.takenOn, caption: f.caption }} />}
               {f.postText && <PostTextCopy text={f.postText} />}
               {/* PDF — тоже: в бот файлом, по ссылке — карточка «Открыть PDF» */}
               <FileSend patientId={patientId} file={f} phone={phone} />
