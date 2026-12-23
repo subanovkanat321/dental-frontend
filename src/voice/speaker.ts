@@ -41,17 +41,25 @@ function audioContextClass(): AudioContextClass | null {
   return window.AudioContext ?? (window as unknown as { webkitAudioContext?: AudioContextClass }).webkitAudioContext ?? null
 }
 
-/** Мужские русские голоса устройств: Apple — Yuri, Windows — Pavel, Edge — Dmitry; остальное — по слову «мужской». */
-const MALE = /\b(yuri|pavel|dmitr[iy]|maxim|aleksandr|alexander|male)\b|юрий|павел|дмитрий|максим|александр|мужск/i
+/**
+ * Мужские русские голоса устройств: Apple — Yuri, Windows — Pavel, Edge — Dmitry, Android (Google) — варианты «rud» и
+ * «ruf» в адресе голоса; остальное — по слову «мужской».
+ */
+const MALE = /\b(yuri|pavel|dmitr[iy]|maxim|aleksandr|alexander|male)\b|юрий|павел|дмитрий|максим|александр|мужск|ru-ru-x-ru[df]\b/i
 /** Улучшенные голоса: их ставят в настройках устройства, звучат заметно живее обычных. */
 const BETTER = /enhanced|premium|natural|neural|улучшен|премиум/i
 
+/** Мужской ли голос — по имени и адресу голоса (у Android имя одно на все варианты, вариант виден только в адресе). */
+export function isMaleVoice(v: Pick<SpeechSynthesisVoice, 'name' | 'voiceURI'>): boolean {
+  return MALE.test(v.name) || MALE.test(v.voiceURI ?? '')
+}
+
 /**
- * Насколько голос подходит «Альтрону»: главное — встроенный (текст не уходит в сеть), затем улучшенное качество, затем
- * мужской, при прочих равных — тот, что устройство считает основным.
+ * Насколько голос подходит «Альтрону»: главное — встроенный (текст не уходит в сеть), затем мужской (владелец
+ * 2026-12-23: «серьёзный голос»), затем улучшенное качество, при прочих равных — тот, что устройство считает основным.
  */
 export function voiceScore(v: SpeechSynthesisVoice): number {
-  return (v.localService ? 100 : 0) + (BETTER.test(v.name) ? 30 : 0) + (MALE.test(v.name) ? 20 : 0) + (v.default ? 5 : 0)
+  return (v.localService ? 100 : 0) + (isMaleVoice(v) ? 30 : 0) + (BETTER.test(v.name) ? 20 : 0) + (v.default ? 5 : 0)
 }
 
 /**
@@ -67,6 +75,15 @@ export function russianVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoi
 
 /** Темп голоса устройства: ровно, без спешки — серьёзный тон важнее скорости. */
 export const DEVICE_RATE = 1
+
+/**
+ * Тон голоса устройства (1 — как есть): чуть ниже обычного — спокойнее и серьёзнее. Мужской голос опускаем едва заметно;
+ * если мужского на устройстве нет (iPhone без загруженных голосов говорит «Миленой») — заметнее, чтобы не звучал звонко.
+ * Ниже 0,8 голос начинает «плыть», поэтому дальше не идём.
+ */
+export function voicePitch(voice: SpeechSynthesisVoice | undefined): number {
+  return voice && isMaleVoice(voice) ? 0.92 : 0.84
+}
 
 /** Умеет ли браузер говорить сам (голос устройства). В окне Telegram на Android — нет: там нужна озвучка сервера. */
 export function canSpeakHere(): boolean {
@@ -161,6 +178,7 @@ export function createSpeaker(): Speaker {
         u.lang = 'ru-RU'
         if (voice) u.voice = voice
         u.rate = DEVICE_RATE
+        u.pitch = voicePitch(voice)
         u.onboundary = () => { spokenWords++ }
         // Chrome иногда не присылает onend — не ждём дольше, чем фраза может звучать
         const guard = window.setTimeout(() => resolve(true), 4000 + chunk.length * 130)

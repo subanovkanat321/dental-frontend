@@ -20,18 +20,90 @@ const URL_RE = /(?:https?:\/\/|www\.)[^\s<>"'«»]+?(?=[.,;:!?)\]]*(?:\s|$))/gi
 const PHONE = /\+?\d(?:[\s()-]*\d){8,}/g
 const EMAIL = /[^@\s,;:]+@[^@\s,;:]+\.[\p{L}\d-]{2,}/gu
 
+// Не буква и не цифра рядом: у JS `\b` кириллицу не понимает
+const NOT_WORD_BEFORE = '(?<![\\p{L}\\p{N}])'
+const NOT_WORD_AFTER = '(?![\\p{L}\\p{N}])'
+
+/** «ср 24 дек.» из ответов помощника: день недели словом (после «на», «в» — «среду», «пятницу», «субботу»). */
+const WEEKDAYS: Record<string, [string, string]> = {
+  пн: ['понедельник', 'понедельник'], вт: ['вторник', 'вторник'], ср: ['среда', 'среду'], чт: ['четверг', 'четверг'],
+  пт: ['пятница', 'пятницу'], сб: ['суббота', 'субботу'], вс: ['воскресенье', 'воскресенье'],
+}
+const WEEKDAY = new RegExp(`${NOT_WORD_BEFORE}((?:на|в|во)\\s+)?(пн|вт|ср|чт|пт|сб|вс)\\.?,?\\s+(?=\\d{1,2}(?:\\s|$))`, 'giu')
+
+/** «24 дек.», «3 сент» — месяц полностью; «мая» уже слово. Ключ — первые три буквы. */
+const MONTHS: Record<string, string> = {
+  янв: 'января', фев: 'февраля', мар: 'марта', апр: 'апреля', июн: 'июня', июл: 'июля', авг: 'августа', сен: 'сентября',
+  окт: 'октября', ноя: 'ноября', дек: 'декабря',
+}
+const MONTH = new RegExp(`(\\d{1,2})\\s+(янв|февр?|мар|апр|июн|июл|авг|сент?|окт|нояб?|дек)(\\.?)${NOT_WORD_AFTER}`, 'giu')
+const MONTH_FULL = 'января|февраля|марта|апреля|мая|июня|июля|августа|сентября|октября|ноября|декабря'
+const DATE_RANGE = new RegExp(`(\\d{1,2}\\s+(?:${MONTH_FULL}))\\s*[–—-]\\s*(\\d{1,2}\\s+(?:${MONTH_FULL}))`, 'giu')
+
+/** «15 мин», «2 ч», «3 шт» — словом и в нужном числе: «15 минут», «2 часа», «3 штуки». */
+const UNITS: Record<string, [string, string, string]> = {
+  мин: ['минута', 'минуты', 'минут'], ч: ['час', 'часа', 'часов'], шт: ['штука', 'штуки', 'штук'],
+  мес: ['месяц', 'месяца', 'месяцев'], нед: ['неделя', 'недели', 'недель'], дн: ['день', 'дня', 'дней'],
+}
+const UNIT = new RegExp(`(\\d+(?:[.,]\\d+)?)\\s*(мин|шт|мес|нед|дн|ч)(\\.?)${NOT_WORD_AFTER}`, 'giu')
+
+/** Точка сокращения («мин.», «дек.») заодно заканчивала фразу — оставляем её: дальше конец строки или заглавная буква. */
+const sentenceDot = (dot: string, rest: string) => (dot && /^[ \t]*(?:$|\n|[A-ZА-ЯЁ])/.test(rest) ? '.' : '')
+const PERCENT = /(\d+(?:[.,]\d+)?)\s*%/g
+
+/** «1 минута», «2 минуты», «5 минут»; дробное («1,5») — «часа». */
+function plural(number: string, forms: [string, string, string]): string {
+  if (/[.,]/.test(number)) return forms[1]
+  const n = Number(number) % 100
+  if (n >= 11 && n <= 14) return forms[2]
+  const last = n % 10
+  return last === 1 ? forms[0] : last >= 2 && last <= 4 ? forms[1] : forms[2]
+}
+
+/** Латиница и сокращения, которые русский голос читает по буквам или с акцентом, — как их говорят в клинике. */
+const SAID: [RegExp, string][] = [
+  [/\bTish\s+AI\b/gi, 'Тиш эй-ай'], [/\bTish\b/gi, 'Тиш'], [/\bWhatsApp\b/gi, 'ватсап'], [/\bTelegram\b/gi, 'телеграм'],
+  [/\bExcel\b/gi, 'эксель'], [/\bCRM\b/g, 'си-эр-эм'], [/\bQR\b/g, 'кью-ар'], [/\bPDF\b/g, 'пэ-дэ-эф'], [/\bSMS\b/g, 'эс-эм-эс'],
+  [/мкЗв/g, 'микрозиверт'], [/мЗв/g, 'миллизиверт'],
+  [new RegExp(`${NOT_WORD_BEFORE}т\\.\\s?д\\.`, 'giu'), 'так далее'], [new RegExp(`${NOT_WORD_BEFORE}т\\.\\s?е\\.`, 'giu'), 'то есть'],
+  [new RegExp(`${NOT_WORD_BEFORE}тел\\.`, 'giu'), 'телефон'], [new RegExp(`${NOT_WORD_BEFORE}каб\\.`, 'giu'), 'кабинет'],
+]
+
+/**
+ * Грамотное чтение (владелец 2026-12-23: «серьёзный грамотный голос»): то, что на экране записано коротко, вслух
+ * звучит словами — «ср 24 дек.» → «среда, 24 декабря», «10:00–10:30» → «с 10:00 до 10:30», «+15 мин» → «плюс 15 минут»,
+ * «№ 3» → «номер 3», «20%» → «20 процентов», «Tish AI» → «Тиш эй-ай».
+ */
+function literate(text: string): string {
+  let out = text
+    .replace(/(\d{1,2}:\d{2})\s*[–—-]\s*(\d{1,2}:\d{2})/g, 'с $1 до $2')
+    .replace(WEEKDAY, (_m, prep: string | undefined, day: string) => `${prep ?? ''}${WEEKDAYS[day.toLowerCase()]![prep ? 1 : 0]}, `)
+    .replace(MONTH, (m: string, day: string, month: string, dot: string, at: number, all: string) =>
+      `${day} ${MONTHS[month.toLowerCase().slice(0, 3)]}${sentenceDot(dot, all.slice(at + m.length))}`)
+    .replace(DATE_RANGE, 'с $1 по $2')
+    .replace(UNIT, (m: string, n: string, unit: string, dot: string, at: number, all: string) =>
+      `${n} ${plural(n, UNITS[unit.toLowerCase()]!)}${sentenceDot(dot, all.slice(at + m.length))}`)
+    .replace(PERCENT, (_m, n: string) => `${n} ${plural(n, ['процент', 'процента', 'процентов'])}`)
+    .replace(/№\s*(?=\d)/g, 'номер ')
+    .replace(/(^|[\s(])\+(?=\d)/gm, '$1плюс ')
+    .replace(/(^|[\s(])−(?=\d)/gm, '$1минус ')
+  for (const [re, word] of SAID) out = out.replace(re, word)
+  return out
+}
+
 /**
  * Текст для речи: без эмодзи, разметки, ссылок, телефонов и почты; строки и пункты списка — отдельными фразами;
- * «1 500» — одним числом. Не длиннее {@code maxChars}: обрезаем по границе фразы и добавляем «Остальное — на экране».
+ * «1 500» — одним числом; даты, единицы и сокращения — словами ({@link literate}). Не длиннее {@code maxChars}:
+ * обрезаем по границе фразы и добавляем «Остальное — на экране».
  */
 export function speakable(text: string, maxChars = SPEECH_MAX_CHARS): string {
-  const lines = withLegend(text)
+  const lines = literate(withLegend(text)
     .replace(URL_RE, ' ссылка на экране ')
     .replace(EMAIL, ' адрес на экране ')
     .replace(PHONE, ' номер на экране ')
     .replace(EMOJI, ' ')
     // «1 500 сом», «12 000» (обычный, неразрывный и узкий пробел) — одно число, иначе читается «один пятьсот»
-    .replace(/(\d)[ \u00A0\u202F](?=\d{3}(?!\d))/g, '$1')
+    .replace(/(\d)[ \u00A0\u202F](?=\d{3}(?!\d))/g, '$1'))
     // «09:00» — «9:00»: с нулём впереди голос читает «ноль девять»
     .replace(/(^|[^\d:])0(\d:[0-5]\d)(?![\d:])/g, '$1$2')
     // «10:00 — Асанова А.»: тире между частями — пауза
