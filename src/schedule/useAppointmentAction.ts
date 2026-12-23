@@ -99,7 +99,10 @@ export function sendAppointmentAction(id: number, action: Action): Promise<Appoi
  * отчёт, статистика, источники, зарплата, «Мой заработок») и карточка пациента. После записи, действия и удаления
  * приёма перечитываем всё это — открытые экраны покажут свежее без F5.
  */
-const APPOINTMENT_DATA = ['appointments', 'slots', 'counts', 'to-pay', 'debts', 'revenue', 'report', 'stats', 'sources', 'cancel-reasons', 'promo-report', 'salaries', 'earnings', 'patient-card', 'advance', 'waitlist-windows', 'waitlist-fits',
+const APPOINTMENT_DATA = ['appointments', 'slots', 'counts', 'to-pay', 'debts', 'revenue', 'report', 'stats', 'sources', 'cancel-reasons', 'promo-report', 'salaries', 'earnings', 'patient-card', 'advance',
+  // «Касса дня», чистая прибыль месяца и долги семьи считаются по тем же оплатам
+  'cash-day', 'cash-entries', 'net-month', 'family', 'families',
+  'waitlist-windows', 'waitlist-fits',
   // Красное число у «Пациенты → Записаны»: заявки к подтверждению (patients/requestCount.ts)
   'appointment-requests',
   // «Что дальше» при отмене (2026-12-07): задача «Перезвонить» и строка листа ожидания

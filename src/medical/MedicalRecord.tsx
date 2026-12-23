@@ -51,6 +51,7 @@ import { hasDiagnosis } from '../print/hasDiagnosis'
 import { VisitToothEditor } from '../schedule/VisitTeeth'
 import { useVisitMarks, visitWork, withVisitWork, VISIT_STATES } from '../schedule/visitMarks'
 import { TeethServiceAdd } from '../schedule/TeethServiceAdd'
+import { confirmLeave, guarded } from '../lib/unsaved'
 
 type Patient = Schemas['PatientView']
 type Tooth = Schemas['ToothView']
@@ -89,7 +90,8 @@ export function MedicalRecord({ patient, onBack, backLabel = '← К списк�
 }) {
   const id = patient.id
   // Стрелка Telegram — туда же, откуда пришли (к приёму или к списку пациентов)
-  useBack(onBack)
+  const leave = guarded(onBack)
+  useBack(leave)
   // Карточка пациента уже сказала «медкарты нет» (access.medical, те же правила, что у сервера) — не просим ничего и не ловим
   // 403: сразу тот же замок, что ответил бы сервер (QA 2026-11-25)
   const known = useQueryClient().getQueryData<Schemas['PatientCard']>(['patient-card', id])?.access?.medical
@@ -102,7 +104,13 @@ export function MedicalRecord({ patient, onBack, backLabel = '← К списк�
   // «В план лечения» из зуба: номер подставится в новый этап; счётчик — чтобы тот же зуб можно было ещё раз
   const [planTooth, setPlanTooth] = useState<{ tooth: number; n: number } | null>(null)
   // Медкарта — вкладками, а не простынёй: зубы (что есть) отдельно от плана (что сделать)
-  const [tab, setTab] = useState<MedTab>(initialTab)
+  const [tab, setTabNow] = useState<MedTab>(initialTab)
+  // Вкладка снимается с экрана вместе с введённым — несохранённую анкету или заметку сначала спросим
+  const setTab = (next: MedTab) => {
+    if (next === tab || !confirmLeave()) return false
+    setTabNow(next)
+    return true
+  }
   const plan = useQuery({
     queryKey: ['plan', id],
     queryFn: () => unwrap(api.GET('/api/patients/{patientId}/plan', { params: { path: { patientId: id } } })),
@@ -137,7 +145,7 @@ export function MedicalRecord({ patient, onBack, backLabel = '← К списк�
     <section className="schedule-main medical">
       {/* Телефон: одна строка «← · имя · Выписка» вместо трёх во всю ширину — до содержимого ~60px, а не ~300px */}
       <header className="toolbar med-head">
-        <button type="button" className="btn med-back" onClick={onBack} title={backLabel.replace(/^←\s*/, '')}>
+        <button type="button" className="btn med-back" onClick={leave} title={backLabel.replace(/^←\s*/, '')}>
           <span aria-hidden="true">←</span><span className="med-back-text">{backLabel.replace(/^←/, '')}</span>
         </button>
         <h1 title={patient.fullName} aria-label={`Медкарта · ${patient.fullName}`}><span className="med-kicker">Медкарта</span><span className="med-sep"> · </span><span className="med-name">{patient.fullName}</span></h1>
@@ -168,7 +176,7 @@ export function MedicalRecord({ patient, onBack, backLabel = '← К списк�
             <>
               <ToothChart patient={patient} teeth={teeth.data} plan={plan.data} error={teeth.error?.message} readOnly={readOnly}
                 visit={readOnly ? undefined : visit}
-                onPlan={(tooth) => { setPlanTooth({ tooth, n: (planTooth?.n ?? 0) + 1 }); setTab('plan') }} onShowPlan={() => setTab('plan')} />
+                onPlan={(tooth) => { if (setTab('plan')) setPlanTooth({ tooth, n: (planTooth?.n ?? 0) + 1 }) }} onShowPlan={() => setTab('plan')} />
               {/* История — своей вкладкой; под картой — короткий переход, чтобы не листать до низа */}
               {visits > 0 && (
                 <button type="button" className="btn ghost visit-history-link" onClick={() => setTab('history')}>

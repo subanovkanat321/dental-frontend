@@ -47,6 +47,7 @@ import { CallbackDay, ReasonChips } from './Callbacks'
 import { defaultCallbackDay, NEW_LEAD_REASONS, outcome, savedText, type Reason } from './callbacksModel'
 import { usePatientSearch } from '../patients/patientSearch'
 import '../patients/leads.css'
+import { useUnsaved } from '../lib/unsaved'
 
 type Me = Schemas['BookingViewsMe']
 type Patient = Schemas['PatientView']
@@ -174,7 +175,7 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
    */
   onLeadSaved?: (text: string) => void
 }) {
-  useClose(onClose)
+  const close = useClose(onClose)
 
   const client = useQueryClient()
   // Только врачи, к которым мне можно записать (свой, мои врачи у ассистента; админ и регистратура — все)
@@ -245,6 +246,10 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
     touchedNow.current = { ...touchedNow.current, [kind]: true }
     setTouched(touchedNow.current)
   }
+  // Набранное руками (новый пациент, комментарий, пациент с услугами) — Esc, «назад» и ✕ спросят, а не сотрут посреди звонка
+  const typedPatient = adding && initialContact == null && (name.trim() !== '' || phone !== '')
+  const chosenByHand = patient != null && initialPatient == null && initialContact == null && touched.service
+  useUnsaved(typedPatient || chosenByHand || comment.trim() !== '')
   if (shown !== slot) {
     setShown(slot)
     setDoctorId(slot.doctorId)
@@ -702,7 +707,7 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
           <div className="with-hint"><h2>Новая запись</h2><HelpHint hint="newAppointment" /></div>
           <span className="hint new-appt-where">{notBooked ? 'Без записи — обращение' : [time, shortDay(date), doctors.length > 1 ? doctorFull : null].filter(Boolean).join(' · ')}</span>
         </div>
-        <button type="button" className="btn ghost" aria-label="Закрыть" onClick={onClose}>✕</button>
+        <button type="button" className="btn ghost" aria-label="Закрыть" onClick={close}>✕</button>
       </header>
       <form className="form" onSubmit={(e) => void submit(e)} data-advance onKeyDown={advanceOnEnter}>
         <fieldset className="field">

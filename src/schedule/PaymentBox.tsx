@@ -793,7 +793,8 @@ function ExtraForm({ a, me, initialMethod, onCancel }: { a: Appointment; me: Me;
       {otherSom > 0 && <p className="pay-other-debt" role="note">Ещё долг по другим визитам: <b className="num">{somText(otherSom)}</b></p>}
       <DebtSumChips debt={a.debtSom} total={total} value={amount} onPick={setAmount} />
       {spreads && <p className="pay-spread hint small" aria-label="Куда ляжет">{spreadText(spreadPlan(sum, a.debtSom, others))}</p>}
-      <MethodButtons value={choice} onChange={setMethod} advance={advance} mkassa={mkassa && !spreads} />
+      {/* За несколько визитов сразу через MKassa не отметить: показываем обычный способ, которым и запишется */}
+      <MethodButtons value={spreads ? method : choice} onChange={setMethod} advance={advance} mkassa={mkassa && !spreads} />
       {/* Долг — тоже сертификатом (V465): код → сумма в аванс → «С аванса» */}
       {a.patient?.id != null && seesAdvance(me) && (redeeming
         ? <GiftRedeemForm patientId={a.patient.id} onDone={() => setRedeeming(false)} onRedeemed={() => setMethod('ADVANCE')} />

@@ -7,6 +7,7 @@ import { useBack } from '../../lib/back'
 import { fetchSheet, sheetKey, type PostedNotice, type Sheet } from './api'
 import { StocktakeDoc } from './StocktakeDoc'
 import { StocktakeSheet } from './StocktakeSheet'
+import { guarded } from '../../lib/unsaved'
 
 type Me = Schemas['BookingViewsMe']
 
@@ -24,8 +25,9 @@ export function StocktakeDocument({ id, me, onClose }: { id: number; me: Me; onC
     refetchInterval: (query) => (query.state.data?.stocktake.status === 'DRAFT' ? DRAFT_REFRESH_MS : false),
   })
   const [notice, setNotice] = useState<PostedNotice>(null)
-  useBack(onClose)
-  const back = <button type="button" className="link stocktake-back" onClick={onClose}>‹ Все инвентаризации</button>
+  const leave = guarded(onClose)
+  useBack(leave)
+  const back = <button type="button" className="link stocktake-back" onClick={leave}>‹ Все инвентаризации</button>
   // 404 при перечитывании — черновик отменили с другого устройства: старый лист из кэша показывать уже нельзя
   const gone = sheet.error?.status === 404
   if (!sheet.data || gone) {

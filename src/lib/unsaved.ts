@@ -78,6 +78,24 @@ export function guarded(onLeave: () => void): () => void {
 }
 
 /**
+ * Закрытие окна с формой (Sheet, TaskDialog): фон, Esc, свайп и ✕ спросят, если в самом окне есть введённое. Правки формы
+ * под окном не в счёт — она остаётся на месте. Сохранили или нажали «Отмена» — форма зовёт свой onClose, без вопроса.
+ */
+export function useAskLeave(dirty: boolean, onClose: () => void): () => void {
+  useUnsaved(dirty)
+  return () => {
+    if (!dirty || window.confirm(LEAVE_TEXT)) onClose()
+  }
+}
+
+/** Отличается ли введённое от того, с чем форма открылась (JSON). */
+export function useChanged(value: unknown): boolean {
+  const json = JSON.stringify(value)
+  const [first] = useState(json)
+  return json !== first
+}
+
+/**
  * Есть ли правки: сравниваем текущее значение формы с сохранённым (JSON). commit() — «сохранили»:
  * текущее становится новой точкой отсчёта (форма не пересоздаётся после ответа сервера).
  */

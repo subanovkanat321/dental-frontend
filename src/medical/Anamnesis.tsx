@@ -7,6 +7,7 @@ import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { shortDate } from '../lib/time'
 import { Loading } from '../layout/Loading'
 import { useInWorkSave, useWorkSave } from '../lib/workSave'
+import { useUnsaved } from '../lib/unsaved'
 
 type Anamnesis = Schemas['AnamnesisView']
 type Item = Schemas['AnamnesisItem']
@@ -150,6 +151,8 @@ function AnamnesisForm({ patientId, an, readOnly }: { patientId: number; an: Ana
       void client.invalidateQueries({ queryKey: ['med-alert', patientId] })
     },
   })
+  // Другая вкладка медкарты, «назад» и Esc спросят, а не сотрут отмеченное молча
+  useUnsaved(touched && !readOnly)
   useWorkSave('anamnesis', touched && !readOnly ? save.mutateAsync : null)
   // В карточке приёма по шагам своей кнопки нет — сохраняет общая «Дальше ›» внизу
   const shared = useInWorkSave()

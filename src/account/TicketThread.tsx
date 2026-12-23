@@ -10,6 +10,7 @@ import { ticketForm } from './tickets'
 import { ticketKind, TICKET_STATUS } from './texts'
 import { Loading } from '../layout/Loading'
 import { refreshPlatformAttention } from '../platform/attention'
+import { useUnsaved } from '../lib/unsaved'
 
 type Thread = Schemas['SupportTicketsThread']
 
@@ -25,7 +26,7 @@ export function ShotPicker({ file, onChange }: { file: File | null; onChange: (f
 
 /** Переписка: сообщения, скриншоты, дописать и «Закрыть — вопрос решён». */
 export function TicketPanel({ id, platform = false, onClose }: { id: number; platform?: boolean; onClose: () => void }) {
-  useClose(onClose)
+  const close = useClose(onClose)
   const client = useQueryClient()
   const base = platform ? '/api/platform/support' : '/api/support'
   const list = platform ? 'platform-tickets' : 'support-tickets'
@@ -37,6 +38,7 @@ export function TicketPanel({ id, platform = false, onClose }: { id: number; pla
   })
   const [text, setText] = useState('')
   const [file, setFile] = useState<File | null>(null)
+  useUnsaved((text.trim() !== '' || file != null) && thread.data?.ticket?.status !== 'CLOSED')
   const onSaved = (t: Thread) => {
     client.setQueryData(['support-ticket', base, id], t)
     void client.invalidateQueries({ queryKey: [list] })
@@ -67,7 +69,7 @@ export function TicketPanel({ id, platform = false, onClose }: { id: number; pla
           {t && <span className={`chip small ${cls}`}>{status}</span>}
           {platform && t && <span className="hint"> {t.clinicName} · {t.author}</span>}
         </div>
-        <button type="button" className="btn ghost" aria-label="Закрыть" onClick={onClose}>✕</button>
+        <button type="button" className="btn ghost" aria-label="Закрыть" onClick={close}>✕</button>
       </header>
       {thread.isPending && <Loading />}
       {thread.error && <p className="error">{thread.error.message}</p>}

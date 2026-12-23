@@ -22,6 +22,7 @@ import { newWork, quantityOf, type WorkDraft } from './workDraft'
 import { SendDialog, SendToTechnician } from './LabSend'
 import { PayDialog } from './LabDialogs'
 import './lab.css'
+import { useAskLeave, useChanged } from '../lib/unsaved'
 
 type Me = Schemas['BookingViewsMe']
 
@@ -88,6 +89,7 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
   const [linking, setLinking] = useState(false)
   // «Сохранить и отправить»: наряд сохранён, WhatsApp открыт — здесь тот же текст и кнопка (если WhatsApp не открылся)
   const [created, setCreated] = useState<LabOrder | null>(null)
+  const dirty = useChanged([patient?.id, works, sentOn, dueOn, price, note, labNote, patientHint, contactPhone])
   const visits = useVisits(patient?.id)
   const card = usePatientCard(doctorPicked ? undefined : patient?.id)
   const suggested = card.data && (activeUpcoming(card.data)[0]?.doctorId ?? treatingDoctorId(card.data) ?? card.data.past?.[0]?.doctorId)
@@ -204,7 +206,7 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
 
   return (
     <>
-    <Sheet title={order ? `Заказ: ${order.work}` : 'Заказ в лабораторию'} onClose={onClose} full footer={footer}
+    <Sheet title={order ? `Заказ: ${order.work}` : 'Заказ в лабораторию'} onClose={onClose} dirty={dirty} full footer={footer}
       onSubmit={(e) => { e.preventDefault(); submit('save') }} className="lab-dialog">
       {fixedPatient && patient ? <p className="lab-patient">Пациент: <strong>{patient.fullName}</strong></p> : (
         <PatientField patient={patient} onChange={(p) => { setPatient(p); setFitting('') }} label="Найти пациента для заказа" optional={false} />
@@ -409,7 +411,7 @@ export function LabForm({ lab, onSaved, onCancel, primary = true, save: shared, 
 }
 
 /** Окно по центру (компьютер) или лист снизу (телефон), как «Новая задача». */
-export function Sheet({ title, onClose, onSubmit, className, children, full = false, footer }: {
+export function Sheet({ title, onClose: leave, onSubmit, className, children, full = false, footer, dirty = false }: {
   title: string
   onClose: () => void
   onSubmit: (e: FormEvent) => void
@@ -419,7 +421,10 @@ export function Sheet({ title, onClose, onSubmit, className, children, full = fa
   full?: boolean
   /** Кнопки, закреплённые внизу листа: прокручивается только форма над ними */
   footer?: ReactNode
+  /** В форме есть введённое — закрыть мимо кнопок (фон, Esc, свайп, ✕) можно только с вопросом */
+  dirty?: boolean
 }) {
+  const onClose = useAskLeave(dirty, leave)
   useBack(onClose)
   const box = useRef<HTMLFormElement>(null)
   const phone = typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 640px)').matches

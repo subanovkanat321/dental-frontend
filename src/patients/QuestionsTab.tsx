@@ -15,6 +15,7 @@ import { CalmRow } from './CalmList'
 import { isLate, QUESTION_LATE_MS } from '../lib/late'
 import { plural } from '../lib/plural'
 import { HANDOFF_REASON_TEXT } from './handoffReasons'
+import { useUnsaved } from '../lib/unsaved'
 
 type Question = Schemas['PatientQuestionsQuestionView']
 
@@ -236,13 +237,17 @@ export function QuestionPanel({ questionId, onClose, onOpenPatient }: {
   const botAi = useQuestions(false).data?.botAi ?? false
   const [text, setText] = useState('')
   // Черновик: null — ещё не просили; template — составлен по шаблону (ИИ выключен или недоступен)
-  const [drafted, setDrafted] = useState<null | { template: boolean }>(null)
+  const [drafted, setDrafted] = useState<null | { template: boolean; text: string }>(null)
+  // Своё, набранное до черновика, — вернуть одной кнопкой
+  const [own, setOwn] = useState<string | null>(null)
+  const typed = text.trim() !== '' && text !== drafted?.text
   const refresh = () => client.invalidateQueries({ queryKey: ['patient-questions'] })
   const draft = useMutation<Schemas['QuestionControllerDraft'], ApiError>({
     mutationFn: () => unwrap(api.POST('/api/patient-questions/{id}/draft', { params: { path: { id: questionId } } })),
     onSuccess: (d) => {
+      if (typed) setOwn(text)
       setText(d.text ?? '')
-      setDrafted({ template: d.template })
+      setDrafted({ template: d.template, text: d.text ?? '' })
     },
   })
   const answer = useMutation<Question, ApiError>({
@@ -298,6 +303,7 @@ export function QuestionPanel({ questionId, onClose, onOpenPatient }: {
   })
 
   const q = question.data
+  useUnsaved(typed && q?.status === 'NEW' && !answer.isSuccess)
   return (
     <aside className="panel" aria-label="Вопрос пациента">
       <header className="panel-head">
@@ -377,7 +383,7 @@ export function QuestionPanel({ questionId, onClose, onOpenPatient }: {
               {drafted && <p className="hint small">{drafted.template
                 ? '📝 Составлено по шаблону из данных клиники — проверьте и допишите перед отправкой.'
                 : '✨ Черновик написал ИИ — проверьте и поправьте перед отправкой.'}{!drafted.template && me?.doctorId != null
-                  ? ' Он в вашем стиле, а строку «🤖 Ответ подготовлен ИИ…» пациент увидит.' : ''}</p>}
+                  ? ' Он в вашем стиле, а строку «🤖 Ответ подготовлен ИИ…» пациент увидит.' : ''}{own != null && <>{' '}<button type="button" className="link" onClick={() => { setText(own); setOwn(null); setDrafted(null) }}>Вернуть мой текст</button></>}</p>}
               {/* Поле и подсказка — своим блоком: в карточке на весь экран iPhone (сетка фиксированной высоты, клавиатура
                   открыта) поле сжималось в одну строку, а подсказка наезжала на него (2026-11-23) */}
               <div className="question-reply">

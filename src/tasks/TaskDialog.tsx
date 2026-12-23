@@ -12,6 +12,7 @@ import { useAssignees, useSaveTask, type Task } from './api'
 import { quickDues } from './group'
 import { usePatientSearch } from '../patients/patientSearch'
 import './tasks.css'
+import { useAskLeave, useChanged } from '../lib/unsaved'
 
 type Patient = Schemas['PatientView']
 
@@ -48,10 +49,11 @@ export function TaskDialog({ task, draft, patient: fixedPatient, appointmentId, 
   const err = (k: string) => save.error?.fieldErrors[k]
   const quick = quickDues()
 
-  useBack(onClose)
+  const close = useAskLeave(useChanged([title, note, date, time, assignee, patient?.id]), onClose)
+  useBack(close)
   const box = useRef<HTMLFormElement>(null)
   const phone = typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 640px)').matches
-  useSwipeDown(box, phone ? onClose : null)
+  useSwipeDown(box, phone ? close : null)
   useEffect(() => {
     const back = document.activeElement as HTMLElement | null
     return () => back?.focus?.()
@@ -75,13 +77,13 @@ export function TaskDialog({ task, draft, patient: fixedPatient, appointmentId, 
   }
 
   return createPortal(
-    <div className="ui-select-backdrop confirm-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
+    <div className="ui-select-backdrop confirm-backdrop" onClick={(e) => e.target === e.currentTarget && close()}>
       <form ref={box} role="dialog" aria-modal="true" aria-labelledby="task-dialog-title" className={phone ? 'confirm task-dialog sheet' : 'confirm task-dialog'}
         onSubmit={submit} onKeyDown={(e) => {
           if (e.key === 'Escape') {
             e.preventDefault()
             e.stopPropagation()
-            onClose()
+            close()
           }
         }}>
         <h2 id="task-dialog-title">{task ? 'Задача' : 'Новая задача'}</h2>

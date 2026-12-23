@@ -39,6 +39,8 @@ export function CommunityPage({ admin = false }: { admin?: boolean }) {
   // Снимается, когда человек сам выбирает канал, жмёт «назад» или уходит из раздела (intent.ts следит за адресом)
   const wanted = useSyncExternalStore(onChannelRequest, peekChannelRequest)
   const wantedChannel = wanted ? list.find((c) => c.slug === wanted.slug) : undefined
+  // Недописанное — по каналам: сменили канал или открыли правку другого сообщения — черновик ждёт
+  const [drafts] = useState(() => new Map<number, string>())
   const pick = (id: number | null) => {
     takeChannelRequest()
     setOpenId(id)
@@ -63,7 +65,7 @@ export function CommunityPage({ admin = false }: { admin?: boolean }) {
                 {list.length > 0 && <InviteColleague admin={admin} />}
               </div>
             )}
-            {current && <ChannelChat key={current.id} channel={current} channels={list} onDiscuss={pick} onBack={phone ? () => pick(null) : undefined}
+            {current && <ChannelChat key={current.id} channel={current} drafts={drafts} channels={list} onDiscuss={pick} onBack={phone ? () => pick(null) : undefined}
               pinnedOpen={Boolean(wanted?.pinned) && current === wantedChannel} />}
           </div>
         </HeadSlotProvider>
@@ -91,8 +93,8 @@ function ChannelRow({ channel: c, active, onOpen }: { channel: Channel; active: 
   )
 }
 
-function ChannelChat({ channel, channels, onDiscuss, onBack, pinnedOpen = false }: {
-  channel: Channel; channels: Channel[]; onDiscuss: (channelId: number) => void; onBack?: () => void
+function ChannelChat({ channel, drafts, channels, onDiscuss, onBack, pinnedOpen = false }: {
+  channel: Channel; drafts: Map<number, string>; channels: Channel[]; onDiscuss: (channelId: number) => void; onBack?: () => void
   /** Пришли за закреплённым («Помощь» → «Обучающие видео») — список названий раскрыт сразу */
   pinnedOpen?: boolean
 }) {
@@ -134,12 +136,19 @@ function ChannelChat({ channel, channels, onDiscuss, onBack, pinnedOpen = false 
   // Кнопки-подсказки пустого канала: текст в поле, n — пересоздать поле с новым текстом
   const [starter, setStarter] = useState({ text: '', n: 0 })
 
+  const [earlier, setEarlier] = useState<'loading' | 'error' | null>(null)
+  // Правка, удаление и реакция у загруженного по «Показать раньше»: сервер перечитывает только последние 50
+  const changed = (m: Message) => setOlder((all) => all.map((x) => (x.id === m.id ? m : x)))
+
   const showEarlier = async () => {
     const first = messages[0]
-    if (!first) return
+    if (!first || earlier === 'loading') return
+    setEarlier('loading')
     const el = feed.current
     const before = el ? el.scrollHeight - el.scrollTop : 0
-    const page = await loadEarlier(channel.id, first.id)
+    const page = await loadEarlier(channel.id, first.id).catch(() => null)
+    setEarlier(page ? null : 'error')
+    if (!page) return
     if (page.length < 50) setNoMore(true)
     stick.current = false
     setOlder((o) => [...page, ...o])
@@ -166,8 +175,10 @@ function ChannelChat({ channel, channels, onDiscuss, onBack, pinnedOpen = false 
           stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 60
         }}>
         {!noMore && latest.length >= 50 && (
-          <button type="button" className="btn btn-quiet community-earlier" onClick={() => { void showEarlier() }}>Показать раньше</button>
+          <button type="button" className="btn btn-quiet community-earlier" disabled={earlier === 'loading'} onClick={() => { void showEarlier() }}>
+            {earlier === 'loading' ? 'Загружаем…' : 'Показать раньше'}</button>
         )}
+        {earlier === 'error' && <p className="error" role="alert">Не удалось загрузить. Проверьте интернет и нажмите ещё раз.</p>}
         {fresh.isLoading && <p className="hint">Загружаем…</p>}
         {fresh.isSuccess && messages.length === 0 && (
           <div className="community-empty">
@@ -177,7 +188,7 @@ function ChannelChat({ channel, channels, onDiscuss, onBack, pinnedOpen = false 
             {!readOnly && !me?.banned && (
               <div className="community-starters" aria-label="Начать с">
                 {(STARTERS[channel.slug] ?? STARTERS.general!).map((x) => (
-                  <button key={x} type="button" className="community-starter" onClick={() => setStarter((st) => ({ text: x, n: st.n + 1 }))}>{x}</button>
+                  <button key={x} type="button" className="community-starter" onClick={() => { drafts.set(channel.id, x); setStarter((st) => ({ text: x, n: st.n + 1 })) }}>{x}</button>
                 ))}
               </div>
             )}
@@ -194,7 +205,7 @@ function ChannelChat({ channel, channels, onDiscuss, onBack, pinnedOpen = false 
             <div key={m.id}>
               {newDay && <p className="community-day"><span>{dayLabel(day)}</span></p>}
               <Bubble message={m} compact={Boolean(sameAuthor)} moderator={me?.moderator ?? false} announcements={channel.teamOnly}
-                pinned={pinnedIds.has(m.id)}
+                pinned={pinnedIds.has(m.id)} onChanged={changed}
                 onReply={readOnly ? undefined : () => { setEditing(null); setReply(m) }} onEdit={() => { setReply(null); setEditing(m) }} />
             </div>
           )
@@ -204,15 +215,17 @@ function ChannelChat({ channel, channels, onDiscuss, onBack, pinnedOpen = false 
         ? <p className="community-banned" role="status">Здесь пишет только команда Tish — новости и обновления программы.</p>
         : me?.banned
         ? <p className="community-banned" role="status">Команда Tish закрыла вам отправку сообщений. Читать каналы можно.</p>
-        : <Composer key={editing ? `edit-${editing.id}` : `new-${starter.n}`} channel={channel} reply={reply} editing={editing} draft={starter.text}
-            onSent={() => { stick.current = true; setReply(null); setEditing(null) }}
+        : <Composer key={editing ? `edit-${editing.id}` : `new-${starter.n}`} channel={channel} reply={reply} editing={editing} draft={starter.text} drafts={drafts}
+            onSent={(m) => { changed(m); stick.current = true; setReply(null); setEditing(null) }}
             onCancel={() => { setReply(null); setEditing(null) }} />}
     </section>
   )
 }
 
-function Bubble({ message: m, compact, moderator, announcements, pinned, onReply, onEdit }: {
+function Bubble({ message: m, compact, moderator, announcements, pinned, onReply, onEdit, onChanged }: {
   message: Message; compact: boolean; moderator: boolean; onReply?: () => void; onEdit: () => void
+  /** Сообщение поменялось (реакция, удаление) — лента старых страниц подставит его */
+  onChanged: (m: Message) => void
   /** Закреплено сверху канала — в меню команды Tish «Открепить» вместо «Закрепить», у времени значок 📌 */
   pinned: boolean
   /** Канал-объявления («Новости Tish»): все посты слева с фото и именем — и у автора, он видит их как клиники */
@@ -254,7 +267,7 @@ function Bubble({ message: m, compact, moderator, announcements, pinned, onReply
       label: 'Удалить', icon: 'trash' as const, danger: true,
       onSelect: () => {
         void ask(m.mine ? 'Удалить сообщение? Его не увидит никто.' : `Удалить сообщение ${m.authorName}?`, { ok: 'Удалить', danger: true })
-          .then((ok) => ok && remove.mutate(m.id))
+          .then((ok) => ok && remove.mutate(m.id, { onSuccess: () => onChanged({ ...m, deleted: true }) }))
       },
     }] : []),
     ...(moderator && !m.mine ? [{
@@ -284,14 +297,14 @@ function Bubble({ message: m, compact, moderator, announcements, pinned, onReply
         <div className="community-reactions">
           {m.reactions.map((r) => (
             <button key={r.emoji} type="button" className={r.mine ? 'chip on' : 'chip'} aria-pressed={r.mine}
-              aria-label={`Реакция ${r.emoji}: ${r.count}`} onClick={() => react.mutate({ id: m.id, emoji: r.emoji })}>
+              aria-label={`Реакция ${r.emoji}: ${r.count}`} onClick={() => react.mutate({ id: m.id, emoji: r.emoji }, { onSuccess: onChanged })}>
               {r.emoji} {r.count}
             </button>
           ))}
           {picking
             ? REACTIONS.map((emoji) => (
               <button key={emoji} type="button" className="chip pick" aria-label={`Поставить ${emoji}`}
-                onClick={() => { setPicking(false); react.mutate({ id: m.id, emoji }) }}>{emoji}</button>
+                onClick={() => { setPicking(false); react.mutate({ id: m.id, emoji }, { onSuccess: onChanged }) }}>{emoji}</button>
             ))
             : <button type="button" className="chip add" aria-label="Добавить реакцию" onClick={() => setPicking(true)}>☺＋</button>}
         </div>
@@ -325,14 +338,18 @@ function Avatar({ message: m }: { message: Message }) {
   return <span className="community-avatar" aria-hidden="true">{initials(m.authorName)}</span>
 }
 
-function Composer({ channel, reply, editing, draft, onSent, onCancel }: {
-  channel: Channel; reply: Message | null; editing: Message | null; onSent: () => void; onCancel: () => void
+function Composer({ channel, drafts, reply, editing, draft, onSent, onCancel }: {
+  channel: Channel; drafts: Map<number, string>; reply: Message | null; editing: Message | null; onSent: (sent: Message) => void; onCancel: () => void
   /** Начало сообщения с кнопки пустого канала — дописать и отправить */
   draft?: string
 }) {
   const post = usePost(channel.id)
   const edit = useEdit()
-  const [text, setText] = useState(editing?.text ?? draft ?? '')
+  const [text, setTextNow] = useState(editing?.text ?? drafts.get(channel.id) ?? '')
+  const setText = (t: string) => {
+    setTextNow(t)
+    if (!editing) drafts.set(channel.id, t)
+  }
   const [error, setError] = useState<string | null>(null)
   const area = useRef<HTMLTextAreaElement>(null)
   const desktop = useMedia('(min-width: 761px)')
@@ -348,10 +365,10 @@ function Composer({ channel, reply, editing, draft, onSent, onCancel }: {
       { ok: 'Да, отправить', cancel: 'Исправить' }))) return
     setError(null)
     try {
-      if (editing) await edit.mutateAsync({ id: editing.id, text: body })
-      else await post.mutateAsync({ text: body, ...(reply ? { replyTo: reply.id } : {}) })
+      const sent = editing ? await edit.mutateAsync({ id: editing.id, text: body })
+        : await post.mutateAsync({ text: body, ...(reply ? { replyTo: reply.id } : {}) })
       setText('')
-      onSent()
+      onSent(sent)
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Не удалось отправить. Проверьте интернет.')
     }
@@ -362,10 +379,7 @@ function Composer({ channel, reply, editing, draft, onSent, onCancel }: {
       e.preventDefault()
       void submit()
     }
-    if (e.key === 'Escape' && (reply || editing)) {
-      setText('')
-      onCancel()
-    }
+    if (e.key === 'Escape' && (reply || editing)) onCancel()
   }
   const target = editing ?? reply
   return (
@@ -374,7 +388,7 @@ function Composer({ channel, reply, editing, draft, onSent, onCancel }: {
         <p className="community-replying">
           <span>{editing ? 'Изменить сообщение' : <>Ответ <strong>{reply!.authorName}</strong>: {short(reply!.text ?? '')}</>}</span>
           <button type="button" className="btn btn-quiet" aria-label={editing ? 'Не менять' : 'Не отвечать'}
-            onClick={() => { setText(''); onCancel() }}>✕</button>
+            onClick={onCancel}>✕</button>
         </p>
       )}
       <div className="community-compose-row">

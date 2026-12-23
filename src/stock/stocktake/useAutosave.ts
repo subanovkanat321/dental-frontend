@@ -70,9 +70,13 @@ export function useAutosave<T>(send: (items: Map<number, T>) => Promise<void>) {
     const onHide = () => {
       if (document.visibilityState === 'hidden') void flush()
     }
+    // Связь вернулась — посчитанное без неё уходит само
+    const onOnline = () => void flush()
     document.addEventListener('visibilitychange', onHide)
+    window.addEventListener('online', onOnline)
     return () => {
       document.removeEventListener('visibilitychange', onHide)
+      window.removeEventListener('online', onOnline)
       void flush()
     }
   }, [flush])

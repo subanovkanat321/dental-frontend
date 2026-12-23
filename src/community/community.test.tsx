@@ -136,6 +136,28 @@ test('написать и ответить; номер телефона — пе
   await waitForSlow(() => expect(calls).toContainEqual({ path: 'post', body: { text: 'Позвоните мне 0555 123 456', replyTo: 10 } }))
 })
 
+test('недописанное не пропадает: другой канал и обратно, «Не отвечать»', async () => {
+  const user = userEvent.setup()
+  backend()
+  show()
+  const chat = await screen.findByRole('region', { name: 'Канал «Общий»' })
+  await within(chat).findByText('Всем привет!')
+  await user.type(within(chat).getByRole('textbox', { name: 'Сообщение' }), 'Про конференцию')
+  const nav = screen.getByRole('navigation', { name: 'Каналы' })
+  await user.click(within(nav).getByRole('button', { name: /^Клинические случаи/ }))
+  const other = await screen.findByRole('region', { name: 'Канал «Клинические случаи»' })
+  expect(within(other).getByRole('textbox', { name: 'Сообщение' })).toHaveValue('')
+
+  await user.click(within(nav).getByRole('button', { name: /^Общий/ }))
+  const again = await screen.findByRole('region', { name: 'Канал «Общий»' })
+  expect(within(again).getByRole('textbox', { name: 'Сообщение' })).toHaveValue('Про конференцию')
+  // Передумали отвечать — текст остаётся
+  await user.click(within(await within(again).findByRole('article', { name: /^Нурлан Б\./ })).getByRole('button', { name: 'Действия с сообщением' }))
+  await user.click(await screen.findByRole('menuitem', { name: /Ответить/ }))
+  await user.keyboard('{Escape}')
+  expect(within(again).getByRole('textbox', { name: 'Сообщение' })).toHaveValue('Про конференцию')
+})
+
 test('своё сообщение можно удалить; запрет писать — вместо поля пояснение', async () => {
   const user = userEvent.setup()
   const calls = backend()

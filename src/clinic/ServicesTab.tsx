@@ -5,7 +5,7 @@ import { Fragment, useCallback, useEffect, useState, type FormEvent, type Keyboa
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { SaveBar } from '../layout/SaveBar'
 import { useClose } from '../lib/useClose'
-import { useDirty } from '../lib/unsaved'
+import { confirmLeave, useDirty } from '../lib/unsaved'
 import { canEditPrices, canEditServices, isAssistant, PRICES_BY_HEAD } from '../lib/roles'
 import { looseLabel, looseVariants, priceRows, type PriceRow } from '../lib/serviceVariants'
 import { plural } from '../lib/plural'
@@ -87,7 +87,7 @@ export function ServicesTab({ me, header, onPanel }: { me: Me; header: ReactNode
     onPanel(true)
   }
   const closeFamily = () => { setFamily(null); onPanel(false) }
-  const openService = (id: number) => { setFamily(null); setOpened(id) }
+  const openService = (id: number) => { if (confirmLeave()) { setFamily(null); setOpened(id) } }
   useEffect(() => {
     if (serviceToOpen() == null) return
     clearServiceToOpen()

@@ -122,9 +122,16 @@ export function HelpChatPanel({ me, ticketId, voice, onClose, onOpenLink }: {
     if (!a.keepButtons) setLines((all) => all.map((l) => (l.key === line ? { ...l, rows: undefined } : l)))
     return a.text ? push({ mine: false, text: a.text, rows: a.rows }) : null
   }
+  /**
+   * «Да» под карточкой уже записал, перенёс, принял оплату или завёл задачу — экран под чатом перечитывает своё сразу, а не
+   * через минуту. Всё подряд, а не список ключей: действий у помощника десятки, и список отстал бы от них. «Нет» ничего не меняет.
+   */
+  const refreshAfter = (button: ChatButton) => {
+    if (button.role !== 'no') void client.invalidateQueries()
+  }
   const press = useMutation<Answered, ApiError, { line: number; button: ChatButton }>({
     mutationFn: ({ button }) => unwrap(api.POST('/api/assist/press', { body: { data: button.data! } })),
-    onSuccess: (a, { line }) => { pressed(a, line) },
+    onSuccess: (a, { line, button }) => { pressed(a, line); refreshAfter(button) },
     onError: (e) => push({ mine: false, text: e.message }),
   })
   // ———— «Альтрон»: тот же разговор голосом ————
@@ -149,6 +156,7 @@ export function HelpChatPanel({ me, ticketId, voice, onClose, onOpenLink }: {
   const voicePress = async (line: number, button: ChatButton): Promise<TalkAnswer> => {
     try {
       const a = await unwrap(api.POST('/api/assist/press', { body: { data: button.data! } }))
+      refreshAfter(button)
       return spoken(a, pressed(a, line))
     } catch (e) {
       return voiceFailed(e)

@@ -39,7 +39,7 @@ export function ClaimSheet({ patientId, warranty: w, visits = [], presetVisitId,
     claim.mutate({ id: w.id, body: { claimedOn: on, note: note.trim(), appointmentId: visit ? Number(visit) : undefined } }, { onSuccess: onClose })
   }
   return (
-    <Sheet label="Обращение по гарантии" title="Обращение по гарантии" onClose={onClose}>
+    <Sheet label="Обращение по гарантии" title="Обращение по гарантии" onClose={onClose} dirty={note.trim() !== ''}>
       <form className="warranty-form" onSubmit={submit}>
         <p className="warranty-form-work"><b>{workTitle(w)}</b> <span className="hint">· гарантия до {dayText(w.endsOn)}</span></p>
         <label className="field"><span>Когда обратился</span>
@@ -83,7 +83,7 @@ export function VoidSheet({ patientId, warranty: w, onClose }: { patientId: numb
     if (text) annul.mutate({ id: w.id, reason: text }, { onSuccess: onClose })
   }
   return (
-    <Sheet label="Аннулировать гарантию" title="Аннулировать гарантию" onClose={onClose}>
+    <Sheet label="Аннулировать гарантию" title="Аннулировать гарантию" onClose={onClose} dirty={reason.trim() !== ''}>
       <form className="warranty-form" onSubmit={submit}>
         <p className="warranty-form-work"><b>{workTitle(w)}</b> <span className="hint">· гарантия до {dayText(w.endsOn)}</span></p>
         <div className="chips-pick" role="group" aria-label="Частые причины">

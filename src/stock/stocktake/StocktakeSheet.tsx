@@ -10,6 +10,7 @@ import { fetchSheet, LIST_KEY, MAX_ACTUAL, sheetKey, withSaved, type Line, type 
 import { CountBar, TotalTiles } from './parts'
 import { changedAfterStart, diffText, diffTone, ofPositions, parseFact, scopeTitle } from './text'
 import { useAutosave } from './useAutosave'
+import { useUnsaved } from '../../lib/unsaved'
 
 type Me = Schemas['BookingViewsMe']
 type Filter = 'all' | 'todo' | 'diff' | 'changed'
@@ -98,6 +99,8 @@ export function StocktakeSheet({ sheet, me, back, onClose, onPosted }: {
     })
   })
   const { put, flush } = saver
+  // Обычно выход просто досылает последнюю цифру; без связи дослать нельзя — уйти можно только с вопросом
+  useUnsaved(saver.state === 'error' || (!navigator.onLine && (saver.state === 'dirty' || saver.state === 'saving')))
 
   const stats: Stat[] = lines.map((line) => {
     const text = typed[line.id] ?? (line.actual != null ? String(line.actual) : '')

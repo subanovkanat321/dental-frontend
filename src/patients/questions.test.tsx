@@ -92,6 +92,22 @@ test('«Вопросы»: бейдж, список, черновик ИИ пра
   expect(await within(answered).findByRole('region', { name: 'Ответ' })).toHaveTextContent('👤 Ответил сотрудник')
 })
 
+test('черновик ИИ поверх своего текста — «Вернуть мой текст»', async () => {
+  window.location.hash = '/patients'
+  backend({ ai: true })
+  renderApp()
+  await userEvent.click(await findSub('Вопросы: 2 без ответа'))
+  await userEvent.click(within(await screen.findByRole('list', { name: 'Вопросы пациентов' })).getByRole('button', { name: 'Айгуль Т.' }))
+  const panel = await screen.findByRole('complementary', { name: 'Вопрос пациента' })
+  const field = await within(panel).findByLabelText('Ответ пациенту')
+  await userEvent.type(field, 'Мой ответ')
+  await userEvent.click(within(panel).getByRole('button', { name: '✨ Черновик ответа' }))
+  await waitForSlow(() => expect(field).toHaveValue('Здравствуйте! Чистка — от 2500 сом, точная стоимость — после осмотра.'))
+  await userEvent.click(within(panel).getByRole('button', { name: 'Вернуть мой текст' }))
+  expect(field).toHaveValue('Мой ответ')
+  expect(within(panel).queryByRole('button', { name: 'Вернуть мой текст' })).toBeNull()
+})
+
 test('без ИИ — «📝 Черновик по шаблону» с тихой пометкой; «Закрыть без ответа» переспрашивает', async () => {
   window.location.hash = '/patients'
   const { answers, drafts } = backend({ ai: false })

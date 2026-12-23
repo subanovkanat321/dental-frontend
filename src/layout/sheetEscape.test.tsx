@@ -36,3 +36,24 @@ test('два окна одно над другим: Esc без фокуса за
   expect(upper).toHaveBeenCalledTimes(1)
   expect(lower).not.toHaveBeenCalled()
 })
+
+test('в окне есть введённое (dirty): Esc и ✕ сначала спрашивают; без правок закрывают сразу', () => {
+  const onClose = vi.fn()
+  const ask = vi.spyOn(window, 'confirm').mockReturnValue(false)
+  const { rerender } = render(<Sheet label="Форма" title="Форма" dirty onClose={onClose}><p>1</p></Sheet>)
+  fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+  fireEvent.click(screen.getByRole('button', { name: 'Закрыть' }))
+  expect(ask).toHaveBeenCalledTimes(2)
+  expect(onClose).not.toHaveBeenCalled()
+
+  ask.mockReturnValue(true)
+  fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+  expect(onClose).toHaveBeenCalledTimes(1)
+
+  ask.mockClear()
+  rerender(<Sheet label="Форма" title="Форма" onClose={onClose}><p>1</p></Sheet>)
+  fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+  expect(ask).not.toHaveBeenCalled()
+  expect(onClose).toHaveBeenCalledTimes(2)
+  ask.mockRestore()
+})

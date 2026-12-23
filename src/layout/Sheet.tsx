@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
 import { useBack } from '../lib/back'
+import { useAskLeave } from '../lib/unsaved'
 import { usePortalHost } from './portalHost'
 import { CloseButton, SheetHead } from './SheetHead'
 import { useSwipeDown } from './useSwipeDown'
@@ -11,7 +12,7 @@ import { useSwipeDown } from './useSwipeDown'
  * ReasonSheet и подтверждения. Сверху — заголовок и ✕ (layout/SheetHead). Для «📄 Шаблон», «Из прошлого визита», «Сохранить как шаблон». Esc закрывает только
  * окно, а не карточку приёма под ним.
  */
-export function Sheet({ label, title, onClose, children, wide }: {
+export function Sheet({ label, title, onClose: leave, children, wide, dirty = false }: {
   label: string
   /** Заголовок сверху окна */
   title?: ReactNode
@@ -19,7 +20,10 @@ export function Sheet({ label, title, onClose, children, wide }: {
   children: ReactNode
   /** Шире на компьютере (списки с текстом) */
   wide?: boolean
+  /** В форме окна есть введённое — закрыть мимо кнопок (фон, Esc, свайп, ✕) можно только с вопросом */
+  dirty?: boolean
 }) {
+  const onClose = useAskLeave(dirty, leave)
   const box = useRef<HTMLDivElement>(null)
   const host = usePortalHost()
   const phone = typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 640px)').matches

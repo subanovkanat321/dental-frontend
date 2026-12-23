@@ -8,6 +8,7 @@ import { Spinner } from '../layout/Loading'
 import { speechRecognition, type Recognition } from '../lib/speech'
 import { ProposalReview } from './ProposalReview'
 import { reviewOf, type CurrentNote, type Review } from './review'
+import { useUnsaved } from '../lib/unsaved'
 
 type Appointment = Schemas['AppointmentView']
 type Proposal = Schemas['VisitDictationProposal']
@@ -89,6 +90,9 @@ export function Dictation({ appointment: a, current, onActive, ref }: {
     window.clearTimeout(finishTimer.current)
     recognition.current?.stop()
   }, [])
+
+  // Звук не хранится: закрыть карточку с надиктованным — только с вопросом
+  useUnsaved(step !== 'idle' && (step === 'review' || text.trim() !== ''))
 
   const go = (next: 'idle' | 'speak' | 'review') => {
     setStep(next)
