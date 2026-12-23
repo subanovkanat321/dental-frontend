@@ -145,7 +145,11 @@ test('«Альтрон»: вопрос голосом — ответ в чате
   )
   phrases = ['Альтрон, кто не подтвердил завтра?']
   const { user, panel } = await openChat()
-  await user.click(await within(panel).findByRole('button', { name: 'Альтрон' }))
+  // Голосовая кнопка в чате одна — рядом со «Спросить» (владелец 2026-12-23)
+  const start = await within(panel).findByRole('button', { name: 'Альтрон' })
+  expect(start.closest('form')).toBe(within(panel).getByRole('button', { name: 'Спросить' }).closest('form'))
+  expect(within(panel).queryByRole('button', { name: /голосом|Говорить/i })).not.toBeInTheDocument()
+  await user.click(start)
   // Сцена вместо поля вопроса: кружок, «Закончить»
   expect(await within(panel).findByRole('region', { name: 'Альтрон — разговор голосом' })).toBeInTheDocument()
   expect(within(panel).queryByRole('textbox', { name: 'Ваш вопрос' })).not.toBeInTheDocument()
@@ -354,7 +358,6 @@ test('устройство не умеет слушать (нет распозн
   const { panel } = await openChat()
   await within(panel).findByText('Осталось сегодня: 28')
   expect(within(panel).queryByRole('button', { name: 'Альтрон' })).not.toBeInTheDocument()
-  expect(within(panel).queryByRole('button', { name: 'Говорить' })).not.toBeInTheDocument()
 })
 
 test('«Помощь → Альтрон — голосом»: с любого экрана — чат открывается и разговор начинается сам', async () => {
