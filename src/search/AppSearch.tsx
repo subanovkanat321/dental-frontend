@@ -251,7 +251,7 @@ function helpItem(index: SearchItem[], id: string): SearchItem {
 }
 
 function ItemRow({ item, via }: { item: SearchItem; via?: Hit['via'] }) {
-  return <Row icon={<ItemIcon item={item} />} title={item.title} crumbs={item.crumbs} hint={via ?? item.hint} />
+  return <Row icon={<ItemIcon item={item} />} title={item.title} crumbs={item.crumbs} hint={via ?? item.hint} via={Boolean(via)} />
 }
 
 /** Значок строки: у подраздела — его иконка из меню (layout/subIcons), у раздела — иконка раздела, у действия — «＋». */
@@ -271,7 +271,7 @@ function PlusIcon() {
   )
 }
 
-function Row({ icon, title, crumbs, hint }: { icon: ReactNode; title: string; crumbs?: string[]; hint?: string }) {
+function Row({ icon, title, crumbs, hint, via }: { icon: ReactNode; title: string; crumbs?: string[]; hint?: string; via?: boolean }) {
   return (
     <>
       <span className="app-search-ico" aria-hidden="true">{icon}</span>
@@ -280,7 +280,7 @@ function Row({ icon, title, crumbs, hint }: { icon: ReactNode; title: string; cr
           {crumbs?.map((c) => <span key={c} className="app-search-crumb">{c} → </span>)}
           <strong>{title}</strong>
         </span>
-        {hint && <span className="app-search-hint">{hint}</span>}
+        {hint && <span className={via ? 'app-search-hint via' : 'app-search-hint'}>{hint}</span>}
       </span>
     </>
   )
