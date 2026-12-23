@@ -152,6 +152,7 @@ export const HELP_SCREENS: Record<string, string> = {
   'sklad/prodazha-tovarov': 's:stock/materials — вкладка «Товары»',
   'sklad/rashody-na-sklad-i': 's:stock/spending',
   'sklad/zakaz-postavschiku': 's:stock/purchase',
+  'sklad/inventarizaciya': 's:stock/stocktake',
   'sklad/laboratoriya-raboty-zubnogo-tehnika': 'p:lab',
   'sklad/laboratoriya-dengi-tehniku': 'p:lab',
   'sklad/materialy-uslugi-i-zapolnit': 's:clinic/services',

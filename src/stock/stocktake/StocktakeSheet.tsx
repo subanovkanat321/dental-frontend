@@ -241,9 +241,8 @@ export function StocktakeSheet({ sheet, me, back, onClose, onPosted }: {
 
       {changed > 0 && (
         <div className="notice tone-wait stocktake-changed" role="status">
-          <p>Пока шла инвентаризация, остаток в учёте изменился у {changed} {ofPositions(changed)} — списали или пришла поставка.
-            Считали до этого — ничего не делайте: поправка будет «факт − учёт на начало». Считали уже после — сверьте строку
-            с текущим остатком.</p>
+          <p>Пока считали, остаток изменился у {changed} {ofPositions(changed)}: списали или пришла поставка. Считали до
+            этого — ничего не делайте. Считали после — нажмите «Сверить».</p>
           <div className="stocktake-changed-actions">
             <button type="button" className="btn small" onClick={() => pick(filter === 'changed' ? 'all' : 'changed')}>
               {filter === 'changed' ? 'Показать все' : 'Показать их'}</button>

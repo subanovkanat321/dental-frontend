@@ -47,6 +47,10 @@
 .stocktake-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .stocktake-tools .search { flex: 1 1 200px; min-width: 0; max-width: 320px; height: 40px; }
 
+/* Подписи фильтра — в одну строку: в общем ряду сжимались до трёх строк (компьютер) */
+.stocktake-tools .segments { flex: none; max-width: 100%; }
+@media (min-width: 641px) { .stocktake-tools .segments button { white-space: nowrap; } }
+
 /*
  * Лист: строка — название · «в учёте» · поле «Факт» и «✓» · расхождение; строки через линию, без карточек.
  * Колонки фиксированной ширины: у каждой строки своя сетка, а поля «Факт» должны стоять ровным столбцом.
@@ -87,9 +91,15 @@
 @media (max-width: 640px) {
   .stocktake-start-fields > * { flex: 1 1 100%; }
   .stocktake-head { grid-template-columns: minmax(0, 1fr); }
-  .stocktake-cancel { grid-column: 1; grid-row: auto; justify-self: start; }
+  .stocktake-cancel { grid-column: 1; grid-row: auto; justify-self: start; margin-left: -14px; }
+  .stocktake-changed-actions { width: 100%; }
+  .stocktake-changed-actions .btn { flex: 1 1 auto; padding-inline: 10px; }
   .stocktake-tools .search { flex-basis: 100%; max-width: none; height: 44px; }
   .stocktake-tools > .btn { width: 100%; min-height: 44px; }
   .st-fact input { width: 104px; font-size: 1.25rem; }
   .stocktake-save-count { display: none; }
+}
+@media (max-width: 380px) {
+  .stocktake-tiles .survey-tile { padding-inline: 10px; }
+  .stocktake-tiles .survey-tile b { font-size: 1.05rem; white-space: nowrap; }
 }

@@ -1558,6 +1558,8 @@ button.timesheet-day:hover { border-color: var(--accent); }
   .save-bar-text { font-size: .9rem; line-height: 1.3; }
   .save-bar .btn { min-height: 44px; }
 }
+/* Пока на экране полоса сохранения, кружок «Tish AI» прячем: он накрывал её текст и кнопку («Провести», «Сохранить»), 2026-12-23 */
+.shell:has(.workspace .save-bar) :is(.ask-tab, .help-fab) { visibility: hidden; }
 tr.clickable .row-link:not(.open-link)::after { content: " ›"; content: " ›" / ""; color: var(--faint); font-weight: 400; }
 .shell select:not([multiple]), .shell .ui-select {
   appearance: none; -webkit-appearance: none; min-height: 36px; padding-right: 34px !important;
