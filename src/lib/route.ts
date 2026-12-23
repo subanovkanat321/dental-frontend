@@ -272,11 +272,6 @@ export function backFromMine(): void {
   else window.location.hash = '/schedule'
 }
 
-/** Перейти в раздел меню (из пункта «Настроек»-ссылки). */
-export function openSection(page: Page): void {
-  go(`/${page}`)
-}
-
 /**
  * Раздел из адреса: обновили страницу или нажали «Назад» в браузере — остаёмся где были.
  * Своя маленькая «маршрутизация» вместо React Router: разделов пока немного, библиотека — лишний вес.

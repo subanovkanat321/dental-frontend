@@ -19,8 +19,6 @@ export type CardKey = BoardFilter | 'PLAN' | 'DROPPED' | 'LAPSED_6' | 'DEBT' | `
 export type CardSource = 'board' | 'plans' | 'dropped' | 'group'
 
 const BOARD: readonly CardKey[] = ['ALL', 'CANCELLED', 'NO_SHOW', 'RECALL']
-// «День рождения» — не карточка: у него своя вкладка «Пациенты → Дни рождения» (2026-12-06, владелец: дублировалось)
-const READY_CARDS: readonly CardKey[] = ['LAPSED_6', 'DEBT']
 
 export function sourceOf(key: CardKey): CardSource {
   if ((BOARD as readonly string[]).includes(key)) return 'board'
@@ -53,9 +51,6 @@ export function keyOfSlug(slug: string | null): CardKey | null {
   if (/^group-\d{1,12}$/.test(slug)) return slug as CardKey
   return SLUGS[slug] ?? null
 }
-
-/** Карточки готовых групп по порядку (после карточек списка «Позвать снова»). */
-export const READY_ORDER = READY_CARDS
 
 /** Постоянная карточка — все, кроме своих групп. */
 export type FixedCard = Exclude<CardKey, `group-${number}`>

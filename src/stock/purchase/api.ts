@@ -118,17 +118,6 @@ export function outOfStock(o: Order): OrderItem[] {
   return o.items.filter((i) => i.outOfStock)
 }
 
-/** «Поставщик: В пути · срок 8 декабря · нет в наличии: 1 · 14:20» — что отметил поставщик; null — ничего. */
-export function supplierLine(o: Order): string | null {
-  if (!o.supplierStatus && !o.supplierAt) return null
-  const out = outOfStock(o).length
-  return [
-    o.supplierStatus ? `Поставщик: ${SUPPLIER_STATUS[o.supplierStatus] ?? o.supplierStatus}` : 'Поставщик отметил',
-    o.supplierEta ? `срок ${dayText(o.supplierEta)}` : null,
-    out > 0 ? `нет в наличии: ${out}` : null,
-  ].filter(Boolean).join(' · ')
-}
-
 export function useCancelOrder() {
   const refresh = useRefreshPurchases()
   return useMutation<unknown, ApiError, number>({

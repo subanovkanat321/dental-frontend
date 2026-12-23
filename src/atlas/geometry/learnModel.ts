@@ -1,4 +1,4 @@
-import { CROWN_H, SHAPES, toothColor, type JawShape } from './jawModel'
+import { SHAPES, toothColor, type JawShape } from './jawModel'
 import { makeGrid, sample, surfaceNets, type Grid, type MeshData } from './mesher'
 import { sdCapsule, sdEllipsoid, sdRoot, sdRoundBox, smax, smin, smoothstep } from './sdf'
 import {
@@ -475,7 +475,6 @@ const SEG_TEETH: Record<SegmentId, SegSpec> = (() => {
   }
 })()
 
-
 /** Коронка формы (без корней) в точке x0 масштаба s; ниже шейки — продолжена вниз до yb (промывная часть моста, низ коронки на импланте). */
 function crownUnit(shape: JawShape, x0: number, s: number, yb: number) {
   return (x: number, y: number, z: number) => {
@@ -508,8 +507,6 @@ function clasp(x0: number, rx: number, rz: number, y0: number, open: 1 | -1) {
     return smax(ring, open * dx - 0.28 * rx, 0.03)
   }
 }
-
-export const SEGMENTS = SEG_TEETH
 
 /** Высота «верхней» челюсти в сцене пустого места: верхние зубы смыкаются с нижними. */
 export const UPPER_OFFSET = 1.52
@@ -678,9 +675,6 @@ export const SEGMENT_IDS = Object.keys(SEG_TEETH) as SegmentId[]
 
 /** Свойства для кадров: какие состояния — разрез одного зуба (камера атласа), а какие — участок челюсти. */
 export const isSegment = (id: LearnGeoId): id is SegmentId => id in SEG_TEETH
-
-/** Для меток: высота коронки формы (точка над коронкой). */
-export const crownHeight = (shape: JawShape) => CROWN_H[shape]
 export { CUT_X, hill }
 
 /**

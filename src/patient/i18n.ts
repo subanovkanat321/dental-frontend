@@ -14,9 +14,6 @@ export type Lang = 'ru' | 'ky'
  */
 export type WebLang = Lang | 'en'
 
-/** ru/ky для того, что на английский не переведено (названия разделов прайса, тексты Mini App): en → ru. */
-export const baseLang = (lang: WebLang): Lang => (lang === 'en' ? 'ru' : lang)
-
 const TEXTS: Record<WebLang, Record<string, string>> = {
   ru: {
     langRu: 'Русский',

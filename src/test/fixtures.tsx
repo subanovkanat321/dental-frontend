@@ -161,11 +161,6 @@ export async function medTab(name: string) {
   await userEvent.click(await screen.findByRole('tab', { name: new RegExp(name) }))
 }
 
-/** Карточка приёма → «Ещё» (редкое: промокод, предоплата, лист ожидания, откуда узнал, квитанция, исправить, удалить). */
-export async function openMore(panel: HTMLElement) {
-  await userEvent.click(await within(panel).findByRole('button', { name: /^Ещё/ }))
-}
-
 /** Карточка приёма → пилюля статуса «🟢 Пришёл ▾» (имя «Статус: Пришёл»); без прав — без меню (null). */
 export function statusMenu(panel: HTMLElement) {
   return within(panel).queryByRole('button', { name: /^Статус: / })

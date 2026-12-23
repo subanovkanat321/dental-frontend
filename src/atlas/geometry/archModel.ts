@@ -18,7 +18,6 @@ export type Vec3 = [number, number, number]
  */
 export const ARCH_IDS = ['all4-lower', 'all4-upper', 'all6', 'zygoma', 'pterygoid', 'bar', 'locator', 'sinus-lift', 'bone-graft'] as const
 export type ArchId = (typeof ARCH_IDS)[number]
-export const isArchId = (v: unknown): v is ArchId => (ARCH_IDS as readonly unknown[]).includes(v)
 
 /** Что появляется на шаге сценария (сцена показывает всё, что «введено» на этом шаге и раньше). */
 export type ArchAction =

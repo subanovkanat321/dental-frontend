@@ -93,11 +93,6 @@ export function canTag(me: Me): boolean {
   return Boolean(me.admin || me.reception)
 }
 
-/** Список меток меняет руководитель («Настройки → Пациенты и скидки → Метки»). */
-export function canManageTags(me: Me): boolean {
-  return Boolean(me.admin)
-}
-
 /**
  * Поставить или снять метку пациенту (PUT /api/patients/{id}/tags/{tagId}). Ответ — карточка со свежими метками:
  * перечитываем карточку пациента, расписание и счётчики меток.

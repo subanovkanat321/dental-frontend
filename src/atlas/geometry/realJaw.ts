@@ -9,7 +9,6 @@ import jawUrl from '../models/jaw.glb?url'
 import { REAL_JAW_NERVE, REAL_JAW_SINUS, REAL_JAW_TEETH } from './realJaw.gen'
 
 export { REAL_JAW_NERVE, REAL_JAW_SINUS } from './realJaw.gen'
-export const JAW_URL = jawUrl
 
 type V3 = [number, number, number]
 export interface RealTooth {

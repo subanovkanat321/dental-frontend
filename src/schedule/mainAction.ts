@@ -51,8 +51,3 @@ export function mainActionKind(a: Appointment, ctx: {
       return null
   }
 }
-
-/** На компьютере главная — рядом с пилюлей статуса; оплата и следующий визит — в своём блоке ленты (одна кнопка). */
-export function mainInFeed(kind: MainKind | null): boolean {
-  return kind === 'pay' || kind === 'extra' || kind === 'next-visit'
-}

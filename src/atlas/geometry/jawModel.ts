@@ -249,24 +249,6 @@ export function toothColor(shape: JawShape, x: number, y: number, z: number, out
 }
 
 /**
- * Раскрасить настоящую сетку формы по вершинам (toothColor). Плюс тень у контактов: боковые (проксимальные) стороны
- * коронки чуть темнее — соседние зубы на дуге касаются, и без этой тени два центральных резца сливались в одну
- * светлую плашку (сетки разные, затенение впадин между ними не считается).
- */
-export function colorize(name: JawShape, mesh: MeshData, metrics: { crownH: number; width: number; center: number }): MeshData {
-  const p = mesh.positions
-  const colors = new Float32Array(p.length)
-  const half = metrics.width / 2
-  for (let v = 0; v < p.length; v += 3) {
-    toothColor(name, p[v]!, p[v + 1]!, p[v + 2]!, colors, v, metrics.crownH)
-    const side = smoothstep(0.72, 1.0, Math.abs(p[v]! - metrics.center) / half) * smoothstep(-0.05, 0.25, p[v + 1]!)
-    for (let k = 0; k < 3; k++) colors[v + k]! *= 1 - 0.3 * side
-  }
-  mesh.colors = colors
-  return mesh
-}
-
-/**
  * Процедурные сетки форм с цветом по вершинам (см. toothColor) и AO (мешер) — для картинок «Для пациента».
  * Шаг крупнее, чем у разреза: зуб на дуге маленький.
  */

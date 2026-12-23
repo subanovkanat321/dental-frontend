@@ -63,8 +63,6 @@ const crm = viewStore('tish.teethView', 'rows')
 // У пациента — по-прежнему «Дуга»: «обычным людям понятно» (владелец 2026-12-03)
 const patient = viewStore('tish.patientTeethView', 'arch')
 
-export const setTeethView = crm.set
-
 export function useTeethView(): [TeethView, (v: TeethView) => void] {
   return crm.use()
 }

@@ -328,17 +328,6 @@ export function reminderText(a: ReminderAppointment, settings?: ReminderSettings
 const KY_MONTHS = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь']
 const KY_WEEKDAYS = ['жекшемби', 'дүйшөмбү', 'шейшемби', 'шаршемби', 'бейшемби', 'жума', 'ишемби']
 
-/** {когда} по-кыргызски — как Lang.KY.when бэкенда: «бүгүн саат 10:00», «эртең саат 10:00», «26-октябрь, дүйшөмбү, саат 10:00». */
-export function whenAtKy(startAt: string, now = new Date()): string {
-  const day = dateOf(startAt)
-  const today = todayIn(now)
-  const time = `саат ${timeOf(startAt)}`
-  if (day === today) return `бүгүн ${time}`
-  if (day === addDays(today, 1)) return `эртең ${time}`
-  const date = new Date(`${day}T00:00:00Z`)
-  return `${date.getUTCDate()}-${KY_MONTHS[date.getUTCMonth()]}, ${KY_WEEKDAYS[date.getUTCDay()]}, ${time}`
-}
-
 /**
  * Повторное напоминание в WhatsApp/SMS (уже напоминали) — другим текстом, чтобы пациент не получил то же
  * сообщение дважды; как PatientReminders.repeatText бэкенда (reminder.repeat). Всегда системный текст:

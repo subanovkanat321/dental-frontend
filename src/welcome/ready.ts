@@ -22,8 +22,3 @@ export function AppReady() {
   useEffect(markAppReady, [])
   return null
 }
-
-/** Для тестов: снова «не открылось». */
-export function resetAppReady(): void {
-  ready = false
-}

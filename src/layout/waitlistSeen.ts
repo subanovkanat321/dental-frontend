@@ -28,11 +28,6 @@ function write(at: string): void {
   }
 }
 
-/** Сколько записей листа появилось после отметки; `open` — лист сейчас на экране (отметка обновляется). */
-export function useWaitlistNew(list: readonly { id?: number; createdAt?: string }[] | undefined, open: boolean): number {
-  return useWaitlistNewIds(list, open).length
-}
-
 /** Какие записи листа появились после отметки (их id) — для числа «кого позвать» (patientsCounts.ts). */
 export function useWaitlistNewIds(list: readonly { id?: number; createdAt?: string }[] | undefined, open: boolean): number[] {
   const newest = (list ?? []).reduce<string | null>((max, w) => (w.createdAt && (!max || w.createdAt > max) ? w.createdAt : max), null)

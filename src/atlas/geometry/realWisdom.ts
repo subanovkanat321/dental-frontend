@@ -105,10 +105,6 @@ function apices37(): V3[] {
   const ends = t.canals.filter((c) => c.length).map((c) => c[c.length - 1]!)
   return (ends.length ? ends : [t.apex]).map(toWisdomLocal)
 }
-/** Верхушки корней зуба мудрости в осях участка. */
-export function wisdomApices(pos: WisdomPosition): V3[] {
-  return apices37().map((p) => wisdomPoint(p, pos))
-}
 
 /** Зазор от верхушек корней до стенки неподвинутого канала (минус — корень в канале). */
 function gapOf(w: { x: number; y: number; tilt: number }): number {

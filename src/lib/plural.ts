@@ -5,6 +5,3 @@ export function plural(n: number, one: string, few: string, many: string): strin
   if (mod100 >= 11 && mod100 <= 14) return many
   return mod10 === 1 ? one : mod10 >= 2 && mod10 <= 4 ? few : many
 }
-
-/** «3 месяца», «12 месяцев». */
-export const monthsText = (n: number) => `${n} ${plural(n, 'месяц', 'месяца', 'месяцев')}`

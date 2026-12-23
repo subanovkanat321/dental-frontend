@@ -19,10 +19,6 @@ export const CHANNELS: [LeadChannel, string][] = [
 
 export const CHANNEL_TITLE = Object.fromEntries(CHANNELS) as Record<LeadChannel, string>
 
-export const STATUS_TITLE: Record<LeadStatus, string> = {
-  NEW: 'Новое', NO_ANSWER: 'Не дозвонились', THINKING: 'Думает', BOOKED: 'Записан', REFUSED: 'Отказался',
-}
-
 export function useLeads(enabled = true) {
   return useQuery({ queryKey: [...LEADS, 'list'], queryFn: () => unwrap(api.GET('/api/leads')), enabled })
 }
@@ -38,16 +34,6 @@ export function useLeadAttention(enabled: boolean) {
     queryFn: () => unwrap(api.GET('/api/leads/summary')),
     enabled,
     refetchInterval: 60_000,
-  })
-}
-
-export function useSaveLead() {
-  const client = useQueryClient()
-  return useMutation<Lead, ApiError, { id?: number; body: NewLead }>({
-    mutationFn: ({ id, body }) => unwrap(id == null
-      ? api.POST('/api/leads', { body })
-      : api.PUT('/api/leads/{id}', { params: { path: { id } }, body })),
-    onSettled: () => client.invalidateQueries({ queryKey: LEADS }),
   })
 }
 

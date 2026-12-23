@@ -9,7 +9,6 @@ import { CROWN_H, shapeOf, SHAPES } from './jawModel'
 
 export const ORTHO_IDS = ['braces', 'aligners'] as const
 export type OrthoId = (typeof ORTHO_IDS)[number]
-export const isOrthoId = (v: unknown): v is OrthoId => (ORTHO_IDS as readonly unknown[]).includes(v)
 /** Пункты вида «Брекеты»: ролики брекетов и элайнеров и «как двигается зуб» (один зуб в кости, movementModel.ts). */
 export const ORTHO_VIEWS = [...ORTHO_IDS, 'movement'] as const
 export type OrthoView = (typeof ORTHO_VIEWS)[number]

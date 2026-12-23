@@ -54,13 +54,6 @@ export const VARIABLES: { token: string; label: string }[] = [
   { token: '{телефон}', label: 'Телефон' },
 ]
 
-/** Ссылка на группу из строки списка: готовая, метка или своя. */
-export function refOf(g: GroupItem): GroupRef {
-  if (g.kind === 'READY') return { ready: g.ready }
-  if (g.kind === 'TAG') return { tagId: g.tagId }
-  return { groupId: g.groupId }
-}
-
 /** Ключ строки и запроса — одна группа один ключ. */
 export function keyOf(ref: GroupRef): string {
   return ref.ready ?? (ref.tagId != null ? `tag-${ref.tagId}` : `group-${ref.groupId}`)

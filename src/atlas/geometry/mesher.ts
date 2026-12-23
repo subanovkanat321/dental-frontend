@@ -243,8 +243,3 @@ function triplanarUv(p: Float32Array, n: Float32Array, scale: number): Float32Ar
   }
   return uv
 }
-
-/** Число треугольников (для отчёта и тестов). */
-export function triangles(m: MeshData): number {
-  return m.indices.length / 3
-}

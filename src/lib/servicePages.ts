@@ -283,8 +283,6 @@ const PAGES: ServicePageInfo[] = BASE.map((p) => {
   }
 })
 
-export const SERVICE_PAGES: readonly ServicePageInfo[] = PAGES
-
 /** Страница раздела по адресу; нет такой — undefined. */
 export function servicePage(slug: string | null | undefined): ServicePageInfo | undefined {
   return PAGES.find((p) => p.slug === slug)
