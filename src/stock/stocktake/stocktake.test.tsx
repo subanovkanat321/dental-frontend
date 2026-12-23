@@ -268,7 +268,7 @@ test('остаток изменился после начала: предупр�
   const user = userEvent.setup()
   renderApp()
   await user.click(await screen.findByRole('button', { name: 'Продолжить: Весь склад' }))
-  expect(await screen.findByText(/остаток в учёте изменился у 1 позиции/)).toBeInTheDocument()
+  expect(await screen.findByText(/остаток изменился у 1 позиции/)).toBeInTheDocument()
   expect(row('Перчатки')).toHaveTextContent('Сейчас в учёте 8 уп — остаток менялся после начала.')
   await user.click(screen.getByRole('button', { name: 'Сверить с текущим остатком: Перчатки' }))
   const dialog = await screen.findByRole('alertdialog')
@@ -276,7 +276,7 @@ test('остаток изменился после начала: предупр�
   await user.click(within(dialog).getByRole('button', { name: 'Сверить' }))
   await waitForSlow(() => expect(state.rebased).toEqual([{ lineIds: [71] }]))
   await waitForSlow(() => expect(row('Перчатки')).toHaveTextContent('−1 уп'))
-  expect(screen.queryByText(/остаток в учёте изменился/)).not.toBeInTheDocument()
+  expect(screen.queryByText(/остаток изменился у/)).not.toBeInTheDocument()
 })
 
 test('«Отменить инвентаризацию»: после подтверждения черновик удаляется, открывается список', async () => {
