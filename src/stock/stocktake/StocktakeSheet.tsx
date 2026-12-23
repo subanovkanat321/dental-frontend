@@ -64,6 +64,18 @@ export function StocktakeSheet({ sheet, me, back, onClose, onPosted }: {
     client.setQueryData(sheetKey(id), next)
   }, [client, id])
 
+  /**
+   * Документ уже провели (409) или отменили (404) с другого устройства: править его некуда — перечитываем, и вместо
+   * листа откроется проведённая инвентаризация или «не найдена».
+   */
+  const syncClosed = useCallback((e: unknown): boolean => {
+    if (!(e instanceof ApiError) || (e.code !== 'stocktake-closed' && e.status !== 404)) return false
+    if (e.code === 'stocktake-closed') onPosted('elsewhere')
+    setTyped({})
+    void client.invalidateQueries({ queryKey: sheetKey(id) })
+    return true
+  }, [client, id, onPosted])
+
   const saver = useAutosave<number | null>(async (items) => {
     let saved
     try {
@@ -73,13 +85,7 @@ export function StocktakeSheet({ sheet, me, back, onClose, onPosted }: {
         body: { items: [...items].map(([lineId, actual]) => (actual == null ? { lineId } : { lineId, actual })) },
       }))
     } catch (e) {
-      // Документ уже провели (409) или отменили (404) с другого устройства: сохранять некуда — показываем, что с ним стало
-      if (e instanceof ApiError && (e.code === 'stocktake-closed' || e.status === 404)) {
-        if (e.code === 'stocktake-closed') onPosted('elsewhere')
-        setTyped({})
-        await client.invalidateQueries({ queryKey: sheetKey(id) })
-        return
-      }
+      if (syncClosed(e)) return
       throw e
     }
     await client.cancelQueries({ queryKey: sheetKey(id) })
@@ -140,6 +146,7 @@ export function StocktakeSheet({ sheet, me, back, onClose, onPosted }: {
       setFilter('all')
       setPinned(null)
     },
+    onError: syncClosed,
   })
   const rebase = useMutation<Sheet, ApiError, number[] | undefined>({
     mutationFn: async (lineIds) => {
@@ -147,6 +154,7 @@ export function StocktakeSheet({ sheet, me, back, onClose, onPosted }: {
       return unwrap(api.POST('/api/stocktakes/{id}/rebase', { params: { path: { id } }, body: { lineIds } }))
     },
     onSuccess: setSheet,
+    onError: syncClosed,
   })
   const post = useMutation<Sheet, ApiError, void>({
     mutationFn: () => unwrap(api.POST('/api/stocktakes/{id}/post', { params: { path: { id } }, body: { note: note.trim() || undefined } })),
@@ -156,6 +164,7 @@ export function StocktakeSheet({ sheet, me, back, onClose, onPosted }: {
       void client.invalidateQueries({ queryKey: LIST_KEY })
       for (const key of STOCK_QUERIES) void client.invalidateQueries({ queryKey: [key] })
     },
+    onError: syncClosed,
   })
   const cancel = useMutation<unknown, ApiError, void>({
     mutationFn: () => {
@@ -168,6 +177,7 @@ export function StocktakeSheet({ sheet, me, back, onClose, onPosted }: {
       void client.invalidateQueries({ queryKey: LIST_KEY })
       onClose()
     },
+    onError: syncClosed,
   })
   const rebaseLines = rebase.mutate
 
@@ -190,7 +200,11 @@ export function StocktakeSheet({ sheet, me, back, onClose, onPosted }: {
       setCheckError(e instanceof Error ? e.message : 'Не получилось проверить остатки — повторите')
       return
     }
-    if (fresh.stocktake.status !== 'DRAFT') return
+    // Пока считали, её уже провели с другого устройства — на экране уже проведённая
+    if (fresh.stocktake.status !== 'DRAFT') {
+      onPosted('elsewhere')
+      return
+    }
     const t = fresh.stocktake.totals
     const parts = [
       `Провести инвентаризацию? Посчитано ${t.counted} из ${t.total}.`,

@@ -308,6 +308,23 @@ test('пока считали здесь, инвентаризацию пров�
   expect(within(doc).getByRole('status')).toHaveTextContent('Эту инвентаризацию уже провели с другого устройства')
 })
 
+test('отменить уже проведённую нельзя (409): вместо листа — проведённая инвентаризация, черновик не удалён', async () => {
+  const state = backend({ sheet: sheetOf(counted()) })
+  server.use(http.delete('*/api/stocktakes/:id', () => {
+    const sheet = state.sheet!
+    state.sheet = { stocktake: { ...sheet.stocktake, status: 'DONE', postedAt: '2026-12-20T09:00:00Z', postedBy: 'Дастан Т.' }, lines: sheet.lines }
+    return HttpResponse.json({ detail: 'Инвентаризация уже проведена — отменить её нельзя', code: 'stocktake-closed' }, { status: 409 })
+  }))
+  const user = userEvent.setup()
+  renderApp()
+  await user.click(await screen.findByRole('button', { name: 'Продолжить: Весь склад' }))
+  await user.click(await screen.findByRole('button', { name: 'Отменить инвентаризацию' }))
+  await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Отменить инвентаризацию' }))
+  const doc = await screen.findByRole('region', { name: 'Проведённая инвентаризация' })
+  expect(within(doc).getByRole('status')).toHaveTextContent('Эту инвентаризацию уже провели с другого устройства')
+  expect(state.cancelled).toBe(0)
+})
+
 test('ассистент денег склада не видит: в проведённой — число расхождений вместо сумм и нет колонки «Сумма»', () => {
   const assistant: Me = { ...me, doctor: false, admin: false, doctorId: undefined, assistantOf: [1] }
   const [gloves, anesthetic, brush] = counted()
