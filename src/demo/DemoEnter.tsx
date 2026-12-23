@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { api, ApiError, unwrap } from '../api/client'
 import { OFFER } from '../lib/brand'
+import { openApp } from '../lib/appOpened'
 import { DEMO_SIGNUP } from '../lib/demo'
 import './demo.css'
 
@@ -24,7 +25,7 @@ export function DemoEnter() {
     setError(null)
     try {
       await unwrap(api.POST('/web/demo/enter', { body: { role: roleFromUrl() } }))
-      window.location.replace('/')
+      openApp((url) => window.location.replace(url))
     } catch (e) {
       setError(e instanceof ApiError && e.status === 404 ? 'Демо-клиника сейчас выключена — загляните позже.'
         : e instanceof Error && e.message ? e.message : 'Не получилось открыть демо — попробуйте ещё раз.')

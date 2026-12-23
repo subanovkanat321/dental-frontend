@@ -25,6 +25,8 @@
 .app-search-title { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 .app-search-title strong { font-weight: 600; }
 .app-search-crumb { color: var(--hint); }
+/* Экран найден через руководство: что на нём сделать — целиком, переносом (2026-12-23) */
+.app-search-text .app-search-hint.via { white-space: normal; }
 .app-search-hint { overflow: hidden; color: var(--faint); font-size: .8rem; text-overflow: ellipsis; white-space: nowrap; }
 .app-search-note { margin: 6px 10px; font-size: .85rem; }
 .app-search-empty { display: grid; gap: 4px; justify-items: center; padding: 24px 16px 28px; text-align: center; }

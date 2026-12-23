@@ -41,6 +41,7 @@ import { contactPhone, GUARDIAN_RELATION } from '../lib/guardian'
 import { activeUpcoming, treatingDoctorId, usePatientCard } from './patientCard'
 import type { QueryClient } from '@tanstack/react-query'
 import { BookingTags } from '../tags/BookingTags'
+import { WarrantyHint } from '../warranty/WarrantyHint'
 import { CHANNELS, LEADS, type LeadChannel } from '../patients/leadsApi'
 import { CallbackDay, ReasonChips } from './Callbacks'
 import { defaultCallbackDay, NEW_LEAD_REASONS, outcome, savedText, type Reason } from './callbacksModel'
@@ -721,6 +722,8 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
               <NoBookingNote patient={card.data?.patient?.noBooking ? card.data.patient : patient} booking />
               {/* Уже записан (на этот день — предупреждение), долг, ⚠ аллергия, когда был */}
               {patient.id != null && <BookingContext patientId={patient.id} me={me} date={date} onOpenAppointment={onOpenAppointment} />}
+              {/* Действующая гарантия на прошлую работу — видно ещё при записи: случай может быть гарантийным */}
+              {patient.id != null && <WarrantyHint patientId={patient.id} />}
               {/* Метки — сразу при записи: «Друг», «Родственник»… (у найденного в списке меток нет — берём из карточки) */}
               {patient.id != null && <BookingTags me={me} patientId={patient.id} tagIds={card.data?.patient?.tagIds ?? patient.tagIds} />}
             </>

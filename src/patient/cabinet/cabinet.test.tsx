@@ -548,3 +548,34 @@ test('«Мои зубы и уход»: «Открыть зубы» — экра�
   await userEvent.click(within(band).getByRole('button', { name: 'Открыть зубы' }))
   expect(await screen.findByRole('heading', { name: /Мои зубы/ })).toBeInTheDocument()
 })
+
+test('«Мои гарантии»: работа, зуб, клиника и до какого числа; скоро кончается — сколько осталось; истёкшая — «закончилась»', async () => {
+  window.history.replaceState(null, '', '/me')
+  patientData()
+  const warranties: Schemas['MyWarrantiesView'] = {
+    cards: [{ patientId: 5, clinicId: 1, clinicName: 'Стоматология «Тест»', items: [
+      { serviceName: 'Пломба световая', tooth: 36, startsOn: '2026-03-12', endsOn: '2027-03-12', active: true, daysLeft: 121 },
+      { serviceName: 'Коронка', tooth: 46, startsOn: '2024-11-30', endsOn: '2026-11-30', active: true, daysLeft: 19 },
+      { serviceName: 'Профгигиена', startsOn: '2026-02-01', endsOn: '2026-05-01', active: false },
+    ] }],
+  }
+  server.use(http.get('*/api/patient/me', () => HttpResponse.json(me())), http.get('*/api/patient/warranties', () => HttpResponse.json(warranties)))
+  const first = renderApp()
+  const band = await screen.findByRole('region', { name: 'Мои гарантии' })
+  expect(band).toHaveTextContent('Пломба световая · зуб 36')
+  expect(band).toHaveTextContent('Стоматология «Тест» · сделано 12 марта 2026')
+  expect(band).toHaveTextContent('Гарантия до 12 марта 2027')
+  // До конца больше двух месяцев — остаток не пишем; меньше — «осталось 19 дней»
+  expect(band).not.toHaveTextContent('осталось 121')
+  expect(band).toHaveTextContent('Гарантия до 30 ноября 2026осталось 19 дней')
+  expect(band).toHaveTextContent('Гарантия закончилась 1 мая 2026')
+  first.unmount()
+
+  // По-кыргызски — те же данные
+  server.use(http.get('*/api/patient/me', () => HttpResponse.json(me({ lang: 'ky' }))))
+  renderApp()
+  const ky = await screen.findByRole('region', { name: 'Менин кепилдиктерим' })
+  expect(ky).toHaveTextContent('Пломба световая · 36-тиш')
+  expect(ky).toHaveTextContent(/Кепилдик .*2027 чейин/)
+  expect(ky).toHaveTextContent('дагы 19 күн калды')
+})

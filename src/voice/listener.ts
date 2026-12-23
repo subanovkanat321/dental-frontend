@@ -4,7 +4,7 @@ import { canRecord, recordingFileName, recordingMimeType, SPEECH_AUDIO, watchSpe
 
 /**
  * Одна реплика человека для «Альтрона»: слушаем, пока говорит, замолчал — возвращаем текст. Распознаёт сервер
- * (`POST /api/assist/voice`, если включено распознавание) или сам браузер (Web Speech) — как кнопка «Голосом» в чате.
+ * (`POST /api/assist/voice`, если включено распознавание) или сам браузер (Web Speech).
  * Запись нигде не хранится.
  */
 export type Heard =

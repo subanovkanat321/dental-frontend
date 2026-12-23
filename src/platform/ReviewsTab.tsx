@@ -8,7 +8,7 @@ import { Loading, Spinner } from '../layout/Loading'
 import { HeadTools, SubHelp } from '../layout/PageHead'
 import { Segments } from '../layout/Segments'
 import { shortDate } from '../lib/time'
-import { RatingTools } from './RatingEdit'
+import './reviews.css'
 
 type Row = Schemas['PublicReviewQueryPlatformRow']
 type Page = Schemas['PublicReviewControllerPlatformList']
@@ -50,7 +50,7 @@ export function ReviewsTab() {
         <EmptyState fill title={hidden === 'hidden' ? 'Скрытых отзывов нет' : scope === 'all' ? 'Оценок пока нет' : 'Опубликованных отзывов пока нет'} />
       ) : (
         <ul className="calm-list" aria-label="Отзывы пациентов">
-          {rows.map((r) => <ReviewRow key={r.appointmentId} row={r} rateTools={scope === 'all'} />)}
+          {rows.map((r) => <ReviewRow key={r.appointmentId} row={r} />)}
         </ul>
       )}
       {list.hasNextPage && (
@@ -61,8 +61,7 @@ export function ReviewsTab() {
   )
 }
 
-/** @param rateTools «Все оценки»: рядом со «Скрыть оценку…» — «Изменить оценку…» и «Сбросить оценку…» (V316 бэкенда) */
-function ReviewRow({ row: r, rateTools }: { row: Row; rateTools: boolean }) {
+function ReviewRow({ row: r }: { row: Row }) {
   const client = useQueryClient()
   const [reason, setReason] = useState('')
   const [hiding, setHiding] = useState(false)
@@ -98,7 +97,6 @@ function ReviewRow({ row: r, rateTools }: { row: Row; rateTools: boolean }) {
         {r.hiddenAt ? (
           <div className="review-tools">
             <button type="button" className="btn small" disabled={change.isPending} onClick={() => void restore()}>Вернуть на сайт</button>
-            {rateTools && <RatingTools appointmentId={r.appointmentId} rating={r.rating} onDone={refresh} />}
           </div>
         ) : hiding ? (
           <form className="review-reply-form" onSubmit={(e) => { e.preventDefault(); change.mutate(true) }}>
@@ -117,7 +115,6 @@ function ReviewRow({ row: r, rateTools }: { row: Row; rateTools: boolean }) {
         ) : (
           <div className="review-tools">
             <button type="button" className="btn small ghost" onClick={() => setHiding(true)}>{r.text ? 'Скрыть…' : 'Скрыть оценку…'}</button>
-            {rateTools && <RatingTools appointmentId={r.appointmentId} rating={r.rating} onDone={refresh} />}
           </div>
         )}
         {change.error && <p className="error" role="alert">{change.error.message}</p>}

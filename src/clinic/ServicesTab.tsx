@@ -14,6 +14,8 @@ import { ServiceSupplies } from './ServiceSupplies'
 import { StarterCard, StarterPanel } from './StarterPanel'
 import { PricePhotoPanel } from './PricePhotoPanel'
 import { durationError, groupLabel, groupServices, monthsText, nameMatches, PRICE_UNITS, priceText, recallChoices, SERVICE_GROUPS, type ServiceGroup } from './services'
+import { termChoices, termText } from '../warranty/text'
+import '../warranty/warranty.css'
 import { Select } from '../layout/Select'
 import { EmptyState } from '../layout/EmptyState'
 import { clearServiceToOpen, serviceToOpen } from '../lib/openService'
@@ -198,7 +200,9 @@ export function ServicesTab({ me, header, onPanel }: { me: Me; header: ReactNode
                   </tr>
                   {open && items.map((s) => (
                     <tr key={s.id} {...rowOpen(editable && (() => setOpened(s.id)), s.id === opened && 'active')}>
-                      <td>{editable ? <button type="button" className="row-link" onClick={() => setOpened(s.id)}>{s.name}</button> : s.name}</td>
+                      <td>{editable ? <button type="button" className="row-link" onClick={() => setOpened(s.id)}>{s.name}</button> : s.name}
+                        {/* Срок гарантии — мелко под названием: отдельная колонка не помещается на телефоне */}
+                        {s.warrantyMonths != null && <span className="hint small service-warranty">🛡 гарантия {termText(s.warrantyMonths)}</span>}</td>
                       <td className="r num nowrap">{s.durationMinutes} мин</td>
                       <td className="r num nowrap">{priceText(s.priceSom) ?? '—'}{s.priceUnit && priceText(s.priceSom) && <span className="hint small"> {s.priceUnit}</span>}
                         <MarginLine price={s.priceSom} cost={costOf.get(s.id)} /></td>
@@ -311,6 +315,8 @@ function ServicePanel({ me, service: s, onClose }: { me: Me; service?: Service; 
     name: s?.name ?? '', group: (s?.group ?? '') as ServiceGroup | '', duration: String(s?.durationMinutes ?? 30),
     price: s?.priceSom == null ? '' : String(s.priceSom), active: s ? s.active !== false : true,
     recall: s?.recallMonths == null ? '' : String(s.recallMonths), unit: s?.priceUnit ?? '',
+    // «Гарантия на работу» в месяцах; пусто — без гарантии
+    warranty: s?.warrantyMonths == null ? '' : String(s.warrantyMonths),
   })
   // «За что цена»: свой текст — поле ввода; готовый вариант или пусто — только выбор
   const [customUnit, setCustomUnit] = useState(() => !!s?.priceUnit && !PRICE_UNITS.includes(s.priceUnit))
@@ -357,6 +363,9 @@ function ServicePanel({ me, service: s, onClose }: { me: Me; service?: Service; 
         recallMonths: form.recall === '' ? undefined : Number(form.recall),
         // Не указано — поле не шлём (сервер не трогает); было и убрали — пустая строка, сервер уберёт
         priceUnit: form.unit.trim() || (s?.priceUnit ? '' : undefined),
+        // Срок гарантии: не было и не выбрали — поле не шлём (сервер не трогает); был и убрали — 0, сервер уберёт.
+        // Уже выданные гарантии не меняются: их срок — снимок на день работы
+        warrantyMonths: form.warranty === '' ? (s?.warrantyMonths ? 0 : undefined) : Number(form.warranty),
       }
       return unwrap(s
         ? api.PUT('/api/service-types/{id}', { params: { path: { id: s.id } }, body })
@@ -378,7 +387,7 @@ function ServicePanel({ me, service: s, onClose }: { me: Me; service?: Service; 
     },
   })
   const error = (key: string) => save.error?.fieldErrors[key]
-  const set = (key: 'name' | 'group' | 'duration' | 'price' | 'recall' | 'unit') => (e: { target: { value: string } }) => {
+  const set = (key: 'name' | 'group' | 'duration' | 'price' | 'recall' | 'unit' | 'warranty') => (e: { target: { value: string } }) => {
     setDone('')
     save.reset()
     setForm({ ...form, [key]: e.target.value })
@@ -450,6 +459,14 @@ function ServicePanel({ me, service: s, onClose }: { me: Me; service?: Service; 
           <span className="hint small">Через сколько месяцев после этой услуги позвать пациента снова</span>
         </div>
         {error('recallMonths') && <p className="error">{error('recallMonths')}</p>}
+        <div className="field"><span>Гарантия на работу</span>
+          <Select aria-label="Гарантия на работу" value={form.warranty} onChange={set('warranty')}>
+            <option value="">Без гарантии</option>
+            {termChoices(s?.warrantyMonths).map((m) => <option key={m} value={m}>{termText(m)}</option>)}
+          </Select>
+          <span className="hint small">Приём с этой услугой отметили «Состоялся» — пациенту сама выдаётся гарантия на этот срок: её видно в карточке пациента и в его кабинете</span>
+        </div>
+        {error('warrantyMonths') && <p className="error">{error('warrantyMonths')}</p>}
         {s && (
           <div className="field price-toggle">
             <label className="check"><input type="checkbox" checked={form.active} onChange={(e) => { setDone(''); save.reset(); setForm({ ...form, active: e.target.checked }) }} /> Показывать в прайсе</label>
@@ -462,7 +479,7 @@ function ServicePanel({ me, service: s, onClose }: { me: Me; service?: Service; 
         </fieldset>
         {done && <p className="tone-ok" role="status">{done}</p>}
         {prices && <SaveBar dirty={dirty} saving={save.isPending} saved={save.isSuccess} label={s ? 'Сохранить' : 'Добавить'} savedText="Услуга сохранена"
-          error={save.error && (['name', 'group', 'durationMinutes', 'priceSom', 'priceUnit', 'recallMonths'].map((k) => error(k)).find(Boolean) ?? save.error.message)} />}
+          error={save.error && (['name', 'group', 'durationMinutes', 'priceSom', 'priceUnit', 'recallMonths', 'warrantyMonths'].map((k) => error(k)).find(Boolean) ?? save.error.message)} />}
       </form>
       {s && <ServiceSupplies serviceId={s.id} />}
       {s && <ServiceMemo serviceId={s.id} />}

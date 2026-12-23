@@ -180,6 +180,8 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); }
 
 /* Чип статуса: заливка + слово + точка (DESIGN.md → Components) */
 .chip.small { padding: 1px 8px; font-size: .86rem; }
+/* Кнопка-чип вне .chips-pick («Опаздывает: +5 мин») — без рамки браузера; :where — любое правило экрана сильнее */
+:where(button.chip) { min-height: 34px; border: 0; background: var(--sunken); color: var(--text); font-family: inherit; cursor: pointer; }
 .chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: var(--r-sm); font-size: .93rem; font-weight: 500; justify-self: start; }
 .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none; }
 .s-request { background: var(--req-bg); color: var(--req-ink); }

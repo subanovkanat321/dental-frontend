@@ -103,7 +103,9 @@ const APPOINTMENT_DATA = ['appointments', 'slots', 'counts', 'to-pay', 'debts', 
   // Красное число у «Пациенты → Записаны»: заявки к подтверждению (patients/requestCount.ts)
   'appointment-requests',
   // «Что дальше» при отмене (2026-12-07): задача «Перезвонить» и строка листа ожидания
-  'tasks', 'waitlist']
+  'tasks', 'waitlist',
+  // «Гарантии на работы»: приём отметили «Состоялся», вернули или поменяли его услуги — сервер сверил гарантии (warranty/api.ts)
+  'warranty']
 
 export function refreshAppointmentData(client: QueryClient, extra: string[] = []): void {
   for (const key of [...APPOINTMENT_DATA, ...extra]) void client.invalidateQueries({ queryKey: [key] })

@@ -6,6 +6,7 @@ import { isAssistant, seesToPay } from '../lib/roles'
 import { guideRole } from '../settings/guides'
 import { HELP_ITEMS, ME_ITEMS } from '../settings/items'
 import { chaptersFor, sectionId } from '../site/guide/content'
+import { screenFor } from './helpScreens'
 import { SYNONYMS } from './synonyms'
 import { norm } from './text'
 
@@ -38,6 +39,8 @@ export type SearchItem = {
   /** Раздел — для значка */
   icon: Page | 'action' | 'guide'
   target: Target
+  /** У раздела руководства — экран, о котором он (helpScreens.ts), и что там сделать */
+  screen?: { id: string; then?: string }
   match: { title: string; path: string; synonyms: string[]; keys: string; text: string }
 }
 
@@ -124,12 +127,13 @@ export function buildIndex(me: Me, ctx: IndexContext): SearchItem[] {
   for (const a of ACTIONS) {
     if (a.show(me, (id) => ids.has(id))) items.push(item(`a:${a.key}`, 'action', a.title, [], { kind: 'action', action: a.key }, a.icon, { hint: a.hint }))
   }
+  for (const i of items) if (i.group === 'action') ids.add(i.id)
   if (me.doctor) {
     for (const c of chaptersFor(guideRole(me))) {
       for (const sec of c.sections) {
         const anchor = sectionId(sec)
-        items.push(item(`h:${c.id}/${anchor}`, 'help', sec.title, [c.title], { kind: 'mine', page: 'help', item: `guide/${c.id}/${anchor}` }, 'guide',
-          { text: [sec.text, ...sec.steps, sec.tip].filter(Boolean).join(' ') }))
+        items.push({ ...item(`h:${c.id}/${anchor}`, 'help', sec.title, [c.title], { kind: 'mine', page: 'help', item: `guide/${c.id}/${anchor}` }, 'guide',
+          { text: [sec.text, ...sec.steps, sec.tip].filter(Boolean).join(' ') }), screen: screenFor(`${c.id}/${anchor}`, (id) => ids.has(id)) ?? undefined })
       }
     }
   }

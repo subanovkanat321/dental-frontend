@@ -1,0 +1,68 @@
+/* «Гарантии на работы»: блок в карточке пациента, подсказка в карточке приёма, окна обращения и аннулирования, талон */
+
+.patient-warranty { display: grid; gap: 8px; }
+.patient-warranty-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.patient-warranty-head h3 { margin: 0; }
+.patient-warranty-head .hint { font-weight: 400; font-size: .9rem; }
+.patient-warranty-head .btn { margin-left: auto; }
+
+/* Строки — через линию, без рамок: блок уже карточка, а карточку в карточке не делаем (DESIGN.md). Состояние несёт значок-пилюля */
+.warranty-list { display: grid; margin: 0; padding: 0; list-style: none; }
+.warranty-row { display: grid; gap: 4px; padding: 12px 0; border-top: 1px solid var(--separator); min-width: 0; }
+.warranty-row:first-child { padding-top: 4px; border-top: 0; }
+.warranty-row:last-child { padding-bottom: 4px; }
+.warranty-row p { margin: 0; }
+/* Шапка строки: работа слева (переносится), справа — «до …» и «⋯» всегда на своём месте */
+.warranty-row-head { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "work badge menu"; align-items: start; column-gap: 8px;
+  row-gap: 4px; }
+/* «⋯» нет (нет прав или срок вышел) — значок встаёт к самому краю, без пустой колонки */
+.warranty-row-head:not(:has(.row-menu)) { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "work badge"; }
+.warranty-work { grid-area: work; min-width: 0; overflow-wrap: anywhere; }
+.warranty-work .nowrap { white-space: nowrap; color: var(--hint); }
+.warranty-badge { grid-area: badge; justify-self: start; padding: 3px 10px; border-radius: 999px; background: var(--sunken); color: var(--hint); font-size: .85rem;
+  font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.warranty-row[data-tone=ok] .warranty-badge { background: var(--ok-bg); color: var(--ok-ink); font-weight: 600; }
+.warranty-row[data-tone=soon] .warranty-badge { background: var(--wait-bg); color: var(--wait-ink); font-weight: 600; }
+.warranty-row-head .row-menu { grid-area: menu; margin: -6px -6px -6px 0; }
+.warranty-meta { color: var(--hint); font-size: .9rem; overflow-wrap: anywhere; }
+.warranty-meta b { color: var(--text); font-weight: 600; }
+.warranty-row[data-tone=expired] .warranty-work strong, .warranty-row[data-tone=void] .warranty-work strong { font-weight: 500; }
+.warranty-row[data-tone=void] .warranty-work { text-decoration: line-through; text-decoration-color: var(--hint); }
+
+/* Обращения: под работой, на утопленной подложке — это история этой работы, а не новая строка списка */
+.warranty-claims { display: grid; gap: 6px; margin: 4px 0 0; padding: 8px 12px; border-radius: var(--r-md); background: var(--sunken); list-style: none;
+  font-size: .93rem; }
+.warranty-claims li { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; overflow-wrap: anywhere; }
+.warranty-claims .link { flex: none; }
+.warranty-claim-btn { justify-self: start; min-height: 32px; padding: 4px 0; }
+
+/* Подсказка в карточке приёма и в новой записи */
+.warranty-hint { display: flex; align-items: baseline; gap: 6px; margin: 0; padding: 8px 12px; border-radius: var(--r-md); background: var(--ok-bg);
+  color: var(--ok-ink); font-size: .93rem; overflow-wrap: anywhere; }
+.warranty-hint-ico { flex: none; }
+.warranty-hint b { font-weight: 600; }
+.warranty-hint .link { color: inherit; text-decoration: underline; white-space: nowrap; }
+
+/* Окна «Обращение по гарантии» и «Аннулировать гарантию» */
+.warranty-form { display: grid; gap: 10px; min-width: 0; }
+.warranty-form p { margin: 0; }
+.warranty-form-work { overflow-wrap: anywhere; }
+.warranty-form textarea { width: 100%; resize: vertical; }
+
+@media (max-width: 640px) {
+  /* Телефон: «до 12.03.2027» — своей строкой под названием работы, «⋯» — справа сверху; кнопки — под палец */
+  .warranty-row-head { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "work menu" "badge badge"; }
+  .warranty-row-head:not(:has(.row-menu)) { grid-template-columns: minmax(0, 1fr); grid-template-areas: "work" "badge"; }
+  .warranty-claim-btn { min-height: 44px; }
+  .warranty-claims .link { min-height: 32px; }
+  .patient-warranty-head .btn { min-height: 40px; }
+}
+
+/* Талон на бумаге: таблица работ и строка про условия */
+.print-sheet .talon-table { margin-top: 12px; }
+.print-sheet .talon-table .nowrap { white-space: nowrap; }
+.print-sheet .talon-table tr { break-inside: avoid; }
+.print-sheet .talon-terms { margin: 14px 0 0; font-size: .92em; }
+
+/* «Услуги и цены»: срок гарантии — мелко под названием услуги */
+.service-warranty { display: block; margin-top: 2px; }

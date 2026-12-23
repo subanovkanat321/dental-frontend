@@ -11,7 +11,6 @@ import { VOICE_NAME } from '../voice/persona'
 import { TalkIcon, TalkStage } from '../voice/TalkStage'
 import { useTalk, type TalkAnswer } from '../voice/useTalk'
 import { DayCard } from './DayCard'
-import { VoiceButton } from './VoiceButton'
 import './helpchat.css'
 
 type Thread = Schemas['SupportTicketsThread']
@@ -45,7 +44,7 @@ const VOICE_NO_BOT = 'На этот вопрос я не отвечу голос
  * как раньше: не уверен — вопрос уходит команде Tish, их ответ придёт сюда же и в Telegram; такая переписка — обычное
  * обращение (видно в «Ваших обращениях»). Разговор с рабочим помощником нигде не хранится — только в открытом окне.
  * <p>
- * «Альтрон» (2026-12-23) — тот же помощник голосом: кнопка в шапке, дальше руки свободны (voice/useTalk). Вопрос и
+ * «Альтрон» (2026-12-23) — тот же помощник голосом: одна кнопка рядом со «Спросить», дальше руки свободны (voice/useTalk). Вопрос и
  * ответ встают в переписку как обычно — «Альтрон» ещё и читает ответ вслух; карточку подтверждают словом «да».
  */
 export function HelpChatPanel({ me, ticketId, voice, onClose, onOpenLink }: {
@@ -245,12 +244,6 @@ export function HelpChatPanel({ me, ticketId, voice, onClose, onOpenLink }: {
     <aside ref={box} className="panel help-chat" aria-label="Помощь">
       <header className="panel-head">
         <h2>Tish AI</h2>
-        {canTalk && (
-          <button type="button" className={talking ? 'talk-start on' : 'talk-start'} aria-pressed={talking}
-            title={`${VOICE_NAME} — разговор голосом: спросите вслух, ответ прозвучит`} onClick={talking ? talk.stop : talk.start}>
-            <span className="talk-start-orb" aria-hidden="true"><TalkIcon /></span>{talking ? 'Закончить' : VOICE_NAME}
-          </button>
-        )}
         <button type="button" className="btn ghost" aria-label="Закрыть" onClick={onClose}>✕</button>
       </header>
       {/* Прокручивается только это: поле вопроса, «Спросить» и микрофон прижаты к низу окна, их не надо искать (2026-12-22) */}
@@ -262,15 +255,6 @@ export function HelpChatPanel({ me, ticketId, voice, onClose, onOpenLink }: {
         <>
           {me?.doctor && <DayCard me={me} onOpen={(link) => { onClose(); onOpenLink?.(link) }}
             onQuick={(code) => { const c = chips.data?.find((x) => x.id === code); if (c && !busy) quick.mutate(c) }} />}
-          {canTalk && !talking && (
-            <div className="talk-invite">
-              <div className="talk-invite-text">
-                <strong>{VOICE_NAME} — голосом</strong>
-                <span className="hint">Спросите вслух — ответ прозвучит. Руки свободны: замолчали — он отвечает и слушает дальше.</span>
-              </div>
-              <button type="button" className="btn" onClick={talk.start}>Говорить</button>
-            </div>
-          )}
           <p className="hint">Спросите словами: «запиши Бакыта на пятницу в 15:00», «Асель не пришла» — или как что-то сделать в Tish. Изменения — только после вашего «✅ Да».</p>
           <div className="help-chat-chips" role="group" aria-label="Быстрые вопросы">
             {chips.data && chips.data.length > 0 ? (
@@ -346,10 +330,10 @@ export function HelpChatPanel({ me, ticketId, voice, onClose, onOpenLink }: {
           {ask.error && <p className="error" role="alert">{ask.error.fieldErrors?.text ?? ask.error.message}</p>}
           <div className="actions help-chat-send">
             <button type="submit" className="btn primary" disabled={busy || !text.trim() || (id != null && left === 0)}>Спросить</button>
-            {id == null && <VoiceButton onText={(heard) => {
-              setText((t) => (t.trim() ? `${t.trim()} ${heard}` : heard))
-              field.current?.focus()
-            }} />}
+            {canTalk && (
+              <button type="button" className="btn talk-start" onClick={talk.start}
+                title={`${VOICE_NAME} — разговор голосом: спросите вслух, ответ прозвучит`}><TalkIcon />{VOICE_NAME}</button>
+            )}
             {(id != null || lines.length > 0) && <button type="button" className="btn" onClick={newQuestion}>Новый вопрос</button>}
             {left != null && info.data?.ai && <span className="hint help-chat-left">{left === 0 ? 'Вопросы на сегодня закончились' : `Осталось сегодня: ${left}`}</span>}
           </div>

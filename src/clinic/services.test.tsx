@@ -336,7 +336,7 @@ test('«Заполнить по умолчанию»: админ видит не
     http.post('*/api/clinic/starter', async ({ request }) => {
       sent = await request.json() as Schemas['StarterControllerRequest']
       kit = { services: [], memos: [], questions: [], sources: [] }
-      return HttpResponse.json({ services: 2, memos: 0, questions: 1, sources: 1 } satisfies Schemas['ClinicStarterApplied'])
+      return HttpResponse.json({ services: 2, memos: 0, questions: 1, sources: 1, warranties: 0 } satisfies Schemas['ClinicStarterApplied'])
     }),
   )
   const user = userEvent.setup()
@@ -359,6 +359,38 @@ test('«Заполнить по умолчанию»: админ видит не
   await user.click(within(panel).getByRole('button', { name: 'Заполнить' }))
   expect(await within(panel).findByRole('status')).toHaveTextContent('Готово: услуг добавлено: 2, вопросов анкеты: 1, вариантов «откуда узнали»: 1')
   expect(sent).toEqual({ services: ['Установка импланта', 'Профессиональная чистка'], memos: false, questions: true, sources: true })
+})
+
+test.each([
+  ['с галочкой — поставить год', true, 3, 'Готово: гарантия поставлена (услуг: 3).'],
+  ['галочку сняли — «без гарантии»', false, 0, 'Готово.'],
+])('«Заполнить по умолчанию»: гарантии на работы, %s', async (_name, checked, filled, text) => {
+  let kit: Schemas['ClinicStarterPreview'] = { services: [], memos: [], questions: [], sources: [],
+    warranties: [{ name: 'Коронка', months: 12 }, { name: 'Имплант', months: 12 }, { name: 'Лечение кариеса', months: 12 }] }
+  let sent: Schemas['StarterControllerRequest'] | null = null
+  server.use(
+    http.get('*/api/clinic/starter', () => HttpResponse.json(kit)),
+    http.post('*/api/clinic/starter', async ({ request }) => {
+      sent = await request.json() as Schemas['StarterControllerRequest']
+      kit = { ...kit, warranties: [] }
+      return HttpResponse.json({ services: 0, memos: 0, questions: 0, sources: 0, warranties: filled } satisfies Schemas['ClinicStarterApplied'])
+    }),
+  )
+  const user = userEvent.setup()
+  renderApp()
+  const card = await screen.findByRole('region', { name: 'Стартовая настройка' })
+  expect(card).toHaveTextContent('гарантии на работы (услуг: 3)')
+  await user.click(within(card).getByRole('button', { name: 'Посмотреть и заполнить' }))
+  const panel = screen.getByRole('complementary', { name: 'Заполнить по умолчанию' })
+  const block = await within(panel).findByRole('region', { name: 'Гарантии на работы' })
+  expect(block).toHaveTextContent('Коронка → 1 год')
+  if (!checked) {
+    await user.click(within(block).getByRole('checkbox', { name: /Гарантии на работы/ }))
+    expect(block).toHaveTextContent('больше не предложим')
+  }
+  await user.click(within(panel).getByRole('button', { name: 'Заполнить' }))
+  expect(await within(panel).findByRole('status')).toHaveTextContent(text)
+  expect(sent).toMatchObject({ services: [], warranties: checked })
 })
 
 test('«Заполнить по умолчанию»: стандартный набор — только админу, врач его не запрашивает', async () => {
@@ -417,6 +449,47 @@ test('«Профосмотр через»: свой срок услуги сох
   await user.click(within(panel).getByRole('button', { name: 'Сохранить' }))
   await waitForSlow(() => expect(bodies).toHaveLength(2))
   expect(bodies[1]).not.toHaveProperty('recallMonths')
+})
+
+test('«Гарантия на работу»: срок услуги сохраняется и виден в таблице; «Без гарантии» — шлём 0, сервер уберёт', async () => {
+  let list: Schemas['ServiceTypeView'][] = [
+    { id: 1, name: 'Пломба световая', durationMinutes: 45, category: 'Терапия', active: true },
+    { id: 2, name: 'Коронка циркониевая', durationMinutes: 60, category: 'Ортопедия', active: true, warrantyMonths: 24 },
+  ]
+  const bodies: Schemas['ServiceTypeControllerRequest'][] = []
+  server.use(
+    http.get('*/api/clinic', () => HttpResponse.json({ recallMonths: 6 })),
+    http.get('*/api/service-types', () => HttpResponse.json(list)),
+    http.put('*/api/service-types/:id', async ({ request, params }) => {
+      const body = await request.json() as Schemas['ServiceTypeControllerRequest']
+      bodies.push(body)
+      // Как сервер: не прислали — срок остаётся, 0 — без гарантии
+      list = list.map((s) => (String(s.id) === params.id
+        ? { ...s, warrantyMonths: body.warrantyMonths == null ? s.warrantyMonths : body.warrantyMonths || undefined } : s))
+      return HttpResponse.json(list.find((s) => String(s.id) === params.id))
+    }),
+  )
+  const user = userEvent.setup()
+  renderApp()
+  const table = await screen.findByRole('table', { name: 'Услуги' })
+  expect(within(table).getByText('🛡 гарантия 2 года')).toBeInTheDocument()
+
+  await user.click(within(table).getByRole('button', { name: 'Пломба световая' }))
+  const panel = await screen.findByRole('complementary', { name: 'Услуга' })
+  const field = within(panel).getByRole('combobox', { name: 'Гарантия на работу' })
+  expect(field).toHaveTextContent('Без гарантии')
+  await choose(field, '1 год')
+  await user.click(within(panel).getByRole('button', { name: 'Сохранить' }))
+  expect(await within(panel).findByText('Услуга сохранена')).toBeInTheDocument()
+  expect(bodies[0]).toMatchObject({ name: 'Пломба световая', warrantyMonths: 12 })
+  expect(await within(table).findByText('🛡 гарантия 1 год')).toBeInTheDocument()
+
+  // Убрали срок — 0: «не прислали» сервер понял бы как «не менять»
+  await choose(field, 'Без гарантии')
+  await user.click(within(panel).getByRole('button', { name: 'Сохранить' }))
+  await waitForSlow(() => expect(bodies).toHaveLength(2))
+  expect(bodies[1]).toMatchObject({ warrantyMonths: 0 })
+  await waitForSlow(() => expect(within(table).queryByText('🛡 гарантия 1 год')).toBeNull())
 })
 
 test('«Профосмотр по умолчанию»: админ меняет срок клиники', async () => {

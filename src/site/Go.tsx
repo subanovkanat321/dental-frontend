@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 
+import { rememberAppOpened } from '../lib/appOpened'
 import { OFFER, TISH_INSTAGRAM, TISH_INSTAGRAM_NAME } from '../lib/brand'
 import { DEMO_PATH } from '../lib/demo'
 import { ContactLinks } from '../lib/ContactLinks'
@@ -42,7 +43,7 @@ export function Go() {
     <main className="site-page wide go-page tish-look">
       <header className="site-hero">
         {/* Тишка — как логотип: на главную приложения (расписание; без входа — вход) */}
-        <a className="site-hero-home" href="/" aria-label="Открыть Tish — расписание" title="Открыть расписание"><img src={`${import.meta.env.BASE_URL}tishka.svg`} alt="" width={84} height={80} /></a>
+        <a className="site-hero-home" href="/" onClick={rememberAppOpened} aria-label="Открыть Tish — расписание" title="Открыть расписание"><img src={`${import.meta.env.BASE_URL}tishka.svg`} alt="" width={84} height={80} /></a>
         <div><h1>Tish — программа для стоматологий Кыргызстана</h1><p>Telegram-запись, ИИ-медкарта голосом, касса — в одном приложении</p></div>
       </header>
 

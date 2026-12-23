@@ -84,6 +84,9 @@
   font-weight: 600;
 }
 
+/* Бумага белая и в тёмной теме: заголовки CRM там светлые — на листе (и на картинке пациенту) пропадали (2026-12-23) */
+html .print-sheet.print-sheet.print-sheet :is(h1, h2, h3) { color: inherit; }
+
 .print-sheet.narrow h1 {
   font-size: 1.2em;
   text-align: center;
@@ -315,6 +318,9 @@
   padding: 6px 14px;
 }
 
+/* Телефон: общее правило (tokens.css) переносит подписи кнопок — здесь их две, помещаются строкой */
+html .doc-preview > .segments.segments > button { white-space: nowrap; }
+
 .doc-preview .actions {
   flex-wrap: wrap;
   align-items: center;
@@ -337,16 +343,21 @@
   grid-column: 1 / -1;
 }
 
-/* Узкий экран (телефон): лист A4 не вылезает — меньше поля, таблица мельче, переносится только имя */
+/* Узкий экран (телефон): лист A4 не вылезает — меньше поля, таблица мельче, текст в ячейках переносится, цена (.r) и
+   короткое (.nowrap) — нет. Раньше переносилась только третья колонка: длинный препарат в «Назначениях» уводил таблицу
+   за край листа (2026-12-23) */
 @media screen and (max-width: 600px) {
   .print-root { padding: 8px; }
   .doc-preview-paper { padding: 4px; }
   .print-sheet { padding: 6mm 4mm; overflow-wrap: break-word; }
   .print-sheet table { font-size: 0.88em; }
   .print-sheet th,
-  .print-sheet td { padding: 3px 3px; white-space: nowrap; }
-  .print-sheet td:nth-child(3),
-  .print-sheet td.assign { white-space: normal; }
+  .print-sheet td { padding: 3px 3px; }
+  .print-sheet td:not(.r, .nowrap) { overflow-wrap: anywhere; }
+  /* Шапка: логотип не забирает место у названия и адреса */
+  .print-sheet:not(.narrow) .doc-head { gap: 8px; }
+  .print-sheet:not(.narrow) .doc-logo { max-width: 84px; }
+  .print-sheet .doc-head > div { min-width: 0; }
   /* План: колонки, кроме цены, и длинные строки итогов («Осталось оплатить за проведённое лечение: …») —
      переносом, а не шире экрана: лист вылезал за край, и половину приходилось листать вбок (2026-11-24) */
   .print-sheet .plan-table th,
@@ -497,8 +508,13 @@
 .print-sheet .doc-head.with-logo > div:nth-child(2) { margin-right: auto; }
 .print-sheet.narrow .doc-logo { display: block; margin: 0 auto 4px; max-height: 40px; }
 
-/* Лист «Назначения» (V369) */
-.print-sheet .rx-table td:nth-child(4) { white-space: normal; }
+/* Лист «Назначения» (V369): ширина колонок задана — длинное название или доза переносятся, а не раздвигают таблицу */
+.print-sheet .rx-table { table-layout: fixed; }
+.print-sheet .rx-table :is(th, td) { overflow-wrap: break-word; hyphens: auto; }
+.print-sheet .rx-table th:nth-child(1) { width: 6%; }
+.print-sheet .rx-table th:nth-child(2) { width: 34%; }
+.print-sheet .rx-table th:nth-child(3) { width: 18%; }
+.print-sheet .rx-table th:nth-child(5) { width: 15%; }
 
 /* «Выписка из медкарты» (бэкенд MedicalExtracts): разделы, приёмы не рвутся между страницами */
 .print-sheet .extract-h { margin: 14px 0 4px; font-size: 1.05em; }

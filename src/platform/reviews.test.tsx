@@ -75,111 +75,34 @@ test('«Все оценки»: владелец скрывает тестову�
   await waitFor(() => expect(sent).toEqual([{ hidden: true, reason: 'Тестовая оценка' }]))
 })
 
-test('«Все оценки»: владелец меняет звёзды с причиной одной кнопкой, у изменённой — пометка', async () => {
-  const sent: unknown[] = []
-  let changed = false
+// Владелец 2026-12-23: тестовые оценки поправлены — менять и сбрасывать чужие оценки больше неоткуда, даже владельцу платформы
+test('«Все оценки»: кнопок «Изменить / Сбросить оценку» нет, «Скрыть оценку…» и пометка об изменённой раньше — есть', async () => {
   server.use(
     http.get('*/web/config', () => HttpResponse.json({ botUsername: 'tish_test_bot' })),
     http.get('*/api/patient/me', () => HttpResponse.json(owner)),
     http.get('*/api/platform/reviews', () => HttpResponse.json({
-      items: [{ ...row, appointmentId: 43, text: undefined, ...(changed ? { rating: 5, ratingChangedAt: '2026-12-03T05:00:00Z' } : {}) }],
-      more: false,
+      items: [{ ...row, appointmentId: 43, text: undefined, ratingChangedAt: '2026-12-03T05:00:00Z' }], more: false,
     } satisfies Schemas['PublicReviewControllerPlatformList'])),
-    http.put('*/api/platform/reviews/43/rating', async ({ request }) => {
-      sent.push(await request.json())
-      changed = true
-      return new HttpResponse(null, { status: 204 })
-    }),
-  )
-  window.location.hash = '/platform/feedback/reviews'
-  renderApp()
-  // «Отзывы словами» — без «Изменить»: эти кнопки в «Все оценки»
-  const first = within(await screen.findByRole('list', { name: 'Отзывы пациентов' })).getByRole('listitem')
-  expect(within(first).queryByRole('button', { name: 'Изменить оценку…' })).not.toBeInTheDocument()
-  await userEvent.click(screen.getByRole('button', { name: 'Все оценки' }))
-  const item = within(await screen.findByRole('list', { name: 'Отзывы пациентов' })).getByRole('listitem')
-  expect(item).not.toHaveTextContent('изменено владельцем платформы')
-  await userEvent.click(await within(item).findByRole('button', { name: 'Изменить оценку…' }))
-  const dialog = await screen.findByRole('dialog', { name: 'Изменить оценку' })
-  const save = within(dialog).getByRole('button', { name: 'Сохранить оценку' })
-  await userEvent.click(within(dialog).getByRole('button', { name: '5 из 5' }))
-  expect(save).toBeDisabled() // без причины не сохранить
-  await userEvent.click(within(dialog).getByRole('button', { name: 'Тестовая оценка' }))
-  await userEvent.click(save)
-  await waitFor(() => expect(sent).toEqual([{ rating: 5, reason: 'Тестовая оценка' }]))
-  expect(await screen.findByText(/изменено владельцем платформы/)).toBeInTheDocument()
-  expect(screen.queryByRole('dialog', { name: 'Изменить оценку' })).not.toBeInTheDocument()
-})
-
-test('«Все оценки»: «Сбросить оценку…» — подтверждение с причиной', async () => {
-  const sent: unknown[] = []
-  server.use(
-    http.get('*/web/config', () => HttpResponse.json({ botUsername: 'tish_test_bot' })),
-    http.get('*/api/patient/me', () => HttpResponse.json(owner)),
-    http.get('*/api/platform/reviews', () => HttpResponse.json({
-      items: sent.length ? [] : [{ ...row, appointmentId: 44 }], more: false,
-    } satisfies Schemas['PublicReviewControllerPlatformList'])),
-    http.post('*/api/platform/reviews/44/rating/reset', async ({ request }) => {
-      sent.push(await request.json())
-      return new HttpResponse(null, { status: 204 })
-    }),
   )
   window.location.hash = '/platform/feedback/reviews'
   renderApp()
   await screen.findByRole('list', { name: 'Отзывы пациентов' })
   await userEvent.click(screen.getByRole('button', { name: 'Все оценки' }))
-  await userEvent.click(await screen.findByRole('button', { name: 'Сбросить оценку…' }))
-  const dialog = await screen.findByRole('dialog', { name: 'Сбросить оценку' })
-  expect(dialog).toHaveTextContent('как будто пациент не оценивал')
-  await userEvent.type(within(dialog).getByRole('textbox', { name: /Причина/ }), 'По просьбе пациента')
-  await userEvent.click(within(dialog).getByRole('button', { name: 'Сбросить оценку' }))
-  await waitFor(() => expect(sent).toEqual([{ reason: 'По просьбе пациента' }]))
-  expect(await screen.findByText('Оценок пока нет')).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: 'Скрыть оценку…' })).toBeInTheDocument()
+  expect(screen.getByText(/изменено владельцем платформы/)).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /(Изменить|Сбросить) оценку/ })).not.toBeInTheDocument()
 })
 
-describe('карточка приёма: «Изменить / Сбросить оценку» — только владельцу платформы', () => {
-  // Тестовая оценка 1 ⭐ по ссылке /r/ с текстом (вымышленный пациент)
-  const rated = appointment(10, 1, '00:05', 'Бакыт М.', {
-    status: 'DONE', version: 1, rating: 1, ratingVia: 'PAGE', reviewComment: 'Проверка, тестовый отзыв',
-  })
-
-  function backend(user: Schemas['BookingViewsMe']) {
-    const sent: unknown[] = []
-    server.use(
-      http.get('*/api/patient/me', () => HttpResponse.json(user)),
-      http.get('*/api/appointments', ({ request }) => HttpResponse.json(Number(new URL(request.url).searchParams.get('doctorId')) === 1
-        ? [sent.length ? { ...rated, rating: undefined, ratingVia: undefined, reviewComment: undefined } : rated] : [])),
-      http.post('*/api/platform/reviews/10/rating/reset', async ({ request }) => {
-        sent.push(await request.json())
-        return new HttpResponse(null, { status: 204 })
-      }),
-    )
-    return sent
-  }
-
-  test('сотрудник клиники (и руководитель) кнопок не видит', async () => {
-    backend({ ...me, owner: true })
-    renderApp()
-    await userEvent.click(await screen.findByRole('button', { name: /Бакыт М\./ }))
-    const panel = screen.getByRole('complementary', { name: 'Карточка приёма' })
-    expect(within(panel).getByLabelText('Оценка пациента: 1 из 5')).toBeInTheDocument()
-    expect(within(panel).queryByRole('button', { name: 'Изменить оценку…' })).not.toBeInTheDocument()
-    expect(within(panel).queryByRole('button', { name: 'Сбросить оценку…' })).not.toBeInTheDocument()
-  })
-
-  test('владелец платформы сбрасывает тестовую оценку по ссылке — пропадает и текст пациента', async () => {
-    const sent = backend(owner)
-    renderApp()
-    await userEvent.click(await screen.findByRole('button', { name: /Бакыт М\./ }))
-    const panel = screen.getByRole('complementary', { name: 'Карточка приёма' })
-    expect(panel).toHaveTextContent('Проверка, тестовый отзыв')
-    expect(within(panel).getByRole('button', { name: 'Изменить оценку…' })).toBeInTheDocument()
-    await userEvent.click(within(panel).getByRole('button', { name: 'Сбросить оценку…' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Сбросить оценку' })
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Тестовая оценка' }))
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Сбросить оценку' }))
-    await waitFor(() => expect(sent).toEqual([{ reason: 'Тестовая оценка' }]))
-    await waitFor(() => expect(panel).not.toHaveTextContent('Проверка, тестовый отзыв'))
-    expect(within(panel).queryByLabelText(/Оценка пациента/)).not.toBeInTheDocument()
-  })
+test.each([['руководитель клиники', { ...me, owner: true }], ['владелец платформы', owner]])('карточка приёма: %s видит оценку, но не кнопки', async (_who, user) => {
+  // Вымышленный пациент
+  const rated = appointment(10, 1, '00:05', 'Бакыт М.', { status: 'DONE', version: 1, rating: 1, ratingVia: 'PAGE' })
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(user)),
+    http.get('*/api/appointments', ({ request }) => HttpResponse.json(Number(new URL(request.url).searchParams.get('doctorId')) === 1 ? [rated] : [])),
+  )
+  renderApp()
+  await userEvent.click(await screen.findByRole('button', { name: /Бакыт М\./ }))
+  const panel = screen.getByRole('complementary', { name: 'Карточка приёма' })
+  expect(within(panel).getByLabelText('Оценка пациента: 1 из 5')).toBeInTheDocument()
+  expect(within(panel).queryByRole('button', { name: /(Изменить|Сбросить) оценку/ })).not.toBeInTheDocument()
 })

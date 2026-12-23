@@ -45,31 +45,15 @@
 .talk-actions { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; }
 .talk-stop { min-height: 40px; min-width: 132px; }
 .talk-tip { font-size: .8rem; }
-/* Кнопка запуска в шапке чата: маленький кружок цвета программы и слово — видно, что это отдельный, голосовой режим */
-.talk-start { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; margin-left: auto; padding: 3px 12px 3px 4px;
-  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line, var(--separator))); border-radius: 9999px;
-  background: var(--accent-soft); color: var(--accent-ink); font: inherit; font-size: .9rem; font-weight: 600; cursor: pointer; }
-.talk-start:hover { border-color: var(--accent); }
-.talk-start:focus-visible { outline: 3px solid var(--focus, var(--accent)); outline-offset: 2px; }
-.talk-start-orb { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; color: var(--accent-text);
-  background: var(--v3-grad, linear-gradient(135deg, var(--accent) 0%, var(--accent-deep, var(--accent)) 100%)); }
-.talk-start-orb .talk-icon { width: 16px; height: 16px; }
-.talk-start.on { background: none; border-style: dashed; color: var(--hint); }
-.help-chat > .panel-head .talk-start + .btn { margin-left: 0; }
-/* Приглашение в новом разговоре: что такое «Альтрон», одной строкой с кнопкой */
-.talk-invite { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--v3-line, var(--line, var(--separator)));
-  border-radius: var(--r-md, 14px); background: var(--card); box-shadow: var(--v3-shadow, none); }
-.talk-invite-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
-.talk-invite-text strong { font-size: .95rem; }
-.talk-invite-text .hint { font-size: .82rem; line-height: 1.3; }
-.talk-invite .btn { flex: none; min-height: 40px; }
+/* Единственная голосовая кнопка чата — рядом со «Спросить» (владелец 2026-12-23: не дублировать «Альтрон» и «Голосом») */
+.btn.talk-start { display: inline-flex; align-items: center; gap: 6px; border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.talk-start .talk-icon { width: 18px; height: 18px; }
 .talk-note { margin: 0 0 6px; }
 @media (max-width: 760px) {
   .talk-stage { padding-top: 10px; }
   .talk-orb { width: 104px; height: 104px; }
   .talk-core { width: 80px; height: 80px; }
   .talk-stop { min-height: 44px; }
-  .talk-start { min-height: 40px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .talk-halo, .talk-bars i, .talk-dots i { animation: none !important; transition: none; }

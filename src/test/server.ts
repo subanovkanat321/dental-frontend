@@ -215,7 +215,7 @@ export const server = setupServer(
   http.get('*/api/service-types/:id/supplies', () => HttpResponse.json([])),
   http.get('*/api/supplies/starter', () => HttpResponse.json({ missing: [], services: [] })),
   http.get('*/api/care-memos/starter', () => HttpResponse.json([])),
-  http.get('*/api/clinic/starter', () => HttpResponse.json({ services: [], memos: [], questions: [], sources: [] })),
+  http.get('*/api/clinic/starter', () => HttpResponse.json({ services: [], memos: [], questions: [], sources: [], warranties: [] })),
   http.get('*/api/families', () => HttpResponse.json([])),
   http.get('*/api/comebacks', () => HttpResponse.json({ patients: [], planSom: 0, planPatients: 0, noShows: 0, recalls: 0 })),
   // Воронка планов лечения (волна 2): по умолчанию планов в период нет — плитки нет
@@ -338,6 +338,9 @@ export const server = setupServer(
   http.get('*/api/lab-orders/:id/bill', () => HttpResponse.json({ lines: [] } satisfies Schemas['LabBillingOffer'])),
   http.get('*/api/labs/recent', () => HttpResponse.json({} satisfies Schemas['LabControllerRecentLab'])),
   http.get('*/api/lab-orders', () => HttpResponse.json([] satisfies Schemas['LabOrderView'][])),
+  // «Гарантии на работы»: у пациента гарантий нет — блока в карточке и подсказки в приёме нет; в кабинете пациента — тоже пусто
+  http.get('*/api/patients/:patientId/warranties', () => HttpResponse.json([] satisfies Schemas['WarrantyView'][])),
+  http.get('*/api/patient/warranties', () => HttpResponse.json({ cards: [] } satisfies Schemas['MyWarrantiesView'])),
   // «Сообщество Tish»: число непрочитанного у раздела (Shell), каналы и «кто я» — пусто
   http.get('*/api/community/summary', () => HttpResponse.json({ unread: 0 } satisfies Schemas['CommunityControllerSummary'])),
   http.get('*/api/community/channels', () => HttpResponse.json([] satisfies Schemas['CommunityServiceChannelView'][])),

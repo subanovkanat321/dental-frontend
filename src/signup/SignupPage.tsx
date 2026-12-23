@@ -5,6 +5,7 @@ import {
   api, ApiError, forgetSignup, signupAvailability, signupClinics, signupEmailCode, signupEmailStatus, signupEnterTelegram,
   signupInvitedClinic, signupRegister, signupTelegram, signupTelegramStatus, type SignupClinic, type SignupEmailSent, type SignupEmailWaiting, type SignupForm,
 } from '../api/client'
+import { openApp } from '../lib/appOpened'
 import { PhoneInput } from '../clinic/PhoneInput'
 import { phoneFromInput } from '../clinic/phone'
 import { CodeInput, ResendLink } from '../layout/CodeStep'
@@ -86,7 +87,7 @@ type Step =
  * @param onDone куда после регистрации (по умолчанию — в CRM; тест подставляет свою)
  * @param userAgent только тесты: подставить userAgent встроенного браузера
  */
-export function SignupPage({ onDone = () => window.location.assign('/'), userAgent }: { onDone?: () => void; userAgent?: string }) {
+export function SignupPage({ onDone = () => openApp(), userAgent }: { onDone?: () => void; userAgent?: string }) {
   const inApp = inAppBrowser(userAgent)
   const client = useQueryClient()
   const ways = useQuery({ queryKey: ['signup-ways'], queryFn: signupAvailability, retry: false, staleTime: Infinity })

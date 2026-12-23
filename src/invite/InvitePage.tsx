@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
+import { rememberAppOpened } from '../lib/appOpened'
 import { ApiError, inviteInfo, inviteRegister } from '../api/client'
 import { PhoneInput } from '../clinic/PhoneInput'
 import { phoneFromInput } from '../clinic/phone'
@@ -129,7 +130,7 @@ function Welcome({ fullName, roleText }: { fullName: string; roleText: string })
     <>
       <h1>Добро пожаловать{fullName ? `, ${fullName}` : ''}!</h1>
       <p role="status">Вы {roleText ? `${roleText} ` : ''}в Tish. Входите на сайте по номеру телефона и паролю.</p>
-      <a className="btn primary" href="/">Открыть Tish</a>
+      <a className="btn primary" href="/" onClick={rememberAppOpened}>Открыть Tish</a>
       <p className="hint">📲 Установите Tish на телефон: <a href="/app">tish.kg/app</a> — как приложение, со своим значком.</p>
     </>
   )
