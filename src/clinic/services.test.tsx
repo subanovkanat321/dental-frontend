@@ -336,7 +336,7 @@ test('«Заполнить по умолчанию»: админ видит не
     http.post('*/api/clinic/starter', async ({ request }) => {
       sent = await request.json() as Schemas['StarterControllerRequest']
       kit = { services: [], memos: [], questions: [], sources: [] }
-      return HttpResponse.json({ services: 2, memos: 0, questions: 1, sources: 1 } satisfies Schemas['ClinicStarterApplied'])
+      return HttpResponse.json({ services: 2, memos: 0, questions: 1, sources: 1, warranties: 0 } satisfies Schemas['ClinicStarterApplied'])
     }),
   )
   const user = userEvent.setup()
@@ -359,6 +359,38 @@ test('«Заполнить по умолчанию»: админ видит не
   await user.click(within(panel).getByRole('button', { name: 'Заполнить' }))
   expect(await within(panel).findByRole('status')).toHaveTextContent('Готово: услуг добавлено: 2, вопросов анкеты: 1, вариантов «откуда узнали»: 1')
   expect(sent).toEqual({ services: ['Установка импланта', 'Профессиональная чистка'], memos: false, questions: true, sources: true })
+})
+
+test.each([
+  ['с галочкой — поставить год', true, 3, 'Готово: гарантия поставлена (услуг: 3).'],
+  ['галочку сняли — «без гарантии»', false, 0, 'Готово.'],
+])('«Заполнить по умолчанию»: гарантии на работы, %s', async (_name, checked, filled, text) => {
+  let kit: Schemas['ClinicStarterPreview'] = { services: [], memos: [], questions: [], sources: [],
+    warranties: [{ name: 'Коронка', months: 12 }, { name: 'Имплант', months: 12 }, { name: 'Лечение кариеса', months: 12 }] }
+  let sent: Schemas['StarterControllerRequest'] | null = null
+  server.use(
+    http.get('*/api/clinic/starter', () => HttpResponse.json(kit)),
+    http.post('*/api/clinic/starter', async ({ request }) => {
+      sent = await request.json() as Schemas['StarterControllerRequest']
+      kit = { ...kit, warranties: [] }
+      return HttpResponse.json({ services: 0, memos: 0, questions: 0, sources: 0, warranties: filled } satisfies Schemas['ClinicStarterApplied'])
+    }),
+  )
+  const user = userEvent.setup()
+  renderApp()
+  const card = await screen.findByRole('region', { name: 'Стартовая настройка' })
+  expect(card).toHaveTextContent('гарантии на работы (услуг: 3)')
+  await user.click(within(card).getByRole('button', { name: 'Посмотреть и заполнить' }))
+  const panel = screen.getByRole('complementary', { name: 'Заполнить по умолчанию' })
+  const block = await within(panel).findByRole('region', { name: 'Гарантии на работы' })
+  expect(block).toHaveTextContent('Коронка → 1 год')
+  if (!checked) {
+    await user.click(within(block).getByRole('checkbox', { name: /Гарантии на работы/ }))
+    expect(block).toHaveTextContent('больше не предложим')
+  }
+  await user.click(within(panel).getByRole('button', { name: 'Заполнить' }))
+  expect(await within(panel).findByRole('status')).toHaveTextContent(text)
+  expect(sent).toMatchObject({ services: [], warranties: checked })
 })
 
 test('«Заполнить по умолчанию»: стандартный набор — только админу, врач его не запрашивает', async () => {

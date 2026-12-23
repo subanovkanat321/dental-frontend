@@ -215,7 +215,7 @@ export const server = setupServer(
   http.get('*/api/service-types/:id/supplies', () => HttpResponse.json([])),
   http.get('*/api/supplies/starter', () => HttpResponse.json({ missing: [], services: [] })),
   http.get('*/api/care-memos/starter', () => HttpResponse.json([])),
-  http.get('*/api/clinic/starter', () => HttpResponse.json({ services: [], memos: [], questions: [], sources: [] })),
+  http.get('*/api/clinic/starter', () => HttpResponse.json({ services: [], memos: [], questions: [], sources: [], warranties: [] })),
   http.get('*/api/families', () => HttpResponse.json([])),
   http.get('*/api/comebacks', () => HttpResponse.json({ patients: [], planSom: 0, planPatients: 0, noShows: 0, recalls: 0 })),
   // Воронка планов лечения (волна 2): по умолчанию планов в период нет — плитки нет

@@ -47452,6 +47452,9 @@
           },
           "sources" : {
             "type" : "boolean"
+          },
+          "warranties" : {
+            "type" : "boolean"
           }
         }
       },
@@ -47472,9 +47475,13 @@
           "sources" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "warranties" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         },
-        "required" : [ "memos", "questions", "services", "sources" ]
+        "required" : [ "memos", "questions", "services", "sources", "warranties" ]
       },
       "OpinionsOfferRequest" : {
         "properties" : {
@@ -59958,6 +59965,12 @@
             "items" : {
               "type" : "string"
             }
+          },
+          "warranties" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ServiceTypeServiceUsualWarranty"
+            }
           }
         }
       },
@@ -59983,6 +59996,18 @@
           }
         },
         "required" : [ "durationMinutes" ]
+      },
+      "ServiceTypeServiceUsualWarranty" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "months" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "months" ]
       },
       "ClinicReferralsView" : {
         "properties" : {

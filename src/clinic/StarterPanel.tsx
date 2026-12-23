@@ -5,6 +5,7 @@ import { api, ApiError, unwrap } from '../api/client'
 import { useClose } from '../lib/useClose'
 import { monthsText, priceText } from './services'
 import { Loading, Spinner } from '../layout/Loading'
+import { termText } from '../warranty/text'
 
 /**
  * Что предложит «Стартовая настройка»: памятки и материалы услугам, а админу — ещё недостающее из
@@ -35,10 +36,12 @@ export function StarterCard({ admin, onOpen }: { admin: boolean; onOpen: () => v
   const missing = supplies.data?.missing?.length ?? 0
   const kitServices = kit.data?.services?.length ?? 0
   const kitOther = (kit.data?.memos?.length ?? 0) + (kit.data?.questions?.length ?? 0) + (kit.data?.sources?.length ?? 0)
-  if (!memoCount && !serviceCount && !kitServices && !kitOther) return null
+  const warranties = kit.data?.warranties?.length ?? 0
+  if (!memoCount && !serviceCount && !kitServices && !kitOther && !warranties) return null
   const parts = [
     kitServices ? `типовые услуги (${kitServices})` : '',
     kitOther ? `памятки, вопросы анкеты и «откуда узнали» (${kitOther})` : '',
+    warranties ? `гарантии на работы (услуг: ${warranties})` : '',
     memoCount ? `памятки (услуг: ${memoCount})` : '',
     serviceCount ? `что обычно уходит (услуг: ${serviceCount})` : '',
     missing ? `стандартные материалы на склад (${missing})` : '',
@@ -66,24 +69,30 @@ export function StarterPanel({ admin, onClose }: { admin: boolean; onClose: () =
   const [withKitMemos, setWithKitMemos] = useState(true)
   const [withQuestions, setWithQuestions] = useState(true)
   const [withSources, setWithSources] = useState(true)
+  const [withWarranties, setWithWarranties] = useState(true)
   const { memos, supplies, kit } = useStarter(admin, withStock)
   const [done, setDone] = useState('')
   const kitServices = kit.data?.services ?? []
   const kitMemos = kit.data?.memos ?? []
   const questions = kit.data?.questions ?? []
   const sources = kit.data?.sources ?? []
+  const warranties = kit.data?.warranties ?? []
   const pickedServices = kitServices.filter((s) => !skipped.includes(s.name!)).map((s) => s.name!)
   const kitChosen = pickedServices.length > 0 || (withKitMemos && kitMemos.length > 0)
     || (withQuestions && questions.length > 0) || (withSources && sources.length > 0)
+    // Сняли галочку — тоже ответ: этим услугам «без гарантии», больше не предлагаем
+    || warranties.length > 0
   const apply = useMutation<string, ApiError>({
     mutationFn: async () => {
       const parts: string[] = []
       // Сначала услуги: новым сервер сам поставит памятку и материалы, а потом — пустым остальным
       if (kitChosen) {
         const r = await unwrap(api.POST('/api/clinic/starter', {
-          body: { services: pickedServices, memos: withKitMemos, questions: withQuestions, sources: withSources },
+          body: { services: pickedServices, memos: withKitMemos, questions: withQuestions, sources: withSources,
+            warranties: warranties.length > 0 ? withWarranties : undefined },
         }))
         if (r.services) parts.push(`услуг добавлено: ${r.services}`)
+        if (r.warranties) parts.push(`гарантия поставлена (услуг: ${r.warranties})`)
         if (r.memos) parts.push(`памяток: ${r.memos}`)
         if (r.questions) parts.push(`вопросов анкеты: ${r.questions}`)
         if (r.sources) parts.push(`вариантов «откуда узнали»: ${r.sources}`)
@@ -110,7 +119,7 @@ export function StarterPanel({ admin, onClose }: { admin: boolean; onClose: () =
   const memoList = memos.data ?? []
   const missing = supplies.data?.missing ?? []
   const services = supplies.data?.services ?? []
-  const kitEmpty = !kitServices.length && !kitMemos.length && !questions.length && !sources.length
+  const kitEmpty = !kitServices.length && !kitMemos.length && !questions.length && !sources.length && !warranties.length
   const nothing = !memoList.length && !services.length && !missing.length && kitEmpty
   const loaded = memos.isSuccess && supplies.isSuccess && (!admin || kit.isSuccess)
 
@@ -148,6 +157,21 @@ export function StarterPanel({ admin, onClose }: { admin: boolean; onClose: () =
               </li>
             ))}
           </ul>
+        </section>
+      )}
+
+      {warranties.length > 0 && (
+        <section className="starter-block" aria-label="Гарантии на работы">
+          <label className="check"><input type="checkbox" checked={withWarranties} onChange={(e) => setWithWarranties(e.target.checked)} />
+            <strong>🛡 Гарантии на работы</strong> · услуг: {warranties.length}</label>
+          <p className="hint">{withWarranties
+            ? 'Приём отметили «Состоялся» — пациенту сама выдаётся гарантия, он видит её в своём кабинете. Срок поправите в карточке услуги.'
+            : 'Этим услугам — без гарантии, больше не предложим. Срок можно выбрать в карточке услуги.'}</p>
+          {withWarranties && (
+            <ul className="starter-list">
+              {warranties.map((w) => <li key={w.name}>{w.name} <span className="hint">→ {termText(w.months!)}</span></li>)}
+            </ul>
+          )}
         </section>
       )}
 

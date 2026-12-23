@@ -20361,6 +20361,7 @@ export interface components {
             memos?: boolean;
             questions?: boolean;
             sources?: boolean;
+            warranties?: boolean;
         };
         ClinicStarterApplied: {
             /** Format: int32 */
@@ -20371,6 +20372,8 @@ export interface components {
             questions: number;
             /** Format: int32 */
             sources: number;
+            /** Format: int32 */
+            warranties: number;
         };
         OpinionsOfferRequest: {
             /** Format: int32 */
@@ -25228,6 +25231,7 @@ export interface components {
             memos?: string[];
             questions?: string[];
             sources?: string[];
+            warranties?: components["schemas"]["ServiceTypeServiceUsualWarranty"][];
         };
         ServiceTypeServiceStarterService: {
             name?: string;
@@ -25238,6 +25242,11 @@ export interface components {
             priceSom?: number;
             /** Format: int32 */
             recallMonths?: number;
+        };
+        ServiceTypeServiceUsualWarranty: {
+            name?: string;
+            /** Format: int32 */
+            months: number;
         };
         ClinicReferralsView: {
             code: string;
