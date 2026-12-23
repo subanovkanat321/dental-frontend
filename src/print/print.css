@@ -84,6 +84,9 @@
   font-weight: 600;
 }
 
+/* Бумага белая и в тёмной теме: заголовки CRM там светлые — на листе (и на картинке пациенту) пропадали (2026-12-23) */
+html .print-sheet.print-sheet.print-sheet :is(h1, h2, h3) { color: inherit; }
+
 .print-sheet.narrow h1 {
   font-size: 1.2em;
   text-align: center;
@@ -509,9 +512,9 @@ html .doc-preview > .segments.segments > button { white-space: nowrap; }
 .print-sheet .rx-table { table-layout: fixed; }
 .print-sheet .rx-table :is(th, td) { overflow-wrap: break-word; hyphens: auto; }
 .print-sheet .rx-table th:nth-child(1) { width: 6%; }
-.print-sheet .rx-table th:nth-child(2) { width: 36%; }
-.print-sheet .rx-table th:nth-child(3) { width: 19%; }
-.print-sheet .rx-table th:nth-child(5) { width: 12%; }
+.print-sheet .rx-table th:nth-child(2) { width: 34%; }
+.print-sheet .rx-table th:nth-child(3) { width: 18%; }
+.print-sheet .rx-table th:nth-child(5) { width: 15%; }
 
 /* «Выписка из медкарты» (бэкенд MedicalExtracts): разделы, приёмы не рвутся между страницами */
 .print-sheet .extract-h { margin: 14px 0 4px; font-size: 1.05em; }

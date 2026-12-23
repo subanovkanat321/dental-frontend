@@ -5,6 +5,7 @@ import { http, HttpResponse } from 'msw'
 import { expect, test, vi } from 'vitest'
 
 import { server } from '../test/server'
+import { waitForSlow } from '../test/wait'
 import { PlanCongrats, PlanCongratsWhatsApp } from './PlanCongrats'
 
 test('«План завершён»: отправляет поздравление один раз и показывает подтверждение', async () => {
@@ -41,7 +42,7 @@ test('«План завершён» без бота: показывает поз
   expect(url).toContain('996700123456')
   expect(url).toContain('лечение по плану завершено')
   expect(url).toContain(link)
-  await vi.waitFor(() => expect(sent).toHaveBeenCalledWith({ channel: 'WHATSAPP', lang: 'RU' }))
+  await waitForSlow(() => expect(sent).toHaveBeenCalledWith({ channel: 'WHATSAPP', lang: 'RU' }))
   open.mockRestore()
 })
 

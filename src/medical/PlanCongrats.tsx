@@ -12,7 +12,7 @@ type Lang = 'RU' | 'KY'
  * Поздравление для WhatsApp, куда Tish сам не пишет, — те же слова, что уходят в бот (messages*.properties, care.plan-done),
  * но вместо кнопки — личная ссылка пациента на бота. Ссылки нет (бот не настроен) — текст без неё.
  */
-export function congratsText(lang: Lang, url?: string): string {
+function congratsText(lang: Lang, url?: string): string {
   const parts = lang === 'KY'
     ? ['Куттуктайбыз! 🎉 Пландагы дарылооңуз аяктады — аягына чейин жеттиңиз, азаматсыз!',
       `😁 Көбүрөөк жылмайыңыз: эми сыймыктансаңыз болот.${url ? ` Биздин ботту ачыңыз — анда жылмаюуңуз жана биз жасаган иштердин баары бар:\n${url}` : ''}`,
