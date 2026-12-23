@@ -5,45 +5,67 @@ import type { PlanFormulaTexts, PlanTooth } from '../medical/PlanFormula'
 import { PlanWorkLegend } from '../medical/PlanWorkLegend'
 import { ToothGlyph, ToothLegendItem } from '../medical/ToothGlyph'
 import type { ToothWork } from '../medical/planKinds'
+import { isMirrored, SPRITE_META, spriteScale, spriteShape } from '../medical/toothSprites'
 import type { ToothState } from '../medical/toothStates'
 import './planPanoChart.css'
 
 /**
- * Зубная формула плана «как на панораме» (2026-12-22, пример владельца — отчёт Diagnocat): все зубы анатомические,
- * корнями наружу, спереди, верхний ряд над нижним на одной плавной линии смыкания — по краям она поднимается, у резцов
- * опущена; зубы чуть веером по дуге. Состояние — на самом зубе (кариес, пломба, коронка, имплант, «лечится»), зуб
- * плана — в рамке с номером этапа и «каким станет». Под корнями — мягкая десна. Рисунок зубов — тот же 3D-атлас,
- * что у рядов (ToothGlyph), только положение — по дуге. Только просмотр.
+ * Зубная формула плана «улыбкой» (владелец 2026-12-23: «зубы крупнее и ближе, как улыбка»): зубы стоят вплотную коронка к
+ * коронке, как во рту, верхний ряд над нижним на одной дуге, края чуть приподняты. Ширина места — настоящая ширина коронки
+ * рисунка (резец узкий, моляр широкий), поэтому пустот нет и зуб почти вдвое крупнее, чем при равном шаге. Состояние — на самом
+ * зубе, зуб плана — на бирюзовой подложке и «каким станет». Рисунок зубов — тот же 3D-атлас, что у рядов (ToothGlyph).
+ * Под корнями — мягкая десна: кости и пазухи «как на снимке» читались как череп. Только просмотр.
  */
 
-/** Ширина зуба и шаг по дуге, % ширины рисунка: 16 зубов в ряд помещаются с запасом. */
-const STEP = 5.9
-const WIDTH = 5.5
-/** Высота рисунка, % его ширины: два ряда зубов с линией смыкания и номерами. */
-const ASPECT = 0.37
-/** Зуб 40 × 72: высота в процентах высоты рисунка. */
-const TOOTH_H = ((WIDTH * 72) / 40 / ASPECT)
-/** Линия смыкания: у середины — Y0 % высоты, к краям поднимается на RISE %. */
-const Y0 = 54
-const RISE = 14
-/** Просвет между рядами, % высоты: рамки верхнего и нижнего зуба не касаются друг друга. */
-const GAP = 3.6
+/** Все размеры — в % ширины рисунка. Высота, поля по бокам, просвет между рядами, подъём краёв, середина дуги. */
+const ASPECT = 0.56
+const SIDE = 1.2
+const GAP = 1.4
+const RISE = 5
+const MIDDLE = 30.6
+/** Рисунок зуба — 40 × 72; от смыкания до номера, в тех же единицах. */
+const [W, H, NUMBER_AT] = [40, 72, 77]
+/** Просвет между соседними коронками, в единицах рисунка: зубы рядом, но не сливаются. */
+const BETWEEN = 1
 
-/**
- * Подложка: мягкая розовая десна над корнями. До 2026-12-23 здесь были кости, носовая полость и пазухи «как на снимке» — рядом
- * с суммой это читалось как череп (владелец: «сзади скелет не страшно?»). План смотрит пациент: только зубы и десна.
- */
-function GumLayer() {
-  const occ = (x: number) => Y0 - RISE * ((x - 50) / (7.5 * STEP)) ** 2
+type Spot = { n: number; upper: boolean; x: number; y: number; angle: number; cx: number; tip: number; half: number }
+
+/** Коронка зуба на рисунке: середина и край с учётом зеркала и масштаба (молочные мельче). */
+function crown(n: number) {
+  const m = SPRITE_META[spriteShape(n)]
+  const scale = spriteScale(n)
+  return { cx: W / 2 + (isMirrored(n) ? -1 : 1) * scale * (m.cx - W / 2), tip: H / 2 + scale * (m.tip - H / 2), half: m.hw * scale }
+}
+
+const curve = (x: number) => MIDDLE - RISE * ((x - 50) / 50) ** 2
+
+/** Места зубов: коронка к коронке, оба ряда в одном масштабе — по самому широкому. */
+function smile(rows: { upper: boolean; numbers: number[] }[]): { unit: number; spots: Spot[] } {
+  const wide = (list: number[]) => list.reduce((sum, n) => sum + 2 * crown(n).half + BETWEEN, -BETWEEN)
+  const unit = Math.min(0.3, (100 - 2 * SIDE) / Math.max(1, ...rows.map((r) => wide(r.numbers))))
+  return {
+    unit,
+    spots: rows.flatMap(({ upper, numbers }) => {
+      let left = 50 - (wide(numbers) * unit) / 2
+      return numbers.map((n) => {
+        const c = crown(n)
+        const x = left + c.half * unit
+        left += (2 * c.half + BETWEEN) * unit
+        return { n, upper, x, y: curve(x) + (upper ? 0 : GAP), angle: Math.atan((-2 * RISE * (x - 50)) / 50 ** 2) * (180 / Math.PI), ...c }
+      })
+    }),
+  }
+}
+
+/** Мягкая розовая десна за корнями — от шеек до верхушек. */
+function GumLayer({ unit }: { unit: number }) {
   const xs = Array.from({ length: 51 }, (_, i) => i * 2)
-  const line = (dy: number, list = xs) => list.map((x) => `${x} ${(occ(x) + dy).toFixed(2)}`).join(' L')
+  const line = (dy: number, list = xs) => list.map((x) => `${x} ${(curve(x) + dy).toFixed(2)}`).join(' L')
   const band = (from: number, to: number) => `M${line(from)} L${line(to, [...xs].reverse())} Z`
-  const neck = 0.4 * TOOTH_H
-  const root = 0.92 * TOOTH_H
   return (
-    <svg className="pano-gum" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-      <path d={band(-root, -neck)} />
-      <path d={band(GAP + neck, GAP + root)} />
+    <svg className="pano-gum" viewBox={`0 0 100 ${ASPECT * 100}`} preserveAspectRatio="none" aria-hidden="true">
+      <path d={band(-62 * unit, -26 * unit)} />
+      <path d={band(GAP + 26 * unit, GAP + 62 * unit)} />
     </svg>
   )
 }
@@ -60,45 +82,44 @@ export function PlanPanoChart({ dentition, teeth, planned, texts, work, stages }
   const byNumber = useMemo(() => new Map(teeth.map((t) => [t.number, t])), [teeth])
   const charted = useMemo(() => teeth.map((t) => ({ number: t.number, state: t.state ?? undefined })), [teeth])
   const used = [...new Set(teeth.filter((t) => !work?.has(t.number)).map((t) => t.state).filter((s): s is ToothState => !!s && s !== 'HEALTHY'))]
-  const rows = (['upper', 'lower'] as const).map((jaw) => ({
-    jaw,
-    numbers: (jaw === 'upper' ? UPPER_ROW : LOWER_ROW).map((n) => toothAt(n, dentition, charted)).filter((n): n is number => n != null),
-  }))
+  const { unit, spots } = smile([UPPER_ROW, LOWER_ROW].map((row, i) => ({
+    upper: i === 0, numbers: row.map((n) => toothAt(n, dentition, charted)).filter((n): n is number => n != null),
+  })))
   const jawName = (jaw: 'upper' | 'lower') => texts.jaws?.[jaw === 'upper' ? 0 : 1] ?? (jaw === 'upper' ? 'Верхняя челюсть' : 'Нижняя челюсть')
 
   return (
     <section className="plan-chart plan-pano" aria-label={texts.title}>
       <div className="pano-canvas" style={{ aspectRatio: `1 / ${ASPECT}` }}>
-        <GumLayer />
-        {rows.map(({ jaw, numbers }) => (
+        <GumLayer unit={unit} />
+        {(['upper', 'lower'] as const).map((jaw) => (
           <div key={jaw} className="pano-row" role="group" aria-label={jawName(jaw)} data-jaw={jaw}>
-            {numbers.map((n, i) => {
+            {spots.filter((p) => p.upper === (jaw === 'upper')).map(({ n, upper, x, y, angle, cx, tip, half }) => {
               const t = byNumber.get(n)
               const inPlan = planned.has(n)
               const state = t?.state ?? 'HEALTHY'
-              // Положение по дуге: t от −1 до 1 слева направо; линия смыкания — парабола
-              const u = numbers.length > 1 ? (i - (numbers.length - 1) / 2) / ((numbers.length - 1) / 2) : 0
-              const x = 50 + (i - (numbers.length - 1) / 2) * STEP
-              const occlusal = Y0 - RISE * u * u
-              // Наклон линии в точке: dy/dx в пикселях (высота рисунка = ASPECT ширины)
-              const slope = (-2 * RISE * u * (2 / (numbers.length - 1 || 1)) * ASPECT) / STEP
-              const angle = Math.atan(slope) * (180 / Math.PI)
               const label = [String(n), state !== 'HEALTHY' ? texts.state(state) : null, inPlan ? (texts.plannedLabel ?? texts.planned) : null, texts.extra?.(n) ?? null]
                 .filter(Boolean).join(' · ')
               const stage = stages?.get(n)
-              const style: CSSProperties = {
-                left: `${x - WIDTH / 2}%`,
-                top: `${jaw === 'upper' ? occlusal - TOOTH_H : occlusal + GAP}%`,
-                width: `${WIDTH}%`,
-                transformOrigin: jaw === 'upper' ? '50% 100%' : '50% 0%',
-                transform: `rotate(${angle.toFixed(1)}deg)`,
-                ['--a' as string]: `${angle.toFixed(1)}deg`,
+              // Рисунок ставим кончиком коронки на дугу и поворачиваем вокруг него; номер — по той же оси, за корнем
+              const tooth: CSSProperties = {
+                left: `${x - cx * unit}%`, top: `${(y - tip * unit) / ASPECT}%`, width: `${W * unit}%`,
+                transformOrigin: `${(cx / W) * 100}% ${(tip / H) * 100}%`, transform: `rotate(${angle.toFixed(1)}deg)`,
+              }
+              const out = (upper ? -1 : 1) * NUMBER_AT * unit
+              const rad = (angle * Math.PI) / 180
+              const number: CSSProperties = { left: `${x - Math.sin(rad) * out}%`, top: `${(y + Math.cos(rad) * out) / ASPECT}%` }
+              const back: CSSProperties = {
+                left: `${((cx - half) / W) * 100}%`, width: `${((2 * half) / W) * 100}%`,
+                top: `${((upper ? tip - 70 : tip - 2) / H) * 100}%`, height: `${(72 / H) * 100}%`,
               }
               return (
-                <span key={n} className={`pano-tooth${inPlan ? ' planned' : ''}`} data-state={state} aria-label={label} style={style}>
-                  <ToothGlyph number={n} state={t?.state ?? undefined} surfaces={t?.surfaces ?? undefined} endo={t?.endo} work={work?.get(n)} />
-                  <b className="pano-num">{n}</b>
-                  {stage != null && <em className="pano-stage" aria-hidden="true">{stage}</em>}
+                <span key={n} className={`pano-place${inPlan ? ' planned' : ''}`} data-state={state} aria-label={label}>
+                  <span className="pano-tooth" style={tooth}>
+                    {inPlan && <i className="pano-back" style={back} aria-hidden="true" />}
+                    <ToothGlyph number={n} state={t?.state ?? undefined} surfaces={t?.surfaces ?? undefined} endo={t?.endo} work={work?.get(n)} />
+                    {stage != null && <em className="pano-stage" data-jaw={jaw} aria-hidden="true">{stage}</em>}
+                  </span>
+                  <b className="pano-num" style={number}>{n}</b>
                 </span>
               )
             })}
