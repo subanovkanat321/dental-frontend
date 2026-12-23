@@ -21,12 +21,16 @@
 .xray-journal > p { margin: 0; }
 .xray-journal-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .xray-journal-tools > .btn { margin-left: auto; }
+.xray-journal-tools > .segments { flex: none; max-width: 100%; }
+.xray-journal-tools > .segments button { white-space: nowrap; }
 
 @media (max-width: 640px) {
   .patient-xrays-head .btn, .file-xray { min-height: 44px; }
   .xray-journal-tools > .segments { width: 100%; }
 }
 
+/* Просмотр на телефоне: граф больше, чем помещается, — таблица листается вбок; на бумаге — целиком */
+@media screen { .xray-paper-scroll { overflow-x: auto; } .print-sheet .xray-paper { min-width: 620px; } }
 .print-sheet .xray-paper { margin-top: 10px; font-size: .85em; }
 .print-sheet .xray-paper .nowrap { white-space: nowrap; }
 .print-sheet .xray-paper tr { break-inside: avoid; }

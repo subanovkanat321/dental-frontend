@@ -14,7 +14,7 @@ import { doseText, kindText } from './text'
 import './xray.css'
 
 /**
- * «Пациенты → Журнал рентгена»: то же, что бумажная тетрадь, — по порядку дней, за месяц или с начала года, с печатью для
+ * «Пациенты → Рентген»: то же, что бумажная тетрадь, — по порядку дней, за месяц или с начала года, с печатью для
  * проверки. Записывают снимки в медкарте пациента, здесь только смотрят.
  */
 export function XrayJournal({ onOpen }: { onOpen: (patientId: number) => void }) {
@@ -86,7 +86,7 @@ export function XrayPaper({ rows, from, to }: { rows: JournalRow[]; from: string
     <>
       <h1>Журнал рентгеновских исследований</h1>
       <p>За период {dayText(from)} — {dayText(to)}</p>
-      <table className="xray-paper">
+      <div className="xray-paper-scroll"><table className="xray-paper">
         <thead>
           <tr><th>№</th><th>Дата</th><th>Пациент</th><th>Исследование</th><th>Сн.</th><th>Доза, мкЗв</th><th>Аппарат</th><th>Записал</th></tr>
         </thead>
@@ -104,7 +104,7 @@ export function XrayPaper({ rows, from, to }: { rows: JournalRow[]; from: string
             </tr>
           ))}
         </tbody>
-      </table>
+      </table></div>
       {rows.some((r) => r.exam.estimated) && <p className="xray-paper-note">«≈» — доза примерная, по справочным данным для цифровых аппаратов.</p>}
       <div className="doc-signs"><span>Ответственный ______________</span></div>
     </>
