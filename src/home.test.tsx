@@ -181,6 +181,42 @@ test('сотрудник с входом на «/» — сразу CRM, без �
   expect(screen.queryByRole('heading', { name: 'Запишитесь к стоматологу без звонков' })).not.toBeInTheDocument()
 })
 
+test('вошедший на «/» в новой вкладке — сайт с «Открыть Tish»; открыл — CRM, и обновление страницы оставляет в CRM', async () => {
+  sessionStorage.clear()
+  server.use(http.get('*/api/patient/me', () => HttpResponse.json(me)), http.get('*/api/appointments', () => HttpResponse.json([])))
+  const first = renderApp()
+  const open = await screen.findAllByRole('button', { name: /Открыть Tish/ })
+  expect(screen.queryByRole('navigation', { name: 'Разделы' })).not.toBeInTheDocument()
+  await userEvent.click(open[0]!)
+  expect(await screen.findByRole('navigation', { name: 'Разделы' })).toBeInTheDocument()
+  first.unmount()
+  renderApp()
+  expect(await screen.findByRole('navigation', { name: 'Разделы' })).toBeInTheDocument()
+})
+
+test('вошёл на /login и обновил страницу — снова CRM, а не сайт (2026-12-23)', async () => {
+  sessionStorage.clear()
+  let session = false
+  server.use(
+    http.get('*/api/patient/me', () => (session ? HttpResponse.json(me) : HttpResponse.json({ detail: 'Войдите' }, { status: 401 }))),
+    http.get('*/web/config', () => HttpResponse.json({ botUsername: 'tish_test_bot', passwordLogin: true })),
+    http.post('*/web/login/phone/password', () => { session = true; return new HttpResponse(null, { status: 204 }) }),
+    http.get('*/api/appointments', () => HttpResponse.json([])),
+  )
+  window.history.replaceState(null, '', '/login')
+  const first = renderApp()
+  await userEvent.type(await screen.findByRole('textbox', { name: 'Логин или телефон' }), '0700 000 031')
+  await userEvent.type(screen.getByLabelText('Пароль'), 'Тишина2026')
+  // Одна форма входа не считается «открыли приложение»
+  expect(sessionStorage.getItem('tish.appOpened')).toBeNull()
+  await userEvent.click(screen.getByRole('button', { name: 'Войти' }))
+  expect(await screen.findByRole('navigation', { name: 'Разделы' })).toBeInTheDocument()
+  expect(window.location.pathname).toBe('/')
+  first.unmount()
+  renderApp()
+  expect(await screen.findByRole('navigation', { name: 'Разделы' })).toBeInTheDocument()
+})
+
 test('Telegram Mini App с устаревшей подписью — как раньше, «откройте из бота», а не главная', async () => {
   window.Telegram = { WebApp: { initData: 'query_id=1&hash=abc' } } as unknown as typeof window.Telegram
   server.use(unauthorized())

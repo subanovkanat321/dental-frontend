@@ -1,3 +1,4 @@
+import { rememberAppOpened } from '../lib/appOpened'
 import { Select } from '../layout/Select'
 import { CITIES } from '../lib/clinicSearch'
 import { useEffect, useState, type FormEvent } from 'react'
@@ -124,7 +125,7 @@ export function Join() {
         lead={<><strong>Пациенты записываются сами круглосуточно</strong> — в Telegram и на сайте клиники. Бот напоминает о приёме, а вы видите
           расписание, кассу и долги с телефона или компьютера. Клиника готова за 5 минут.</>}
         visual={(
-          <a className="site-hero-home join-tishka" href="/" aria-label="Открыть Tish — расписание" title="Открыть расписание">
+          <a className="site-hero-home join-tishka" href="/" onClick={rememberAppOpened} aria-label="Открыть Tish — расписание" title="Открыть расписание">
             <img src={`${import.meta.env.BASE_URL}tishka.svg`} alt="" width={200} height={190} /></a>
         )}
         chips={JOIN_CHIPS}>

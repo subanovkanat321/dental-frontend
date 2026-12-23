@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 
+import { openApp } from '../lib/appOpened'
 import { ApiError, signupEmailConfirm, signupEmailLink } from '../api/client'
 import { Loading, Spinner } from '../layout/Loading'
 import { NewPasswordFields } from '../layout/PasswordFields'
@@ -23,7 +24,7 @@ function takeToken(): string {
  *
  * @param onDone «Перейти в Tish» (по умолчанию — CRM)
  */
-export function ConfirmPage({ onDone = () => window.location.assign('/') }: { onDone?: () => void }) {
+export function ConfirmPage({ onDone = () => openApp() }: { onDone?: () => void }) {
   const client = useQueryClient()
   const [token] = useState(takeToken)
   const preview = useQuery({ queryKey: ['signup-link'], queryFn: () => signupEmailLink(token), retry: false, staleTime: Infinity, enabled: !!token })

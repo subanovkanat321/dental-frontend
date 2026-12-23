@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 
+import { openApp, rememberAppOpened } from '../lib/appOpened'
 import { CHAPTER_ALIAS, ROLES, chaptersFor, sectionId, type GuideRole } from './guide/content'
 import { Figure } from './guide/Figure'
 import { SiteHeader } from './SiteHeader'
@@ -13,11 +14,11 @@ function AppReturn() {
   const close = () => {
     window.close()
     // Вкладку открыли не скриптом — браузер не закроет её: тогда просто в приложение
-    setTimeout(() => { window.location.href = '/' }, 150)
+    setTimeout(() => { openApp() }, 150)
   }
   return (
     <nav className="site-top" aria-label="Навигация">
-      <a className="site-back" href="/"><span aria-hidden="true">‹</span> Вернуться в Tish</a>
+      <a className="site-back" href="/" onClick={rememberAppOpened}><span aria-hidden="true">‹</span> Вернуться в Tish</a>
       <button type="button" className="site-close" aria-label="Закрыть руководство" onClick={close}>✕ Закрыть</button>
     </nav>
   )
@@ -72,7 +73,7 @@ export function Guide() {
       {fromApp ? <AppReturn /> : <SiteHeader />}
       <header className="site-hero manual-hero">
         {/* Тишка — как логотип: на главную приложения (расписание; без входа — вход) */}
-        <a className="site-hero-home" href="/" aria-label="Открыть Tish — расписание" title="Открыть расписание"><img src={`${import.meta.env.BASE_URL}tishka.svg`} alt="" width={84} height={80} /></a>
+        <a className="site-hero-home" href="/" onClick={rememberAppOpened} aria-label="Открыть Tish — расписание" title="Открыть расписание"><img src={`${import.meta.env.BASE_URL}tishka.svg`} alt="" width={84} height={80} /></a>
         <div>
           <h1>Руководство Tish</h1>
           <p>Как работать в Tish: расписание, пациенты, касса, склад и настройки — по шагам, с картинками.
