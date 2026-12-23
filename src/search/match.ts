@@ -1,7 +1,8 @@
 import type { Group, SearchItem } from './searchIndex'
 import { enToRu, phraseMatch, ruToEn, words } from './text'
 
-export type Hit = { item: SearchItem; score: number }
+/** `via` — экран нашёлся через раздел руководства: о чём он и что сделать на экране (вместо подсказки меню). */
+export type Hit = { item: SearchItem; score: number; via?: string }
 
 /**
  * Вес места, где совпало (DESIGN поиска: точное название > начало названия > слово «по смыслу» > текст справки):
@@ -51,7 +52,29 @@ export function search(index: SearchItem[], query: string, max = MAX_HITS): Hit[
   hits.sort((a, b) => b.score - a.score)
   // Справки — не больше трёх: экраны и действия важнее, книга — «почитать подробнее»
   let help = 0
-  return hits.filter((h) => h.item.group !== 'help' || ++help <= MAX_HELP).slice(0, max)
+  const shown = hits.filter((h) => h.item.group !== 'help' || ++help <= MAX_HELP)
+  return withScreens(index, shown).slice(0, max)
+}
+
+/**
+ * Раздел руководства — «почитать», а человеку нужен сам экран (2026-12-23): перед разделом ставим экран, о котором он
+ * (helpScreens.ts). Экран уже найден выше сам — второй раз не показываем; найден ниже — поднимаем.
+ */
+function withScreens(index: SearchItem[], hits: Hit[]): Hit[] {
+  const out: Hit[] = []
+  const seen = new Set<string>()
+  const put = (h: Hit) => {
+    if (seen.has(h.item.id)) return
+    seen.add(h.item.id)
+    out.push(h)
+  }
+  for (const h of hits) {
+    const { screen } = h.item
+    const item = screen && index.find((i) => i.id === screen.id)
+    if (item) put({ item, score: h.score, via: screen.then ? `${h.item.title}: ${screen.then}` : h.item.title })
+    put(h)
+  }
+  return out
 }
 
 const ORDER: Group[] = ['screen', 'action', 'help']

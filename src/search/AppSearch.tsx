@@ -12,7 +12,7 @@ import { openMine, type Page } from '../lib/route'
 import { usePatientSearch } from '../patients/patientSearch'
 import { startTour } from '../tour/state'
 import { fireIntent } from './intent'
-import { grouped, looksLikePatient, search } from './match'
+import { grouped, looksLikePatient, search, type Hit } from './match'
 import { popularItems, pushRecent, recentItems } from './recent'
 import { buildIndex, payPage, type ActionKey, type IndexContext, type SearchItem, type Target } from './searchIndex'
 import { shortcutLabel } from './entry'
@@ -138,18 +138,18 @@ function SearchDialog({ me, phone, index, onClose, onPick, onPatient, onAllPatie
   const patientsLoading = patientQuery && (asked !== q || found.isFetching)
 
   const groups: OptionGroup[] = []
-  const toOption = (item: SearchItem): Option => ({
+  const toOption = (item: SearchItem, via?: string): Option => ({
     id: item.id,
     label: [...item.crumbs, item.title].join(' → '),
-    content: <ItemRow item={item} />,
+    content: <ItemRow item={item} via={via} />,
     run: () => onPick(item, q),
   })
   if (!q) {
     const recent = recentItems(index)
-    if (recent.length) groups.push({ key: 'recent', title: 'Недавние', options: recent.map(toOption) })
-    groups.push({ key: 'popular', title: 'Часто нужно', options: popularItems(me, index, recent.map((r) => r.id), recent.length ? 4 : 6).map(toOption) })
+    if (recent.length) groups.push({ key: 'recent', title: 'Недавние', options: recent.map((i) => toOption(i)) })
+    groups.push({ key: 'popular', title: 'Часто нужно', options: popularItems(me, index, recent.map((r) => r.id), recent.length ? 4 : 6).map((i) => toOption(i)) })
   } else {
-    for (const g of grouped(hits)) groups.push({ key: g.group, title: GROUP_TITLES[g.group], options: g.hits.map((h) => toOption(h.item)) })
+    for (const g of grouped(hits)) groups.push({ key: g.group, title: GROUP_TITLES[g.group], options: g.hits.map((h) => toOption(h.item, h.via)) })
     if (patients.length) {
       // Похоже на имя и экранов по нему нет (нашлась только справка по тексту) — пациенты первыми
       const first = (hits[0]?.score ?? 0) < 50
@@ -250,8 +250,8 @@ function helpItem(index: SearchItem[], id: string): SearchItem {
   return index.find((i) => i.id === id)!
 }
 
-function ItemRow({ item }: { item: SearchItem }) {
-  return <Row icon={<ItemIcon item={item} />} title={item.title} crumbs={item.crumbs} hint={item.hint} />
+function ItemRow({ item, via }: { item: SearchItem; via?: Hit['via'] }) {
+  return <Row icon={<ItemIcon item={item} />} title={item.title} crumbs={item.crumbs} hint={via ?? item.hint} />
 }
 
 /** Значок строки: у подраздела — его иконка из меню (layout/subIcons), у раздела — иконка раздела, у действия — «＋». */

@@ -3,12 +3,14 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../api/client'
+import { CHAPTERS, sectionId } from '../site/guide/content'
 import { sectionsOf } from '../layout/menuSections'
 import { subsOf } from '../layout/nav'
 import { me, renderApp } from '../test/fixtures'
 import { server } from '../test/server'
 import { resetIntent } from './intent'
 import { search } from './match'
+import { HELP_SCREENS } from './helpScreens'
 import { loadRecent, pushRecent, RECENT_KEY } from './recent'
 import { buildIndex, synonymCount } from './searchIndex'
 import { editDistance, enToRu, norm } from './text'
@@ -77,7 +79,7 @@ test('после переездов 2026-12-09: старые слова веду
   expect(first(admin, 'должники')?.id).toBe('s:cash/debtors')
   // «Долг» — точное название карточки «Позвать снова → Долг»; «Касса → Должники» — рядом, во второй строке
   expect(search(indexOf(admin), 'долг').slice(0, 2).map((r) => r.item.id)).toEqual(expect.arrayContaining(['s:cash/debtors']))
-  expect(first(admin, 'история визитов')?.title).toBe('Медкарта: анкета и карта зубов')
+  expect(search(indexOf(admin), 'история визитов').slice(0, 2).map((r) => r.item.title)).toEqual(['Пациенты', 'Медкарта: анкета и карта зубов'])
   expect(first(admin, 'все разделы')?.title).toBe('Разделы на телефоне')
   expect(search(indexOf(admin), 'ещё').slice(0, 2).map((r) => r.item.title)).toContain('Разделы на телефоне')
   expect(first(admin, 'кто когда работает')?.id).toBe('s:clinic/hours')
@@ -221,4 +223,31 @@ test('новое за декабрь находится поиском — че�
   expect(titles('голосом')).toContain('Tish AI: готовые вопросы и голос')
   expect(titles('звук уведомлений')).toContain('Звук уведомлений')
   expect(titles('каждую неделю')).toContain('Повторить запись: курс и ортодонтия по графику')
+})
+
+test('поиск ведёт на настоящий экран, а руководство — ниже: «гарантия», «сертификат», «план лечения»', () => {
+  const top = (who: Me, q: string) => search(indexOf(who), q).slice(0, 2).map((r) => r.item.id)
+  expect(top(admin, 'гарантия')).toEqual(['s:clinic/services', 'h:pacienty/garantii'])
+  expect(first(admin, 'сертификат')?.group).toBe('screen')
+  expect(first(admin, 'печать чека')?.id).toBe('p:schedule')
+  const plan = search(indexOf(admin), 'план лечения')
+  expect(plan[0]?.item.id).toBe('p:patients')
+  expect(plan[0]?.via).toBe('План лечения: откройте карточку пациента → «План лечения»')
+  // Экран — один раз, даже если о нём несколько разделов руководства
+  expect(new Set(plan.map((h) => h.item.id)).size).toBe(plan.length)
+  // Чужих экранов роль не получает: права — от индекса
+  for (const who of [doctor, reception, assistant]) {
+    const has = new Set(ids(who))
+    for (const q of ['гарантия', 'аванс', 'сертификат', 'зарплата', 'журнал действий']) {
+      for (const h of search(indexOf(who), q)) expect(has.has(h.item.id), `${q}: ${h.item.id}`).toBe(true)
+    }
+  }
+})
+
+test('у каждого раздела руководства указан экран (или явно нет), и такие экраны есть', () => {
+  const sections = CHAPTERS.flatMap((c) => c.sections.map((s) => `${c.id}/${sectionId(s)}`))
+  expect(Object.keys(HELP_SCREENS).sort()).toEqual([...new Set(sections)].sort())
+  const known = new Set([admin, doctor, reception, assistant].flatMap(ids))
+  const wanted = Object.values(HELP_SCREENS).flatMap((v) => v.split('|')).map((v) => v.split(' — ')[0]!).filter(Boolean)
+  expect(wanted.filter((id) => !known.has(id))).toEqual([])
 })
