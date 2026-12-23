@@ -99,7 +99,9 @@
   .st-fact input { width: 104px; font-size: 1.25rem; }
   .stocktake-save-count { display: none; }
 }
-@media (max-width: 380px) {
-  .stocktake-tiles .survey-tile { padding-inline: 10px; }
-  .stocktake-tiles .survey-tile b { font-size: 1.05rem; white-space: nowrap; }
+/* Телефон: сумма «≈ 120 000 сом» в треть экрана не помещается — «Посчитано» строкой, суммы парой под ним */
+@media (max-width: 560px) {
+  .stocktake .stocktake-tiles.three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stocktake .stocktake-tiles.three > :first-child { grid-column: 1 / -1; }
+  .stocktake-tiles .survey-tile b { font-size: 1.15rem; overflow-wrap: anywhere; }
 }
