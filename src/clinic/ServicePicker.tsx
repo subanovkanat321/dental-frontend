@@ -3,7 +3,7 @@ import { useState } from 'react'
 import type { Schemas } from '../api/client'
 import { Select } from '../layout/Select'
 import { serviceEmoji } from '../lib/serviceEmoji'
-import { priceRows, type PriceRow } from '../lib/serviceVariants'
+import { countVariants, priceRows, type PriceRow } from '../lib/serviceVariants'
 import { somText } from '../lib/time'
 import { plural } from '../lib/plural'
 import { groupLabel, groupServices } from './services'
@@ -63,10 +63,28 @@ function familyText(row: PriceRow<Service>, prices: boolean): string {
 /** Значение пункта «услуга с вариантами» — не id: сразу берём первый вариант (самый простой), поменять — кнопками. */
 const FAMILY = 'family:'
 
-/** Кнопки вариантов выбранной услуги: «1 канал · 2 000 сом», «2 канала · 4 000 сом»; {@code taken} — уже выбраны рядом. */
+/**
+ * Вариант выбранной услуги. По количеству («1 канал», «2 канала») — одной строкой «− 1 канал +», места почти не занимает (владелец
+ * 2026-12-23); по сложности — кнопками: что такое «плюс» у «простой», не догадаться. Кнопки: «1 канал · 2 000 сом», «2 канала · 4 000 сом»; {@code taken} — уже выбраны рядом.
+ */
 function VariantChips({ row, prices, value, taken = [], onPick }: {
   row: PriceRow<Service>; prices: boolean; value: number; taken?: number[]; onPick: (s: Service) => void
 }) {
+  const counted = countVariants(row.variants)
+  if (counted) {
+    const at = counted.findIndex((s) => s.id === value)
+    const free = (s: Service) => !taken.includes(s.id)
+    const less = counted.slice(0, Math.max(at, 0)).reverse().find(free)
+    const more = counted.slice(at + 1).find(free)
+    const now = counted[at]
+    return (
+      <div className="qty-stepper service-variant-step" role="group" aria-label={`Вариант: ${row.base}`}>
+        <button type="button" className="btn small" aria-label="Меньше" disabled={!less} onClick={() => less && onPick(less)}>−</button>
+        <output aria-live="polite">{now?.variant}{prices && now?.priceSom ? <span className="hint"> · {somText(now.priceSom)}</span> : null}</output>
+        <button type="button" className="btn small" aria-label="Больше" disabled={!more} onClick={() => more && onPick(more)}>+</button>
+      </div>
+    )
+  }
   return (
     <div className="service-variants-pick" role="group" aria-label={`Вариант: ${row.base}`}>
       {row.variants.map((s) => (
@@ -140,6 +158,11 @@ export function ServicePicker(props: Single | Multiple) {
             ))}
           </ul>
         )}
+        {chosen.map((s) => {
+          const row = rowOf(s)
+          return row && <VariantChips key={s.id} row={row} prices={prices} value={s.id} taken={chosenIds}
+            onPick={(next) => props.onChange(chosenIds.map((id) => (id === s.id ? next.id : id)))} />
+        })}
         {offered.length > 0 && (
           <Select aria-label={props['aria-label'] ?? 'Добавить услугу'} value="" searchFrom={SEARCH_FROM}
             onChange={(e) => {
@@ -150,11 +173,6 @@ export function ServicePicker(props: Single | Multiple) {
             {options}
           </Select>
         )}
-        {chosen.map((s) => {
-          const row = rowOf(s)
-          return row && <VariantChips key={s.id} row={row} prices={prices} value={s.id} taken={chosenIds}
-            onPick={(next) => props.onChange(chosenIds.map((id) => (id === s.id ? next.id : id)))} />
-        })}
       </div>
     )
   }

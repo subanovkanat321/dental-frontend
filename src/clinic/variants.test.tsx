@@ -90,15 +90,18 @@ test('новая запись: выбрали услугу — сразу пер
   const user = userEvent.setup()
   function Host() {
     const [ids, setIds] = useState<number[]>([])
-    return <><ServicePicker multiple aria-label="Услуга" prices values={ids} services={FAMILY} onChange={setIds} /><output>{ids.join()}</output></>
+    return <><ServicePicker multiple aria-label="Услуга" prices values={ids} services={FAMILY} onChange={setIds} /><p data-testid="ids">{ids.join()}</p></>
   }
   renderPicker(<Host />)
   expect(screen.queryByRole('group', { name: 'Вариант: Лечение каналов' })).not.toBeInTheDocument()
   await choose(screen.getByRole('combobox', { name: 'Услуга' }), 'Лечение каналов · 2 варианта')
-  expect(screen.getByRole('status')).toHaveTextContent(/^1$/)
-  expect(variant(/1 канал/)).toHaveAttribute('aria-pressed', 'true')
-  await user.click(variant(/2 канала/))
-  expect(screen.getByRole('status')).toHaveTextContent(/^2$/)
+  expect(screen.getByTestId('ids')).toHaveTextContent(/^1$/)
+  // По количеству — «− 1 канал +», меньше первого и больше последнего нет
+  expect(within(screen.getByRole('group', { name: 'Вариант: Лечение каналов' })).getByRole('status')).toHaveTextContent('1 канал')
+  expect(variant(/Меньше/)).toBeDisabled()
+  await user.click(variant(/Больше/))
+  expect(variant(/Больше/)).toBeDisabled()
+  expect(screen.getByTestId('ids')).toHaveTextContent(/^2$/)
   await user.click(screen.getByRole('button', { name: 'Убрать: Лечение каналов (2 канала)' }))
   expect(screen.queryByRole('group', { name: 'Вариант: Лечение каналов' })).not.toBeInTheDocument()
 })
@@ -110,9 +113,19 @@ test('услуги приёма: вариант можно поменять до
   await choose(screen.getByRole('combobox', { name: 'Услуга' }), 'Лечение каналов · 2 варианта')
   expect(add).not.toHaveBeenCalled()
   expect(screen.getByRole('button', { name: 'Добавить: 1 канал' })).toBeInTheDocument()
-  await user.click(variant(/2 канала/))
+  await user.click(variant(/Больше/))
   await user.click(screen.getByRole('button', { name: 'Добавить: 2 канала' }))
   expect(add.mock.calls).toEqual([[2]])
   await choose(screen.getByRole('combobox', { name: 'Услуга' }), 'Лечение кариеса · 60 мин')
   expect(add.mock.calls).toEqual([[2], [3]])
+})
+
+test('по сложности — кнопками: «плюс» у «простой» непонятен', async () => {
+  const add = vi.fn()
+  const items = ['простой', 'сложный'].map((v, i) => canal(i + 1, `Удаление (${v})`, 1000 * (i + 1), { variantOf: 'Удаление', variant: v }))
+  renderPicker(<ServicePicker instant aria-label="Услуга" value="" services={items} onChange={(id) => add(id)} />)
+  await choose(screen.getByRole('combobox', { name: 'Услуга' }), 'Удаление · 2 варианта')
+  await userEvent.click(within(screen.getByRole('group', { name: 'Вариант: Удаление' })).getByRole('button', { name: 'сложный' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Добавить: сложный' }))
+  expect(add).toHaveBeenCalledWith(2)
 })

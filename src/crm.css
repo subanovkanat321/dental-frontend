@@ -4137,6 +4137,7 @@ button.cash-entry:hover, button.cash-entry.active { background: var(--sunken); }
 .service-variants-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .service-variants-pick > .hint { flex-basis: 100%; }
 .service-variants-pick .chip[aria-pressed=true] .hint { color: inherit; }
+.service-variant-step output { min-width: 0; padding: 0 4px; white-space: nowrap; text-align: center; }
 .service-picker .service-variants-pick .chip { min-height: 36px; white-space: nowrap; background: var(--surface, transparent); border: 1px solid var(--line-strong); color: var(--text); }
 .service-picker .service-variants-pick .chip[aria-pressed=true] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
 @media (max-width: 560px) { .service-picker .service-variants-pick .chip { min-height: 44px; } }

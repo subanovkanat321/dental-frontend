@@ -1,7 +1,7 @@
 import { plural } from './plural'
 
 /** Услуга прайса — то, что нужно для схлопывания вариантов. */
-type Variantable = { id?: number; name?: string | null; priceSom?: number | null; durationMinutes?: number | null; variantOf?: string | null }
+type Variantable = { id?: number; name?: string | null; priceSom?: number | null; durationMinutes?: number | null; variantOf?: string | null; variant?: string | null }
 
 const SUFFIX = /\s*\(\s*\d+\s*\)\s*$/
 
@@ -103,4 +103,13 @@ export function priceRows<T extends Variantable>(items: readonly T[]): PriceRow<
     r.first = r.variants[0]!
   }
   return rows
+}
+
+/** Варианты по количеству («1 канал», «2 канала»: у всех разные числа и одно слово) — по возрастанию; иначе null («простой»). */
+export function countVariants<T extends Variantable>(variants: readonly T[]): T[] | null {
+  const parsed = variants.map((s) => ({ s, m: /^(\d+)(?:\s+(\p{L}+))?$/u.exec(s.variant ?? '') }))
+  if (parsed.some((x) => !x.m) || new Set(parsed.map((x) => Number(x.m![1]))).size !== parsed.length) return null
+  // «канал», «канала», «каналов» — одно слово: сверяем начало
+  if (new Set(parsed.map((x) => (x.m![2] ?? '').toLowerCase().slice(0, 3))).size > 1) return null
+  return parsed.sort((a, b) => Number(a.m![1]) - Number(b.m![1])).map((x) => x.s)
 }

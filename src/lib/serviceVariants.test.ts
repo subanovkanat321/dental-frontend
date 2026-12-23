@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 
-import { collapseVariants, looseLabel, looseVariants, priceRows } from './serviceVariants'
+import { collapseVariants, countVariants, looseLabel, looseVariants, priceRows } from './serviceVariants'
 
 const s = (id: number, name: string, priceSom: number | null, durationMinutes = 60) => ({ id, name, priceSom, durationMinutes })
 
@@ -32,6 +32,9 @@ test('прайс руководителю: что собрать в одну у�
   const loose = looseVariants([s(1, 'Лечение каналов (1)', 1), s(2, 'Лечение каналов (2)', 2), s(3, 'Осмотр', 0), s(4, 'Брекеты (металл)', 5)])
   expect(loose.map((g) => [g.base, g.items.map((x) => x.id)])).toEqual([['Лечение каналов', [1, 2]]])
   expect(looseVariants([s(1, 'Осмотр', 0)])).toEqual([])
+  // Перелечивание — своя услуга со своими каналами, даже если строки заведены с разной буквы
+  const again = looseVariants([s(1, 'Лечение каналов (1)', 1), s(5, 'перелечивание каналов (1)', 3), s(2, 'Лечение каналов (2)', 2), s(6, 'Перелечивание каналов( 2)', 4)])
+  expect(again.map((g) => [g.base, g.items.map((x) => looseLabel(x.name))])).toEqual([['Лечение каналов', ['1 канал', '2 канала']], ['Перелечивание каналов', ['1 канал', '2 канала']]])
   expect(['Лечение каналов (1)', 'Лечение каналов( 3)', 'Протез (2)', 'Осмотр'].map(looseLabel)).toEqual(['1 канал', '3 канала', '2', ''])
 })
 
@@ -41,4 +44,12 @@ test('заданные руководителем варианты: одна с�
   expect(priceRows(items).map((r) => [r.base, r.variants.map((x) => x.id)])).toEqual([['Удаление', [3, 1]], [null, [2]]])
   expect(looseVariants(items)).toEqual([])
   expect(collapseVariants(items).list.map((x) => [x.id, x.name])).toEqual([[3, 'Удаление'], [2, 'Осмотр']])
+})
+
+test('варианты по количеству: по возрастанию числа; сложность и разные слова — нет', () => {
+  const v = (...labels: string[]) => labels.map((variant, i) => ({ ...s(i, variant, 1), variant }))
+  expect(countVariants(v('3 канала', '1 канал', '5 каналов'))?.map((x) => x.variant)).toEqual(['1 канал', '3 канала', '5 каналов'])
+  expect(countVariants(v('простой', 'сложный'))).toBeNull()
+  expect(countVariants(v('1 канал', '2 канала', 'повторное'))).toBeNull()
+  expect(countVariants(v('1 канал', '1 корень'))).toBeNull()
 })
