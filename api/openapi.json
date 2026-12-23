@@ -807,6 +807,37 @@
         }
       }
     },
+    "/api/service-types/variants" : {
+      "put" : {
+        "tags" : [ "service-type-controller" ],
+        "operationId" : "variants",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ServiceTypeControllerVariants"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ServiceTypeView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/salaries/{doctorId}" : {
       "put" : {
         "tags" : [ "salary-controller" ],
@@ -34141,6 +34172,12 @@
           "warrantyMonths" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "variantOf" : {
+            "type" : "string"
+          },
+          "variant" : {
+            "type" : "string"
           }
         },
         "required" : [ "active", "durationMinutes", "id", "name" ]
@@ -34199,6 +34236,57 @@
           }
         },
         "required" : [ "inStock", "quantity", "supplyId" ]
+      },
+      "ServiceTypeControllerVariantItem" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "label" : {
+            "type" : "string",
+            "maxLength" : 40,
+            "minLength" : 0
+          },
+          "durationMinutes" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 240,
+            "minimum" : 15
+          },
+          "priceSom" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 10000000,
+            "minimum" : 0
+          }
+        },
+        "required" : [ "durationMinutes", "label" ]
+      },
+      "ServiceTypeControllerVariants" : {
+        "properties" : {
+          "name" : {
+            "type" : "string",
+            "maxLength" : 90,
+            "minLength" : 0
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ServiceTypeControllerVariantItem"
+            },
+            "maxItems" : 2147483647,
+            "minItems" : 1
+          },
+          "removed" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int64"
+            }
+          }
+        },
+        "required" : [ "items", "name" ]
       },
       "SalaryControllerSectionPercent" : {
         "properties" : {

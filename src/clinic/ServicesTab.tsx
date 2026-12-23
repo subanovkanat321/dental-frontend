@@ -7,7 +7,8 @@ import { SaveBar } from '../layout/SaveBar'
 import { useClose } from '../lib/useClose'
 import { useDirty } from '../lib/unsaved'
 import { canEditPrices, canEditServices, isAssistant, PRICES_BY_HEAD } from '../lib/roles'
-import { variantGroups } from '../lib/serviceVariants'
+import { looseLabel, looseVariants, priceRows, type PriceRow } from '../lib/serviceVariants'
+import { plural } from '../lib/plural'
 import { somNumber, somText } from '../lib/time'
 import { ServiceMemo } from './MemosTab'
 import { ServiceSupplies } from './ServiceSupplies'
@@ -17,6 +18,8 @@ import { durationError, groupLabel, groupServices, monthsText, nameMatches, PRIC
 import { termChoices, termText } from '../warranty/text'
 import '../warranty/warranty.css'
 import { Select } from '../layout/Select'
+import { useRefreshServices } from './useRefreshServices'
+import { VariantsPanel } from './VariantsPanel'
 import { EmptyState } from '../layout/EmptyState'
 import { clearServiceToOpen, serviceToOpen } from '../lib/openService'
 import { Loading } from '../layout/Loading'
@@ -39,23 +42,6 @@ function useClinicRecalls(): { all: number; kids: number } | undefined {
 
 /** «Профосмотр детям»: 3–6 месяцев. */
 const KIDS_RECALL = [3, 4, 5, 6]
-
-function useRefreshServices() {
-  const client = useQueryClient()
-  return () => {
-    void client.invalidateQueries({ queryKey: ['service-types'] })
-    void client.invalidateQueries({ queryKey: ['service-catalog'] })
-    // Новой услуге сервер сам ставит памятку и материалы по умолчанию
-    void client.invalidateQueries({ queryKey: ['care-memo-links'] })
-    void client.invalidateQueries({ queryKey: ['service-supplies'] })
-    void client.invalidateQueries({ queryKey: ['starter'] })
-    // Услуги приходят и в me (новая запись, выбор услуги)
-    void client.invalidateQueries({ queryKey: ['me'] })
-    // Срок профосмотра услуги меняет списки «Профосмотр» и «Позвать снова»
-    void client.invalidateQueries({ queryKey: ['recall'] })
-    void client.invalidateQueries({ queryKey: ['comebacks'] })
-  }
-}
 
 /**
  * Включить услугу из «справочника клиники» (active = false → true): она снова в прайсе — её видят пациент
@@ -93,6 +79,15 @@ export function ServicesTab({ me, header, onPanel }: { me: Me; header: ReactNode
     onPanel(next != null)
   }, [onPanel])
   const close = useCallback(() => setOpened(null), [setOpened])
+  // «Варианты»: одна услуга разной сложности или количества — своя карточка вместо карточки услуги
+  const [family, setFamily] = useState<{ base: string; items: Service[]; labels?: string[] } | null>(null)
+  const openFamily = (base: string, items: Service[], labels?: string[]) => {
+    setOpenedState(null)
+    setFamily({ base, items, labels })
+    onPanel(true)
+  }
+  const closeFamily = () => { setFamily(null); onPanel(false) }
+  const openService = (id: number) => { setFamily(null); setOpened(id) }
   useEffect(() => {
     if (serviceToOpen() == null) return
     clearServiceToOpen()
@@ -107,7 +102,7 @@ export function ServicesTab({ me, header, onPanel }: { me: Me; header: ReactNode
   const [group, setGroup] = useState<ServiceGroup | ''>('')
   const found = services.filter((s) => nameMatches(s.name, query))
   const hiddenFound = hidden.filter((s) => nameMatches(s.name, query) && (!group || (s.group ?? 'OTHER') === group))
-  const counts = new Map(groupServices(found).map((g) => [g.group, g.items.length]))
+  const counts = new Map(groupServices(found).map((g) => [g.group, priceRows(g.items).length]))
   const shown = group ? found.filter((s) => (s.group ?? 'OTHER') === group) : found
   // Разделы сворачиваются: услуг десятки — без этого до нужного раздела долго листать. Сначала свёрнуты, если
   // услуг много; при поиске и выбранном разделе — всё раскрыто (иначе найденное спрятано)
@@ -138,7 +133,7 @@ export function ServicesTab({ me, header, onPanel }: { me: Me; header: ReactNode
       <section className="schedule-main">
       {header}
       {/* «Заполнить по умолчанию» — и врачу: памятки и материалы услуг (типовые услуги с ценами — только руководителю) */}
-      {editable && (everything.length > 0 || Boolean(me.admin)) && <StarterCard admin={Boolean(me.admin)} onOpen={() => setOpened('starter')} />}
+      {editable && (everything.length > 0 || Boolean(me.admin)) && <StarterCard admin={Boolean(me.admin)} onOpen={() => { setFamily(null); setOpened('starter') }} />}
       <section className="card-block">
         <div className="block-head">
           <div>
@@ -146,20 +141,21 @@ export function ServicesTab({ me, header, onPanel }: { me: Me; header: ReactNode
             <p className="hint small">Из прайса выбирают пациенты в боте и на сайте и вы — в записи, плане лечения и оплате.
               Цены общие для клиники; в карточке врача — какие услуги он делает.</p>
             {!prices && <p className="hint small" role="note">{PRICES_BY_HEAD}.</p>}
-            {/* «Лечение каналов (1)…(4)»: пациент не знает, сколько каналов; в прайсе лучше одна услуга «за один канал» */}
-            {prices && variantGroups(services).map((g) => (
-              <p key={g.base} className="hint small" role="note">
-                «{g.base}»: {g.count} услуги с числом в скобках. Пациенты видят их одной строкой, но в прайсе удобнее одна услуга с ценой
-                «за один канал» (число каналов врач укажет в плане). Откройте лишние и нажмите «Объединить с…».
+            {/* «Лечение каналов (1)…(4)» четырьмя строками — собрать в одну услугу с вариантами (владелец 2026-12-23) */}
+            {prices && looseVariants(services).map((g) => (
+              <p key={g.base} className="variants-hint" role="note">
+                <span>«{g.base}» занимает {g.items.length} {plural(g.items.length, 'строку', 'строки', 'строк')} прайса</span>
+                <button type="button" className="btn small" aria-label={`Собрать в одну услугу: ${g.base}`}
+                  onClick={() => openFamily(g.base, g.items, g.items.map((s) => looseLabel(s.name)))}>Собрать в одну услугу</button>
               </p>
             ))}
           </div>
           {/* Прайс меняет руководитель; остальным сервер ответит 403: только список */}
           {prices && (
             <span className="actions">
-              <button type="button" className="btn primary" onClick={() => setOpened('catalog')}>＋ Добавить услугу из справочника</button>
-              <button type="button" className="btn" onClick={() => setOpened('new')}>＋ Своя услуга</button>
-              <button type="button" className="btn" onClick={() => setOpened('photo')}>📷 Загрузить прайс (фото или PDF)</button>
+              <button type="button" className="btn primary" onClick={() => { setFamily(null); setOpened('catalog') }}>＋ Добавить услугу из справочника</button>
+              <button type="button" className="btn" onClick={() => { setFamily(null); setOpened('new') }}>＋ Своя услуга</button>
+              <button type="button" className="btn" onClick={() => { setFamily(null); setOpened('photo') }}>📷 Загрузить прайс (фото или PDF)</button>
             </span>
           )}
         </div>
@@ -169,7 +165,7 @@ export function ServicesTab({ me, header, onPanel }: { me: Me; header: ReactNode
             <input type="search" aria-label="Найти услугу" placeholder="Найти услугу" value={query} onChange={(e) => setQuery(e.target.value)} />
             {/* Разделы с количеством; на телефоне ряд листается вбок, страница — нет */}
             <div className="service-chips" role="group" aria-label="Разделы">
-              <button type="button" className="chip" aria-pressed={!group} onClick={() => setGroup('')}>Все · {found.length}</button>
+              <button type="button" className="chip" aria-pressed={!group} onClick={() => setGroup('')}>Все · {priceRows(found).length}</button>
               {SERVICE_GROUPS.filter(([code]) => counts.has(code) || code === group).map(([code, label]) => (
                 <button key={code} type="button" className="chip" aria-pressed={code === group}
                   onClick={() => setGroup(code === group ? '' : code)}>{label} · {counts.get(code) ?? 0}</button>
@@ -181,7 +177,8 @@ export function ServicesTab({ me, header, onPanel }: { me: Me; header: ReactNode
           <table className="table services-table" aria-label="Услуги">
             <thead><tr><th>Услуга</th><th className="r">Длительность</th><th className="r">Цена</th><th className="r">Профосмотр</th></tr></thead>
             <tbody>
-              {groupServices(shown).map(({ group: g, items }) => {
+              {groupServices(shown).map(({ group: g, items: all }) => {
+                const items = priceRows(all)
                 // Одна услуга в разделе — показываем сразу, без сворачивания: лишнее нажатие ради одной строки
                 const single = items.length === 1
                 const open = single || isOpen(g)
@@ -198,9 +195,12 @@ export function ServicesTab({ me, header, onPanel }: { me: Me; header: ReactNode
                           )}
                     </th>
                   </tr>
-                  {open && items.map((s) => (
-                    <tr key={s.id} {...rowOpen(editable && (() => setOpened(s.id)), s.id === opened && 'active')}>
-                      <td>{editable ? <button type="button" className="row-link" onClick={() => setOpened(s.id)}>{s.name}</button> : s.name}
+                  {open && items.map((row) => row.variants.length > 1 ? (
+                    <FamilyRow key={row.key} row={row} active={family?.base === row.base || row.variants.some((s) => s.id === opened)}
+                      onOpen={prices ? () => openFamily(row.base!, row.variants) : undefined} onVariant={editable && !prices ? openService : undefined} />
+                  ) : [row.first].map((s) => (
+                    <tr key={s.id} {...rowOpen(editable && (() => openService(s.id)), s.id === opened && 'active')}>
+                      <td>{editable ? <button type="button" className="row-link" onClick={() => openService(s.id)}>{s.name}</button> : s.name}
                         {/* Срок гарантии — мелко под названием: отдельная колонка не помещается на телефоне */}
                         {s.warrantyMonths != null && <span className="hint small service-warranty">🛡 гарантия {termText(s.warrantyMonths)}</span>}</td>
                       <td className="r num nowrap">{s.durationMinutes} мин</td>
@@ -208,7 +208,7 @@ export function ServicesTab({ me, header, onPanel }: { me: Me; header: ReactNode
                         <MarginLine price={s.priceSom} cost={costOf.get(s.id)} /></td>
                       <td className="r num nowrap">{s.recallMonths ? `через ${monthsText(s.recallMonths)}` : <span className="hint">как в клинике</span>}</td>
                     </tr>
-                  ))}
+                  )))}
                 </Fragment>
                 )
               })}
@@ -223,18 +223,49 @@ export function ServicesTab({ me, header, onPanel }: { me: Me; header: ReactNode
           : <EmptyState title="Услуг пока нет">Добавьте свои или отметьте типовые в справочнике.</EmptyState>}
         {hidden.length > 0 && (
           <ClinicCatalog services={hiddenFound} total={hidden.length} editable={editable} prices={prices} opened={opened}
-            searching={Boolean(query.trim() || group)} onOpen={(id) => setOpened(id)} />
+            searching={Boolean(query.trim() || group)} onOpen={openService} />
         )}
         {/* Срок по умолчанию — под списком: сверху поиск и разделы, услуги находятся быстрее */}
         <RecallDefault admin={Boolean(me.admin)} kids={me.audience !== 'ADULTS'} />
       </section>
       </section>
       {opened === 'new' && <ServicePanel me={me} onClose={close} />}
-      {openedService && <ServicePanel key={openedService.id} me={me} service={openedService} onClose={close} />}
+      {openedService && <ServicePanel key={openedService.id} me={me} service={openedService} onClose={close} onVariants={openFamily}
+        siblings={openedService.variantOf ? services.filter((s) => s.variantOf === openedService.variantOf) : undefined} />}
+      {family && <VariantsPanel key={family.base + family.items.map((s) => s.id).join()} {...family} onClose={closeFamily} onService={openService} />}
       {opened === 'catalog' && <CatalogPanel onClose={close} audience={me.audience} />}
       {opened === 'starter' && <StarterPanel admin={Boolean(me.admin)} onClose={close} />}
       {opened === 'photo' && <PricePhotoPanel onClose={close} onSaved={refresh} />}
     </>
+  )
+}
+
+/** Услуга с вариантами одной строкой: диапазон времени и цен, под названием — варианты. */
+function FamilyRow({ row, active, onOpen, onVariant }: {
+  row: PriceRow<Service>; active: boolean; onOpen?: () => void; onVariant?: (id: number) => void
+}) {
+  const minutes = row.variants.map((s) => s.durationMinutes)
+  const som = row.variants.map((s) => s.priceSom).filter((p): p is number => p != null && p > 0)
+  const range = (list: number[]) => {
+    const [low, high] = [Math.min(...list), Math.max(...list)]
+    return low === high ? somNumber(low) : `${somNumber(low)}–${somNumber(high)}`
+  }
+  const warranty = row.first.warrantyMonths
+  const same = row.variants.every((s) => s.warrantyMonths === warranty)
+  return (
+    <tr {...rowOpen(onOpen ?? false, active && 'active')}>
+      <td>{onOpen ? <button type="button" className="row-link" onClick={onOpen}>{row.base}</button> : row.base}
+        <ul className="service-variants" aria-label={`Варианты: ${row.base}`}>
+          {row.variants.map((s) => (
+            <li key={s.id}>{onVariant ? <button type="button" className="link" onClick={() => onVariant(s.id)}>{s.variant}</button> : s.variant}
+              {priceText(s.priceSom) && <span className="hint num"> {somNumber(s.priceSom!)}</span>}</li>
+          ))}
+        </ul>
+        {warranty != null && same && <span className="hint small service-warranty">🛡 гарантия {termText(warranty)}</span>}</td>
+      <td className="r num nowrap">{range(minutes)} мин</td>
+      <td className="r num nowrap">{som.length ? `${range(som)} сом` : '—'}</td>
+      <td className="r num nowrap">{row.first.recallMonths ? `через ${monthsText(row.first.recallMonths)}` : <span className="hint">как в клинике</span>}</td>
+    </tr>
   )
 }
 
@@ -306,7 +337,12 @@ function ClinicCatalog({ services, total, editable, prices, opened, searching, o
 }
 
 /** Новая услуга или правка: название, категория, длительность, цена «от», показывать пациентам. */
-function ServicePanel({ me, service: s, onClose }: { me: Me; service?: Service; onClose: () => void }) {
+function ServicePanel({ me, service: s, siblings, onClose, onVariants }: {
+  me: Me; service?: Service; onClose: () => void
+  /** Варианты этой же услуги — у варианта: «все варианты» */
+  siblings?: Service[]
+  onVariants?: (base: string, items: Service[]) => void
+}) {
   const close = useClose(onClose)
   const prices = canEditPrices(me)
   const refresh = useRefreshServices()
@@ -409,8 +445,15 @@ function ServicePanel({ me, service: s, onClose }: { me: Me; service?: Service; 
         {!prices && <p className="hint" role="note">{PRICES_BY_HEAD}. Здесь — материалы и памятка услуги.</p>}
         <fieldset className="form" disabled={!prices}>
         <label className="field"><span>Название</span>
-          <input value={form.name} required maxLength={100} autoFocus={!s} placeholder="Например: Лечение кариеса" onChange={set('name')} />
+          <input value={form.name} required maxLength={100} readOnly={s?.variantOf != null} autoFocus={!s} placeholder="Например: Лечение кариеса" onChange={set('name')} />
         </label>
+        {prices && s && onVariants && (s.variantOf != null ? (
+          <p className="hint small">Это вариант «{s.variant}» услуги «{s.variantOf}».{' '}
+            <button type="button" className="link" onClick={() => onVariants(s.variantOf!, siblings?.length ? siblings : [s])}>Все варианты и цены</button></p>
+        ) : (
+          <p className="hint small">Цена зависит от сложности или количества?{' '}
+            <button type="button" className="link" onClick={() => onVariants(s.name, [s])}>Сделать варианты</button></p>
+        ))}
         {error('name') && <p className="error">{error('name')}</p>}
         <div className="field"><span>Раздел</span>
           <Select aria-label="Раздел" value={group} onChange={set('group')}>

@@ -1,7 +1,11 @@
+import { useState } from 'react'
+
 import type { Schemas } from '../api/client'
 import { Select } from '../layout/Select'
 import { serviceEmoji } from '../lib/serviceEmoji'
+import { priceRows, type PriceRow } from '../lib/serviceVariants'
 import { somText } from '../lib/time'
+import { plural } from '../lib/plural'
 import { groupLabel, groupServices } from './services'
 import { usePopularServices } from './serviceOptions'
 
@@ -47,6 +51,30 @@ function rowText(s: Service, prices: boolean, note?: string | null): string {
     prices && s.priceSom ? somText(s.priceSom) : null, note ?? null].filter(Boolean).join(' · ')
 }
 
+/** «Лечение каналов · 4 варианта · от 2 000 сом»: услуга с вариантами — одной строкой, вариант — следующим нажатием. */
+function familyText(row: PriceRow<Service>, prices: boolean): string {
+  const from = row.first.priceSom
+  return [`${serviceEmoji(row.base!)} ${row.base}`, `${row.variants.length} ${plural(row.variants.length, 'вариант', 'варианта', 'вариантов')}`,
+    prices && from ? `от ${somText(from)}` : null].filter(Boolean).join(' · ')
+}
+
+/** Значение пункта «услуга с вариантами»: не id — выбирать ещё нечего, сначала вариант. */
+const FAMILY = 'family:'
+
+/** Кнопки вариантов под полем: «1 канал · 2 000 сом», «2 канала · 4 000 сом». */
+function VariantChips({ row, prices, value, onPick }: { row: PriceRow<Service>; prices: boolean; value?: number | ''; onPick: (s: Service) => void }) {
+  return (
+    <div className="service-variants-pick" role="group" aria-label={`Вариант: ${row.base}`}>
+      {value ? null : <span className="hint small">{row.base} — какой вариант?</span>}
+      {row.variants.map((s) => (
+        <button key={s.id} type="button" className="chip" aria-pressed={s.id === value} onClick={() => onPick(s)}>
+          {s.variant}{prices && s.priceSom ? <span className="hint"> · {somText(s.priceSom)}</span> : null}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 /** «🦷 Лечение кариеса · 45 мин» — в поле и в чипе, без цены. */
 function ValueLabel({ s }: { s: Service }) {
   return <><span aria-hidden="true">{serviceEmoji(s.name)} </span>{s.name}{s.durationMinutes ? <span className="hint"> · {s.durationMinutes} мин</span> : null}</>
@@ -70,12 +98,28 @@ export function ServicePicker(props: Single | Multiple) {
   const frequent = plain ? [] : (popularIds.length
     ? popularIds.map((id) => offered.find((s) => s.id === id)).filter((s): s is Service => s != null)
     : offered).slice(0, FREQUENT)
-  const option = (s: Service, key = '') => <option key={key + s.id} value={s.id}>{rowText(s, prices, note?.(s))}</option>
-  const options = plain ? offered.map((s) => option(s)) : [
-    frequent.length > 0 && <optgroup key="frequent" label="Частые">{frequent.map((s) => option(s, 'f'))}</optgroup>,
+  // Варианты одной услуги — одной строкой; выбрали её — под полем кнопки вариантов
+  const [asking, setAsking] = useState<string | null>(null)
+  const rows = priceRows(offered).filter((r) => r.variants.length > 1)
+  const rowOf = (s: Service | undefined) => (s?.variantOf ? rows.find((r) => r.base === s.variantOf) : undefined)
+  const asked = asking == null ? undefined : rows.find((r) => r.base === asking)
+  const option = (s: Service, key = '') => {
+    const row = rowOf(s)
+    return row ? <option key={key + row.key} value={FAMILY + row.base}>{familyText(row, prices)}</option>
+      : <option key={key + s.id} value={s.id}>{rowText(s, prices, note?.(s))}</option>
+  }
+  /** Список без повторов: из вариантов услуги — только первый. */
+  const single = (list: Service[]) => list.filter((s, i) => !rowOf(s) || list.findIndex((x) => x.variantOf === s.variantOf) === i)
+  /** Пункт списка: услуга с вариантами — спросить какой; иначе true — выбирать как обычно. */
+  const plainPick = (value: string) => {
+    setAsking(value.startsWith(FAMILY) ? value.slice(FAMILY.length) : null)
+    return !value.startsWith(FAMILY)
+  }
+  const options = plain ? single(offered).map((s) => option(s)) : [
+    frequent.length > 0 && <optgroup key="frequent" label="Частые">{single(frequent).map((s) => option(s, 'f'))}</optgroup>,
     // Разделы прайса; раздел один (прайс без разделов) — подпись «Все услуги»
     ...groupServices(offered).map(({ group, items }, _i, all) => (
-      <optgroup key={group} label={all.length > 1 ? groupLabel(group) : 'Все услуги'}>{items.map((s) => option(s))}</optgroup>
+      <optgroup key={group} label={all.length > 1 ? groupLabel(group) : 'Все услуги'}>{single(items).map((s) => option(s))}</optgroup>
     )),
   ]
   const byId = (id: number) => services.find((s) => s.id === id)
@@ -97,23 +141,34 @@ export function ServicePicker(props: Single | Multiple) {
         )}
         {offered.length > 0 && (
           <Select aria-label={props['aria-label'] ?? 'Добавить услугу'} value="" searchFrom={SEARCH_FROM}
-            onChange={(e) => e.target.value && props.onChange([...chosenIds, Number(e.target.value)])}>
+            onChange={(e) => e.target.value && plainPick(e.target.value) && props.onChange([...chosenIds, Number(e.target.value)])}>
             <option value="">{chosen.length ? '＋ Ещё услуга…' : (props.placeholder ?? 'Выберите услугу…')}</option>
             {options}
           </Select>
         )}
+        {asked && <VariantChips row={asked} prices={prices} onPick={(s) => { setAsking(null); props.onChange([...chosenIds, s.id]) }} />}
       </div>
     )
   }
 
   const current = props.value === '' ? undefined : byId(props.value)
-  return (
-    <Select aria-label={props['aria-label']} value={props.value} searchFrom={SEARCH_FROM} className="service-picker"
+  const currentRow = rowOf(current)
+  const chips = asked ?? currentRow
+  const pickVariant = (s: Service) => { setAsking(null); props.onChange(s.id, s) }
+  const field = (
+    <Select aria-label={props['aria-label']} value={currentRow ? FAMILY + currentRow.base : props.value} searchFrom={SEARCH_FROM} className="service-picker"
       valueLabel={current ? <ValueLabel s={current} /> : undefined}
-      onChange={(e) => props.onChange(e.target.value === '' ? '' : Number(e.target.value), e.target.value === '' ? undefined : byId(Number(e.target.value)))}>
+      onChange={(e) => plainPick(e.target.value) && props.onChange(e.target.value === '' ? '' : Number(e.target.value), e.target.value === '' ? undefined : byId(Number(e.target.value)))}>
       {/* Пусто — подсказка (не пункт списка); выбрано и можно снять — «Без услуги» */}
       <option value="">{props.value === '' || !props.clearable ? (props.placeholder ?? 'Выберите услугу…') : 'Без услуги'}</option>
       {options}
     </Select>
+  )
+  if (!chips) return field
+  return (
+    <div className="service-picker multiple">
+      {field}
+      <VariantChips row={chips} prices={prices} value={asked ? '' : props.value} onPick={pickVariant} />
+    </div>
   )
 }

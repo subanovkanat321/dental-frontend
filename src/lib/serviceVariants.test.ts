@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 
-import { collapseVariants } from './serviceVariants'
+import { collapseVariants, looseLabel, looseVariants, priceRows } from './serviceVariants'
 
 const s = (id: number, name: string, priceSom: number | null, durationMinutes = 60) => ({ id, name, priceSom, durationMinutes })
 
@@ -28,9 +28,17 @@ test('цены нет у части вариантов: берём тот, у к
   expect(list).toEqual([{ id: 2, name: 'Протез', priceSom: 9000, durationMinutes: 60 }])
 })
 
-test('подсказка руководителю: какие услуги прайса — варианты одной', async () => {
-  const { variantGroups } = await import('./serviceVariants')
-  expect(variantGroups([s(1, 'Лечение каналов (1)', 1), s(2, 'Лечение каналов (2)', 2), s(3, 'Осмотр', 0), s(4, 'Брекеты (металл)', 5)]))
-    .toEqual([{ base: 'Лечение каналов', count: 2 }])
-  expect(variantGroups([s(1, 'Осмотр', 0)])).toEqual([])
+test('прайс руководителю: что собрать в одну услугу и как подписать', () => {
+  const loose = looseVariants([s(1, 'Лечение каналов (1)', 1), s(2, 'Лечение каналов (2)', 2), s(3, 'Осмотр', 0), s(4, 'Брекеты (металл)', 5)])
+  expect(loose.map((g) => [g.base, g.items.map((x) => x.id)])).toEqual([['Лечение каналов', [1, 2]]])
+  expect(looseVariants([s(1, 'Осмотр', 0)])).toEqual([])
+  expect(['Лечение каналов (1)', 'Лечение каналов( 3)', 'Протез (2)', 'Осмотр'].map(looseLabel)).toEqual(['1 канал', '3 канала', '2', ''])
+})
+
+test('заданные руководителем варианты: одна строка прайса от дешёвого, пациенту — тоже одной', () => {
+  const v = (id: number, variant: string, price: number) => ({ ...s(id, `Удаление (${variant})`, price), variantOf: 'Удаление' })
+  const items = [v(1, 'сложное', 5000), s(2, 'Осмотр', 0), v(3, 'простое', 2000)]
+  expect(priceRows(items).map((r) => [r.base, r.variants.map((x) => x.id)])).toEqual([['Удаление', [3, 1]], [null, [2]]])
+  expect(looseVariants(items)).toEqual([])
+  expect(collapseVariants(items).list.map((x) => [x.id, x.name])).toEqual([[3, 'Удаление'], [2, 'Осмотр']])
 })

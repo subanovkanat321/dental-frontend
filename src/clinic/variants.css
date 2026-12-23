@@ -1,0 +1,19 @@
+/* «Варианты услуги»: строка прайса и карточка вариантов */
+.service-variants { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 4px 0 0; padding: 0; list-style: none; font-size: 13px; }
+.variants-hint { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 8px 0 0; }
+
+.variant-rows { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.variant-rows > li { display: grid; grid-template-columns: minmax(0, 1fr) 84px 118px auto; gap: 8px; align-items: end; }
+.variant-rows .field { min-width: 0; margin: 0; }
+.variant-rows input { width: 100%; min-width: 0; }
+/* Подписи столбцов — только у первой строки: остальные читает скринридер */
+.variant-rows > li:not(:first-child) .field > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.variant-more { margin-top: 14px; }
+.variant-links { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 6px; }
+
+@media (max-width: 560px) {
+  .variant-rows > li { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+  .variant-rows > li:last-child { border-bottom: 0; padding-bottom: 0; }
+  .variant-label { grid-column: 1 / -1; }
+  .variant-rows > li:not(:first-child) .field > span { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+}

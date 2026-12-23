@@ -166,6 +166,7 @@ export const HELP_SCREENS: Record<string, string> = {
   'klinika/pereryvy-i-vyhodnye': 's:clinic/hours/timeoff',
   'klinika/nedelya-po-datam-smeny': 's:clinic/hours/week',
   'klinika/uslugi': 's:clinic/services',
+  'klinika/varianty-uslugi': 's:clinic/services — услуга → «Сделать варианты»',
   'klinika/prays-iz-foto-ili': 's:clinic/services — кнопка «Загрузить прайс»',
   'klinika/o-klinike': 's:clinic/about',
   'klinika/sertifikaty': 's:clinic/about/awards',

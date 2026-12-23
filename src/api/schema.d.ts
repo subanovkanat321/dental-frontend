@@ -260,6 +260,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/service-types/variants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["variants"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/salaries/{doctorId}": {
         parameters: {
             query?: never;
@@ -15044,6 +15060,8 @@ export interface components {
             canalWork?: boolean;
             /** Format: int32 */
             warrantyMonths?: number;
+            variantOf?: string;
+            variant?: string;
         };
         ServiceSuppliesLine: {
             /** Format: int64 */
@@ -15067,6 +15085,20 @@ export interface components {
             doctorId?: number;
             doctorName?: string;
             kind?: string;
+        };
+        ServiceTypeControllerVariantItem: {
+            /** Format: int64 */
+            id?: number;
+            label: string;
+            /** Format: int32 */
+            durationMinutes: number;
+            /** Format: int32 */
+            priceSom?: number;
+        };
+        ServiceTypeControllerVariants: {
+            name: string;
+            items: components["schemas"]["ServiceTypeControllerVariantItem"][];
+            removed?: number[];
         };
         SalaryControllerSectionPercent: {
             /** @enum {string} */
@@ -27057,6 +27089,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ServiceSuppliesItem"][];
+                };
+            };
+        };
+    };
+    variants: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ServiceTypeControllerVariants"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ServiceTypeView"][];
                 };
             };
         };
