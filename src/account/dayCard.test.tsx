@@ -14,6 +14,7 @@ const DAY: Day = {
   own: true, total: 6, done: 2, left: 4, unconfirmedTomorrow: 3,
   unconfirmedLink: 'screen=booked&day=tomorrow&unconfirmed=1&doctor=1', tasks: 1, alerts: 1, debtors: 2, debtSom: 4500, revenueSom: 12000,
   next: { startAt: '2026-12-17T08:30:00Z', patient: 'П. Б.', link: 'appointment=77' },
+  upcoming: [{ startAt: '2026-12-17T08:30:00Z', patient: 'П. Б.', link: 'appointment=77' }], tomorrow: 4, todo: [],
 }
 
 beforeEach(() => {
@@ -71,7 +72,7 @@ test('нет прав на деньги — ни выручки, ни должн
 })
 
 test('dayTodos: только ненулевые строки, заявки и вопросы — горячие', () => {
-  const empty: Day = { own: true, total: 0, done: 0, left: 0, unconfirmedTomorrow: 0, unconfirmedLink: 'x', tasks: 0, alerts: 0, debtors: 0 }
+  const empty: Day = { own: true, total: 0, done: 0, left: 0, unconfirmedTomorrow: 0, unconfirmedLink: 'x', tasks: 0, alerts: 0, debtors: 0, upcoming: [], tomorrow: 0, todo: [] }
   expect(dayTodos(empty, 0, 0)).toEqual([])
   const list = dayTodos(empty, 1, 5)
   expect(list.map((t) => t.text)).toEqual(['1 заявка на запись', '5 вопросов пациентов ждут ответа'])

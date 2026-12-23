@@ -7,7 +7,10 @@ import { speechChunks } from './speechText'
  *   нажатием в начале разговора и дальше играет без нажатий (iPhone иначе не даёт), а правилам страницы (CSP) не нужен
  *   `blob:` для медиа;
  * — голос самого устройства (`speechSynthesis`): русский голос, по возможности встроенный, — текст никуда не уходит.
+ *   Какой именно — {@link russianVoice}: из встроенных выбираем лучший и мужской (владелец 2026-12-23: «серьёзный
+ *   грамотный голос»), читаем без спешки.
  * Сервер не ответил (нет озвучки, потолок на сутки, сеть) — эта и следующие реплики разговора звучат голосом устройства.
+ * Громкость ответа ({@link Speaker.level}) — для шара на экране «Альтрона»: он движется вместе с голосом.
  * <p>
  * Один на приложение: «разбудить» звук нужно прямо в нажатии («Помощь → Альтрон»), а окно чата появляется позже.
  */
@@ -22,6 +25,13 @@ export type Speaker = {
   unlock: () => void
   /** Короткий тихий сигнал «ваша очередь говорить» — чтобы не смотреть на экран. Ждём, пока отзвучит: не записать его. */
   cue: () => Promise<void>
+  /**
+   * Громкость ответа прямо сейчас, 0…1 — шар «Альтрона» движется с голосом. Звук сервера меряем по-настоящему; у голоса
+   * устройства звук нам не виден — null (шар тогда движется по словам: {@link Speaker.words}).
+   */
+  level: () => number | null
+  /** Сколько слов голос устройства уже произнёс в этом разговоре — шар отмечает каждое лёгким толчком. */
+  words: () => number
 }
 
 type AudioContextClass = typeof AudioContext
@@ -31,15 +41,32 @@ function audioContextClass(): AudioContextClass | null {
   return window.AudioContext ?? (window as unknown as { webkitAudioContext?: AudioContextClass }).webkitAudioContext ?? null
 }
 
+/** Мужские русские голоса устройств: Apple — Yuri, Windows — Pavel, Edge — Dmitry; остальное — по слову «мужской». */
+const MALE = /\b(yuri|pavel|dmitr[iy]|maxim|aleksandr|alexander|male)\b|юрий|павел|дмитрий|максим|александр|мужск/i
+/** Улучшенные голоса: их ставят в настройках устройства, звучат заметно живее обычных. */
+const BETTER = /enhanced|premium|natural|neural|улучшен|премиум/i
+
 /**
- * Русский голос устройства: сначала встроенный (текст не уходит в сеть), потом любой русский. Список ещё пуст —
- * undefined (говорим голосом по умолчанию с языком ru-RU); голоса есть, а русского нет — null.
+ * Насколько голос подходит «Альтрону»: главное — встроенный (текст не уходит в сеть), затем улучшенное качество, затем
+ * мужской, при прочих равных — тот, что устройство считает основным.
+ */
+export function voiceScore(v: SpeechSynthesisVoice): number {
+  return (v.localService ? 100 : 0) + (BETTER.test(v.name) ? 30 : 0) + (MALE.test(v.name) ? 20 : 0) + (v.default ? 5 : 0)
+}
+
+/**
+ * Русский голос устройства — лучший по {@link voiceScore}. Список ещё пуст — undefined (говорим голосом по умолчанию
+ * с языком ru-RU); голоса есть, а русского нет — null.
  */
 export function russianVoice(voices: SpeechSynthesisVoice[]): SpeechSynthesisVoice | null | undefined {
   if (voices.length === 0) return undefined
   const ru = voices.filter((v) => v.lang.toLowerCase().replace('_', '-').startsWith('ru'))
-  return ru.find((v) => v.localService && v.default) ?? ru.find((v) => v.localService) ?? ru.find((v) => v.default) ?? ru[0] ?? null
+  // sort устойчив: при равных очках — в порядке устройства
+  return [...ru].sort((a, b) => voiceScore(b) - voiceScore(a))[0] ?? null
 }
+
+/** Темп голоса устройства: ровно, без спешки — серьёзный тон важнее скорости. */
+export const DEVICE_RATE = 1
 
 /** Умеет ли браузер говорить сам (голос устройства). В окне Telegram на Android — нет: там нужна озвучка сервера. */
 export function canSpeakHere(): boolean {
@@ -58,6 +85,11 @@ export function createSpeaker(): Speaker {
   let finish: (() => void) | null = null
   // Говорит ли сейчас голос устройства: чужую (беззвучную «будящую») реплику не отменяем
   let deviceSpeaking = false
+  // Громкость звука сервера — для шара: анализатор стоит между источником и динамиком
+  let meter: AnalyserNode | null = null
+  let samples: Uint8Array<ArrayBuffer> | null = null
+  // Слова, произнесённые голосом устройства (его звук нам не виден)
+  let spokenWords = 0
 
   const audio = (): AudioContext | null => {
     const Context = audioContextClass()
@@ -93,7 +125,16 @@ export function createSpeaker(): Speaker {
     await new Promise<void>((resolve) => {
       const node = ctx.createBufferSource()
       node.buffer = sound
-      node.connect(ctx.destination)
+      // Анализатора может не быть (старый браузер, тест) — тогда звук идёт напрямую, а шар движется сам
+      try {
+        meter ??= ctx.createAnalyser()
+        meter.fftSize = 256
+        node.connect(meter)
+        meter.connect(ctx.destination)
+      } catch {
+        meter = null
+        node.connect(ctx.destination)
+      }
       node.onended = () => {
         if (source === node) source = null
         resolve()
@@ -119,7 +160,8 @@ export function createSpeaker(): Speaker {
         const u = new window.SpeechSynthesisUtterance(chunk)
         u.lang = 'ru-RU'
         if (voice) u.voice = voice
-        u.rate = 1.05
+        u.rate = DEVICE_RATE
+        u.onboundary = () => { spokenWords++ }
         // Chrome иногда не присылает onend — не ждём дольше, чем фраза может звучать
         const guard = window.setTimeout(() => resolve(true), 4000 + chunk.length * 130)
         const done = (result: boolean) => {
@@ -203,6 +245,16 @@ export function createSpeaker(): Speaker {
       }
     },
     stop: stopNow,
+    level() {
+      if (!source || !meter) return null
+      samples ??= new Uint8Array(meter.fftSize)
+      meter.getByteTimeDomainData(samples)
+      // Среднеквадратичное отклонение от тишины (128): речь даёт 0,05–0,3 — растягиваем до 0…1
+      let sum = 0
+      for (const v of samples) sum += ((v - 128) / 128) ** 2
+      return Math.min(1, Math.sqrt(sum / samples.length) * 4)
+    },
+    words: () => spokenWords,
   }
 }
 

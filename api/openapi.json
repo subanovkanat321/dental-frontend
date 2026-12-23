@@ -61385,9 +61385,25 @@
           "revenueSom" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "upcoming" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DayCardNext"
+            }
+          },
+          "tomorrow" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "todo" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/DayCardTodo"
+            }
           }
         },
-        "required" : [ "done", "left", "own", "tasks", "total", "unconfirmedLink", "unconfirmedTomorrow" ]
+        "required" : [ "done", "left", "own", "tasks", "todo", "tomorrow", "total", "unconfirmedLink", "unconfirmedTomorrow", "upcoming" ]
       },
       "DayCardNext" : {
         "properties" : {
@@ -61406,6 +61422,24 @@
           }
         },
         "required" : [ "link", "patient", "startAt" ]
+      },
+      "DayCardTodo" : {
+        "properties" : {
+          "title" : {
+            "type" : "string"
+          },
+          "dueAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "overdue" : {
+            "type" : "boolean"
+          },
+          "link" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "link", "overdue", "title" ]
       },
       "VisitReportsSent" : {
         "properties" : {

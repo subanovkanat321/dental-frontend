@@ -11,6 +11,7 @@ import { DiagnosisPicker } from './DiagnosisPicker'
 import { LOCKED_HINT, lockedForMe } from './lineLabel'
 import { useWorkSave } from '../lib/workSave'
 import { useUnsaved } from '../lib/unsaved'
+import { VOICE_NAME_TO } from '../voice/persona'
 
 type Appointment = Schemas['AppointmentView']
 type Me = Schemas['BookingViewsMe']
@@ -56,7 +57,7 @@ function usePreviousNotes(a: Appointment, enabled: boolean) {
  * всегда полем (идёт в выписку и историю зуба). Под подписью — строка «🎤 Дополнить голосом · 📄 Шаблон · ↩ Прошлый»,
  * под полем — «Сохранить как шаблон». Прошлые визиты — в «Продолжении лечения» (UX-аудит 2026-11-20).
  *
- * Пустая заметка в карточке (2026-12-11) — не форма, а одна крупная «🎤 Надиктовать» и тихая ссылка «или заполнить
+ * Пустая заметка в карточке (2026-12-11) — не форма, а одна крупная «🎤 Сказать Альтрону» и тихая ссылка «или заполнить
  * вручную»: она открывает форму — «Диагноз» (МКБ-10, «＋ своими словами» — ссылкой) и «Заметка», чипы «＋ Жалобы», «＋ Объективно»…,
  * шаблон и прошлый визит; без разделов — одно поле.
  */
@@ -77,7 +78,7 @@ export function VisitNote({ appointment: a, me, part }: { appointment: Appointme
   const [done, setDone] = useState('')
   // Пока идёт диктовка, поле заметки прячем: заметка — в экране «Проверьте», чтобы не было двух полей
   const [dictating, setDictating] = useState(false)
-  // «или заполнить вручную» нажали — форма вместо крупной «🎤 Надиктовать» (2026-12-11), пока карточка открыта
+  // «или заполнить вручную» нажали — форма вместо крупной «🎤 Сказать Альтрону» (2026-12-11), пока карточка открыта
   const [manual, setManual] = useState(false)
   const dictation = useRef<DictationHandle>(null)
   const editable = note.data?.editable !== false && note.isSuccess
@@ -142,7 +143,7 @@ export function VisitNote({ appointment: a, me, part }: { appointment: Appointme
 
   // Карточка приёма (2026-12-11, владелец: «зачем вручную отметить кнопка и там жалобы? надиктовать мы же для отметки зуба
   // делаем — оставь только это»; «диагноз, заметка и т. д. — в эту маленькую ссылку»): пустая заметка — одна крупная
-  // «🎤 Надиктовать» (зубы, план и заметка голосом) и тихая ссылка «или заполнить вручную» — обычная форма: «Диагноз»,
+  // «🎤 Сказать Альтрону» (зубы, план и заметка голосом) и тихая ссылка «или заполнить вручную» — обычная форма: «Диагноз»,
   // «Заметка», «＋» разделы (и «＋ Жалобы»), шаблон и прошлый визит. Есть текст — сразу форма. «По шагам» — без изменений
   const simple = !part
   const savedHas = sectionsMode ? hasText(base) : (note.data.note ?? '').trim() !== ''
@@ -165,7 +166,7 @@ export function VisitNote({ appointment: a, me, part }: { appointment: Appointme
   // Работа по зубам без диагноза — одна строка подсказки под полем, без окон и запретов
   const dxHint = !hasCodes && !(sections.diagnosis ?? '').trim() && (a.services ?? []).some((s) => s.teeth.length > 0)
   const hiddenKeys = SECTIONS.filter(([k]) => inPart(k) && !shownKeys.includes(k))
-  // По шагам: инструменты — на «Осмотре», крупная «🎤 Надиктовать» — на «Анамнезе»
+  // По шагам: инструменты — на «Осмотре», крупная «🎤 Сказать Альтрону» — на «Анамнезе»
   const showTools = !part || part === 'exam'
   const showVoice = part === 'anamnesis'
   const showOther = !part || part === 'exam'
@@ -177,6 +178,8 @@ export function VisitNote({ appointment: a, me, part }: { appointment: Appointme
   const setPart = (k: SectionKey | 'other', v: string) => setDraft((d) => ({ ...(d ?? base), [k]: v }))
   const canSaveTemplate = hasNote && !changed && canTemplate && (me?.admin || me?.doctorId != null || !me)
   const otherEmpty = !(sections.other ?? '').trim()
+  // Подпись кнопки диктовки (2026-12-23, владелец: «сказать Альтрону, чтобы он сделал, но короче»): раньше — «Надиктовать»
+  const SAY = `Сказать ${VOICE_NAME_TO}`
   const voiceTitle = 'Зубы, план и заметка голосом: сначала короткая подсказка, запись — по «Начать запись».'
 
   return (
@@ -187,7 +190,7 @@ export function VisitNote({ appointment: a, me, part }: { appointment: Appointme
       <section className="form visit-note note-voice-first" aria-label="Заметка о приёме">
         <div className="note-head"><span className="note-head-title">Заметка о приёме</span></div>
         <button type="button" className="btn voice-btn voice-main" title={voiceTitle} onClick={() => dictation.current?.start()}>
-          <span aria-hidden="true" className="voice-ico">🎤</span>Надиктовать</button>
+          <span aria-hidden="true" className="voice-ico">🎤</span>{SAY}</button>
         <span className="hint small">зубы, план и заметка — голосом</span>
         <button type="button" className="link small note-text-link" onClick={startManual}>или заполнить вручную</button>
       </section>
@@ -200,7 +203,7 @@ export function VisitNote({ appointment: a, me, part }: { appointment: Appointme
       {canTemplate && showTools && (
         <div className="note-toolbar" role="group" aria-label="Инструменты заметки">
           <button type="button" className="btn small voice-btn" title={voiceTitle}
-            onClick={() => dictation.current?.start()}><span aria-hidden="true" className="voice-ico">🎤 </span>{hasNote ? 'Дополнить голосом' : 'Надиктовать'}</button>
+            onClick={() => dictation.current?.start()}><span aria-hidden="true" className="voice-ico">🎤 </span>{hasNote ? 'Дополнить голосом' : SAY}</button>
           <button type="button" className="btn small ghost" aria-label="Шаблон" title="Вставить шаблон приёма" onClick={() => setSheet('template')}>
             <span aria-hidden="true">📄 </span>Шаблон</button>
           {previous.length > 0 && (
@@ -209,11 +212,11 @@ export function VisitNote({ appointment: a, me, part }: { appointment: Appointme
           )}
         </div>
       )}
-      {/* «🎤 Надиктовать» на шаге «Анамнез» — крупной кнопкой с подписью своей строкой: голосом отмечают зубы, план и заметку */}
+      {/* «🎤 Сказать Альтрону» на шаге «Анамнез» — крупной кнопкой с подписью своей строкой: голосом отмечают зубы, план и заметку */}
       {canTemplate && showVoice && (
         <div className="note-voice">
           <button type="button" className="btn voice-btn" title={voiceTitle}
-            onClick={() => dictation.current?.start()}><span aria-hidden="true" className="voice-ico">🎤</span>Надиктовать</button>
+            onClick={() => dictation.current?.start()}><span aria-hidden="true" className="voice-ico">🎤</span>{SAY}</button>
           <span className="hint small">зубы, план и заметка — голосом</span>
         </div>
       )}

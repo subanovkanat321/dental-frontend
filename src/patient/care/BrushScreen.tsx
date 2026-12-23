@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { haptic, hapticTap } from '../../lib/telegram'
 import { BackButton } from '../../lib/MainButton'
+import { useWakeLock } from '../../lib/wakeLock'
 import { dayShort, type Lang, type T } from '../i18n'
 import { loadDays, QUARTER_MS, quarterAt, recordBrush, streakOf, TOTAL_MS, weekOf, type BrushDays } from './brushing'
 import './care.css'
@@ -12,26 +13,6 @@ type Phase = 'ready' | 'running' | 'paused' | 'done'
 const clock = (ms: number) => {
   const s = Math.ceil(ms / 1000)
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
-}
-
-/**
- * Не гасить экран, пока идёт таймер (Wake Lock там, где он есть; нет — ничего страшного). Отпускаем на паузе и в конце.
- */
-function useWakeLock(on: boolean) {
-  useEffect(() => {
-    if (!on) return
-    let lock: { release(): Promise<void> } | null = null
-    let gone = false
-    const nav = navigator as Navigator & { wakeLock?: { request(type: 'screen'): Promise<{ release(): Promise<void> }> } }
-    nav.wakeLock?.request('screen').then((l) => {
-      if (gone) void l.release().catch(() => {})
-      else lock = l
-    }).catch(() => {})
-    return () => {
-      gone = true
-      void lock?.release().catch(() => {})
-    }
-  }, [on])
 }
 
 /**

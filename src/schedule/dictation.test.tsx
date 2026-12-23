@@ -65,7 +65,7 @@ class FakeRecognition {
 async function openPanel() {
   renderApp()
   await userEvent.click(await screen.findByRole('button', { name: /Бакыт М\./ }))
-  return screen.findByRole('button', { name: /^(Надиктовать|Дополнить голосом)$/ })
+  return screen.findByRole('button', { name: /^(Сказать Альтрону|Дополнить голосом)$/ })
 }
 
 /** Открыть диктовку и нажать «🎤 Начать запись» (сама запись не начинается). */
@@ -150,7 +150,7 @@ test('регистратуре кнопки нет: заметка о приём
   renderApp()
   await userEvent.click(await screen.findByRole('button', { name: /Бакыт М\./ }))
   await waitForSlow(() => expect(screen.queryByText('Заметка о приёме')).not.toBeInTheDocument())
-  expect(screen.queryByRole('button', { name: /^(Надиктовать|Дополнить голосом)$/ })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /^(Сказать Альтрону|Дополнить голосом)$/ })).not.toBeInTheDocument()
 })
 
 test('запись не начинается сама: сначала одна строка подсказки и «Начать запись», остальное — свёрнуто', async () => {

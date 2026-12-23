@@ -8,8 +8,10 @@ import { useMedia } from '../lib/useMedia'
 import { Spinner } from '../layout/Loading'
 import { useSwipeDown } from '../layout/useSwipeDown'
 import { VOICE_NAME } from '../voice/persona'
-import { TalkIcon, TalkStage } from '../voice/TalkStage'
+import { appSpeaker } from '../voice/speaker'
+import { TalkIcon } from '../voice/TalkIcon'
 import { useTalk, type TalkAnswer } from '../voice/useTalk'
+import { AltronStage } from './AltronStage'
 import { DayCard } from './DayCard'
 import './helpchat.css'
 
@@ -45,7 +47,8 @@ const VOICE_NO_BOT = 'На этот вопрос я не отвечу голос
  * обращение (видно в «Ваших обращениях»). Разговор с рабочим помощником нигде не хранится — только в открытом окне.
  * <p>
  * «Альтрон» (2026-12-23) — тот же помощник голосом: одна кнопка рядом со «Спросить», дальше руки свободны (voice/useTalk). Вопрос и
- * ответ встают в переписку как обычно — «Альтрон» ещё и читает ответ вслух; карточку подтверждают словом «да».
+ * ответ встают в переписку как обычно — «Альтрон» ещё и читает ответ вслух; карточку подтверждают словом «да». Разговор
+ * идёт на своём экране поверх приложения (AltronStage): шар, ответ и день клиники; закрыли экран — переписка здесь.
  */
 export function HelpChatPanel({ me, ticketId, voice, onClose, onOpenLink }: {
   /** Сотрудник — сверху нового разговора карточка дня (DayCard); нет — только чат */
@@ -146,6 +149,9 @@ export function HelpChatPanel({ me, ticketId, voice, onClose, onOpenLink }: {
       yes: yes && by(yes),
       no: no && by(no),
       choices: buttons.filter((b) => b.role === 'choice').map((b) => ({ label: b.text, pick: by(b) })),
+      // Переходы («Открыть приём») голосом не нажать — на экране «Альтрона» их нажимают пальцем
+      links: (a.rows ?? []).flat().filter((b) => !b.data && (b.link || b.url)).map((b) => ({ label: b.text, link: b.link, url: b.url })),
+      template: a.template,
     }
   }
   const voiceFailed = (e: unknown): TalkAnswer => {
@@ -184,21 +190,48 @@ export function HelpChatPanel({ me, ticketId, voice, onClose, onOpenLink }: {
       return { text: e instanceof ApiError ? e.message : 'Не получилось ответить. Попробуйте ещё раз.' }
     }
   }
+  /** Подсказка на экране «Альтрона» — готовый вопрос: считает программа, ответ встаёт в переписку и звучит. */
+  const voiceQuick = async (chip: QuickChip): Promise<TalkAnswer> => {
+    push({ mine: true, text: chip.label })
+    try {
+      const a = await unwrap(api.POST('/api/assist/quick', { body: { id: chip.id } }))
+      return spoken(a, push({ mine: false, text: a.text ?? '', rows: a.rows, template: a.template }))
+    } catch (e) {
+      return voiceFailed(e)
+    }
+  }
   const voiceInfo = useQuery({ queryKey: ['assist-voice'], queryFn: () => unwrap(api.GET('/api/assist/voice')), staleTime: 30 * 60_000, retry: false })
-  const orb = useRef<HTMLButtonElement>(null)
+  // Экран «Альтрона» открыт: разговор идёт на нём; замолчали — экран остаётся (шар ждёт нажатия), «стоп» — закрывается
+  const [stage, setStage] = useState(false)
+  // Громкость микрофона для шара — мимо React: приходит каждые 80 мс. Пока её не было (распознаёт браузер) — null
+  const mic = useRef<number | null>(null)
   const talk = useTalk({
     stt: Boolean(voiceInfo.data?.available),
     tts: Boolean(voiceInfo.data?.speech),
     maxChars: voiceInfo.data?.speechMaxChars || undefined,
     ask: voiceAsk,
-    // Громкость речи (RMS обычно 0,02–0,2) → 0…1 для ореола кружка; мимо React: приходит каждые 80 мс
+    // Громкость речи (RMS обычно 0,02–0,2) → 0…1
     onLevel: (level) => {
-      const el = orb.current
-      if (!el) return
-      el.dataset.level = '1'
-      el.style.setProperty('--talk-level', Math.min(1, level * 6).toFixed(2))
+      if (level > 0 || mic.current != null) mic.current = Math.min(1, level * 6)
+    },
+    onEnd: (why) => {
+      if (why === 'stop') setStage(false)
     },
   })
+  const talkState = talk.state
+  const heardNow = talk.interim
+  const orbLevel = () => (talkState === 'speaking' ? appSpeaker().level() : talkState === 'listening' ? mic.current : null)
+  // Толчки шара: каждое распознанное или произнесённое слово
+  const orbBeat = () => appSpeaker().words() + heardNow.length
+  const openStage = () => {
+    talk.clear()
+    setStage(true)
+    talk.start()
+  }
+  const closeStage = () => {
+    talk.stop()
+    setStage(false)
+  }
   const talking = talk.state !== 'off'
   const tap = (line: number, button: ChatButton) => {
     if (button.data) press.mutate({ line, button })
@@ -235,12 +268,21 @@ export function HelpChatPanel({ me, ticketId, voice, onClose, onOpenLink }: {
   // «Помощь → Альтрон»: окно открылось уже с просьбой говорить — начинаем, как только знаем, кто распознаёт речь
   // (звук «разбудили» в самом нажатии). Одна просьба — один разговор: номер запоминаем
   const startTalk = talk.start
+  const clearTalk = talk.clear
   const voiceDone = useRef(0)
+  // Экран разговора открываем при отрисовке, а не в эффекте: пришла новая просьба (номер сменился) — сцена сразу на месте
+  const [voiceShown, setVoiceShown] = useState(0)
+  if (voice && voiceShown !== voice && !voiceInfo.isPending) {
+    setVoiceShown(voice)
+    if (canTalk) setStage(true)
+  }
   useEffect(() => {
     if (!voice || voiceDone.current === voice || voiceInfo.isPending) return
     voiceDone.current = voice
-    if (canTalk) startTalk()
-  }, [voice, canTalk, voiceInfo.isPending, startTalk])
+    if (!canTalk) return
+    clearTalk()
+    startTalk()
+  }, [voice, canTalk, voiceInfo.isPending, startTalk, clearTalk])
   const deaf = voice != null && Boolean(me?.doctor) && !voiceInfo.isPending && !talk.supported
   const newQuestion = () => {
     setId(undefined)
@@ -320,16 +362,27 @@ export function HelpChatPanel({ me, ticketId, voice, onClose, onOpenLink }: {
         <p className="tone-wait" role="status">Вопрос передан команде Tish — ответ придёт сюда и в Telegram.</p>
       )}
       </div>
-      {talking ? (
-        <TalkStage state={talk.state as Exclude<typeof talk.state, 'off'>} heard={talk.interim} orb={orb} onTap={talk.tap} onStop={talk.stop} />
-      ) : closed ? (
+      {stage && (
+        <AltronStage me={me} state={talk.state} heard={talk.interim} asked={talk.asked} answer={talk.answer} note={talk.note}
+          level={orbLevel} beat={orbBeat} chips={chips.data ?? []}
+          onTap={talking ? talk.tap : () => talk.start()}
+          onChoose={(action, label) => talk.press(action, label)}
+          onQuick={(chip) => talk.press(() => voiceQuick(chip), chip.label)}
+          onOpen={(link) => {
+            closeStage()
+            onClose()
+            onOpenLink?.(link)
+          }}
+          onStop={closeStage} onClose={closeStage} />
+      )}
+      {closed ? (
         <div className="actions help-chat-foot">
           <p className="hint">Вопрос закрыт.</p>
           <button type="button" className="btn primary" onClick={newQuestion}>Новый вопрос</button>
         </div>
       ) : (
         <form className="form help-chat-foot" onSubmit={submit}>
-          {talk.note && <p className="hint talk-note" role="status">{talk.note}</p>}
+          {!stage && talk.note && <p className="hint talk-note" role="status">{talk.note}</p>}
           {deaf && <p className="hint talk-note" role="status">«{VOICE_NAME}» на этом устройстве не слышит: распознавания речи нет. Напишите вопрос — отвечу текстом.</p>}
           <label className="field"><span>{id == null ? 'Ваш вопрос' : 'Дописать'}</span>
             <textarea ref={field} rows={2} maxLength={info.data?.maxLength ?? 1000} required autoFocus value={text}
@@ -339,7 +392,7 @@ export function HelpChatPanel({ me, ticketId, voice, onClose, onOpenLink }: {
           <div className="actions help-chat-send">
             <button type="submit" className="btn primary" disabled={busy || !text.trim() || (id != null && left === 0)}>Спросить</button>
             {canTalk && (
-              <button type="button" className="btn talk-start" onClick={talk.start}
+              <button type="button" className="btn talk-start" onClick={openStage}
                 title={`${VOICE_NAME} — разговор голосом: спросите вслух, ответ прозвучит`}><TalkIcon />{VOICE_NAME}</button>
             )}
             {(id != null || lines.length > 0) && <button type="button" className="btn" onClick={newQuestion}>Новый вопрос</button>}

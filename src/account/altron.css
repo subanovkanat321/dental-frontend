@@ -1,0 +1,139 @@
+/* Экран «Альтрона» (account/AltronStage.tsx): разговор голосом на весь экран. Идёт за темой приложения: светлая — светлый
+   экран, тёмная — тёмный (владелец 2026-12-23: «а на белом фоне как будет?»). Текст, линии и цвет программы — токены
+   приложения; свои здесь только цвета шара (--orb-a, --orb-b: холст читает их числами, voice/Orb.tsx) и полупрозрачные
+   подложки. Движение шара и есть сообщение «чья очередь» (DESIGN.md → Motion). Подписи — обычным шрифтом, без ЗАГЛАВНЫХ. */
+.altron {
+  --orb-a: #1DB5A6; --orb-b: #5B52E0;
+  --st-top: #FCFEFE; --st-bottom: #EAF1F2;
+  --st-panel: rgba(255, 255, 255, .84); --st-answer: #FFFFFF; --st-shadow: 0 14px 34px -26px rgba(15, 42, 48, .45);
+  --st-ctl: #FFFFFF; --st-ctl-hover: var(--sunken); --st-ctl-line: var(--line-strong); --st-hair: var(--separator);
+  --st-row: color-mix(in srgb, var(--accent) 10%, transparent);
+  --st-note: var(--act-warn-ink); --st-hot: var(--act-now-ink);
+  position: fixed; inset: 0; z-index: 1500; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain;
+  padding: max(12px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(18px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left));
+  color: var(--text);
+  background:
+    radial-gradient(60% 52% at 50% 38%, color-mix(in srgb, var(--orb-a) 17%, transparent) 0%, transparent 70%),
+    radial-gradient(42% 42% at 92% 4%, color-mix(in srgb, var(--orb-b) 15%, transparent) 0%, transparent 70%),
+    radial-gradient(42% 42% at 6% 96%, color-mix(in srgb, var(--orb-b) 10%, transparent) 0%, transparent 70%),
+    linear-gradient(180deg, var(--st-top) 0%, var(--st-bottom) 100%);
+}
+:root[data-accent=blue] .altron { --orb-a: #3D8BF2; }
+:root[data-theme=dark] .altron {
+  --orb-a: #3CC6B9; --orb-b: #8C82FF;
+  --st-top: #0A1B23; --st-bottom: #060F15;
+  --st-panel: rgba(255, 255, 255, .05); --st-answer: rgba(255, 255, 255, .07); --st-shadow: none;
+  --st-ctl: rgba(255, 255, 255, .07); --st-ctl-hover: rgba(255, 255, 255, .14); --st-ctl-line: rgba(255, 255, 255, .2); --st-hair: rgba(255, 255, 255, .1);
+  --st-row: rgba(255, 255, 255, .08);
+}
+:root[data-accent=blue][data-theme=dark] .altron { --orb-a: #6FA8FF; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .altron {
+    --orb-a: #3CC6B9; --orb-b: #8C82FF;
+    --st-top: #0A1B23; --st-bottom: #060F15;
+    --st-panel: rgba(255, 255, 255, .05); --st-answer: rgba(255, 255, 255, .07); --st-shadow: none;
+    --st-ctl: rgba(255, 255, 255, .07); --st-ctl-hover: rgba(255, 255, 255, .14); --st-ctl-line: rgba(255, 255, 255, .2); --st-hair: rgba(255, 255, 255, .1);
+    --st-row: rgba(255, 255, 255, .08);
+  }
+  :root[data-accent=blue]:not([data-theme]) .altron { --orb-a: #6FA8FF; }
+}
+
+.altron-bar { flex: none; display: flex; align-items: center; gap: 12px; min-height: 48px; }
+.altron-id { display: grid; line-height: 1.2; }
+.altron-id strong { font-family: var(--display); font-size: 1.2rem; font-weight: 700; }
+.altron-id span { color: var(--hint); font-size: .8rem; }
+.altron-status { display: inline-flex; align-items: center; gap: 8px; margin: 0 auto 0 6px; padding: 6px 12px; border: 1px solid var(--st-hair);
+  border-radius: 999px; background: var(--st-panel); color: var(--hint); font-size: .85rem; }
+.altron-status i { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); transition: background .15s ease-out; }
+.altron[data-state=listening] .altron-status i { background: var(--orb-a); box-shadow: 0 0 0 4px color-mix(in srgb, var(--orb-a) 22%, transparent); }
+.altron[data-state=thinking] .altron-status i { background: color-mix(in srgb, var(--orb-a) 50%, var(--orb-b)); }
+.altron[data-state=speaking] .altron-status i { background: var(--orb-b); box-shadow: 0 0 0 4px color-mix(in srgb, var(--orb-b) 22%, transparent); }
+.altron-clock { color: var(--hint); font-size: .9rem; white-space: nowrap; }
+.altron-clock b { color: var(--text); font-weight: 500; font-size: 1.05rem; }
+.altron-close { flex: none; width: 44px; height: 44px; border: 1px solid var(--st-ctl-line); border-radius: 50%; background: var(--st-ctl); color: var(--text);
+  font: inherit; font-size: 1rem; cursor: pointer; }
+.altron-close:hover { background: var(--st-ctl-hover); }
+
+.altron-grid { flex: 1; display: grid; grid-template-columns: minmax(240px, 330px) minmax(0, 1fr) minmax(240px, 330px);
+  grid-template-areas: 'first center second'; gap: 22px; align-items: start; padding-top: 14px; }
+.altron-center { grid-area: center; display: grid; justify-items: center; align-content: start; gap: 6px; min-width: 0; text-align: center; }
+.altron-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; min-width: 0; }
+.altron-side.first { grid-area: first; }
+.altron-side.second { grid-area: second; }
+
+.altron-orb { position: relative; display: grid; place-items: center; width: clamp(210px, 40vh, 380px); aspect-ratio: 1; margin: 0; padding: 0; border: 0;
+  border-radius: 50%; background: none; color: #fff; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.altron-orb:disabled { cursor: default; }
+.altron-orb-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.altron-orb .talk-icon { position: relative; width: 44px; height: 44px; color: #06151A; }
+.altron-orb:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+/* Цвет заголовков — с классом сцены: общее правило UI v2 красит h2 своими чернилами */
+.altron .altron-title { margin: 2px 0 0; color: var(--text); font-size: clamp(1.3rem, 2.3vw, 1.75rem); font-weight: 600; line-height: 1.25; }
+.altron-heard { margin: 0; max-width: 46ch; min-height: 1.45em; color: var(--hint); font-size: 1rem; line-height: 1.45; overflow-wrap: anywhere; }
+.altron-note { margin: 4px 0 0; max-width: 46ch; color: var(--st-note); font-size: .9rem; line-height: 1.4; }
+
+.altron-answer { width: min(100%, 660px); margin-top: 10px; padding: 16px 18px; border: 1px solid var(--st-hair); border-radius: 18px;
+  background: var(--st-answer); box-shadow: var(--st-shadow); text-align: left; animation: altron-rise .22s ease-out; }
+.altron-badge { display: block; margin-bottom: 6px; color: var(--hint); font-size: .78rem; }
+.altron-text { margin: 0; max-height: 34vh; overflow-y: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 1.05rem; line-height: 1.5; }
+.altron-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.altron-btn { min-height: 44px; padding: 0 16px; border: 1px solid var(--st-ctl-line); border-radius: 12px; background: var(--st-ctl);
+  color: var(--text); font: inherit; font-weight: 600; cursor: pointer; transition: background .15s ease-out; }
+.altron-btn:hover:not(:disabled) { background: var(--st-ctl-hover); }
+.altron-btn:disabled { opacity: .55; cursor: default; }
+/* Единственная залитая кнопка области ответа — «Да»: градиент UI v3, как у главной кнопки приложения */
+.altron-btn.yes { min-width: 96px; border-color: transparent; background: linear-gradient(135deg, var(--accent), var(--accent-deep)); color: var(--accent-text); }
+.altron-btn.yes:hover:not(:disabled) { background: linear-gradient(135deg, var(--accent), var(--accent-deep)); filter: brightness(1.08); }
+.altron-btn.link { border-style: dashed; font-weight: 500; }
+.altron-btn:focus-visible, .altron-close:focus-visible, .altron-row:focus-visible, .altron-chip:focus-visible, .altron-more:focus-visible,
+.altron-big.as-button:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.altron-foot { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 6px 12px; margin-top: 16px; }
+.altron-tip { color: var(--faint); font-size: .82rem; }
+
+.altron-panel { min-width: 0; padding: 14px 8px; border: 1px solid var(--st-hair); border-radius: 16px; background: var(--st-panel);
+  box-shadow: var(--st-shadow); text-align: left; animation: altron-rise .28s ease-out both; }
+/* Строки панели подсвечиваются под мышью от края до края, поэтому отступ слева и справа — у содержимого, а не у панели */
+.altron-panel > :not(.altron-rows) { margin-left: 8px; margin-right: 8px; }
+.altron .altron-panel h3 { margin-top: 0; margin-bottom: 8px; color: var(--hint); font-family: var(--ui); font-size: .84rem; font-weight: 600; letter-spacing: 0; }
+.altron-big { display: flex; align-items: baseline; gap: 8px; margin-top: 0; margin-bottom: 0; }
+.altron-big b { font-size: 2.1rem; font-weight: 600; line-height: 1.1; }
+.altron-big span { color: var(--hint); font-size: .92rem; }
+.altron-big.as-button { padding: 0; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; cursor: pointer; }
+.altron-sub { margin-top: 4px; margin-bottom: 0; color: var(--hint); font-size: .84rem; line-height: 1.4; }
+.altron-sub.tail { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--st-hair); }
+.altron-rows { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; margin: 10px 0 0; padding: 0; list-style: none; }
+.altron-panel h3 + .altron-rows { margin-top: 0; }
+.altron-row { display: flex; align-items: baseline; gap: 10px; width: 100%; min-height: 38px; margin: 0; padding: 6px 8px; border: 0;
+  border-radius: 10px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.altron-row:hover { background: var(--st-row); }
+.altron-row time { flex: none; min-width: 3.1em; color: var(--accent-ink); font-weight: 500; }
+/* Длинная строка (дело, «важно в анкете») — в две строки, а не обрывается на полуслове */
+.altron-row .who { flex: 1; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.altron-row .dim { flex: none; color: var(--hint); font-size: .84rem; }
+/* Коралловый — только срочное сегодня (DESIGN.md) */
+.altron-row.hot .dim, .altron-row.hot time { color: var(--st-hot); }
+.altron-more { margin-top: 8px; margin-bottom: 0; padding: 0; border: 0; background: none; color: var(--link); font: inherit; font-size: .86rem; cursor: pointer; }
+.altron-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.altron-chip { min-height: 38px; padding: 0 13px; border: 1px solid var(--st-ctl-line); border-radius: 999px; background: var(--st-ctl); color: var(--text);
+  font: inherit; font-size: .88rem; cursor: pointer; }
+.altron-chip:hover:not(:disabled) { background: var(--st-ctl-hover); }
+.altron-chip:disabled { opacity: .55; cursor: default; }
+
+@keyframes altron-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* Узкий экран (телефон, планшет стоя): одна колонка — шар и ответ сверху, панели дня ниже */
+@media (max-width: 980px) {
+  .altron-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'center' 'first' 'second'; gap: 14px; padding-top: 6px; }
+  .altron-orb { width: clamp(170px, 54vw, 250px); }
+  .altron-clock { display: none; }
+  .altron-text { max-height: none; }
+  .altron-btn, .altron-chip { min-height: 44px; }
+  .altron-row { min-height: 44px; }
+}
+@media (max-width: 420px) {
+  .altron { padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); }
+  .altron-id span { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .altron-answer, .altron-panel { animation: none; }
+}

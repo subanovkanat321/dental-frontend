@@ -25811,12 +25811,23 @@ export interface components {
             debtSom?: number;
             /** Format: int64 */
             revenueSom?: number;
+            upcoming: components["schemas"]["DayCardNext"][];
+            /** Format: int32 */
+            tomorrow: number;
+            todo: components["schemas"]["DayCardTodo"][];
         };
         DayCardNext: {
             /** Format: date-time */
             startAt: string;
             patient: string;
             doctor?: string;
+            link: string;
+        };
+        DayCardTodo: {
+            title: string;
+            /** Format: date-time */
+            dueAt?: string;
+            overdue: boolean;
             link: string;
         };
         VisitReportsSent: {

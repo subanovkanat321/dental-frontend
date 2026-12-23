@@ -19,6 +19,8 @@ const plain = (text: string): Answered => ({ handled: true, text, rows: [], keep
 let phrases: string[] = []
 /** Чем кончится попытка слушать, если фраз нет: молчание или отказ в микрофоне. */
 let micError: string | null = null
+/** Микрофон слушает, пока его не остановят (нажатием на экране, «Закончить»), а не выключается сам. */
+let holdMic = false
 
 /** Поддельное распознавание браузера: включили — «услышало» очередную фразу и выключилось. */
 class FakeSpeech {
@@ -33,10 +35,13 @@ class FakeSpeech {
       const said = phrases.shift()
       if (said) this.onresult?.({ resultIndex: 0, results: [{ isFinal: true, 0: { transcript: said } }] })
       else if (micError) this.onerror?.({ error: micError })
+      else if (holdMic) return
       this.onend?.()
     }, 0)
   }
-  stop() {}
+  stop() {
+    if (holdMic) window.setTimeout(() => this.onend?.(), 0)
+  }
 }
 
 /** Что произнёс голос устройства (без беззвучной «будящей» реплики). */
@@ -99,6 +104,7 @@ function voice(info: Partial<Voice> = {}) {
 beforeEach(() => {
   phrases = []
   micError = null
+  holdMic = false
   spoken = []
   played = 0
   vi.stubGlobal('webkitSpeechRecognition', FakeSpeech)
@@ -126,9 +132,19 @@ async function openChat() {
   return { user, panel }
 }
 
-/** Разговор окончен: сцены нет, поле вопроса вернулось. */
-async function ended(panel: HTMLElement) {
-  await waitForSlow(() => expect(within(panel).queryByRole('region', { name: 'Альтрон — разговор голосом' })).not.toBeInTheDocument())
+const STAGE = 'Альтрон — разговор голосом'
+/** Экран «Альтрона»: поверх приложения, не внутри окна чата. */
+const stage = () => screen.getByRole('dialog', { name: STAGE })
+
+/** Замолчали — разговор окончен сам: микрофон выключен, экран остался, шар ждёт нажатия. */
+async function paused() {
+  await waitForSlow(() => expect(within(stage()).getByRole('button', { name: 'Начать разговор' })).toBeInTheDocument())
+  expect(within(stage()).getByText('пауза')).toBeInTheDocument()
+}
+
+/** Экран закрыт («стоп», «Закончить», ✕) — снова переписка с полем вопроса. */
+async function closed(panel: HTMLElement) {
+  await waitForSlow(() => expect(screen.queryByRole('dialog', { name: STAGE })).not.toBeInTheDocument())
   // После ответа помощника по базе знаний поле называется «Дописать» — та же переписка
   expect(within(panel).getByRole('textbox', { name: /^(Ваш вопрос|Дописать)$/ })).toBeInTheDocument()
 }
@@ -150,20 +166,29 @@ test('«Альтрон»: вопрос голосом — ответ в чате
   expect(start.closest('form')).toBe(within(panel).getByRole('button', { name: 'Спросить' }).closest('form'))
   expect(within(panel).queryByRole('button', { name: /голосом|Говорить/i })).not.toBeInTheDocument()
   await user.click(start)
-  // Сцена вместо поля вопроса: кружок, «Закончить»
-  expect(await within(panel).findByRole('region', { name: 'Альтрон — разговор голосом' })).toBeInTheDocument()
-  expect(within(panel).queryByRole('textbox', { name: 'Ваш вопрос' })).not.toBeInTheDocument()
+  // Разговор — на своём экране поверх приложения: шар, «Закончить»
+  expect(await screen.findByRole('dialog', { name: STAGE })).toBeInTheDocument()
+  expect(within(stage()).getByRole('button', { name: 'Закончить' })).toBeInTheDocument()
   // Обращение «Альтрон» — не часть вопроса
   await waitForSlow(() => expect(asked).toEqual([{ text: 'кто не подтвердил завтра?' }]))
   // Вопрос и ответ — в переписке, как набранные; кнопка ответа на месте
   expect(await within(panel).findByText('кто не подтвердил завтра?')).toBeInTheDocument()
   expect(within(panel).getByText(/Завтра не подтвердили: 1/)).toBeInTheDocument()
   expect(within(panel).getByRole('button', { name: 'Открыть приём' })).toBeInTheDocument()
+  // …и на экране «Альтрона»: вопрос, ответ и переход — нажать пальцем
+  expect(within(stage()).getByText('«кто не подтвердил завтра?»')).toBeInTheDocument()
+  expect(within(stage()).getByText(/Завтра не подтвердили: 1/)).toBeInTheDocument()
+  expect(within(stage()).getByRole('button', { name: 'Открыть приём' })).toBeInTheDocument()
   await waitForSlow(() => expect(spoken).toEqual(['Слушаю.', 'Завтра не подтвердили: 1. 10:00, Тестова А.']))
-  // Больше ничего не сказали — микрофон выключен, поле вопроса вернулось; подсказки «не услышал» нет: вопрос уже был
-  await ended(panel)
-  expect(within(panel).queryByText(NOTE_SILENT)).not.toBeInTheDocument()
+  // Больше ничего не сказали — микрофон выключен, ответ остался на экране; подсказки «не услышал» нет: вопрос уже был
+  await paused()
+  expect(within(stage()).getByText(/Завтра не подтвердили: 1/)).toBeInTheDocument()
+  expect(screen.queryByText(NOTE_SILENT)).not.toBeInTheDocument()
   expect(support).toBe(0)
+  // «Закончить» — снова переписка, с тем же вопросом и ответом
+  await user.click(within(stage()).getByRole('button', { name: 'Закончить' }))
+  await closed(panel)
+  expect(within(panel).getByText(/Завтра не подтвердили: 1/)).toBeInTheDocument()
 })
 
 test('карточку подтверждают словом «да»: запись — только после него; «спасибо» заканчивает разговор', async () => {
@@ -190,7 +215,8 @@ test('карточку подтверждают словом «да»: запи�
   expect(pressed).toEqual([{ data: 'as:tok:y' }])
   // Кнопки под подтверждённой карточкой убраны, как после нажатия
   expect(within(panel).queryByRole('button', { name: '✅ Да' })).not.toBeInTheDocument()
-  await ended(panel)
+  // «Спасибо» — разговор окончен: экран закрылся сам
+  await closed(panel)
 })
 
 test('«нет» — отмена карточки; слово «да» внутри длинной фразы — не подтверждение, а новый вопрос', async () => {
@@ -216,15 +242,15 @@ test('«нет» — отмена карточки; слово «да» внут
   await user.click(await within(panel).findByRole('button', { name: 'Альтрон' }))
   await waitForSlow(() => expect(asked).toEqual(['отмени запись Тестовой', 'да, а кто следующий']))
   expect(pressed).toEqual([])
-  await ended(panel)
+  await paused()
 
-  // Новый разговор: на ту же карточку — «нет»
+  // Новый разговор — нажатием на шар: на ту же карточку — «нет»
   asked.length = 0
   phrases = ['отмени запись Тестовой', 'Нет, не надо']
-  await user.click(within(panel).getByRole('button', { name: 'Альтрон' }))
+  await user.click(within(stage()).getByRole('button', { name: 'Начать разговор' }))
   await waitForSlow(() => expect(pressed).toEqual([{ data: 'as:c:n' }]))
   await waitForSlow(() => expect(spoken.at(-1)).toBe('Отменил, ничего не сделал.'))
-  await ended(panel)
+  await paused()
 })
 
 test('вариант внутри карточки называют голосом: «второй» или название; варианты «Альтрон» читает вслух', async () => {
@@ -245,7 +271,7 @@ test('вариант внутри карточки называют голосо
   await user.click(await within(panel).findByRole('button', { name: 'Альтрон' }))
   await waitForSlow(() => expect(pressed).toEqual([{ data: 'as:p:p:2' }]))
   expect(spoken[1]).toBe('Кого записать? Варианты: первый, Асанов Бакыт; второй, Тестов Бакыт. Назовите вариант.')
-  await ended(panel)
+  await paused()
 })
 
 test('кнопку, которая действует сразу («Неявка»), голосом не нажать — у неё нет роли', async () => {
@@ -264,7 +290,10 @@ test('кнопку, которая действует сразу («Неявка
   // «неявка» ушла помощнику как новая фраза (он спросит карточкой), а не нажала кнопку
   await waitForSlow(() => expect(asked).toEqual(['кто следующий', 'неявка']))
   expect(pressed).toBe(0)
-  await ended(panel)
+  await paused()
+  // На экране «Альтрона» таких кнопок нет вовсе: действие без подтверждения — только в переписке
+  expect(within(stage()).queryByRole('button', { name: /Неявка|Состоялся/ })).not.toBeInTheDocument()
+  expect(within(panel).getAllByRole('button', { name: '🚫 Неявка' }).length).toBeGreaterThan(0)
 })
 
 test('вопрос о приложении — помощнику по базе знаний: ответ тоже вслух; помощник выключен — людям голосом не пишем', async () => {
@@ -286,7 +315,10 @@ test('вопрос о приложении — помощнику по базе 
   await user.click(await within(panel).findByRole('button', { name: 'Альтрон' }))
   await waitForSlow(() => expect(spoken).toEqual(['Слушаю.', 'Карточка приёма → Принять доплату.']))
   expect(support).toBe(1)
-  await ended(panel)
+  await paused()
+  // Ответ помощника по базе знаний — тоже на экране; пометки «без ИИ» у него нет
+  expect(within(stage()).getByText('Карточка приёма → «Принять доплату».')).toBeInTheDocument()
+  expect(within(stage()).queryByText(/без ИИ/)).not.toBeInTheDocument()
 })
 
 test('помощник по базе знаний выключен — нерасслышанная фраза не становится обращением в техподдержку', async () => {
@@ -301,7 +333,7 @@ test('помощник по базе знаний выключен — нера�
   await user.click(await within(panel).findByRole('button', { name: 'Альтрон' }))
   await waitForSlow(() => expect(spoken.at(-1)).toMatch(/Напишите его текстом/))
   expect(support).toBe(0)
-  await ended(panel)
+  await paused()
 })
 
 test('озвучка сервера: текст ответа — на /api/assist/speak, звук играет; сервер отказал — дальше голос устройства', async () => {
@@ -328,29 +360,116 @@ test('озвучка сервера: текст ответа — на /api/assis
   expect(sent.every((t) => t.length <= 80)).toBe(true)
   await waitForSlow(() => expect(played).toBe(2))
   expect(spoken).toEqual([])
-  await ended(panel)
+  await paused()
 
   // Сервер отказал (потолок на сутки) — эта же реплика звучит голосом устройства, и следующие тоже, без новых попыток
   refuse = true
   sent.length = 0
   phrases = ['что у меня сегодня']
-  await user.click(within(panel).getByRole('button', { name: 'Альтрон' }))
+  await user.click(within(stage()).getByRole('button', { name: 'Начать разговор' }))
   await waitForSlow(() => expect(spoken).toEqual(['Слушаю.', 'Сегодня у вас 3 приёма. Первый, в 9:00, лечение кариеса. Остальное — на экране.']))
   expect(sent).toEqual(['Слушаю.'])
-  await ended(panel)
+  await paused()
 })
 
-test('нет доступа к микрофону — подсказка; ничего не сказали с самого начала — «не услышал»; «Закончить» прерывает', async () => {
+test('нет доступа к микрофону — подсказка; ничего не сказали с самого начала — «не услышал»; закрыли экран — подсказка в чате', async () => {
   micError = 'not-allowed'
   const { user, panel } = await openChat()
   await user.click(await within(panel).findByRole('button', { name: 'Альтрон' }))
-  expect(await within(panel).findByText(NOTE_DENIED)).toBeInTheDocument()
-  await ended(panel)
+  expect(await within(stage()).findByText(NOTE_DENIED)).toBeInTheDocument()
+  // Пока открыт экран, подсказка одна — на нём, а не ещё и в переписке под ним
+  expect(screen.getAllByText(NOTE_DENIED)).toHaveLength(1)
+  await paused()
 
   micError = null
-  await user.click(within(panel).getByRole('button', { name: 'Альтрон' }))
-  expect(await within(panel).findByText(NOTE_SILENT)).toBeInTheDocument()
-  expect(within(panel).queryByText(NOTE_DENIED)).not.toBeInTheDocument()
+  await user.click(within(stage()).getByRole('button', { name: 'Начать разговор' }))
+  expect(await within(stage()).findByText(NOTE_SILENT)).toBeInTheDocument()
+  expect(screen.queryByText(NOTE_DENIED)).not.toBeInTheDocument()
+  await paused()
+  // ✕ — экран закрыт, причина осталась перед глазами в переписке
+  await user.click(within(stage()).getByRole('button', { name: 'Закрыть' }))
+  await closed(panel)
+  expect(within(panel).getByText(NOTE_SILENT)).toBeInTheDocument()
+})
+
+test('экран «Альтрона»: «Да» можно нажать, пока он слушает, — запись после нажатия, слушать он перестаёт', async () => {
+  const pressed: unknown[] = []
+  server.use(
+    http.post('*/api/assist/chat', () => HttpResponse.json({
+      ...plain('📅 Записать?\nТестов Б. · завтра 15:00'),
+      rows: [[{ text: '✅ Да', data: 'as:tok:y', role: 'yes' }, { text: '✖ Отмена', data: 'as:tok:n', role: 'no' }]],
+    } satisfies Answered)),
+    http.post('*/api/assist/press', async ({ request }) => {
+      pressed.push(await request.json())
+      return HttpResponse.json(plain('✅ Записал: Тестов Б., завтра 15:00') satisfies Answered)
+    }),
+  )
+  // Микрофон слушает, пока его не остановят: «Альтрон» прочитал карточку и ждёт ответа
+  holdMic = true
+  phrases = ['запиши Бакыта на завтра на 15:00']
+  const { user, panel } = await openChat()
+  await user.click(await within(panel).findByRole('button', { name: 'Альтрон' }))
+  const yes = await within(stage()).findByRole('button', { name: 'Да' })
+  expect(within(stage()).getByRole('button', { name: 'Нет' })).toBeInTheDocument()
+  await waitForSlow(() => expect(within(stage()).getByRole('button', { name: 'Я договорил — ответить' })).toBeInTheDocument())
+  expect(pressed).toEqual([])
+  await user.click(yes)
+  await waitForSlow(() => expect(pressed).toEqual([{ data: 'as:tok:y' }]))
+  // Ответ на нажатие — на экране и вслух; вопросом показана нажатая кнопка
+  expect(await within(stage()).findByText(/Записал: Тестов Б/)).toBeInTheDocument()
+  expect(within(stage()).getByText('«Да»')).toBeInTheDocument()
+  await waitForSlow(() => expect(spoken.at(-1)).toBe('Записал: Тестов Б., завтра 15:00.'))
+  // Карточка подтверждена — кнопок «Да / Нет» больше нет ни на экране, ни в переписке
+  expect(within(stage()).queryByRole('button', { name: 'Да' })).not.toBeInTheDocument()
+  expect(within(panel).queryByRole('button', { name: '✅ Да' })).not.toBeInTheDocument()
+  // «Закончить» — микрофон отпущен, экран закрыт
+  await user.click(within(stage()).getByRole('button', { name: 'Закончить' }))
+  await closed(panel)
+})
+
+test('экран «Альтрона»: день клиники вокруг шара; подсказка «Спросите» — ответ программы вслух и с пометкой «без ИИ»', async () => {
+  const quick: unknown[] = []
+  let chat = 0
+  server.use(
+    http.get('*/api/assist/day', () => HttpResponse.json({
+      own: true, total: 4, done: 1, left: 3, unconfirmedTomorrow: 2, unconfirmedLink: 'screen=booked&day=tomorrow&unconfirmed=1', tasks: 3, tomorrow: 5,
+      next: { startAt: '2026-11-02T08:30:00Z', patient: 'Т. А.', link: 'appointment=5' },
+      upcoming: [{ startAt: '2026-11-02T08:30:00Z', patient: 'Т. А.', link: 'appointment=5' }, { startAt: '2026-11-02T09:00:00Z', patient: 'Т. Б.', link: 'appointment=6' }],
+      todo: [{ title: 'Позвонить в лабораторию', dueAt: '2026-11-02T04:00:00Z', overdue: true, link: 'screen=tasks&task=9' }],
+    } satisfies Schemas['DayCardDay'])),
+    http.get('*/api/assist/quick', () => HttpResponse.json([{ id: 'NEXT', label: 'Кто следующий' }, { id: 'TODAY', label: 'Расписание на сегодня' }] satisfies Schemas['AssistChatQuickChip'][])),
+    http.post('*/api/assist/quick', async ({ request }) => {
+      quick.push(await request.json())
+      return HttpResponse.json({ ...plain('Следующий — Т. А. в 14:30.'), template: true } satisfies Answered)
+    }),
+    http.post('*/api/assist/chat', () => { chat++; return HttpResponse.json(plain('—') satisfies Answered) }),
+  )
+  const { user, panel } = await openChat()
+  await user.click(await within(panel).findByRole('button', { name: 'Альтрон' }))
+  // День — по данным сервера: приёмы (пациент — инициалы), завтра, дела; выручки у этой роли нет — панели кассы нет
+  const today = await within(stage()).findByRole('region', { name: 'Сегодня' })
+  expect(within(today).getByText('4')).toBeInTheDocument()
+  expect(within(today).getByText('пришли 1 · ещё ждём 3')).toBeInTheDocument()
+  expect(within(today).getByRole('button', { name: /14:30\s*Т\. А\./ })).toBeInTheDocument()
+  expect(within(today).getByText('Завтра — 5 приёмов')).toBeInTheDocument()
+  const tasks = within(stage()).getByRole('region', { name: 'Дела на сегодня · 3' })
+  expect(within(tasks).getByRole('button', { name: /Позвонить в лабораторию\s*срок прошёл/ })).toBeInTheDocument()
+  expect(within(tasks).getByRole('button', { name: 'Ещё 2 — все задачи' })).toBeInTheDocument()
+  expect(within(stage()).queryByRole('region', { name: /выручка/i })).not.toBeInTheDocument()
+  expect(within(stage()).getByRole('button', { name: 'Не подтвердили завтра: 2' })).toBeInTheDocument()
+  // Замолчали — пауза; подсказку можно нажать и на паузе: разговор начнётся сразу с ответа, без «Слушаю»
+  await paused()
+  spoken = []
+  await user.click(within(stage()).getByRole('button', { name: 'Кто следующий' }))
+  await waitForSlow(() => expect(quick).toEqual([{ id: 'NEXT' }]))
+  await waitForSlow(() => expect(spoken).toEqual(['Следующий, Т. А. в 14:30.']))
+  expect(within(stage()).getByText('«Кто следующий»')).toBeInTheDocument()
+  expect(within(stage()).getByText('По данным клиники — без ИИ')).toBeInTheDocument()
+  // Готовый вопрос считает программа: помощнику с ИИ он не уходит; в переписке — вопрос и ответ
+  expect(chat).toBe(0)
+  expect(within(panel).getByText('Кто следующий')).toBeInTheDocument()
+  expect(within(panel).getByText('Следующий — Т. А. в 14:30.')).toBeInTheDocument()
+  await paused()
 })
 
 test('устройство не умеет слушать (нет распознавания ни на сервере, ни в браузере) — «Альтрона» в чате нет', async () => {
@@ -382,8 +501,10 @@ test('«Помощь → Альтрон — голосом»: с любого э
   const panel = await screen.findByRole('complementary', { name: 'Помощь' })
   await waitForSlow(() => expect(asked).toEqual([{ text: 'что у меня сегодня' }]))
   await waitForSlow(() => expect(spoken).toEqual(['Слушаю.', 'Сегодня приёмов нет.']))
-  await ended(panel)
-  // Разговор окончен — чат остался открытым, с перепиской
+  await paused()
+  // Экран закрыли — чат остался открытым, с перепиской
+  await userEvent.keyboard('{Escape}')
+  await closed(panel)
   expect(within(panel).getByText('Сегодня приёмов нет.')).toBeInTheDocument()
 })
 

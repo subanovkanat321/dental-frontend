@@ -162,7 +162,7 @@ export const server = setupServer(
   // Распознавание речи на сервере не настроено — микрофона в чате нет (тест голоса включает сам)
   // Карточка дня Tish AI: пустой день — без денег и медкарты (тесты дня ставят свои цифры)
   http.get('*/api/assist/day', () => HttpResponse.json({ own: true, total: 0, done: 0, left: 0, unconfirmedTomorrow: 0,
-    unconfirmedLink: 'screen=booked&day=tomorrow&unconfirmed=1', tasks: 0 } satisfies Schemas['DayCardDay'])),
+    unconfirmedLink: 'screen=booked&day=tomorrow&unconfirmed=1', tasks: 0, upcoming: [], tomorrow: 0, todo: [] } satisfies Schemas['DayCardDay'])),
   http.get('*/api/assist/voice', () => HttpResponse.json({ available: false, speech: false, speechMaxChars: 600 } satisfies Schemas['AssistControllerVoice'])),
   http.get('*/api/me/password', () => HttpResponse.json({ phoneLogin: false, passwordSet: false, temporary: false, telegram: false, telegramCode: false } satisfies Schemas['PasswordControllerPasswordState'])),
   // «Мой профиль → Почта»: по умолчанию почта на сервере не настроена — блока нет (почту проверяет profileEmail.test)

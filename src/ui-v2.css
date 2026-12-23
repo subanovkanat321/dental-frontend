@@ -335,6 +335,14 @@
 
   /* Шапка страницы под крупным заголовком — без белой полосы */
   .ui-v2 .toolbar.sticky-head { background: none; box-shadow: none !important; }
+  /* «Касса»: шапка с клиникой и периодом на телефоне остаётся наверху (crm.css). Содержимое уехало под неё — под кнопками
+     подложка-стекло во всю ширину экрана, иначе карточки просвечивают сквозь шапку и текст ложится на текст (владелец, 2026-12-23) */
+  .ui-v2 .cash > .toolbar.sticky-head { margin-inline: -16px; padding-inline: 16px; }
+  .ui-v2 .cash > .toolbar.sticky-head.stuck {
+    background: color-mix(in srgb, var(--v2-page) 90%, transparent);
+    -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2);
+    box-shadow: 0 1px 0 var(--separator), 0 12px 18px -16px rgba(15, 42, 48, .4) !important;
+  }
 
   /* «Пациенты → Все»: большой круглый поиск, фильтры «таблетками», список — белой карточкой со строками 17px */
   .ui-v2 .patients-head .search { min-height: 52px; }
