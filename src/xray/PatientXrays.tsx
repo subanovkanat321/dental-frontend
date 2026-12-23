@@ -49,7 +49,7 @@ export function PatientXrays({ patientId }: { patientId: number }) {
                 <span className="hint small">{[dayText(e.doneOn), e.device, e.createdName, e.note].filter(Boolean).join(' · ')}</span>
               </div>
               <span className="num xray-dose">{doseText(e.totalUsv, e.estimated)}</span>
-              {e.canDelete && <RowMenu label={`Действия: ${examTitle(e)}`} items={[{ label: 'Удалить запись', icon: 'trash', danger: true, onSelect: () => void del(e) }]} />}
+              {e.canDelete && <RowMenu label={`Действия: ${examTitle(e)}`} items={[{ label: 'Удалить запись', tone: 'bad', onSelect: () => void del(e) }]} />}
             </li>
           ))}
         </ul>
