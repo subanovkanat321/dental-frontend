@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import { useBack } from '../lib/back'
+import { ToothWarrantyLine } from '../warranty/WarrantyHint'
 import { PLAN_STORY_TEXT, planStory, toothName, type BigToothLook } from './bigToothText'
 import type { PlanKind } from './planKinds'
 import { canalsText } from './canals'
@@ -111,6 +112,8 @@ export function BigTooth({ number, look, patientId, phone, plan, note, onClose }
           <h3>Сейчас</h3>
           <p>{stateText(number, state, look.surfaces, look.endo)}</p>
           {canals && <p className="hint small">Каналы: {canals}</p>}
+          {/* Работа на этом зубе ещё на гарантии («Гарантии на работы») — видно, пока смотрят зуб с пациентом */}
+          {patientId != null && <ToothWarrantyLine patientId={patientId} tooth={number} />}
           <TreatmentSteps look={look} />
           {hasFuture && (
             <>

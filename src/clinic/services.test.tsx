@@ -419,6 +419,47 @@ test('«Профосмотр через»: свой срок услуги сох
   expect(bodies[1]).not.toHaveProperty('recallMonths')
 })
 
+test('«Гарантия на работу»: срок услуги сохраняется и виден в таблице; «Без гарантии» — шлём 0, сервер уберёт', async () => {
+  let list: Schemas['ServiceTypeView'][] = [
+    { id: 1, name: 'Пломба световая', durationMinutes: 45, category: 'Терапия', active: true },
+    { id: 2, name: 'Коронка циркониевая', durationMinutes: 60, category: 'Ортопедия', active: true, warrantyMonths: 24 },
+  ]
+  const bodies: Schemas['ServiceTypeControllerRequest'][] = []
+  server.use(
+    http.get('*/api/clinic', () => HttpResponse.json({ recallMonths: 6 })),
+    http.get('*/api/service-types', () => HttpResponse.json(list)),
+    http.put('*/api/service-types/:id', async ({ request, params }) => {
+      const body = await request.json() as Schemas['ServiceTypeControllerRequest']
+      bodies.push(body)
+      // Как сервер: не прислали — срок остаётся, 0 — без гарантии
+      list = list.map((s) => (String(s.id) === params.id
+        ? { ...s, warrantyMonths: body.warrantyMonths == null ? s.warrantyMonths : body.warrantyMonths || undefined } : s))
+      return HttpResponse.json(list.find((s) => String(s.id) === params.id))
+    }),
+  )
+  const user = userEvent.setup()
+  renderApp()
+  const table = await screen.findByRole('table', { name: 'Услуги' })
+  expect(within(table).getByText('🛡 гарантия 2 года')).toBeInTheDocument()
+
+  await user.click(within(table).getByRole('button', { name: 'Пломба световая' }))
+  const panel = await screen.findByRole('complementary', { name: 'Услуга' })
+  const field = within(panel).getByRole('combobox', { name: 'Гарантия на работу' })
+  expect(field).toHaveTextContent('Без гарантии')
+  await choose(field, '1 год')
+  await user.click(within(panel).getByRole('button', { name: 'Сохранить' }))
+  expect(await within(panel).findByText('Услуга сохранена')).toBeInTheDocument()
+  expect(bodies[0]).toMatchObject({ name: 'Пломба световая', warrantyMonths: 12 })
+  expect(await within(table).findByText('🛡 гарантия 1 год')).toBeInTheDocument()
+
+  // Убрали срок — 0: «не прислали» сервер понял бы как «не менять»
+  await choose(field, 'Без гарантии')
+  await user.click(within(panel).getByRole('button', { name: 'Сохранить' }))
+  await waitForSlow(() => expect(bodies).toHaveLength(2))
+  expect(bodies[1]).toMatchObject({ warrantyMonths: 0 })
+  await waitForSlow(() => expect(within(table).queryByText('🛡 гарантия 1 год')).toBeNull())
+})
+
 test('«Профосмотр по умолчанию»: админ меняет срок клиники', async () => {
   let months = 6
   const saved: unknown[] = []

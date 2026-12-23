@@ -5092,6 +5092,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{patientId}/warranties/{warrantyId}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["annul"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/patients/{patientId}/warranties/{warrantyId}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/patients/{patientId}/warranties/{warrantyId}/claims": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["claim"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{patientId}/tooth-report/save": {
         parameters: {
             query?: never;
@@ -11012,6 +11060,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{patientId}/warranties": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_25"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{patientId}/tooth-report": {
         parameters: {
             query?: never;
@@ -11147,7 +11211,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_25"];
+        get: operations["list_26"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11179,7 +11243,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_26"];
+        get: operations["list_27"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11524,6 +11588,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patient/warranties": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["view_9"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patient/smile": {
         parameters: {
             query?: never;
@@ -11707,7 +11787,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["view_9"];
+        get: operations["view_10"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11739,7 +11819,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["view_10"];
+        get: operations["view_11"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11867,7 +11947,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["view_11"];
+        get: operations["view_12"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11963,7 +12043,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_27"];
+        get: operations["list_28"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12107,7 +12187,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_28"];
+        get: operations["list_29"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12123,7 +12203,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_29"];
+        get: operations["list_30"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12203,7 +12283,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_30"];
+        get: operations["list_31"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12427,7 +12507,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["view_12"];
+        get: operations["view_13"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12907,7 +12987,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["view_13"];
+        get: operations["view_14"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12955,7 +13035,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_31"];
+        get: operations["list_32"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13339,7 +13419,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_32"];
+        get: operations["list_33"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13435,7 +13515,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["view_14"];
+        get: operations["view_15"];
         put?: never;
         post?: never;
         delete?: never;
@@ -14063,6 +14143,22 @@ export interface paths {
         put?: never;
         post?: never;
         delete: operations["undo_1"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/patients/{patientId}/warranties/{warrantyId}/claims/{claimId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["deleteClaim"];
         options?: never;
         head?: never;
         patch?: never;
@@ -14731,6 +14827,8 @@ export interface components {
             /** @enum {string} */
             group?: "EXAM" | "HYGIENE" | "THERAPY" | "SURGERY" | "PROSTHETICS" | "ORTHODONTICS" | "IMPLANTS" | "AESTHETICS" | "KIDS" | "XRAY" | "OTHER";
             priceUnit?: string;
+            /** Format: int32 */
+            warrantyMonths?: number;
         };
         ServiceTypeView: {
             /** Format: int64 */
@@ -14749,6 +14847,8 @@ export interface components {
             priceUnit?: string;
             perCanal?: boolean;
             canalWork?: boolean;
+            /** Format: int32 */
+            warrantyMonths?: number;
         };
         ServiceSuppliesLine: {
             /** Format: int64 */
@@ -19069,6 +19169,56 @@ export interface components {
             phone?: string;
             telegram?: string;
             solo: boolean;
+        };
+        WarrantyControllerVoidRequest: {
+            reason?: string;
+        };
+        WarrantyView: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            appointmentId: number;
+            serviceName: string;
+            /** Format: int32 */
+            tooth?: number;
+            /** Format: int64 */
+            doctorId?: number;
+            doctorName?: string;
+            /** Format: int32 */
+            months: number;
+            /** Format: date */
+            startsOn: string;
+            /** Format: date */
+            endsOn: string;
+            /** @enum {string} */
+            status: "ACTIVE" | "EXPIRED" | "VOID";
+            /** Format: int32 */
+            daysLeft?: number;
+            voidReason?: string;
+            /** Format: date-time */
+            voidedAt?: string;
+            voidedBy?: string;
+            claims: components["schemas"]["WarrantyViewClaim"][];
+            canVoid: boolean;
+            canRestore: boolean;
+        };
+        WarrantyViewClaim: {
+            /** Format: int64 */
+            id: number;
+            /** Format: date */
+            claimedOn: string;
+            note: string;
+            /** Format: int64 */
+            appointmentId?: number;
+            by?: string;
+            canDelete: boolean;
+        };
+        WarrantyControllerClaimRequest: {
+            /** Format: date */
+            claimedOn?: string;
+            note?: string;
+            /** Format: int64 */
+            appointmentId?: number;
         };
         ToothReportsRequest: {
             fileIds?: number[];
@@ -23834,6 +23984,29 @@ export interface components {
             b: components["schemas"]["PatientView"];
             /** @enum {string} */
             reason: "PHONE" | "NAME_BIRTH" | "NAME" | "SITE";
+        };
+        MyWarrantiesCard: {
+            /** Format: int64 */
+            patientId: number;
+            /** Format: int64 */
+            clinicId: number;
+            clinicName: string;
+            items: components["schemas"]["MyWarrantiesItem"][];
+        };
+        MyWarrantiesItem: {
+            serviceName: string;
+            /** Format: int32 */
+            tooth?: number;
+            /** Format: date */
+            startsOn: string;
+            /** Format: date */
+            endsOn: string;
+            active: boolean;
+            /** Format: int32 */
+            daysLeft?: number;
+        };
+        MyWarrantiesView: {
+            cards: components["schemas"]["MyWarrantiesCard"][];
         };
         MySmileCheckup: {
             name?: string;
@@ -36767,6 +36940,83 @@ export interface operations {
             };
         };
     };
+    annul: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+                warrantyId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WarrantyControllerVoidRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WarrantyView"];
+                };
+            };
+        };
+    };
+    restore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+                warrantyId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WarrantyView"];
+                };
+            };
+        };
+    };
+    claim: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+                warrantyId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WarrantyControllerClaimRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WarrantyView"];
+                };
+            };
+        };
+    };
     save_8: {
         parameters: {
             query?: never;
@@ -47038,6 +47288,28 @@ export interface operations {
             };
         };
     };
+    list_25: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WarrantyView"][];
+                };
+            };
+        };
+    };
     options: {
         parameters: {
             query?: never;
@@ -47219,7 +47491,7 @@ export interface operations {
             };
         };
     };
-    list_25: {
+    list_26: {
         parameters: {
             query?: never;
             header?: never;
@@ -47263,7 +47535,7 @@ export interface operations {
             };
         };
     };
-    list_26: {
+    list_27: {
         parameters: {
             query?: never;
             header?: never;
@@ -47788,6 +48060,26 @@ export interface operations {
             };
         };
     };
+    view_9: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyWarrantiesView"];
+                };
+            };
+        };
+    };
     smile: {
         parameters: {
             query?: never;
@@ -48025,7 +48317,7 @@ export interface operations {
             };
         };
     };
-    view_9: {
+    view_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -48068,7 +48360,7 @@ export interface operations {
             };
         };
     };
-    view_10: {
+    view_11: {
         parameters: {
             query?: never;
             header?: never;
@@ -48240,7 +48532,7 @@ export interface operations {
             };
         };
     };
-    view_11: {
+    view_12: {
         parameters: {
             query?: never;
             header?: never;
@@ -48369,7 +48661,7 @@ export interface operations {
             };
         };
     };
-    list_27: {
+    list_28: {
         parameters: {
             query?: {
                 done?: boolean;
@@ -48567,7 +48859,7 @@ export interface operations {
             };
         };
     };
-    list_28: {
+    list_29: {
         parameters: {
             query?: {
                 patientId?: number;
@@ -48589,7 +48881,7 @@ export interface operations {
             };
         };
     };
-    list_29: {
+    list_30: {
         parameters: {
             query?: never;
             header?: never;
@@ -48707,7 +48999,7 @@ export interface operations {
             };
         };
     };
-    list_30: {
+    list_31: {
         parameters: {
             query?: {
                 before?: number;
@@ -49009,7 +49301,7 @@ export interface operations {
             };
         };
     };
-    view_12: {
+    view_13: {
         parameters: {
             query: {
                 month: string;
@@ -49655,7 +49947,7 @@ export interface operations {
             };
         };
     };
-    view_13: {
+    view_14: {
         parameters: {
             query?: never;
             header?: never;
@@ -49717,7 +50009,7 @@ export interface operations {
             };
         };
     };
-    list_31: {
+    list_32: {
         parameters: {
             query?: never;
             header?: never;
@@ -50255,7 +50547,7 @@ export interface operations {
             };
         };
     };
-    list_32: {
+    list_33: {
         parameters: {
             query?: never;
             header?: never;
@@ -50389,7 +50681,7 @@ export interface operations {
             };
         };
     };
-    view_14: {
+    view_15: {
         parameters: {
             query?: never;
             header?: never;
@@ -51275,6 +51567,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClinicPaymentsPlan"];
+                };
+            };
+        };
+    };
+    deleteClaim: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+                warrantyId: number;
+                claimId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WarrantyView"];
                 };
             };
         };

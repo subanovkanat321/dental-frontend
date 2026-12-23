@@ -16,6 +16,7 @@ import { SourceLine } from '../patients/SourceLine'
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { anamnesisStale, useAnamnesis } from '../api/anamnesis'
 import { AnamnesisBlock, MedAlertPill } from '../medical/Anamnesis'
+import { WarrantyHint } from '../warranty/WarrantyHint'
 import { QuickAllergy } from '../medical/QuickAllergy'
 import { HomeSignButton } from '../contract/HomeSign'
 import { useVisitLayout } from '../lib/visitLayout'
@@ -762,6 +763,10 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
             </div>
           )
         })()}
+        {/* Гарантии на прошлые работы: до приёма регистратор видит, что случай может быть гарантийным */}
+        {(a.status === 'SCHEDULED' || a.status === 'REQUESTED') && a.patient.id != null && (
+          <WarrantyHint patientId={a.patient.id} exceptAppointmentId={a.id} onOpen={onOpenPatient ? () => onOpenPatient(a.patient.id) : undefined} />
+        )}
         {/* «📲 Отправить анкету» (2026-12-12, владелец): анкеты нет или она старше года — отправить пациенту ссылку заранее,
             вручную (сама уходит только «Анкета до визита» после онлайн-записи). Тот же «Заполнить дома», что в медкарте, и
             те же, кто может там: врач приёма и руководитель (ассистент — только смотрит). Только у принятой будущей записи:

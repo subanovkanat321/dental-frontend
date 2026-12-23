@@ -202,6 +202,15 @@ const RU: Record<string, string> = {
   entering: 'Открываем ваш кабинет…',
   noConnection: 'Нет связи — проверьте интернет и попробуйте ещё раз.',
   retry: 'Повторить',
+  warrantyEyebrow: 'Гарантии',
+  warrantyTitle: 'Мои гарантии',
+  warrantyHint: 'Работы, на которые клиника дала гарантию. Если с работой что-то случилось до конца срока — обратитесь в клинику и скажите про гарантию.',
+  warrantyTooth: 'зуб {tooth}',
+  warrantyDone: 'сделано {date}',
+  warrantyUntil: 'Гарантия до {date}',
+  warrantyExpired: 'Гарантия закончилась {date}',
+  warrantyLeft: 'остался {n} день|осталось {n} дня|осталось {n} дней',
+  warrantyLastDay: 'сегодня последний день',
 }
 
 const KY: Record<string, string> = {
@@ -405,6 +414,15 @@ const KY: Record<string, string> = {
   entering: 'Кабинетиңизди ачып жатабыз…',
   noConnection: 'Байланыш жок — интернетти текшерип, кайра аракет кылыңыз.',
   retry: 'Кайталоо',
+  warrantyEyebrow: 'Кепилдиктер',
+  warrantyTitle: 'Менин кепилдиктерим',
+  warrantyHint: 'Клиника кепилдик берген иштер. Мөөнөт бүткөнгө чейин иш боюнча бир нерсе болсо — клиникага кайрылып, кепилдик жөнүндө айтыңыз.',
+  warrantyTooth: '{tooth}-тиш',
+  warrantyDone: '{date} жасалган',
+  warrantyUntil: 'Кепилдик {date} чейин',
+  warrantyExpired: 'Кепилдик {date} бүткөн',
+  warrantyLeft: 'дагы {n} күн калды',
+  warrantyLastDay: 'бүгүн акыркы күн',
 }
 
 const TEXTS: Record<Lang, Record<string, string>> = { ru: RU, ky: KY }

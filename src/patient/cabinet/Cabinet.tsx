@@ -16,6 +16,7 @@ import { ServiceDialog } from './ServiceDialog'
 import { storyOf } from './serviceStory'
 import { Extract } from './Extract'
 import { Health } from './Health'
+import { Warranties } from './Warranties'
 import { RateVisit } from './RateVisit'
 import { translator } from '../i18n'
 import { waLink } from '../../lib/phone'
@@ -230,6 +231,7 @@ export function Cabinet({ me, onOpenApp }: { me: Me; onOpenApp: OpenApp }) {
 
         <Health t={t} lang={lang} />
         <Braces t={t} lang={lang} />
+        <Warranties t={t} lang={lang} />
         <Documents t={t} lang={lang} />
         <Extract t={t} lang={lang} />
 

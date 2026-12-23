@@ -13304,6 +13304,131 @@
         }
       }
     },
+    "/api/patients/{patientId}/warranties/{warrantyId}/void" : {
+      "post" : {
+        "tags" : [ "warranty-controller" ],
+        "operationId" : "annul",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "warrantyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WarrantyControllerVoidRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WarrantyView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/patients/{patientId}/warranties/{warrantyId}/restore" : {
+      "post" : {
+        "tags" : [ "warranty-controller" ],
+        "operationId" : "restore",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "warrantyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WarrantyView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/patients/{patientId}/warranties/{warrantyId}/claims" : {
+      "post" : {
+        "tags" : [ "warranty-controller" ],
+        "operationId" : "claim",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "warrantyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/WarrantyControllerClaimRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WarrantyView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/{patientId}/tooth-report/save" : {
       "post" : {
         "tags" : [ "tooth-report-controller" ],
@@ -26483,6 +26608,36 @@
         }
       }
     },
+    "/api/patients/{patientId}/warranties" : {
+      "get" : {
+        "tags" : [ "warranty-controller" ],
+        "operationId" : "list_25",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/WarrantyView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/{patientId}/tooth-report" : {
       "get" : {
         "tags" : [ "tooth-report-controller" ],
@@ -26740,7 +26895,7 @@
     "/api/patients/{patientId}/plan/files" : {
       "get" : {
         "tags" : [ "plan-step-file-controller" ],
-        "operationId" : "list_25",
+        "operationId" : "list_26",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -26797,7 +26952,7 @@
     "/api/patients/{patientId}/ortho" : {
       "get" : {
         "tags" : [ "ortho-controller" ],
-        "operationId" : "list_26",
+        "operationId" : "list_27",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -27459,6 +27614,24 @@
         }
       }
     },
+    "/api/patient/warranties" : {
+      "get" : {
+        "tags" : [ "my-warranties-controller" ],
+        "operationId" : "view_9",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MyWarrantiesView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patient/smile" : {
       "get" : {
         "tags" : [ "smile-controller" ],
@@ -27760,7 +27933,7 @@
     "/api/patient/health" : {
       "get" : {
         "tags" : [ "my-health-controller" ],
-        "operationId" : "view_9",
+        "operationId" : "view_10",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -27817,7 +27990,7 @@
     "/api/patient/documents" : {
       "get" : {
         "tags" : [ "patient-documents-controller" ],
-        "operationId" : "view_10",
+        "operationId" : "view_11",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -28021,7 +28194,7 @@
     "/api/patient/braces" : {
       "get" : {
         "tags" : [ "my-braces-controller" ],
-        "operationId" : "view_11",
+        "operationId" : "view_12",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -28177,7 +28350,7 @@
     "/api/patient-questions" : {
       "get" : {
         "tags" : [ "question-controller" ],
-        "operationId" : "list_27",
+        "operationId" : "list_28",
         "parameters" : [ {
           "name" : "done",
           "in" : "query",
@@ -28448,7 +28621,7 @@
     "/api/opening-debts" : {
       "get" : {
         "tags" : [ "opening-debt-controller" ],
-        "operationId" : "list_28",
+        "operationId" : "list_29",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "query",
@@ -28478,7 +28651,7 @@
     "/api/members" : {
       "get" : {
         "tags" : [ "staff-members-controller" ],
-        "operationId" : "list_29",
+        "operationId" : "list_30",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -28583,7 +28756,7 @@
     "/api/me/notifications" : {
       "get" : {
         "tags" : [ "bell-controller" ],
-        "operationId" : "list_30",
+        "operationId" : "list_31",
         "parameters" : [ {
           "name" : "before",
           "in" : "query",
@@ -28945,7 +29118,7 @@
     "/api/finance/month-report" : {
       "get" : {
         "tags" : [ "month-report-controller" ],
-        "operationId" : "view_12",
+        "operationId" : "view_13",
         "parameters" : [ {
           "name" : "month",
           "in" : "query",
@@ -29798,7 +29971,7 @@
     "/api/clinic/pay" : {
       "get" : {
         "tags" : [ "pay-controller" ],
-        "operationId" : "view_13",
+        "operationId" : "view_14",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -29863,7 +30036,7 @@
     "/api/clinic/opinions" : {
       "get" : {
         "tags" : [ "opinion-clinic-controller" ],
-        "operationId" : "list_31",
+        "operationId" : "list_32",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -30530,7 +30703,7 @@
     "/api/appointments/{id}/teeth" : {
       "get" : {
         "tags" : [ "visit-teeth-controller" ],
-        "operationId" : "list_32",
+        "operationId" : "list_33",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -30716,7 +30889,7 @@
     "/api/appointments/{id}/pay-qr" : {
       "get" : {
         "tags" : [ "pay-qr-controller" ],
-        "operationId" : "view_14",
+        "operationId" : "view_15",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -31997,6 +32170,49 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ClinicPaymentsPlan"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/patients/{patientId}/warranties/{warrantyId}/claims/{claimId}" : {
+      "delete" : {
+        "tags" : [ "warranty-controller" ],
+        "operationId" : "deleteClaim",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "warrantyId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "claimId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/WarrantyView"
                 }
               }
             }
@@ -33396,6 +33612,12 @@
             "type" : "string",
             "maxLength" : 40,
             "minLength" : 0
+          },
+          "warrantyMonths" : {
+            "type" : "integer",
+            "format" : "int32",
+            "maximum" : 120,
+            "minimum" : 0
           }
         },
         "required" : [ "durationMinutes", "name" ]
@@ -33439,6 +33661,10 @@
           },
           "canalWork" : {
             "type" : "boolean"
+          },
+          "warrantyMonths" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         },
         "required" : [ "active", "durationMinutes", "id", "name" ]
@@ -44289,6 +44515,127 @@
           }
         },
         "required" : [ "solo" ]
+      },
+      "WarrantyControllerVoidRequest" : {
+        "properties" : {
+          "reason" : {
+            "type" : "string",
+            "maxLength" : 300,
+            "minLength" : 0
+          }
+        }
+      },
+      "WarrantyView" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "appointmentId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "serviceName" : {
+            "type" : "string"
+          },
+          "tooth" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "doctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "doctorName" : {
+            "type" : "string"
+          },
+          "months" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "startsOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "endsOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "ACTIVE", "EXPIRED", "VOID" ]
+          },
+          "daysLeft" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "voidReason" : {
+            "type" : "string"
+          },
+          "voidedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "voidedBy" : {
+            "type" : "string"
+          },
+          "claims" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/WarrantyViewClaim"
+            }
+          },
+          "canVoid" : {
+            "type" : "boolean"
+          },
+          "canRestore" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "appointmentId", "canRestore", "canVoid", "claims", "endsOn", "id", "months", "serviceName", "startsOn", "status" ]
+      },
+      "WarrantyViewClaim" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "claimedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "appointmentId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "by" : {
+            "type" : "string"
+          },
+          "canDelete" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "canDelete", "claimedOn", "id", "note" ]
+      },
+      "WarrantyControllerClaimRequest" : {
+        "properties" : {
+          "claimedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "note" : {
+            "type" : "string",
+            "maxLength" : 500,
+            "minLength" : 0
+          },
+          "appointmentId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
       },
       "ToothReportsRequest" : {
         "properties" : {
@@ -56442,6 +56789,66 @@
           }
         },
         "required" : [ "a", "b", "reason" ]
+      },
+      "MyWarrantiesCard" : {
+        "properties" : {
+          "patientId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "clinicId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "clinicName" : {
+            "type" : "string"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MyWarrantiesItem"
+            }
+          }
+        },
+        "required" : [ "clinicId", "clinicName", "items", "patientId" ]
+      },
+      "MyWarrantiesItem" : {
+        "properties" : {
+          "serviceName" : {
+            "type" : "string"
+          },
+          "tooth" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "startsOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "endsOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "active" : {
+            "type" : "boolean"
+          },
+          "daysLeft" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "active", "endsOn", "serviceName", "startsOn" ]
+      },
+      "MyWarrantiesView" : {
+        "properties" : {
+          "cards" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/MyWarrantiesCard"
+            }
+          }
+        },
+        "required" : [ "cards" ]
       },
       "MySmileCheckup" : {
         "properties" : {

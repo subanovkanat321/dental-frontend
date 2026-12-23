@@ -54,6 +54,7 @@ import { visitToothText } from '../medical/toothStates'
 import { DuplicatesLine, MergeWithOther } from './Duplicates'
 import { MoneySummary } from './MoneySummary'
 import { BonusBalance } from './BonusBalance'
+import { PatientWarranties } from '../warranty/PatientWarranties'
 
 type Me = Schemas['BookingViewsMe']
 type Patient = Schemas['PatientView']
@@ -375,6 +376,9 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
       {patient && <PatientTasks patient={{ id: patient.id, fullName: patient.fullName }} adding={adding === 'task'} onAdding={(on) => setAdding(on ? 'task' : null)} />}
       {patient && <PatientLab me={me} patient={{ id: patient.id, fullName: patient.fullName }} adding={adding === 'lab'} onAdding={(on) => setAdding(on ? 'lab' : null)}
         onBook={(_, doctorId) => onBook(patient, { doctorId })} />}
+      {/* Гарантии на работы: действующие — на виду, обращения и талон; нет гарантий — блока нет */}
+      {patient && <PatientWarranties patient={{ id: patient.id, fullName: patient.fullName }}
+        visits={visits.map((a) => ({ id: a.id, startAt: a.startAt, label: serviceLabel(a) }))} />}
 
       <div className="segments tabs" role="tablist" aria-label="Разделы карточки пациента">
         {/* «Медкарта» — сразу открывает медкарту во всю ширину: вкладка-заглушка с одной кнопкой была лишним нажатием */}
