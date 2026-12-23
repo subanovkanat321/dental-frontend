@@ -9,9 +9,9 @@ import { stagesOf } from '../lib/planStages'
 import { totalsOf, totalText } from '../medical/stepDiscount'
 import { PriceCell } from '../medical/StepPrice'
 import { canalCount } from '../medical/canals'
-import { assignText, byTooth } from '../lib/planSteps'
+import { assignText, byTooth, planDoctors } from '../lib/planSteps'
 import { priorityGroups, priorityGrouped, priorityText } from '../lib/planPriority'
-import { docDate } from './paper'
+import { docDate, signDate } from './paper'
 import { PrintSheet } from './PrintSheet'
 import { PlanChart } from './PlanChart'
 import { planSummary } from './planSummary'
@@ -27,8 +27,10 @@ type View = PlanView
  * «🖨 План лечения» на A4 (печать браузера = сохранение в PDF): шапка клиники (PrintSheet), пациент и дата
  * рождения, врач, зубная формула обеих челюстей цветом (PlanChart, шаг 4А), этапы «По этапам» или «По зубам»
  * с услугами, врачом и сроком этапа и ценами, итог за этап и всего, сколько выполнено и осталось, долг за проведённое
- * лечение (если есть), «ознакомлен(а)» и подписи с датой. «С ценами» — кто видит деньги (ассистенту цены сервер не
- * присылает, долг не запрашиваем); снять галочку — экземпляр пациенту без цен.
+ * лечение (если есть), «ознакомлен(а)» и подписи с датой. Врач в шапке — ответственные за этапы (planDoctors), под
+ * подписями — фамилии врача и пациента (за ребёнка — представителя) и сегодняшняя дата: руками ничего не вписывают.
+ * «С ценами» — кто видит деньги (ассистенту цены сервер не присылает, долг не запрашиваем); снять галочку — экземпляр
+ * пациенту без цен.
  * Срочность (V267): есть этап не «Желательно» — вид «По срочности» (группы «🔴 Срочно» с итогом) и он по умолчанию.
  *
  * Только печать и просмотр (2026-12-10, владелец: «везде разные кнопки»): отправить пациенту — одна кнопка
@@ -105,7 +107,15 @@ export function PlanPaper({ patient, steps, variants, view = 'stages', withPrice
     retry: false,
   })
   const debt = (debts.data ?? []).reduce((sum, d) => sum + d.debtSom, 0)
-  const doctor = (me?.doctors ?? []).find((d) => d.id === me?.doctorId)?.fullName
+  // Врач листа — ответственные за этапы плана, а не тот, кто печатает: лист чаще печатает регистратура или руководитель
+  // (владелец 2026-12-23: «почему не заполняется врач»). Этапам врач не назначен — тот, кто печатает, если он врач
+  const mine = (me?.doctors ?? []).find((d) => d.id === me?.doctorId)?.fullName
+  const planned = planDoctors(variants ? [...steps, ...variants.flatMap((v) => v.steps ?? [])] : steps)
+  const doctors = planned.length ? planned : mine ? [mine] : []
+  // Расшифровка подписи врача: врач в плане один — он; несколько — тот, кто печатает, если он среди них; иначе впишут сами
+  const signer = doctors.length === 1 ? doctors[0] : mine && doctors.includes(mine) ? mine : undefined
+  // За ребёнка подписывает представитель (V164)
+  const guardian = patient.guardian?.fullName
   // Итоги — к оплате, со скидками этапов (V257); скидка — отдельной строкой
   const allT = totalsOf(steps)
   const all = allT.pay
@@ -120,7 +130,7 @@ export function PlanPaper({ patient, steps, variants, view = 'stages', withPrice
         <dt>Пациент</dt><dd>{patient.fullName}</dd>
         {patient.birthDate && <><dt>Дата рождения</dt><dd>{patient.birthDate.split('-').reverse().join('.')}</dd></>}
         <dt>Дата</dt><dd>{docDate(new Date().toISOString())}</dd>
-        <dt>Врач</dt><dd>{doctor ?? '________________________'}</dd>
+        <dt>{doctors.length > 1 ? 'Врачи' : 'Врач'}</dt><dd>{doctors.length ? doctors.join(', ') : '________________________'}</dd>
       </dl>
       <PlanChart patient={patient} steps={chartSteps} />
       {explain && !variants && <PlanToothCards patientId={patient.id} steps={steps} prices={prices} lang={lang} />}
@@ -158,10 +168,10 @@ export function PlanPaper({ patient, steps, variants, view = 'stages', withPrice
       {variants && <p>Выбранный вариант: № ______</p>}
       <p>С планом лечения{prices ? ' и его стоимостью' : ''} ознакомлен(а), согласен(на).</p>
       <div className="signatures">
-        <span>Врач ____________________{doctor ? <small> {doctor}</small> : null}</span>
-        <span>Пациент ____________________</span>
+        <span>Врач ____________________{signer ? <small> {signer}</small> : null}</span>
+        <span>{guardian ? 'Представитель пациента' : 'Пациент'} ____________________<small> {guardian || patient.fullName}</small></span>
       </div>
-      <p className="sign-date">Дата «____» ______________ 20____ г.</p>
+      <p className="sign-date">Дата {signDate()}</p>
     </>
   )
 }

@@ -21,6 +21,19 @@ export function assignText(s: Pick<Step, 'doctorName' | 'dueOn'>, today = todayI
   return [s.doctorName, s.dueOn ? dueText(s.dueOn, today) : null].filter(Boolean).join(' · ')
 }
 
+/**
+ * Врачи плана — для шапки листа «План лечения»: ответственные за этапы (V242). Сначала смотрим несделанные этапы (кто
+ * будет лечить); всё сделано — все этапы. Без повторов, первым — тот, у кого этапов больше. Врач этапам не назначен — [].
+ */
+export function planDoctors(steps: Pick<Step, 'doctorName' | 'doneAt'>[]): string[] {
+  const open = steps.filter((s) => !s.doneAt && s.doctorName)
+  const named = open.length ? open : steps.filter((s) => s.doctorName)
+  const count = new Map<string, number>()
+  for (const s of named) count.set(s.doctorName!, (count.get(s.doctorName!) ?? 0) + 1)
+  // sort устойчив: при равном числе этапов — в порядке плана
+  return [...count.entries()].sort((a, b) => b[1] - a[1]).map(([name]) => name)
+}
+
 /** Сколько несделанных этапов просрочено — «просрочен этап» в шапке плана и в строке. */
 export function overdueCount(steps: Step[]): number {
   return steps.filter((s) => s.overdue && !s.doneAt).length

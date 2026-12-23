@@ -17,6 +17,16 @@ export function docDate(instant: string): string {
   return new Intl.DateTimeFormat('ru-RU', { timeZone: ZONE, day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(instant))
 }
 
+/**
+ * Дата под подписями — «23» декабря 2026 г., день по Бишкеку: лист подписывают в день печати, вписывать руками незачем
+ * (владелец 2026-12-23).
+ */
+export function signDate(now = new Date()): string {
+  const parts = new Intl.DateTimeFormat('ru-RU', { timeZone: ZONE, day: 'numeric', month: 'long', year: 'numeric' }).formatToParts(now)
+  const part = (type: string) => parts.find((p) => p.type === type)?.value ?? ''
+  return `«${part('day')}» ${part('month')} ${part('year')} г.`
+}
+
 /** Номер документа приёма (квитанция, акт — V271): 123 → «№ 000123». */
 export function docNumber(n: number): string {
   return `№ ${String(n).padStart(6, '0')}`

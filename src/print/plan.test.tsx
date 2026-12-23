@@ -131,7 +131,9 @@ test('«🖨 План лечения»: этапы с итогом за этап
   expect(sheet).toHaveTextContent(/Уже выполнено на 2\s500 сом/)
   expect(await within(sheet).findByText(/Осталось оплатить за проведённое лечение: 1\s500 сом/)).toBeInTheDocument()
   expect(sheet).toHaveTextContent('ознакомлен(а), согласен(на)')
-  expect(sheet).toHaveTextContent('Дата «____»')
+  // Дата под подписями — сегодняшняя, вписывать руками не нужно
+  expect(sheet).toHaveTextContent(/Дата «\d{1,2}» [а-яё]+ \d{4} г\./)
+  expect(sheet).not.toHaveTextContent('«____»')
 })
 
 // Врач и админ отправляют план с ценами и «Согласен» (planOffer.test.tsx); у ассистента — прежний текст без цен
@@ -275,4 +277,50 @@ test('зуб на карте не отмечен, а в плане «Лечен�
   await waitForSlow(() => expect(cards).toHaveTextContent('Сейчас кариес'))
   const [now] = within(cards).getAllByRole('figure', { hidden: true })
   expect(now!.querySelector('[data-part="caries"]')).not.toBeNull()
+})
+
+const SIGN_DATE = /Дата «\d{1,2}» [а-яё]+ \d{4} г\./
+
+test('лист печатает не врач: «Врач» — ответственный за этапы плана, под подписями — фамилии и сегодняшняя дата (владелец, 2026-12-23)', async () => {
+  // Руководитель без кабинета врача: в клинике работает (doctor), но своего профиля врача нет
+  backend({ ...me, doctorId: undefined, fullName: 'Жылдыз' }, true)
+  server.use(http.get('*/api/patients/2/plan', () => HttpResponse.json([
+    { id: 1, tooth: 36, title: 'Лечение кариеса', priceSom: 4000, stage: 1, doctorId: 2, doctorName: 'Дастан Т.' },
+    { id: 2, tooth: 46, title: 'Лечение кариеса', priceSom: 4000, stage: 1, doctorId: 2, doctorName: 'Дастан Т.' },
+  ] satisfies Schemas['TreatmentStepView'][])))
+  await openMedical()
+  await userEvent.click(await screen.findByRole('button', { name: 'Печать: план лечения' }))
+  const sheet = await screen.findByRole('dialog', { name: 'Печать: План лечения' })
+  expect(sheet).toHaveTextContent('ВрачДастан Т.')
+  expect(sheet).toHaveTextContent('Врач ____________________ Дастан Т.')
+  expect(sheet).toHaveTextContent('Пациент ____________________ Айгуль Т.')
+  expect(sheet).toHaveTextContent(SIGN_DATE)
+  expect(sheet).not.toHaveTextContent('«____»')
+})
+
+test('в плане два врача: в шапке оба, первым — у кого этапов больше; расшифровка подписи — того, кто печатает', async () => {
+  backend(me, true)
+  server.use(http.get('*/api/patients/2/plan', () => HttpResponse.json([
+    { id: 1, tooth: 36, title: 'Лечение кариеса', priceSom: 4000, stage: 1, doctorId: 2, doctorName: 'Дастан Т.' },
+    { id: 2, tooth: 46, title: 'Лечение кариеса', priceSom: 4000, stage: 1, doctorId: 2, doctorName: 'Дастан Т.' },
+    { id: 3, tooth: 16, title: 'Коронка', priceSom: 15000, stage: 2, doctorId: 1, doctorName: 'Айгерим Садыкова' },
+  ] satisfies Schemas['TreatmentStepView'][])))
+  await openMedical()
+  await userEvent.click(await screen.findByRole('button', { name: 'Печать: план лечения' }))
+  const sheet = await screen.findByRole('dialog', { name: 'Печать: План лечения' })
+  expect(sheet).toHaveTextContent('ВрачиДастан Т., Айгерим Садыкова')
+  expect(sheet).toHaveTextContent('Врач ____________________ Айгерим Садыкова')
+})
+
+test('план ребёнка подписывает представитель: «Представитель пациента» и его имя', async () => {
+  backend(me, true)
+  server.use(http.get('*/api/appointments/by-patient/2', () => HttpResponse.json({
+    patient: { id: 2, fullName: 'Айгуль Т.', phone: '996700333444', guardian: { fullName: 'Гульнара Т.', relation: 'MOTHER' } },
+    done: 1, noShow: 0, cancelled: 0, upcoming: [], past: [],
+  })))
+  await openMedical()
+  await userEvent.click(await screen.findByRole('button', { name: 'Печать: план лечения' }))
+  const sheet = await screen.findByRole('dialog', { name: 'Печать: План лечения' })
+  expect(sheet).toHaveTextContent('Представитель пациента ____________________ Гульнара Т.')
+  expect(sheet).not.toHaveTextContent('Пациент ____')
 })

@@ -1,4 +1,4 @@
-import { assignText, byTooth, dueText, overdueCount, parseTeeth } from './planSteps'
+import { assignText, byTooth, dueText, overdueCount, parseTeeth, planDoctors } from './planSteps'
 import { defaultStart } from './planTemplates'
 
 test('срок этапа: «до 15 дек», другой год — с годом; врач и срок одной строкой', () => {
@@ -22,4 +22,16 @@ test('«начать с этапа» — после последнего эта�
   expect(defaultStart([], t)).toBe(1)
   expect(defaultStart([{ id: 1, stage: 2 }], t)).toBe(3)
   expect(defaultStart([{ id: 1, stage: 8 }], t)).toBe(1)
+})
+
+test('врачи плана: ответственные за несделанные этапы, первым — у кого этапов больше; всё сделано — все этапы', () => {
+  expect(planDoctors([])).toEqual([])
+  expect(planDoctors([{}, { doneAt: '2026-11-01T00:00:00Z' }])).toEqual([])
+  expect(planDoctors([
+    { doctorName: 'Дастан Т.' }, { doctorName: 'Айгерим Садыкова' }, { doctorName: 'Айгерим Садыкова' }, {},
+    { doctorName: 'Нурлан К.', doneAt: '2026-11-01T00:00:00Z' },
+  ])).toEqual(['Айгерим Садыкова', 'Дастан Т.'])
+  // Поровну — в порядке плана
+  expect(planDoctors([{ doctorName: 'Дастан Т.' }, { doctorName: 'Айгерим Садыкова' }])).toEqual(['Дастан Т.', 'Айгерим Садыкова'])
+  expect(planDoctors([{ doctorName: 'Нурлан К.', doneAt: '2026-11-01T00:00:00Z' }])).toEqual(['Нурлан К.'])
 })
