@@ -19,6 +19,7 @@ import { HeadSlotProvider, PageHead } from '../layout/PageHead'
 import { useHeadSlot } from '../layout/headSlot'
 import { EmptyState } from '../layout/EmptyState'
 import { StockStart } from './StockStart'
+import { AutoSpendHint } from './AutoSpendHint'
 import { StockSettings } from './StockSettings'
 import { StockRecount } from './StockRecount'
 import { takeSupplyToOpen } from '../lib/openSupply'
@@ -259,6 +260,7 @@ export function StockPage({ me, initialSupply }: {
             (подсказка «?» у заголовка и у кнопки — отдельной строкой над таблицей не стоит) */}
 
         {me.admin && settingsOpen && <StockSettings />}
+        {me.admin && !settingsOpen && <AutoSpendHint counted={all.some((s) => s.quantity > 0 && s.kind !== 'GOODS')} />}
         {supplies.isPending && <Loading />}
         {supplies.error && <p className="error">{supplies.error.message}</p>}
         {/* Пустой склад — «Заполнить склад за минуту» (вместо «типового набора» с выдуманными поставками, 2026-12-03) */}

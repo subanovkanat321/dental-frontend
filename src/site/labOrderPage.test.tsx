@@ -119,3 +119,33 @@ test('по-кыргызски; отменённый — «Заказ отмен�
   render(<LabOrderPage />)
   expect(await screen.findByRole('alert')).toHaveTextContent('Ссылка устарела')
 })
+
+test('/l#all.<секрет>: все наряды лаборатории — в работе и сдано; открыть, отметить, вернуться к списку', async () => {
+  window.scrollTo = () => undefined
+  window.history.replaceState(null, '', `/l#all.${TOKEN}`)
+  let mark: string | undefined
+  const board = (): Schemas['LabLinkViewsBoard'] => ({
+    clinicName: 'Стоматология «Тест»', clinicPhone: '996312000111', labName: 'Дент-Лаб', orders: [
+      { number: 12, work: 'Коронка 36', shade: 'A2', doctorName: 'Эрмек Лабов', dueOn: '2026-01-10', status: mark, received: false, rework: false },
+      { number: 9, work: 'Винир 11', doctorName: 'Эрмек Лабов', dueOn: '2026-01-05', status: 'DONE', received: true, rework: false, priceSom: 4500 },
+    ],
+  })
+  server.use(
+    http.get(`*/web/l/all/${TOKEN}`, () => HttpResponse.json(board())),
+    http.get(`*/web/l/all/${TOKEN}/12`, () => HttpResponse.json(page)),
+    http.patch(`*/web/l/all/${TOKEN}/12`, async ({ request }) => {
+      mark = (await request.json() as Schemas['LabLinkViewsUpdate']).status ?? undefined
+      return HttpResponse.json({ ...page, status: mark })
+    }),
+  )
+  render(<LabOrderPage />)
+  const active = await screen.findByRole('region', { name: 'В работе' })
+  expect(active).toHaveTextContent('Новый')
+  expect(active).toHaveTextContent('просрочено')
+  expect(screen.getByRole('region', { name: 'Сдано' })).toHaveTextContent('Винир 11')
+  const user = userEvent.setup()
+  await user.click(screen.getByRole('button', { name: /№ 12/ }))
+  await user.click(await screen.findByRole('button', { name: 'В работе' }))
+  await user.click(await screen.findByRole('button', { name: /Все наряды/ }))
+  await waitForSlow(() => expect(screen.getByRole('button', { name: /№ 12/ })).toHaveTextContent('В работе'))
+})

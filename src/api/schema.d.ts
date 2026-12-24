@@ -7156,6 +7156,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/labs/{id}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["boardLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/lab-orders": {
         parameters: {
             query?: never;
@@ -9300,6 +9316,22 @@ export interface paths {
         patch: operations["update_34"];
         trace?: never;
     };
+    "/web/l/all/{token}/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["boardPage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["boardUpdate"];
+        trace?: never;
+    };
     "/web/x/{token}": {
         parameters: {
             query?: never;
@@ -9740,6 +9772,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["data"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/web/l/all/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["board"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11147,7 +11195,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["board"];
+        get: operations["board_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12763,7 +12811,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["board_1"];
+        get: operations["board_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13003,7 +13051,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["board_2"];
+        get: operations["board_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -16869,6 +16917,7 @@ export interface components {
             whatsapp?: string;
             note?: string;
             archived: boolean;
+            boardLink: boolean;
         };
         LabOrderDraft: {
             /** Format: int64 */
@@ -20456,6 +20505,9 @@ export interface components {
         LeadControllerMissed: {
             phone?: string;
         };
+        LabControllerBoardLink: {
+            url: string;
+        };
         LabControllerStatusChange: {
             /** @enum {string} */
             status: "SENT" | "READY" | "FITTED" | "REWORK";
@@ -21965,6 +22017,28 @@ export interface components {
             botUrl?: string;
             supportPhones?: string[];
             supportWhatsapp?: string;
+        };
+        LabLinkViewsBoard: {
+            clinicName: string;
+            clinicPhone?: string;
+            labName: string;
+            orders: components["schemas"]["LabLinkViewsItem"][];
+        };
+        LabLinkViewsItem: {
+            /** Format: int32 */
+            number: number;
+            work: string;
+            shade?: string;
+            doctorName?: string;
+            /** Format: date */
+            dueOn?: string;
+            /** Format: date */
+            labDueOn?: string;
+            status?: string;
+            received: boolean;
+            rework: boolean;
+            /** Format: int32 */
+            priceSom?: number;
         };
         FreeTodayWindow: {
             /** Format: date-time */
@@ -41072,6 +41146,28 @@ export interface operations {
             };
         };
     };
+    boardLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabControllerBoardLink"];
+                };
+            };
+        };
+    };
     list_13: {
         parameters: {
             query?: {
@@ -45227,6 +45323,56 @@ export interface operations {
             };
         };
     };
+    boardPage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabLinkViewsPage"];
+                };
+            };
+        };
+    };
+    boardUpdate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabLinkViewsUpdate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabLinkViewsPage"];
+                };
+            };
+        };
+    };
     page_4: {
         parameters: {
             query?: never;
@@ -45853,6 +45999,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LinksControllerLinks"];
+                };
+            };
+        };
+    };
+    board: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabLinkViewsBoard"];
                 };
             };
         };
@@ -47822,7 +47990,7 @@ export interface operations {
             };
         };
     };
-    board: {
+    board_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -50079,7 +50247,7 @@ export interface operations {
             };
         };
     };
-    board_1: {
+    board_2: {
         parameters: {
             query?: {
                 days?: number;
@@ -50396,7 +50564,7 @@ export interface operations {
             };
         };
     };
-    board_2: {
+    board_3: {
         parameters: {
             query?: {
                 filter?: "ALL" | "PLAN" | "CANCELLED" | "NO_SHOW" | "RECALL" | "SENT";

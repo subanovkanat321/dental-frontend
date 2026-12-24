@@ -14,6 +14,7 @@ import { DoctorFilter } from '../layout/DoctorFilter'
 import { doctorOptions } from '../layout/doctorOptions'
 import { Select } from '../layout/Select'
 import { useArchiveLab, useLabDebts, useLabOrder, useLabOrders, useLabs, type Lab } from './api'
+import { BoardLinkDialog } from './BoardLinkDialog'
 import { LabForm, LabOrderDialog } from './LabOrderDialog'
 import { LabRow } from './LabRow'
 import { groupOrders, seesLabMoney, type LabGroups } from './text'
@@ -49,6 +50,7 @@ export function LabTab({ me, initialOrder, onOpenPatient, onBook }: {
   const [creating, setCreating] = useState(false)
   const [directory, setDirectory] = useState<false | 'list' | 'new'>(false)
   const [city, setCity] = useState(false)
+  const [linkFor, setLinkFor] = useState<Lab | null>(null)
   const seesAll = Boolean(me.admin || me.reception)
   const doctors = (me.doctors ?? []).filter((d) => d.active !== false)
   const groups = groupOrders(open.data ?? [])
@@ -125,8 +127,9 @@ export function LabTab({ me, initialOrder, onOpenPatient, onBook }: {
 
       {creating && <LabOrderDialog me={me} onClose={() => setCreating(false)} />}
       {linkedOrder && <LabOrderDialog key={linkedOrder.id} me={me} order={linkedOrder} onClose={() => setLinkClosed(true)} />}
-      {directory && <LabsDialog onClose={() => setDirectory(false)} startNew={directory === 'new'}
+      {directory && <LabsDialog admin={Boolean(me.admin)} onLink={(l) => { setDirectory(false); setLinkFor(l) }} onClose={() => setDirectory(false)} startNew={directory === 'new'}
         onCity={() => { setDirectory(false); setCity(true) }} />}
+      {linkFor && <BoardLinkDialog lab={linkFor} onClose={() => setLinkFor(null)} />}
       {city && <CityDirectory context="LAB" onClose={() => setCity(false)} onManual={() => { setCity(false); setDirectory('new') }} />}
       {dialogs}
     </div>
@@ -134,14 +137,15 @@ export function LabTab({ me, initialOrder, onOpenPatient, onBook }: {
 }
 
 /** Справочник лабораторий — тот же лист, что «Поставщики» (DirectorySheet): «Убрать» — старые заказы остаются. */
-function LabsDialog({ onClose, onCity, startNew }: { onClose: () => void; onCity?: () => void; startNew?: boolean }) {
+function LabsDialog({ admin, onLink, onClose, onCity, startNew }: { admin: boolean; onLink: (lab: Lab) => void; onClose: () => void; onCity?: () => void; startNew?: boolean }) {
   const labs = useLabs()
   const archive = useArchiveLab()
   return (
     <DirectorySheet<Lab> title="Лаборатории" intro="Зуботехнические лаборатории: номер — для заказа технику в WhatsApp и звонка."
       items={labs.data} pending={labs.isPending} addText="＋ Лаборатория" onClose={onClose}
       archive={{ keeps: 'Старые заказы останутся.', run: archive.mutate, error: archive.error }}
-      form={(l, done, cancel) => <LabForm lab={l} onSaved={done} onCancel={cancel} />} onCity={onCity} startNew={startNew} />
+      form={(l, done, cancel) => <LabForm lab={l} onSaved={done} onCancel={cancel} />} onCity={onCity} startNew={startNew}
+      extra={admin ? (l) => <button type="button" className="btn ghost small" onClick={() => onLink(l)}>Ссылка на наряды</button> : undefined} />
   )
 }
 

@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { EditButton } from '../layout/EditButton'
 import { EmptyState } from '../layout/EmptyState'
+import { OneBanner } from '../layout/TodayTop'
 import { Loading, Spinner } from '../layout/Loading'
 import { HeadTools, SubHelp } from '../layout/PageHead'
 import { Segments, type SegmentOption } from '../layout/Segments'
@@ -111,6 +112,14 @@ type Card = { key: CardKey; icon: string; name: string; hint: string; count?: st
  * в «⋯» — то, что подходит строке. «Позвать всех N» — задачи на обзвон или сообщение группе (GroupCall). Внизу свёрнуто —
  * «вернулись после приглашения» и «Что уже делали». Права — как были: считает и решает сервер.
  */
+/** Подсказка руководителю там, где зовут руками: пусть Tish зовёт сам. Пока автоматика выключена. */
+function AutoInviteHint() {
+  const settings = useQuery({ queryKey: ['comeback-auto'], queryFn: () => unwrap(api.GET('/api/clinic/comeback-auto')), retry: false })
+  if (!settings.data?.settings || settings.data.settings.enabled) return null
+  return <OneBanner banners={[{ id: 'comeback-auto', icon: '📨', title: 'Пусть Tish зовёт сам',
+    text: 'Раз в день напишет в бот тем, кого пора позвать.', href: '#/settings/attract/comeback-auto', cta: 'Настроить' }]} />
+}
+
 export function ComebackTab({ me, onOpen, onBook, canEditServices = false }: {
   me: Me
   onOpen: (patientId: number) => void
@@ -307,6 +316,7 @@ export function ComebackTab({ me, onOpen, onBook, canEditServices = false }: {
         {help}
         {cardsView}
         <AutoInvitesLine data={autoInvites.data} onShow={() => setTishList(true)} />
+      {me.admin && Boolean(everyone) && <AutoInviteHint />}
         <p className="hint" role="status">Выберите, кого позвать.</p>
         {tishList && <AutoInvitesSheet onClose={closeTish} onOpen={onOpen} />}
         {editing === 'new' && (

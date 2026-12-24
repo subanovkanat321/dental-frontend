@@ -1,10 +1,11 @@
-import { keepPreviousData, useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLayoutEffect, useRef, useState } from 'react'
 
 import { api, unwrap, type ApiError, type Schemas } from '../api/client'
 import { EmptyState } from '../layout/EmptyState'
 import { Loading, Spinner } from '../layout/Loading'
 import { HeadTools, SubHelp } from '../layout/PageHead'
+import { OneBanner } from '../layout/TodayTop'
 import { Segments } from '../layout/Segments'
 import { DoctorFilter } from '../layout/DoctorFilter'
 import { doctorOptions } from '../layout/doctorOptions'
@@ -44,6 +45,17 @@ function ReviewAsks({ me, doctorId }: { me: Me; doctorId: number | null }) {
 }
 
 /**
+ * Подсказка руководителю, пока в «О клинике» нет ни ссылки 2ГИС, ни Google: без них пациенту после хорошей оценки некуда
+ * нажать «Оставить отзыв». Появляется только после первой оценки 4–5 ★ — в тот момент, когда это уже нужно.
+ */
+function ReviewLinkHint({ happy }: { happy: boolean }) {
+  const clinic = useQuery({ queryKey: ['clinic'], queryFn: () => unwrap(api.GET('/api/clinic')), enabled: happy, retry: false })
+  if (!happy || !clinic.data || clinic.data.mapUrl || clinic.data.googleReviewUrl) return null
+  return <OneBanner banners={[{ id: 'review-link', icon: '⭐', title: 'Добавьте ссылку 2ГИС',
+    text: 'Пациент после хорошей оценки сможет оставить отзыв.', href: '#/clinic/about', cta: 'Добавить' }]} />
+}
+
+/**
  * «Пациенты → Оценки»: кто какую оценку поставил после приёма, новые сверху. Сверху — сводка за период (средняя, сколько,
  * сколько 1–3 ★); фильтры — период, врач (руководителю) и «Только 1–3 ★»; по 50 — «Показать ещё». Чьи оценки видно,
  * решает сервер (руководитель и регистратура — всех, ассистент — своих врачей, врач — свои). Строка открывает приём.
@@ -78,6 +90,7 @@ export function RatingsTab({ me, onOpenAppointment, onOpenPatient }: {
 
   return (
     <div className="calm-stack ratings">
+      {me.admin && <ReviewLinkHint happy={rows.some((r) => r.rating >= 4)} />}
       <SubHelp title="Оценки">Оценки пациентов после приёма: из бота и по ссылке из WhatsApp. «Только 1–3 ★» — жалобы, на которые стоит
         ответить: позвоните пациенту. Нажмите на строку — откроется приём. Отзыв словами пациент может разрешить показать на странице
         клиники в Tish («🌐 На сайте») — ответьте на него: ответ виден под отзывом. Удалить отзыв клиника не может — если в нём мат или

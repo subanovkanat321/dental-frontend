@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react'
 
 import type { Schemas } from '../api/client'
 import { addDays, dateOf, formatPhone, somText, timeOf, todayIn } from '../lib/time'
+import { LabBoard } from './LabBoard'
 import { LangSwitch } from './LangSwitch'
 import { linkDayText as dayText, translator, type LinkLang } from './linkPage'
 import { getJson, patchJson, useSiteLang } from './web'
-import { xrayToken } from './xrayToken'
+import { boardToken, xrayToken } from './xrayToken'
 
 type Page = Schemas['LabLinkViewsPage']
 type Status = 'ACCEPTED' | 'IN_WORK' | 'FITTING_READY' | 'DONE' | 'SHIPPED'
@@ -15,7 +16,7 @@ const STATUSES: Status[] = ['ACCEPTED', 'IN_WORK', 'FITTING_READY', 'DONE', 'SHI
 /** Тексты страницы лаборатории — свои, как у страницы поставщика: страница отдельная и лёгкая. */
 const TEXTS = {
   ru: {
-    order: 'Наряд № {n}', from: 'от {date}', call: 'Позвонить в клинику', doctor: 'Врач', callDoctor: 'Позвонить врачу',
+    all: 'Все наряды', order: 'Наряд № {n}', from: 'от {date}', call: 'Позвонить в клинику', doctor: 'Врач', callDoctor: 'Позвонить врачу',
     work: 'Работа', patient: 'Пациент', teeth: 'Зубы (FDI)', material: 'Материал', shade: 'Цвет (VITA)', due: 'Срок клиники',
     fitting: 'Примерка', clinicNote: 'Комментарий клиники', wholeJaw: 'на всю челюсть', works: 'Работы', quantity: 'Количество', pcs: 'шт.',
     status: 'Статус работы', ACCEPTED: 'Принят', IN_WORK: 'В работе', FITTING_READY: 'Готово к примерке', DONE: 'Готово',
@@ -29,7 +30,7 @@ const TEXTS = {
     privacy: 'Данных пациента здесь нет — только код наряда.', promo: 'Принимайте наряды клиник в Tish — бесплатно',
   },
   ky: {
-    order: 'Наряд № {n}', from: '{date}', call: 'Клиникага чалуу', doctor: 'Дарыгер', callDoctor: 'Дарыгерге чалуу',
+    all: 'Бардык наряддар', order: 'Наряд № {n}', from: '{date}', call: 'Клиникага чалуу', doctor: 'Дарыгер', callDoctor: 'Дарыгерге чалуу',
     work: 'Иш', patient: 'Бейтап', teeth: 'Тиштер (FDI)', material: 'Материал', shade: 'Түсү (VITA)', due: 'Клиниканын мөөнөтү',
     fitting: 'Ченөө', clinicNote: 'Клиниканын комментарийи', wholeJaw: 'бүт жаак', works: 'Иштер', quantity: 'Саны', pcs: 'даана',
     status: 'Иштин абалы', ACCEPTED: 'Кабыл алынды', IN_WORK: 'Иштелүүдө', FITTING_READY: 'Ченөөгө даяр', DONE: 'Даяр',
@@ -55,11 +56,17 @@ const t = (lang: LinkLang) => translator<keyof (typeof TEXTS)['ru']>(TEXTS, lang
  * установленная работа — только чтение. Поля 44–48px и шрифт 16px — как у страницы поставщика (стили supplier-*).
  */
 export function LabOrderPage() {
+  const board = boardToken()
   const token = xrayToken()
+  return board ? <LabBoard token={board} /> : <LabOrder path={token && `/web/l/${token}`} />
+}
+
+/** Один наряд: по своей ссылке или из списка лаборатории (onBack). path — адрес данных; null — ссылка битая. */
+export function LabOrder({ path, onBack }: { path: string | null; onBack?: () => void }) {
   const [lang, setLang] = useSiteLang()
   const tr = t(lang)
   const [page, setPage] = useState<Page | null>(null)
-  const [state, setState] = useState<'loading' | 'ok' | 'gone' | 'offline'>(token ? 'loading' : 'gone')
+  const [state, setState] = useState<'loading' | 'ok' | 'gone' | 'offline'>(path ? 'loading' : 'gone')
   const [due, setDue] = useState('')
   const [price, setPrice] = useState('')
   const [comment, setComment] = useState('')
@@ -75,12 +82,12 @@ export function LabOrderPage() {
   }
 
   useEffect(() => {
-    if (!token) return
-    void getJson<Page>(`/web/l/${token}`).then(({ status, data }) => {
+    if (!path) return
+    void getJson<Page>(path).then(({ status, data }) => {
       if (data) take(data)
       setState(data ? 'ok' : status === 0 ? 'offline' : 'gone')
     })
-  }, [token])
+  }, [path])
 
   useEffect(() => {
     if (page) document.title = `${tr('order', { n: page.number })} — ${page.clinicName}`
@@ -90,11 +97,11 @@ export function LabOrderPage() {
   const valid = priceValue == null || (Number.isInteger(priceValue) && priceValue >= 0)
 
   const save = async (status?: Status) => {
-    if (!page || !valid) return
+    if (!page || !path || !valid) return
     setBusy(true)
     setError(null)
     setSaved(false)
-    const { status: code, data, problem } = await patchJson<Page>(`/web/l/${token}`, {
+    const { status: code, data, problem } = await patchJson<Page>(path, {
       status: status ?? null, dueOn: due || null, priceSom: priceValue, comment: comment.trim() || null,
     })
     setBusy(false)
@@ -105,7 +112,7 @@ export function LabOrderPage() {
     }
     if (code === 404) return setState('gone')
     if (code === 409 && problem?.code === 'lab-closed') {
-      const fresh = await getJson<Page>(`/web/l/${token}`)
+      const fresh = await getJson<Page>(path)
       if (fresh.data) take(fresh.data)
       return
     }
@@ -122,6 +129,7 @@ export function LabOrderPage() {
   return (
     <main className="site-page supplier-order lab-order">
       <LangSwitch lang={lang} onChange={setLang} />
+      {onBack && <button type="button" className="btn lab-order-back" onClick={onBack}>← {tr('all')}</button>}
       {state === 'loading' && <p className="hint">…</p>}
       {state === 'gone' && <p role="alert">{tr('gone')}</p>}
       {state === 'offline' && <p role="alert">{tr('offline')}</p>}

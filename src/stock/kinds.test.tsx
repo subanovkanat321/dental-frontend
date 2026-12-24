@@ -96,3 +96,19 @@ test('карточка: «Материал / Товар» одним нажат�
   expect(within(card).getByLabelText('Продажа пациентам')).toHaveTextContent('без цены не продаётся')
   expect(screen.getByRole('button', { name: /^Товары · 2/ })).toHaveAttribute('aria-pressed', 'true')
 })
+
+test('остатки внесены, а списание выключено — подсказка руководителю включает его одним нажатием', async () => {
+  const saved: unknown[] = []
+  backend([glove])
+  const view = (autoSpend: boolean): Schemas['StockSettingsView'] => ({ autoSpend, buyers: 'ADMIN_RECEPTION' })
+  server.use(http.get('*/api/supplies/settings', () => HttpResponse.json(view(false))),
+    http.put('*/api/supplies/settings', async ({ request }) => {
+      saved.push(await request.json())
+      return HttpResponse.json(view(true))
+    }))
+  renderApp()
+  const hint = await screen.findByRole('complementary', { name: 'Подсказка: списывать материалы само' })
+  await userEvent.setup().click(within(hint).getByRole('button', { name: 'Включить' }))
+  await waitForSlow(() => expect(hint).not.toBeInTheDocument())
+  expect(saved).toEqual([{ autoSpend: true }])
+})

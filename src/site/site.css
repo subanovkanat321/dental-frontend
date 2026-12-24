@@ -516,6 +516,13 @@ a.catalog-doctor:focus-visible { outline: 2px solid var(--accent); outline-offse
 .lab-order-works li:first-child { border-top: 0; }
 .lab-order-works li strong::before { content: counter(lab-work) ". "; }
 .lab-order-works li span { color: var(--hint); }
+/* Все наряды лаборатории по одной ссылке (LabBoard): строка целиком — кнопка */
+.lab-order-back { justify-self: start; min-height: 44px; }
+.lab-board { display: grid; margin: 0; padding: 0; list-style: none; }
+.lab-board li + li { border-top: 1px solid var(--separator); }
+.lab-board-row { display: grid; gap: 4px; width: 100%; min-height: 48px; padding: 12px 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.lab-board-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.lab-board-work { overflow-wrap: anywhere; }
 /* История зуба по ссылке /t (V340): шире обычной страницы-ссылки, факты крупно (toothStory.css) */
 .tooth-page { max-width: 640px; }
 .tooth-page-note { margin: 0; }

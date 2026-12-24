@@ -22,7 +22,7 @@ afterEach(() => {
 })
 
 // «Сейчас» в тестах — 2026-11-11 12:00 по Бишкеку (test/now.ts). Пациенты, врачи и лаборатории вымышленные
-const lab: Schemas['LabView'] = { id: 5, name: 'Дент-Лаб', phone: '996555111222', archived: false }
+const lab: Schemas['LabView'] = { id: 5, name: 'Дент-Лаб', phone: '996555111222', archived: false, boardLink: false }
 const base = {
   patientId: 10, patientName: 'Бакыт Тестов', doctorId: 1, doctorName: 'Айгерим Садыкова', labId: 5, labName: 'Дент-Лаб', labPhone: '996555111222',
   kind: 'CROWN', teeth: '36', work: 'Коронка 36', sentOn: '2026-11-04', dueOn: '2026-11-14', status: 'SENT', reworkCount: 0, overdue: false,
@@ -259,7 +259,7 @@ test('«Лаборатории»: новая — как у поставщика:
   server.use(
     http.post('*/api/labs', async ({ request }) => {
       saved.push(await request.json())
-      return HttpResponse.json({ id: 6, name: 'Лаб-Тест', phone: '996700000002', whatsapp: '996700000003', archived: false } satisfies Schemas['LabView'], { status: 201 })
+      return HttpResponse.json({ id: 6, name: 'Лаб-Тест', phone: '996700000002', whatsapp: '996700000003', archived: false, boardLink: false } satisfies Schemas['LabView'], { status: 201 })
     }),
   )
   renderApp()
@@ -352,7 +352,7 @@ test('новый заказ: лаборатория не добавлена — 
     ))),
     http.post('*/api/labs', async ({ request }) => {
       calls.push({ path: 'lab', body: await request.json() })
-      return HttpResponse.json({ id: 7, name: 'Лаб-Тест', archived: false } satisfies Schemas['LabView'], { status: 201 })
+      return HttpResponse.json({ id: 7, name: 'Лаб-Тест', archived: false, boardLink: false } satisfies Schemas['LabView'], { status: 201 })
     }),
   )
   renderDialog(<LabOrderDialog me={me} preset={{ patient: { id: 10, fullName: 'Бакыт Тестов' } }} onClose={() => {}} />)
@@ -610,4 +610,27 @@ test('«Установлено»: серверу нечего предложит
   await waitForSlow(() => expect(calls.some((c) => c.path === 'status 3')).toBe(true))
   await new Promise((r) => setTimeout(r, 50))
   expect(screen.queryByRole('dialog', { name: 'Работа установлена' })).toBeNull()
+})
+
+test('«Лаборатории → Ссылка на наряды»: у лаборатории ссылка уже есть — новую делаем только по кнопке, потом WhatsApp', async () => {
+  window.location.hash = '/lab'
+  backend([late])
+  const asked: string[] = []
+  server.use(
+    http.get('*/api/labs', () => HttpResponse.json([{ ...lab, boardLink: true }])),
+    http.post('*/api/labs/:id/link', ({ params }) => {
+      asked.push(String(params.id))
+      return HttpResponse.json({ url: 'https://tish.kg/l#all.fresh' } satisfies Schemas['LabControllerBoardLink'])
+    }),
+  )
+  renderApp()
+  await userEvent.click(await screen.findByRole('button', { name: 'Лаборатории' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Ссылка на наряды' }))
+  const sheet = await screen.findByRole('dialog', { name: 'Ссылка на наряды: Дент-Лаб' })
+  expect(sheet).toHaveTextContent('прежняя перестанет открываться')
+  expect(asked).toEqual([])
+  await userEvent.click(within(sheet).getByRole('button', { name: 'Сделать новую ссылку' }))
+  expect(await within(sheet).findByLabelText('Ссылка на все наряды')).toHaveValue('https://tish.kg/l#all.fresh')
+  expect(within(sheet).getByRole('link', { name: 'Отправить в WhatsApp' })).toHaveAttribute('href', expect.stringContaining('996555111222'))
+  expect(asked).toEqual(['5'])
 })

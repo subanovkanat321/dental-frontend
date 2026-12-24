@@ -18152,6 +18152,33 @@
         }
       }
     },
+    "/api/labs/{id}/link" : {
+      "post" : {
+        "tags" : [ "lab-controller" ],
+        "operationId" : "boardLink",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabControllerBoardLink"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/lab-orders" : {
       "get" : {
         "tags" : [ "lab-controller" ],
@@ -23513,6 +23540,82 @@
         }
       }
     },
+    "/web/l/all/{token}/{number}" : {
+      "get" : {
+        "tags" : [ "lab-link-controller" ],
+        "operationId" : "boardPage",
+        "parameters" : [ {
+          "name" : "token",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "number",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabLinkViewsPage"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch" : {
+        "tags" : [ "lab-link-controller" ],
+        "operationId" : "boardUpdate",
+        "parameters" : [ {
+          "name" : "token",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "number",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabLinkViewsUpdate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabLinkViewsPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/x/{token}" : {
       "get" : {
         "tags" : [ "file-page-controller" ],
@@ -24263,6 +24366,32 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/LinksControllerLinks"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/l/all/{token}" : {
+      "get" : {
+        "tags" : [ "lab-link-controller" ],
+        "operationId" : "board",
+        "parameters" : [ {
+          "name" : "token",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabLinkViewsBoard"
                 }
               }
             }
@@ -26802,7 +26931,7 @@
     "/api/plans/installments/due" : {
       "get" : {
         "tags" : [ "installment-due-controller" ],
-        "operationId" : "board",
+        "operationId" : "board_1",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -29668,7 +29797,7 @@
     "/api/dropped" : {
       "get" : {
         "tags" : [ "plan-state-controller" ],
-        "operationId" : "board_1",
+        "operationId" : "board_2",
         "parameters" : [ {
           "name" : "days",
           "in" : "query",
@@ -30051,7 +30180,7 @@
     "/api/comebacks" : {
       "get" : {
         "tags" : [ "comeback-controller" ],
-        "operationId" : "board_2",
+        "operationId" : "board_3",
         "parameters" : [ {
           "name" : "filter",
           "in" : "query",
@@ -38683,9 +38812,12 @@
           },
           "archived" : {
             "type" : "boolean"
+          },
+          "boardLink" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "archived", "id", "name" ]
+        "required" : [ "archived", "boardLink", "id", "name" ]
       },
       "LabOrderDraft" : {
         "properties" : {
@@ -47703,6 +47835,14 @@
           }
         }
       },
+      "LabControllerBoardLink" : {
+        "properties" : {
+          "url" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "url" ]
+      },
       "LabControllerStatusChange" : {
         "properties" : {
           "status" : {
@@ -51582,6 +51722,65 @@
             "type" : "string"
           }
         }
+      },
+      "LabLinkViewsBoard" : {
+        "properties" : {
+          "clinicName" : {
+            "type" : "string"
+          },
+          "clinicPhone" : {
+            "type" : "string"
+          },
+          "labName" : {
+            "type" : "string"
+          },
+          "orders" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabLinkViewsItem"
+            }
+          }
+        },
+        "required" : [ "clinicName", "labName", "orders" ]
+      },
+      "LabLinkViewsItem" : {
+        "properties" : {
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "work" : {
+            "type" : "string"
+          },
+          "shade" : {
+            "type" : "string"
+          },
+          "doctorName" : {
+            "type" : "string"
+          },
+          "dueOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "labDueOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "received" : {
+            "type" : "boolean"
+          },
+          "rework" : {
+            "type" : "boolean"
+          },
+          "priceSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "number", "received", "rework", "work" ]
       },
       "FreeTodayWindow" : {
         "properties" : {

@@ -19,7 +19,7 @@ type Order = Schemas['LabOrderView']
  * зубам и степпер, «Сохранить и отправить» — WhatsApp со всеми работами и ссылкой без ФИО, лаборатория по умолчанию,
  * выбор лаборатории с поиском на телефоне, карточка наряда в списке. Пациенты, врачи, лаборатории — вымышленные.
  */
-const lab: Schemas['LabView'] = { id: 5, name: 'Дент-Лаб', phone: '996555111222', archived: false }
+const lab: Schemas['LabView'] = { id: 5, name: 'Дент-Лаб', phone: '996555111222', archived: false, boardLink: false }
 const base: Order = {
   id: 60, patientId: 10, patientName: 'Бакыт Тестов', doctorId: 1, doctorName: 'Айгерим Садыкова', labId: 5, labName: 'Дент-Лаб',
   labPhone: '996555111222', kind: 'CROWN', teeth: '36, 46', work: 'Коронка 36, 46; Винир 11, 21', sentOn: '2026-11-11', dueOn: '2026-11-18',
@@ -139,7 +139,7 @@ test('одна работа — прежний текст; количество 
 })
 
 test('лаборатория по умолчанию — последняя, с которой работал врач; можно сменить', async () => {
-  const created = backend([lab, { id: 6, name: 'Лаб-Плюс', archived: false }], 6)
+  const created = backend([lab, { id: 6, name: 'Лаб-Плюс', archived: false, boardLink: false }], 6)
   renderDialog(<LabOrderDialog me={me} preset={{ patient: { id: 10, fullName: 'Бакыт Тестов' }, doctorId: 1 }} onClose={() => {}} />)
   const dialog = await screen.findByRole('dialog', { name: 'Заказ в лабораторию' })
   await waitForSlow(() => expect(within(dialog).getByRole('combobox', { name: 'Лаборатория' })).toHaveTextContent('Лаб-Плюс'))
@@ -150,7 +150,7 @@ test('лаборатория по умолчанию — последняя, с 
 
 test('телефон: выбор лаборатории — лист снизу с поиском; клавиатура (resize), прокрутка и потеря фокуса его не закрывают', async () => {
   screenWidth(390)
-  const many = ['Дент-Лаб', 'Лаб-Плюс', 'Зуб-Мастер', 'Керамика', 'Протез-Сервис', 'Ак-Тиш'].map((name, i) => ({ id: 20 + i, name, archived: false }))
+  const many = ['Дент-Лаб', 'Лаб-Плюс', 'Зуб-Мастер', 'Керамика', 'Протез-Сервис', 'Ак-Тиш'].map((name, i) => ({ id: 20 + i, name, archived: false, boardLink: false }))
   backend(many)
   renderDialog(<LabOrderDialog me={me} preset={{ patient: { id: 10, fullName: 'Бакыт Тестов' }, doctorId: 1 }} onClose={() => {}} />)
   const dialog = await screen.findByRole('dialog', { name: 'Заказ в лабораторию' })

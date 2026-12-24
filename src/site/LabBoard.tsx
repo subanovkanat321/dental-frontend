@@ -1,0 +1,111 @@
+import { useCallback, useEffect, useState } from 'react'
+
+import type { Schemas } from '../api/client'
+import { formatPhone, somText, todayIn } from '../lib/time'
+import { LabOrder } from './LabOrderPage'
+import { LangSwitch } from './LangSwitch'
+import { linkDayText as dayText, translator, type LinkLang } from './linkPage'
+import { getJson, useSiteLang } from './web'
+
+type Board = Schemas['LabLinkViewsBoard']
+type Item = Schemas['LabLinkViewsItem']
+
+const TEXTS = {
+  ru: {
+    title: 'Наряды для «{lab}»', call: 'Позвонить в клинику', active: 'В работе', done: 'Сдано', empty: 'Работ сейчас нет.',
+    due: 'срок {date}', late: 'просрочено', rework: 'Переделка', fresh: 'Новый', ACCEPTED: 'Принят', IN_WORK: 'В работе',
+    FITTING_READY: 'Готово к примерке', DONE: 'Готово', SHIPPED: 'Отправлено',
+    gone: 'Ссылка устарела — попросите клинику прислать новую.', offline: 'Нет связи с интернетом — попробуйте ещё раз.',
+    privacy: 'Данных пациентов здесь нет — только номера нарядов.', keep: 'Сохраните эту ссылку: новые наряды появятся здесь сами.',
+  },
+  ky: {
+    title: '«{lab}» үчүн наряддар', call: 'Клиникага чалуу', active: 'Иштелүүдө', done: 'Тапшырылды', empty: 'Азыр иш жок.',
+    due: 'мөөнөтү {date}', late: 'мөөнөтү өттү', rework: 'Кайра жасоо', fresh: 'Жаңы', ACCEPTED: 'Кабыл алынды', IN_WORK: 'Иштелүүдө',
+    FITTING_READY: 'Ченөөгө даяр', DONE: 'Даяр', SHIPPED: 'Жөнөтүлдү',
+    gone: 'Шилтеменин мөөнөтү бүттү — клиникадан жаңысын сураныңыз.', offline: 'Интернет жок — кайра аракет кылыңыз.',
+    privacy: 'Бул жерде бейтаптардын маалыматы жок — наряддын номери гана.', keep: 'Бул шилтемени сактап коюңуз: жаңы наряддар ушул жерде чыгат.',
+  },
+} as const
+
+const t = (lang: LinkLang) => translator<keyof (typeof TEXTS)['ru']>(TEXTS, lang)
+
+/**
+ * Все наряды лаборатории от клиники по постоянной ссылке /l#all.<секрет> (V546 бэкенда) — первый шаг к кабинету
+ * лаборатории: «В работе» по сроку и «Сдано»; нажали — тот же наряд, что по своей ссылке. Без входа и без пациентов.
+ */
+export function LabBoard({ token }: { token: string }) {
+  const [lang, setLang] = useSiteLang()
+  const tr = t(lang)
+  const [board, setBoard] = useState<Board | null>(null)
+  const [state, setState] = useState<'loading' | 'ok' | 'gone' | 'offline'>('loading')
+  const [open, setOpen] = useState<number | null>(null)
+  const path = `/web/l/all/${token}`
+
+  const load = useCallback(() => getJson<Board>(path).then(({ status, data }) => {
+    if (data) setBoard(data)
+    setState(data ? 'ok' : status === 0 ? 'offline' : 'gone')
+  }), [path])
+  useEffect(() => { void load() }, [load])
+  useEffect(() => {
+    if (board && open == null) document.title = `${board.clinicName} — ${board.labName}`
+  }, [board, open])
+
+  const show = (number: number | null) => {
+    setOpen(number)
+    window.scrollTo(0, 0)
+    if (number == null) void load()
+  }
+  if (open != null) return <LabOrder key={open} path={`${path}/${open}`} onBack={() => show(null)} />
+
+  const today = todayIn()
+  const status = (o: Item) => o.rework && !o.status ? tr('rework') : o.status ? tr(o.status as 'DONE') : tr('fresh')
+  const row = (o: Item) => {
+    const late = !o.received && o.dueOn != null && o.dueOn < today
+    return (
+      <li key={o.number}>
+        <button type="button" className="lab-board-row" onClick={() => show(o.number)}>
+          <span className="lab-board-top">
+            <strong>№ {o.number}</strong>
+            {!o.received && <span className="supplier-badge">{status(o)}</span>}
+          </span>
+          <span className="lab-board-work">{o.work}{o.shade ? ` · ${o.shade}` : ''}</span>
+          <span className="hint">
+            {[o.doctorName, o.dueOn && tr('due', { date: dayText(lang, o.dueOn) }), o.priceSom != null && somText(o.priceSom)].filter(Boolean).join(' · ')}
+            {late && <span className="error"> · {tr('late')}</span>}
+          </span>
+        </button>
+      </li>
+    )
+  }
+  const active = board?.orders.filter((o) => !o.received) ?? []
+  const done = board?.orders.filter((o) => o.received) ?? []
+  const group = (label: string, list: Item[]) => list.length > 0 && (
+    <section className="supplier-card" aria-label={label}>
+      <h2>{label} <span className="hint">{list.length}</span></h2>
+      <ul className="lab-board">{list.map(row)}</ul>
+    </section>
+  )
+  return (
+    <main className="site-page supplier-order lab-order">
+      <LangSwitch lang={lang} onChange={setLang} />
+      {state === 'loading' && <p className="hint">…</p>}
+      {state === 'gone' && <p role="alert">{tr('gone')}</p>}
+      {state === 'offline' && <p role="alert">{tr('offline')}</p>}
+      {state === 'ok' && board && (
+        <>
+          <header className="supplier-head">
+            <p className="supplier-clinic">{board.clinicName}</p>
+            <h1>{tr('title', { lab: board.labName })}</h1>
+            {board.clinicPhone && (
+              <a className="btn supplier-call" href={`tel:+${board.clinicPhone}`}>📞 {tr('call')} · <span className="num">{formatPhone(board.clinicPhone)}</span></a>
+            )}
+          </header>
+          {active.length === 0 && <p className="supplier-card">{tr('empty')}</p>}
+          {group(tr('active'), active)}
+          {group(tr('done'), done)}
+          <p className="hint small">{tr('keep')} {tr('privacy')}</p>
+        </>
+      )}
+    </main>
+  )
+}

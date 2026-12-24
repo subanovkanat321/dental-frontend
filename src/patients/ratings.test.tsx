@@ -148,3 +148,17 @@ test('отзыв словами: где виден (на сайте / тольк
   // Ответ не открывает карточку приёма
   expect(screen.queryByRole('complementary', { name: 'Карточка приёма' })).toBeNull()
 })
+
+test('хорошая оценка есть, а ссылки 2ГИС нет — совет руководителю; ссылка есть — совета нет', async () => {
+  let mapUrl = ''
+  backend()
+  server.use(http.get('*/api/clinic', () => HttpResponse.json({ ...me.clinic, mapUrl })))
+  window.location.hash = '#/patients/ratings'
+  const first = renderApp()
+  expect(await screen.findByRole('link', { name: /Добавьте ссылку 2ГИС/ })).toHaveAttribute('href', '#/clinic/about')
+  first.unmount()
+  mapUrl = 'https://2gis.kg/bishkek/firm/1'
+  renderApp()
+  await screen.findAllByText('Айгуль Т.')
+  expect(screen.queryByRole('link', { name: /Добавьте ссылку 2ГИС/ })).not.toBeInTheDocument()
+})

@@ -134,6 +134,15 @@ export function useLabLink() {
   })
 }
 
+/** «Ссылка на наряды»: одна постоянная ссылка лаборатории на все её работы; прежняя перестаёт открываться. */
+export function useBoardLink() {
+  const done = useInvalidate()
+  return useMutation<Schemas['LabControllerBoardLink'], ApiError, number>({
+    mutationFn: (id) => unwrap(api.POST('/api/labs/{id}/link', { params: { path: { id } } })),
+    onSuccess: done,
+  })
+}
+
 export function useDeleteOrder() {
   const done = useInvalidate()
   return useMutation<unknown, ApiError, number>({
