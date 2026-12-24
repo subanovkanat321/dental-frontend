@@ -42,6 +42,7 @@ import { disablePush } from './patientPush'
 import { DoctorsScreen, HomeScreen } from './HomeScreen'
 import { BookingLinks } from './BookingLinks'
 import { TicketScreen } from './TicketScreen'
+import { NextBraces } from './NextBraces'
 import { minutesOf, stripLength } from './slots'
 import './patient.css'
 import '../ui-v3-tokens.css'
@@ -66,7 +67,7 @@ type Screen =
    * Пошаговая запись (Wizard); doctorId — «Записаться снова» к этому врачу; preset — окно «Свободно сегодня» из поиска
    * (услуга, врач и время уже выбраны); back — куда «Назад» с первого шага
    */
-  | { name: 'book'; doctorId?: number; serviceId?: number; preset?: FindPreset; back?: Screen
+  | { name: 'book'; doctorId?: number; serviceId?: number; preset?: FindPreset; forName?: string; back?: Screen
     /** личная ссылка врача (бот, start=d_<код>_<id> → ?doctor=<id>&only=1): запись только к doctorId — без шага «Врач» */
     only?: boolean }
   /** Без id: одна запись — она, несколько — список «Мои записи» */
@@ -267,7 +268,7 @@ export default function PatientApp({ me, onCabinet }: { me: Me; onCabinet?: () =
         onBook={(doctorId) => ctx.go({ name: 'book', doctorId, back: { name: 'doctors' } })} />}
       {current.name === 'clinic' && <ClinicScreen ctx={ctx} />}
       {current.name === 'find' && <FindView ctx={ctx} back={current.back} />}
-      {current.name === 'book' && <BookScreen ctx={ctx} initialDoctor={current.doctorId} initialService={current.serviceId} preset={current.preset} back={current.back}
+      {current.name === 'book' && <BookScreen key={JSON.stringify(current.preset ?? null)} ctx={ctx} initialDoctor={current.doctorId} initialService={current.serviceId} preset={current.preset} forName={current.forName} back={current.back}
         only={current.only} />}
       {current.name === 'booking' && (opened ? <BookingScreen key={opened.id} ctx={ctx} b={opened} />
         : bookings.length > 0 ? <MyBookingsScreen ctx={ctx} bookings={bookings} /> : <NoBookingsScreen ctx={ctx} />)}
@@ -339,7 +340,9 @@ function HomeView({ ctx, bookings }: { ctx: Ctx; bookings: Booking[] }) {
   const { me, t, lang } = ctx
   const client = useQueryClient()
   return (
-    <HomeScreen t={t} lang={lang} me={me} bookings={bookings} top={<><ClinicSwitch ctx={ctx} /><TimeRequestCard ctx={ctx} /><PatientPushCard t={t} patientLogin={me.patientLogin} /></>}
+    <HomeScreen t={t} lang={lang} me={me} bookings={bookings} top={<><ClinicSwitch ctx={ctx} /><TimeRequestCard ctx={ctx} /><PatientPushCard t={t} patientLogin={me.patientLogin} />
+        <NextBraces t={t} lang={lang} me={me} bookings={bookings}
+          onBook={({ preset, forName }) => ctx.go({ name: 'book', preset, forName, back: { name: 'home' } })} /></>}
       bottom={<ForYouView ctx={ctx} />} actions={{
       open: (id) => ctx.go({ name: 'booking', id }),
       move: (id) => ctx.go({ name: 'reschedule', id }),
@@ -796,8 +799,10 @@ function defaultWho(me: Me): Who {
  * Запись — пошаговый мастер (Wizard): услуга → врач (или «любой свободный») → дата → время →
  * кого записываем, имя, телефон из Telegram, согласие → «Записаться».
  */
-function BookScreen({ ctx, initialDoctor, initialService, preset, back, only = false }: {
+function BookScreen({ ctx, initialDoctor, initialService, preset, forName, back, only = false }: {
   ctx: Ctx; initialDoctor?: number; initialService?: number; preset?: FindPreset; back?: Screen
+  /** кого записываем — имя родственника («следующая коррекция» ребёнка) */
+  forName?: string
   /** только к initialDoctor (личная ссылка врача): других врачей в записи нет — шаг «Врач» пропадает сам */
   only?: boolean
 }) {
@@ -816,18 +821,21 @@ function BookScreen({ ctx, initialDoctor, initialService, preset, back, only = f
       noneSoon={`${t('noFreeSoon')} ${callText(t, me.clinicContact)}`} errorText={(e) => errorText(t, e, me.clinicContact)}
       askTime={(args) => <AskTimeMini ctx={ctx} {...args} />}
       loadShortDays={(doctorId, serviceTypeId) => unwrap(api.GET('/api/patient/short-days', { params: { query: { serviceTypeId, ...(doctorId == null ? {} : { doctorId }) } } }))}
-      intro={<><ClinicSwitch ctx={ctx} /><TimeRequestCard ctx={ctx} /><Hero t={t} title={t('bookTitle')} subtitle={doctors.length > 1 ? t('pickDoctorSub') : t('pickServiceSub')}
+      intro={<><ClinicSwitch ctx={ctx} /><TimeRequestCard ctx={ctx} />
+        {/* Без записи впереди приложение открывается сразу здесь, а не на главной */}
+        {!preset && <NextBraces t={t} lang={lang} me={me} bookings={bookingsOf(me)}
+          onBook={(next) => ctx.go({ name: 'book', preset: next.preset, forName: next.forName, back: ctx.screen })} />}<Hero t={t} title={t('bookTitle')} subtitle={doctors.length > 1 ? t('pickDoctorSub') : t('pickServiceSub')}
         doctor={doctors.length === 1 ? doctors[0] : undefined} />{doctors.length === 1 && <ClinicCard ctx={ctx} />}</>}
       outro={<>{doctors.length > 1 && <ClinicCard ctx={ctx} />}<Footer ctx={ctx} /></>}
-      contacts={(args) => <BookContacts ctx={ctx} {...args} />} />
+      contacts={(args) => <BookContacts ctx={ctx} {...args} forName={forName} />} />
   )
 }
 
 /** Шаг «Контакты»: кого записываем, имя (из Telegram — уже известно), телефон из Telegram, комментарий, промокод, согласие. */
-function BookContacts({ ctx, chosen, active, onTaken }: { ctx: Ctx } & ContactsArgs) {
+function BookContacts({ ctx, chosen, active, onTaken, forName }: { ctx: Ctx; forName?: string } & ContactsArgs) {
   const { me, t, lang } = ctx
   const client = useQueryClient()
-  const [who, setWho] = useState<Who>(() => defaultWho(me))
+  const [who, setWho] = useState<Who>(() => (me.relatives ?? []).find((r) => r.fullName === forName)?.id ?? defaultWho(me))
   const [relative, setRelative] = useState<NewRelative>({ fullName: '', birthDate: '', relation: 'CHILD', phone: '' })
   const relativeName = who === 'new' ? relative.fullName.trim() : (me.relatives ?? []).find((r) => r.id === who)?.fullName ?? ''
   // Своё имя нужно для себя и для первой записи ребёнка, когда своей карточки ещё нет
