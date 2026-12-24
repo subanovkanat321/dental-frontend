@@ -12,7 +12,7 @@ import '../citydir/citydir.css'
  * записи «название / телефон · WhatsApp … · заметка» с «Изменить» и «Убрать», «＋ …»; закрыть — ✕ в шапке.
  * Список пуст — сразу форма (лишнее нажатие ни к чему), «Отмена» тогда закрывает лист.
  */
-export function DirectorySheet<T extends DirectoryEntry>({ title, intro, items, pending, addText, archive, form, onClose, onCity, startNew, extra }: {
+export function DirectorySheet<T extends DirectoryEntry>({ title, intro, items, pending, addText, archive, form, onClose, onCity, startNew, extra, note }: {
   title: string
   intro: string
   items: T[] | undefined
@@ -30,6 +30,8 @@ export function DirectorySheet<T extends DirectoryEntry>({ title, intro, items, 
   startNew?: boolean
   /** Ещё одна кнопка у записи: «Ссылка на наряды» лаборатории */
   extra?: (entry: T) => ReactNode
+  /** Строка под номером: «наряды приходят в Telegram» у лаборатории */
+  note?: (entry: T) => ReactNode
 }) {
   const [editing, setEditing] = useState<T | 'new' | null>(startNew ? 'new' : null)
   const empty = items?.length === 0
@@ -51,6 +53,7 @@ export function DirectorySheet<T extends DirectoryEntry>({ title, intro, items, 
                   <span className="dir-item">
                     <strong>{it.name}</strong>
                     <DirectoryEntryHint entry={it} />
+                    {note?.(it)}
                   </span>
                   <span className="dir-item-actions">
                     {extra?.(it)}

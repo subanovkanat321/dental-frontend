@@ -174,6 +174,9 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
     return (
       <Sheet title="Заказ создан" onClose={onClose} onSubmit={(e) => { e.preventDefault(); onClose() }} className="lab-created">
         <p className="tone-ok" role="status">Наряд № {created.number} в списке «Ждём»{technicianPhone(created) ? ' — WhatsApp техника открыт. Не открылся — кнопка ниже:' : '. Отправьте его технику:'}</p>
+        {labs.data?.some((l) => l.id === created.labId && l.notified) && (
+          <p className="hint small">Технику уже написал бот Tish в Telegram — WhatsApp можно не отправлять.</p>
+        )}
         <SendToTechnician order={created} me={me} url={created.linkUrl} />
         <div className="confirm-actions">
           <button type="submit" className="btn">Готово</button>

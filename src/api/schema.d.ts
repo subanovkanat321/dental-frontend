@@ -3460,6 +3460,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/web/l/notify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["notifyOn"];
+        delete: operations["notifyOff"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/web/l/login": {
         parameters: {
             query?: never;
@@ -16998,6 +17014,7 @@ export interface components {
             note?: string;
             archived: boolean;
             boardLink: boolean;
+            notified: boolean;
         };
         LabOrderDraft: {
             /** Format: int64 */
@@ -22112,6 +22129,7 @@ export interface components {
         LabLinkViewsCabinet: {
             labPhone: string;
             clinics: components["schemas"]["LabLinkViewsCabinetClinic"][];
+            notified: boolean;
         };
         LabLinkViewsCabinetClinic: {
             /** Format: int64 */
@@ -34251,6 +34269,42 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PasskeyControllerStarted"];
                 };
+            };
+        };
+    };
+    notifyOn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    notifyOff: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

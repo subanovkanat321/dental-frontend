@@ -9345,6 +9345,26 @@
         }
       }
     },
+    "/web/l/notify" : {
+      "post" : {
+        "tags" : [ "lab-cabinet-controller" ],
+        "operationId" : "notifyOn",
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "lab-cabinet-controller" ],
+        "operationId" : "notifyOff",
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      }
+    },
     "/web/l/login" : {
       "get" : {
         "tags" : [ "lab-cabinet-controller" ],
@@ -39021,9 +39041,12 @@
           },
           "boardLink" : {
             "type" : "boolean"
+          },
+          "notified" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "archived", "boardLink", "id", "name" ]
+        "required" : [ "archived", "boardLink", "id", "name", "notified" ]
       },
       "LabOrderDraft" : {
         "properties" : {
@@ -51971,9 +51994,12 @@
             "items" : {
               "$ref" : "#/components/schemas/LabLinkViewsCabinetClinic"
             }
+          },
+          "notified" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "clinics", "labPhone" ]
+        "required" : [ "clinics", "labPhone", "notified" ]
       },
       "LabLinkViewsCabinetClinic" : {
         "properties" : {

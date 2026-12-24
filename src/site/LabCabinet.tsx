@@ -22,6 +22,8 @@ const TEXTS = {
     waiting: 'Ждём подтверждения в Telegram', waitingHint: 'Откройте бота, нажмите «Запустить», затем «Войти с моим номером» — и вернитесь сюда.',
     open: 'Открыть Telegram', cancel: 'Отмена', expired: 'Время вышло — войдите ещё раз.', offline: 'Нет связи с интернетом — попробуйте ещё раз.',
     orders: 'Наряды клиник', phone: 'Вы вошли по номеру {phone}', logout: 'Выйти', refresh: 'Обновить',
+    newsOn: 'О новых нарядах бот пишет вам в Telegram.', newsOff: 'Уведомления в Telegram выключены.', turnOff: 'Выключить', turnOn: 'Включить',
+    failed: 'Не получилось — попробуйте ещё раз.',
     none: 'По этому номеру нарядов нет. Попросите клинику указать {phone} в Tish: «Лаборатория» → «Лаборатории».',
     privacy: 'Данных пациентов здесь нет — только номера нарядов.',
   },
@@ -31,6 +33,8 @@ const TEXTS = {
     waiting: 'Telegramдагы ырастоону күтүп жатабыз', waitingHint: 'Ботту ачып, «Баштоо», андан кийин «Номерим менен кирүү» басыңыз — жана бул жерге кайтыңыз.',
     open: 'Telegram ачуу', cancel: 'Жокко чыгаруу', expired: 'Убакыт бүттү — кайра кириңиз.', offline: 'Интернет жок — кайра аракет кылыңыз.',
     orders: 'Клиникалардын наряддары', phone: 'Сиз {phone} номери менен кирдиңиз', logout: 'Чыгуу', refresh: 'Жаңылоо',
+    newsOn: 'Жаңы наряддар жөнүндө бот сизге Telegramга жазат.', newsOff: 'Telegramдагы билдирүүлөр өчүрүлгөн.', turnOff: 'Өчүрүү', turnOn: 'Күйгүзүү',
+    failed: 'Болбой калды — кайра аракет кылыңыз.',
     none: 'Бул номер боюнча наряд жок. Клиникадан Tishте {phone} номерин көрсөтүүнү сураныңыз: «Лаборатория» → «Лаборатории».',
     privacy: 'Бул жерде бейтаптардын маалыматы жок — наряддын номери гана.',
   },
@@ -50,6 +54,7 @@ export function LabCabinet() {
   const [view, setView] = useState<View>({ kind: 'loading' })
   const [busy, setBusy] = useState(false)
   const [open, setOpen] = useState<Row | null>(null)
+  const [failed, setFailed] = useState(false)
 
   useEffect(() => { if (!open) document.title = `${tr('title')} — Tish` }, [open, lang]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -96,6 +101,14 @@ export function LabCabinet() {
     if (status === 204) setView({ kind: 'login' })
     else if (view.kind === 'waiting') setView({ kind: 'login', note: 'offline' })
   }
+  /** Уведомления бота о нарядах (V549): показываем новое состояние только после ответа сервера. */
+  const setNews = async (on: boolean) => {
+    setBusy(true)
+    const { status } = await sendSite(on ? 'POST' : 'DELETE', '/web/l/notify')
+    setBusy(false)
+    setFailed(status !== 204)
+    if (status === 204) await load()
+  }
   const show = (row: Row | null) => {
     setOpen(row)
     window.scrollTo(0, 0)
@@ -137,6 +150,11 @@ export function LabCabinet() {
             <h1>{tr('orders')}</h1>
             <p className="hint">{tr('phone', { phone: formatPhone(view.data.labPhone) })}</p>
           </header>
+          <div className="supplier-card lab-news">
+            <span>{tr(view.data.notified ? 'newsOn' : 'newsOff')}</span>
+            <button type="button" className="btn" disabled={busy} onClick={() => void setNews(!view.data.notified)}>{tr(view.data.notified ? 'turnOff' : 'turnOn')}</button>
+            {failed && <p className="error" role="alert">{tr('failed')}</p>}
+          </div>
           {view.data.clinics.length === 0
             ? <p className="supplier-card">{tr('none', { phone: formatPhone(view.data.labPhone) })}</p>
             : <LabRows lang={lang} rows={rows} onOpen={show} />}

@@ -154,6 +154,7 @@ test('/l без секрета: вход по номеру через бота, 
   window.scrollTo = () => undefined
   window.history.replaceState(null, '', '/l')
   let state: Schemas['LabLinkViewsLogin']['state'] = 'none'
+  let notified = true
   const link = 'https://t.me/dental_bot?start=lab_x'
   const item = (number: number, dueOn: string) => ({ number, work: 'Коронка 36', doctorName: 'Эрмек Лабов', dueOn, received: false, rework: false })
   server.use(
@@ -164,7 +165,9 @@ test('/l без секрета: вход по номеру через бота, 
       return HttpResponse.json({ state, link })
     }),
     http.delete('*/web/l/login', () => { state = 'none'; return new HttpResponse(null, { status: 204 }) }),
-    http.get('*/web/l/my', () => HttpResponse.json({ labPhone: '996700000961', clinics: [
+    http.delete('*/web/l/notify', () => { notified = false; return new HttpResponse(null, { status: 204 }) }),
+    http.post('*/web/l/notify', () => new HttpResponse(null, { status: 500 })),
+    http.get('*/web/l/my', () => HttpResponse.json({ labPhone: '996700000961', notified, clinics: [
       { labId: 5, board: { clinicName: 'Клиника-А', labName: 'Лаб', orders: [item(12, '2026-02-10')] } },
       { labId: 6, board: { clinicName: 'Клиника-Б', labName: 'Лаб', orders: [item(12, '2026-02-01')] } },
     ] } satisfies Schemas['LabLinkViewsCabinet'])),
@@ -178,7 +181,13 @@ test('/l без секрета: вход по номеру через бота, 
   document.dispatchEvent(new Event('visibilitychange'))
   const rows = await screen.findAllByRole('button', { name: /№ 12/ })
   expect(rows.map((r) => r.textContent)).toEqual([expect.stringContaining('Клиника-Б'), expect.stringContaining('Клиника-А')])
-  await user.click(rows[0]!)
+  await user.click(screen.getByRole('button', { name: 'Выключить' }))
+  expect(await screen.findByText('Уведомления в Telegram выключены.')).toBeInTheDocument()
+  // Не сохранилось — не делаем вид, что включили
+  await user.click(screen.getByRole('button', { name: 'Включить' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Не получилось')
+  expect(screen.getByText('Уведомления в Telegram выключены.')).toBeInTheDocument()
+  await user.click(screen.getAllByRole('button', { name: /№ 12/ })[0]!)
   expect(await screen.findByText('Клиника-Б')).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: /Все наряды/ }))
   await user.click(await screen.findByRole('button', { name: 'Выйти' }))

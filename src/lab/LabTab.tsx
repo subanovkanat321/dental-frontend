@@ -145,6 +145,7 @@ function LabsDialog({ admin, onLink, onClose, onCity, startNew }: { admin: boole
       items={labs.data} pending={labs.isPending} addText="＋ Лаборатория" onClose={onClose}
       archive={{ keeps: 'Старые заказы останутся.', run: archive.mutate, error: archive.error }}
       form={(l, done, cancel) => <LabForm lab={l} onSaved={done} onCancel={cancel} />} onCity={onCity} startNew={startNew}
+      note={(l) => l.notified && <span className="hint small">Наряды приходят в Telegram</span>}
       extra={admin ? (l) => <button type="button" className="btn ghost small" onClick={() => onLink(l)}>Ссылка на наряды</button> : undefined} />
   )
 }
