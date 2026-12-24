@@ -50,7 +50,7 @@ export function useSetupSteps(me: Me) {
   // согласия пациентов, адрес или контакт — чтобы пациенты нашли. Пока «О клинике» грузится — не ✗
   const c = clinic.data
   const about = !c || Boolean(c.legalName && (c.address || c.mapUrl || c.supportUrl || c.supportPhone))
-  steps.push({ key: 'about', done: about, title: 'О клинике', hint: about ? 'Название и адрес заполнены' : 'Название клиники или ИП (для согласия пациентов) и адрес', open: () => openSettings('about') })
+  steps.push({ key: 'about', done: about, title: 'О клинике', hint: about ? 'Название и адрес заполнены' : c?.legalName ? 'Впишите адрес — пациенты увидят его на сайте клиники' : 'Название клиники или ИП (для согласия пациентов) и адрес', open: () => openSettings('about') })
   if (!doctors) steps.push({ key: 'doctors', done: false, title: 'Врачи', hint: 'Добавьте хотя бы одного врача — иначе записать не к кому', open: () => openSettings('doctors') })
   steps.push({ key: 'staff', done: colleagues, optional: true, title: 'Пригласите коллег (если есть)', hint: colleagues ? `Врачей: ${working.length}` : 'Врачи, регистратура, ассистенты — «+ Добавить сотрудника»', open: () => openSettings('staff') })
   if (telegram() == null) {

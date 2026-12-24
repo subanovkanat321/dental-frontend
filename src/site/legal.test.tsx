@@ -23,7 +23,7 @@ test('/privacy: оглавление, все разделы, честный сп
   const text = document.body.textContent ?? ''
   expect(text).toContain('SMS Tish не отправляет')
   expect(text).toContain('без имён, телефонов и времени')
-  expect(text).toMatch(/Anthropic.*только если руководитель клиники включил ИИ/)
+  expect(text).toMatch(/Anthropic.*только если в клинике включён ИИ.*может выключить/)
   expect(text).toMatch(/Meta.*только если клиника сама подключила/)
   expect(screen.getByRole('link', { name: 'Удаление аккаунта' })).toHaveAttribute('href', '/account-delete')
 

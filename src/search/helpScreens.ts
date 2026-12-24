@@ -63,6 +63,7 @@ export const HELP_SCREENS: Record<string, string> = {
   'raspisanie/soobschenie-posle-priema': 'p:schedule' + VISIT,
   'raspisanie/ocenka-priema': 's:patients/ratings|s:settings/messages/reviews',
   'raspisanie/prodolzhenie-lecheniya': 'p:schedule' + VISIT,
+  'raspisanie/povtornyy-vizit-prodolzhenie': 'p:schedule' + VISIT,
   'raspisanie/materialy-i-zametka-o': 'p:schedule' + VISIT,
   'raspisanie/zuby': 'p:schedule — откройте приём → «Зубы и медкарта»',
   'raspisanie/nadiktovat-priem-v-medkartu': 'p:schedule — откройте приём → «Заметка о приёме»',
