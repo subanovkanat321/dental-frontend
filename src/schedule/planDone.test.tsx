@@ -7,6 +7,7 @@ import { appointment, me, renderApp } from '../test/fixtures'
 import { server } from '../test/server'
 import { waitForSlow } from '../test/wait'
 import { preselected } from './planDoneStore'
+import { labHint, teethHint } from './visitHints'
 
 // «Что сделали сегодня?»: пациенты и этапы — вымышленные
 type Appointment = Schemas['AppointmentView']
@@ -78,10 +79,10 @@ test('«Приём состоялся» → «Что сделали сегодн
   expect(within(block).getByRole('checkbox', { name: /46.*Пломба/ })).toBeChecked()
   expect(within(block).getByRole('checkbox', { name: /Коронка/ })).not.toBeChecked()
   // Оплата не принята — главная кнопка у неё, наша — обычная
-  expect(within(block).getByRole('button', { name: 'Отметить сделанным' })).not.toHaveClass('primary')
+  expect(within(block).getByRole('button', { name: 'Да, заполнить' })).not.toHaveClass('primary')
   await userEvent.click(within(block).getByRole('checkbox', { name: /Коронка/ }))
   await userEvent.click(within(block).getByRole('checkbox', { name: /Лечение кариеса/ }))
-  await userEvent.click(within(block).getByRole('button', { name: 'Отметить сделанным' }))
+  await userEvent.click(within(block).getByRole('button', { name: 'Да, заполнить' }))
   expect(await within(card).findByText('Отмечено сделанным: 2 этапа плана')).toBeInTheDocument()
   expect(calls).toContain('done:21:2,3')
   // Сервер записал зубы этапов в приём и на карту — «Зубы» приёма перечитываются сразу
@@ -112,7 +113,7 @@ test('отметили этап со скидкой — строка услуг�
   const block = await within(card).findByRole('region', { name: 'Что сделали сегодня?' })
   await waitFor(() => expect(within(block).getByRole('checkbox', { name: /Лечение кариеса/ })).toBeChecked())
   expect(card.textContent).not.toContain('скидка 300 сом')
-  await userEvent.click(within(block).getByRole('button', { name: 'Отметить сделанным' }))
+  await userEvent.click(within(block).getByRole('button', { name: 'Да, заполнить' }))
   await waitFor(() => expect(card.textContent).toContain('(скидка 300 сом)'))
 })
 
@@ -142,6 +143,60 @@ test('услуги этапа в приёме нет — сервер добав
   expect(await within(card).findByText('Отмечено сделанным: 3 этапа плана')).toBeInTheDocument()
   expect(card).toHaveTextContent('Добавлено в услуги приёма: Коронка (14, 15) × 2')
   expect(card).toHaveTextContent('«Снимок зуба» нет в прайсе — добавьте услугу вручную')
+})
+
+test('Альтрон предлагает вписать зуб в услугу: «Да» — сначала зуб, потом этап; дальше по плану и наряд технику', async () => {
+  const line: Schemas['ServiceLine'] = { id: 7, serviceTypeId: 5, name: 'Лечение каналов', priceSom: 3000, qty: 1, teeth: [], amountSom: 3000, netSom: 3000 }
+  const who: Me = { ...me, services: [{ id: 5, name: 'Лечение каналов', durationMinutes: 60, active: true, group: 'THERAPY' }] }
+  const start = appointment(24, 1, '00:00', 'Айбек Т.', { serviceName: 'Лечение каналов', services: [line] })
+  const calls = backend(start, { who, teeth: [36], plan: [
+    { id: 1, tooth: 36, title: 'Лечение каналов', stage: 1, serviceTypeId: 5 },
+    { id: 2, tooth: 11, title: 'Коронка', stage: 2 },
+  ] })
+  let now: Appointment = { ...start, status: 'DONE' }
+  server.use(
+    http.get('*/api/lab-orders', () => HttpResponse.json([])),
+    http.put('*/api/appointments/24/services/7', async ({ request }) => {
+      calls.push(`line:${JSON.stringify(await request.json())}`)
+      now = { ...now, services: [{ ...line, teeth: [36] }] }
+      return HttpResponse.json(now)
+    }),
+    http.get('*/api/appointments/24', () => HttpResponse.json(now)),
+  )
+  renderApp()
+  const card = await openCard('Айбек Т\\.')
+  await markDone(card)
+  const block = await within(card).findByRole('region', { name: 'Что сделали сегодня?' })
+  expect(await within(block).findByRole('heading', { name: 'Альтрон: дописать за вас?' })).toBeInTheDocument()
+  expect(within(block).getByRole('checkbox', { name: 'Вписать зуб 36 в услугу «Лечение каналов»' })).toBeChecked()
+  // Без «Да» ничего не сохранено
+  expect(calls.filter((c) => /^(line|done):/.test(c))).toEqual([])
+  await userEvent.click(within(block).getByRole('button', { name: 'Да, заполнить' }))
+  expect(await within(card).findByText('Вписано: Лечение каналов — зуб 36')).toBeInTheDocument()
+  expect(calls.filter((c) => /^(line|done):/.test(c))).toEqual(['line:{"teeth":[36],"qty":1}', 'done:24:1'])
+  expect(card).toHaveTextContent('Дальше по плану: 11 — Коронка')
+})
+
+test('подсказки: зуб — только когда однозначно; наряд — пока коронка впереди и наряда нет', () => {
+  const services: Schemas['ServiceTypeView'][] = [
+    { id: 5, name: 'Кариес', durationMinutes: 60, active: true, group: 'THERAPY' },
+    { id: 6, name: 'Профчистка', durationMinutes: 45, active: true, group: 'HYGIENE' },
+  ]
+  const line = (id: number, serviceTypeId: number, teeth: number[] = [], qty = 1): Schemas['ServiceLine'] => ({ id, serviceTypeId, name: 'У', qty, teeth })
+  expect(teethHint([line(1, 5)], services, [36], [])?.teeth).toEqual([36])
+  // Два зуба на одну штуку, чистка, две пустые строки, зуб уже в другой услуге — не гадаем
+  expect(teethHint([line(1, 5)], services, [36, 37], [])).toBeNull()
+  expect(teethHint([line(1, 6)], services, [36], [])).toBeNull()
+  expect(teethHint([line(1, 5), line(2, 5)], services, [36], [])).toBeNull()
+  expect(teethHint([line(1, 5), line(2, 5, [36])], services, [36], [])).toBeNull()
+  // Зуб отмеченного этапа с той же услугой важнее зубов приёма
+  expect(teethHint([line(1, 5)], services, [36, 37], [{ id: 1, tooth: 37, stage: 1, serviceTypeId: 5 }])?.teeth).toEqual([37])
+
+  const crown: Step = { id: 3, tooth: 36, title: 'Коронка', stage: 2 }
+  expect(labHint([crown], [], [36], [])).toEqual([crown])
+  expect(labHint([crown], [3], [36], [])).toEqual([])
+  expect(labHint([crown], [], [46], [])).toEqual([])
+  expect(labHint([crown], [], [36], [{ status: 'SENT' }])).toEqual([])
 })
 
 test('несделанных этапов нет — блока нет', async () => {
@@ -174,7 +229,7 @@ test('ошибка — понятный текст, блок остаётся', 
   await markDone(card)
   const block = await within(card).findByRole('region', { name: 'Что сделали сегодня?' })
   await waitFor(() => expect(within(block).getByRole('checkbox', { name: /Лечение кариеса/ })).toBeChecked())
-  await userEvent.click(within(block).getByRole('button', { name: 'Отметить сделанным' }))
+  await userEvent.click(within(block).getByRole('button', { name: 'Да, заполнить' }))
   expect(await within(block).findByRole('alert')).toHaveTextContent('Этап уже удалили или изменили')
 })
 

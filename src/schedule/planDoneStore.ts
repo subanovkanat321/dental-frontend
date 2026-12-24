@@ -56,16 +56,20 @@ export function canMarkPlan(me: Me, a: Appointment): boolean {
   return seesAllMoney(me) || (a.doctorId != null && a.doctorId === me.doctorId)
 }
 
-/** Несделанные этапы плана пациента — тот же ключ, что у медкарты и «Продолжения лечения». */
-export function usePlanLeft(a: Appointment, enabled: boolean): Step[] {
+/** План пациента — тот же ключ, что у медкарты. */
+export function usePlan(a: Appointment, enabled: boolean) {
   const patientId = a.patient.id
-  const plan = useQuery({
+  return useQuery({
     queryKey: ['plan', patientId],
     queryFn: () => unwrap(api.GET('/api/patients/{patientId}/plan', { params: { path: { patientId } } })),
     enabled: enabled && patientId != null,
     retry: false,
   })
-  return (plan.data ?? []).filter((s) => !s.doneAt)
+}
+
+/** Несделанные этапы плана пациента — тот же ключ, что у медкарты и «Продолжения лечения». */
+export function usePlanLeft(a: Appointment, enabled: boolean): Step[] {
+  return (usePlan(a, enabled).data ?? []).filter((s) => !s.doneAt)
 }
 
 const norm = (s: string | undefined | null) => (s ?? '').trim().toLowerCase()
