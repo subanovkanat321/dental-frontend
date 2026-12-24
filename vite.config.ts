@@ -7,6 +7,8 @@ import { resolve } from 'node:path'
 import type { Declaration } from 'postcss'
 import { defineConfig, type Plugin } from 'vite'
 
+import { wakeWorker } from './vite.wake'
+
 // Бэкенд (subanovkanat321/dental) на ноутбуке: ./mvnw spring-boot:run
 const backend = process.env.DENTAL_BACKEND ?? 'http://localhost:8080'
 
@@ -308,7 +310,7 @@ export default defineConfig({
   // Весь фронт — с корня домена (ADR 0002 бэкенда, этап 5): CRM и Mini App — index.html, страницы
   // сайта — site/*.html; nginx раскладывает адреса (deploy/nginx/default.conf.template бэкенда)
   base: '/',
-  plugins: [react(), serviceWorker(), versionFile(), sharePages(), sitePages()],
+  plugins: [react(), serviceWorker(), wakeWorker(), versionFile(), sharePages(), sitePages()],
   // :has() — с Chrome 105: правило копируется в вариант с атрибутом, его ставит полифил (src/lib/legacy.ts) только в старом
   // браузере. Без этого в Chrome 90 разваливались сетка расписания, меню и формы (около 400 правил)
   css: { postcss: { plugins: [colorMixPostcss, viewportPostcss, cssHasPseudo()] } },

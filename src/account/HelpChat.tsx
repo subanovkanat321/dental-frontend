@@ -13,6 +13,7 @@ import { VOICE_NAME } from '../voice/persona'
 import { appSpeaker } from '../voice/speaker'
 import { TalkIcon } from '../voice/TalkIcon'
 import { useTalk, type TalkAnswer } from '../voice/useTalk'
+import { setTalking } from '../voice/wake'
 import { AltronStage } from './AltronStage'
 import { DayCard } from './DayCard'
 import './helpchat.css'
@@ -235,6 +236,11 @@ export function HelpChatPanel({ me, ticketId, voice, onClose, onOpenLink }: {
     setStage(false)
   }
   const talking = talk.state !== 'off'
+  // Пока идёт разговор, имя не ждём (voice/WakeIndicator)
+  useEffect(() => {
+    setTalking(talking)
+    return () => setTalking(false)
+  }, [talking])
   const tap = (line: number, button: ChatButton) => {
     if (button.data) press.mutate({ line, button })
     else if (button.link) {

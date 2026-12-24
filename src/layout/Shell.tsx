@@ -6,6 +6,7 @@ import { api, unwrap, type Schemas } from '../api/client'
 import { Festive } from '../lib/Festive'
 import { useBack, whenHistorySettled } from '../lib/back'
 import { closeHelpChat, openHelpChat, useHelpChat } from '../lib/helpChat'
+import { WakeIndicator } from '../voice/WakeIndicator'
 import { backToList, openMoreItem, useItemOf, type Page } from '../lib/route'
 import { isItemsPage } from './itemPages'
 import { openSub, subHref, useSub } from '../lib/sub'
@@ -760,6 +761,7 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
           <AssistIcon />
         </button>
       )}
+      {me.doctor && <WakeIndicator />}
       {help && (
         <div className="help-float" onClick={(e) => e.target === e.currentTarget && closeHelpChat()}>
           <Suspense fallback={null}><HelpChatPanel key={help.ticketId ?? 'new'} me={me} ticketId={help.ticketId} voice={help.voice} onClose={closeHelpChat}

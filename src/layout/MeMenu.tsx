@@ -8,6 +8,8 @@ import { openTalk, openHelpChat } from '../lib/helpChat'
 import { mayListen } from '../voice/listener'
 import { VOICE_NAME } from '../voice/persona'
 import { appSpeaker } from '../voice/speaker'
+import { useWakeAvailable, useWakeSetting } from '../voice/useWake'
+import { setWakeEnabled } from '../voice/wake'
 import { openMine } from '../lib/route'
 import { openLink, telegram } from '../lib/telegram'
 import { openChannel } from '../community/intent'
@@ -201,6 +203,8 @@ export function ClinicSwitch({ me, onPick }: { me: Me; onPick: () => void }) {
  * техподдержка (обращения), отзыв, конфиденциальность, «Пройти тур ещё раз» и Instagram Tish (ссылка наружу).
  */
 export function HelpMenuItems({ me, onChat, onPick }: { me: Me; onChat: () => void; onPick: () => void }) {
+  const wakeOn = useWakeSetting()
+  const wakeReady = useWakeAvailable()
   return (
     <>
       <Item icon={ME_ICON.chat} tone="chat" title="Спросить помощника" hint="Чат: ответит сразу, не знает — передаст команде Tish" onClick={() => { onPick(); onChat() }} />
@@ -209,6 +213,11 @@ export function HelpMenuItems({ me, onChat, onPick }: { me: Me; onChat: () => vo
       {me.doctor && mayListen() && (
         <Item icon={ME_ICON.talk} tone="talk" title={`${VOICE_NAME} — голосом`} hint="Спросите вслух — ответ прозвучит"
           onClick={() => { onPick(); appSpeaker().unlock(); openTalk() }} />
+      )}
+      {me.doctor && wakeReady && (
+        <Item icon={ME_ICON.talk} tone="talk" title={wakeOn ? `Не слушать «${VOICE_NAME}»` : `Звать голосом: «${VOICE_NAME}»`}
+          hint={wakeOn ? 'Микрофон ждёт имя, пока Tish открыт — выключить' : 'Слушает, пока Tish открыт. Имя распознаётся на устройстве, звук никуда не уходит'}
+          onClick={() => { appSpeaker().unlock(); setWakeEnabled(!wakeOn); onPick() }} />
       )}
       {HELP_ITEMS.filter((i) => !i.hidden && i.show(me)).map((i) => (
         <Item key={i.key} icon={ME_ICON[i.key]} tone={i.key} title={i.title} onClick={() => { onPick(); openMine('help', i.key) }} />
