@@ -118,13 +118,32 @@ test('«Похожие карточки: 1» → предпросмотр → «
 
   const sheet = await screen.findByRole('dialog', { name: 'Объединить карточки' })
   expect(await within(sheet).findByText('Telegram-бот')).toBeInTheDocument()
-  // Оставить карточку с ботом и тремя записями
-  await userEvent.click(within(sheet).getByRole('radio', { name: /Айжан.*в боте/ }))
+  expect(sheet).toHaveTextContent('Всего 4 записи в карточке')
+  expect(sheet).not.toHaveTextContent(/архив/)
+  // Записать пациента под вторым именем
+  await userEvent.click(within(sheet).getByRole('radio', { name: 'Айжан' }))
   expect(await within(sheet).findByText('Записи и приёмы')).toBeInTheDocument()
   await userEvent.click(within(sheet).getByRole('button', { name: 'Объединить' }))
 
   expect(merged).toEqual(['8<-7'])
   expect(await screen.findByRole('complementary', { name: 'Карточка пациента' })).toHaveTextContent('в боте')
+})
+
+test('имя и номер одинаковые — выбирать нечего; заполненное в обеих карточках названо прямо', async () => {
+  const same = { fullName: 'Айжан Тестова', phone: '996700000011', telegram: false }
+  backend([
+    http.get('*/api/patients/7/duplicates', () => HttpResponse.json([{ patient: { id: 8, ...same }, reason: 'PHONE' }] satisfies Schemas['PatientDuplicatesMatch'][])),
+    http.get('*/api/patients/7/merge/8', () => HttpResponse.json({ keep: { id: 7, ...same }, other: { id: 8, ...same }, keepVisits: 1, otherVisits: 0,
+      moves: [], fills: ['дата рождения'], stays: [{ label: 'Анкета здоровья', count: 1 }] } satisfies Schemas['PatientMergesPreview'])),
+  ])
+  renderApp()
+  await userEvent.click(await screen.findByRole('button', { name: 'Айжан Тестова' }))
+  const panel = await screen.findByRole('complementary', { name: 'Карточка пациента' })
+  await userEvent.click(await within(panel).findByRole('button', { name: /Похожие карточки: 1/ }))
+  const sheet = await screen.findByRole('dialog', { name: 'Объединить карточки' })
+  expect(await within(sheet).findByText(/Заполнено в обеих карточках: анкета здоровья/)).toHaveTextContent('Оставим то, что записано у «Айжан Тестова»')
+  expect(sheet).toHaveTextContent('Дополним: дата рождения')
+  expect(within(sheet).queryByRole('radiogroup')).not.toBeInTheDocument()
 })
 
 test('«⋯ → Объединить с другой карточкой…»: дубль с другим именем и номером — найти поиском и объединить', async () => {

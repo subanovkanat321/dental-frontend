@@ -42,7 +42,7 @@ export function DuplicatesLine({ patient, me, onOpenPatient }: { patient: Patien
 }
 
 function DuplicatesSheet({ patient, matches, me, keepOldest = false, onClose, onOpenPatient }: {
-  /** сначала «Остаётся» — карточка, которую завели раньше: в ней история */
+  /** сначала выбрано имя карточки, которую завели раньше */
   keepOldest?: boolean
   patient: Patient; matches: Match[]; me: Me; onClose: () => void; onOpenPatient?: (id: number) => void
 }) {
@@ -101,11 +101,12 @@ export function CommentWithDuplicates({ comment, byPatient, patient, me }: { com
 }
 
 /**
- * Окно объединения (руководитель): какая карточка остаётся — выбрать нажатием, что перейдёт в неё, что заполнится,
- * что останется в архиве второй. Одна главная кнопка «Объединить»; «Это разные люди» — ссылкой.
+ * Окно объединения (руководитель). Для человека карточка просто становится одной (владелец 2026-12-24: «зачем архив, можно
+ * же сделать мерж»): выбирают только, как записать пациента, — и лишь когда имя, номер или дата рождения разные. Заполненное
+ * в обеих карточках (анкета, тот же зуб) — честно строкой. «Это разные люди» — ссылкой.
  */
 export function MergeSheet({ a, b, keep = a.id, onClose, onBack, onMerged }: {
-  /** keep — какая карточка отмечена «Остаётся» сначала */
+  /** keep — чьё имя выбрано сначала */
   a: Patient; b: Patient; keep?: number; onClose: () => void; onBack?: () => void
   /** Объединили — номер основной карточки */
   onMerged: (keepId: number) => void
@@ -135,44 +136,47 @@ export function MergeSheet({ a, b, keep = a.id, onClose, onBack, onMerged }: {
     onSuccess: () => { done(); onClose() },
   })
   const p = preview.data
-  const visitsOf = (id: number) => (p ? (id === keepId ? p.keepVisits : p.otherVisits) : undefined)
+  const visits = p ? p.keepVisits + p.otherVisits : 0
+  // Выбирать есть что, только если имя, номер или дата рождения разные; одинаковое в вариантах не повторяем
+  const phones = a.phone !== b.phone
+  const births = a.birthDate !== b.birthDate
+  const differ = a.fullName !== b.fullName || (phones && a.phone && b.phone) || (births && a.birthDate && b.birthDate)
+  const details = (x: Patient) => [phones && x.phone ? formatPhone(x.phone) : null,
+    births && x.birthDate ? shortDate(`${x.birthDate}T12:00:00Z`) : null].filter(Boolean).join(' · ')
   return (
     <Sheet label="Объединить карточки" title="Объединить карточки" onClose={onClose} wide>
       {onBack && <button type="button" className="link merge-back" onClick={onBack}>‹ Другие похожие</button>}
-      <p className="hint">Какая карточка остаётся? Всё из второй перейдёт в неё, вторая уйдёт в архив.</p>
-      <div className="merge-cards" role="radiogroup" aria-label="Какая карточка остаётся">
-        {[a, b].map((x) => (
-          <button key={x.id} type="button" role="radio" aria-checked={keepId === x.id}
-            className={`merge-card${keepId === x.id ? ' keep' : ''}`} onClick={() => setKeepId(x.id)}>
-            <span className="merge-card-tag">{keepId === x.id ? 'Остаётся' : 'Уйдёт в архив'}</span>
-            <strong>{x.fullName}</strong>
-            <span className="hint small">
-              {[x.phone ? formatPhone(x.phone) : null, x.birthDate ? shortDate(`${x.birthDate}T12:00:00Z`) : null,
-                x.telegram ? 'в боте' : null].filter(Boolean).join(' · ')}
-            </span>
-            {visitsOf(x.id) != null && (
-              <span className="hint small">{visitsOf(x.id)} {plural(visitsOf(x.id)!, 'запись', 'записи', 'записей')}</span>
-            )}
-          </button>
-        ))}
-      </div>
+      <p className="merge-lead">Соберём всё в одну карточку: записи, оплаты, снимки, план и карта зубов будут вместе.</p>
+      {differ ? (
+        <div className="merge-cards" role="radiogroup" aria-label="Как записать пациента">
+          <p className="merge-name-hint hint small">Как записать пациента?</p>
+          {[a, b].map((x) => (
+            <button key={x.id} type="button" role="radio" aria-checked={keepId === x.id}
+              className={`merge-card${keepId === x.id ? ' keep' : ''}`} onClick={() => setKeepId(x.id)}>
+              <strong>{x.fullName}{keepId === x.id && <span aria-hidden="true"> ✓</span>}</strong>
+              {details(x) && <span className="hint small">{details(x)}</span>}
+            </button>
+          ))}
+        </div>
+      ) : <p className="merge-one"><strong>{a.fullName}</strong>{a.phone && <span className="hint"> · {formatPhone(a.phone)}</span>}</p>}
       {preview.isPending && <Loading />}
       {preview.error && <p className="error" role="alert">{preview.error.message}</p>}
       {p && (
         <>
-          <section className="merge-section" aria-label="Перейдёт в основную">
-            <h4>Перейдёт в основную</h4>
-            {p.moves.length ? (
+          <p className="merge-note">Всего {visits} {plural(visits, 'запись', 'записи', 'записей')} в карточке.
+            {p.fills.length > 0 && <> Дополним: {p.fills.join(', ')}.</>}</p>
+          {p.stays.length > 0 && (
+            <p className="merge-note tone-wait" role="note">
+              Заполнено в обеих карточках: {p.stays.map((s) => s.label.toLowerCase()).join(', ')}. Оставим то, что записано у «{p.keep.fullName}».
+            </p>
+          )}
+          {p.moves.length > 0 && (
+            <details className="merge-section">
+              <summary>Что добавится к «{p.keep.fullName}»</summary>
               <ul className="merge-moves">
                 {p.moves.map((m) => <li key={m.label}><span>{m.label}</span><span className="num">{m.count}</span></li>)}
               </ul>
-            ) : <p className="hint small">У второй карточки ничего нет — только сама карточка.</p>}
-          </section>
-          {p.fills.length > 0 && <p className="merge-note">Заполним пустые поля: {p.fills.join(', ')}.</p>}
-          {p.stays.length > 0 && (
-            <p className="merge-note hint">
-              У основной уже есть своё — останется в архиве второй карточки: {p.stays.map((s) => `${s.label.toLowerCase()} (${s.count})`).join(', ')}.
-            </p>
+            </details>
           )}
           {p.blocked && <p className="error merge-blocked" role="alert">{p.blocked}</p>}
           {merge.error && <p className="error" role="alert">{merge.error.message}</p>}
@@ -182,7 +186,7 @@ export function MergeSheet({ a, b, keep = a.id, onClose, onBack, onMerged }: {
               {merge.isPending ? 'Объединяем…' : 'Объединить'}</button>
             <button type="button" className="link" disabled={dismiss.isPending} onClick={() => dismiss.mutate()}>Это разные люди</button>
           </div>
-          {!p.blocked && <p className="hint small">Отменить объединение кнопкой нельзя — проверьте список.</p>}
+          {!p.blocked && <p className="hint small">Проверьте, что это один человек: разъединить карточки потом нельзя.</p>}
         </>
       )}
     </Sheet>

@@ -4261,9 +4261,11 @@ button.history-link:hover .history-text { color: var(--link); }
   background: var(--card); color: var(--text); font: inherit; text-align: left; cursor: pointer; min-width: 0; }
 .merge-card strong { overflow-wrap: anywhere; }
 .merge-card.keep { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
-.merge-card-tag { font-size: .75rem; font-weight: 500; color: var(--faint); }
-.merge-card.keep .merge-card-tag { color: var(--accent-ink); }
-.merge-section h4 { margin: 0 0 4px; font-size: .88rem; }
+.merge-lead { margin: 0 0 8px; }
+.merge-name-hint { grid-column: 1 / -1; margin: 0; }
+.merge-one { margin: 4px 0 8px; font-size: 1.05rem; }
+.merge-section { margin-top: 10px; }
+.merge-section summary { min-height: 32px; cursor: pointer; font-size: .88rem; color: var(--accent-ink); }
 .merge-moves { list-style: none; margin: 0; padding: 0; display: grid; }
 .merge-moves li { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; font-size: .9rem; }
 .merge-moves li + li { border-top: 1px solid var(--separator); }
