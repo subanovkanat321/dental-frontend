@@ -143,7 +143,7 @@ test('«Услуги врача» → «Только выбранные»: га�
   expect(tooth).toBeChecked()
 })
 
-test('телефон: «Кто когда работает» — полоска из 7 дней под именем (часы столбиком, выходной — «—»)', async () => {
+test('телефон: «Кто когда работает» — полоска из 7 дней под именем (часы столбиком, выходной — «вых»)', async () => {
   const before = window.matchMedia
   window.matchMedia = ((query: string) => ({ matches: query.includes('max-width'), media: query, onchange: null,
     addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false })) as unknown as typeof window.matchMedia
@@ -157,7 +157,7 @@ test('телефон: «Кто когда работает» — полоска 
     expect(cells).toHaveLength(7)
     expect(cells[0]).toHaveTextContent('Пн922')
     expect(cells[4]).toHaveClass('off')
-    expect(cells[4]).toHaveTextContent('Пт—')
+    expect(cells[4]).toHaveTextContent('Птвых')
   } finally {
     window.matchMedia = before
     window.location.hash = ''

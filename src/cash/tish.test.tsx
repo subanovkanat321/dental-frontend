@@ -68,7 +68,7 @@ test('«Пациенты от Tish»: крупная цифра, пришли и
   expect(asked[0]).toBe('')
 
   // «Месяц» → отчёт за выбранный месяц
-  await user.click(screen.getByRole('button', { name: 'Месяц' }))
+  await user.click(within(screen.getByRole('group', { name: 'Период аналитики' })).getByRole('button', { name: 'Месяц' }))
   expect(asked.at(-1)).toMatch(/^\?month=\d{4}-\d{2}$/)
 })
 

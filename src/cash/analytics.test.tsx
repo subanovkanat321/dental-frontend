@@ -239,7 +239,7 @@ test('«Аналитика»: под переключателем периода
   renderApp()
   await userEvent.click(await findSub('Аналитика'))
   expect(await screen.findByLabelText('Даты периода')).toHaveTextContent('последние 30 дней по сегодня')
-  await userEvent.click(screen.getByRole('button', { name: 'Месяц' }))
+  await userEvent.click(within(screen.getByRole('group', { name: 'Период аналитики' })).getByRole('button', { name: 'Месяц' }))
   expect(screen.getByLabelText('Даты периода')).toHaveTextContent(/с 1-го числа|месяц только начался/)
 })
 
@@ -439,4 +439,17 @@ test('аналитика: «Обращения → записаны» по ис�
   const rows = within(within(box).getByRole('list', { name: 'Обращения по источникам' })).getAllByRole('listitem')
   expect(rows[0]).toHaveTextContent(/Instagram.*3 из 6.*50%/)
   expect(rows[1]).toHaveTextContent(/Звонок.*1 из 4.*25%/)
+})
+
+test('«Календарь приёмов» виден в любом разделе: пришли, не пришли и отменили — по дню', async () => {
+  const today = todayIn()
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me)),
+    http.get('*/api/appointments/days', () => HttpResponse.json([{ day: today, done: 4, noShow: 1, cancelled: 2 }] satisfies Schemas['DayVisitsControllerDayVisits'][])),
+  )
+  renderApp()
+  await userEvent.click(await findSub('Аналитика'))
+  const card = await screen.findByRole('region', { name: 'Календарь приёмов' })
+  expect(await within(card).findByText(/— пришли 4, не пришли 1, отменили 2/)).toBeInTheDocument()
+  expect(card).toHaveTextContent('4 пришли · не пришли 1 · 1 день с приёмами')
 })

@@ -4,7 +4,6 @@ import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../api/client'
 import { me, openItem, renderApp } from '../test/fixtures'
-import { choose } from '../test/select'
 import { server } from '../test/server'
 import type { Weekday } from './texts'
 import { waitForSlow } from '../test/wait'
@@ -121,14 +120,18 @@ test('«＋ Выходной день → Каждую неделю» на не�
   openItem('timeoff')
   await user.click(await screen.findByRole('button', { name: '＋ Выходной день' }))
   const form = screen.getByRole('form', { name: 'Новый выходной день' })
+  const pickWho = async (name: RegExp) => {
+    await user.click(within(form).getByRole('button', { name: /^Для кого: / }))
+    await user.click(within(screen.getByRole('listbox', { name: 'Для кого' })).getByRole('option', { name }))
+  }
   // По умолчанию воскресенье, а Айгерим работает пн–пт
   expect(await within(form).findByText('В воскресенье Айгерим Садыкова и так не работает (часы работы)')).toBeInTheDocument()
   expect(within(form).getByRole('button', { name: 'Добавить выходной' })).toBeDisabled()
 
   // «Все врачи» — по часам клиники (пн–сб)
-  await choose(within(form).getByRole('combobox', { name: 'Для кого' }), 'Все врачи')
+  await pickWho(/Все врачи/)
   expect(await within(form).findByText('В воскресенье клиника и так не работает (часы клиники)')).toBeInTheDocument()
-  await choose(within(form).getByRole('combobox', { name: 'Для кого' }), 'Айгерим Садыкова')
+  await pickWho(/Айгерим Садыкова/)
 
   await user.click(within(form).getByRole('button', { name: 'Пятница' }))
   expect(await within(form).findByText('В воскресенье Айгерим Садыкова и так не работает (часы работы) — этот день пропустим')).toBeInTheDocument()
