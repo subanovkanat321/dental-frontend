@@ -22154,6 +22154,43 @@
         }
       }
     },
+    "/api/appointments/{id}/services/continue" : {
+      "post" : {
+        "tags" : [ "appointment-lines-controller" ],
+        "operationId" : "continueLine",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/AppointmentRequestsContinueLine"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/AppointmentView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/appointments/{id}/send-bundle" : {
       "post" : {
         "tags" : [ "visit-bundle-controller" ],
@@ -31641,6 +31678,36 @@
         }
       }
     },
+    "/api/appointments/{id}/continuations" : {
+      "get" : {
+        "tags" : [ "appointment-lines-controller" ],
+        "operationId" : "continuations",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ContinuationOffer"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/appointments/{id}/care-memo" : {
       "get" : {
         "tags" : [ "care-memo-controller" ],
@@ -33697,6 +33764,14 @@
             "format" : "int32"
           },
           "netSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "continuedFrom" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "visitNo" : {
             "type" : "integer",
             "format" : "int32"
           }
@@ -50132,6 +50207,15 @@
         },
         "required" : [ "serviceTypeId" ]
       },
+      "AppointmentRequestsContinueLine" : {
+        "properties" : {
+          "lineId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "lineId" ]
+      },
       "VisitBundlesImage" : {
         "properties" : {
           "item" : {
@@ -54456,9 +54540,35 @@
               "type" : "string",
               "enum" : [ "NOTE", "DIAGNOSIS", "CONSENT", "SERVICE", "TEETH", "ORDER" ]
             }
+          },
+          "continuation" : {
+            "$ref" : "#/components/schemas/ContinuationOffer"
           }
         },
         "required" : [ "appointmentId", "doctor", "doctorId", "gaps", "patient", "patientId", "startAt" ]
+      },
+      "ContinuationOffer" : {
+        "properties" : {
+          "lineId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "teeth" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "startedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "lineId", "name", "startedAt", "teeth" ]
       },
       "PurchaseViewsDraftGroup" : {
         "properties" : {

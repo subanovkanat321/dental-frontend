@@ -20,6 +20,7 @@ type Action =
   | { kind: 'chair'; body: Schemas['AppointmentRequestsChair'] }
   | { kind: 'service'; body: Schemas['AppointmentRequestsService'] }
   | { kind: 'addLine'; body: Schemas['AppointmentRequestsAddLine'] }
+  | { kind: 'continueLine'; body: Schemas['AppointmentRequestsContinueLine'] }
   | { kind: 'updateLine'; lineId: number; body: Schemas['AppointmentRequestsUpdateLine'] }
   | { kind: 'removeLine'; lineId: number }
   | { kind: 'comment'; body: Schemas['AppointmentRequestsComment'] }
@@ -69,6 +70,8 @@ export function sendAppointmentAction(id: number, action: Action): Promise<Appoi
     // Услуги приёма строками (шаг 5А)
     case 'addLine':
       return unwrap(api.POST('/api/appointments/{id}/services', { ...path, body: action.body }))
+    case 'continueLine':
+      return unwrap(api.POST('/api/appointments/{id}/services/continue', { ...path, body: action.body }))
     case 'updateLine':
       return unwrap(api.PUT('/api/appointments/{id}/services/{lineId}', { params: { path: { id, lineId: action.lineId } }, body: action.body }))
     case 'removeLine':
@@ -100,6 +103,8 @@ export function sendAppointmentAction(id: number, action: Action): Promise<Appoi
  * приёма перечитываем всё это — открытые экраны покажут свежее без F5.
  */
 const APPOINTMENT_DATA = ['appointments', 'slots', 'counts', 'to-pay', 'debts', 'revenue', 'report', 'stats', 'sources', 'cancel-reasons', 'promo-report', 'salaries', 'earnings', 'patient-card', 'advance',
+  // «Продолжение» (V551): услуги прошлых приёмов, которые можно продолжить
+  'continuations',
   // «Касса дня», чистая прибыль месяца и долги семьи считаются по тем же оплатам
   'cash-day', 'cash-entries', 'net-month', 'family', 'families',
   'waitlist-windows', 'waitlist-fits',

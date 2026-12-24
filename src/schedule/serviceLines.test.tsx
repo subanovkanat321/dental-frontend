@@ -377,3 +377,39 @@ test('оплата со скидками строк (V258): строка зач�
   expect(lines).toHaveTextContent(/По услугам со скидкой\s*26\s000 сом/)
   expect(within(form).getByLabelText('Сумма, сом')).toHaveValue(26000)
 })
+
+test('повторный визит без услуги: «Продолжение» ставит услугу прошлого приёма за 0 сом, «＋ ещё канал» — по прайсу, оплата — одним нажатием', async () => {
+  const base = appointment(10, 1, '10:00', 'Бакыт М.', { version: 1, status: 'DONE', services: [], serviceName: undefined })
+  const sent = backend(base)
+  let current: Appointment = base
+  server.use(
+    http.get('*/api/service-types', () => HttpResponse.json([{ id: 7, name: 'Лечение канала', durationMinutes: 60, active: true, priceSom: 2000, group: 'THERAPY', perCanal: true }] satisfies Schemas['ServiceTypeView'][])),
+    http.get('*/api/appointments/:id/continuations', () => HttpResponse.json([{ lineId: 55, name: 'Лечение канала', teeth: [36], startedAt: '2026-10-01T04:00:00Z' }] satisfies Schemas['ContinuationOffer'][])),
+    http.post('*/api/appointments/:id/services/continue', async ({ request }) => {
+      sent.push({ continued: await request.json() })
+      current = { ...current, version: 2, serviceName: 'Лечение канала', servicesTotalSom: 0,
+        services: [{ ...line(1, 7, 'Лечение канала', 0, 1, [36]), continuedFrom: '2026-10-01T04:00:00Z', visitNo: 2 }] }
+      return HttpResponse.json(current)
+    }),
+    http.get('*/api/appointments', ({ request }) => HttpResponse.json(
+      Number(new URL(request.url).searchParams.get('doctorId')) === current.doctorId ? [current] : [])),
+    http.post('*/api/appointments/:id/payment', async ({ request }) => {
+      sent.push({ pay: await request.json() })
+      return HttpResponse.json({ ...current, paidSom: 0, chargeSom: 0, freeReason: 'PREPAID' })
+    }),
+  )
+  renderApp()
+  const panel = await card(/Бакыт М\./)
+  const block = within(panel).getByLabelText('Услуги')
+  await userEvent.click(await within(block).findByRole('button', { name: /Продолжение: .*Лечение канала · 36/ }))
+  expect(await within(block).findByText(/продолжение, 2-й визит \(начали 1 окт 2026\)/)).toBeInTheDocument()
+  expect(within(block).queryByRole('group', { name: 'Продолжение лечения' })).not.toBeInTheDocument()
+  expect(await within(block).findByRole('button', { name: /ещё канал · 2\s000 сом/ })).toBeInTheDocument()
+
+  expect(panel).toHaveTextContent('Продолжение лечения — сегодня доплаты нет')
+  await userEvent.click(within(panel).getByRole('button', { name: '✅ Отметить: 0 сом' }))
+  await waitForSlow(() => expect(sent).toEqual([
+    { continued: { lineId: 55 } },
+    { pay: { amountSom: 0, method: 'CASH', chargeSom: 0, freeReason: 'PREPAID', freeComment: 'Продолжение лечения, начали 1 окт 2026' } },
+  ]))
+})

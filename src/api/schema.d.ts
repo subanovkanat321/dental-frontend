@@ -8740,6 +8740,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/appointments/{id}/services/continue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["continueLine"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/appointments/{id}/send-bundle": {
         parameters: {
             query?: never;
@@ -13828,6 +13844,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/appointments/{id}/continuations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["continuations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/appointments/{id}/care-memo": {
         parameters: {
             query?: never;
@@ -14869,6 +14901,10 @@ export interface components {
             discountSom?: number;
             /** Format: int32 */
             netSom?: number;
+            /** Format: date-time */
+            continuedFrom?: string;
+            /** Format: int32 */
+            visitNo?: number;
         };
         WaitlistView: {
             /** Format: int64 */
@@ -21412,6 +21448,10 @@ export interface components {
             qty?: number;
             teeth?: number[];
         };
+        AppointmentRequestsContinueLine: {
+            /** Format: int64 */
+            lineId: number;
+        };
         VisitBundlesImage: {
             /** @enum {string} */
             item?: "REPORT" | "ACT" | "MEMO" | "RECEIPT" | "PLAN";
@@ -23055,6 +23095,15 @@ export interface components {
             doctorId: number;
             doctor: string;
             gaps: ("NOTE" | "DIAGNOSIS" | "CONSENT" | "SERVICE" | "TEETH" | "ORDER")[];
+            continuation?: components["schemas"]["ContinuationOffer"];
+        };
+        ContinuationOffer: {
+            /** Format: int64 */
+            lineId: number;
+            name: string;
+            teeth: number[];
+            /** Format: date-time */
+            startedAt: string;
         };
         PurchaseViewsDraftGroup: {
             /** Format: int64 */
@@ -44442,6 +44491,32 @@ export interface operations {
             };
         };
     };
+    continueLine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppointmentRequestsContinueLine"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppointmentView"];
+                };
+            };
+        };
+    };
     send_9: {
         parameters: {
             query?: never;
@@ -51852,6 +51927,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": string;
+                };
+            };
+        };
+    };
+    continuations: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContinuationOffer"][];
                 };
             };
         };

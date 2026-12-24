@@ -1,8 +1,10 @@
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { api, unwrap, type Schemas } from '../api/client'
 import { shortDate } from '../lib/time'
+import { offerText } from '../schedule/continueText'
+import { applyUpdatedAppointment, sendAppointmentAction } from '../schedule/useAppointmentAction'
 import './expensivePlans.css'
 
 type Gap = Schemas['CardChecksRow']['gaps'][number]
@@ -16,6 +18,23 @@ const visitsWord = (n: number) => {
   const d = n % 10
   const dd = n % 100
   return d === 1 && dd !== 11 ? 'приём' : d >= 2 && d <= 4 && (dd < 12 || dd > 14) ? 'приёма' : 'приёмов'
+}
+
+/** Повторный приём без услуги: «🔁 Продолжение: Лечение каналов · 36» — отметить прямо из списка, приём из него уйдёт. */
+function ContinueVisit({ appointmentId, offer }: { appointmentId: number; offer: Schemas['ContinuationOffer'] }) {
+  const client = useQueryClient()
+  const save = useMutation({
+    mutationFn: () => sendAppointmentAction(appointmentId, { kind: 'continueLine', body: { lineId: offer.lineId } }),
+    onSuccess: (updated) => { applyUpdatedAppointment(client, updated); return client.invalidateQueries({ queryKey: ['reports', 'card-check'] }) },
+  })
+  return (
+    <span className="card-check-continue">
+      <button type="button" className="btn small" disabled={save.isPending} onClick={() => save.mutate()}>
+        <span aria-hidden="true">🔁 </span>Продолжение: {offerText(offer)}</button>
+      <span className="hint small">начали {shortDate(offer.startedAt)} · цена 0 сом</span>
+      {save.error && <span className="error small" role="alert">{save.error.message}</span>}
+    </span>
+  )
 }
 
 /**
@@ -55,13 +74,14 @@ export function CardCheckTile({ from, to, label, doctorId, onOpenPatient }: {
               : v.patient}</span>
             <span className="ep-quiet">{v.gaps.map((g) => GAP_TEXT[g]).join(', ')}</span>
             <span className="ep-meta">{shortDate(v.startAt, true)} · {v.doctor}</span>
+            {v.continuation && <ContinueVisit appointmentId={v.appointmentId} offer={v.continuation} />}
           </li>
         ))}
       </ul>
       {r.rows.length > SHOWN && (
         <button type="button" className="btn ghost small" onClick={() => setAll(!all)}>{all ? 'Свернуть' : `Показать все ${r.rows.length}`}</button>
       )}
-      <p className="hint small">Выбрать услугу и отметить зубы — в карточке приёма, договор — в карточке пациента.
+      <p className="hint small">Пришёл долечить начатое — «Продолжение»: цена 0, второй раз не посчитается. Остальное — в карточке приёма, договор — в карточке пациента.
         {!r.checks.includes('DIAGNOSIS') && <> Диагноз проверяем, когда заметка ведётся разделами — <a href="#/settings/visits/visit-templates">«Шаблоны приёма»</a>.</>}</p>
     </section>
   )

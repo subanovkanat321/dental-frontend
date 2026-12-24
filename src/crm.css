@@ -4295,6 +4295,11 @@ button.history-link:hover .history-text { color: var(--link); }
 .segments.stock-mode button { padding: 6px 12px; white-space: nowrap; font-size: .875rem; }
 
 /* «Услуги займут 2 ч, а приём — 30 мин · Продлить до 12:00» (ServiceLines, 2026-11-21) */
+.continue-service { display: grid; gap: 6px; margin: 4px 0; }
+.btn.continue-service-btn { display: grid; justify-items: start; gap: 2px; width: 100%; height: auto; min-height: 44px; padding: 8px 12px; text-align: left; white-space: normal; }
+.service-line-canal { justify-self: start; }
+.card-check-continue { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 4px; }
+.card-check-continue .btn { height: auto; min-height: 36px; white-space: normal; text-align: left; }
 .service-lines-short { margin: 4px 0 0; padding: 6px 10px; border-radius: var(--r-sm); background: var(--wait-bg); font-size: .875rem; }
 
 /* Богатый выбор на телефоне (layout/Segments → ChoicePick): поле с выбранным пунктом и лист с карточками */

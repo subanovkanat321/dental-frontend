@@ -6,8 +6,10 @@ import { ServicePicker } from '../clinic/ServicePicker'
 import { ask } from '../lib/confirm'
 import { EditButton } from '../layout/EditButton'
 import { servicesOfDoctor } from '../lib/doctorServices'
+import { shortDate } from '../lib/time'
 import { serviceEmoji } from '../lib/serviceEmoji'
 import { dateOf, somText } from '../lib/time'
+import { ContinueService } from './ContinueService'
 import { extendOffer } from './extendOffer'
 import { StepPrice } from '../medical/StepPrice'
 import { useDiscountPolicy } from './discountDraft'
@@ -31,6 +33,7 @@ function LineText({ line, prices }: { line: Line; prices: boolean }) {
       <span aria-hidden="true">{serviceEmoji(line.name)} </span><span>{line.name}</span>
       {line.teeth.length > 0 && <span className="hint"> · {line.teeth.join(', ')}</span>}
       {line.qty > 1 && <span className="hint"> ·{'\u00a0'}×{'\u00a0'}{line.qty}</span>}
+      {line.continuedFrom && <span className="hint"> · 🔁 продолжение, {line.visitNo}-й визит (начали {shortDate(line.continuedFrom)})</span>}
       {prices && line.amountSom != null && line.netSom != null && line.discountSom ? (
         <span className="service-line-sum wrap"> ·{'\u00a0'}<s className="hint nowrap">{somText(line.amountSom)}</s>{' '}<span className="nowrap">{somText(line.netSom)}</span>
           {' '}<span className="hint small nowrap">(скидка {line.discountPercent != null ? `${line.discountPercent} %` : somText(line.discountSom)})</span></span>
@@ -59,15 +62,20 @@ export function ServiceLines({ appointment: a, me, canEdit, prices }: { appointm
     queryFn: () => unwrap(api.GET('/api/service-types')),
     staleTime: 5 * 60_000,
     // Нужен и для «услуги не помещаются в приём» — грузим, пока приём можно продлить
-    enabled: editable && (adding || editing != null || a.status === 'SCHEDULED'),
+    enabled: editable && (adding || editing != null || a.status === 'SCHEDULED' || lines.some((l) => l.continuedFrom)),
   })
   const offered = servicesOfDoctor((services.data ?? []).filter((s) => s.active !== false), me.doctorServices, a.doctorId)
+  // Новую строку «за канал» добавляют один раз — дальше её количество меняют «изменить»
+  const continued = lines.find((l) => l.continuedFrom && l.serviceTypeId != null)
+  const canalService = continued && services.data?.find((sv) => sv.id === continued.serviceTypeId && sv.perCanal && sv.active !== false)
+  const perCanal = editable && continued && canalService && !lines.some((l) => !l.continuedFrom && l.serviceTypeId === continued.serviceTypeId)
+    ? { line: continued, price: canalService.priceSom } : null
   const total = prices && lines.length > 1 && a.servicesTotalSom != null ? a.servicesTotalSom : null
   // Скидки строк (V258) вместе — «итого 26 000 сом, скидка 6 000»
   const linesOff = prices ? lines.reduce((sum, l) => sum + (l.discountSom ?? 0), 0) : 0
   // Услуги не помещаются в приём (2026-11-21, владелец: «коронка × 4 — сумма прибавилась, а время нет»): сколько займут
   // по длительностям прайса × количество — и «Продлить до …» (то же, что «Перенести» с той же датой; занято — скажет сервер)
-  const needed = Math.min(lines.reduce((m, l) => m + (services.data?.find((sv) => sv.id === l.serviceTypeId)?.durationMinutes ?? 0) * l.qty, 0), 480)
+  const needed = Math.min(lines.filter((l) => !l.continuedFrom).reduce((m, l) => m + (services.data?.find((sv) => sv.id === l.serviceTypeId)?.durationMinutes ?? 0) * l.qty, 0), 480)
   const length = Math.round((Date.parse(a.endAt) - Date.parse(a.startAt)) / 60_000)
   const short = editable && a.status === 'SCHEDULED' && length > 0 && needed > length
   // Куда можно продлить: свободные окна врача (тот же запрос и кэш, что у «Дня») и приёмы дня, если расписание их уже загрузило
@@ -118,13 +126,20 @@ export function ServiceLines({ appointment: a, me, canEdit, prices }: { appointm
           ))}
         </ul>
       )}
+      {editable && lines.length === 0 && !adding && <ContinueService appointment={a} />}
+      {/* Цена «за один канал»: в продолжение сделали новый канал — его и оплатят (начатые каналы уже в первом визите) */}
+      {perCanal && (
+        <button type="button" className="btn small service-line-canal" disabled={action.isPending}
+          onClick={() => action.mutate({ kind: 'addLine', body: { serviceTypeId: perCanal.line.serviceTypeId!, teeth: perCanal.line.teeth, qty: 1 } })}>
+          ＋ ещё канал{prices && perCanal.price != null ? ` · ${somText(perCanal.price)}` : ''}</button>
+      )}
       {editable && (adding ? (
         <div className="service-line-add">
           <ServicePicker instant aria-label="Добавить услугу" services={offered} value="" prices={prices} placeholder="Выберите услугу…"
             onChange={(id) => {
               if (id === '') return
               // Та же услуга уже есть (без зубов) — «× 2» к ней, а не вторая такая же строка (2026-11-21, владелец)
-              const same = lines.find((l) => l.id > 0 && l.serviceTypeId === id && l.teeth.length === 0)
+              const same = lines.find((l) => l.id > 0 && l.serviceTypeId === id && l.teeth.length === 0 && !l.continuedFrom)
               if (same) action.mutate({ kind: 'updateLine', lineId: same.id, body: { qty: same.qty + 1 } }, { onSuccess: () => setAdding(false) })
               else action.mutate({ kind: 'addLine', body: { serviceTypeId: id } }, { onSuccess: () => setAdding(false) })
             }} />

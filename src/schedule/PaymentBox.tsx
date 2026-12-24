@@ -351,6 +351,12 @@ function PromoField({ a, me, onDiscount }: { a: Appointment; me: Me; onDiscount:
   )
 }
 
+/** Приём целиком — продолжение: когда начали; есть обычная услуга или цена — null. */
+function continuationOnly(a: Appointment): string | null {
+  const lines = a.services ?? []
+  return lines.length > 0 && lines.every((l) => l.continuedFrom) && !a.servicesTotalSom ? lines[0]!.continuedFrom! : null
+}
+
 function Unpaid({ a, onPay, primary, qr }: { a: Appointment; onPay?: () => void; primary: boolean; qr?: ReactNode }) {
   const action = useAppointmentAction(a)
   const [prepaid, setPrepaid] = useState(false)
@@ -363,16 +369,25 @@ function Unpaid({ a, onPay, primary, qr }: { a: Appointment; onPay?: () => void;
       kind: 'payment',
       body: { amountSom: 0, method: 'CASH', chargeSom: 0, freeReason: 'PREPAID', freeComment: note.trim() || undefined },
     }))
+  // Весь приём — продолжение начатого лечения (V551): деньги считали в первом визите — отметить «0 сом» одним нажатием
+  const started = continuationOnly(a)
+  const saveContinuation = () => action.mutate({
+    kind: 'payment',
+    body: { amountSom: 0, method: 'CASH', chargeSom: 0, freeReason: 'PREPAID', freeComment: `Продолжение лечения, начали ${shortDate(started!)}` },
+  })
   return (
     <div className="payment payment-unpaid">
-      <span className="payment-unpaid-text"><span aria-hidden="true">💳</span> Оплата не отмечена</span>
+      <span className="payment-unpaid-text"><span aria-hidden="true">💳</span> {started ? 'Продолжение лечения — сегодня доплаты нет' : 'Оплата не отмечена'}</span>
+      {started && !prepaid && (
+        <button type="button" className={primary ? 'btn primary' : 'btn'} disabled={action.isPending} onClick={saveContinuation}>✅ Отметить: 0 сом</button>
+      )}
       {!prepaid && (
         <>
           {/* Всё про оплату — в одном месте (2026-11-21): «Принять оплату» (вся сумма, частями, в долг — в форме),
               под ней — без оплаты: «Бесплатно» и «Оплачено заранее» */}
           {/* «Принять оплату» и «QR на оплату» — одной строкой (на узком экране переносятся сами) */}
           <div className="payment-unpaid-actions">
-            {onPay && <button type="button" className={primary ? 'btn primary' : 'btn'} data-pay-main disabled={action.isPending} onClick={onPay}><span aria-hidden="true">💰</span> Принять оплату</button>}
+            {onPay && <button type="button" className={primary && !started ? 'btn primary' : 'btn'} data-pay-main disabled={action.isPending} onClick={onPay}><span aria-hidden="true">💰</span> Принять оплату</button>}
             {qr}
           </div>
           <span className="payment-unpaid-links">

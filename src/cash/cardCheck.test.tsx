@@ -5,6 +5,7 @@ import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../api/client'
 import { server } from '../test/server'
+import { waitForSlow } from '../test/wait'
 import { CardCheckTile } from './CardCheckTile'
 
 type Report = Schemas['CardChecksReport']
@@ -57,4 +58,17 @@ test('всё дописано — плитки нет', async () => {
   renderTile({ ...report, total: 0, rows: [] })
   await new Promise((r) => setTimeout(r, 50))
   expect(screen.queryByRole('region', { name: 'Проверка карт' })).not.toBeInTheDocument()
+})
+
+test('повторный визит без услуги — «Продолжение» прямо в строке; отметили — список перечитан', async () => {
+  let body: unknown
+  server.use(http.post('*/api/appointments/5/services/continue', async ({ request }) => {
+    body = await request.json()
+    return HttpResponse.json({ id: 5 })
+  }))
+  const seen: URLSearchParams[] = []
+  renderTile({ ...report, rows: [{ ...report.rows[0]!, continuation: { lineId: 9, name: 'Лечение каналов', teeth: [36], startedAt: '2026-12-02T04:00:00Z' } }] }, vi.fn(), seen)
+  await userEvent.click(await screen.findByRole('button', { name: 'Продолжение: Лечение каналов · 36' }))
+  await waitForSlow(() => expect(seen.length).toBeGreaterThan(1))
+  expect(body).toEqual({ lineId: 9 })
 })

@@ -389,6 +389,7 @@ export const server = setupServer(
   http.get('*/api/appointments/:id/checklist', () => HttpResponse.json({ items: [], editable: true, unchecked: 0 } satisfies Schemas['VisitChecklistsView'])),
   // Карта зубов — у формулы в плане лечения (план с зубов); по умолчанию все здоровы
   http.get('*/api/patients/:id/teeth', () => HttpResponse.json([] satisfies Schemas['ToothView'][])),
+  http.get('*/api/appointments/:id/continuations', () => HttpResponse.json([] satisfies Schemas['ContinuationOffer'][])),
   http.get('*/api/patients/:id/teeth/history', () => HttpResponse.json([] satisfies Schemas['VisitTeethView'][])),
   // Протезы на дугу (V442): по умолчанию нет
   http.get('*/api/patients/:id/prostheses', () => HttpResponse.json([] satisfies Schemas['ProsthesesView'][])),
