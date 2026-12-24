@@ -443,3 +443,4 @@
 .ticket-title { text-align: center; font-size: 16px; margin: 6px 0 10px; }
 .ticket-when { font-size: 16px; font-weight: 700; margin: 8px 0; }
 .ticket-screen .btn { width: 100%; max-width: 300px; margin: 8px auto 0; display: block; }
+.ticket-screen a.btn { display: flex; align-items: center; justify-content: center; }

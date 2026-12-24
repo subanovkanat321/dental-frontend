@@ -105,6 +105,12 @@ test('запись на сайте: врач, услуга, время, данн
   expect(within(done).getByText('Бакыт Маматов')).toBeInTheDocument()
   expect(within(done).getByText(/в 10:00/)).toBeInTheDocument()
   expect(within(done).getByRole('link', { name: /Позвонить \+996 555 000 111/ })).toHaveAttribute('href', 'tel:+996555000111')
+  // Талон — сразу на экране, без имени и телефона пациента (2026-12-24: на сайте его не было)
+  const ticket = within(done).getByRole('group', { name: 'Талон на приём' })
+  expect(ticket).toHaveTextContent('Улыбка')
+  expect(ticket).toHaveTextContent('клиника позвонит, чтобы подтвердить')
+  expect(ticket).not.toHaveTextContent('Айгуль')
+  expect(within(done).getByRole('button', { name: /Скачать талон/ })).toBeInTheDocument()
   // Записался без Telegram — «Подключите Telegram»: что даст бот и кнопка в бота этой клиники
   const perks = within(done).getByRole('complementary', { name: 'Подключите Telegram — так удобнее' })
   expect(perks).toHaveTextContent('накануне вечером и за 2 часа')

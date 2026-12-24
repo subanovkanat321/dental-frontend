@@ -18,6 +18,7 @@ import { Loading } from '../layout/Loading'
 import { TimeRequestSent, WebTimeRequest, type TimeRequested } from './TimeRequest'
 import { TelegramPerks } from './TelegramPerks'
 import { useWebChild } from './useWebChild'
+import { WebTicket } from './WebTicket'
 import { WebChildFields } from './WebChild'
 import { TISH_BOT } from '../lib/brand'
 
@@ -128,12 +129,7 @@ export default function WebBooking({ code, lang, onClose, embedded = false, grou
           <h2>{t('webSentTitle')}</h2>
           <p role="status">{t(bookedViaWa ? 'waSentText' : 'webSentText')}</p>
         </div>
-        <dl className="web-book-summary">
-          <dt>{t('webWhen')}</dt><dd>{whenAt(lang, booked.startAt)}</dd>
-          <dt>{t('doctor')}</dt><dd>{booked.doctorName}</dd>
-          <dt>{t('service')}</dt><dd>{booked.serviceName}</dd>
-          {booked.address && <><dt>{t('webAddress')}</dt><dd>{booked.address}{booked.mapUrl && <> · <a href={booked.mapUrl} target="_blank" rel="noopener noreferrer">2ГИС</a></>}</dd></>}
-        </dl>
+        <WebTicket t={t} lang={lang} booked={booked} />
         {booked.whatsapp && <p className="hint">{t('webWaSendHint')}</p>}
         <div className="site-actions"><ContactLinks className={null} phones={booked.phones} whatsapp={booked.whatsapp}
           waText={t('webWaText', { when: whenAt(lang, booked.startAt), doctor: booked.doctorName, service: booked.serviceName })}

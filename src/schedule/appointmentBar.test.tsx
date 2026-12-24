@@ -202,3 +202,41 @@ test('свой комментарий клиники — без подписи �
   const panel = renderPanel({ ...base, comment: 'Перезвонить', commentByPatient: false })
   expect(within(panel).queryByText('💬 от пациента:')).toBeNull()
 })
+
+test('заявка с сайта завела вторую карточку: «Объединить карточки» прямо в карточке приёма, остаётся прежняя', async () => {
+  backend()
+  const merged: string[] = []
+  let left: Schemas['PatientDuplicatesMatch'][] = [{ patient: { id: 3, fullName: 'Бакыт Вымышленный', telegram: false }, reason: 'SITE' }]
+  server.use(
+    http.get('*/api/patients/:id/duplicates', () => HttpResponse.json(left)),
+    http.get('*/api/patients/:id/merge/:other', ({ params }) => HttpResponse.json({
+      keep: { id: Number(params.id), fullName: 'Бакыт Вымышленный', telegram: false }, other: { id: Number(params.other), fullName: 'Бакыт Тестов', telegram: false },
+      keepVisits: 4, otherVisits: 1, moves: [{ label: 'Записи и приёмы', count: 1 }], fills: [], stays: [],
+    } satisfies Schemas['PatientMergesPreview'])),
+    http.post('*/api/patients/:id/merge/:other', ({ params }) => {
+      merged.push(`${params.id}<-${params.other}`)
+      left = []
+      return HttpResponse.json({ id: Number(params.id), fullName: 'Бакыт Вымышленный', telegram: false } satisfies Schemas['PatientView'])
+    }),
+  )
+  const patient = { ...base.patient, id: 900 }
+  const comment = '⚠️ На этот номер уже есть карточка с другим именем — если это тот же человек, объедините карточки: «Пациенты → Похожие карточки».\nБолит зуб'
+  const panel = renderPanel({ ...base, patient, comment, commentByPatient: true })
+  await userEvent.click(await within(panel).findByRole('button', { name: /Объединить карточки/ }))
+  const sheet = await screen.findByRole('dialog', { name: 'Объединить карточки' })
+  expect(within(sheet).getByRole('radio', { name: /Бакыт Вымышленный/ })).toBeChecked()
+  await within(sheet).findByText('Записи и приёмы')
+  await userEvent.click(within(sheet).getByRole('button', { name: 'Объединить' }))
+  // Объединили — остаётся только то, что написал пациент
+  await waitForSlow(() => expect(within(panel).queryByText(/уже есть карточка/)).toBeNull())
+  expect(within(panel).getByText(/Болит зуб/)).toHaveTextContent('💬 от пациента:Болит зуб')
+  expect(merged).toEqual(['3<-900'])
+})
+
+test('похожих карточек уже нет или смотрит регистратура: без «Объединить»', async () => {
+  backend()
+  server.use(http.get('*/api/patients/:id/duplicates', () => HttpResponse.json([{ patient: { id: 3, fullName: 'Бакыт Вымышленный', telegram: false }, reason: 'SITE' }] satisfies Schemas['PatientDuplicatesMatch'][])))
+  const panel = renderPanel({ ...base, comment: '⚠️ У этого номера уже есть запись в клинике — проверьте, не дубль ли.' }, reception)
+  await userEvent.click(await within(panel).findByRole('button', { name: /Похожие карточки/ }))
+  expect(await screen.findByText('Объединить карточки может руководитель.')).toBeInTheDocument()
+})

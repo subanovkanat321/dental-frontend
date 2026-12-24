@@ -2,10 +2,10 @@ import { useState } from 'react'
 
 import { upload, type Schemas } from '../api/client'
 import { telegram } from '../lib/telegram'
-import { timeOf } from '../lib/time'
-import { whenAt } from './i18n'
+import { TicketPaper } from './TicketPaper'
 import type { T } from './i18n'
 import { ticketPng, type TicketData } from './ticketImage'
+import { downloadTicket, ticketWhen } from './ticketWhen'
 
 type Booking = Schemas['BookingViewsBooking']
 type Clinic = Schemas['BookingViewsMe']['clinic']
@@ -22,14 +22,13 @@ export function TicketScreen({ t, lang, b, clinic, doctorName, onDone }: {
 }) {
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState<'sent' | 'failed' | null>(null)
-  const end = b.endAt ? timeOf(b.endAt) : null
   const data: TicketData = {
     clinic: clinic?.name ?? clinic?.brandName ?? '',
     address: clinic?.address,
     phones: clinic?.phones,
     title: t('ticketTitle', { id: String(b.id) }),
     pending: b.status === 'REQUESTED' ? t('ticketPending') : null,
-    when: `${whenAt(lang, b.startAt!)}${end ? ` – ${end}` : ''}`,
+    when: ticketWhen(lang, b.startAt!, b.endAt),
     doctorLabel: t('ticketDoctor'),
     doctor: doctorName,
     serviceLabel: t('ticketService'),
@@ -49,14 +48,7 @@ export function TicketScreen({ t, lang, b, clinic, doctorName, onDone }: {
         await upload(`/api/patient/booking/ticket/send-image?appointmentId=${b.id}`, body)
         setNote('sent')
       } else {
-        const url = URL.createObjectURL(png)
-        const a = document.createElement('a')
-        a.href = url
-        a.download = `tish-talon-${b.id}.png`
-        document.body.append(a)
-        a.click()
-        a.remove()
-        setTimeout(() => URL.revokeObjectURL(url), 10_000)
+        downloadTicket(png, `tish-talon-${b.id}.png`)
       }
     } catch {
       setNote('failed')
@@ -66,19 +58,7 @@ export function TicketScreen({ t, lang, b, clinic, doctorName, onDone }: {
   }
   return (
     <section className="screen ticket-screen">
-      <div className="ticket" role="group" aria-label={t('ticketTitle', { id: String(b.id) })}>
-        <p className="ticket-clinic">{clinic?.name ?? clinic?.brandName ?? ''}</p>
-        {clinic?.address && <p className="ticket-small">{clinic.address}</p>}
-        {clinic?.phones && clinic.phones.length > 0 && <p className="ticket-small">{clinic.phones.join(', ')}</p>}
-        <hr className="ticket-rule" />
-        <h2 className="ticket-title">{t('ticketTitle', { id: String(b.id) })}</h2>
-        {b.status === 'REQUESTED' && <p className="ticket-small">{t('ticketPending')}</p>}
-        <p className="ticket-when">{whenAt(lang, b.startAt!)}{end ? ` – ${end}` : ''}</p>
-        {doctorName && <p><b>{t('ticketDoctor')}:</b> {doctorName}</p>}
-        {b.serviceName && <p><b>{t('ticketService')}:</b> {b.serviceName}</p>}
-        <hr className="ticket-rule" />
-        <p className="ticket-small">{t('ticketMemo')}</p>
-      </div>
+      <TicketPaper data={data} />
       <button type="button" className="btn primary" disabled={busy} onClick={() => void save()}><span aria-hidden="true">⬇ </span>{t('ticketSave')}</button>
       {note === 'sent' && <p className="hint" role="status">{t('ticketSent')}</p>}
       {note === 'failed' && <p className="error" role="alert">{t('ticketFailed')}</p>}

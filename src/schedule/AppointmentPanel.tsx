@@ -1,5 +1,6 @@
 import { kindText, markText, statusTone } from '../lib/whatsapp'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { CommentWithDuplicates } from '../patients/Duplicates'
 import { KidInfo } from '../patients/KidInfo'
 import { ask } from '../lib/confirm'
 import { confirmLeave, guarded } from '../lib/unsaved'
@@ -396,7 +397,7 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
   const commentBlock = editing === 'comment' ? <div className="appt-comment-edit"><CommentEdit appointment={a} onDone={close} /></div> : a.comment ? (
     <p className="comment line-edit">
       {/* Пациент написал при самозаписи («Комментарий врачу», V292) — подпись, чтобы не путать со своими заметками */}
-      {a.commentByPatient && <span className="comment-from">💬 от пациента:</span>}<span>{a.comment}</span>
+      <CommentWithDuplicates comment={a.comment} byPatient={Boolean(a.commentByPatient)} patient={a.patient} me={me} />
       {canEdit && <EditButton label="Изменить комментарий" onClick={() => setEditing('comment')} />}</p>
   ) : null
   // Что за приём: услуга и комментарий — на виду

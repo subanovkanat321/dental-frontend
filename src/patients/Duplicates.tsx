@@ -41,13 +41,15 @@ export function DuplicatesLine({ patient, me, onOpenPatient }: { patient: Patien
   )
 }
 
-function DuplicatesSheet({ patient, matches, me, onClose, onOpenPatient }: {
+function DuplicatesSheet({ patient, matches, me, keepOldest = false, onClose, onOpenPatient }: {
+  /** сначала «Остаётся» — карточка, которую завели раньше: в ней история */
+  keepOldest?: boolean
   patient: Patient; matches: Match[]; me: Me; onClose: () => void; onOpenPatient?: (id: number) => void
 }) {
   // Одна похожая — сразу предпросмотр объединения (руководителю); несколько — сначала выбрать
   const [other, setOther] = useState<Patient | null>(me.admin && matches.length === 1 ? matches[0]!.patient : null)
   if (other && me.admin) {
-    return <MergeSheet a={patient} b={other} onClose={onClose} onBack={matches.length > 1 ? () => setOther(null) : undefined}
+    return <MergeSheet a={patient} b={other} keep={keepOldest ? Math.min(patient.id, other.id) : undefined} onClose={onClose} onBack={matches.length > 1 ? () => setOther(null) : undefined}
       onMerged={(keep) => (onOpenPatient ? onOpenPatient(keep) : onClose())} />
   }
   return (
@@ -65,17 +67,51 @@ function DuplicatesSheet({ patient, matches, me, onClose, onOpenPatient }: {
   )
 }
 
+/** Пометка системы к заявке с сайта (WebBookingService.flagged) — первой строкой, ниже — что написал пациент. */
+const SITE_NOTE = /^((?:⚠️|👶 На этот номер)[^\n]*)\n?([\s\S]*)$/
+const NEW_CARD = '⚠️ На этот номер уже есть карточка с другим именем'
+const ALREADY_BOOKED = '⚠️ У этого номера уже есть запись'
+
+/**
+ * Комментарий записи. Пометка системы — отдельно от слов пациента (была под подписью «от пациента»), и если заявка завела
+ * вторую карточку на тот же номер — кнопка «Объединить карточки» прямо здесь (владелец 2026-12-24: «пишет, что карточка
+ * есть, а кнопки объединить нет»). Объединили или отметили «Это разные люди» — пометка про карточку пропадает.
+ */
+export function CommentWithDuplicates({ comment, byPatient, patient, me }: { comment: string; byPatient: boolean; patient: Patient; me: Me }) {
+  const [, note = '', words = comment] = SITE_NOTE.exec(comment) ?? []
+  const newCard = note.startsWith(NEW_CARD)
+  const found = useDuplicates(patient.id, newCard || note.startsWith(ALREADY_BOOKED))
+  const [open, setOpen] = useState(false)
+  const from = byPatient && words && <span className="comment-from">💬 от пациента:</span>
+  if (!note) return <>{from}<span>{comment}</span></>
+  const matches = found.data ?? []
+  const settled = newCard && found.isSuccess
+  return (
+    <span className="comment-dup">
+      {!settled ? <span>{note}</span> : matches.length > 0 ? <span>{NEW_CARD}</span> : !words && <span className="hint">Похожих карточек больше нет</span>}
+      {matches.length > 0 && (
+        <button type="button" className="btn small" onClick={() => setOpen(true)}>👥 {me.admin ? 'Объединить карточки' : 'Похожие карточки'}</button>
+      )}
+      {words && <span>{from}{words}</span>}
+      {open && matches.length > 0 && (
+        <DuplicatesSheet patient={patient} matches={matches} me={me} keepOldest onClose={() => setOpen(false)} />
+      )}
+    </span>
+  )
+}
+
 /**
  * Окно объединения (руководитель): какая карточка остаётся — выбрать нажатием, что перейдёт в неё, что заполнится,
  * что останется в архиве второй. Одна главная кнопка «Объединить»; «Это разные люди» — ссылкой.
  */
-export function MergeSheet({ a, b, onClose, onBack, onMerged }: {
-  a: Patient; b: Patient; onClose: () => void; onBack?: () => void
+export function MergeSheet({ a, b, keep = a.id, onClose, onBack, onMerged }: {
+  /** keep — какая карточка отмечена «Остаётся» сначала */
+  a: Patient; b: Patient; keep?: number; onClose: () => void; onBack?: () => void
   /** Объединили — номер основной карточки */
   onMerged: (keepId: number) => void
 }) {
   const client = useQueryClient()
-  const [keepId, setKeepId] = useState(a.id)
+  const [keepId, setKeepId] = useState(keep)
   const otherId = keepId === a.id ? b.id : a.id
   const preview = useQuery<Preview, ApiError>({
     queryKey: ['merge-preview', keepId, otherId],
@@ -87,6 +123,8 @@ export function MergeSheet({ a, b, onClose, onBack, onMerged }: {
     void client.invalidateQueries({ queryKey: ['patients'] })
     void client.invalidateQueries({ queryKey: ['patient-card'] })
     void client.invalidateQueries({ queryKey: ['patient-timeline'] })
+    void client.invalidateQueries({ queryKey: ['appointments'] })
+    void client.invalidateQueries({ queryKey: ['appointment'] })
   }
   const merge = useMutation<Patient, ApiError>({
     mutationFn: () => unwrap(api.POST('/api/patients/{id}/merge/{otherId}', { params: { path: { id: keepId, otherId } } })),
