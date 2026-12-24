@@ -14905,6 +14905,7 @@ export interface components {
             continuedFrom?: string;
             /** Format: int32 */
             visitNo?: number;
+            continuedAuto?: boolean;
         };
         WaitlistView: {
             /** Format: int64 */

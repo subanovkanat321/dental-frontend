@@ -127,6 +127,10 @@ export function ServiceLines({ appointment: a, me, canEdit, prices }: { appointm
         </ul>
       )}
       {editable && lines.length === 0 && !adding && <ContinueService appointment={a} />}
+      {/* Услугу не выбрали — сервер сам поставил продолжение прошлого визита; выбранная услуга его заменит */}
+      {editable && !adding && lines.some((l) => l.continuedAuto) && (
+        <p className="hint small" role="note">Отметили сами: продолжение прошлого визита. Делали другое — «＋ Услуга», она заменит продолжение.</p>
+      )}
       {/* Цена «за один канал»: в продолжение сделали новый канал — его и оплатят (начатые каналы уже в первом визите) */}
       {perCanal && (
         <button type="button" className="btn small service-line-canal" disabled={action.isPending}

@@ -19,12 +19,12 @@ const report: Report = {
   ],
 }
 
-function renderTile(body: Report, onOpen = vi.fn(), seen: URLSearchParams[] = []) {
+function renderTile(body: Report, onOpen = vi.fn(), seen: URLSearchParams[] = [], client = new QueryClient()) {
   server.use(http.get('*/api/reports/card-check', ({ request }) => {
     seen.push(new URL(request.url).searchParams)
     return HttpResponse.json(body)
   }))
-  render(<QueryClientProvider client={new QueryClient()}>
+  render(<QueryClientProvider client={client}>
     <CardCheckTile from="2026-12-01" to="2026-12-16" label="за 16 дней" doctorId={3} onOpenPatient={onOpen} />
   </QueryClientProvider>)
   return onOpen
@@ -67,8 +67,12 @@ test('повторный визит без услуги — «Продолжен
     return HttpResponse.json({ id: 5 })
   }))
   const seen: URLSearchParams[] = []
-  renderTile({ ...report, rows: [{ ...report.rows[0]!, continuation: { lineId: 9, name: 'Лечение каналов', teeth: [36], startedAt: '2026-12-02T04:00:00Z' } }] }, vi.fn(), seen)
+  // Рядом в «Аналитике» — календарь приёмов: под ключом 'appointments' лежит не список
+  const client = new QueryClient()
+  client.setQueryData(['appointments', 'calendar'], { days: [] })
+  renderTile({ ...report, rows: [{ ...report.rows[0]!, continuation: { lineId: 9, name: 'Лечение каналов', teeth: [36], startedAt: '2026-12-02T04:00:00Z' } }] }, vi.fn(), seen, client)
   await userEvent.click(await screen.findByRole('button', { name: 'Продолжение: Лечение каналов · 36' }))
   await waitForSlow(() => expect(seen.length).toBeGreaterThan(1))
   expect(body).toEqual({ lineId: 9 })
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 })

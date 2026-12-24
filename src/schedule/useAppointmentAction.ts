@@ -140,7 +140,8 @@ export function useAppointmentAction(a: Appointment) {
  */
 export function applyUpdatedAppointment(client: QueryClient, updated: Appointment): void {
   client.setQueriesData<Appointment[]>({ queryKey: ['appointments'] }, (day) =>
-    day?.map((x) => (x.id === updated.id ? updated : x)))
+    // Под тем же ключом лежат и не списки (календарь приёмов «Аналитики») — их только перечитываем
+    Array.isArray(day) ? day.map((x) => (x.id === updated.id ? updated : x)) : day)
   client.setQueryData(['appointment', updated.id], updated)
   refreshAppointmentData(client)
 }

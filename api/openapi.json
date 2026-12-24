@@ -33774,6 +33774,9 @@
           "visitNo" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "continuedAuto" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "id", "name", "qty", "teeth" ]
