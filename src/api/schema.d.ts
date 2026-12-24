@@ -23856,6 +23856,7 @@ export interface components {
             applications?: components["schemas"]["PlatformAnalyticsApplications"];
             steps?: components["schemas"]["PlatformAnalyticsStep"][];
             sources?: components["schemas"]["PlatformAnalyticsSource"][];
+            stuck?: components["schemas"]["PlatformAnalyticsStuck"][];
         };
         PlatformAnalyticsMoney: {
             months?: components["schemas"]["PlatformAnalyticsMonthMoney"][];
@@ -23914,6 +23915,26 @@ export interface components {
             key?: string;
             /** Format: int64 */
             clinics: number;
+        };
+        PlatformAnalyticsStuck: {
+            /** Format: int64 */
+            clinicId: number;
+            name?: string;
+            city?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** @enum {string} */
+            step?: "CREATED" | "ENTERED" | "RETURNED" | "RECORD" | "HABIT";
+            /** Format: int64 */
+            daysSeen: number;
+            /** Format: date-time */
+            staffSeenAt?: string;
+            /** Format: int64 */
+            patients: number;
+            /** Format: int64 */
+            records: number;
+            contactName?: string;
+            contactPhone?: string;
         };
         PlatformAnalyticsSummary: {
             /** Format: int64 */

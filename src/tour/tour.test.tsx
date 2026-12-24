@@ -7,7 +7,7 @@ import { me, renderApp } from '../test/fixtures'
 import { server } from '../test/server'
 import { Tour } from './Tour'
 import { tourSteps } from './steps'
-import { waitForSlow } from '../test/wait'
+import { waitForSlow, warmSections } from '../test/wait'
 
 /**
  * Тур при первом входе: показан тому, кто его не видел (сервер: seenAt = null), не показан тому, кто
@@ -42,6 +42,9 @@ function unseen(who: Me = me) {
 
 const dialog = () => screen.findByRole('dialog', { name: /./, description: /./ }, { timeout: 5000 })
 const titleOf = (d: HTMLElement) => within(d).getByRole('heading').textContent
+
+// Тур сам открывает «Пациентов» — ленивый раздел загружаем заранее
+beforeAll(warmSections, 60_000)
 
 beforeEach(() => {
   // Плашку «Заполните профиль» (у врача без фото) уже закрыли — иначе тур ждёт её (свой тест ниже)

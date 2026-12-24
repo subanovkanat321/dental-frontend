@@ -12,17 +12,19 @@ import { Loading } from '../layout/Loading'
 import { HeadTools } from '../layout/PageHead'
 import { rowOpen } from '../lib/rowClick'
 import { openPlatformClinic } from '../lib/route'
+import { StuckClinics } from './StuckClinics'
 
 type Analytics = Schemas['PlatformAnalyticsAnalytics']
 
 const PERIODS = [7, 30, 90, 365] as const
 
 const STEPS: Record<string, string> = {
-  CREATED: 'Заведена',
-  ADMIN: 'Руководитель пришёл по ссылке',
-  CONFIGURED: 'Настроена: врач и часы',
-  FIRST_VISIT: 'Первый приём',
-  MONTH: 'Работает месяц после первого приёма',
+  CREATED: 'Зарегистрирована',
+  ENTERED: 'Вошли в Tish',
+  RETURNED: 'Вернулись в другой день',
+  RECORD: 'Первая запись',
+  HABIT: '10 записей и больше',
+  MONTH: 'Работают больше месяца',
   PAID: 'Оплатила',
 }
 
@@ -255,7 +257,7 @@ function FunnelBlock({ a, period }: { a: Analytics; period: string }) {
     <Block title="Где теряем новые клиники" label="Воронка клиник"
       hint={<>Заявок с сайта {period}: <b className="num">{apps.total ?? 0}</b> — одобрено {apps.approved ?? 0}, отклонено {apps.rejected ?? 0}, ждут {apps.waiting ?? 0}.
         {sources.length > 0 && <> Сами зарегистрировались — откуда пришли: {sources.map((x) => `${SOURCE[x.channel ?? ''] ?? x.channel} — ${x.clinics}`).join(', ')}.</>}</>}
-      help={`Полосы — клиники, заведённые ${period}, и до какого шага они дошли. Поздние шаги набираются со временем — смотрите период длиннее.`}>
+      help={`Клиники, которые появились ${period}, и докуда они дошли; процент — от прошлого шага. Последние шаги набираются со временем — смотрите период длиннее. Ниже — кто остановился и на чём.`}>
       {first ? (
         <ul className="hbars" aria-label="Шаги воронки">
           {steps.map((step, i) => {
@@ -270,7 +272,8 @@ function FunnelBlock({ a, period }: { a: Analytics; period: string }) {
             )
           })}
         </ul>
-      ) : <p className="hint">Новых клиник {period} не заводили.</p>}
+      ) : <p className="hint">Новых клиник {period} не было.</p>}
+      {first > 0 && <StuckClinics clinics={a.funnel?.stuck ?? []} />}
     </Block>
   )
 }

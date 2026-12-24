@@ -56476,6 +56476,12 @@
             "items" : {
               "$ref" : "#/components/schemas/PlatformAnalyticsSource"
             }
+          },
+          "stuck" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PlatformAnalyticsStuck"
+            }
           }
         }
       },
@@ -56624,6 +56630,51 @@
           }
         },
         "required" : [ "clinics" ]
+      },
+      "PlatformAnalyticsStuck" : {
+        "properties" : {
+          "clinicId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "city" : {
+            "type" : "string"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "step" : {
+            "type" : "string",
+            "enum" : [ "CREATED", "ENTERED", "RETURNED", "RECORD", "HABIT" ]
+          },
+          "daysSeen" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "staffSeenAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "patients" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "records" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "contactName" : {
+            "type" : "string"
+          },
+          "contactPhone" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "clinicId", "daysSeen", "patients", "records" ]
       },
       "PlatformAnalyticsSummary" : {
         "properties" : {
