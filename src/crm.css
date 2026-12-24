@@ -476,6 +476,8 @@ span.visit-note { display: block; font-size: .88rem; color: var(--hint); }
 .supply-rows { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-size: .9rem; }
 .supply-rows li { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 36px; }
 .supply-rows .actions { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+/* Единица — одной ширины («шт», «пар», «карп.»): иначе поля количества в строках стоят вразнобой */
+.supply-rows .actions > input + .hint { flex: none; width: 4.2em; overflow-wrap: anywhere; }
 .supply-rows input { width: 64px; height: 32px; padding: 0 6px; font: inherit; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--card); color: var(--text); }
 .suggested-supplies { display: grid; gap: 6px; padding: 8px; border-radius: var(--r-md); background: var(--sunken); }
 /* «Не хватило: …» после «Списать всё» и «Списать по норме» после «Приём состоялся» (склад, 2026-12-03) */
