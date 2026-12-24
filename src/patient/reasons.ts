@@ -6,7 +6,7 @@ import type { ServiceGroup } from '../clinic/services'
  * (V169) и словам в названии; нет подходящей услуги — чипа нет. Выбор услуги — только подсказка: время, цену и врачей
  * всё равно проверяет сервер, а «Другое — все услуги» ведёт к полному прайсу.
  */
-export type ReasonKey = 'pain' | 'exam' | 'treat' | 'kid' | 'clean' | 'remove' | 'ortho' | 'unsure' | 'firstExam' | 'prevent'
+export type ReasonKey = 'pain' | 'exam' | 'treat' | 'kid' | 'clean' | 'remove' | 'ortho' | 'braces' | 'unsure' | 'firstExam' | 'prevent'
 
 /** Профиль клиники (V310 бэкенда): детская — свои причины, взрослая — без «Ребёнку». */
 export type Audience = 'MIXED' | 'KIDS' | 'ADULTS'
@@ -15,13 +15,13 @@ export type Audience = 'MIXED' | 'KIDS' | 'ADULTS'
  * Порядок чипов на экране. «Лечение» и «Ортодонтия» — с 2026-12-02 (владелец: «как на olio — варианты, а не детализация;
  * потом врач поменяет услугу»): общие слова вместо прайса, услугу уточнит клиника.
  */
-export const REASON_KEYS: readonly ReasonKey[] = ['pain', 'exam', 'treat', 'clean', 'remove', 'ortho', 'kid', 'unsure']
+export const REASON_KEYS: readonly ReasonKey[] = ['pain', 'exam', 'treat', 'clean', 'remove', 'ortho', 'braces', 'kid', 'unsure']
 
 /** Детская клиника: «Первый осмотр», «Болит зуб», «Профилактика (фтор, герметизация)», «Ортодонтия», «Не знаю, что нужно». */
-export const KIDS_REASON_KEYS: readonly ReasonKey[] = ['firstExam', 'pain', 'prevent', 'ortho', 'unsure']
+export const KIDS_REASON_KEYS: readonly ReasonKey[] = ['firstExam', 'pain', 'prevent', 'ortho', 'braces', 'unsure']
 
 export const REASON_EMOJI: Record<ReasonKey | 'other', string> = {
-  pain: '😣', exam: '🔍', treat: '🩹', kid: '🧒', clean: '✨', remove: '🦷', ortho: '😁', unsure: '🤔', other: '📋',
+  pain: '😣', exam: '🔍', treat: '🩹', kid: '🧒', clean: '✨', remove: '🦷', ortho: '😁', braces: '🔧', unsure: '🤔', other: '📋',
   firstExam: '👋', prevent: '🛡️',
 }
 
@@ -52,7 +52,7 @@ function pick<S extends Svc>(services: S[], rule: { groups: ServiceGroup[]; name
 
 /** Консультация или первичный осмотр взрослого — «Консультация / осмотр» и «Не знаю, что нужно». */
 function consult<S extends Svc>(services: S[]): S | null {
-  return pick(services, { groups: ['EXAM'], names: ['консультац', 'осмотр'], prefer: ['первичн', 'консультац', 'осмотр'], avoid: ['детск', 'ребен'] })
+  return pick(services, { groups: ['EXAM'], names: ['консультац', 'осмотр'], prefer: ['первичн', 'консультац', 'осмотр'], avoid: ['детск', 'ребен', 'остр', 'неотлож', 'экстрен'] })
 }
 
 /**
@@ -73,11 +73,17 @@ export function visitReasons<S extends Svc>(services: S[], audience: Audience = 
     treat: pick(services, { groups: ['THERAPY'], names: [], prefer: ['кариес', 'лечени', 'пломб'], avoid: ['детск', 'ребен', 'остр', 'неотлож'] }),
     // Ортодонтия — сначала консультация ортодонта, а не «брекеты под ключ»
     ortho: pick(services, { groups: ['ORTHODONTICS'], names: ['ортодонт', 'брекет', 'элайнер'], prefer: ['консультац', 'осмотр', 'ортодонт'] }),
+    braces: braces(services),
     unsure: exam,
   }
   // Взрослая клиника — без «Ребёнку»
   const keys = audience === 'ADULTS' ? REASON_KEYS.filter((k) => k !== 'kid') : REASON_KEYS
   return keys.flatMap((key) => (found[key] ? [{ key, service: found[key]! }] : []))
+}
+
+/** «Коррекция брекетов» — к ней ходят каждый месяц, а за «Ортодонтией» стоит консультация. Нет услуги — нет чипа. */
+function braces<S extends Svc>(services: S[]): S | null {
+  return pick(services, { groups: [], names: ['брекеты: коррекц', 'коррекция брекет', 'активация брекет'], prefer: [] })
 }
 
 /**
@@ -93,6 +99,7 @@ function kidsReasons<S extends Svc>(services: S[]): Reason<S>[] {
     pain: pick(services, { groups: [], names: ['остр', 'боль', 'неотлож', 'экстрен'], prefer: ['остр', 'боль'], avoid: ['безбол', 'без бол'] }) ?? exam,
     prevent: pick(services, { groups: [], names: ['фтор', 'герметиз', 'серебр'], prefer: ['фтор', 'герметиз', 'серебр'] }),
     ortho: pick(services, { groups: ['ORTHODONTICS'], names: ['ортодонт', 'пластинк', 'трейнер'], prefer: ['консультац', 'ортодонт', 'трейнер', 'пластинк'] }),
+    braces: braces(services),
     unsure: exam,
   }
   return KIDS_REASON_KEYS.flatMap((key) => (found[key] ? [{ key, service: found[key]! }] : []))

@@ -349,6 +349,10 @@ function SuggestedSupplies({ appointment: a, onShort }: { appointment: Appointme
   }))
   const spend = useSpendAll(a, onShort)
   if (hidden || !suggested.data?.length) return null
+  // Остатков ещё не вносили (материалы из набора по умолчанию) — не пугаем «на складе 0» в каждой строке
+  if (suggested.data.every((i) => i.inStock === 0)) {
+    return <p className="hint small">Чтобы списывать материалы одной кнопкой, впишите остатки в <a href="#/stock">«Складе»</a>.</p>
+  }
   const invalid = rows.some((r) => !/^\d+$/.test(r.quantity) || Number(r.quantity) < 1 || Number(r.quantity) > 1000)
   const summary = (suggested.data ?? []).map((i) => `${i.name} ${i.quantity} ${i.unit}`).join(', ')
   return (

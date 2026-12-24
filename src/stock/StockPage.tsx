@@ -262,7 +262,7 @@ export function StockPage({ me, initialSupply }: {
         {supplies.isPending && <Loading />}
         {supplies.error && <p className="error">{supplies.error.message}</p>}
         {/* Пустой склад — «Заполнить склад за минуту» (вместо «типового набора» с выдуманными поставками, 2026-12-03) */}
-        {supplies.isSuccess && all.length === 0 && <StockStart me={me} onNew={() => setSide({ kind: 'new' })} />}
+        {supplies.isSuccess && all.every((s) => s.quantity === 0 && !s.low) && <StockStart me={me} onNew={() => setSide({ kind: 'new' })} />}
         {recount && all.length > 0 && (
           <StockRecount supplies={inTab} onClose={() => setRecount(false)} />
         )}
