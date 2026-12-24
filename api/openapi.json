@@ -33163,6 +33163,9 @@
           "payReportSom" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "unscheduled" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "chairManual", "debtSom", "doctorId", "endAt", "firstVisit", "id", "lockedForDoctors", "patient", "source", "startAt", "status", "version" ]
@@ -49295,6 +49298,9 @@
             },
             "maxItems" : 30,
             "minItems" : 0
+          },
+          "unscheduled" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "doctorId", "durationMinutes", "patientId", "startAt" ]

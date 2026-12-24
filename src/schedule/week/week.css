@@ -52,3 +52,6 @@
   display: flex; align-items: center; gap: 4px; max-width: min(720px, calc(100% - 24px)); box-shadow: var(--shadow-md, 0 4px 16px rgb(15 42 48 / .14));
 }
 .day-drag-close { margin-left: 8px; color: inherit; opacity: .7; }
+
+/* «Принял без записи» стоит поверх занятого времени: узкой полосой справа, чтобы запись под ним читалась */
+.grid-col .appt.walked { left: 45%; z-index: 3; }

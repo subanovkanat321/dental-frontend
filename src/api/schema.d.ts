@@ -14649,6 +14649,7 @@ export interface components {
             refundedSom?: number;
             /** Format: int32 */
             payReportSom?: number;
+            unscheduled?: boolean;
         };
         FamiliesBooker: {
             fullName?: string;
@@ -21088,6 +21089,7 @@ export interface components {
             /** Format: int64 */
             fromLeadId?: number;
             lines?: components["schemas"]["AppointmentRequestsLine"][];
+            unscheduled?: boolean;
         };
         AppointmentRequestsLine: {
             /** Format: int64 */

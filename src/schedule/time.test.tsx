@@ -38,7 +38,7 @@ test('пришёл без записи: «⚡ Сейчас» в 10:47 — вре
   renderApp()
   // Отдельной кнопки «Принять сейчас» в шапке больше нет — тот же путь через «Новую запись»
   expect(await screen.findByRole('button', { name: '＋ Новая запись' })).toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: /Принять сейчас|Без записи/ })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /Принять сейчас/ })).not.toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: '＋ Новая запись' }))
   const panel = screen.getByRole('complementary', { name: 'Новая запись' })
   await userEvent.click(within(panel).getByRole('button', { name: '⚡ Сейчас' }))
@@ -47,7 +47,7 @@ test('пришёл без записи: «⚡ Сейчас» в 10:47 — вре
   expect((time as HTMLInputElement).checkValidity()).toBe(true)
   // Пояснение к «⚡ Сейчас» — в «?», а не строкой под чипом (UX-аудит 2026-11-20)
   expect(within(panel).getByRole('button', { name: '⚡ Сейчас' })).toHaveAttribute('aria-pressed', 'true')
-  expect(within(panel).getByRole('button', { name: 'Подсказка: Сейчас' })).toBeInTheDocument()
+  expect(within(panel).getByRole('button', { name: 'Подсказка: Без записи' })).toBeInTheDocument()
   await userEvent.type(within(panel).getByLabelText('Имя или номер'), 'Нур')
   await userEvent.click(await within(panel).findByRole('button', { name: /Нурлан К\./ }))
   // «Начать приём» — пациент уже в кресле: сразу «В кресле», без «Опаздывает» и «Неявки» (владелец, 2026-12-18)
@@ -142,4 +142,31 @@ test('панель времени у ночной смены 18:00–08:00: ча
   expect(within(within(pick).getByRole('listbox', { name: 'Час' })).getAllByRole('option').map((o) => o.textContent)).toEqual(
     ['18', '19', '20', '21', '22', '23', '00', '01', '02', '03', '04', '05', '06', '07'])
   expect(within(pick).queryByRole('group', { name: 'Свободно' })).not.toBeInTheDocument()
+})
+
+test('«✅ Принял без записи»: прошедшее время сегодня, визит уходит с unscheduled и без «В кресле»', async () => {
+  const created = backend()
+  renderApp()
+  await userEvent.click(await screen.findByRole('button', { name: '＋ Новая запись' }))
+  const panel = screen.getByRole('complementary', { name: 'Новая запись' })
+  await userEvent.click(within(panel).getByRole('button', { name: '✅ Принял без записи' }))
+  const time = within(panel).getByLabelText('Во сколько приняли')
+  // Позже «сейчас» (10:47) — ещё не принимали
+  await userEvent.type(time, '11:30')
+  await userEvent.type(within(panel).getByLabelText('Имя или номер'), 'Нур')
+  await userEvent.click(await within(panel).findByRole('button', { name: /Нурлан К\./ }))
+  await userEvent.click(within(panel).getByRole('button', { name: 'Добавить приём' }))
+  expect(await within(panel).findByText('Это время ещё не наступило — укажите, во сколько приняли')).toBeInTheDocument()
+  expect(created).toEqual([])
+  await userEvent.clear(time)
+  await userEvent.type(time, '09:00')
+  const seated: unknown[] = []
+  server.use(http.post('*/api/appointments/:id/in-chair', () => {
+    seated.push(1)
+    return HttpResponse.json(appointment(99, 1, '09:00', 'Нурлан К.'))
+  }))
+  await userEvent.click(within(panel).getByRole('button', { name: 'Добавить приём' }))
+  await screen.findByRole('complementary', { name: 'Карточка приёма' })
+  expect(created).toEqual([expect.objectContaining({ startAt: slotInstant(DAY, 9 * 60), unscheduled: true })])
+  expect(seated).toEqual([])
 })

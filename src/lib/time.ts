@@ -57,6 +57,11 @@ export function startInPast(startAt: string, now = new Date()): boolean {
   return Date.parse(startAt) < now.getTime() - PAST_GRACE_MINUTES * 60_000
 }
 
+/** Время ещё не наступило — «Принял без записи» туда не добавить. */
+export function notYet(startAt: string, now = new Date()): boolean {
+  return Date.parse(startAt) > now.getTime()
+}
+
 /** Текст ошибки — тот же, что у сервера (422 у startAt). */
 export const PAST_START_TEXT = 'Это время уже прошло — выберите время позже'
 

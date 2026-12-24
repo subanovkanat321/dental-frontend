@@ -41,6 +41,7 @@ export function badgesOf(a: Appointment, money: boolean, chair: ChairTime | unde
     list.push({ icon: '🧾', text: `Долг пациента ${somText(patientDebt)} — напомнить при оплате`, short: somText(patientDebt), long: `Долг ${somText(patientDebt)}` })
   }
   if (a.patient?.vip) list.push({ icon: '⭐', text: 'ВИП — особое внимание', short: 'ВИП', long: 'ВИП' })
+  if (a.unscheduled) list.push({ icon: '🚶', text: 'Принят без записи', short: 'Без записи', long: 'Без записи' })
   if (a.firstVisit && a.status !== 'CANCELLED') list.push({ icon: '🆕', text: 'Первый визит в клинике', short: 'Новый', long: 'Первый визит' })
   // Кресло выбрано не кресло врача (V210): «🪑 Кресло 2» — где искать пациента
   if (otherChair) list.push({ icon: '🪑', text: `В кресле «${otherChair}» (не кресло врача)`, short: otherChair, long: otherChair })

@@ -37,5 +37,5 @@ export function ApptBadges({ appointment, money, chair, max = MAX_BADGES }: { ap
  * (ассистент) — без значков оплаты: их у него на приёмах нет, а легенда про долги лишь путала.
  */
 export function BadgesLegend({ chair = false, money = true }: { chair?: boolean, money?: boolean }) {
-  return <p className="badges-legend hint small">❗ важно для врача{money ? ' · 🧾 долг · ½ частично · ✓ оплачено' : ''} · ⭐ ВИП · 🆕 первый визит · 💬 комментарий{chair ? ' · 🪑 в часы коллеги по креслу' : ''}</p>
+  return <p className="badges-legend hint small">❗ важно для врача{money ? ' · 🧾 долг · ½ частично · ✓ оплачено' : ''} · ⭐ ВИП · 🆕 первый визит · 🚶 без записи · 💬 комментарий{chair ? ' · 🪑 в часы коллеги по креслу' : ''}</p>
 }

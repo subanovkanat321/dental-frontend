@@ -40,6 +40,7 @@ export const HELP_SCREENS: Record<string, string> = {
   'raspisanie/chto-trebuet-vnimaniya': 'p:schedule',
   'raspisanie/novaya-zapis': 'a:new-appointment',
   'raspisanie/pacient-prishel-bez-zapisi': 'a:new-appointment — в форме нажмите «⚡ Сейчас»',
+  'raspisanie/prinyali-bez-zapisi-a': 'a:new-appointment — в форме нажмите «✅ Принял без записи»',
   'raspisanie/zayavki-iz-bota': 's:patients/booked|p:schedule',
   'raspisanie/zayavki-s-sayta-bez': 's:patients/booked|p:schedule',
   'raspisanie/napominaniya-i-otvety-pacientov': 's:settings/messages/reminder|p:schedule',

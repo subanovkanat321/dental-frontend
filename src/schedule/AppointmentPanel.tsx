@@ -756,6 +756,7 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
               {showAlert && <span className="chip s-bad appt-mark" role="note" title={medAlert?.text ?? 'Есть отметки в анкете: аллергия, болезни — видит врач'}><span className="ico" aria-hidden="true">❗</span>Важно для врача</span>}
               {/* Долг пациента — на виду, пока он записан или пришёл; после «Приём состоялся» — подсказка у оплаты */}
               {showDebt && <span className="chip s-bad appt-debt" role="note"><span className="ico" aria-hidden="true">🧾</span>Долг {somText(patientDebt)}</span>}
+              {a.unscheduled && <span className="chip appt-mark" role="note"><span className="ico" aria-hidden="true">🚶</span>Принят без записи</span>}
               {a.patient.vip && <span className="chip appt-mark" role="note" title="ВИП — особое внимание"><span className="ico" aria-hidden="true">⭐</span>ВИП</span>}
               <TagDots patient={a.patient} named />
             </div>

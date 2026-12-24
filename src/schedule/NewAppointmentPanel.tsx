@@ -8,7 +8,7 @@ import { useSettings, useWaitlist } from '../api/settings'
 import { useClose } from '../lib/useClose'
 import { freeSlotText, whatsappUrl } from '../lib/texts'
 import { openLink } from '../lib/telegram'
-import { addDays, dateOf as dateOfInstant, earliestTime, formatPhone, minutesOfTime, nowMinutes5, PAST_START_TEXT, shortDate, shortDay, slotInstant, somText, startInPast, timeOf, todayIn } from '../lib/time'
+import { addDays, dateOf as dateOfInstant, earliestTime, formatPhone, minutesOfTime, nowMinutes5, PAST_START_TEXT, shortDate, shortDay, slotInstant, somText, notYet, startInPast, timeOf, todayIn } from '../lib/time'
 import { PhoneInput } from '../clinic/PhoneInput'
 import { phoneFromInput, phoneFromText } from '../clinic/phone'
 import { servicesOfDoctor } from '../lib/doctorServices'
@@ -151,6 +151,9 @@ function initialTime(slot: Slot): string {
  * Пришёл без записи — чип «⚡ Сейчас» над временем (раньше — отдельная кнопка «Принять сейчас» в шапке):
  * сегодня, время — эта минута вниз до 5, врач — тот, к кому записывает кнопка шапки; вместо сетки
  * свободного — поле времени, главная кнопка — «Начать приём». Сервер walk-in не отличает: это та же запись.
+ * <p>
+ * «Принял без записи» (2026-12-24, владелец: «полный график… пришёл пациент без записи и врач его тоже успел принять»):
+ * визит уже был — сегодняшнее прошедшее время, может лечь поверх занятого (сервер помечает его `unscheduled`).
  */
 export function NewAppointmentPanel({ slot, me, initialPatient = null, initialContact = null, fromLeadId, nowDoctorId, onClose, onCreated, onOpenAppointment, onLeadSaved }: {
   slot: Slot
@@ -184,7 +187,11 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
   const [date, setDate] = useState(slot.date)
   const [time, setTime] = useState(() => initialTime(slot))
   // «⚡ Сейчас»: пациент пришёл сам — приём с этой минуты, без сетки свободного и листа ожидания
-  const [walkIn, setWalkIn] = useState(false)
+  const [now, setNow] = useState(false)
+  // «Принял без записи»: визит уже состоялся, вносим задним числом
+  const [past, setPast] = useState(false)
+  // Оба случая — пациент не из расписания: без сетки свободного, листа ожидания и «Хочет раньше»
+  const walkIn = now || past
   const [birthDate, setBirthDate] = useState('')
   // Метки нового пациента (2026-11-24): отмечены в форме — поставим сразу после того, как пациент заведётся
   const [newTags, setNewTags] = useState<number[]>([])
@@ -255,7 +262,8 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
     setDoctorId(slot.doctorId)
     setDate(slot.date)
     setTime(initialTime(slot))
-    setWalkIn(false)
+    setNow(false)
+    setPast(false)
     setTouched(UNTOUCHED)
     setSnap(null)
     // Ошибка прошлой попытки («Выберите время») к новому слоту не относится
@@ -404,6 +412,7 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
           fromWaitlistId: waitlistId(p),
           fromLeadId,
           chairId: chairId ?? chair.picked,
+          unscheduled: past || undefined,
         },
       })))
       // «Хочет раньше»: запись есть, а освободится время раньше — предложим (лист ожидания).
@@ -416,7 +425,7 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
       }
       // «⚡ Сейчас» → «Начать приём»: пациент уже в кресле — сразу «В кресле» (сервер отметит и «Пришёл»). Раньше запись
       // оставалась «Записан» с «Опаздывает +5 мин» и «Неявкой» — для того, кто сидит в кресле, нелогично (владелец, 2026-12-18)
-      if (walkIn) {
+      if (now) {
         return unwrap(api.POST('/api/appointments/{id}/in-chair', { params: { path: { id: created.id } }, body: { version: created.version, inChair: true } }))
           .catch(() => created)
       }
@@ -502,7 +511,11 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
       return
     }
     // В прошлое — нельзя (2026-11-30): запас 15 минут — «⚡ Сейчас» и пациент с порога. Сервер проверит так же (422 startAt)
-    if (startAt && startInPast(startAt)) {
+    if (past && startAt && notYet(startAt)) {
+      setProblem('Это время ещё не наступило — укажите, во сколько приняли')
+      return
+    }
+    if (!past && startAt && startInPast(startAt)) {
       setProblem(PAST_START_TEXT)
       return
     }
@@ -676,17 +689,31 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
   /** «⚡ Сейчас» — включить: сегодня, эта минута, врач по умолчанию; ещё раз — обратно к выбору времени. */
   const toggleNow = () => {
     touch('time')
-    if (walkIn) {
-      setWalkIn(false)
+    setProblem('')
+    setPast(false)
+    if (now) {
+      setNow(false)
       setTime('')
       return
     }
-    setWalkIn(true)
+    setNow(true)
     setDate(todayIn())
     setTime(timeText(nowMinutes5()))
     // Врача, которого уже выбрали в форме, не меняем: «Сейчас» — только про время. Врач по умолчанию — если форма
     // открыта без врача
     if (doctorId == null && nowDoctorId != null && doctors.some((d) => d.id === nowDoctorId)) setDoctorId(nowDoctorId)
+  }
+  /** «Принял без записи»: сегодня, время вписывает сам — во сколько принял. */
+  const togglePast = () => {
+    touch('time')
+    setProblem('')
+    setNow(false)
+    setTime('')
+    setPast(!past)
+    if (!past) {
+      setDate(todayIn())
+      if (doctorId == null && nowDoctorId != null && doctors.some((d) => d.id === nowDoctorId)) setDoctorId(nowDoctorId)
+    }
   }
 
   const doctorFull = doctors.find((d) => d.id === doctorId)?.fullName
@@ -926,14 +953,15 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
         <div className="field now-pick">
           <span>Когда</span>
           <div className="price-hints" role="group" aria-label="Когда">
-            <button type="button" className="chip" aria-pressed={walkIn} onClick={toggleNow}>⚡ Сейчас</button>
+            <button type="button" className="chip" aria-pressed={now} onClick={toggleNow}>⚡ Сейчас</button>
+            <button type="button" className="chip" aria-pressed={past} onClick={togglePast}>✅ Принял без записи</button>
           </div>
-          <HelpHint title="Сейчас">Пациент пришёл без записи: приём с этой минуты, без сетки свободного времени и напоминаний.</HelpHint>
+          <HelpHint title="Без записи">«Сейчас» — пациент пришёл и садится в кресло: приём с этой минуты. «Принял без записи» — уже приняли между записями: укажите, во сколько, — визит встанет в расписание даже поверх занятого времени.</HelpHint>
         </div>
         {walkIn ? (
           <div className="row">
-            <label className="field"><span>Время</span>
-              <TimeInput value={time} required min={earliestTime(todayIn())} onChange={(t) => { touch('time'); setTime(t) }} /></label>
+            <label className="field"><span>{past ? 'Во сколько приняли' : 'Время'}</span>
+              <TimeInput value={time} required min={past ? undefined : earliestTime(todayIn())} onChange={(t) => { touch('time'); setTime(t) }} /></label>
             {durationField}
           </div>
         ) : (
@@ -953,9 +981,9 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
         {walkIn && fieldError('startAt') && <p className="error">{fieldError('startAt')}</p>}
         {/* Кресло врача в это время занято (приёмом или часами коллеги) — короткий блок «Свободно: [Кресло 2]»; конфликта
             нет — ничего. Ответ сервера о кресле уже на экране — блока нет */}
-        {startAt && <ChairTimeHint doctorId={doctorId} startAt={startAt} duration={duration} chairId={chair.checkId} multi={chair.multi}
+        {startAt && !past && <ChairTimeHint doctorId={doctorId} startAt={startAt} duration={duration} chairId={chair.checkId} multi={chair.multi}
           picked={chair.picked} onPickChair={chair.pick} onReset={chair.reset}
-          action={walkIn ? 'Начать приём' : 'Записать'} hidden={isChairError(create.error)} />}
+          action={now ? 'Начать приём' : 'Записать'} hidden={isChairError(create.error)} />}
 
         {/* Кто из листа ожидания помещается в это свободное окно — только пока пациент не выбран; никого — блока нет */}
         {!walkIn && !patient && startAt && <WaitlistCandidates doctorId={doctorId} startAt={startAt} onPick={pickWaiting} onBooked={onCreated} />}
@@ -1005,7 +1033,7 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
           {error && <p className="error" role="alert">{error}</p>}
           <button ref={submitRef} type="submit" className="btn primary" disabled={busy}>
             {busy ? <><Spinner />{notBooked ? 'Сохраняем…' : 'Записываем…'}</> : notBooked ? 'Сохранить обращение'
-              : walkIn ? 'Начать приём' : <>Записать{time && <>{' · '}<span className="new-appt-when">{when}</span></>}</>}
+              : past ? 'Добавить приём' : now ? 'Начать приём' : <>Записать{time && <>{' · '}<span className="new-appt-when">{when}</span></>}</>}
           </button>
         </div>
       </form>

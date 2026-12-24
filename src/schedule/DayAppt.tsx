@@ -62,7 +62,7 @@ export const DayAppt = memo(function DayAppt({ a, date, from, limit, room = 0, a
   const short = h < SHORT
   return (
     <>
-    <button type="button" className={`appt s-${s.kind}${short ? ' short' : ''}${active ? ' active' : ''}${carried ? ' carried' : ''}${continues ? ' continues' : ''}${isShaky(a) ? ' shaky' : ''}${paint ? ' painted' : ''}${d ? ' can-drag' : ''}${moving ? ' moving' : ''}`}
+    <button type="button" className={`appt s-${s.kind}${short ? ' short' : ''}${active ? ' active' : ''}${carried ? ' carried' : ''}${continues ? ' continues' : ''}${a.unscheduled ? ' walked' : ''}${isShaky(a) ? ' shaky' : ''}${paint ? ' painted' : ''}${d ? ' can-drag' : ''}${moving ? ' moving' : ''}`}
       style={paint ? { top, height: h, '--paint': paint } as CSSProperties : { top, height: h }} {...d} {...h0}
       onPointerDown={(e) => { h0.onPointerDown(); d?.onPointerDown(e) }}
       title={d ? 'Перетащите мышью на другое время или к другому врачу' : undefined}

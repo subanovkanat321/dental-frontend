@@ -114,7 +114,7 @@ test('компьютер: часы врача в шапке колонки, зн
   expect(within(debt).getByRole('img', { name: /^Частично оплачено: 2\s000 сом, долг 3\s000 сом$/ })).toHaveAttribute('data-long', expect.stringMatching(/^Долг 3\s000 сом$/))
   expect(within(debt).queryByRole('img', { name: 'Первый визит в клинике' })).not.toBeInTheDocument()
   expect(screen.getAllByText('09:00–18:00').length).toBeGreaterThan(0)
-  expect(screen.getByText(/❗ важно для врача · 🧾 долг · ½ частично · ✓ оплачено · ⭐ ВИП · 🆕 первый визит · 💬 комментарий/)).toBeInTheDocument()
+  expect(screen.getByText(/❗ важно для врача · 🧾 долг · ½ частично · ✓ оплачено · ⭐ ВИП · 🆕 первый визит · 🚶 без записи · 💬 комментарий/)).toBeInTheDocument()
 })
 
 test('компьютер: дата в заголовке «Расписания» — кнопка, открывает календарь', async () => {
@@ -131,6 +131,6 @@ test('ассистент: в легенде значков нет оплаты �
     http.get('*/api/appointments', () => HttpResponse.json([appointment(10, 1, '10:00', 'Бакыт М.')])),
   )
   renderApp()
-  expect(await screen.findByText(/❗ важно для врача · ⭐ ВИП · 🆕 первый визит · 💬 комментарий/)).toBeInTheDocument()
+  expect(await screen.findByText(/❗ важно для врача · ⭐ ВИП · 🆕 первый визит · 🚶 без записи · 💬 комментарий/)).toBeInTheDocument()
   expect(screen.queryByText(/🧾 долг/)).not.toBeInTheDocument()
 })
