@@ -81,11 +81,16 @@ test('аналитика: выручка по месяцам, по врачам,
   expect(within(methods).getByRole('img').getAttribute('aria-label')).toMatch(/^Способы оплаты: Наличные [\d\s]+ сом \(60%\), Перевод [\d\s]+ сом \(40%\)$/)
   expect(within(within(methods).getByRole('list', { name: 'Способы оплаты' })).getAllByRole('button')).toHaveLength(2)
   expect(within(methods).getByText('касса').previousSibling).toHaveTextContent(/[\d\s]+ сом/)
-  // Чем закончились приёмы: все три пришли — в центре 100% «пришли»
+  // Путь записи: все три пришли и оплачены
   await openSection('Загрузка и приёмы')
   const outcomes = screen.getByRole('region', { name: 'Чем закончились приёмы' })
-  expect(within(outcomes).getByRole('img').getAttribute('aria-label')).toBe('Чем закончились приёмы: Пришли 3 (100%)')
-  expect(within(outcomes).getByText('пришли').previousSibling).toHaveTextContent('100%')
+  expect(within(outcomes).getByRole('img').getAttribute('aria-label')).toBe('Путь записи: записей 3: пришли 3; из пришедших: оплачено 3')
+  expect(outcomes).toHaveTextContent(/100% пришли · 3 из 3 отмеченных записей/)
+  // Главные числа над разделами видны в любом разделе
+  const kpis = screen.getByRole('group', { name: 'Главные числа периода' })
+  expect(within(kpis).getByRole('group', { name: 'Приёмов состоялось' })).toHaveTextContent('Приёмов состоялось3')
+  expect(within(kpis).getByRole('group', { name: 'Новые пациенты' })).toHaveTextContent(/6первичных визитов 4, повторных 12/)
+  expect(within(kpis).getByRole('group', { name: 'Средняя оплата' })).toHaveTextContent(/[810]\s000 сом/)
   // Загрузка: три приёма сегодня — пик в одном из часов, таблица дней × часов
   const load = screen.getByRole('region', { name: 'Загрузка по дням и часам' })
   expect(within(load).getByText(/Пик —/)).toBeInTheDocument()

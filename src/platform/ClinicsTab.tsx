@@ -6,6 +6,8 @@ import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { agoText } from '../lib/texts'
 import { billingLine, PAY_PERIOD_TEXT } from '../account/texts'
 import { formatPhone, shortDate, somText, timeOf } from '../lib/time'
+import { useClinicDays } from './useClinicDays'
+import { DayStrip } from '../layout/DayCalendar'
 import { ClinicPanel } from './ClinicPanel'
 import { byHealth, CLINIC_HEALTH, leadWarning, noShowShare } from './health'
 import { Loading } from '../layout/Loading'
@@ -73,6 +75,9 @@ export function ClinicsTab({ me, header, onPanel }: { me: Me; header: ReactNode;
     onSuccess: () => void client.invalidateQueries({ queryKey: ['platform-agreement-statuses'] }),
   })
 
+  const clinicDays = useClinicDays()
+  const visited = new Map((clinicDays.data ?? []).map((c) => [c.clinicId, new Set(c.days)]))
+
   const all = list.data ?? []
   // «Не подписали»: клинике адресована версия, и она её не подписала
   const unsigned = (c: Row) => {
@@ -116,7 +121,8 @@ export function ClinicsTab({ me, header, onPanel }: { me: Me; header: ReactNode;
                   {c.referredBy && <span className="hint"> · 🎁 по приглашению «{c.referredBy}»</span>}
                   {c.settingUp ? <span className="hint"> · 🛠 не видна пациентам</span> : c.listed === false ? <span className="hint"> · не в каталоге</span> : null}</div>
               </td>
-              <td className="hint nowrap">{c.staffSeenAt ? agoText(c.staffSeenAt) : 'ещё не заходили'}</td>
+              <td className="hint nowrap">{c.staffSeenAt ? agoText(c.staffSeenAt) : 'ещё не заходили'}
+                {visited.has(c.id) && <DayStrip days={visited.get(c.id)!} label="Заходили" />}</td>
               <td className={`tone-${line.tone}`}>{line.text}</td>
               <td className={st.tone}>{st.text}{ag?.scans ? <span className="hint"> · скан</span> : null}</td>
               <td className="hint nowrap" title="Кому дойдёт напоминание: Telegram — в бот, по номеру — push (если включён), иначе только баннер в CRM">{adminsLine(ag?.admins)}</td>

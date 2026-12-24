@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import type { Schemas } from '../api/client'
 import { addDays, dateOf, formatPhone, somText, timeOf, todayIn } from '../lib/time'
 import { LabBoard } from './LabBoard'
+import { LabCabinet } from './LabCabinet'
 import { LangSwitch } from './LangSwitch'
 import { linkDayText as dayText, translator, type LinkLang } from './linkPage'
 import { getJson, patchJson, useSiteLang } from './web'
@@ -58,6 +59,7 @@ const t = (lang: LinkLang) => translator<keyof (typeof TEXTS)['ru']>(TEXTS, lang
 export function LabOrderPage() {
   const board = boardToken()
   const token = xrayToken()
+  if (!window.location.hash) return <LabCabinet />
   return board ? <LabBoard token={board} /> : <LabOrder path={token && `/web/l/${token}`} />
 }
 

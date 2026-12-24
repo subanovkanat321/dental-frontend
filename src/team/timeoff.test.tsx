@@ -285,3 +285,35 @@ test('«＋ Занять время»: кресло на ремонт — раз
   await waitForSlow(() => expect(within(list).getByText('🪑 Кабинет 1')).toBeInTheDocument())
   expect(groupOf({ id: 0, firstDay: '2026-12-10', startTime: '10:00:00', blocking: true })).toBe('block')
 })
+
+test('день без часов работы — тоже выходной: «Выходных нет» не пишем, врачи с одинаковыми днями — одной строкой', async () => {
+  backend()
+  const six = (['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'] as const).map((weekday) => ({ weekday, start: '07:00:00', end: '18:00:00' }))
+  server.use(http.get('*/api/doctors/:id/hours', () => HttpResponse.json({ custom: false, days: six } satisfies Schemas['DoctorHoursView'])))
+  await openTab()
+  const off = await screen.findByRole('list', { name: 'Выходные по часам работы' })
+  expect(lines(off)).toEqual(['Каждое воскресенье — Выходной'])
+  expect(off).toHaveTextContent('Все врачи · по часам работы')
+  expect(screen.queryByText('Выходных нет')).not.toBeInTheDocument()
+})
+
+test('«Для кого»: врачи с кружками, как в других разделах, «Все врачи» — последним; врач один — выбора нет', async () => {
+  const state = backend()
+  const user = await openTab()
+  await user.click(screen.getByRole('button', { name: '＋ Перерыв' }))
+  await user.click(screen.getByRole('button', { name: /^Для кого: / }))
+  const options = within(screen.getByRole('listbox', { name: 'Для кого' })).getAllByRole('option')
+  expect(options.map((o) => o.querySelector('strong')?.textContent)).toEqual(['Айгерим Садыкова (я)', 'Дастан Т.', 'Все врачи'])
+  await user.click(options[1]!)
+  await user.click(screen.getByRole('button', { name: /^(Добавить|Сохранить)/ }))
+  await waitForSlow(() => expect(state.posted.length).toBeGreaterThan(0))
+  expect(state.posted.every((b) => b.doctorId === 2)).toBe(true)
+})
+
+test('врач в клинике один — поля «Для кого» нет', async () => {
+  backend([], { ...me, doctors: [me.doctors![0]!] })
+  const user = await openTab()
+  await user.click(screen.getByRole('button', { name: '＋ Перерыв' }))
+  expect(await screen.findByText('Какой перерыв')).toBeInTheDocument()
+  expect(screen.queryByText('Для кого')).not.toBeInTheDocument()
+})

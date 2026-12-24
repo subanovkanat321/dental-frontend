@@ -24,3 +24,5 @@
 .timeoff-head .card-title-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .timeoff-head .timeoff-actions { flex: 0 1 auto; }
 @media (max-width: 640px) { .timeoff-head .timeoff-actions { flex: 1 1 100%; } }
+/* Выходные по часам — строкой выше записей; дальше свои выходные через ту же тонкую черту */
+.timeoff-list + .timeoff-list { border-top: 1px dashed var(--separator); }

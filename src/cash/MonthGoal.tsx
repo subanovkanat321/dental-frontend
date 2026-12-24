@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { somText } from '../lib/time'
+import './charts.css'
 import { perDayNeeded, suggestedGoal } from './monthGoalMath'
 
 type Forecast = Schemas['MonthForecastView']
@@ -42,20 +43,18 @@ export function MonthGoal({ f }: { f: Forecast }) {
       {goal != null && (
         <>
           <p className="month-goal-line">
-            <span>🎯 Цель <b className="num">{somText(goal)}</b> · получено <b className="num">{pct(f.soFarSom, goal)}%</b></span>
+            <span>🎯 Цель <b className="num">{somText(goal)}</b></span>
             <button type="button" className="btn ghost small" onClick={() => setEditing(true)}>Изменить</button>
           </p>
-          <div className="month-goal-bar" role="progressbar" aria-label="Получено от цели" aria-valuemin={0} aria-valuemax={100}
-            aria-valuenow={Math.min(100, pct(f.soFarSom, goal))}>
-            <span className="month-goal-fill" style={{ width: `${Math.min(100, pct(f.soFarSom, goal))}%` }} />
-            <span className="month-goal-forecast" style={{ left: `${Math.min(100, pct(f.forecastSom, goal))}%` }} title="Прогноз" />
+          <div className="month-goal-body">
+            <GoalGauge percent={pct(f.soFarSom, goal)} forecast={pct(f.forecastSom, goal)} />
+            <p className={`month-goal-verdict ${reaches ? 'tone-ok' : 'tone-bad'}`} role="status">
+              {done ? '✅ Цель выполнена'
+                : reaches ? `✅ Идём к цели: прогноз ${somText(f.forecastSom)}`
+                  : `Отстаём: прогноз ${somText(f.forecastSom)}, не хватает ${somText(goal - f.forecastSom)}`
+                    + (need > 0 && f.workDaysLeft > 0 ? ` — нужно ~${somText(need)} в рабочий день` : '')}
+            </p>
           </div>
-          <p className={`month-goal-verdict ${reaches ? 'tone-ok' : 'tone-bad'}`} role="status">
-            {done ? '✅ Цель выполнена'
-              : reaches ? `✅ Идём к цели: прогноз ${somText(f.forecastSom)}`
-                : `Отстаём: прогноз ${somText(f.forecastSom)}, не хватает ${somText(goal - f.forecastSom)}`
-                  + (need > 0 && f.workDaysLeft > 0 ? ` — нужно ~${somText(need)} в рабочий день` : '')}
-          </p>
         </>
       )}
       {f.newPatientsGoal != null && (
@@ -65,6 +64,25 @@ export function MonthGoal({ f }: { f: Forecast }) {
           {goal == null && <button type="button" className="btn ghost small" onClick={() => setEditing(true)}>Изменить</button>}
         </p>
       )}
+    </div>
+  )
+}
+
+/** Датчик-полукруг: залито — получено от цели, чёрточка — куда приведёт прогноз. Больше 100% — полный. */
+function GoalGauge({ percent, forecast }: { percent: number; forecast: number }) {
+  const full = Math.min(100, percent)
+  const angle = Math.PI * (1 - Math.min(100, forecast) / 100)
+  const at = (r: number) => ({ x: 74 + r * Math.cos(angle), y: 74 - r * Math.sin(angle) })
+  const [a, b] = [at(54), at(74)]
+  const arc = 'M10,74 A64,64 0 0 1 138,74'
+  return (
+    <div className="goal-gauge" role="progressbar" aria-label="Получено от цели" aria-valuemin={0} aria-valuemax={100} aria-valuenow={full}>
+      <svg viewBox="0 0 148 80" aria-hidden="true">
+        <path className="track" d={arc} />
+        {full > 0 && <path className="fill" d={arc} pathLength={100} strokeDasharray={`${full} 100`} />}
+        <line x1={a.x} y1={a.y} x2={b.x} y2={b.y}><title>Прогноз: {forecast}% цели</title></line>
+      </svg>
+      <b className="num">{percent}%<span>получено</span></b>
     </div>
   )
 }

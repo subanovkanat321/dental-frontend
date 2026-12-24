@@ -9345,6 +9345,49 @@
         }
       }
     },
+    "/web/l/login" : {
+      "get" : {
+        "tags" : [ "lab-cabinet-controller" ],
+        "operationId" : "status_1",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabLinkViewsLogin"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "lab-cabinet-controller" ],
+        "operationId" : "start_2",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabLinkViewsLogin"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "lab-cabinet-controller" ],
+        "operationId" : "logout_1",
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      }
+    },
     "/web/invite" : {
       "post" : {
         "tags" : [ "invite-controller" ],
@@ -10780,7 +10823,7 @@
       },
       "post" : {
         "tags" : [ "supply-starter-controller" ],
-        "operationId" : "start_2",
+        "operationId" : "start_3",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -12023,7 +12066,7 @@
     "/api/platform/surveys/{id}/start" : {
       "post" : {
         "tags" : [ "survey-controller" ],
-        "operationId" : "start_3",
+        "operationId" : "start_4",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -16289,7 +16332,7 @@
     "/api/patient/push/status" : {
       "post" : {
         "tags" : [ "patient-push-controller" ],
-        "operationId" : "status_1",
+        "operationId" : "status_2",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -17664,7 +17707,7 @@
     "/api/me/telegram-connect" : {
       "post" : {
         "tags" : [ "telegram-connect-controller" ],
-        "operationId" : "start_4",
+        "operationId" : "start_5",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -17682,7 +17725,7 @@
     "/api/me/telegram-change" : {
       "post" : {
         "tags" : [ "telegram-change-controller" ],
-        "operationId" : "start_5",
+        "operationId" : "start_6",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -18034,7 +18077,7 @@
     "/api/leads/{id}/status" : {
       "post" : {
         "tags" : [ "lead-controller" ],
-        "operationId" : "status_2",
+        "operationId" : "status_3",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -18269,7 +18312,7 @@
     "/api/lab-orders/{id}/status" : {
       "post" : {
         "tags" : [ "lab-controller" ],
-        "operationId" : "status_3",
+        "operationId" : "status_4",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -23540,6 +23583,84 @@
         }
       }
     },
+    "/web/l/my/{lab}/{number}" : {
+      "get" : {
+        "tags" : [ "lab-cabinet-controller" ],
+        "operationId" : "order_2",
+        "parameters" : [ {
+          "name" : "lab",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "number",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabLinkViewsPage"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch" : {
+        "tags" : [ "lab-cabinet-controller" ],
+        "operationId" : "update_35",
+        "parameters" : [ {
+          "name" : "lab",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "number",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabLinkViewsUpdate"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabLinkViewsPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/l/all/{token}/{number}" : {
       "get" : {
         "tags" : [ "lab-link-controller" ],
@@ -23807,7 +23928,7 @@
     "/web/telegram-connect/status" : {
       "get" : {
         "tags" : [ "telegram-connect-controller" ],
-        "operationId" : "status_4",
+        "operationId" : "status_5",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -23825,7 +23946,7 @@
     "/web/telegram-change/status" : {
       "get" : {
         "tags" : [ "telegram-change-controller" ],
-        "operationId" : "status_5",
+        "operationId" : "status_6",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -24288,7 +24409,7 @@
     "/web/login/telegram/status" : {
       "get" : {
         "tags" : [ "telegram-login-controller" ],
-        "operationId" : "status_6",
+        "operationId" : "status_7",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -24340,7 +24461,7 @@
     "/web/login/patient/status" : {
       "get" : {
         "tags" : [ "patient-login-controller" ],
-        "operationId" : "status_7",
+        "operationId" : "status_8",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -24366,6 +24487,24 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/LinksControllerLinks"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/l/my" : {
+      "get" : {
+        "tags" : [ "lab-cabinet-controller" ],
+        "operationId" : "cabinet",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabLinkViewsCabinet"
                 }
               }
             }
@@ -25790,7 +25929,7 @@
     "/api/purchases/{id}" : {
       "get" : {
         "tags" : [ "purchase-controller" ],
-        "operationId" : "order_2",
+        "operationId" : "order_3",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -26672,6 +26811,27 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/AgreementsClinicAgreement"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/platform/clinics/activity" : {
+      "get" : {
+        "tags" : [ "clinic-activity-controller" ],
+        "operationId" : "days",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ClinicActivityControllerClinicDays"
+                  }
                 }
               }
             }
@@ -32128,6 +32288,52 @@
                   "type" : "array",
                   "items" : {
                     "$ref" : "#/components/schemas/PaymentQueryDebt"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/appointments/days" : {
+      "get" : {
+        "tags" : [ "day-visits-controller" ],
+        "operationId" : "days_1",
+        "parameters" : [ {
+          "name" : "from",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }, {
+          "name" : "doctorId",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/DayVisitsControllerDayVisits"
                   }
                 }
               }
@@ -43072,6 +43278,18 @@
         },
         "required" : [ "options", "requestId" ]
       },
+      "LabLinkViewsLogin" : {
+        "properties" : {
+          "state" : {
+            "type" : "string",
+            "enum" : [ "none", "waiting", "done" ]
+          },
+          "link" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "state" ]
+      },
       "InviteControllerTokenRequest" : {
         "properties" : {
           "token" : {
@@ -51743,6 +51961,32 @@
         },
         "required" : [ "clinicName", "labName", "orders" ]
       },
+      "LabLinkViewsCabinet" : {
+        "properties" : {
+          "labPhone" : {
+            "type" : "string"
+          },
+          "clinics" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabLinkViewsCabinetClinic"
+            }
+          }
+        },
+        "required" : [ "clinics", "labPhone" ]
+      },
+      "LabLinkViewsCabinetClinic" : {
+        "properties" : {
+          "labId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "board" : {
+            "$ref" : "#/components/schemas/LabLinkViewsBoard"
+          }
+        },
+        "required" : [ "board", "labId" ]
+      },
       "LabLinkViewsItem" : {
         "properties" : {
           "number" : {
@@ -55731,6 +55975,22 @@
           }
         },
         "required" : [ "autoInvited", "invited", "patients", "revenueSom" ]
+      },
+      "ClinicActivityControllerClinicDays" : {
+        "properties" : {
+          "clinicId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "days" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "date"
+            }
+          }
+        },
+        "required" : [ "clinicId" ]
       },
       "BeforeAfterModerationPage" : {
         "properties" : {
@@ -62627,6 +62887,27 @@
           }
         },
         "required" : [ "allNewPatients", "came", "newPatients", "revenueSom" ]
+      },
+      "DayVisitsControllerDayVisits" : {
+        "properties" : {
+          "day" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "done" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "noShow" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "cancelled" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "cancelled", "done", "noShow" ]
       },
       "DayCount" : {
         "properties" : {

@@ -18,6 +18,7 @@ import { Select } from '../layout/Select'
 import { adminsLine, remindedText } from './agreementTarget'
 import { StockClearBox } from './StockClearBox'
 import { ClinicCaseSheet } from './ClinicCaseSheet'
+import { ClinicVisitsBox } from './ClinicVisits'
 import { templateUrl } from './outreach'
 import { phoneDigits } from '../lib/phone'
 
@@ -70,6 +71,7 @@ export function ClinicPanel({ clinic: c, me, invite, onClose }: {
       {/* «Войти в клинику» — первым: ради этого карточку чаще всего и открывают; в свою — незачем */}
       {owner && !here && <EnterBox id={c.id} />}
       {owner && here && <p className="hint">Это ваша текущая клиника.</p>}
+      <ClinicVisitsBox id={c.id} createdAt={c.createdAt} />
       {owner && <MoveBox here={here} />}
       {owner && <CaseBox id={c.id} />}
       {owner && <BillingBox id={c.id} />}

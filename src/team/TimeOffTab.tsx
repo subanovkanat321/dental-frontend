@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
@@ -11,7 +11,7 @@ import './cards.css'
 import './timeoff.css'
 import { NewBlock, NewBreak, NewDayOff, NewLeave } from './TimeOffForms'
 import { useChairs } from './chairs'
-import { groupOf, rowsOf, type Group, type Row } from './timeOffTexts'
+import { groupOf, rowsOf, weekdaysText, type Group, type Row } from './timeOffTexts'
 import type { Weekday } from './texts'
 import { DAYS } from './dayOffHours'
 
@@ -56,6 +56,7 @@ export function TimeOffTab({ me }: { me: Me }) {
   const finish = (message: string) => { setForm(null); setDone(message) }
   const close = () => setForm(null)
   const editor = !isAssistant(me)
+  const byHours = useHoursDaysOff(doctors.filter((d) => me.admin || me.reception || d.id === me.doctorId))
 
   const line = (r: Row) => {
     const t = r.first
@@ -107,7 +108,9 @@ export function TimeOffTab({ me }: { me: Me }) {
           return (
             <div key={g} className="timeoff-group">
               <h2>{title}</h2>
-              {rows.length ? <ul className="timeoff-list" aria-label={title}>{rows.map(line)}</ul> : <p className="hint">{empty}</p>}
+              {g === 'dayOff' && byHours.rows.length > 0 && <HoursDaysOff rows={byHours.rows} named={doctors.length > 1} />}
+              {rows.length ? <ul className="timeoff-list" aria-label={title}>{rows.map(line)}</ul>
+                : g === 'dayOff' && (byHours.pending || byHours.rows.length > 0) ? null : <p className="hint">{empty}</p>}
             </div>
           )
         })}
@@ -140,4 +143,48 @@ function InsteadOfHours({ row }: { row: Row }) {
   const shown = [...new Set(row.weekdays.map((d) => byDay.get(d)).filter(Boolean))]
   if (shown.length !== 1) return null
   return <span className="hint">вместо рабочих часов <span className="nowrap">{shown[0]}</span></span>
+}
+
+type HoursOff = { days: Weekday[]; names: string[]; all: boolean }
+
+/**
+ * Выходные по часам работы: день, в который у врача нет часов, — тоже выходной (владелец 2026-12-24: «пишет «выходных
+ * нет», но вс без графика — это и есть выходной»). Отдельной записи у него нет, поэтому берём из «Обычной» недели;
+ * врачи с одинаковыми днями — одной строкой.
+ */
+function useHoursDaysOff(doctors: Schemas['DoctorView'][]): { rows: HoursOff[]; pending: boolean } {
+  const hours = useQueries({
+    queries: doctors.map((d) => ({
+      queryKey: ['doctor-hours', d.id],
+      queryFn: () => unwrap(api.GET('/api/doctors/{id}/hours', { params: { path: { id: d.id } } })),
+    })),
+  })
+  const rows = new Map<string, HoursOff>()
+  doctors.forEach((d, i) => {
+    const data = hours[i]?.data
+    if (!data) return
+    const works = new Set((data.days ?? []).map((x) => x.weekday))
+    const days = DAYS.filter((day) => !works.has(day))
+    if (!days.length) return
+    const row = rows.get(days.join()) ?? { days, names: [], all: false }
+    row.names.push(d.fullName ?? '')
+    row.all = row.names.length === doctors.length
+    rows.set(days.join(), row)
+  })
+  return { rows: [...rows.values()], pending: hours.some((h) => h.isPending) }
+}
+
+function HoursDaysOff({ rows, named }: { rows: HoursOff[]; named: boolean }) {
+  return (
+    <ul className="timeoff-list" aria-label="Выходные по часам работы">
+      {rows.map((r) => (
+        <li key={r.days.join()}>
+          <div className="timeoff-text">
+            <span>{weekdaysText(r.days)} <span className="nowrap">— <span className="strong">Выходной</span></span></span>
+            <span className="hint">{named ? `${r.all ? 'Все врачи' : r.names.join(', ')} · ` : ''}по часам работы, меняется в «Обычная»</span>
+          </div>
+        </li>
+      ))}
+    </ul>
+  )
 }

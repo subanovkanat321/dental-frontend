@@ -3,13 +3,18 @@ import { useQueries, useQuery } from '@tanstack/react-query'
 import { useRef, useState, type KeyboardEvent } from 'react'
 
 import { api, unwrap, type Schemas } from '../api/client'
-import { changeOf, datesText, periodText } from '../lib/compare'
+import { changeOf, datesText, periodText, previousRange } from '../lib/compare'
 import { sourceLabel } from '../lib/sources'
 import { addDays, monthRange, somText, todayIn, weekLabel, weekStart, ZONE } from '../lib/time'
 import { MonthPicker } from '../layout/MonthPicker'
 import { Donut, type DonutPart } from '../lib/Donut'
 import { percents } from '../lib/parts'
 import { HBars } from './HBars'
+import { Kpi, SparkBars, SparkLine } from './KpiRow'
+import { squeeze } from './squeeze'
+import { VisitCalendar } from './VisitCalendar'
+import { VisitFlow } from './VisitFlow'
+import { countFlow } from './visitFlowMath'
 import { TishChart } from './TishChart'
 import { TishEffect } from './TishEffect'
 import { DroppedTile } from './DroppedTile'
@@ -167,9 +172,11 @@ export function AnalyticsTab({ me, doctorId, seesAll, onOpenPatient }: {
       {valid && <CardCheckTile from={period.from} to={period.to} label={period.label} doctorId={doctorId} onOpenPatient={onOpenPatient} />}
       {/* Разделы вместо одной длинной ленты (2026-12-22, владелец: «чтобы найти, нужно крутить вниз»): список дел сверху виден
           всегда, остальное — вкладками; выбранная вкладка запоминается в браузере */}
+      {valid && <Kpis period={period} scope={scope} />}
+      <VisitCalendar doctorId={doctorId} />
       <div className="segments tabs analytics-sections" role="tablist" aria-label="Разделы аналитики">
         {SECTIONS.map(([key, title]) => (
-          <button key={key} type="button" role="tab" id={`analytics-tab-${key}`} aria-selected={section === key}
+          <button key={key} type="button" role="tab" id={`analytics-tab-${key}`} aria-selected={section === key} aria-pressed={section === key}
             aria-controls="analytics-panel" onClick={() => pick(key)}>{title}</button>
         ))}
       </div>
@@ -207,12 +214,12 @@ export function AnalyticsTab({ me, doctorId, seesAll, onOpenPatient }: {
               leads={(me.admin || me.reception) === true} />}
             {valid && (
               <>
+                <OutcomesChart period={period} scope={scope} />
                 <LoadHeatmap period={period} scope={scope} />
                 <div className="chart-pair">
-                  <OutcomesChart period={period} scope={scope} />
                   <VisitsChart period={period} scope={scope} />
+                  <CancelReasonsChart period={period} scope={scope} />
                 </div>
-                <CancelReasonsChart period={period} scope={scope} />
               </>
             )}
             <NoShowChart scope={scope} />
@@ -330,6 +337,8 @@ function DaysChart({ period, scope }: { period: Period; scope: { doctorId?: numb
   const worked = values.filter((v) => v > 0).length
   const max = Math.max(1, ...values)
   const best = values.indexOf(Math.max(...values))
+  // Ровная линия поверх столбиков — среднее за 7 дней: выходные не дёргают, видно, растёт или падает
+  const trend = dates.length >= 14 ? values.map((_, k) => (k < 6 ? null : values.slice(k - 6, k + 1).reduce((s, v) => s + v, 0) / 7)) : []
   const [picked, setPicked] = useState<number | null>(null)
   const i = picked ?? best
   const bars = useRef<(HTMLButtonElement | null)[]>([])
@@ -350,6 +359,8 @@ function DaysChart({ period, scope }: { period: Period; scope: { doctorId?: numb
             <>
               <p className="chart-headline" aria-label="Среднее за день"><b>{somText(Math.round(total / worked))}</b> в среднем за день с оплатами
                 <span className="hint"> · таких дней {worked} из {dates.length}</span></p>
+              {trend.length > 0 && <div className="legend" aria-hidden="true"><span className="key done" /> за день <span className="key trend" /> среднее за 7 дней</div>}
+              <div className="dbars-wrap">
               <div className="dbars" role="group" aria-label="Выручка по дням, столбики">
                 {dates.map((d, k) => {
                   const v = values[k] ?? 0
@@ -365,7 +376,14 @@ function DaysChart({ period, scope }: { period: Period; scope: { doctorId?: numb
                   )
                 })}
               </div>
+              {trend.length > 0 && (
+                <svg className="dbars-trend" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                  <polyline points={trend.flatMap((v, k) => (v == null ? [] : [`${((k + 0.5) / dates.length) * 100},${100 - (v / max) * 100}`])).join(' ')} />
+                </svg>
+              )}
+              </div>
               <p className="hint small" aria-live="polite">{dayText(dates[i]!)}: <b className="num">{somText(values[i] ?? 0)}</b>
+                {trend[i] != null && <span> · в среднем за 7 дней {somText(Math.round(trend[i]))}</span>}
                 {picked == null && <span> — лучший день</span>}{dates[i] === todayIn() && <span> · сегодня ещё идёт</span>}</p>
               <p className="hint small">Подписи под столбиками — понедельники. Нажмите столбик — сумма за день.</p>
             </>
@@ -474,23 +492,71 @@ function MethodsChart({ period, scope }: { period: Period; scope: { doctorId?: n
   )
 }
 
-/** Чем закончились приёмы периода: состоялся, неявка, отменён (статусные цвета со значками). */
+/** Чем закончились приёмы периода: записи → пришли / отменили / не пришли → оплата (схема потоков, 2026-12-24). */
 function OutcomesChart({ period, scope }: { period: Period; scope: { doctorId?: number } }) {
   const { rows, pending, error } = usePeriodRows(period, scope)
-  const count = (status: string) => rows.filter((r) => r.status === status).length
-  const parts: DonutPart[] = [
-    { key: 'DONE', name: 'Пришли', value: count('DONE'), color: 'var(--chart-1)', icon: '✅' },
-    { key: 'NO_SHOW', name: 'Не пришли', value: count('NO_SHOW'), color: 'var(--chart-bad)', icon: '❌' },
-    { key: 'CANCELLED', name: 'Отменили', value: count('CANCELLED'), color: 'var(--faint)', icon: '↩️' },
-  ]
+  const counts = countFlow(rows)
+  const marked = counts.done + counts.cancelled + counts.noShow
   return (
-    <section className="card-block chart" aria-label="Чем закончились приёмы">
-      <h2>Чем закончились приёмы {period.label}</h2>
+    <section className="card-block chart wide" aria-label="Чем закончились приёмы">
+      <h2>Путь записи {period.label}</h2>
       {pending ? <Loading />
         : error ? <p className="error">{error}</p>
-          : <Donut parts={parts} label="Чем закончились приёмы" center={`${percents(parts.map((p) => p.value))[0]}%`} caption="пришли"
-            empty="Прошедших приёмов за этот период нет." />}
+          : !marked ? <EmptyState compact title="Прошедших приёмов за этот период нет" /> : (
+            <>
+              <p className="chart-headline"><b className="num">{percents([counts.done, marked - counts.done])[0]}%</b> пришли
+                <span className="hint"> · {counts.done} из {marked} отмеченных записей</span></p>
+              <VisitFlow counts={counts} />
+              <p className="hint small">Чем шире лента, тем больше записей. «Без отметки» — ещё не отмечено, пришёл ли пациент; «Нет оплаты» — приём состоялся, оплату не внесли.</p>
+            </>
+          )}
     </section>
+  )
+}
+
+/**
+ * Четыре числа периода над разделами (2026-12-24, владельцу понравились такие карточки): сразу видно, как дела, а
+ * подробности — в разделах ниже. Запросы — те же, что у карточек (общий кэш), плюс такой же прошлый период для «▲ / ▼».
+ */
+function Kpis({ period, scope }: { period: Period; scope: { doctorId?: number } }) {
+  const before = previousRange(period.kind === 'days30' ? 'custom' : period.kind, period)
+  const revenue = useQueries({
+    queries: [period, before].map(({ from, to }) => ({
+      queryKey: ['revenue', from, to, scope.doctorId ?? null],
+      queryFn: () => unwrap(api.GET('/api/appointments/revenue', { params: { query: { from, to, ...scope } } })),
+    })),
+  })
+  const { rows, pending, error } = usePeriodRows(period, scope)
+  const sources = useSources(period, scope)
+  const [now, was] = revenue.map((q) => q.data)
+  const dates: string[] = []
+  for (let d = period.from; d <= period.to && dates.length < 400; d = addDays(d, 1)) dates.push(d)
+  const som = new Map((now?.days ?? []).map((d) => [d.date, d.totalSom]))
+  const done = new Map<string, number>()
+  for (const r of rows) {
+    if (r.status !== 'DONE') continue
+    const day = DAY.format(new Date(r.startAt!))
+    done.set(day, (done.get(day) ?? 0) + 1)
+  }
+  const ready = !pending && !error
+  const visits = [...done.values()].reduce((s, v) => s + v, 0)
+  const check = (r: Schemas['RevenueView'] | undefined) => (r?.paidCount ? Math.round(r.totalSom / r.paidCount) : null)
+  const fresh = sources.data ? (sources.data.newPatients ?? []).reduce((s, r) => s + r.patients, 0) : null
+  const first = sources.data?.firstVisits ?? 0
+  const repeat = sources.data?.repeatVisits ?? 0
+  return (
+    <div className="kpis" role="group" aria-label="Главные числа периода">
+      <Kpi name="Выручка" som value={now?.totalSom ?? null} was={was?.totalSom} note={was ? before.label : undefined}>
+        <SparkLine values={squeeze(dates.map((d) => som.get(d) ?? 0))} />
+      </Kpi>
+      <Kpi name="Приёмов состоялось" value={ready ? visits : null} note="по дням">
+        <SparkBars values={squeeze(dates.map((d) => done.get(d) ?? 0))} />
+      </Kpi>
+      <Kpi name="Средняя оплата" som value={check(now)} was={check(was)} note={now?.paidCount ? 'за оплаченный приём' : 'оплат пока нет'} />
+      <Kpi name="Новые пациенты" value={fresh} note={first + repeat ? `первичных визитов ${first}, повторных ${repeat}` : undefined}>
+        {first + repeat > 0 && <div className="kpi-split">{first > 0 && <span style={{ flexGrow: first }} />}{repeat > 0 && <span style={{ flexGrow: repeat }} />}</div>}
+      </Kpi>
+    </div>
   )
 }
 

@@ -286,7 +286,7 @@ function PeopleList({ people, open, onOpen, onTimeOff }: ListProps) {
                       <li key={code} className={[h ? '' : 'off', code === today ? 'today' : ''].filter(Boolean).join(' ') || undefined}
                         title={`${name}: ${h ?? 'выходной'}`} aria-hidden="true">
                         <span className="sched-day">{short}</span>
-                        {h ? <><span className="num">{from}</span><span className="num">{to}{h.includes('🌙') ? '🌙' : ''}</span></> : <span>—</span>}
+                        {h ? <><span className="num">{from}</span><span className="num">{to}{h.includes('🌙') ? '🌙' : ''}</span></> : <span>вых</span>}
                       </li>
                     )
                   })}

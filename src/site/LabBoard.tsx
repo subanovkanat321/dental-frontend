@@ -17,6 +17,7 @@ const TEXTS = {
     FITTING_READY: 'Готово к примерке', DONE: 'Готово', SHIPPED: 'Отправлено',
     gone: 'Ссылка устарела — попросите клинику прислать новую.', offline: 'Нет связи с интернетом — попробуйте ещё раз.',
     privacy: 'Данных пациентов здесь нет — только номера нарядов.', keep: 'Сохраните эту ссылку: новые наряды появятся здесь сами.',
+    cabinet: 'Работаете с несколькими клиниками? Войдите по номеру — все наряды вместе',
   },
   ky: {
     title: '«{lab}» үчүн наряддар', call: 'Клиникага чалуу', active: 'Иштелүүдө', done: 'Тапшырылды', empty: 'Азыр иш жок.',
@@ -24,14 +25,57 @@ const TEXTS = {
     FITTING_READY: 'Ченөөгө даяр', DONE: 'Даяр', SHIPPED: 'Жөнөтүлдү',
     gone: 'Шилтеменин мөөнөтү бүттү — клиникадан жаңысын сураныңыз.', offline: 'Интернет жок — кайра аракет кылыңыз.',
     privacy: 'Бул жерде бейтаптардын маалыматы жок — наряддын номери гана.', keep: 'Бул шилтемени сактап коюңуз: жаңы наряддар ушул жерде чыгат.',
+    cabinet: 'Бир нече клиника менен иштейсизби? Номер менен кириңиз — бардык наряддар чогуу',
   },
 } as const
 
 const t = (lang: LinkLang) => translator<keyof (typeof TEXTS)['ru']>(TEXTS, lang)
 
+/** Строка списка: наряд и, в кабинете нескольких клиник, — чей он. */
+export type LabRow = { key: string; order: Item; clinic?: string }
+
+/** «В работе» и «Сдано» — общий вид списка по ссылке одной клиники и кабинета лаборатории. */
+export function LabRows<R extends LabRow>({ lang, rows, onOpen }: { lang: LinkLang; rows: R[]; onOpen: (row: R) => void }) {
+  const tr = t(lang)
+  const today = todayIn()
+  const status = (o: Item) => o.rework && !o.status ? tr('rework') : o.status ? tr(o.status as 'DONE') : tr('fresh')
+  const line = (row: R) => {
+    const o = row.order
+    const late = !o.received && o.dueOn != null && o.dueOn < today
+    return (
+      <li key={row.key}>
+        <button type="button" className="lab-board-row" onClick={() => onOpen(row)}>
+          <span className="lab-board-top">
+            <strong>№ {o.number}{row.clinic ? ` · ${row.clinic}` : ''}</strong>
+            {!o.received && <span className="supplier-badge">{status(o)}</span>}
+          </span>
+          <span className="lab-board-work">{o.work}{o.shade ? ` · ${o.shade}` : ''}</span>
+          <span className="hint">
+            {[o.doctorName, o.dueOn && tr('due', { date: dayText(lang, o.dueOn) }), o.priceSom != null && somText(o.priceSom)].filter(Boolean).join(' · ')}
+            {late && <span className="error"> · {tr('late')}</span>}
+          </span>
+        </button>
+      </li>
+    )
+  }
+  const group = (label: string, list: R[]) => list.length > 0 && (
+    <section className="supplier-card" aria-label={label}>
+      <h2>{label} <span className="hint">{list.length}</span></h2>
+      <ul className="lab-board">{list.map(line)}</ul>
+    </section>
+  )
+  const active = rows.filter((r) => !r.order.received)
+  return (
+    <>
+      {active.length === 0 && <p className="supplier-card">{tr('empty')}</p>}
+      {group(tr('active'), active)}
+      {group(tr('done'), rows.filter((r) => r.order.received))}
+    </>
+  )
+}
+
 /**
- * Все наряды лаборатории от клиники по постоянной ссылке /l#all.<секрет> (V546 бэкенда) — первый шаг к кабинету
- * лаборатории: «В работе» по сроку и «Сдано»; нажали — тот же наряд, что по своей ссылке. Без входа и без пациентов.
+ * Все наряды лаборатории от клиники по постоянной ссылке /l#all.<секрет> (V546 бэкенда): «В работе» по сроку и «Сдано»; нажали — тот же наряд, что по своей ссылке. Без входа и без пациентов.
  */
 export function LabBoard({ token }: { token: string }) {
   const [lang, setLang] = useSiteLang()
@@ -57,34 +101,6 @@ export function LabBoard({ token }: { token: string }) {
   }
   if (open != null) return <LabOrder key={open} path={`${path}/${open}`} onBack={() => show(null)} />
 
-  const today = todayIn()
-  const status = (o: Item) => o.rework && !o.status ? tr('rework') : o.status ? tr(o.status as 'DONE') : tr('fresh')
-  const row = (o: Item) => {
-    const late = !o.received && o.dueOn != null && o.dueOn < today
-    return (
-      <li key={o.number}>
-        <button type="button" className="lab-board-row" onClick={() => show(o.number)}>
-          <span className="lab-board-top">
-            <strong>№ {o.number}</strong>
-            {!o.received && <span className="supplier-badge">{status(o)}</span>}
-          </span>
-          <span className="lab-board-work">{o.work}{o.shade ? ` · ${o.shade}` : ''}</span>
-          <span className="hint">
-            {[o.doctorName, o.dueOn && tr('due', { date: dayText(lang, o.dueOn) }), o.priceSom != null && somText(o.priceSom)].filter(Boolean).join(' · ')}
-            {late && <span className="error"> · {tr('late')}</span>}
-          </span>
-        </button>
-      </li>
-    )
-  }
-  const active = board?.orders.filter((o) => !o.received) ?? []
-  const done = board?.orders.filter((o) => o.received) ?? []
-  const group = (label: string, list: Item[]) => list.length > 0 && (
-    <section className="supplier-card" aria-label={label}>
-      <h2>{label} <span className="hint">{list.length}</span></h2>
-      <ul className="lab-board">{list.map(row)}</ul>
-    </section>
-  )
   return (
     <main className="site-page supplier-order lab-order">
       <LangSwitch lang={lang} onChange={setLang} />
@@ -100,10 +116,9 @@ export function LabBoard({ token }: { token: string }) {
               <a className="btn supplier-call" href={`tel:+${board.clinicPhone}`}>📞 {tr('call')} · <span className="num">{formatPhone(board.clinicPhone)}</span></a>
             )}
           </header>
-          {active.length === 0 && <p className="supplier-card">{tr('empty')}</p>}
-          {group(tr('active'), active)}
-          {group(tr('done'), done)}
+          <LabRows lang={lang} rows={board.orders.map((order) => ({ key: String(order.number), order }))} onOpen={(row) => show(row.order.number)} />
           <p className="hint small">{tr('keep')} {tr('privacy')}</p>
+          <p className="small"><a href="/l">{tr('cabinet')}</a></p>
         </>
       )}
     </main>

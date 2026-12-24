@@ -280,6 +280,17 @@ export function cameFromSite(): boolean {
   }
 }
 
+/** POST или DELETE без тела с заголовком сайта (вход лаборатории): ответ, null — ошибка; 204 — тоже null. */
+export async function sendSite<T>(method: 'POST' | 'DELETE', path: string): Promise<{ status: number; data: T | null; problem: SiteProblem | null }> {
+  try {
+    const response = await fetch(path, { method, headers: { 'X-Dental-Web': '1' } })
+    if (response.ok) return { status: response.status, data: response.status === 204 ? null : (await response.json()) as T, problem: null }
+    return { status: response.status, data: null, problem: (await response.json().catch(() => ({}))) as SiteProblem }
+  } catch {
+    return { status: 0, data: null, problem: null }
+  }
+}
+
 /**
  * PATCH JSON на открытый адрес с заголовком сайта X-Dental-Web (защита от CSRF: чужая страница его не поставит без CORS) —
  * отметки поставщика по ссылке (/web/o/…). Ответ или ошибка (Problem Details); status 0 — нет связи.

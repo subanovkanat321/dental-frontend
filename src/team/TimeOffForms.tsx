@@ -5,6 +5,8 @@ import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { addDays, todayIn } from '../lib/time'
 import { DateInput } from '../layout/DateInput'
 import { TimeInput } from '../layout/TimeInput'
+import { DoctorFilter } from '../layout/DoctorFilter'
+import { doctorOptions } from '../layout/doctorOptions'
 import { Select } from '../layout/Select'
 import { WEEK, type Weekday } from './texts'
 import { DAYS, onWeekday } from './dayOffHours'
@@ -54,13 +56,14 @@ function useWho(me: Me) {
     ...(me.admin || me.reception ? doctors.map((d) => [d.id, d.fullName ?? ''] as [number, string]) : [])]
   const initial = me.reception ? doctors[0]?.id ?? null : !me.admin ? me.doctorId ?? null
     : doctors.length > 1 ? me.doctorId ?? doctors[0]?.id ?? null : null
+  // Врач один — «Все врачи» и он сам одно и то же: выбирать не из чего (снимок владельца 2026-12-24)
+  const pickable = doctors.length > 1 && choices.length > 1
   const [who, setWho] = useState<number | null>(initial)
-  const field = choices.length > 1 && (
-    <label className="field"><span>Для кого</span>
-      <Select value={who ?? ''} onChange={(e) => setWho(e.target.value ? Number(e.target.value) : null)}>
-        {choices.map(([id, name]) => <option key={id ?? 'all'} value={id ?? ''}>{name}</option>)}
-      </Select>
-    </label>
+  const field = pickable && (
+    <div className="field"><span>Для кого</span>
+      <DoctorFilter label="Для кого" variant="card" className="timeoff-who" options={doctorOptions(doctors, { me })} value={who} onChange={setWho}
+        all={me.admin ? { sub: 'вся клиника' } : false} />
+    </div>
   )
   const name = who == null ? null : doctors.find((d) => d.id === who)?.fullName ?? 'врач'
   return { doctorId: who ?? undefined, name, field }

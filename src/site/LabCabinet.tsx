@@ -1,0 +1,152 @@
+import { useCallback, useEffect, useState } from 'react'
+
+import type { Schemas } from '../api/client'
+import { formatPhone } from '../lib/time'
+import { LabRows, type LabRow } from './LabBoard'
+import { LabOrder } from './LabOrderPage'
+import { LangSwitch } from './LangSwitch'
+import { translator, type LinkLang } from './linkPage'
+import { getJson, sendSite, useSiteLang } from './web'
+
+type Cabinet = Schemas['LabLinkViewsCabinet']
+type Login = Schemas['LabLinkViewsLogin']
+type Row = LabRow & { path: string }
+
+/** Как часто спрашиваем, поделился ли техник номером в боте. */
+const POLL_MS = 2500
+
+const TEXTS = {
+  ru: {
+    title: 'Кабинет лаборатории', lead: 'Все наряды от клиник Tish — в одном месте: что в работе, что срочно, что сдано. Бесплатно.',
+    login: 'Войти по номеру', how: 'Номер подтвердит Telegram: бот Tish попросит нажать «Войти с моим номером». Пароля и SMS нет.',
+    waiting: 'Ждём подтверждения в Telegram', waitingHint: 'Откройте бота, нажмите «Запустить», затем «Войти с моим номером» — и вернитесь сюда.',
+    open: 'Открыть Telegram', cancel: 'Отмена', expired: 'Время вышло — войдите ещё раз.', offline: 'Нет связи с интернетом — попробуйте ещё раз.',
+    orders: 'Наряды клиник', phone: 'Вы вошли по номеру {phone}', logout: 'Выйти', refresh: 'Обновить',
+    none: 'По этому номеру нарядов нет. Попросите клинику указать {phone} в Tish: «Лаборатория» → «Лаборатории».',
+    privacy: 'Данных пациентов здесь нет — только номера нарядов.',
+  },
+  ky: {
+    title: 'Лаборатория кабинети', lead: 'Tish клиникаларынын бардык наряддары бир жерде: эмне иштелүүдө, эмне шашылыш, эмне тапшырылды. Акысыз.',
+    login: 'Номер менен кирүү', how: 'Номерди Telegram ырастайт: Tish боту «Номерим менен кирүү» баскычын басууну суранат. Сырсөз жана SMS жок.',
+    waiting: 'Telegramдагы ырастоону күтүп жатабыз', waitingHint: 'Ботту ачып, «Баштоо», андан кийин «Номерим менен кирүү» басыңыз — жана бул жерге кайтыңыз.',
+    open: 'Telegram ачуу', cancel: 'Жокко чыгаруу', expired: 'Убакыт бүттү — кайра кириңиз.', offline: 'Интернет жок — кайра аракет кылыңыз.',
+    orders: 'Клиникалардын наряддары', phone: 'Сиз {phone} номери менен кирдиңиз', logout: 'Чыгуу', refresh: 'Жаңылоо',
+    none: 'Бул номер боюнча наряд жок. Клиникадан Tishте {phone} номерин көрсөтүүнү сураныңыз: «Лаборатория» → «Лаборатории».',
+    privacy: 'Бул жерде бейтаптардын маалыматы жок — наряддын номери гана.',
+  },
+} as const
+
+const t = (lang: LinkLang) => translator<keyof (typeof TEXTS)['ru']>(TEXTS, lang)
+
+type View = { kind: 'loading' } | { kind: 'login'; note?: 'expired' | 'offline'; text?: string } | { kind: 'waiting'; link: string } | { kind: 'ok'; data: Cabinet }
+
+/**
+ * Кабинет лаборатории — /l без секрета (V547 бэкенда): вход по номеру, который подтверждает Telegram, и наряды всех клиник, где
+ * указан этот номер, — вместе, по сроку. Вход — HttpOnly-cookie только для /web/l; номер в адрес и localStorage не пишем.
+ */
+export function LabCabinet() {
+  const [lang, setLang] = useSiteLang()
+  const tr = t(lang)
+  const [view, setView] = useState<View>({ kind: 'loading' })
+  const [busy, setBusy] = useState(false)
+  const [open, setOpen] = useState<Row | null>(null)
+
+  useEffect(() => { if (!open) document.title = `${tr('title')} — Tish` }, [open, lang]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const load = useCallback(async () => {
+    const { status, data } = await getJson<Cabinet>('/web/l/my')
+    setView((was) => data ? { kind: 'ok', data } : status === 0 && was.kind === 'ok' ? was : { kind: 'login', note: status === 0 ? 'offline' : undefined })
+  }, [])
+
+  /** Спросить сервер, вошли ли; wasWaiting — ждали кнопку, и вход пропал: время вышло. */
+  const check = useCallback((wasWaiting: boolean) => getJson<Login>('/web/l/login').then(({ status, data }) => {
+    if (data?.state === 'done') return load()
+    if (data?.state === 'waiting' && data.link) return setView({ kind: 'waiting', link: data.link })
+    if (wasWaiting && !data) return
+    setView({ kind: 'login', note: status === 0 ? 'offline' : wasWaiting ? 'expired' : undefined })
+  }), [load])
+
+  useEffect(() => { void check(false) }, [check])
+
+  const waiting = view.kind === 'waiting'
+  useEffect(() => {
+    if (!waiting) return
+    const poll = () => void check(true)
+    const timer = setInterval(poll, POLL_MS)
+    const onVisible = () => { if (document.visibilityState === 'visible') poll() }
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [waiting, check])
+
+  const login = async () => {
+    setBusy(true)
+    const { status, data, problem } = await sendSite<Login>('POST', '/web/l/login')
+    setBusy(false)
+    if (data?.link) return setView({ kind: 'waiting', link: data.link })
+    setView({ kind: 'login', note: 'offline', text: status === 0 ? undefined : problem?.detail })
+  }
+  const logout = async () => {
+    setBusy(true)
+    const { status } = await sendSite('DELETE', '/web/l/login')
+    setBusy(false)
+    // Без связи вход на сервере остался — не делаем вид, что вышли
+    if (status === 204) setView({ kind: 'login' })
+    else if (view.kind === 'waiting') setView({ kind: 'login', note: 'offline' })
+  }
+  const show = (row: Row | null) => {
+    setOpen(row)
+    window.scrollTo(0, 0)
+    if (!row) void load()
+  }
+
+  if (open) return <LabOrder key={open.key} path={open.path} onBack={() => show(null)} />
+  const rows: Row[] = view.kind !== 'ok' ? [] : view.data.clinics.flatMap(({ labId, board }) =>
+    board.orders.map((order) => ({ key: `${labId}-${order.number}`, order, clinic: board.clinicName, path: `/web/l/my/${labId}/${order.number}` })))
+    .sort((a, b) => (a.order.dueOn ?? '9999').localeCompare(b.order.dueOn ?? '9999'))
+
+  return (
+    <main className="site-page supplier-order lab-order">
+      <LangSwitch lang={lang} onChange={setLang} />
+      {view.kind === 'loading' && <p className="hint">…</p>}
+      {view.kind === 'login' && (
+        <>
+          <header className="supplier-head"><h1>{tr('title')}</h1></header>
+          <section className="supplier-card">
+            <p>{tr('lead')}</p>
+            {view.note && <p className="error" role="alert">{view.text ?? tr(view.note)}</p>}
+            <button type="button" className="btn primary" disabled={busy} onClick={() => void login()}>{tr('login')}</button>
+            <p className="hint small">{tr('how')}</p>
+          </section>
+          <p className="hint small">{tr('privacy')}</p>
+        </>
+      )}
+      {view.kind === 'waiting' && (
+        <section className="supplier-card" role="status">
+          <h1>{tr('waiting')}</h1>
+          <p>{tr('waitingHint')}</p>
+          <a className="btn primary" href={view.link} target="_blank" rel="noopener noreferrer">{tr('open')}</a>
+          <button type="button" className="btn" disabled={busy} onClick={() => void logout()}>{tr('cancel')}</button>
+        </section>
+      )}
+      {view.kind === 'ok' && (
+        <>
+          <header className="supplier-head">
+            <h1>{tr('orders')}</h1>
+            <p className="hint">{tr('phone', { phone: formatPhone(view.data.labPhone) })}</p>
+          </header>
+          {view.data.clinics.length === 0
+            ? <p className="supplier-card">{tr('none', { phone: formatPhone(view.data.labPhone) })}</p>
+            : <LabRows lang={lang} rows={rows} onOpen={show} />}
+          <div className="lab-cabinet-actions">
+            <button type="button" className="btn" onClick={() => void load()}>{tr('refresh')}</button>
+            <button type="button" className="btn" disabled={busy} onClick={() => void logout()}>{tr('logout')}</button>
+          </div>
+          <p className="hint small">{tr('privacy')}</p>
+        </>
+      )}
+    </main>
+  )
+}

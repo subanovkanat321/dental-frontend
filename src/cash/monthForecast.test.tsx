@@ -67,7 +67,8 @@ test('цели нет — «Поставить цель» с подсказко�
   expect(sent).toEqual([{ revenueSom: 500000, newPatients: 10 }])
   const box = await screen.findByLabelText('Цель месяца')
   // 120 000 из 500 000 = 24%; прогноз 410 000 — не хватает 90 000; (500 000 − 120 000 − 80 000) / 18 дней = 16 667
-  expect(box).toHaveTextContent(/Цель 500\s000 сом · получено 24%/)
+  expect(box).toHaveTextContent(/Цель 500\s000 сом/)
+  expect(within(box).getByRole('progressbar', { name: 'Получено от цели' })).toHaveTextContent(/24%получено$/)
   expect(within(box).getByRole('status')).toHaveTextContent(/Отстаём: прогноз 410\s000 сом, не хватает 90\s000 сом — нужно ~16\s667 сом в рабочий день/)
   expect(box).toHaveTextContent('Новых пациентов: 4 из 10')
 })

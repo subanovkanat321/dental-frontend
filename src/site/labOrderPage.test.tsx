@@ -149,3 +149,38 @@ test('/l#all.<секрет>: все наряды лаборатории — в �
   await user.click(await screen.findByRole('button', { name: /Все наряды/ }))
   await waitForSlow(() => expect(screen.getByRole('button', { name: /№ 12/ })).toHaveTextContent('В работе'))
 })
+
+test('/l без секрета: вход по номеру через бота, наряды двух клиник по сроку, открыть и выйти', async () => {
+  window.scrollTo = () => undefined
+  window.history.replaceState(null, '', '/l')
+  let state: Schemas['LabLinkViewsLogin']['state'] = 'none'
+  const link = 'https://t.me/dental_bot?start=lab_x'
+  const item = (number: number, dueOn: string) => ({ number, work: 'Коронка 36', doctorName: 'Эрмек Лабов', dueOn, received: false, rework: false })
+  server.use(
+    http.get('*/web/l/login', () => HttpResponse.json({ state, link: state === 'waiting' ? link : undefined } satisfies Schemas['LabLinkViewsLogin'])),
+    http.post('*/web/l/login', ({ request }) => {
+      expect(request.headers.get('X-Dental-Web')).toBe('1')
+      state = 'waiting'
+      return HttpResponse.json({ state, link })
+    }),
+    http.delete('*/web/l/login', () => { state = 'none'; return new HttpResponse(null, { status: 204 }) }),
+    http.get('*/web/l/my', () => HttpResponse.json({ labPhone: '996700000961', clinics: [
+      { labId: 5, board: { clinicName: 'Клиника-А', labName: 'Лаб', orders: [item(12, '2026-02-10')] } },
+      { labId: 6, board: { clinicName: 'Клиника-Б', labName: 'Лаб', orders: [item(12, '2026-02-01')] } },
+    ] } satisfies Schemas['LabLinkViewsCabinet'])),
+    http.get('*/web/l/my/6/12', () => HttpResponse.json({ ...page, clinicName: 'Клиника-Б' })),
+  )
+  const user = userEvent.setup()
+  render(<LabOrderPage />)
+  await user.click(await screen.findByRole('button', { name: 'Войти по номеру' }))
+  expect(await screen.findByRole('link', { name: 'Открыть Telegram' })).toHaveAttribute('href', link)
+  state = 'done'
+  document.dispatchEvent(new Event('visibilitychange'))
+  const rows = await screen.findAllByRole('button', { name: /№ 12/ })
+  expect(rows.map((r) => r.textContent)).toEqual([expect.stringContaining('Клиника-Б'), expect.stringContaining('Клиника-А')])
+  await user.click(rows[0]!)
+  expect(await screen.findByText('Клиника-Б')).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: /Все наряды/ }))
+  await user.click(await screen.findByRole('button', { name: 'Выйти' }))
+  expect(await screen.findByRole('button', { name: 'Войти по номеру' })).toBeInTheDocument()
+})

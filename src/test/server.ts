@@ -48,6 +48,9 @@ export const AI_REPORT_EMPTY: Schemas['AiAdminReportView'] = {
 export const server = setupServer(
   // Отчёты об ошибках приложения (lib/clientErrors): сервер всегда отвечает 204
   http.post('*/web/client-error', () => new HttpResponse(null, { status: 204 })),
+  // Календарь приёмов («Аналитика») и дни, когда клиники заходили («Платформа», V548): по умолчанию пусто
+  http.get('*/api/appointments/days', () => HttpResponse.json([] satisfies Schemas['DayVisitsControllerDayVisits'][])),
+  http.get('*/api/platform/clinics/activity', () => HttpResponse.json([] satisfies Schemas['ClinicActivityControllerClinicDays'][])),
   // Каталог и «Свободно сегодня» (сайт /clinics и «Найти врача» в Mini App): по умолчанию пусто
   http.get('*/web/clinics', () => HttpResponse.json([] satisfies Schemas['DirectoryControllerClinic'][])),
   http.get('*/web/free-today', () => HttpResponse.json([] satisfies Schemas['FreeTodayWindow'][])),

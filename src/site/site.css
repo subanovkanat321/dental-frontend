@@ -523,6 +523,9 @@ a.catalog-doctor:focus-visible { outline: 2px solid var(--accent); outline-offse
 .lab-board-row { display: grid; gap: 4px; width: 100%; min-height: 48px; padding: 12px 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
 .lab-board-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .lab-board-work { overflow-wrap: anywhere; }
+.lab-board-top strong { min-width: 0; overflow-wrap: anywhere; }
+.lab-board-top .supplier-badge { flex: none; }
+.lab-cabinet-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 /* История зуба по ссылке /t (V340): шире обычной страницы-ссылки, факты крупно (toothStory.css) */
 .tooth-page { max-width: 640px; }
 .tooth-page-note { margin: 0; }

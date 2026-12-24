@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { copyText } from '../lib/clipboard'
 import { inTelegram } from '../lib/telegram'
 import { whatsappUrl } from '../lib/texts'
+import { formatPhone } from '../lib/time'
 import { useBoardLink, type Lab } from './api'
 import { Sheet } from './LabOrderDialog'
 
@@ -20,6 +21,9 @@ export function BoardLinkDialog({ lab, onClose }: { lab: Lab; onClose: () => voi
   return (
     <Sheet title={`Ссылка на наряды: ${lab.name}`} onClose={onClose} onSubmit={(e) => { e.preventDefault(); onClose() }} className="lab-send-sheet">
       <p>Одна постоянная ссылка на все работы, которые вы отправили в «{lab.name}». Техник открывает её без регистрации и отмечает статус, срок и сумму.</p>
+      <p className="hint small">
+        {phone ? `Или техник входит сам на tish.kg/l — по номеру ${formatPhone(phone)}, через Telegram.` : 'Укажите номер лаборатории — и техник сможет входить сам на tish.kg/l, через Telegram.'}
+      </p>
       <p className="hint small">Пациентов по ссылке не видно — только код наряда.</p>
       {url ? (
         <div className="lab-send">
