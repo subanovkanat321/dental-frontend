@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
@@ -15,7 +15,7 @@ const page: Page = {
   state: 'OPEN', clinicName: 'Стоматология «Тест»', clinicAddress: 'ул. Тестовая, 1', clinicPhone: '996312000111',
   doctorName: 'Эрмек Лабов', number: 12, sentOn: '2026-12-06', patientCode: 'П-0012', work: 'Коронка', teeth: '36',
   material: 'цирконий', shade: 'A2', dueOn: '2026-12-13', fittings: ['2026-12-12T04:00:00Z'], note: 'Прикус в воске',
-  expiresAt: '2027-02-04T04:00:00Z', works: [{ work: 'Коронка', teeth: '36', material: 'цирконий', shade: 'A2' }],
+  expiresAt: '2027-02-04T04:00:00Z', works: [{ work: 'Коронка', teeth: '36', material: 'цирконий', shade: 'A2' }], rework: false,
 }
 
 afterEach(() => {
@@ -109,7 +109,7 @@ test('по-кыргызски; отменённый — «Заказ отмен�
   first.unmount()
   localStorage.clear()
 
-  backend({ state: 'CANCELLED', clinicName: 'Стоматология «Тест»', number: 12, fittings: [], expiresAt: page.expiresAt, works: [] })
+  backend({ state: 'CANCELLED', clinicName: 'Стоматология «Тест»', number: 12, fittings: [], expiresAt: page.expiresAt, works: [], rework: false })
   const second = render(<LabOrderPage />)
   expect(await screen.findByRole('heading', { name: 'Заказ отменён клиникой' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Принят' })).toBeNull()
@@ -192,4 +192,31 @@ test('/l без секрета: вход по номеру через бота, 
   await user.click(screen.getByRole('button', { name: /Все наряды/ }))
   await user.click(await screen.findByRole('button', { name: 'Выйти' }))
   expect(await screen.findByRole('button', { name: 'Войти по номеру' })).toBeInTheDocument()
+})
+
+test('Переделка: техник видит причину; у старых переделок причины нет — только что вернули', async () => {
+  window.history.replaceState(null, '', `/l#${TOKEN}`)
+  backend({ ...page, rework: true, reworkReason: 'Не тот цвет' })
+  const view = render(<LabOrderPage />)
+  expect(await screen.findByRole('heading', { name: /Вернули на переделку/ })).toBeInTheDocument()
+  expect(screen.getByText('Не тот цвет')).toBeInTheDocument()
+  view.unmount()
+  backend({ ...page, rework: true })
+  render(<LabOrderPage />)
+  expect(await screen.findByRole('heading', { name: /Вернули на переделку/ })).toBeInTheDocument()
+  expect(screen.queryByText('Не тот цвет')).toBeNull()
+})
+
+test('В открытую вкладку вставили другую ссылку — показываем новый наряд без перезагрузки', async () => {
+  window.history.replaceState(null, '', `/l#${TOKEN}`)
+  backend(page)
+  const other = 'k'.repeat(43)
+  server.use(http.get(`*/web/l/${other}`, () => HttpResponse.json({ ...page, number: 13 } satisfies Page)))
+  render(<LabOrderPage />)
+  await screen.findByRole('heading', { name: /Наряд № 12/ })
+  act(() => {
+    window.history.replaceState(null, '', `/l#${other}`)
+    window.dispatchEvent(new HashChangeEvent('hashchange'))
+  })
+  expect(await screen.findByRole('heading', { name: /Наряд № 13/ })).toBeInTheDocument()
 })

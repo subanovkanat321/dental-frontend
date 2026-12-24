@@ -17,6 +17,7 @@ const STATUSES: Status[] = ['ACCEPTED', 'IN_WORK', 'FITTING_READY', 'DONE', 'SHI
 /** Тексты страницы лаборатории — свои, как у страницы поставщика: страница отдельная и лёгкая. */
 const TEXTS = {
   ru: {
+    rework: 'Вернули на переделку',
     all: 'Все наряды', order: 'Наряд № {n}', from: 'от {date}', call: 'Позвонить в клинику', doctor: 'Врач', callDoctor: 'Позвонить врачу',
     work: 'Работа', patient: 'Пациент', teeth: 'Зубы (FDI)', material: 'Материал', shade: 'Цвет (VITA)', due: 'Срок клиники',
     fitting: 'Примерка', clinicNote: 'Комментарий клиники', wholeJaw: 'на всю челюсть', works: 'Работы', quantity: 'Количество', pcs: 'шт.',
@@ -31,6 +32,7 @@ const TEXTS = {
     privacy: 'Данных пациента здесь нет — только код наряда.', promo: 'Принимайте наряды клиник в Tish — бесплатно',
   },
   ky: {
+    rework: 'Кайра жасоого кайтарылды',
     all: 'Бардык наряддар', order: 'Наряд № {n}', from: '{date}', call: 'Клиникага чалуу', doctor: 'Дарыгер', callDoctor: 'Дарыгерге чалуу',
     work: 'Иш', patient: 'Бейтап', teeth: 'Тиштер (FDI)', material: 'Материал', shade: 'Түсү (VITA)', due: 'Клиниканын мөөнөтү',
     fitting: 'Ченөө', clinicNote: 'Клиниканын комментарийи', wholeJaw: 'бүт жаак', works: 'Иштер', quantity: 'Саны', pcs: 'даана',
@@ -57,10 +59,17 @@ const t = (lang: LinkLang) => translator<keyof (typeof TEXTS)['ru']>(TEXTS, lang
  * установленная работа — только чтение. Поля 44–48px и шрифт 16px — как у страницы поставщика (стили supplier-*).
  */
 export function LabOrderPage() {
-  const board = boardToken()
-  const token = xrayToken()
-  if (!window.location.hash) return <LabCabinet />
-  return board ? <LabBoard token={board} /> : <LabOrder path={token && `/web/l/${token}`} />
+  // Вкладка /l уже открыта, а техник вставил в неё новую ссылку: меняется только «#…», страница сама не перезагружается
+  const [hash, setHash] = useState(window.location.hash)
+  useEffect(() => {
+    const changed = () => setHash(window.location.hash)
+    window.addEventListener('hashchange', changed)
+    return () => window.removeEventListener('hashchange', changed)
+  }, [])
+  const board = boardToken(hash)
+  const token = xrayToken(hash)
+  if (!hash) return <LabCabinet />
+  return board ? <LabBoard key={board} token={board} /> : <LabOrder key={hash} path={token && `/web/l/${token}`} />
 }
 
 /** Один наряд: по своей ссылке или из списка лаборатории (onBack). path — адрес данных; null — ссылка битая. */
@@ -165,6 +174,12 @@ export function LabOrder({ path, onBack }: { path: string | null; onBack?: () =>
 
           {page.state !== 'CANCELLED' && (
             <>
+              {page.rework && (
+                <section className="supplier-card supplier-closed" role="status">
+                  <h2>🔁 {tr('rework')}</h2>
+                  {page.reworkReason && <p className="supplier-comment">{page.reworkReason}</p>}
+                </section>
+              )}
               <section className="supplier-card" aria-labelledby="lab-work">
                 {/* Несколько работ в наряде (V339) — списком: у каждой зубы, количество, материал, цвет */}
                 <h2 id="lab-work">{works.length > 1 ? `${tr('works')}: ${works.length}` : `${tr('work')}: ${page.work}`}</h2>

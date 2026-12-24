@@ -23,6 +23,7 @@ export function ReworkDialog({ order, onClose }: { order: LabOrder; onClose: () 
     <Sheet title={`Переделка: ${order.work}`} onClose={onClose} onSubmit={submit} className="lab-rework">
       <label className="field"><span>Причина</span>
         <input value={reason} required maxLength={300} autoFocus placeholder="Не села по прикусу, не тот цвет" onChange={(e) => setReason(e.target.value)} /></label>
+      <p className="hint small">Причину увидит лаборатория — имя пациента не пишите.</p>
       {err('reason') && <p className="error">{err('reason')}</p>}
       <label className="field"><span>Новый срок готовности</span>
         <DateInput aria-label="Новый срок готовности" value={dueOn} min={today} onChange={(e) => setDueOn(e.target.value)} /></label>

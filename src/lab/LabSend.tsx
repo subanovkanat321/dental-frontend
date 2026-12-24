@@ -110,7 +110,7 @@ function LinkOnly({ url, error }: { url?: string; error?: string }) {
   return (
     <div className="lab-send">
       <p className="hint small">Ссылка новая — прежняя больше не открывается. По ней лаборатория видит наряд и отмечает статус, срок и сумму; пациента она не видит.</p>
-      <input className="lab-link-url" readOnly value={url} aria-label="Ссылка для лаборатории" onFocus={(e) => e.currentTarget.select()} />
+      <div className="field"><input className="lab-link-url" readOnly value={url} aria-label="Ссылка для лаборатории" onFocus={(e) => e.currentTarget.select()} /></div>
       <div className="row lab-send-actions">
         <button type="button" className="btn primary" onClick={() => void copyText(url).then(setCopied)}>{copied ? 'Скопировано' : 'Скопировать ссылку'}</button>
       </div>

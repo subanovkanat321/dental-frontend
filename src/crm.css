@@ -3197,6 +3197,11 @@ a.menu-item { box-sizing: border-box; text-decoration: none; }
 .dir-item strong { font-weight: 600; overflow-wrap: anywhere; }
 .dir-item .hint { font-size: .875rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .dir-item-actions { display: flex; gap: 2px; }
+/* Телефон: «Ссылка на наряды», «Изменить», «Убрать» рядом с названием не помещаются — строкой ниже */
+@media (max-width: 640px) {
+  .dir-list > li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .dir-item-actions { flex-wrap: wrap; margin-left: -12px; }
+}
 .dir-form { display: grid; gap: 12px; }
 .dir-form > .link { justify-self: start; margin-top: -4px; font-size: .92rem; } /* «＋ WhatsApp на другом номере» — у поля, а не во всю ширину */
 .dir-form .field > span .hint { font-size: inherit; }

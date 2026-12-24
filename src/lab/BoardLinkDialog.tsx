@@ -27,7 +27,7 @@ export function BoardLinkDialog({ lab, onClose }: { lab: Lab; onClose: () => voi
       <p className="hint small">Пациентов по ссылке не видно — только код наряда.</p>
       {url ? (
         <div className="lab-send">
-          <input className="lab-link-url" readOnly value={url} aria-label="Ссылка на все наряды" onFocus={(e) => e.currentTarget.select()} />
+          <div className="field"><input className="lab-link-url" readOnly value={url} aria-label="Ссылка на все наряды" onFocus={(e) => e.currentTarget.select()} /></div>
           <div className="row lab-send-actions">
             {wa && <a className="btn primary" data-tone="wa" href={wa} target="_blank" rel="noopener noreferrer" onClick={inTelegram(wa)}>Отправить в WhatsApp</a>}
             <button type="button" className={wa ? 'btn' : 'btn primary'} onClick={() => void copyText(url).then(setCopied)}>{copied ? 'Скопировано' : 'Скопировать ссылку'}</button>

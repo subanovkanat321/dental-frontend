@@ -21814,6 +21814,8 @@ export interface components {
             /** Format: date-time */
             expiresAt: string;
             works: components["schemas"]["LabLinkViewsWork"][];
+            rework: boolean;
+            reworkReason?: string;
         };
         LabLinkViewsWork: {
             work: string;

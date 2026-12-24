@@ -51145,9 +51145,15 @@
             "items" : {
               "$ref" : "#/components/schemas/LabLinkViewsWork"
             }
+          },
+          "rework" : {
+            "type" : "boolean"
+          },
+          "reworkReason" : {
+            "type" : "string"
           }
         },
-        "required" : [ "clinicName", "expiresAt", "fittings", "number", "state", "works" ]
+        "required" : [ "clinicName", "expiresAt", "fittings", "number", "rework", "state", "works" ]
       },
       "LabLinkViewsWork" : {
         "properties" : {
