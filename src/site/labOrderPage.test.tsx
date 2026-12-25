@@ -194,6 +194,76 @@ test('/l без секрета: вход по номеру через бота, 
   expect(await screen.findByRole('button', { name: 'Войти по номеру' })).toBeInTheDocument()
 })
 
+/** Вошедшая лаборатория без клиник Tish: «Мои клиники» с названием из регистрации. Лаборатория вымышленная. */
+function registered(labName: string | null) {
+  server.use(
+    http.get('*/web/l/my', () => HttpResponse.json({ labPhone: '996700000969', notified: true, technician: false, team: labName != null, clinics: [] } satisfies Schemas['LabLinkViewsCabinet'])),
+    http.get('*/web/l/own', () => HttpResponse.json({ labName: labName ?? undefined, clients: [], orders: [], money: { dueSom: 0, monthSom: 0, workingSom: 0 }, payments: [] } satisfies Schemas['LabClientViewsOwn'])),
+  )
+}
+
+test('/l?new=1: регистрация лаборатории — название уходит с началом входа, после подтверждения в Telegram открыт кабинет', async () => {
+  window.scrollTo = () => undefined
+  window.history.replaceState(null, '', '/l?new=1')
+  let state: Schemas['LabLinkViewsLogin']['state'] = 'none'
+  const link = 'https://t.me/dental_bot?start=lab_r'
+  const sent: { body: Schemas['LabLinkViewsLoginStart'] | null; web: string | null }[] = []
+  server.use(
+    http.get('*/web/l/login', () => HttpResponse.json({ state, link: state === 'waiting' ? link : undefined } satisfies Schemas['LabLinkViewsLogin'])),
+    http.post('*/web/l/login', async ({ request }) => {
+      sent.push({ body: await request.json().catch(() => null) as Schemas['LabLinkViewsLoginStart'] | null, web: request.headers.get('X-Dental-Web') })
+      state = 'waiting'
+      return HttpResponse.json({ state, link })
+    }),
+    http.delete('*/web/l/login', () => { state = 'none'; return new HttpResponse(null, { status: 204 }) }),
+  )
+  registered('Дент Лаб Ош')
+  const user = userEvent.setup()
+  render(<LabOrderPage />)
+  // По ссылке «Регистрация лаборатории» форма открыта сразу; без названия дальше не пускаем
+  expect(await screen.findByRole('heading', { name: 'Регистрация лаборатории' })).toBeInTheDocument()
+  const go = screen.getByRole('button', { name: 'Продолжить — подтвердить номер' })
+  expect(go).toBeDisabled()
+  await user.type(screen.getByLabelText('Название лаборатории'), '  Дент Лаб Ош ')
+  await user.click(go)
+  expect(await screen.findByRole('link', { name: 'Открыть Telegram' })).toHaveAttribute('href', link)
+  expect(sent).toEqual([{ body: { labName: 'Дент Лаб Ош' }, web: '1' }])
+  state = 'done'
+  document.dispatchEvent(new Event('visibilitychange'))
+  // Кабинет открыт: «Мои клиники» и сразу вкладка «Техники»
+  expect(await screen.findByRole('button', { name: 'Техники' })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { name: 'Мои клиники' })).toBeInTheDocument()
+  // Название из регистрации — в шапке кабинета
+  expect(screen.getByText('Дент Лаб Ош')).toBeInTheDocument()
+  // Вышли — встречаем входом, а не формой регистрации
+  await user.click(screen.getByRole('button', { name: 'Выйти' }))
+  expect(await screen.findByRole('button', { name: 'Войти по номеру' })).toBeInTheDocument()
+  expect(screen.queryByLabelText('Название лаборатории')).not.toBeInTheDocument()
+})
+
+test('/l: «Регистрация лаборатории» рядом со входом; ошибка сервера — под полем, «Назад» возвращает ко входу; по-кыргызски', async () => {
+  window.history.replaceState(null, '', '/l')
+  server.use(
+    http.get('*/web/l/login', () => HttpResponse.json({ state: 'none' } satisfies Schemas['LabLinkViewsLogin'])),
+    http.post('*/web/l/login', () => HttpResponse.json({ status: 422, detail: 'Проверьте поля', errors: [{ field: 'labName', message: 'Название лаборатории — не длиннее 80 знаков' }] }, { status: 422 })),
+  )
+  const user = userEvent.setup()
+  render(<LabOrderPage />)
+  // Обе кнопки на виду; вход — без названия
+  expect(await screen.findByRole('button', { name: 'Войти по номеру' })).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Регистрация лаборатории' }))
+  await user.type(screen.getByLabelText('Название лаборатории'), 'Лаб')
+  await user.click(screen.getByRole('button', { name: 'Продолжить — подтвердить номер' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Название лаборатории — не длиннее 80 знаков')
+  // Написанное не теряется, форма на месте
+  expect(screen.getByLabelText('Название лаборатории')).toHaveValue('Лаб')
+  await user.click(screen.getByRole('button', { name: 'Назад' }))
+  expect(await screen.findByRole('button', { name: 'Войти по номеру' })).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Кыргызча' }))
+  expect(await screen.findByRole('button', { name: 'Лабораторияны каттоо' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Номер менен кирүү' })).toBeInTheDocument()
+})
+
 test('Переделка: техник видит причину; у старых переделок причины нет — только что вернули', async () => {
   window.history.replaceState(null, '', `/l#${TOKEN}`)
   backend({ ...page, rework: true, reworkReason: 'Не тот цвет' })

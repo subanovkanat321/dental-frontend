@@ -35,6 +35,15 @@ export const HELP_FORM = '/join#form'
  */
 export const signupLink = (from: 'home' | 'header' | 'about' | 'join' | 'tour' | 'demo' | 'lab') => `/start?from=${from}`
 
+/**
+ * Кабинет зуботехнической лаборатории (/l): вход по номеру через Telegram. Адреса — в одном месте: ссылки стоят на главной, на
+ * экране входа сотрудников, на регистрации клиник и на /about.
+ */
+export const LAB_CABINET = '/l'
+
+/** Регистрация лаборатории: тот же кабинет, но форма с названием открыта сразу (LabCabinet читает «?new»). */
+export const LAB_SIGNUP = '/l?new=1'
+
 /** Что Tish бесплатный — одной строкой для сайта (/join, /about, /tour). Без цен, сроков и «договоримся об условиях». */
 export const FREE_LINE = 'Tish бесплатный: всё приложение, без ограничений, пробного срока и оплаты.'
 

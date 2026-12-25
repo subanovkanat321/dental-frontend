@@ -1,6 +1,6 @@
 import { Fragment, lazy, Suspense, useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 
-import { FREE_LINE, HELP_FORM, HELP_OFFER, legalLine, localPhone, OFFER, signupLink, TISH_INSTAGRAM, TISH_INSTAGRAM_NAME, TISH_PHONE, TISH_TELEGRAM, TISH_WHATSAPP, tgHandle, tishWhatsapp } from '../lib/brand'
+import { FREE_LINE, HELP_FORM, HELP_OFFER, legalLine, localPhone, OFFER, signupLink, TISH_INSTAGRAM, TISH_INSTAGRAM_NAME, TISH_PHONE, TISH_TELEGRAM, TISH_WHATSAPP, tgHandle, tishWhatsapp, LAB_CABINET } from '../lib/brand'
 import { DEMO_PATH } from '../lib/demo'
 import { getJson, useDemoState, type Links } from './web'
 import { ChatScene, HubScene, Marquee, ScrollWords, Stat } from './aboutScenes'
@@ -502,7 +502,7 @@ export function About() {
       </main>
 
       <footer className="about-footer">
-        <a href="/">tish.kg</a> · <a href="/tour">Тур по Tish</a> · <a href="/compare">Сравнение программ</a> · <a href="/">Записаться к стоматологу</a> · <a href="/login">Вход для клиники</a> · <a href="/privacy">Конфиденциальность</a> · <a href="/terms">Условия</a> · © {year} Tish
+        <a href="/">tish.kg</a> · <a href="/tour">Тур по Tish</a> · <a href="/compare">Сравнение программ</a> · <a href="/">Записаться к стоматологу</a> · <a href="/login">Вход для клиники</a> · <a href={LAB_CABINET}>Кабинет лаборатории</a> · <a href="/privacy">Конфиденциальность</a> · <a href="/terms">Условия</a> · © {year} Tish
         <br /><span className="legal-entity">{legalLine()}</span>
       </footer>
 

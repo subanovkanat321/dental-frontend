@@ -27,6 +27,12 @@ const TEXTS = {
   ru: {
     title: 'Кабинет лаборатории', lead: 'Все заказы клиник — в одном месте: что в работе, что срочно, кто не заплатил. «Готово» — и сообщение клинике уже набрано в вашем WhatsApp. Бесплатно.',
     login: 'Войти по номеру', how: 'Номер подтвердит Telegram: бот Tish попросит нажать «Войти с моим номером». Пароля и SMS нет.',
+    register: 'Регистрация лаборатории', registerTitle: 'Регистрация лаборатории', labName: 'Название лаборатории',
+    labNameHint: 'Так вы будете подписаны в сообщениях клиникам. Работаете один — напишите своё имя.',
+    registerGo: 'Продолжить — подтвердить номер', back: 'Назад',
+    already: '«Войти» — если уже регистрировались, вас добавил руководитель лаборатории или клиника указала ваш номер. Впервые и ведёте свою лабораторию — «Регистрация лаборатории».',
+    perks: ['Заказы всех клиник в одном списке: сроки, срочное, переделки.', 'Кто сколько должен и что оплачено.', 'Техники: кому какая работа и сколько начислено.'],
+    steps: ['Назовите лабораторию.', 'Подтвердите номер в Telegram — одна кнопка.', 'Кабинет открыт: запишите первый заказ.'],
     waiting: 'Ждём подтверждения в Telegram', waitingHint: 'Откройте бота, нажмите «Запустить», затем «Войти с моим номером» — и вернитесь сюда.',
     open: 'Открыть Telegram', cancel: 'Отмена', expired: 'Время вышло — войдите ещё раз.', offline: 'Нет связи с интернетом — попробуйте ещё раз.',
     orders: 'Наряды клиник', phone: 'Вы вошли по номеру {phone}', logout: 'Выйти', refresh: 'Обновить',
@@ -38,6 +44,12 @@ const TEXTS = {
   ky: {
     title: 'Лаборатория кабинети', lead: 'Клиникалардын бардык заказдары бир жерде: эмне иштелүүдө, эмне шашылыш, ким төлөй элек. «Даяр» десеңиз — клиникага билдирүү WhatsApp’ыңызда даяр турат. Акысыз.',
     login: 'Номер менен кирүү', how: 'Номерди Telegram ырастайт: Tish боту «Номерим менен кирүү» баскычын басууну суранат. Сырсөз жана SMS жок.',
+    register: 'Лабораторияны каттоо', registerTitle: 'Лабораторияны каттоо', labName: 'Лабораториянын аталышы',
+    labNameHint: 'Клиникаларга билдирүүлөрдө ушундай кол коёсуз. Жалгыз иштесеңиз — атыңызды жазыңыз.',
+    registerGo: 'Улантуу — номерди ырастоо', back: 'Артка',
+    already: '«Кирүү» — мурда катталган болсоңуз, сизди лабораториянын жетекчиси кошсо же клиника номериңизди көрсөтсө. Биринчи жолу жана өз лабораторияңызды жүргүзсөңүз — «Лабораторияны каттоо».',
+    perks: ['Бардык клиникалардын заказдары бир тизмеде: мөөнөттөр, шашылыш, кайра жасоо.', 'Ким канча карыз жана эмне төлөндү.', 'Техниктер: кимде кайсы жумуш жана канча эсептелди.'],
+    steps: ['Лабораторияны атаңыз.', 'Номерди Telegramда ырастаңыз — бир баскыч.', 'Кабинет ачык: биринчи заказды жазыңыз.'],
     waiting: 'Telegramдагы ырастоону күтүп жатабыз', waitingHint: 'Ботту ачып, «Баштоо», андан кийин «Номерим менен кирүү» басыңыз — жана бул жерге кайтыңыз.',
     open: 'Telegram ачуу', cancel: 'Жокко чыгаруу', expired: 'Убакыт бүттү — кайра кириңиз.', offline: 'Интернет жок — кайра аракет кылыңыз.',
     orders: 'Клиникалардын наряддары', phone: 'Сиз {phone} номери менен кирдиңиз', logout: 'Чыгуу', refresh: 'Жаңылоо',
@@ -48,13 +60,26 @@ const TEXTS = {
   },
 } as const
 
-const t = (lang: LinkLang) => translator<keyof (typeof TEXTS)['ru']>(TEXTS, lang)
+type ListKey = 'perks' | 'steps'
+const t = (lang: LinkLang) => translator<Exclude<keyof (typeof TEXTS)['ru'], ListKey>>(TEXTS, lang)
+
+/** Название лаборатории — не длиннее (как на сервере, LabLogins.NAME_MAX). */
+const NAME_MAX = 80
+
+/** Ссылка «Регистрация лаборатории» с других страниц (/l?new=1): форма открыта сразу. */
+function cameToRegister(): boolean {
+  return new URLSearchParams(window.location.search).has('new')
+}
 
 type View = { kind: 'loading' } | { kind: 'login'; note?: 'expired' | 'offline'; text?: string } | { kind: 'waiting'; link: string } | { kind: 'ok'; data: Cabinet }
 
 /**
  * Кабинет лаборатории — /l без секрета (V547 бэкенда): вход по номеру, который подтверждает Telegram, и наряды всех клиник, где
  * указан этот номер, — вместе, по сроку. Вход — HttpOnly-cookie только для /web/l; номер в адрес и localStorage не пишем.
+ * <p>
+ * «Регистрация лаборатории» (V560, владелец 2026-12-25: «как клиники, техники будут регистрироваться и открывать свой
+ * кабинет») — тот же вход, только сначала спрашиваем название: оно уходит с началом входа и становится названием лаборатории,
+ * когда номер подтверждён. Кто уже зарегистрирован, просто входит.
  */
 export function LabCabinet() {
   const [lang, setLang] = useSiteLang()
@@ -69,6 +94,9 @@ export function LabCabinet() {
   const [start, setStart] = useState<number>()
   // «Обновить» перечитывает и открытую вкладку: у «Техников» и «Моих заданий» данные свои
   const [fresh, setFresh] = useState(0)
+  // Форма регистрации: открыта (пришли по ссылке «Регистрация лаборатории» или нажали кнопку) и что в ней написано
+  const [signup, setSignup] = useState(cameToRegister)
+  const [labName, setLabName] = useState('')
 
   useEffect(() => { if (!open) document.title = `${tr('title')} — Tish` }, [open, lang]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -101,20 +129,24 @@ export function LabCabinet() {
     }
   }, [waiting, check])
 
-  const login = async () => {
+  /** @param name регистрация: название лаборатории; без него — обычный вход */
+  const login = async (name?: string) => {
     setBusy(true)
-    const { status, data, problem } = await sendSite<Login>('POST', '/web/l/login')
+    const { status, data, problem } = await sendSite<Login>('POST', '/web/l/login', name ? { labName: name } satisfies Schemas['LabLinkViewsLoginStart'] : undefined)
     setBusy(false)
     if (data?.link) return setView({ kind: 'waiting', link: data.link })
-    setView({ kind: 'login', note: 'offline', text: status === 0 ? undefined : problem?.detail })
+    setView({ kind: 'login', note: 'offline', text: status === 0 ? undefined : problem?.errors?.[0]?.message ?? problem?.detail })
   }
   const logout = async () => {
     setBusy(true)
     const { status } = await sendSite('DELETE', '/web/l/login')
     setBusy(false)
     // Без связи вход на сервере остался — не делаем вид, что вышли
-    if (status === 204) setView({ kind: 'login' })
-    else if (view.kind === 'waiting') setView({ kind: 'login', note: 'offline' })
+    if (status === 204) {
+      // Вышли из кабинета — встречаем входом, а не формой регистрации; отменили ожидание — возвращаем туда, откуда начали
+      if (view.kind === 'ok') setSignup(false)
+      setView({ kind: 'login' })
+    } else if (view.kind === 'waiting') setView({ kind: 'login', note: 'offline' })
   }
   /** Уведомления бота о нарядах (V549): показываем новое состояние только после ответа сервера. */
   const setNews = async (on: boolean) => {
@@ -160,18 +192,48 @@ export function LabCabinet() {
   const tabLabels = { orders: teamTr('tabOrders'), own: ownText(lang)('tab'), team: teamTr('tabTeam'), mine: teamTr('tabMine') }
 
   return (
-    <main className="site-page supplier-order lab-order lab-wide">
+    <main className={view.kind === 'ok' ? 'site-page supplier-order lab-order lab-wide' : 'site-page supplier-order lab-order lab-wide lab-entry'}>
       <LangSwitch lang={lang} onChange={setLang} />
       {view.kind === 'loading' && <p className="hint">…</p>}
-      {view.kind === 'login' && (
+      {view.kind === 'login' && !signup && (
         <>
           <header className="supplier-head"><h1>{tr('title')}</h1></header>
           <section className="supplier-card">
             <p>{tr('lead')}</p>
+            <ul className="lab-perks">{TEXTS[lang].perks.map((x) => <li key={x}>{x}</li>)}</ul>
             {view.note && <p className="error" role="alert">{view.text ?? tr(view.note)}</p>}
-            <button type="button" className="btn primary" disabled={busy} onClick={() => void login()}>{tr('login')}</button>
+            {/* Две кнопки одного размера. Главная — «Войти»: на /l без «?new» приходят те, кого позвали (техника добавил
+                руководитель, номер указала клиника) или кто уже регистрировался; новая лаборатория приходит по ссылке
+                «Регистрация лаборатории» с сайта — сразу в форму */}
+            <div className="lab-enter">
+              <button type="button" className="btn primary" disabled={busy} onClick={() => void login()}>{tr('login')}</button>
+              <button type="button" className="btn" disabled={busy} onClick={() => setSignup(true)}>{tr('register')}</button>
+            </div>
+            <p className="hint small">{tr('already')}</p>
             <p className="hint small">{tr('how')}</p>
           </section>
+          <p className="hint small">{tr('privacy')}</p>
+        </>
+      )}
+      {view.kind === 'login' && signup && (
+        <>
+          <header className="supplier-head"><h1>{tr('registerTitle')}</h1></header>
+          <form className="supplier-card lab-register" onSubmit={(e) => { e.preventDefault(); if (labName.trim()) void login(labName.trim()) }}>
+            <ol className="lab-steps">{TEXTS[lang].steps.map((x) => <li key={x}>{x}</li>)}</ol>
+            <label className="field">
+              <span>{tr('labName')}</span>
+              {/* 16px и высота под палец — как у остальных полей кабинета; длину проверяет и сервер */}
+              <input value={labName} maxLength={NAME_MAX} autoComplete="organization" enterKeyHint="go" required
+                onChange={(e) => setLabName(e.target.value)} />
+            </label>
+            <p className="hint small">{tr('labNameHint')}</p>
+            {view.note && <p className="error" role="alert">{view.text ?? tr(view.note)}</p>}
+            <div className="lab-enter">
+              <button type="submit" className="btn primary" disabled={busy || !labName.trim()}>{tr('registerGo')}</button>
+              <button type="button" className="btn" disabled={busy} onClick={() => setSignup(false)}>{tr('back')}</button>
+            </div>
+            <p className="hint small">{tr('how')}</p>
+          </form>
           <p className="hint small">{tr('privacy')}</p>
         </>
       )}
@@ -187,7 +249,8 @@ export function LabCabinet() {
         <>
           <header className="supplier-head">
             <h1>{shown === 'orders' ? tr('orders') : tabLabels[shown]}</h1>
-            <p className="hint">{tr('phone', { phone: formatPhone(view.data.labPhone) })}</p>
+            {/* Название — из регистрации (или с первого заказа): видно, чей это кабинет */}
+            <p className="hint">{own?.labName && <><strong>{own.labName}</strong> · </>}{tr('phone', { phone: formatPhone(view.data.labPhone) })}</p>
           </header>
           {tabs.length > 1 && (
             <div className="lab-tabs" role="group" aria-label={tr('title')}>

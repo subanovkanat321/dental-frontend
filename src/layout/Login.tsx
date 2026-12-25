@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useState } from 'react'
 
 import { LOGGED_OUT, loginConfig, WEB_CONFIG_KEY, webConfig } from '../api/client'
+import { LAB_CABINET } from '../lib/brand'
 import { Festive } from '../lib/Festive'
 import { festiveHidden, newYearGreeting } from '../lib/season'
 import { isLoginPath } from '../lib/route'
@@ -88,6 +89,10 @@ export function Login() {
           <h1>Вход для клиники</h1>
           <p className="login-lead">{LEAD}</p>
           <a className="login-about" href="/about">Подробнее о Tish →</a>
+          {/* В приложении адресной строки нет: без ссылки техник сюда попадал и упирался. Сначала ссылка стояла мелко в самом
+              низу — владелец её не нашёл (2026-12-25: «нигде нету регистрация или вход»), теперь — сразу под заголовком,
+              на первом экране; вход и регистрация лаборатории — на самой /l */}
+          <a className="login-about login-lab" href={LAB_CABINET}>Зубной техник? Кабинет лаборатории →</a>
         </div>
         <div className="login-main">
           {bot.isPending && <Loading />}
@@ -103,8 +108,6 @@ export function Login() {
           )}
           <InstallHint />
           <p className="hint small">Пациенты записываются через бота в Telegram: <a href="/clinics">выбрать клинику</a></p>
-          {/* В приложении адресной строки нет: без ссылки техник сюда попадал и упирался (владелец, 2026-12-25) */}
-          <p className="hint small">Зубной техник или лаборатория? <a href="/l">Войти в кабинет лаборатории</a></p>
         </div>
       </div>
     </div>

@@ -1893,6 +1893,10 @@ button.ds-money:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(
   /* Регистрация клиники (/start) — та же раскладка; форма справа — до 420px */
   .signup-page.staff-login .login-main > * { width: 100%; max-width: 420px; }
 }
+/* «Зубной техник? Кабинет лаборатории →» под «Подробнее о Tish» (2026-12-25): на телефоне — второй тихой ссылкой, с отступом
+   под палец; на ноутбуке — такой же кнопкой-таблеткой слева */
+.staff-login .login-lab { margin-top: -4px; }
+@media (max-width: 899px) { .staff-login .login-lab { display: inline-flex; align-items: center; min-height: 36px; } }
 /* Ссылка-приглашение (/invite): Telegram — главная кнопка, регистрация по номеру — скромной ссылкой ниже */
 .invite-page .invite-phone-link { text-align: center; font-size: .9rem; }
 .invite-page .invite-form { width: 100%; text-align: left; }

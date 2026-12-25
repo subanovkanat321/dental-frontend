@@ -19469,6 +19469,9 @@ export interface components {
             seenAt?: string;
             inTish: boolean;
         };
+        LabLinkViewsLoginStart: {
+            labName?: string;
+        };
         LabLinkViewsLogin: {
             /** @enum {string} */
             state: "none" | "waiting" | "done";
@@ -35765,7 +35768,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["LabLinkViewsLoginStart"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {

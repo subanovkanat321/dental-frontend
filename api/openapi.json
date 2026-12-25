@@ -10069,6 +10069,15 @@
       "post" : {
         "tags" : [ "lab-cabinet-controller" ],
         "operationId" : "start_2",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabLinkViewsLoginStart"
+              }
+            }
+          }
+        },
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -45334,6 +45343,15 @@
           }
         },
         "required" : [ "dueSom", "id", "inTish", "name", "open", "phone" ]
+      },
+      "LabLinkViewsLoginStart" : {
+        "properties" : {
+          "labName" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        }
       },
       "LabLinkViewsLogin" : {
         "properties" : {

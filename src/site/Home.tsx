@@ -5,7 +5,7 @@ import { cityName, useClinicFilter, withCity } from '../lib/clinicSearch'
 import { ClinicPicker, type PickState } from './ClinicPicker'
 import { PICK_TEXTS, ratingLine, type Reason } from '../lib/pick'
 import { fromPrice, searchClinic, sortedHits, type CatalogService } from '../lib/serviceSearch'
-import { legalLine, localPhone, OFFER_I18N, TISH_INSTAGRAM, TISH_INSTAGRAM_NAME, TISH_PHONE, TISH_TELEGRAM, TISH_WHATSAPP, tgHandle, tishWhatsapp } from '../lib/brand'
+import { LAB_CABINET, LAB_SIGNUP, legalLine, localPhone, OFFER_I18N, TISH_INSTAGRAM, TISH_INSTAGRAM_NAME, TISH_PHONE, TISH_TELEGRAM, TISH_WHATSAPP, tgHandle, tishWhatsapp } from '../lib/brand'
 import { homeSignupLink } from '../lib/referral'
 import { FreeToday } from './FreeToday'
 import { HomeForClinics } from './HomeForClinics'
@@ -28,6 +28,8 @@ const TEXTS = {
   ru: {
     docTitle: 'Tish (Тиш) — онлайн-запись к стоматологу в Бишкеке',
     strip: 'Вы стоматология?', stripLink: 'Всё о Tish для клиник — подробно',
+    labStrip: 'Зубной техник или лаборатория?', labStripShort: 'Зубной техник?', labStripLink: 'Кабинет лаборатории — вход и регистрация',
+    labStripLinkShort: 'Кабинет лаборатории', labs: 'Лабораториям', labLogin: 'Вход в кабинет лаборатории', labSignup: 'Регистрация лаборатории',
     forClinics: 'Для клиник', login: 'Вход для клиник', loginShort: 'Вход', openApp: 'Открыть Tish', openAppShort: 'Открыть', nav: 'Главное меню', connect: OFFER_I18N.ru.full, connectShort: OFFER_I18N.ru.short,
     clinicAsk: 'Вы клиника?', whatTish: 'Что умеет Tish ↓',
     banner: ['Вы клиника? ', 'Tish сейчас бесплатный', ': расписание, касса и запись через бота в одном месте →'],
@@ -59,6 +61,8 @@ const TEXTS = {
   ky: {
     docTitle: 'Tish (Тиш) — Бишкекте тиш дарыгерине онлайн жазылуу',
     strip: 'Сиз стоматологиясызбы?', stripLink: 'Клиникалар үчүн Tish жөнүндө — толук',
+    labStrip: 'Тиш техниги же лабораториясызбы?', labStripShort: 'Тиш техниги?', labStripLink: 'Лаборатория кабинети — кирүү жана каттоо',
+    labStripLinkShort: 'Лаборатория кабинети', labs: 'Лабораторияларга', labLogin: 'Лаборатория кабинетине кирүү', labSignup: 'Лабораторияны каттоо',
     forClinics: 'Клиникаларга', login: 'Клиникалар үчүн кирүү', loginShort: 'Кирүү', openApp: 'Tish ачуу', openAppShort: 'Ачуу', nav: 'Башкы меню', connect: OFFER_I18N.ky.full, connectShort: OFFER_I18N.ky.short,
     clinicAsk: 'Сиз клиникасызбы?', whatTish: 'Tish эмне кыла алат ↓',
     banner: ['Клиникасызбы? ', 'Tish азыр акысыз', ': график, касса жана бот аркылуу жазылуу бир жерде →'],
@@ -90,6 +94,8 @@ const TEXTS = {
   en: {
     docTitle: 'Tish — book a dentist online in Bishkek',
     strip: 'Are you a dental clinic?', stripLink: 'All about Tish for clinics',
+    labStrip: 'Dental technician or lab?', labStripShort: 'Dental technician?', labStripLink: 'Lab cabinet — sign in or register',
+    labStripLinkShort: 'Lab cabinet', labs: 'For dental labs', labLogin: 'Lab cabinet sign-in', labSignup: 'Register a lab',
     forClinics: 'For clinics', login: 'Clinic login', loginShort: 'Log in', openApp: 'Open Tish', openAppShort: 'Open', nav: 'Main menu', connect: OFFER_I18N.en.full, connectShort: OFFER_I18N.en.short,
     clinicAsk: 'Are you a clinic?', whatTish: 'What Tish can do ↓',
     banner: ['Are you a clinic? ', 'Tish is free for now', ': schedule, cash desk and booking via the bot in one place →'],
@@ -264,9 +270,17 @@ export function Home({ signedIn }: { signedIn?: () => void } = {}) {
 
       <main>
         {/* Владелец 2026-12-17: «Всё о Tish — подробно» было незаметно (только в разделе для клиник ниже) — строка в самом верху */}
-        <a className="home-clinics-strip" href="/about">
-          <span aria-hidden="true">🏥</span> {t.strip} <b>{t.stripLink} →</b>
-        </a>
+        {/* Владелец 2026-12-25: «как зайти техникам? нигде нету регистрация или вход» — вторая строка, лабораториям: кабинет
+            (вход и регистрация) на /l. На ноутбуке обе строки в один ряд, на телефоне — коротко, одной строкой каждая */}
+        <div className="home-strips">
+          <a className="home-clinics-strip" href="/about">
+            <span aria-hidden="true">🏥</span> {t.strip} <b>{t.stripLink} →</b>
+          </a>
+          <a className="home-clinics-strip home-lab-strip" href={LAB_CABINET}>
+            <span aria-hidden="true">🦷</span> <span className="home-wide">{t.labStrip}</span><span className="home-narrow">{t.labStripShort}</span>{' '}
+            <b><span className="home-wide">{t.labStripLink}</span><span className="home-narrow">{t.labStripLinkShort}</span> →</b>
+          </a>
+        </div>
         <section className="home-hero" aria-labelledby="home-title">
           <div className="home-hero-tooth" aria-hidden="true" />
           <div className="home-wrap home-hero-grid">
@@ -378,14 +392,22 @@ export function Home({ signedIn }: { signedIn?: () => void } = {}) {
             <a href="/my">{lang === 'en' ? 'My appointments (in Russian)' : MY[lang]}</a>
             <a href="#faq">{t.faq}</a>
           </nav>
-          <nav aria-label={t.clinics}>
-            <strong>{t.clinics}</strong>
-            <a href="/about">{t.about}</a>
-            <a href="/tour">{t.tour}</a>
-            <a href="/guide">{t.guide}</a>
-            <a href={homeSignupLink('home')}>{t.join}</a>
-            {signedIn ? <button type="button" className="link" onClick={signedIn}>{t.openApp}</button> : <a href="/login">{t.login}</a>}
-          </nav>
+          {/* «Клиникам» и под ними «Лабораториям» — в одной колонке: пятая колонка на 768px не помещается */}
+          <div className="home-footer-col">
+            <nav aria-label={t.clinics}>
+              <strong>{t.clinics}</strong>
+              <a href="/about">{t.about}</a>
+              <a href="/tour">{t.tour}</a>
+              <a href="/guide">{t.guide}</a>
+              <a href={homeSignupLink('home')}>{t.join}</a>
+              {signedIn ? <button type="button" className="link" onClick={signedIn}>{t.openApp}</button> : <a href="/login">{t.login}</a>}
+            </nav>
+            <nav aria-label={t.labs}>
+              <strong>{t.labs}</strong>
+              <a href={LAB_CABINET}>{t.labLogin}</a>
+              <a href={LAB_SIGNUP}>{t.labSignup}</a>
+            </nav>
+          </div>
           <section className="home-contact" aria-labelledby="home-contact-title">
             <strong id="home-contact-title">{t.contact}</strong>
             <TishContacts t={t} links={links} />

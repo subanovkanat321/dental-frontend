@@ -569,6 +569,11 @@ a.catalog-doctor:focus-visible { outline: 2px solid var(--accent); outline-offse
 .lab-teeth-row button[aria-pressed=true] { border-color: var(--accent); background: var(--accent); color: var(--accent-text, #fff); font-weight: 600; }
 .lab-message { padding: 10px 12px; border-radius: 12px; background: var(--bg); white-space: pre-line; overflow-wrap: anywhere; }
 .lab-steps { display: grid; gap: 8px; margin: 0; padding-left: 1.3em; }
+/* Вход и регистрация лаборатории (V560): что внутри — списком; «Регистрация» и «Войти» — две равные кнопки рядом, на узком
+   экране столбиком */
+.lab-perks { display: grid; gap: 6px; margin: 0; padding-left: 1.2em; }
+.lab-enter { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; }
+.lab-order .lab-enter .btn { min-height: 48px; justify-content: center; font-size: 1rem; }
 .supplier-card.lab-task-form { padding: 16px; }
 .lab-client summary { position: relative; display: grid; gap: 4px; min-height: 48px; align-content: center; padding: 10px 0; cursor: pointer; list-style: none; }
 .lab-client summary::-webkit-details-marker { display: none; }
@@ -787,4 +792,7 @@ a.catalog-doctor:focus-visible { outline: 2px solid var(--accent); outline-offse
   .lab-wide > .lab-task-form > :is(h2, p, .lab-flags, .lab-teeth, .lab-task-actions) { grid-column: 1 / -1; }
   .lab-wide .lab-cabinet-actions { justify-content: start; grid-template-columns: repeat(2, minmax(150px, max-content)); }
   .lab-wide .lab-news { display: flex; align-items: center; justify-content: space-between; }
+  /* Пока не вошли — узкая колонка по центру: форму на всю ширину ноутбука читать неудобно */
+  .supplier-order.lab-wide.lab-entry { max-width: 560px; margin-inline: auto; grid-template-columns: minmax(0, 1fr); }
+  .lab-wide.lab-entry > .supplier-card > .btn { justify-self: stretch; }
 }

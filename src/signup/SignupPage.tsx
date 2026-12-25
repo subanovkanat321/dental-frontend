@@ -13,7 +13,7 @@ import { Loading, Spinner } from '../layout/Loading'
 import { LoginQr } from '../layout/LoginQr'
 import { NewPasswordFields } from '../layout/PasswordFields'
 import { Select } from '../layout/Select'
-import { HELP_FORM, HELP_OFFER } from '../lib/brand'
+import { HELP_FORM, HELP_OFFER, LAB_SIGNUP } from '../lib/brand'
 import { CITIES } from '../lib/clinicSearch'
 import { inAppBrowser } from '../lib/inAppBrowser'
 import { InAppHint } from './InAppHint'
@@ -418,6 +418,8 @@ export function SignupPage({ onDone = () => openApp(), userAgent }: { onDone?: (
           )}
         </form>}
         <p className="hint small">Уже в Tish? <a href="/login">Войти</a> · Не хотите сами? <a href={HELP_FORM}>{HELP_OFFER}</a> — позвоним</p>
+        {/* Сюда приходят и техники («Регистрация» в шапке сайта): у лаборатории свой кабинет и своя регистрация */}
+        <p className="hint small">Вы зуботехническая лаборатория? <a href={LAB_SIGNUP}>Регистрация лаборатории</a></p>
       </div>
     )
   }

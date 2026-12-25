@@ -273,6 +273,8 @@
 .home-contacts small { color: var(--hint); font-size: .8rem; }
 .home-contacts strong { font-weight: 600; overflow-wrap: anywhere; }
 .home-footer nav { display: grid; gap: 8px; align-content: start; font-size: .94rem; }
+/* «Клиникам» и «Лабораториям» — одна колонка подвала, два списка */
+.home-footer-col { display: grid; gap: 20px; align-content: start; }
 .home-footer nav strong { font-weight: 600; }
 .home-footer nav a { color: var(--hint); text-decoration: none; }
 .home-footer nav a:hover { color: var(--link); text-decoration: underline; }
@@ -455,6 +457,14 @@ a.home-stat:focus-visible { outline: 2px solid var(--accent); outline-offset: 2p
 .home .home-clinics-strip b { font-weight: 700; white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255, 255, 255, .5); }
 .home .home-clinics-strip:hover b, .home .home-clinics-strip:focus-visible b { text-decoration-color: #fff; }
 .home .home-clinics-strip:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+/* Вторая строка — лабораториям (2026-12-25): «Зубной техник? Кабинет лаборатории →». Телефон — строки одна под другой с тонкой
+   чертой; ноутбук — в один ряд, перелив второй развёрнут, чтобы на стыке цвет не прыгал */
+.home-strips { display: grid; }
+.home .home-lab-strip { border-top: 1px solid rgba(255, 255, 255, .28); }
+@media (min-width: 1000px) {
+  .home-strips { grid-template-columns: 1fr 1fr; }
+  .home .home-lab-strip { border-top: 0; background: linear-gradient(90deg, #4F46D8, var(--accent, #1f7a70)); }
+}
 
 /* ── Первый экран в движении (2026-12-18, владелец: «сверху анимации удержат пользователя») ──
    Строки появляются по очереди (заголовок — только сдвигом: прозрачный заголовок отложил бы LCP), пример записи

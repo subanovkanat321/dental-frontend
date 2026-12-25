@@ -7,7 +7,7 @@ import { PhoneInput } from '../clinic/PhoneInput'
 import { phoneFromInput } from '../clinic/phone'
 import { SiteHeader } from './SiteHeader'
 import { TishHero } from './TishHero'
-import { FREE_LINE, HELP_OFFER, OFFER, signupLink } from '../lib/brand'
+import { FREE_LINE, HELP_OFFER, OFFER, signupLink, LAB_CABINET } from '../lib/brand'
 import { refFromUrl } from '../lib/referral'
 import { getJson, inAppBrowser, type Links, type ReferralInvite } from './web'
 import { waLink } from '../lib/phone'
@@ -190,7 +190,7 @@ export function Join() {
           </form>
         </aside>
       </div>
-      <footer className="site-footer"><a href="/about">Для клиник: всё о Tish</a> · <a href="/tour">Тур по Tish</a> · <a href="/compare">Сравнение программ</a> · <a href="/login">Вход для клиники</a> · <a href="/privacy">Конфиденциальность</a> · © {new Date().getFullYear()} Tish</footer>
+      <footer className="site-footer"><a href="/about">Для клиник: всё о Tish</a> · <a href="/tour">Тур по Tish</a> · <a href="/compare">Сравнение программ</a> · <a href="/login">Вход для клиники</a> · <a href={LAB_CABINET}>Кабинет лаборатории</a> · <a href="/privacy">Конфиденциальность</a> · © {new Date().getFullYear()} Tish</footer>
     </main>
   )
 }
