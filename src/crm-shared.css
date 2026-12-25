@@ -428,6 +428,8 @@ dd[aria-label="Чистыми"]:not(.tone-bad) { color: var(--accent-ink); }
 .ui-v2 .total { font-size: 2.6rem; line-height: 1.1; }
 .ui-v2 .cash .segments { width: 100%; }
 }
+@property --more { syntax: '<length>'; inherits: false; initial-value: 0px;
+}
 
 /* ── из ui-v2-schedule.css ── */
 .ui-v2 .doctor-chips { padding: 2px 2px 6px; gap: 8px; }
