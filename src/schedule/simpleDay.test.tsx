@@ -115,7 +115,8 @@ test('«как в блокноте»: свободное время → имя �
   await user.click(await within(panel).findByRole('button', { name: '＋ Новый пациент «Бекова Айжан»' }))
   expect(within(panel).getByLabelText('Имя и фамилия')).toHaveValue('Бекова Айжан')
   expect(within(panel).getByRole('textbox', { name: 'Телефон' })).toHaveFocus()
-  // Дата рождения, «откуда узнал» и метки — свёрнуты
+  // Дата рождения — сразу на виду, «откуда узнал» и метки — свёрнуты
+  expect(within(panel).getByLabelText('Дата рождения')).toBeVisible()
   expect(within(panel).getByRole('button', { name: /Ещё о пациенте/ })).toHaveAttribute('aria-expanded', 'false')
-  expect(within(panel).queryByLabelText('Дата рождения')).not.toBeInTheDocument()
+  expect(within(panel).queryByLabelText('Откуда узнал о клинике')).not.toBeInTheDocument()
 })

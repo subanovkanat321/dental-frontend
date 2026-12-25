@@ -5,6 +5,7 @@ import { afterEach, expect, test } from 'vitest'
 
 import type { Schemas } from '../api/client'
 import { addDays, slotInstant, todayIn } from '../lib/time'
+import { pickDate } from '../test/date'
 import { appointment, me, openBooked, renderApp, pickTime, servicesChosen } from '../test/fixtures'
 import { choose } from '../test/select'
 import { server } from '../test/server'
@@ -250,7 +251,7 @@ test('кому перезвонить в день: сегодня — сегод
   expect(callbacksOn(list, addDays(today, -1), today)).toEqual([])
 })
 
-test('цепочка фокуса: имя → «Далее» → номер → полный номер → услуга → время → «Записать»', async () => {
+test('цепочка фокуса: имя → «Далее» → номер → полный номер → дата рождения → услуга → время → «Записать»', async () => {
   backend()
   server.use(
     http.get('*/api/service-types', () => HttpResponse.json([{ id: 3, name: 'Осмотр', durationMinutes: 30, priceSom: 500, active: true }] satisfies Schemas['ServiceTypeView'][])),
@@ -265,9 +266,12 @@ test('цепочка фокуса: имя → «Далее» → номер → 
   expect(within(panel).getByRole('textbox', { name: 'Телефон' })).toHaveValue('700 000 099')
   await userEvent.type(name, 'Айжан{Enter}')
   expect(within(panel).getByRole('textbox', { name: 'Телефон' })).toHaveFocus()
-  // Номер набран целиком (заново) — сам переход к услуге
+  // Номер набран целиком (заново) — сам переход к дате рождения, выбрали её — к услуге
   await userEvent.clear(within(panel).getByRole('textbox', { name: 'Телефон' }))
   await userEvent.type(within(panel).getByRole('textbox', { name: 'Телефон' }), '700000098')
+  const birth = within(panel).getByRole('button', { name: 'Дата рождения' })
+  await waitFor(() => expect(birth).toHaveFocus())
+  await pickDate(birth, '1990-05-15')
   const service = within(panel).getByRole('combobox', { name: 'Услуга' })
   await waitFor(() => expect(service).toHaveFocus())
   // Выбрали время — фокус на «Записать»

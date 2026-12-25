@@ -776,14 +776,16 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
               {!phone.trim() && !fieldError('phone') && <p className="hint small no-phone-hint">Номера нет под рукой — можно без него: добавите потом в карточке</p>}
               {/* Номер — из записной книжки (круглая кнопка в поле) или буфера, как у поиска: уже есть такой пациент — выберем его */}
               <ContactPick onContact={applyContact} picker={false} />
-              {/* Нужны только имя и номер; остальное о новом пациенте — свёрнуто (2026-11-30, владелец: «программа должна
-                  быть простой»). Что выбрано — видно справа в строке */}
-              <Fold title="Ещё о пациенте" label="Ещё о пациенте: дата рождения, откуда узнал, метки"
-                meta={[birthDate ? 'дата рождения' : null, source ? 'откуда узнал' : null, newTags.length ? `меток: ${newTags.length}` : null].filter(Boolean).join(' · ')
+              {/* Дата рождения — сразу на виду (владелец, 2026-12-25), необязательная */}
+              <label className="field"><span>Дата рождения</span>
+                <DateInput birth min="1900-01-01" max={todayIn()} value={birthDate} placeholder="Не указана" onChange={(e) => setBirthDate(e.target.value)} /></label>
+              {fieldError('birthDate') && <p className="error">{fieldError('birthDate')}</p>}
+              {/* Остальное о новом пациенте — свёрнуто (2026-11-30, владелец: «программа должна быть простой»). Что выбрано —
+                  видно справа в строке */}
+              <Fold title="Ещё о пациенте" label="Ещё о пациенте: откуда узнал, метки"
+                meta={[source ? 'откуда узнал' : null, newTags.length ? `меток: ${newTags.length}` : null].filter(Boolean).join(' · ')
                   || 'необязательно'}>
                 <div className="rare">
-                  <label className="field"><span>Дата рождения</span>
-                    <DateInput birth min="1900-01-01" max={todayIn()} value={birthDate} placeholder="Не указана" onChange={(e) => setBirthDate(e.target.value)} /></label>
                   <label className="field"><span>Откуда узнал о клинике</span>
                     <Select value={source} onChange={(e) => setSource(e.target.value)}>
                       <option value="">Не указано</option>
@@ -792,7 +794,6 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
                   <BookingTags me={me} tagIds={newTags} onChange={setNewTags} />
                 </div>
               </Fold>
-              {fieldError('birthDate') && <p className="error">{fieldError('birthDate')}</p>}
               {createPatient.error?.code === 'duplicate-patient' && (
                 <div className="duplicate" role="alert" ref={dupRef}>
                   <p>{createPatient.error.message}{duplicate ? `: ${duplicate.fullName}` : ''}</p>
