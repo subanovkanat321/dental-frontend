@@ -6,6 +6,9 @@ import { whatsappUrl } from '../lib/texts'
 import { dateOf, somText, todayIn } from '../lib/time'
 import { LabOwnClient } from './LabOwnClient'
 import { LabOwnPay } from './LabOwnPay'
+import { LabOwnRework } from './LabOwnRework'
+import { LabGroup, LabSearch } from './LabList'
+import { listText, matches, SEARCH_FROM } from './labListTexts'
 import { OrderTeam } from './LabTeam'
 import { unitsOf } from './labUnits'
 import { LabOwnForm, type OrderDraft } from './LabOwnForm'
@@ -14,28 +17,37 @@ import { nextStatus, orderMessage, owed, ownText, rest, STATUSES, workLine, type
 import { getJson, patchJson, sendSite, type SiteProblem } from './web'
 
 type Own = Schemas['LabClientViewsOwn']
-type View = { kind: 'list' } | { kind: 'form'; was?: OwnOrder } | { kind: 'order'; id: number }
+type View = { kind: 'list' } | { kind: 'form'; was?: OwnOrder; like?: OwnOrder } | { kind: 'order'; id: number }
 
 /**
  * «Мои клиники» кабинета лаборатории (V556 бэкенда): заказы клиник, которых ещё нет в Tish. Кнопка «Готово — написать» — обычная
  * ссылка в WhatsApp с набранным текстом (окно открывает сам телефон, блокировщик не мешает), а состояние сохраняется тем же
  * нажатием. Tish сам этим людям не пишет.
+ *
+ * start — какой заказ открыть сразу («Срочное» на другой вкладке); top — «Срочное» над списком; onOwn — свежие данные кабинету.
  */
-export function LabOwn({ lang, note, onTeam, onFirst }: { lang: LinkLang; note?: string; onTeam: () => void; onFirst: () => void }) {
+export function LabOwn({ lang, note, start, top, onOwn, onTeam, onFirst }: {
+  lang: LinkLang; note?: string; start?: number; top?: (open: (id: number) => void) => ReactNode; onOwn?: (own: Own) => void; onTeam: () => void; onFirst: () => void
+}) {
   const tr = ownText(lang)
   const debtors = useRef<HTMLElement>(null)
   const part = (o: OwnOrder) => o.paidSom > 0 ? tr('paidPart', { paid: somText(o.paidSom), rest: somText(rest(o)) }) : null
   const [own, setOwn] = useState<Own | null>(null)
-  const [view, setView] = useState<View>({ kind: 'list' })
+  const [view, setView] = useState<View>(start == null ? { kind: 'list' } : { kind: 'order', id: start })
   const [busy, setBusy] = useState(false)
   const [paying, setPaying] = useState(false)
+  const [returning, setReturning] = useState(false)
+  const [query, setQuery] = useState('')
   const [problem, setProblem] = useState<SiteProblem | null>(null)
   const [error, setError] = useState<string | null>(null)
 
   const load = useCallback(() => getJson<Own>('/web/l/own').then(({ data }) => {
     setError(data ? null : ownText(lang)('offline'))
-    if (data) setOwn(data)
-  }), [lang])
+    if (data) {
+      setOwn(data)
+      onOwn?.(data)
+    }
+  }), [lang, onOwn])
   useEffect(() => { void load() }, [load])
   // Вернулись из WhatsApp — вдруг клиника уже открыла страницу
   useEffect(() => {
@@ -47,6 +59,7 @@ export function LabOwn({ lang, note, onTeam, onFirst }: { lang: LinkLang; note?:
   const go = (next: View) => {
     setView(next)
     setPaying(false)
+    setReturning(false)
     setProblem(null)
     setError(null)
     window.scrollTo(0, 0)
@@ -81,7 +94,7 @@ export function LabOwn({ lang, note, onTeam, onFirst }: { lang: LinkLang; note?:
       onClick={() => void setStatus(o, status, true)}>{children}</a>
   )
 
-  if (view.kind === 'form') return <LabOwnForm lang={lang} own={own} was={view.was} busy={busy} problem={problem} onSave={(d) => void save(d, view.was)} onCancel={() => go(view.was ? { kind: 'order', id: view.was.id } : { kind: 'list' })} />
+  if (view.kind === 'form') return <LabOwnForm lang={lang} own={own} was={view.was} like={view.like} busy={busy} problem={problem} onSave={(d) => void save(d, view.was)} onCancel={() => go(view.was ?? view.like ? { kind: 'order', id: (view.was ?? view.like)!.id } : { kind: 'list' })} />
 
   const opened = view.kind === 'order' ? own.orders.find((o) => o.id === view.id) : undefined
   const openedClient = opened && clients.get(opened.clientId)
@@ -93,15 +106,19 @@ export function LabOwn({ lang, note, onTeam, onFirst }: { lang: LinkLang; note?:
         <section className="supplier-card" aria-labelledby="own-order">
           <h2 id="own-order">{tr('order', { n: o.number })} · {openedClient.name}</h2>
           <p><strong>{workLine(o)}</strong></p>
-          <p className="hint">{[o.dueOn && tr('due', { date: linkDayText(lang, o.dueOn) }), o.priceSom != null && somText(o.priceSom), o.paidAt ? tr('paid') : part(o)].filter(Boolean).join(' · ')}</p>
+          <p className="hint">{[o.dueOn && tr('due', { date: linkDayText(lang, o.dueOn) }), o.priceSom != null && somText(o.priceSom), o.paidAt ? tr('paid') : part(o), o.rework && tr('reworked')].filter(Boolean).join(' · ')}</p>
+          {returning && <LabOwnRework lang={lang} busy={busy} onCancel={() => setReturning(false)}
+            onSave={(dueOn) => void act(() => sendSite('POST', `/web/l/own/orders/${o.id}/rework`, { dueOn })).then((ok) => { if (ok) setReturning(false) })} />}
           {paying && <LabOwnPay lang={lang} som={rest(o)} max={rest(o)} busy={busy} onCancel={() => setPaying(false)}
             onPay={(som) => void act(() => sendSite('POST', `/web/l/own/orders/${o.id}/paid`, { som })).then((ok) => { if (ok) setPaying(false) })} />}
-          {!paying && <div className="lab-task-actions">
+          {!paying && !returning && <div className="lab-task-actions">
             <button type="button" className="btn" onClick={() => go({ kind: 'form', was: o })}>{tr('edit')}</button>
             {Boolean(o.priceSom) && !o.paidAt && <button type="button" className="btn" disabled={busy} onClick={() => setPaying(true)}>{tr('takePay')}</button>}
             {o.paidSom > 0 && <button type="button" className="btn" disabled={busy} onClick={() => void ask(tr('unpayAsk', { n: o.number }), { ok: tr('unpay'), cancel: tr('cancel') })
               .then((yes) => { if (yes) void act(() => sendSite('DELETE', `/web/l/own/orders/${o.id}/paid`)) })}>{tr('unpay')}</button>}
             <a className="btn" href={`tel:+${openedClient.phone}`}>{tr('call')}</a>
+            <button type="button" className="btn" onClick={() => go({ kind: 'form', like: o })}>{tr('repeat')}</button>
+            {(o.status === 'DONE' || o.status === 'SHIPPED' || o.status === 'FITTING_READY') && <button type="button" className="btn" disabled={busy} onClick={() => setReturning(true)}>{tr('rework')}</button>}
           </div>}
         </section>
         <section className="supplier-card" aria-labelledby="own-status">
@@ -139,7 +156,7 @@ export function LabOwn({ lang, note, onTeam, onFirst }: { lang: LinkLang; note?:
           <span className="lab-board-top"><strong>№ {o.number} · {c.name}</strong><span className="supplier-badge">{tr(o.status)}</span></span>
           <span className="lab-board-work">{workLine(o)}</span>
           <span className="hint">
-            {[making && o.dueOn && tr('due', { date: linkDayText(lang, o.dueOn) }), o.priceSom != null && somText(o.priceSom), o.paidAt ? tr('paid') : part(o) ?? (owed(o) && tr('unpaid'))].filter(Boolean).join(' · ')}
+            {[making && o.dueOn && tr('due', { date: linkDayText(lang, o.dueOn) }), o.priceSom != null && somText(o.priceSom), o.paidAt ? tr('paid') : part(o) ?? (owed(o) && tr('unpaid')), o.rework && tr('reworked')].filter(Boolean).join(' · ')}
             {making && o.dueOn && o.dueOn < today && <span className="error"> · {tr('late')}</span>}
           </span>
           {o.makers && <span className="hint">👤 {o.makers}</span>}
@@ -148,15 +165,13 @@ export function LabOwn({ lang, note, onTeam, onFirst }: { lang: LinkLang; note?:
       </li>
     )
   }
-  const group = (label: string, list: OwnOrder[]) => list.length > 0 && (
-    <section className="supplier-card" aria-label={label}>
-      <h2>{label} <span className="hint">{list.length}</span></h2>
-      <ul className="lab-board">{list.map(row)}</ul>
-    </section>
-  )
+  const searching = query.trim() !== ''
+  const found = searching ? own.orders.filter((o) => matches(query, o.number, clients.get(o.clientId)?.name, workLine(o), o.makers)) : own.orders
+  const group = (label: string, list: OwnOrder[], fold = false) => <LabGroup lang={lang} label={label} list={list} row={row} fold={fold && !searching} />
   return (
     <>
       <button type="button" className="btn primary lab-add" onClick={() => go({ kind: 'form' })}>+ {tr('add')}</button>
+      {top?.((id) => go({ kind: 'order', id }))}
       {(money.dueSom > 0 || money.monthSom > 0 || money.workingSom > 0) && (
         <section className="supplier-card lab-money" aria-label={tr('owedYou')}>
           <p><span className="hint">{tr('owedYou')}</span><strong className="num">{somText(money.dueSom)}</strong></p>
@@ -171,9 +186,11 @@ export function LabOwn({ lang, note, onTeam, onFirst }: { lang: LinkLang; note?:
           <ol className="lab-steps"><li>{tr('empty1')}</li><li>{tr('empty2')}</li><li>{tr('empty3')}</li></ol>
         </section>
       )}
-      {group(tr('ready'), own.orders.filter((o) => o.status === 'DONE'))}
-      {group(tr('working'), own.orders.filter((o) => o.status !== 'DONE' && o.status !== 'SHIPPED'))}
-      {group(tr('closed'), own.orders.filter((o) => o.status === 'SHIPPED'))}
+      {own.orders.length >= SEARCH_FROM && <LabSearch lang={lang} value={query} onChange={setQuery} />}
+      {searching && found.length === 0 && <p className="supplier-card">{listText(lang)('nothing')}</p>}
+      {group(tr('ready'), found.filter((o) => o.status === 'DONE'))}
+      {group(tr('working'), found.filter((o) => o.status !== 'DONE' && o.status !== 'SHIPPED'))}
+      {group(tr('closed'), found.filter((o) => o.status === 'SHIPPED').toSorted((a, b) => b.id - a.id), true)}
       {own.clients.length > 0 && (
         <section ref={debtors} className="supplier-card" aria-label={tr('clients')}>
           <h2>{tr('clients')}</h2>

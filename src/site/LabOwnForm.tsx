@@ -1,9 +1,11 @@
 import { useId, useState } from 'react'
 
 import type { Schemas } from '../api/client'
-import { addDays, todayIn } from '../lib/time'
+import { addDays, somText, todayIn } from '../lib/time'
 import type { LinkLang } from './linkPage'
 import { ownText, type OwnOrder } from './labOwnTexts'
+import { LabTeeth } from './LabTeeth'
+import { unitsOf } from './labUnits'
 import type { SiteProblem } from './web'
 
 type Own = Schemas['LabClientViewsOwn']
@@ -11,20 +13,25 @@ export type OrderDraft = Schemas['LabClientViewsOrderDraft']
 
 const WORKS = { ru: ['Коронка', 'Мост', 'Винир', 'Вкладка', 'Протез', 'Капа'], ky: ['Коронка', 'Көпүрө', 'Винир', 'Вкладка', 'Протез', 'Капа'] }
 
-/** Новый заказ клиники вне Tish или правка (was). Клиника — последняя, с которой работали; сумма — прошлая за такую же работу ей же. */
-export function LabOwnForm({ lang, own, was, busy, problem, onSave, onCancel }: {
-  lang: LinkLang; own: Own; was?: OwnOrder; busy: boolean; problem?: SiteProblem | null
+/** Новый заказ клиники вне Tish или правка (was); like — «Повторить заказ»: клиника, работа и цвет
+ * оттуда. Клиника — последняя, с которой работали; сумма — прошлая цена единицы такой же работы ей же, на число зубов. */
+export function LabOwnForm({ lang, own, was, like, busy, problem, onSave, onCancel }: {
+  lang: LinkLang; own: Own; was?: OwnOrder; like?: OwnOrder; busy: boolean; problem?: SiteProblem | null
   onSave: (draft: OrderDraft) => void; onCancel: () => void
 }) {
   const tr = ownText(lang)
   const id = useId()
   const latest = own.orders.reduce<OwnOrder | null>((a, o) => !a || o.id > a.id ? o : a, null)
-  const [client, setClient] = useState(String(latest?.clientId ?? own.clients[0]?.id ?? ''))
-  const [f, setF] = useState({ clientName: '', clientPhone: '', labName: '', work: was?.work ?? '', teeth: was?.teeth ?? '', shade: was?.shade ?? '', mark: was?.mark ?? '', due: was?.dueOn ?? '' })
+  const [client, setClient] = useState(String(like?.clientId ?? latest?.clientId ?? own.clients[0]?.id ?? ''))
+  const [f, setF] = useState({ clientName: '', clientPhone: '', labName: '', work: (was ?? like)?.work ?? '', teeth: was?.teeth ?? '', shade: (was ?? like)?.shade ?? '', mark: was?.mark ?? '', due: was?.dueOn ?? '' })
   const [typed, setTyped] = useState<string | null>(was ? String(was.priceSom ?? '') : null)
   const set = (part: Partial<typeof f>) => setF((x) => ({ ...x, ...part }))
   const before = own.orders.filter((o) => o.priceSom != null && String(o.clientId) === client && o.work.toLowerCase() === f.work.trim().toLowerCase())
-  const price = typed ?? String(before.reduce<OwnOrder | null>((a, o) => !a || o.id > a.id ? o : a, null)?.priceSom ?? '')
+  const last = before.reduce<OwnOrder | null>((a, o) => !a || o.id > a.id ? o : a, null)
+  // Прошлый мост был из трёх единиц, этот из двух — подставляем цену за две, а не прошлую сумму
+  const each = last ? last.priceSom! / unitsOf(last) : null
+  const units = unitsOf({ teeth: f.teeth })
+  const price = typed ?? (each == null ? '' : String(Math.round(each * units)))
   const som = price.trim() === '' ? undefined : Number(price)
   const isNew = !was && client === ''
   const askLab = !was && !own.labName
@@ -69,6 +76,7 @@ export function LabOwnForm({ lang, own, was, busy, problem, onSave, onCancel }: 
         {text('teeth', tr('teeth'), 60, '36, 37')}
         {text('shade', tr('shade'), 20, 'A2')}
       </div>
+      <LabTeeth lang={lang} value={f.teeth} onChange={(teeth) => set({ teeth })} />
       {text('mark', tr('mark'), 20, tr('markHint'))}
       <div className="field"><span>{tr('dueLabel')}</span>
         <div className="supplier-days">
@@ -81,6 +89,7 @@ export function LabOwnForm({ lang, own, was, busy, problem, onSave, onCancel }: 
       </div>
       <label className="field"><span>{tr('price')}</span>
         <input type="number" inputMode="numeric" min={0} value={price} placeholder={tr('optional')} onChange={(e) => setTyped(e.target.value)} />
+        {typed == null && each != null && units > 1 && <span className="hint small">{tr('unitPrice', { n: units, som: somText(Math.round(each)) })}</span>}
         {error('priceSom') && <span className="error" role="alert">{error('priceSom')}</span>}
       </label>
       {askLab && text('labName', tr('labName'), 80)}

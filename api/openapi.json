@@ -9694,6 +9694,43 @@
         }
       }
     },
+    "/web/l/own/orders/{id}/rework" : {
+      "post" : {
+        "tags" : [ "lab-client-controller" ],
+        "operationId" : "rework",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabClientViewsRework"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabClientViewsOrder"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/l/own/orders/{id}/paid" : {
       "post" : {
         "tags" : [ "lab-client-controller" ],
@@ -45090,9 +45127,12 @@
           "createdAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "rework" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "clientId", "createdAt", "id", "number", "paidSom", "status", "work" ]
+        "required" : [ "clientId", "createdAt", "id", "number", "paidSom", "rework", "status", "work" ]
       },
       "LabTeamViewsTaskDraft" : {
         "properties" : {
@@ -45154,6 +45194,14 @@
           }
         },
         "required" : [ "rates", "tasks", "techs" ]
+      },
+      "LabClientViewsRework" : {
+        "properties" : {
+          "dueOn" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }
       },
       "LabClientViewsPay" : {
         "properties" : {

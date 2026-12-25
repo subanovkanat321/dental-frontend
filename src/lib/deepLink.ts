@@ -129,6 +129,8 @@ export function readDeepLink(search: string, today = todayIn()): DeepLink | null
   if (screen === 'questions') return { page: 'patients', tab: 'questions' }
   if (screen === 'stock') return { page: 'stock' }
   if (screen === 'schedule') return { page: 'schedule' }
+  // «Открыть пациентов»: Альтрон нашёл нескольких однофамильцев
+  if (screen === 'patients') return { page: 'patients', tab: 'all' }
   // Готовые вопросы Tish AI (бэкенд QuickAsk): «Открыть «Позвать снова»», «Открыть должников»
   if (screen === 'comeback') return { page: 'patients', tab: 'comeback' }
   // «Пациент с сайта подключает Telegram» без карточки (старые уведомления): «Пациенты → Без бота», список «Ждут привязки»

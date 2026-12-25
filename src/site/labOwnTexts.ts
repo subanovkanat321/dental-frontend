@@ -20,6 +20,7 @@ const TEXTS = {
     writeACCEPTED: 'Написать: принято', writeIN_WORK: 'Написать: в работе', writeFITTING_READY: 'Готово к примерке — написать', writeDONE: 'Готово — написать', writeSHIPPED: 'Отдано — написать',
     told: 'Клинике написали: «{status}», {date}', notTold: 'Об этом клинике ещё не писали', message: 'Сообщение клинике',
     send: 'Написать в WhatsApp', again: 'Написать ещё раз', status: 'Состояние', back: 'Все заказы', edit: 'Изменить', remove: 'Удалить', removeAsk: 'Удалить заказ № {n}? Клиника перестанет видеть его по ссылке.',
+    rework: 'Вернули на переделку', reworked: 'переделка', reworkHint: 'Когда отдадите снова? Сумма и оплата останутся прежними.', reworkSave: 'В переделку', repeat: 'Повторить заказ', unitPrice: '{n} × {som} — по прошлой цене', msgRework: 'Взяли на переделку.',
     unpay: 'Отменить оплату', order: 'Заказ № {n}', call: 'Позвонить',
     owedYou: 'Вам должны', gotMonth: 'получено в этом месяце: {som}', inWorkSom: 'в работе на {som}', whoOwes: 'Кто должен', takePay: 'Принять оплату', paySum: 'Сколько заплатили, сом',
     payHint: 'Сначала закроем готовые работы, старые — первыми. Остаток пойдёт в предоплату.', payDone: 'Записать оплату', paidPart: 'внесено {paid}, осталось {rest}', payments: 'Последние оплаты', paymentFor: 'заказы: {list}',
@@ -46,6 +47,7 @@ const TEXTS = {
     writeACCEPTED: 'Жазуу: кабыл алынды', writeIN_WORK: 'Жазуу: иштелүүдө', writeFITTING_READY: 'Ченөөгө даяр — жазуу', writeDONE: 'Даяр — жазуу', writeSHIPPED: 'Берилди — жазуу',
     told: 'Клиникага жазылды: «{status}», {date}', notTold: 'Бул тууралуу клиникага жазыла элек', message: 'Клиникага билдирүү',
     send: 'WhatsApp’ка жазуу', again: 'Дагы бир жолу жазуу', status: 'Абалы', back: 'Бардык заказдар', edit: 'Өзгөртүү', remove: 'Өчүрүү', removeAsk: '№ {n} заказды өчүрөсүзбү? Клиника аны шилтемеден көрбөй калат.',
+    rework: 'Кайра жасоого кайтарышты', reworked: 'кайра жасоо', reworkHint: 'Кайра качан бересиз? Сумма жана төлөм мурункудай калат.', reworkSave: 'Кайра жасоого', repeat: 'Заказды кайталоо', unitPrice: '{n} × {som} — мурунку баа боюнча', msgRework: 'Кайра жасоого алдык.',
     unpay: 'Төлөмдү жокко чыгаруу', order: '№ {n} заказ', call: 'Чалуу',
     owedYou: 'Сизге карыз', gotMonth: 'бул айда алынды: {som}', inWorkSom: 'иштелүүдө: {som}', whoOwes: 'Ким карыз', takePay: 'Төлөм алуу', paySum: 'Канча төлөдү, сом',
     payHint: 'Адегенде даяр жумуштар жабылат, эскилери биринчи. Калганы алдын ала төлөм болот.', payDone: 'Төлөмдү жазуу', paidPart: 'төлөндү {paid}, калды {rest}', payments: 'Акыркы төлөмдөр', paymentFor: 'заказдар: {list}',
@@ -80,7 +82,7 @@ export function orderMessage(lang: LinkLang, lab: string, o: OwnOrder, status: O
   const done = status === 'DONE' || status === 'SHIPPED'
   return [
     tr('hello', { lab }),
-    `${tr('orderLine', { n: o.number, work: workLine(o) })} ${tr(`msg${status}`)}`,
+    `${tr('orderLine', { n: o.number, work: workLine(o) })} ${tr(o.rework && status === 'IN_WORK' ? 'msgRework' : `msg${status}`)}`,
     !done && o.dueOn ? tr('msgDue', { date: linkDayText(lang, o.dueOn) }) : '',
     done && o.priceSom && !o.paidAt ? tr(o.paidSom ? 'msgRest' : 'msgPrice', { som: somText(rest(o)) }) : '',
     url ? tr('msgLink', { url }) : '',

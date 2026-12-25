@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 
 import type { Schemas } from '../api/client'
 import { formatPhone, somText, todayIn } from '../lib/time'
+import { LabGroup, LabSearch } from './LabList'
+import { listText, matches, SEARCH_FROM } from './labListTexts'
 import { LabOrder } from './LabOrderPage'
 import { LangSwitch } from './LangSwitch'
 import { linkDayText as dayText, translator, type LinkLang } from './linkPage'
@@ -37,6 +39,7 @@ export type LabRow = { key: string; order: Item; clinic?: string }
 /** «В работе» и «Сдано» — общий вид списка по ссылке одной клиники и кабинета лаборатории. */
 export function LabRows<R extends LabRow>({ lang, rows, onOpen }: { lang: LinkLang; rows: R[]; onOpen: (row: R) => void }) {
   const tr = t(lang)
+  const [query, setQuery] = useState('')
   const today = todayIn()
   const status = (o: Item) => o.rework && !o.status ? tr('rework') : o.status ? tr(o.status as 'DONE') : tr('fresh')
   const line = (row: R) => {
@@ -59,18 +62,15 @@ export function LabRows<R extends LabRow>({ lang, rows, onOpen }: { lang: LinkLa
       </li>
     )
   }
-  const group = (label: string, list: R[]) => list.length > 0 && (
-    <section className="supplier-card" aria-label={label}>
-      <h2>{label} <span className="hint">{list.length}</span></h2>
-      <ul className="lab-board">{list.map(line)}</ul>
-    </section>
-  )
-  const active = rows.filter((r) => !r.order.received)
+  const searching = query.trim() !== ''
+  const found = searching ? rows.filter((r) => matches(query, r.order.number, r.clinic, r.order.work, r.order.shade, r.order.doctorName, r.order.makers)) : rows
+  const active = found.filter((r) => !r.order.received)
   return (
     <>
-      {active.length === 0 && <p className="supplier-card">{tr('empty')}</p>}
-      {group(tr('active'), active)}
-      {group(tr('done'), rows.filter((r) => r.order.received))}
+      {rows.length >= SEARCH_FROM && <LabSearch lang={lang} value={query} onChange={setQuery} />}
+      {(searching ? found : active).length === 0 && <p className="supplier-card">{searching ? listText(lang)('nothing') : tr('empty')}</p>}
+      <LabGroup lang={lang} label={tr('active')} list={active} row={line} />
+      <LabGroup lang={lang} label={tr('done')} list={found.filter((r) => r.order.received).toSorted((a, b) => (b.order.dueOn ?? '').localeCompare(a.order.dueOn ?? ''))} row={line} fold={!searching} />
     </>
   )
 }

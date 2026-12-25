@@ -5,7 +5,8 @@ import { formatPhone } from '../lib/time'
 import { LabRows, type LabRow } from './LabBoard'
 import { LabOrder } from './LabOrderPage'
 import { LabOwn } from './LabOwn'
-import { ownText } from './labOwnTexts'
+import { ownText, workLine } from './labOwnTexts'
+import { LabUrgent, type UrgentItem } from './LabUrgent'
 import { LabTasks } from './LabTasks'
 import { LabTeam } from './LabTeam'
 import { teamText } from './labTeamTexts'
@@ -14,6 +15,7 @@ import { translator, type LinkLang } from './linkPage'
 import { getJson, sendSite, useSiteLang } from './web'
 
 type Cabinet = Schemas['LabLinkViewsCabinet']
+type Own = Schemas['LabClientViewsOwn']
 type Login = Schemas['LabLinkViewsLogin']
 type Tab = 'orders' | 'own' | 'team' | 'mine'
 type Row = LabRow & { path: string }
@@ -62,13 +64,17 @@ export function LabCabinet() {
   const [open, setOpen] = useState<Row | null>(null)
   const [failed, setFailed] = useState(false)
   const [tab, setTab] = useState<Tab | null>(null)
+  const [own, setOwn] = useState<Own | null>(null)
+  // Какой свой заказ открыть, перейдя из «Срочного» на вкладке нарядов
+  const [start, setStart] = useState<number>()
   // «Обновить» перечитывает и открытую вкладку: у «Техников» и «Моих заданий» данные свои
   const [fresh, setFresh] = useState(0)
 
   useEffect(() => { if (!open) document.title = `${tr('title')} — Tish` }, [open, lang]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const load = useCallback(async () => {
-    const { status, data } = await getJson<Cabinet>('/web/l/my')
+    const [{ status, data }, mine] = await Promise.all([getJson<Cabinet>('/web/l/my'), getJson<Own>('/web/l/own')])
+    if (mine.data) setOwn(mine.data)
     setView((was) => data ? { kind: 'ok', data } : status === 0 && was.kind === 'ok' ? was : { kind: 'login', note: status === 0 ? 'offline' : undefined })
   }, [])
 
@@ -135,6 +141,21 @@ export function LabCabinet() {
   const tabs: Tab[] = [...(lab && cabinet.clinics.length > 0 ? ['orders'] as const : []), ...(cabinet?.technician && !lab ? ['mine'] as const : []), 'own',
     ...(lab ? ['team'] as const : []), ...(cabinet?.technician && lab ? ['mine'] as const : [])]
   const shown: Tab = tab && tabs.includes(tab) ? tab : tabs[0] === 'orders' && rows.length === 0 ? 'own' : tabs[0]!
+  const pick = (x: Tab, order?: number) => {
+    setStart(order)
+    setTab(x)
+  }
+  const waitingRows = rows.filter((r) => !r.order.received && r.order.dueOn && r.order.status !== 'DONE' && r.order.status !== 'SHIPPED')
+  const waitingOwn = (own?.orders ?? []).filter((o) => o.dueOn && o.status !== 'DONE' && o.status !== 'SHIPPED')
+  /** «Срочное» — когда списков два или он длинный: иначе то же самое видно строкой ниже. */
+  const urgent = (openOwn: (id: number) => void) => {
+    if (!(waitingRows.length > 0 && waitingOwn.length > 0) && waitingRows.length + waitingOwn.length <= 5) return null
+    const items: UrgentItem[] = [
+      ...waitingRows.map((r) => ({ key: r.key, number: r.order.number, clinic: r.clinic ?? '', work: [r.order.work, r.order.shade].filter(Boolean).join(' · '), dueOn: r.order.dueOn!, open: () => show(r) })),
+      ...waitingOwn.map((o) => ({ key: `own-${o.id}`, number: o.number, clinic: own?.clients.find((c) => c.id === o.clientId)?.name ?? '', work: workLine(o), dueOn: o.dueOn!, open: () => openOwn(o.id) })),
+    ]
+    return <LabUrgent lang={lang} items={items} />
+  }
   const teamTr = teamText(lang)
   const tabLabels = { orders: teamTr('tabOrders'), own: ownText(lang)('tab'), team: teamTr('tabTeam'), mine: teamTr('tabMine') }
 
@@ -170,14 +191,14 @@ export function LabCabinet() {
           </header>
           {tabs.length > 1 && (
             <div className="lab-tabs" role="group" aria-label={tr('title')}>
-              {tabs.map((x) => <button key={x} type="button" className="btn" aria-pressed={shown === x} onClick={() => setTab(x)}>{tabLabels[x]}</button>)}
+              {tabs.map((x) => <button key={x} type="button" className="btn" aria-pressed={shown === x} onClick={() => pick(x)}>{tabLabels[x]}</button>)}
             </div>
           )}
           {shown === 'team' ? <LabTeam key={fresh} lang={lang} />
             : shown === 'mine' ? <LabTasks key={fresh} lang={lang} />
               : shown === 'own'
-                ? <LabOwn key={fresh} lang={lang} onTeam={() => setTab('team')} onFirst={() => void load()} note={view.data.clinics.length === 0 && !view.data.technician ? tr('none', { phone: formatPhone(view.data.labPhone) }) : undefined} />
-                : <LabRows lang={lang} rows={rows} onOpen={show} />}
+                ? <LabOwn key={`${fresh}-${start ?? ''}`} lang={lang} start={start} top={urgent} onOwn={setOwn} onTeam={() => pick('team')} onFirst={() => void load()} note={view.data.clinics.length === 0 && !view.data.technician ? tr('none', { phone: formatPhone(view.data.labPhone) }) : undefined} />
+                : <>{urgent((id) => pick('own', id))}<LabRows lang={lang} rows={rows} onOpen={show} /></>}
           <div className="supplier-card lab-news">
             <span>{tr(!view.data.notified ? 'newsOff' : lab ? 'newsOn' : 'tasksOn')}</span>
             <button type="button" className="btn" disabled={busy} onClick={() => void setNews(!view.data.notified)}>{tr(view.data.notified ? 'turnOff' : 'turnOn')}</button>
