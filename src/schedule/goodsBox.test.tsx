@@ -88,3 +88,14 @@ test('карточка приёма (2026-12-11): без своей ссылки
   rerender(<QueryClientProvider client={client}><GoodsBox appointment={a} addLink={false} adding onAdding={() => {}} /></QueryClientProvider>)
   expect(await screen.findByRole('note')).toHaveTextContent('вкладка «Товары»')
 })
+
+test('«Оплату принимает только регистратура»: врач видит проданное, но не продаёт и не отменяет', async () => {
+  const sold: Sale[] = [{ id: 91, name: 'Паста зубная', qty: 1, priceSom: 300, amountSom: 300, method: 'CASH', by: 'Айпери', at: '2026-12-09T05:00:00Z', cancellable: true }]
+  server.use(http.get('*/api/appointments/41/goods', () => HttpResponse.json(sold)))
+  render(<QueryClientProvider client={new QueryClient()}><GoodsBox appointment={a} readOnly /></QueryClientProvider>)
+
+  const list = await screen.findByRole('list', { name: 'Проданные товары' })
+  expect(within(list).getByText(/Паста зубная × 1/)).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Отменить продажу: Паста зубная' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: '＋ Товар' })).not.toBeInTheDocument()
+})

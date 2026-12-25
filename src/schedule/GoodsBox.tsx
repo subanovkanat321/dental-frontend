@@ -19,8 +19,10 @@ const METHOD_NAME: Record<string, string> = { CASH: 'наличные', TRANSFER
  * сумму считает сервер, склад списывается «продажей». Деньги — отдельно от оплаты приёма: в выручку и процент врача не
  * входят, в «Кассе дня» — строкой «Товары». Показываем тому, кто принимает оплату (сервер проверяет сам).
  */
-export function GoodsBox({ appointment: a, addLink = true, adding: given, onAdding }: {
+export function GoodsBox({ appointment: a, addLink = true, adding: given, onAdding, readOnly = false }: {
   appointment: Appointment
+  /** Только смотреть проданное: врач при «Оплату принимает только регистратура» — продаёт и отменяет регистратура */
+  readOnly?: boolean
   /** Своя ссылка «＋ Товар»; в карточке приёма её нет — «⋯ → Продать товар» (2026-12-11) */
   addLink?: boolean
   /** Форма продажи открыта снаружи (из «⋯») */
@@ -57,7 +59,7 @@ export function GoodsBox({ appointment: a, addLink = true, adding: given, onAddi
             <li key={s.id}>
               <span>🛍 {s.name} × {s.qty} — <b className="num">{somText(s.amountSom)}</b>
                 <span className="hint"> · {METHOD_NAME[s.method ?? ''] ?? ''}{s.by ? ` · ${s.by}` : ''}</span></span>
-              {s.cancellable && (
+              {s.cancellable && !readOnly && (
                 <button type="button" className="btn ghost small" aria-label={`Отменить продажу: ${s.name}`} disabled={cancel.isPending}
                   onClick={() => void ask(`Отменить продажу «${s.name}» × ${s.qty}? Товар вернётся на склад.`, { ok: 'Отменить продажу' })
                     .then((ok) => ok && cancel.mutate(s))}>✕</button>
@@ -68,7 +70,7 @@ export function GoodsBox({ appointment: a, addLink = true, adding: given, onAddi
       )}
       {list.length > 1 && <p className="hint small">Товары всего: {somText(total)}</p>}
       {cancel.error && <p className="error" role="alert">{cancel.error.message}</p>}
-      {adding ? <SellForm a={a} onDone={(l) => { put(l); setAdding(false) }} onCancel={() => setAdding(false)} />
+      {readOnly ? null : adding ? <SellForm a={a} onDone={(l) => { put(l); setAdding(false) }} onCancel={() => setAdding(false)} />
         : addLink && <button type="button" className="link" onClick={() => setAdding(true)}>＋ Товар</button>}
     </div>
   )

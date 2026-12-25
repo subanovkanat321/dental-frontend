@@ -507,7 +507,7 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
                 viaTransfer={payOpen?.at === payKey && payOpen.transfer === true} quiet={!payMain || a.payReportSom != null} />
               {/* Товары (шаг 9Б): продажа щётки или ирригатора — отдельно от оплаты приёма; ассистент оплату не принимает.
                   Проданное — строками здесь; продать — «⋯ → Продать товар», форма — здесь же */}
-              {!isAssistant(me) && <GoodsBox appointment={a} addLink={false} adding={selling} onAdding={setSelling} />}
+              {!isAssistant(me) && <GoodsBox appointment={a} addLink={false} adding={selling} onAdding={setSelling} readOnly={mustSendToCashier(me)} />}
             </div>
           )}
           {/* «Записать на следующий визит»: главная — внизу (телефон) или здесь залитой (компьютер); при оплате или
@@ -676,7 +676,8 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
           onSelect: () => { setTagging(true); requestAnimationFrame(() => scrollTo('.appt-tagging')) } } : null,
     canEdit && a.patient.id != null && a.patient.sourceId == null && !sourceOpen
       ? { label: 'Откуда узнал о клинике', hint: 'для отчёта о рекламе', icon: 'user' as const, group: more, onSelect: () => { setSourceOpen(true); toAdding() } } : null,
-    a.status === 'DONE' && seesMoney && !isAssistant(me) && !selling
+    // «Оплату принимает только регистратура»: товар — тоже деньги в кассу, врач его не продаёт (сервер откажет)
+    a.status === 'DONE' && seesMoney && !isAssistant(me) && !mustSendToCashier(me) && !selling
       ? { label: 'Продать товар', hint: 'щётка, паста — отдельно от оплаты', icon: 'pay' as const, group: more,
           onSelect: () => { setSelling(true); requestAnimationFrame(() => scrollTo('.goods-box')) } } : null,
     // Удалить насовсем — только владелец Tish (клиники отменяют)
