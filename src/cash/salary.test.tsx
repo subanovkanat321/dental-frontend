@@ -76,6 +76,23 @@ test('зарплата: условия 30% + оклад, к выплате, вы
   expect(sent).toEqual([{ percent: 30, baseSom: 10000, rentSom: 0, rentPercent: 0, byTimesheet: false, labPercent: 0, percentAfterCosts: false }, { month: expect.stringMatching(/^\d{4}-\d{2}$/), amountSom: 25000 }])
 })
 
+test('врачу без условий — «их задаёт руководитель», а не кнопка, которой у него нет (2026-12-25)', async () => {
+  const mine: Row = { doctorId: 1, doctor: 'Айгерим Садыкова', percent: 0, baseSom: 0, revenueSom: 2500, dueSom: 0, paidSom: 0, former: false, earnedSom: 0,
+    rentFixedSom: 0, rentSom: 0, owesSom: 0, rentReceivedSom: 0, byTimesheet: false, baseAccruedSom: 0, labPercent: 0, expensesSom: 0, labSom: 0,
+    labNoExpenseSom: 0, rentWaiting: false, percentAfterCosts: false, materialsSom: 0, percentBaseSom: 0 }
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json({ ...me, admin: false })),
+    http.get('*/api/appointments/debts', () => HttpResponse.json([])),
+    http.get('*/api/salaries', () => HttpResponse.json([mine])),
+  )
+  window.location.hash = '/cash/salary'
+  renderApp()
+  const card = await screen.findByRole('region', { name: 'Зарплата: Айгерим Садыкова' })
+  expect(card).toHaveTextContent('Условия не заданы — «К выплате» считается как 0. Их задаёт руководитель.')
+  expect(card).not.toHaveTextContent('Нажмите «Задать процент и оклад»')
+  expect(within(card).queryByRole('button', { name: /Задать процент и оклад/ })).not.toBeInTheDocument()
+})
+
 test('бывший сотрудник: выплата месяца осталась в истории, без «Условий» и «Выплатить»', async () => {
   const former: Row = { assistantId: 7202, doctor: 'Бермет (больше не работает)', percent: 0, baseSom: 0, revenueSom: 0, dueSom: 0, paidSom: 8000, former: true, earnedSom: 0, rentFixedSom: 0, rentSom: 0, owesSom: 0, rentReceivedSom: 0, byTimesheet: false, baseAccruedSom: 0, labPercent: 0, expensesSom: 0, labSom: 0, labNoExpenseSom: 0, rentWaiting: false, percentAfterCosts: false, materialsSom: 0, percentBaseSom: 0 }
   server.use(

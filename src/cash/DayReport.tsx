@@ -29,13 +29,14 @@ export function DayReport({ day, d }: { day: string; d: Day }) {
   const revenueSom = d.inSom + d.goodsSom
   const balance = revenueSom - expensesSom - refundsSom
   return (
-    <section className="day-report" aria-label="Отчёт за день">
+    <section className="day-report-box" aria-label="Отчёт за день">
+      <div className="day-report">
       <div className="day-report-col">
         <h3>Выручка</h3>
         <dl>
           {METHODS.filter(([k]) => (d.inByMethod?.[k] ?? 0) > 0).map(([k, title]) => <div key={k}><dt>{title}</dt><dd className="num">{somText(d.inByMethod![k]!)}</dd></div>)}
           {d.goodsSom > 0 && <div><dt>Товары</dt><dd className="num">{somText(d.goodsSom)}</dd></div>}
-          <div className="total"><dt>Итого</dt><dd className="num"><AnimatedSom som={revenueSom} /></dd></div>
+          <div className="day-total"><dt>Итого</dt><dd className="num"><AnimatedSom som={revenueSom} /></dd></div>
         </dl>
       </div>
       <div className="day-report-col">
@@ -43,14 +44,14 @@ export function DayReport({ day, d }: { day: string; d: Day }) {
         <dl>
           {[...byCategory].map(([category, sum]) => <div key={category}><dt>{category}</dt><dd className="num">{somText(sum)}</dd></div>)}
           {byCategory.size === 0 && <div><dt className="hint">за день нет</dt><dd /></div>}
-          <div className="total"><dt>Итого</dt><dd className="num">{somText(expensesSom)}</dd></div>
+          <div className="day-total"><dt>Итого</dt><dd className="num">{somText(expensesSom)}</dd></div>
         </dl>
       </div>
       <div className="day-report-col">
         <h3>Возвраты</h3>
         <dl>
           {d.refunds?.length === 0 && <div><dt className="hint">за день нет</dt><dd /></div>}
-          <div className="total"><dt>Итого</dt><dd className="num">{somText(refundsSom)}</dd></div>
+          <div className="day-total"><dt>Итого</dt><dd className="num">{somText(refundsSom)}</dd></div>
         </dl>
       </div>
       <div className="day-report-col saldo">
@@ -58,8 +59,9 @@ export function DayReport({ day, d }: { day: string; d: Day }) {
         <dl>
           <div><dt>Доход</dt><dd className="num">{somText(revenueSom)}</dd></div>
           <div><dt>Расход и возвраты</dt><dd className="num">{somText(expensesSom + refundsSom)}</dd></div>
-          <div className={`total ${balance < 0 ? 'neg' : ''}`}><dt>Итого</dt><dd className="num">{somText(balance)}</dd></div>
+          <div className={`day-total ${balance < 0 ? 'neg' : ''}`}><dt>Итого</dt><dd className="num">{somText(balance)}</dd></div>
         </dl>
+      </div>
       </div>
     </section>
   )

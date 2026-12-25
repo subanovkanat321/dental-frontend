@@ -244,7 +244,7 @@ function SalaryCard({ row: r, month, seesAll, independent, me }: { row: Row; mon
       {r.former
         ? <p className="hint">Убран из «Персонала» — выплата за этот месяц сохранена в истории. Вернёте в клинику — она снова будет в его строке.</p>
         : noTerms && !editing
-          ? <p className="tone-wait">Условия не заданы — «К выплате» считается как 0. Нажмите «Задать процент и оклад».</p>
+          ? <p className="tone-wait">Условия не заданы — «К выплате» считается как 0. {you ? 'Их задаёт руководитель.' : 'Нажмите «Задать процент и оклад».'}</p>
           : !noTerms && <p className="hint">Условия: {termsText(r, independent)}</p>}
       {/* «＋ Мой расход» и «Мои расходы −N сом» за месяц — у врача; руководитель видит и добавляет расходы любого врача */}
       {me && r.doctorId != null && !r.former && (

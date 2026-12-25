@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom'
 import type { Schemas } from '../api/client'
 import { useBack } from '../lib/back'
 import { useReviewAsks, useSendReview } from './reviewLinks'
+import { plural } from '../lib/plural'
 import { dayTitle, dateOf, timeOf } from '../lib/time'
 import './askReview.css'
 import { SheetHead } from '../layout/SheetHead'
@@ -16,13 +17,13 @@ type Candidate = Schemas['ReviewLinksCandidate']
  */
 export function ReviewAsksChip({ count, onOpen }: { count: number; onOpen: () => void }) {
   if (!count) return null
-  const who = count === 1 ? 'пациента' : 'пациентов'
   return (
     <button type="button" className="ask-review-line" onClick={onOpen}
-      aria-label={`Попросить отзыв у ${count} ${who} без Telegram`}>
+      aria-label={`Попросить отзыв у ${count} ${plural(count, 'пациента', 'пациентов', 'пациентов')} без Telegram`}>
       <span className="ask-review-ico" aria-hidden="true">⭐</span>
       <span className="ask-review-text"><b>Попросить отзыв</b>
-        <span className="hint small">{count} {who} без Telegram — бот их не спросит, отправите в WhatsApp</span></span>
+        <span className="hint small">{count} {plural(count, 'пациент', 'пациента', 'пациентов')} без Telegram — бот {count === 1 ? 'его' : 'их'} не
+          спросит, отправите в WhatsApp</span></span>
       <span className="ask-review-go" aria-hidden="true">{count} ›</span>
     </button>
   )

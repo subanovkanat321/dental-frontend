@@ -43,6 +43,10 @@ export function useBarFit(ref: RefObject<HTMLElement | null>, key: string) {
     const items = [...el.querySelectorAll<HTMLElement>(':scope > :not(.cancelled), :scope > .cancelled > .cancelled-toggle')]
       .map((x) => x.getBoundingClientRect()).filter((r) => r.height > 0)
     if (!items.length) return null
+    // Ряд чипов врачей прокручивается вбок сам, поэтому «не помещается» по нему не видно: последнего врача срезал край
+    // («Ортодонтова Салтан…» на ноутбуке 1280, 2026-12-25) — тоже повод оставить на чипах только имена
+    const chips = el.querySelector<HTMLElement>(':scope > .doctor-chips')
+    if (chips && chips.scrollWidth > chips.clientWidth + 1) return false
     const top = Math.min(...items.map((r) => r.bottom))
     return items.every((r) => r.top < top)
   })

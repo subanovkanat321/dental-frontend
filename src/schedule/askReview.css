@@ -16,5 +16,6 @@
 .ask-review-line:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .ask-review-ico { font-size: 1.4rem; line-height: 1; }
 .ask-review-text { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; }
-.ask-review-text b { color: var(--accent-text); }
-.ask-review-go { flex: none; font-weight: 700; color: var(--accent-text); white-space: nowrap; }
+/* --accent-text — это белый текст НА акценте; здесь фон светлый, нужен сам акцент */
+.ask-review-text b { color: var(--link); }
+.ask-review-go { flex: none; font-weight: 700; color: var(--link); white-space: nowrap; }

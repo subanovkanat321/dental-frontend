@@ -1,22 +1,28 @@
-/* «Отчёт за день»: четыре колонки-карточки, на телефоне — друг под другом */
+/* «Отчёт за день»: четыре колонки-карточки. Сколько их в ряд, решает ширина самого отчёта, а не окна: на ноутбуке 1280 рядом
+   меню и поля, четыре не помещались — «Итого 6 500 со» срезал край плитки (проверка клиники, 2026-12-25) */
+.day-report-box { container-type: inline-size; }
 .day-report { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
-.day-report-col { padding: 12px 14px; border-radius: 14px; background: var(--sunken); }
-.day-report-col h3 { margin: 0 0 8px; font-size: .95rem; }
+.day-report-col { min-width: 0; padding: 12px 14px; border-radius: 14px; background: var(--sunken); }
+.day-report .day-report-col h3 { margin: 0 0 8px; font-size: .95rem; }
 .day-report-col dl { margin: 0; display: grid; gap: 6px; }
-.day-report-col dl > div { display: flex; justify-content: space-between; gap: 8px; }
-.day-report-col dt { color: var(--hint); }
-.day-report-col dd { margin: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.day-report-col .total { padding-top: 6px; border-top: 1px solid var(--line-strong); font-weight: 700; }
-.day-report-col .total dt { color: var(--text); }
+/* Длинная статья или большая сумма — сумма уходит под подпись, а не за край */
+.day-report-col dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; }
+.day-report-col dt { min-width: 0; overflow-wrap: anywhere; color: var(--hint); }
+.day-report-col dd { margin: 0 0 0 auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Свой класс, а не общий .total: тот — крупная цифра с бирюзовым градиентом, и на тёмной плитке «Сальдо дня» итога не было видно */
+.day-report-col .day-total { align-items: baseline; padding-top: 6px; border-top: 1px solid var(--line-strong); font-weight: 700; }
+.day-report-col .day-total dt { color: var(--text); }
+.day-report-col .day-total dd { font-size: 1.25rem; }
 .day-report-col .neg dd { color: var(--bad, #b42318); }
-@media (max-width: 900px) { .day-report { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 520px) { .day-report { grid-template-columns: 1fr; } }
+@container (max-width: 1080px) { .day-report { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container (max-width: 480px) { .day-report { grid-template-columns: 1fr; } }
 
 /* Цветные акценты колонок (мягкие пастельные, как в современных дашбордах) и тёмная карточка сальдо */
 .day-report-col:nth-child(1) { background: color-mix(in srgb, #2e8b57 12%, var(--card, #fff)); }
 .day-report-col:nth-child(2) { background: color-mix(in srgb, #e0a030 14%, var(--card, #fff)); }
 .day-report-col:nth-child(3) { background: color-mix(in srgb, #c62f2f 9%, var(--card, #fff)); }
 .day-report-col.saldo { background: linear-gradient(145deg, #0b6e66, #08607a); color: #fff; }
-.day-report-col.saldo dt, .day-report-col.saldo .total dt { color: rgba(255, 255, 255, .8); }
-.day-report-col.saldo .total { border-top-color: rgba(255, 255, 255, .35); }
-.day-report-col.saldo .total.neg dd { color: #ffd4d4; }
+.day-report .day-report-col.saldo h3, .day-report-col.saldo dd { color: #fff; }
+.day-report-col.saldo dt, .day-report-col.saldo .day-total dt { color: rgba(255, 255, 255, .85); }
+.day-report-col.saldo .day-total { border-top-color: rgba(255, 255, 255, .35); }
+.day-report-col.saldo .day-total.neg dd { color: #ffd4d4; }

@@ -1,10 +1,11 @@
-import { screen, within } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../api/client'
 import { appointment, contactMenu, me, pickContact, renderApp } from '../test/fixtures'
 import { server } from '../test/server'
+import { ReviewAsksChip } from './AskReview'
 
 type Appointment = Schemas['AppointmentView']
 
@@ -92,6 +93,18 @@ test('пациент в Telegram или уже оценил — кнопки н�
   expect(await screen.findByText(/оценка пациента · по ссылке/)).toBeInTheDocument()
   await user.click(contactMenu(screen.getByRole('complementary', { name: 'Карточка приёма' }))!)
   expect(screen.getAllByRole('menuitem').map((i) => i.querySelector('.menu-text')?.firstChild?.textContent)).toEqual(['Позвонить', 'Написать в WhatsApp', 'Пригласить в Telegram-бот'])
+})
+
+test('плашка «Попросить отзыв»: число согласовано с «пациентом», один — «его»', () => {
+  const { rerender } = render(<ReviewAsksChip count={1} onOpen={() => {}} />)
+  const chip = () => screen.getByRole('button', { name: /^Попросить отзыв у/ })
+  expect(chip()).toHaveAccessibleName('Попросить отзыв у 1 пациента без Telegram')
+  expect(chip()).toHaveTextContent('1 пациент без Telegram — бот его не спросит, отправите в WhatsApp')
+  for (const [n, seen, said] of [[4, '4 пациента', '4 пациентов'], [5, '5 пациентов', '5 пациентов'], [21, '21 пациент', '21 пациента']] as const) {
+    rerender(<ReviewAsksChip count={n} onOpen={() => {}} />)
+    expect(chip()).toHaveAccessibleName(`Попросить отзыв у ${said} без Telegram`)
+    expect(chip()).toHaveTextContent(`${seen} без Telegram — бот их не спросит`)
+  }
 })
 
 test('«Попросить отзыв» — не в «Расписании», а в «Пациенты → Оценки · 1» (2026-12-02): список с кнопкой WhatsApp у каждого', async () => {
