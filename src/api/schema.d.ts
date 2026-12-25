@@ -1284,6 +1284,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{id}/birth-date": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["birthDate"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patient/smile/reminders": {
         parameters: {
             query?: never;
@@ -3572,6 +3588,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/web/l/own/orders/{id}/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["tasks"];
+        put?: never;
+        post: operations["assign_3"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/web/l/own/orders/{id}/paid": {
         parameters: {
             query?: never;
@@ -3581,7 +3613,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["paid_2"];
+        post: operations["pay_1"];
         delete: operations["unpaid"];
         options?: never;
         head?: never;
@@ -3598,6 +3630,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["rename_4"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/web/l/own/clients/{id}/unpay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["unpayClient"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/web/l/own/clients/{id}/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["payClient"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3645,7 +3709,7 @@ export interface paths {
         };
         get: operations["ofOrder"];
         put?: never;
-        post: operations["assign_3"];
+        post: operations["assign_4"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4477,7 +4541,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["pay_1"];
+        post: operations["pay_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5117,7 +5181,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["pay_2"];
+        post: operations["pay_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5821,7 +5885,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["pay_3"];
+        post: operations["pay_4"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6845,7 +6909,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["assign_4"];
+        post: operations["assign_5"];
         delete: operations["unassign"];
         options?: never;
         head?: never;
@@ -6909,7 +6973,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["tasks"];
+        post: operations["tasks_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6989,7 +7053,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["paid_3"];
+        post: operations["paid_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7453,7 +7517,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["pay_4"];
+        post: operations["pay_5"];
         delete: operations["unpay_1"];
         options?: never;
         head?: never;
@@ -7597,7 +7661,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["pay_5"];
+        post: operations["pay_6"];
         delete?: never;
         options?: never;
         head?: never;
@@ -17081,6 +17145,10 @@ export interface components {
             relation?: "MOTHER" | "FATHER" | "PARENT" | "GRANDMOTHER" | "GRANDFATHER" | "GUARDIAN" | "OTHER";
             phone?: string;
         };
+        PatientControllerBirthDateRequest: {
+            /** Format: date */
+            birthDate?: string;
+        };
         MySmileReminders: {
             enabled: boolean;
         };
@@ -19254,27 +19322,13 @@ export interface components {
             told?: string;
             /** Format: date-time */
             toldAt?: string;
+            /** Format: int32 */
+            paidSom: number;
             /** Format: date-time */
             paidAt?: string;
+            makers?: string;
             /** Format: date-time */
             createdAt: string;
-        };
-        LabClientViewsLabName: {
-            name?: string;
-        };
-        LabClientViewsClient: {
-            /** Format: int64 */
-            id: number;
-            name: string;
-            phone: string;
-            url?: string;
-            /** Format: int32 */
-            open: number;
-            /** Format: int64 */
-            dueSom: number;
-            /** Format: date-time */
-            seenAt?: string;
-            inTish: boolean;
         };
         LabTeamViewsTaskDraft: {
             /** Format: int64 */
@@ -19297,6 +19351,31 @@ export interface components {
             tasks: components["schemas"]["LabTeamViewsTask"][];
             techs: components["schemas"]["LabTeamViewsChoice"][];
             rates: components["schemas"]["LabTeamViewsRate"][];
+        };
+        LabClientViewsPay: {
+            /** Format: int64 */
+            som?: number;
+        };
+        LabClientViewsLabName: {
+            name?: string;
+        };
+        LabClientViewsUnpay: {
+            /** Format: date-time */
+            paidAt?: string;
+        };
+        LabClientViewsClient: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            phone: string;
+            url?: string;
+            /** Format: int32 */
+            open: number;
+            /** Format: int64 */
+            dueSom: number;
+            /** Format: date-time */
+            seenAt?: string;
+            inTish: boolean;
         };
         LabLinkViewsLogin: {
             /** @enum {string} */
@@ -22737,10 +22816,29 @@ export interface components {
         LabTeamViewsTeam: {
             techs: components["schemas"]["LabTeamViewsTech"][];
         };
+        LabClientViewsMoney: {
+            /** Format: int64 */
+            dueSom: number;
+            /** Format: int64 */
+            monthSom: number;
+            /** Format: int64 */
+            workingSom: number;
+        };
         LabClientViewsOwn: {
             labName?: string;
             clients: components["schemas"]["LabClientViewsClient"][];
             orders: components["schemas"]["LabClientViewsOrder"][];
+            money: components["schemas"]["LabClientViewsMoney"];
+            payments: components["schemas"]["LabClientViewsPayment"][];
+        };
+        LabClientViewsPayment: {
+            /** Format: int64 */
+            clientId: number;
+            /** Format: date-time */
+            paidAt: string;
+            /** Format: int64 */
+            som: number;
+            orders: number[];
         };
         LabLinkViewsBoard: {
             clinicName: string;
@@ -22788,6 +22886,8 @@ export interface components {
             dueOn?: string;
             /** Format: int32 */
             priceSom?: number;
+            /** Format: int32 */
+            paidSom: number;
             paid: boolean;
             /** @enum {string} */
             status: "ACCEPTED" | "IN_WORK" | "FITTING_READY" | "DONE" | "SHIPPED";
@@ -30266,6 +30366,32 @@ export interface operations {
             };
         };
     };
+    birthDate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatientControllerBirthDateRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientView"];
+                };
+            };
+        };
+    };
     reminders: {
         parameters: {
             query?: never;
@@ -35154,7 +35280,7 @@ export interface operations {
             };
         };
     };
-    paid_2: {
+    tasks: {
         parameters: {
             query?: never;
             header?: never;
@@ -35164,6 +35290,58 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabTeamViewsOrderTasks"];
+                };
+            };
+        };
+    };
+    assign_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabTeamViewsTaskDraft"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabTeamViewsOrderTasks"];
+                };
+            };
+        };
+    };
+    pay_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["LabClientViewsPay"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -35217,6 +35395,58 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    unpayClient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabClientViewsUnpay"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabClientViewsClient"];
+                };
+            };
+        };
+    };
+    payClient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabClientViewsPay"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabClientViewsClient"];
+                };
             };
         };
     };
@@ -35301,7 +35531,7 @@ export interface operations {
             };
         };
     };
-    assign_3: {
+    assign_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -37102,7 +37332,7 @@ export interface operations {
             };
         };
     };
-    pay_1: {
+    pay_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -38299,7 +38529,7 @@ export interface operations {
             };
         };
     };
-    pay_2: {
+    pay_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -39608,7 +39838,7 @@ export interface operations {
             };
         };
     };
-    pay_3: {
+    pay_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -41464,7 +41694,7 @@ export interface operations {
             };
         };
     };
-    assign_4: {
+    assign_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -41622,7 +41852,7 @@ export interface operations {
             };
         };
     };
-    tasks: {
+    tasks_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -41741,7 +41971,7 @@ export interface operations {
             };
         };
     };
-    paid_3: {
+    paid_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -42551,7 +42781,7 @@ export interface operations {
             };
         };
     };
-    pay_4: {
+    pay_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -42873,7 +43103,7 @@ export interface operations {
             };
         };
     };
-    pay_5: {
+    pay_6: {
         parameters: {
             query?: never;
             header?: never;

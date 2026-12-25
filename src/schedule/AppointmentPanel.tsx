@@ -1,6 +1,7 @@
 import { kindText, markText, statusTone } from '../lib/whatsapp'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CommentWithDuplicates } from '../patients/Duplicates'
+import { BirthLine } from '../patients/BirthLine'
 import { KidInfo } from '../patients/KidInfo'
 import { ask } from '../lib/confirm'
 import { confirmLeave, guarded } from '../lib/unsaved'
@@ -790,6 +791,7 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
           <PatientHistory appointment={a} me={me} />
         </div>
         <KidInfo patient={a.patient} />
+        <BirthLine key={a.patient.id} patient={a.patient} canEdit={canEdit} />
         {/* Врачу на приёме комментарий записи («Боится уколов») — здесь, у пациента, а не в свёрнутой «О записи» */}
         {doctorView && commentBlock}
       </section>

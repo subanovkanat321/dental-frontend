@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { beforeEach, expect, test } from 'vitest'
@@ -7,6 +7,7 @@ import { beforeEach, expect, test } from 'vitest'
 import type { Schemas } from '../api/client'
 import { LabInvite } from '../lab/LabInvite'
 import { labInvite } from '../lib/labInvite'
+import { ConfirmHost } from '../layout/Confirm'
 import { server } from '../test/server'
 import { waitForSlow } from '../test/wait'
 import { LabOrderPage } from './LabOrderPage'
@@ -17,14 +18,15 @@ type Own = Schemas['LabClientViewsOwn']
 const TOKEN = 'a'.repeat(43)
 const URL_ = `https://tish.test/l#c.${TOKEN}`
 const client = (over: Partial<OwnClient> = {}): OwnClient => ({ id: 3, name: 'Улыбка', phone: '996700000973', url: URL_, open: 1, dueSom: 0, inTish: false, ...over })
-const order = (over: Partial<OwnOrder> = {}): OwnOrder => ({ id: 9, clientId: 3, number: 4, work: 'Коронка', teeth: '36', shade: 'A2', mark: 'К-12', dueOn: '2099-02-10', priceSom: 6000, status: 'ACCEPTED', createdAt: '2026-12-25T05:00:00Z', ...over })
+const order = (over: Partial<OwnOrder> = {}): OwnOrder => ({ id: 9, clientId: 3, number: 4, work: 'Коронка', teeth: '36', shade: 'A2', mark: 'К-12', dueOn: '2099-02-10', priceSom: 6000, status: 'ACCEPTED', paidSom: 0, createdAt: '2026-12-25T05:00:00Z', ...over })
 
 /** Фальшивый кабинет: вошли по номеру, ни одна клиника Tish его ещё не указала. */
-function cabinet(own: Own) {
-  const state = { own }
+function cabinet(own: Pick<Own, 'labName' | 'clients' | 'orders'> & Partial<Own>) {
+  const state = { own: { payments: [], money: { dueSom: 0, monthSom: 0, workingSom: 0 }, ...own } satisfies Own }
   server.use(
     http.get('*/web/l/login', () => HttpResponse.json({ state: 'done' })),
     http.get('*/web/l/my', () => HttpResponse.json({ labPhone: '996700000971', notified: true, technician: false, team: false, clinics: [] } satisfies Schemas['LabLinkViewsCabinet'])),
+    http.get('*/web/l/own/orders/:id/tasks', () => HttpResponse.json({ tasks: [], techs: [], rates: [] } satisfies Schemas['LabTeamViewsOrderTasks'])),
     http.get('*/web/l/own', () => HttpResponse.json(state.own)),
   )
   return state
@@ -45,7 +47,7 @@ test('Первый заказ: клиника, работа и название 
     sent.push(body)
     if (body.clientPhone === '12') return HttpResponse.json({ errors: [{ field: 'clientPhone', message: 'Проверьте номер' }] }, { status: 422 })
     const o = order({ teeth: undefined, shade: undefined, mark: undefined, dueOn: undefined, priceSom: undefined })
-    state.own = { labName: 'Проба-Лаб', clients: [client()], orders: [o] }
+    state.own = { ...state.own, labName: 'Проба-Лаб', clients: [client()], orders: [o] }
     return HttpResponse.json(o)
   }))
   const user = userEvent.setup()
@@ -102,11 +104,48 @@ test('Сообщения: срок — пока делают, сумма — к�
   expect(bill).not.toMatch(/№ [56]/)
 })
 
+test('Клиника заплатила частью: сумма уходит серверу, остаток виден, ошибочную оплату отменяют', async () => {
+  const money = { dueSom: 6000, monthSom: 0, workingSom: 0 }
+  const state = cabinet({ labName: 'Проба-Лаб', clients: [client({ dueSom: 6000 })], orders: [order({ status: 'DONE', makers: 'Азамат ✓' })], money })
+  const calls: unknown[] = []
+  server.use(
+    http.post('*/web/l/own/clients/3/pay', async ({ request }) => {
+      calls.push(await request.json())
+      state.own = { ...state.own, clients: [client({ dueSom: 2000 })], orders: [order({ status: 'DONE', paidSom: 4000 })], money: { ...money, dueSom: 2000, monthSom: 4000 },
+        payments: [{ clientId: 3, paidAt: '2026-12-25T07:00:00Z', som: 4000, orders: [4] }] }
+      return HttpResponse.json(client({ dueSom: 2000 }))
+    }),
+    http.post('*/web/l/own/clients/3/unpay', async ({ request }) => {
+      calls.push(await request.json())
+      state.own = { ...state.own, payments: [], money }
+      return HttpResponse.json(client())
+    }),
+  )
+  const user = userEvent.setup()
+  render(<><LabOrderPage /><ConfirmHost /></>)
+  expect(await screen.findByRole('region', { name: 'Вам должны' })).toHaveTextContent(/6\s000/)
+  expect(screen.getByText('👤 Азамат ✓')).toBeInTheDocument()
+  await user.click(screen.getByText('Улыбка'))
+  await user.click(screen.getByRole('button', { name: 'Принять оплату' }))
+  const sum = screen.getByLabelText('Сколько заплатили, сом')
+  expect(sum).toHaveValue(6000)
+  await user.clear(sum)
+  await user.type(sum, '6001')
+  expect(screen.getByRole('button', { name: 'Записать оплату' })).toBeDisabled()
+  await user.clear(sum)
+  await user.type(sum, '4000')
+  await user.click(screen.getByRole('button', { name: 'Записать оплату' }))
+  expect(await screen.findByText(/внесено 4\s000 сом, осталось 2\s000 сом/)).toBeInTheDocument()
+  await user.click(await screen.findByRole('button', { name: 'Отменить' }))
+  await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Отменить' }))
+  await waitForSlow(() => expect(calls).toEqual([{ som: 4000 }, { paidAt: '2026-12-25T07:00:00Z' }]))
+})
+
 test('Клиника по ссылке: работы, сумма, «Подключить клинику» запоминает лабораторию', async () => {
   window.history.replaceState(null, '', `/l#c.${TOKEN}`)
   server.use(http.get(`*/web/l/client/${TOKEN}`, () => HttpResponse.json({
     clientName: 'Улыбка', labName: 'Проба-Лаб', labPhone: '996700000971', dueSom: 6000,
-    orders: [{ number: 4, work: 'Коронка', teeth: '36', priceSom: 6000, paid: false, status: 'DONE', statusAt: '2026-12-25T06:00:00Z' }],
+    orders: [{ number: 4, work: 'Коронка', teeth: '36', priceSom: 6000, paidSom: 0, paid: false, status: 'DONE', statusAt: '2026-12-25T06:00:00Z' }],
   } satisfies Schemas['LabClientViewsClientPage'])))
   const user = userEvent.setup()
   render(<LabOrderPage />)

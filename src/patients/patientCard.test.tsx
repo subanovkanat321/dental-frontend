@@ -67,6 +67,27 @@ test('ребёнок без своего номера: шапка «Ребёно
   expect(head).toHaveTextContent('Представитель: мама, Гульнара Тестова, +996 777 222 333')
 })
 
+test('дата рождения у давнего пациента: «＋ Дата рождения» в карточке — вписали, сервер получил только её', async () => {
+  const patient = { id: 5, fullName: 'Нурлан К.', phone: '996777555666', telegram: false }
+  const card = { patient, done: 1, noShow: 0, cancelled: 0, metrics: { visits: 0, counted: 0, oftenCancels: false }, access: { medical: true, money: true }, upcoming: [], past: [] } satisfies Card
+  let sent: unknown
+  backend(card, me, [http.put('*/api/patients/5/birth-date', async ({ request }) => {
+    sent = await request.json()
+    const saved = { ...patient, birthDate: '1988-05-12' }
+    server.use(http.get('*/api/appointments/by-patient/5', () => HttpResponse.json({ ...card, patient: saved } satisfies Card)))
+    return HttpResponse.json(saved)
+  })])
+  renderApp()
+  const panel = await openCard('Нурлан К.')
+  await userEvent.click(await within(panel).findByRole('button', { name: '＋ Дата рождения' }))
+  await userEvent.click(within(panel).getByLabelText('Дата рождения', { selector: 'button' }))
+  await userEvent.type(await screen.findByLabelText('Или введите дату: ДД.ММ.ГГГГ'), '12051988')
+  await userEvent.click(within(panel).getByRole('button', { name: 'Сохранить' }))
+  expect(await within(panel).findByRole('button', { name: 'Изменить дату рождения' })).toBeInTheDocument()
+  expect(panel).toHaveTextContent('12 мая 1988')
+  expect(sent).toEqual({ birthDate: '1988-05-12' })
+})
+
 test('аллергия — пилюлей в шапке (как в карточке приёма); «Медкарта» сразу открывает медкарту; «Предстоящие» и «Прошлые визиты»', async () => {
   const anamnesis: Schemas['AnamnesisView'] = {
     items: [{ questionId: 1, code: 'ALLERGY', section: 'QUESTION', kind: 'CHECK_TEXT', title: 'Есть аллергия?', label: 'Аллергия', alert: true, yes: true, text: 'лидокаин' }],

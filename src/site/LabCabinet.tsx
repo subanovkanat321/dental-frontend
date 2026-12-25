@@ -176,7 +176,7 @@ export function LabCabinet() {
           {shown === 'team' ? <LabTeam key={fresh} lang={lang} />
             : shown === 'mine' ? <LabTasks key={fresh} lang={lang} />
               : shown === 'own'
-                ? <LabOwn key={fresh} lang={lang} note={view.data.clinics.length === 0 && !view.data.technician ? tr('none', { phone: formatPhone(view.data.labPhone) }) : undefined} />
+                ? <LabOwn key={fresh} lang={lang} onTeam={() => setTab('team')} onFirst={() => void load()} note={view.data.clinics.length === 0 && !view.data.technician ? tr('none', { phone: formatPhone(view.data.labPhone) }) : undefined} />
                 : <LabRows lang={lang} rows={rows} onOpen={show} />}
           <div className="supplier-card lab-news">
             <span>{tr(!view.data.notified ? 'newsOff' : lab ? 'newsOn' : 'tasksOn')}</span>

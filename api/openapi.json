@@ -3892,6 +3892,43 @@
         }
       }
     },
+    "/api/patients/{id}/birth-date" : {
+      "put" : {
+        "tags" : [ "patient-controller" ],
+        "operationId" : "birthDate",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PatientControllerBirthDateRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patient/smile/reminders" : {
       "put" : {
         "tags" : [ "smile-controller" ],
@@ -9595,10 +9632,10 @@
         }
       }
     },
-    "/web/l/own/orders/{id}/paid" : {
-      "post" : {
+    "/web/l/own/orders/{id}/tasks" : {
+      "get" : {
         "tags" : [ "lab-client-controller" ],
-        "operationId" : "paid_2",
+        "operationId" : "tasks",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -9608,6 +9645,77 @@
             "format" : "int64"
           }
         } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabTeamViewsOrderTasks"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "lab-client-controller" ],
+        "operationId" : "assign_3",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabTeamViewsTaskDraft"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabTeamViewsOrderTasks"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/l/own/orders/{id}/paid" : {
+      "post" : {
+        "tags" : [ "lab-client-controller" ],
+        "operationId" : "pay_1",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabClientViewsPay"
+              }
+            }
+          }
+        },
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -9664,6 +9772,80 @@
         "responses" : {
           "200" : {
             "description" : "OK"
+          }
+        }
+      }
+    },
+    "/web/l/own/clients/{id}/unpay" : {
+      "post" : {
+        "tags" : [ "lab-client-controller" ],
+        "operationId" : "unpayClient",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabClientViewsUnpay"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabClientViewsClient"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/l/own/clients/{id}/pay" : {
+      "post" : {
+        "tags" : [ "lab-client-controller" ],
+        "operationId" : "payClient",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabClientViewsPay"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabClientViewsClient"
+                }
+              }
+            }
           }
         }
       }
@@ -9751,7 +9933,7 @@
       },
       "post" : {
         "tags" : [ "lab-team-controller" ],
-        "operationId" : "assign_3",
+        "operationId" : "assign_4",
         "parameters" : [ {
           "name" : "lab",
           "in" : "path",
@@ -11977,7 +12159,7 @@
     "/api/salaries/{doctorId}/pay" : {
       "post" : {
         "tags" : [ "salary-controller" ],
-        "operationId" : "pay_1",
+        "operationId" : "pay_2",
         "parameters" : [ {
           "name" : "doctorId",
           "in" : "path",
@@ -13461,7 +13643,7 @@
     "/api/platform/clinics/{id}/payments" : {
       "post" : {
         "tags" : [ "billing-controller" ],
-        "operationId" : "pay_2",
+        "operationId" : "pay_3",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -15221,7 +15403,7 @@
     "/api/patients/{patientId}/pay" : {
       "post" : {
         "tags" : [ "patient-money-controller" ],
-        "operationId" : "pay_3",
+        "operationId" : "pay_4",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -17622,7 +17804,7 @@
     "/api/patient-questions/{id}/assign" : {
       "post" : {
         "tags" : [ "question-controller" ],
-        "operationId" : "assign_4",
+        "operationId" : "assign_5",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -17807,7 +17989,7 @@
     "/api/patient-groups/tasks" : {
       "post" : {
         "tags" : [ "segment-controller" ],
-        "operationId" : "tasks",
+        "operationId" : "tasks_1",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -17954,7 +18136,7 @@
     "/api/opening-debts/{id}/paid" : {
       "post" : {
         "tags" : [ "opening-debt-controller" ],
-        "operationId" : "paid_3",
+        "operationId" : "paid_2",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -18870,7 +19052,7 @@
     "/api/lab-orders/{id}/pay" : {
       "post" : {
         "tags" : [ "lab-controller" ],
-        "operationId" : "pay_4",
+        "operationId" : "pay_5",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -19244,7 +19426,7 @@
     "/api/families/{id}/pay" : {
       "post" : {
         "tags" : [ "family-money-controller" ],
-        "operationId" : "pay_5",
+        "operationId" : "pay_6",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -39241,6 +39423,14 @@
           }
         }
       },
+      "PatientControllerBirthDateRequest" : {
+        "properties" : {
+          "birthDate" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }
+      },
       "MySmileReminders" : {
         "properties" : {
           "enabled" : {
@@ -44762,56 +44952,23 @@
             "type" : "string",
             "format" : "date-time"
           },
+          "paidSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "paidAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "makers" : {
+            "type" : "string"
           },
           "createdAt" : {
             "type" : "string",
             "format" : "date-time"
           }
         },
-        "required" : [ "clientId", "createdAt", "id", "number", "status", "work" ]
-      },
-      "LabClientViewsLabName" : {
-        "properties" : {
-          "name" : {
-            "type" : "string"
-          }
-        }
-      },
-      "LabClientViewsClient" : {
-        "properties" : {
-          "id" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "name" : {
-            "type" : "string"
-          },
-          "phone" : {
-            "type" : "string"
-          },
-          "url" : {
-            "type" : "string"
-          },
-          "open" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "dueSom" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "seenAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "inTish" : {
-            "type" : "boolean"
-          }
-        },
-        "required" : [ "dueSom", "id", "inTish", "name", "open", "phone" ]
+        "required" : [ "clientId", "createdAt", "id", "number", "paidSom", "status", "work" ]
       },
       "LabTeamViewsTaskDraft" : {
         "properties" : {
@@ -44873,6 +45030,62 @@
           }
         },
         "required" : [ "rates", "tasks", "techs" ]
+      },
+      "LabClientViewsPay" : {
+        "properties" : {
+          "som" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
+      },
+      "LabClientViewsLabName" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          }
+        }
+      },
+      "LabClientViewsUnpay" : {
+        "properties" : {
+          "paidAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "LabClientViewsClient" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          },
+          "url" : {
+            "type" : "string"
+          },
+          "open" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "dueSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "seenAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "inTish" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "dueSom", "id", "inTish", "name", "open", "phone" ]
       },
       "LabLinkViewsLogin" : {
         "properties" : {
@@ -53496,6 +53709,23 @@
         },
         "required" : [ "techs" ]
       },
+      "LabClientViewsMoney" : {
+        "properties" : {
+          "dueSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "monthSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "workingSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "dueSom", "monthSom", "workingSom" ]
+      },
       "LabClientViewsOwn" : {
         "properties" : {
           "labName" : {
@@ -53512,9 +53742,42 @@
             "items" : {
               "$ref" : "#/components/schemas/LabClientViewsOrder"
             }
+          },
+          "money" : {
+            "$ref" : "#/components/schemas/LabClientViewsMoney"
+          },
+          "payments" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabClientViewsPayment"
+            }
           }
         },
-        "required" : [ "clients", "orders" ]
+        "required" : [ "clients", "money", "orders", "payments" ]
+      },
+      "LabClientViewsPayment" : {
+        "properties" : {
+          "clientId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "paidAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "som" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "orders" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          }
+        },
+        "required" : [ "clientId", "orders", "paidAt", "som" ]
       },
       "LabLinkViewsBoard" : {
         "properties" : {
@@ -53639,6 +53902,10 @@
             "type" : "integer",
             "format" : "int32"
           },
+          "paidSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "paid" : {
             "type" : "boolean"
           },
@@ -53651,7 +53918,7 @@
             "format" : "date-time"
           }
         },
-        "required" : [ "number", "paid", "status", "statusAt", "work" ]
+        "required" : [ "number", "paid", "paidSom", "status", "statusAt", "work" ]
       },
       "LabClientViewsClientPage" : {
         "properties" : {

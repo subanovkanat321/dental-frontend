@@ -753,3 +753,11 @@ a.catalog-doctor:focus-visible { outline: 2px solid var(--accent); outline-offse
   .patient-login-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 32px; align-items: start; }
   .patient-login .site-card .btn.primary { justify-self: start; min-width: 280px; }
 }
+.lab-money { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 6px 12px; }
+.lab-money p { margin: 0; }
+.lab-money p:first-child { display: grid; }
+.lab-money strong { font-family: var(--display); font-size: 1.7rem; }
+.lab-money p:last-child { grid-column: 1 / -1; }
+.lab-money p:empty { display: none; }
+.lab-payments { padding-top: 10px; }
+.lab-payments > p { margin: 0; }

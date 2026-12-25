@@ -2680,6 +2680,13 @@ button.status-pill:focus-visible { outline: 2px solid var(--accent); outline-off
 
 /* Ребёнок и представитель в шапке карточек пациента и приёма */
 .kid-info { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 4px 0 0; }
+/* Дата рождения — у каждого пациента: в записи, приёме и карточке */
+.birth-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 4px 0 0; }
+.birth-line.is-edit { align-items: flex-end; gap: 8px; }
+.birth-line.is-edit .field { flex: 1 1 180px; margin: 0; }
+.birth-line.is-edit .error { flex-basis: 100%; margin: 0; }
+.birth-add { justify-self: start; min-height: 32px; }
+@media (max-width: 760px) { .birth-add, .birth-line.is-edit .btn { min-height: 44px; } }
 .kid-badge { background: var(--sunken); color: var(--text); }
 .guardian-box h3 { margin-bottom: 4px; }
 /* ⭐ ВИП (V223): галочка в «Прочем» и звезда у имени в шапке карточки пациента */

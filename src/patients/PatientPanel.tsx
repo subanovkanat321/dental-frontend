@@ -11,7 +11,6 @@ import { debtLine, remindedText, seesDebts } from '../lib/debt'
 import { DebtPromiseForm, DebtRemindForm } from '../cash/DebtRemind'
 import { formatPhone, shortDate, somText } from '../lib/time'
 import { PatientMetrics } from './PatientMetrics'
-import { ageYears, childText, yearsText } from '../lib/age'
 import { ContactMenu } from '../schedule/ContactMenu'
 import { talkItems, type ContactItem } from '../schedule/contactItems'
 import { invitedHint } from '../schedule/botInvite'
@@ -36,6 +35,7 @@ import { PatientTasks } from '../tasks/PatientTasks'
 import { PatientLab } from '../lab/PatientLab'
 import { GuardianBox } from './GuardianBox'
 import { TelegramWaiting } from './TelegramWaiting'
+import { BirthLine } from './BirthLine'
 import { KidInfo } from './KidInfo'
 import { PatientExpenses } from './PatientExpenses'
 import { ContractBox } from '../contract/ContractBox'
@@ -72,11 +72,6 @@ function noShowText(n: number | undefined): string {
   const m100 = k % 100
   const word = m10 === 1 && m100 !== 11 ? 'неявка' : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? 'неявки' : 'неявок'
   return `${k} ${word}`
-}
-
-/** «34 года»: полных лет на сегодня по дате рождения 'YYYY-MM-DD'. */
-function ageText(birth: string): string {
-  return yearsText(ageYears(birth) ?? 0)
 }
 
 /**
@@ -255,11 +250,9 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
     ['more', 'Прочее'],
   ]
   const shown = tabs.some(([key]) => key === tab) && tab !== 'medical' ? tab : 'visits'
-  const child = childText(patient?.birthDate)
   // «＋ Заказ в лабораторию» — тем, кто лечит (регистратуре не нужен)
   const labs = Boolean(me.admin || me.doctorId != null || isAssistant(me))
   const about = [
-    patient?.birthDate ? `${shortDate(`${patient.birthDate}T12:00:00Z`)} (${ageText(patient.birthDate)})` : null,
     patient?.workplace ? `💼 ${patient.workplace}` : null,
   ].filter(Boolean).join(' · ')
 
@@ -289,7 +282,6 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
                 : patient?.guardian?.phone ? null
                 : patient && mine ? <button key="phone" type="button" className="link patient-add-phone" onClick={() => { setTab('more'); setEditing(true) }}>＋ Добавить номер</button>
                 : patient ? <span key="phone">без номера</span> : null,
-              patient?.birthDate && !child ? <span key="age" className="nowrap">{ageText(patient.birthDate)}</span> : null,
               patient?.telegram ? <span key="bot" className="tone-ok nowrap">в боте</span>
                 : <span key="bot">{patient?.phone || patient?.guardian?.phone ? 'без бота — WhatsApp' : 'без бота'}{patient?.botInvitedAt ? ` · ${invitedHint(patient.botInvitedAt)}` : ''}</span>,
             ].filter(Boolean).flatMap((part, i) => (i
@@ -301,6 +293,7 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
           {/* «＋ Аллергия» одним нажатием или «Аллергий нет · проверено» — в ту же анкету (ассистент анкету не правит) */}
           {patient && anamnesis.data && !isAssistant(me) && <QuickAllergy patientId={patient.id} an={anamnesis.data} />}
           <KidInfo patient={patient} />
+          {patient && <BirthLine key={patient.id} patient={patient} canEdit={Boolean(mine)} />}
           {/* Свои метки клиники (V239): чипы; руководитель и регистратура нажимают — список с ✓ */}
           {patient && <PatientTagsLine patient={patient} me={me} />}
           {/* «Не записывать» (V353): причина — только сотрудникам */}

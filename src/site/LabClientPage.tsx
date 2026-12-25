@@ -38,7 +38,7 @@ export function LabClientPage({ token }: { token: string }) {
           <li key={o.number} className="lab-task">
             <span className="lab-board-top"><strong>№ {o.number}</strong><span className="supplier-badge">{tr(o.status)}</span></span>
             <span className="lab-board-work">{workLine(o)}</span>
-            <span className="hint">{[o.status !== 'DONE' && o.status !== 'SHIPPED' && o.dueOn && tr('due', { date: linkDayText(lang, o.dueOn) }), o.priceSom != null && somText(o.priceSom), o.paid && tr('paid')].filter(Boolean).join(' · ')}</span>
+            <span className="hint">{[o.status !== 'DONE' && o.status !== 'SHIPPED' && o.dueOn && tr('due', { date: linkDayText(lang, o.dueOn) }), o.priceSom != null && somText(o.priceSom), o.paid ? tr('paid') : o.paidSom > 0 && tr('paidPart', { paid: somText(o.paidSom), rest: somText(o.priceSom! - o.paidSom) })].filter(Boolean).join(' · ')}</span>
           </li>
         ))}
       </ul>
