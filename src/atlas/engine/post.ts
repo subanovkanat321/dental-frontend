@@ -59,12 +59,18 @@ export function createPost(
   composer.addPass(new OutputPass())
   let on = true
   let frames = 0
+  // Прозрачный холст (сайт) и полупрозрачное в кадре: буфер обработки складывает их неверно — зубы выходили серыми или
+  // пересвеченными, по-разному на разных компьютерах. Такой кадр рисуем напрямую
+  let direct = false
   return {
     render() {
       // Полупрозрачное в кадре (десна челюсти, «насквозь») — AO рисует его как сплошное, и сквозь него
       // проступают тёмные контуры корней. Там — без AO; проверка раз в 20 кадров (обход сцены дешёвый, но не бесплатный)
-      if (on && frames++ % 20 === 0) ao.enabled = !hasSeeThrough(scene)
-      if (on) composer.render()
+      if (on && frames++ % 20 === 0) {
+        ao.enabled = !hasSeeThrough(scene)
+        direct = transparent && !ao.enabled
+      }
+      if (on && !direct) composer.render()
       else renderer.render(scene, camera)
     },
     setSize(width, height, pixelRatio) {

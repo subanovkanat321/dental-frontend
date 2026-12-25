@@ -98,7 +98,8 @@ export default function Atlas3dShowcase({ fallback, only }: { fallback: ReactNod
         el.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px)`
         el.classList.toggle('off', !p.visible)
         // У правого края плашка разворачивается влево — не вылезает за сцену (телефон)
-        el.classList.toggle('edge', p.x > (canvas.current?.clientWidth ?? 0) * 0.62)
+        const w = canvas.current?.clientWidth ?? 0
+        el.classList.toggle('edge', p.x > w * 0.62 || p.x + 16 + ((el.firstElementChild as HTMLElement | null)?.offsetWidth ?? 0) > w)
       })
     }
     const io = new IntersectionObserver(([entry]) => {

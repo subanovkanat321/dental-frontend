@@ -338,6 +338,9 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
       if (!r.width || r.top < s.top + s.height / 2) continue
       cover = Math.max(cover, s.bottom - r.top)
     }
+    // Сайт: челюсть высокая — её низ закрывала подпись поверх кадра (на телефоне подпись под кадром — не мешает)
+    const caption = opts.showcase && view === 'jaw' ? stage.parentElement?.querySelector('.vis-3d-caption')?.getBoundingClientRect() : null
+    if (caption?.height) cover = Math.max(cover, s.bottom - caption.top)
     return Math.min(cover, s.height * 0.5)
   }
 
@@ -457,7 +460,10 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
     }
     // Вполоборота ветви челюсти шире, и кадр «целиком» отъезжал: зубы мельчали от галочки «Корни, кость и нерв»
     // (владелец, 2026-12-16). Камера не дальше, чем спереди, — зубы того же размера, края ветвей могут уйти за кадр
-    if (yaw) d = Math.min(d, fitView(v, true).distance)
+    // На сайте — наоборот: челюсть должна быть в кадре целиком
+    if (yaw && !opts.showcase) d = Math.min(d, fitView(v, true).distance)
+    // Кадр считается по углам коробок — у челюсти они пустые, можно ближе
+    if (yaw && opts.showcase) d *= 0.9
     return { target, dir, distance: Math.max(d, 0.5) }
   }
 
@@ -570,7 +576,7 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
       if (disposed) return
       if (v === 'jaw' && !jaw && (real || g)) {
         if (real) {
-          const rj = createRealJawScene(materials, real)
+          const rj = createRealJawScene(materials, real, { clean: opts.showcase })
           rj.setChart(chart)
           jaw = rj
         } else jaw = createJawScene(materials, g!)

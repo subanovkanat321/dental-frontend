@@ -30,8 +30,12 @@ export interface JawPaint {
  * Два вида, как на КТ (по примеру Diagnocat): обычный — цветная кость полупрозрачная, видны коронки и шейки; с
  * «Корни, кость и нерв» — кость почти прозрачная, зубы полупрозрачные, внутри красные каналы корней, нерв в канале
  * нижней челюсти и пазухи. Десны нет: розовая десна рядом с цветной костью смотрелась грубо (владелец).
+ *
+ * clean — вид для сайта, на светлом фоне (владелец, 2026-12-25: «не очень смотрится»). Там «КТ» выходила мешаниной: сквозь
+ * прозрачные зубы и кость просвечивали все слои сразу. Поэтому зубы — целые и белые, без красных каналов; у кости видна
+ * только ближняя поверхность, край среза верхней растворяется, канал с нервом — цельный, с круглым концом.
  */
-export function createRealJawScene(m: Materials, meshes: Map<string, RealMesh>) {
+export function createRealJawScene(m: Materials, meshes: Map<string, RealMesh>, { clean = false }: { clean?: boolean } = {}) {
   const root = new THREE.Group()
   const upperJaw = new THREE.Group()
   const lowerJaw = new THREE.Group()
@@ -58,6 +62,7 @@ export function createRealJawScene(m: Materials, meshes: Map<string, RealMesh>) 
     if (!t) continue
     const geo = realToothGeometry(fdi, meshes)
     if (!geo) continue
+    if (clean) whiten(geo)
     geos.push(geo)
     const mesh = new THREE.Mesh(geo, toothMat)
     mesh.castShadow = true
@@ -131,17 +136,45 @@ export function createRealJawScene(m: Materials, meshes: Map<string, RealMesh>) 
   }
   upperJaw.add(maxilla)
   lowerJaw.add(mandible)
+  // Чистый вид: сначала кость пишет только глубину — потом рисуется один ближний слой, а не все стенки друг на друге
+  const depthMat = clean ? new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true }) : null
+  // У верхней — только ниже среза: там, где кость уже растворилась, она не должна ничего загораживать
+  const upperDepth = depthMat?.clone() ?? null
+  if (upperDepth) upperDepth.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0, -1, 0), 3.3)]
+  const lowerBone = clean ? cleanBone('#8db4ea', '#3f74cf') : m.jawBone
+  const upperBone = clean ? cleanBone('#b3b6ef', '#6a6fd0', [3.0, 4.5]) : m.jawBoneUpper
+  if (depthMat && upperDepth) {
+    maxilla.material = upperBone
+    mandible.material = lowerBone
+    // Нижняя — первой: ветвь за верхней челюстью остаётся видна сквозь неё
+    mandible.renderOrder = 3.2
+    for (const b of [maxilla, mandible]) {
+      const depth = new THREE.Mesh(b.geometry, b === maxilla ? upperDepth : depthMat)
+      depth.renderOrder = b.renderOrder - 0.1
+      depth.raycast = () => {}
+      b.add(depth)
+    }
+  }
+  const canalMatOuter = clean ? new THREE.MeshStandardMaterial({ color: '#f0566a', emissive: '#d8324a', emissiveIntensity: 0.35, roughness: 0.4 }) : m.canal
   const inner: THREE.Mesh[] = []
   for (const side of [REAL_JAW_NERVE.left, REAL_JAW_NERVE.right]) {
-    const pts = side.map((p) => new THREE.Vector3(p[0], p[1], p[2]))
+    const all = side.map((p) => new THREE.Vector3(p[0], p[1], p[2]))
+    const pts = clean ? insideBone(all, mandible) : all
     const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal')
     // Нерв длиннее канала: выходит из подбородочного отверстия к губе
     const last = pts[pts.length - 1]!, prev = pts[pts.length - 2]!
     const out = last.clone().add(last.clone().sub(prev).normalize().multiplyScalar(0.35)).add(new THREE.Vector3(0, 0.15, 0))
     const nerveCurve = new THREE.CatmullRomCurve3([...pts, out], false, 'centripetal')
-    const canal = new THREE.Mesh(new THREE.TubeGeometry(curve, 96, 0.15, 12, false), m.canal)
+    const canal = new THREE.Mesh(new THREE.TubeGeometry(curve, 96, clean ? 0.12 : 0.15, clean ? 20 : 12, false), canalMatOuter)
     const nerve = new THREE.Mesh(new THREE.TubeGeometry(nerveCurve, 96, 0.07, 10, false), m.nerve)
     canal.renderOrder = 1
+    if (clean) {
+      // Начало канала в ветви — круглое, а не обрубок трубки
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.12, 20, 14), canalMatOuter)
+      cap.position.copy(pts[0]!)
+      cap.userData.part = 'nerve'
+      geos.push(cap.geometry); inner.push(cap); lowerJaw.add(cap)
+    }
     for (const o of [canal, nerve]) { o.userData.part = 'nerve'; geos.push(o.geometry); inner.push(o); lowerJaw.add(o) }
   }
   const sphere = new THREE.SphereGeometry(1, 28, 18)
@@ -162,7 +195,7 @@ export function createRealJawScene(m: Materials, meshes: Map<string, RealMesh>) 
 
   /** Вид: обычный — кость плотнее, зубы целые; «КТ» — всё прозрачнее, внутри каналы, нерв, пазухи. */
   const look = (ct: boolean) => {
-    for (const mat of [m.jawBone, m.jawBoneUpper]) {
+    for (const mat of clean ? [] : [m.jawBone, m.jawBoneUpper]) {
       mat.color.set(mat === m.jawBone ? '#6f9cf0' : '#b296f2')
       mat.roughness = 0.55
       mat.transparent = true
@@ -171,7 +204,7 @@ export function createRealJawScene(m: Materials, meshes: Map<string, RealMesh>) 
       mat.emissiveIntensity = ct ? 0.45 : 0.35
       mat.needsUpdate = true
     }
-    for (const mat of [toothMat, ...paintMats.values(), ...(selMat ? [selMat] : [])]) glass(mat, ct)
+    for (const mat of [toothMat, ...paintMats.values(), ...(selMat ? [selMat] : [])]) glass(mat, ct && !clean)
     for (const o of inner) o.visible = ct
     paintTeeth()
   }
@@ -245,7 +278,7 @@ export function createRealJawScene(m: Materials, meshes: Map<string, RealMesh>) 
         mat = selMat
       }
       mesh.material = mat
-      for (const c of canalsAt(i)) c.visible = !p?.hidden && !p?.faded && (roots || Boolean(p?.canals))
+      for (const c of canalsAt(i)) c.visible = !p?.hidden && !p?.faded && ((roots && !clean) || Boolean(p?.canals))
     }
   }
 
@@ -386,8 +419,60 @@ export function createRealJawScene(m: Materials, meshes: Map<string, RealMesh>) 
       for (const mat of paintMats.values()) mat.dispose()
       selMat?.dispose()
       canalMat.dispose()
+      if (depthMat && upperDepth) for (const mat of [depthMat, upperDepth, lowerBone, upperBone, canalMatOuter]) mat.dispose()
     },
   }
+}
+
+/**
+ * Часть канала, что идёт внутри кости: в модели его начало у угла челюсти петлёй выходит наружу — сзади это видно.
+ * Точка внутри, если луч из неё пересекает кость нечётное число раз (большинство из трёх лучей: сетка не идеальна).
+ * Берём самый длинный кусок подряд; не нашли — канал как есть.
+ */
+function insideBone(pts: THREE.Vector3[], bone: THREE.Mesh): THREE.Vector3[] {
+  const line = new THREE.CatmullRomCurve3(pts, false, 'centripetal').getSpacedPoints(48)
+  const probe = new THREE.Mesh(bone.geometry, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }))
+  const dirs = [new THREE.Vector3(1, 0.13, 0.07), new THREE.Vector3(-1, 0.11, -0.09), new THREE.Vector3(0.05, -1, 0.12)].map((d) => d.normalize())
+  const inside = (p: THREE.Vector3) => dirs.filter((d) => new THREE.Raycaster(p, d).intersectObject(probe, false).length % 2 === 1).length >= 2
+  let best: THREE.Vector3[] = [], run: THREE.Vector3[] = []
+  for (const p of line) {
+    if (inside(p)) run.push(p)
+    else run = []
+    if (run.length > best.length) best = [...run]
+  }
+  probe.material.dispose()
+  return best.length >= 12 ? best : pts
+}
+
+/** Зубы светлее: сквозь сиреневую кость жёлтые корни выходили коричневыми. */
+function whiten(geo: THREE.BufferGeometry) {
+  const c = geo.getAttribute('color') as THREE.BufferAttribute
+  for (let i = 0; i < c.count; i++) {
+    c.setXYZ(i, c.getX(i) + (0.93 - c.getX(i)) * 0.6, c.getY(i) + (0.9 - c.getY(i)) * 0.6, c.getZ(i) + (0.82 - c.getZ(i)) * 0.6)
+  }
+}
+
+/**
+ * Прозрачная кость для светлого фона: в лоб — почти стекло, к краям плотнее (как {@link xray}), но без свечения, от
+ * которого на белом она пропадала. fade — высоты, между которыми кость плавно исчезает (срез верхней челюсти).
+ */
+function cleanBone(color: string, edge: string, fade?: [number, number]): THREE.MeshPhysicalMaterial {
+  const mat = new THREE.MeshPhysicalMaterial({ color, roughness: 0.4, clearcoat: 0.4, clearcoatRoughness: 0.3, transparent: true, opacity: 0.34, depthWrite: false })
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.edgeColor = { value: new THREE.Color(edge) }
+    shader.uniforms.fadeY = { value: new THREE.Vector2(...(fade ?? [1e3, 2e3])) }
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying float vBoneY;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvBoneY = position.y;')
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vBoneY;\nuniform vec3 edgeColor;\nuniform vec2 fadeY;')
+      .replace('#include <opaque_fragment>', `
+        float rimK = pow(1.0 - abs(dot(normalize(vViewPosition), normal)), 1.8);
+        diffuseColor.a = clamp(mix(diffuseColor.a, 0.85, rimK), 0.0, 1.0) * (1.0 - smoothstep(fadeY.x, fadeY.y, vBoneY));
+        outgoingLight = mix(outgoingLight, edgeColor, rimK * 0.55);
+        #include <opaque_fragment>`)
+  }
+  mat.customProgramCacheKey = () => 'clean-bone'
+  return mat
 }
 
 export type RealJawScene = ReturnType<typeof createRealJawScene>
