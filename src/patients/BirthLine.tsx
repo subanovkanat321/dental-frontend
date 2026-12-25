@@ -41,7 +41,7 @@ export function BirthLine({ patient: p, canEdit, kidAge = false }: {
   const age = ageYears(p.birthDate)
   return (
     <p className="birth-line">
-      <span><span className="hint">Дата рождения:</span> <span className="nowrap num">{shortDate(`${p.birthDate}T12:00:00Z`)}</span>{age != null && (kidAge || age >= 18) && <span className="hint nowrap"> · {yearsText(age)}</span>}</span>
+      <span><span className="hint birth-label">Дата рождения:</span> <span className="nowrap num">{shortDate(`${p.birthDate}T12:00:00Z`)}</span>{age != null && (kidAge || age >= 18) && <span className="hint nowrap"> · {yearsText(age)}</span>}</span>
       {canEdit && <EditButton label="Изменить дату рождения" onClick={() => setTyped(p.birthDate!)} />}
     </p>
   )

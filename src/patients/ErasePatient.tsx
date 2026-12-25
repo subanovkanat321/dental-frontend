@@ -27,9 +27,9 @@ export function ErasePatient({ patient, onClose, onErased }: { patient: Patient;
   const erase = useMutation<unknown, ApiError>({
     mutationFn: () => unwrap(api.POST('/api/patients/{id}/erasure', { params: { path: { id: patient.id } }, body: { confirm: word } })),
     onSuccess: () => {
-      // Карточка закрывается раньше обновления: иначе она успеет спросить удалённого и показать «не найден»
       onErased()
-      window.setTimeout(() => void client.invalidateQueries(), 0)
+      // Всё, кроме запросов самого удалённого: карточка ещё закрывается и получила бы на них «не найден»
+      void client.invalidateQueries({ predicate: (q) => !q.queryKey.includes(patient.id) })
     },
   })
   const p = preview.data
