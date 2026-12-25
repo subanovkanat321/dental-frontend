@@ -244,7 +244,7 @@ function RiskBlock({ a }: { a: Analytics }) {
  */
 const SOURCE: Record<string, string> = {
   INSTAGRAM: 'Instagram', REELS: 'рилсы', TWOGIS: '2ГИС', WHATSAPP: 'WhatsApp', QR: 'QR', TOUR: 'тур по Tish (tish.kg/tour)',
-  DEMO: 'из демо-клиники', HOME: 'главная tish.kg', HEADER: 'кнопка в шапке сайта', ABOUT: 'tish.kg/about', JOIN: 'tish.kg/join', NONE: 'без метки',
+  DEMO: 'из демо-клиники', HOME: 'главная tish.kg', HEADER: 'кнопка в шапке сайта', ABOUT: 'tish.kg/about', JOIN: 'tish.kg/join', LAB: 'привела лаборатория', NONE: 'без метки',
 }
 
 /** Воронка клиник, заведённых за период: где теряем новых. */

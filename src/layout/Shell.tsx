@@ -42,6 +42,7 @@ import { SurveyInvite } from '../survey/SurveyInvite'
 import { useNewQuestions } from '../api/questions'
 import { useAssignees, useTaskSummary, useTasks } from '../tasks/api'
 import { usePurchaseCount } from '../stock/purchase/api'
+import { LabInvite } from '../lab/LabInvite'
 import { useLabOverdue } from '../lab/labCount'
 import { useCommunityUnread } from '../community/api'
 import { useInstallmentsDue } from '../cash/installmentsDueQuery'
@@ -753,7 +754,7 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
           <MiniHead title={hubSection.title} backLabel={`${hubSection.title} — назад к разделу`} onBack={closeSheet}><PhoneSearchButton className="mini-search" /></MiniHead>
           <SectionHub me={me} section={hubSection} subs={subsBy[hub] ?? []} active={activeSub(hub)} counts={counts} loud={loud}
             onPick={(sub) => goSub(hub, sub)} onClose={closeSheet} />
-        </> : headTitle != null && <MiniHead title={headTitle} onBack={headBack} backLabel={listSub ? `${listSub.title} — назад в список «${miniTitle}»` : undefined}><span className="mini-help" ref={setMiniHelpSlot} /><PhoneSearchButton className="mini-search" /></MiniHead>}<div className={mini ? 'sub-tabs-slot mini' : 'sub-tabs-slot'} ref={setTabsSlot} hidden={hub != null} /><OfflineNotice /><OldBrowserNotice />{page === 'more' && (bellPage ? <BellPage onOpen={(link) => onOpenLink?.(link)} /> : moreGrid)}{page === 'schedule' && <><AdminNotices me={me} />{!demo && <SurveyInvite me={me} />}<TipOfDay me={me} /></>}{(page === 'settings' || page === 'me') && !demo && <ProfileNotice me={me} />}{page === 'settings' && <SetupHint me={me} />}<div className="hub-under" hidden={hub != null}>{children}</div></NavContext.Provider><PanelModal area={workspace} /></main>
+        </> : headTitle != null && <MiniHead title={headTitle} onBack={headBack} backLabel={listSub ? `${listSub.title} — назад в список «${miniTitle}»` : undefined}><span className="mini-help" ref={setMiniHelpSlot} /><PhoneSearchButton className="mini-search" /></MiniHead>}<div className={mini ? 'sub-tabs-slot mini' : 'sub-tabs-slot'} ref={setTabsSlot} hidden={hub != null} /><OfflineNotice /><OldBrowserNotice />{page === 'more' && (bellPage ? <BellPage onOpen={(link) => onOpenLink?.(link)} /> : moreGrid)}{page === 'schedule' && <><AdminNotices me={me} />{!demo && <LabInvite />}{!demo && <SurveyInvite me={me} />}<TipOfDay me={me} /></>}{(page === 'settings' || page === 'me') && !demo && <ProfileNotice me={me} />}{page === 'settings' && <SetupHint me={me} />}<div className="hub-under" hidden={hub != null}>{children}</div></NavContext.Provider><PanelModal area={workspace} /></main>
       {/* Ассистент Tish на компьютере — круглая кнопка внизу справа (с 2026-11-30, владелец: «в ноуте нету помощи внизу
           справа»), пункт «Помощь» в меню остаётся. На телефоне вместо неё — кнопка посередине нижнего меню (askTab, 2026-12-12) */}
       {me.doctor && !phone && HELP_PAGES.includes(page) && !help && (

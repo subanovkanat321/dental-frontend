@@ -2,6 +2,8 @@ import type { Schemas } from '../api/client'
 import { HeadSlotProvider, PageHead } from '../layout/PageHead'
 import { useHeadSlot } from '../layout/headSlot'
 import { SectionTitle } from '../layout/section'
+import { isDemoSession } from '../lib/demo'
+import { LabInvite } from './LabInvite'
 import { LabTab } from './LabTab'
 
 type Me = Schemas['BookingViewsMe']
@@ -24,6 +26,7 @@ export function LabPage({ me, initialOrder, onOpenPatient, onBook }: {
       <section className="schedule-main">
         <HeadSlotProvider slot={slot}>
           <PageHead title={<SectionTitle page="lab" title="Лаборатория" />} slotRef={setSlot} />
+          {!isDemoSession() && <LabInvite />}
           <LabTab me={me} initialOrder={initialOrder} onOpenPatient={onOpenPatient} onBook={onBook} />
         </HeadSlotProvider>
       </section>

@@ -9567,6 +9567,134 @@
         }
       }
     },
+    "/web/l/own/orders" : {
+      "post" : {
+        "tags" : [ "lab-client-controller" ],
+        "operationId" : "add_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabClientViewsOrderDraft"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabClientViewsOrder"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/l/own/orders/{id}/paid" : {
+      "post" : {
+        "tags" : [ "lab-client-controller" ],
+        "operationId" : "paid_2",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabClientViewsOrder"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "lab-client-controller" ],
+        "operationId" : "unpaid",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabClientViewsOrder"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/l/own/name" : {
+      "post" : {
+        "tags" : [ "lab-client-controller" ],
+        "operationId" : "rename_4",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabClientViewsLabName"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      }
+    },
+    "/web/l/own/clients/{id}/link" : {
+      "post" : {
+        "tags" : [ "lab-client-controller" ],
+        "operationId" : "newLink",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabClientViewsClient"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/l/notify" : {
       "post" : {
         "tags" : [ "lab-cabinet-controller" ],
@@ -10304,7 +10432,7 @@
       },
       "post" : {
         "tags" : [ "waitlist-controller" ],
-        "operationId" : "add_1",
+        "operationId" : "add_2",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -11506,7 +11634,7 @@
       },
       "post" : {
         "tags" : [ "sterilization-controller" ],
-        "operationId" : "add_2",
+        "operationId" : "add_3",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -11534,7 +11662,7 @@
     "/api/staff" : {
       "post" : {
         "tags" : [ "staff-controller" ],
-        "operationId" : "add_3",
+        "operationId" : "add_4",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -12225,7 +12353,7 @@
       },
       "post" : {
         "tags" : [ "promo-code-controller" ],
-        "operationId" : "add_4",
+        "operationId" : "add_5",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -13040,7 +13168,7 @@
       },
       "post" : {
         "tags" : [ "sales-controller" ],
-        "operationId" : "add_5",
+        "operationId" : "add_6",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -13956,7 +14084,7 @@
       },
       "post" : {
         "tags" : [ "xray-controller" ],
-        "operationId" : "add_6",
+        "operationId" : "add_7",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -17261,7 +17389,7 @@
       },
       "post" : {
         "tags" : [ "patient-tags-controller" ],
-        "operationId" : "add_7",
+        "operationId" : "add_8",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -17332,7 +17460,7 @@
       },
       "post" : {
         "tags" : [ "patient-sources-controller" ],
-        "operationId" : "add_8",
+        "operationId" : "add_9",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -17826,7 +17954,7 @@
     "/api/opening-debts/{id}/paid" : {
       "post" : {
         "tags" : [ "opening-debt-controller" ],
-        "operationId" : "paid_2",
+        "operationId" : "paid_3",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -18587,6 +18715,34 @@
         }
       }
     },
+    "/api/labs/invite" : {
+      "post" : {
+        "tags" : [ "lab-client-controller" ],
+        "operationId" : "join_2",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabClientViewsInvite"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabClientViewsJoined"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/lab-orders" : {
       "get" : {
         "tags" : [ "lab-controller" ],
@@ -19169,7 +19325,7 @@
       },
       "post" : {
         "tags" : [ "expense-controller" ],
-        "operationId" : "add_9",
+        "operationId" : "add_10",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -20228,7 +20384,7 @@
       },
       "post" : {
         "tags" : [ "clinic-photo-controller" ],
-        "operationId" : "add_10",
+        "operationId" : "add_11",
         "parameters" : [ {
           "name" : "caption",
           "in" : "query",
@@ -20854,7 +21010,7 @@
       },
       "post" : {
         "tags" : [ "clinic-document-controller" ],
-        "operationId" : "add_11",
+        "operationId" : "add_12",
         "parameters" : [ {
           "name" : "category",
           "in" : "query",
@@ -21042,7 +21198,7 @@
       },
       "post" : {
         "tags" : [ "clinic-award-controller" ],
-        "operationId" : "add_12",
+        "operationId" : "add_13",
         "parameters" : [ {
           "name" : "title",
           "in" : "query",
@@ -21375,7 +21531,7 @@
     "/api/cash-day/movements" : {
       "post" : {
         "tags" : [ "cash-day-controller" ],
-        "operationId" : "add_13",
+        "operationId" : "add_14",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -22465,7 +22621,7 @@
     "/api/appointments/{id}/services" : {
       "post" : {
         "tags" : [ "appointment-lines-controller" ],
-        "operationId" : "add_14",
+        "operationId" : "add_15",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -24113,6 +24269,153 @@
         }
       }
     },
+    "/web/l/own/orders/{id}" : {
+      "delete" : {
+        "tags" : [ "lab-client-controller" ],
+        "operationId" : "remove_5",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      },
+      "patch" : {
+        "tags" : [ "lab-client-controller" ],
+        "operationId" : "edit_2",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabClientViewsOrderDraft"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabClientViewsOrder"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/l/own/orders/{id}/status" : {
+      "patch" : {
+        "tags" : [ "lab-client-controller" ],
+        "operationId" : "status_5",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabClientViewsOrderStatus"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabClientViewsOrder"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/l/own/clients/{id}" : {
+      "delete" : {
+        "tags" : [ "lab-client-controller" ],
+        "operationId" : "removeClient",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      },
+      "patch" : {
+        "tags" : [ "lab-client-controller" ],
+        "operationId" : "editClient",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabClientViewsClientDraft"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabClientViewsClient"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/l/my/{lab}/{number}" : {
       "get" : {
         "tags" : [ "lab-cabinet-controller" ],
@@ -24458,7 +24761,7 @@
     "/web/telegram-connect/status" : {
       "get" : {
         "tags" : [ "telegram-connect-controller" ],
-        "operationId" : "status_5",
+        "operationId" : "status_6",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -24476,7 +24779,7 @@
     "/web/telegram-change/status" : {
       "get" : {
         "tags" : [ "telegram-change-controller" ],
-        "operationId" : "status_6",
+        "operationId" : "status_7",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -24939,7 +25242,7 @@
     "/web/login/telegram/status" : {
       "get" : {
         "tags" : [ "telegram-login-controller" ],
-        "operationId" : "status_7",
+        "operationId" : "status_8",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -24991,7 +25294,7 @@
     "/web/login/patient/status" : {
       "get" : {
         "tags" : [ "patient-login-controller" ],
-        "operationId" : "status_8",
+        "operationId" : "status_9",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -25094,6 +25397,24 @@
         }
       }
     },
+    "/web/l/own" : {
+      "get" : {
+        "tags" : [ "lab-client-controller" ],
+        "operationId" : "own",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabClientViewsOwn"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/l/my" : {
       "get" : {
         "tags" : [ "lab-cabinet-controller" ],
@@ -25105,6 +25426,32 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/LabLinkViewsCabinet"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/l/client/{token}" : {
+      "get" : {
+        "tags" : [ "lab-client-controller" ],
+        "operationId" : "page_8",
+        "parameters" : [ {
+          "name" : "token",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabClientViewsClientPage"
                 }
               }
             }
@@ -25196,7 +25543,7 @@
     "/web/doctor" : {
       "get" : {
         "tags" : [ "doctor-page-controller" ],
-        "operationId" : "page_8",
+        "operationId" : "page_9",
         "parameters" : [ {
           "name" : "code",
           "in" : "query",
@@ -25230,7 +25577,7 @@
     "/web/doc/{token}" : {
       "get" : {
         "tags" : [ "doc-page-controller" ],
-        "operationId" : "page_9",
+        "operationId" : "page_10",
         "parameters" : [ {
           "name" : "token",
           "in" : "path",
@@ -25652,7 +25999,7 @@
     "/web/articles/{slug}" : {
       "get" : {
         "tags" : [ "article-controller" ],
-        "operationId" : "page_10",
+        "operationId" : "page_11",
         "parameters" : [ {
           "name" : "slug",
           "in" : "path",
@@ -29995,7 +30342,7 @@
       },
       "delete" : {
         "tags" : [ "my-phone-controller" ],
-        "operationId" : "remove_5",
+        "operationId" : "remove_6",
         "responses" : {
           "204" : {
             "description" : "No Content"
@@ -33667,7 +34014,7 @@
     "/api/members/{telegramId}" : {
       "delete" : {
         "tags" : [ "staff-members-controller" ],
-        "operationId" : "remove_6",
+        "operationId" : "remove_7",
         "parameters" : [ {
           "name" : "telegramId",
           "in" : "path",
@@ -44333,6 +44680,139 @@
         },
         "required" : [ "earnedSom", "payouts", "stats", "tasks" ]
       },
+      "LabClientViewsOrderDraft" : {
+        "properties" : {
+          "clientId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "clientName" : {
+            "type" : "string"
+          },
+          "clientPhone" : {
+            "type" : "string"
+          },
+          "labName" : {
+            "type" : "string"
+          },
+          "work" : {
+            "type" : "string"
+          },
+          "teeth" : {
+            "type" : "string"
+          },
+          "shade" : {
+            "type" : "string"
+          },
+          "mark" : {
+            "type" : "string"
+          },
+          "dueOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "priceSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "LabClientViewsOrder" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "clientId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "work" : {
+            "type" : "string"
+          },
+          "teeth" : {
+            "type" : "string"
+          },
+          "shade" : {
+            "type" : "string"
+          },
+          "mark" : {
+            "type" : "string"
+          },
+          "dueOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "priceSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "ACCEPTED", "IN_WORK", "FITTING_READY", "DONE", "SHIPPED" ]
+          },
+          "told" : {
+            "type" : "string"
+          },
+          "toldAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "paidAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "clientId", "createdAt", "id", "number", "status", "work" ]
+      },
+      "LabClientViewsLabName" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          }
+        }
+      },
+      "LabClientViewsClient" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          },
+          "url" : {
+            "type" : "string"
+          },
+          "open" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "dueSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "seenAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "inTish" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "dueSom", "id", "inTish", "name", "open", "phone" ]
+      },
       "LabTeamViewsTaskDraft" : {
         "properties" : {
           "techId" : {
@@ -49185,6 +49665,29 @@
         },
         "required" : [ "url" ]
       },
+      "LabClientViewsInvite" : {
+        "properties" : {
+          "token" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "token" ]
+      },
+      "LabClientViewsJoined" : {
+        "properties" : {
+          "labId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "added" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "added", "labId", "name" ]
+      },
       "LabControllerStatusChange" : {
         "properties" : {
           "status" : {
@@ -52168,6 +52671,26 @@
           }
         }
       },
+      "LabClientViewsOrderStatus" : {
+        "properties" : {
+          "status" : {
+            "type" : "string"
+          },
+          "told" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "LabClientViewsClientDraft" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          }
+        }
+      },
       "FileBundlesPageFile" : {
         "properties" : {
           "n" : {
@@ -52973,6 +53496,26 @@
         },
         "required" : [ "techs" ]
       },
+      "LabClientViewsOwn" : {
+        "properties" : {
+          "labName" : {
+            "type" : "string"
+          },
+          "clients" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabClientViewsClient"
+            }
+          },
+          "orders" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabClientViewsOrder"
+            }
+          }
+        },
+        "required" : [ "clients", "orders" ]
+      },
       "LabLinkViewsBoard" : {
         "properties" : {
           "clinicName" : {
@@ -53069,6 +53612,70 @@
           }
         },
         "required" : [ "number", "received", "rework", "work" ]
+      },
+      "LabClientViewsClientOrder" : {
+        "properties" : {
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "work" : {
+            "type" : "string"
+          },
+          "teeth" : {
+            "type" : "string"
+          },
+          "shade" : {
+            "type" : "string"
+          },
+          "mark" : {
+            "type" : "string"
+          },
+          "dueOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "priceSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "paid" : {
+            "type" : "boolean"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "ACCEPTED", "IN_WORK", "FITTING_READY", "DONE", "SHIPPED" ]
+          },
+          "statusAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "number", "paid", "status", "statusAt", "work" ]
+      },
+      "LabClientViewsClientPage" : {
+        "properties" : {
+          "clientName" : {
+            "type" : "string"
+          },
+          "labName" : {
+            "type" : "string"
+          },
+          "labPhone" : {
+            "type" : "string"
+          },
+          "orders" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabClientViewsClientOrder"
+            }
+          },
+          "dueSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "clientName", "dueSom", "labName", "labPhone", "orders" ]
       },
       "FreeTodayWindow" : {
         "properties" : {

@@ -4,6 +4,8 @@ import type { Schemas } from '../api/client'
 import { formatPhone } from '../lib/time'
 import { LabRows, type LabRow } from './LabBoard'
 import { LabOrder } from './LabOrderPage'
+import { LabOwn } from './LabOwn'
+import { ownText } from './labOwnTexts'
 import { LabTasks } from './LabTasks'
 import { LabTeam } from './LabTeam'
 import { teamText } from './labTeamTexts'
@@ -13,7 +15,7 @@ import { getJson, sendSite, useSiteLang } from './web'
 
 type Cabinet = Schemas['LabLinkViewsCabinet']
 type Login = Schemas['LabLinkViewsLogin']
-type Tab = 'orders' | 'team' | 'mine'
+type Tab = 'orders' | 'own' | 'team' | 'mine'
 type Row = LabRow & { path: string }
 
 /** Как часто спрашиваем, поделился ли техник номером в боте. */
@@ -21,25 +23,25 @@ const POLL_MS = 2500
 
 const TEXTS = {
   ru: {
-    title: 'Кабинет лаборатории', lead: 'Все наряды от клиник Tish — в одном месте: что в работе, что срочно, что сдано. Бесплатно.',
+    title: 'Кабинет лаборатории', lead: 'Все заказы клиник — в одном месте: что в работе, что срочно, кто не заплатил. «Готово» — и сообщение клинике уже набрано в вашем WhatsApp. Бесплатно.',
     login: 'Войти по номеру', how: 'Номер подтвердит Telegram: бот Tish попросит нажать «Войти с моим номером». Пароля и SMS нет.',
     waiting: 'Ждём подтверждения в Telegram', waitingHint: 'Откройте бота, нажмите «Запустить», затем «Войти с моим номером» — и вернитесь сюда.',
     open: 'Открыть Telegram', cancel: 'Отмена', expired: 'Время вышло — войдите ещё раз.', offline: 'Нет связи с интернетом — попробуйте ещё раз.',
     orders: 'Наряды клиник', phone: 'Вы вошли по номеру {phone}', logout: 'Выйти', refresh: 'Обновить',
     tasksOn: 'О новых заданиях бот пишет вам в Telegram.', newsOn: 'О новых нарядах бот пишет вам в Telegram.', newsOff: 'Уведомления в Telegram выключены.', turnOff: 'Выключить', turnOn: 'Включить',
     failed: 'Не получилось — попробуйте ещё раз.',
-    none: 'По этому номеру нарядов нет. Попросите клинику указать {phone} в Tish: «Лаборатория» → «Лаборатории».',
+    none: 'Клиника уже работает в Tish? Попросите указать там ваш номер {phone}: «Лаборатория» → «Лаборатории» — её наряды придут сюда сами.',
     privacy: 'Данных пациентов здесь нет — только номера нарядов.',
   },
   ky: {
-    title: 'Лаборатория кабинети', lead: 'Tish клиникаларынын бардык наряддары бир жерде: эмне иштелүүдө, эмне шашылыш, эмне тапшырылды. Акысыз.',
+    title: 'Лаборатория кабинети', lead: 'Клиникалардын бардык заказдары бир жерде: эмне иштелүүдө, эмне шашылыш, ким төлөй элек. «Даяр» десеңиз — клиникага билдирүү WhatsApp’ыңызда даяр турат. Акысыз.',
     login: 'Номер менен кирүү', how: 'Номерди Telegram ырастайт: Tish боту «Номерим менен кирүү» баскычын басууну суранат. Сырсөз жана SMS жок.',
     waiting: 'Telegramдагы ырастоону күтүп жатабыз', waitingHint: 'Ботту ачып, «Баштоо», андан кийин «Номерим менен кирүү» басыңыз — жана бул жерге кайтыңыз.',
     open: 'Telegram ачуу', cancel: 'Жокко чыгаруу', expired: 'Убакыт бүттү — кайра кириңиз.', offline: 'Интернет жок — кайра аракет кылыңыз.',
     orders: 'Клиникалардын наряддары', phone: 'Сиз {phone} номери менен кирдиңиз', logout: 'Чыгуу', refresh: 'Жаңылоо',
     tasksOn: 'Жаңы иштер жөнүндө бот сизге Telegramга жазат.', newsOn: 'Жаңы наряддар жөнүндө бот сизге Telegramга жазат.', newsOff: 'Telegramдагы билдирүүлөр өчүрүлгөн.', turnOff: 'Өчүрүү', turnOn: 'Күйгүзүү',
     failed: 'Болбой калды — кайра аракет кылыңыз.',
-    none: 'Бул номер боюнча наряд жок. Клиникадан Tishте {phone} номерин көрсөтүүнү сураныңыз: «Лаборатория» → «Лаборатории».',
+    none: 'Клиника Tishте иштейби? Ал жерде {phone} номериңизди көрсөтүүнү сураныңыз: «Лаборатория» → «Лаборатории» — наряддары бул жерге өзү келет.',
     privacy: 'Бул жерде бейтаптардын маалыматы жок — наряддын номери гана.',
   },
 } as const
@@ -127,13 +129,14 @@ export function LabCabinet() {
     board.orders.map((order) => ({ key: `${labId}-${order.number}`, order, clinic: board.clinicName, path: `/web/l/my/${labId}/${order.number}` })))
     .sort((a, b) => (a.order.dueOn ?? '9999').localeCompare(b.order.dueOn ?? '9999'))
 
-  // Вкладки — только нужные: технику без своей лаборатории — сразу «Мои задания», лаборатории без заданий себе — «Наряды» и «Техники»
+  // Вкладки — только нужные. «Мои клиники» — у всех: ими кабинет полезен и тому, кого ни одна клиника Tish ещё не указала
   const cabinet = view.kind === 'ok' ? view.data : null
   const lab = cabinet != null && (cabinet.clinics.length > 0 || cabinet.team)
-  const tabs: Tab[] = [...(lab ? ['orders', 'team'] as const : []), ...(cabinet?.technician ? ['mine'] as const : [])]
-  const shown: Tab = tab && tabs.includes(tab) ? tab : tabs[0] ?? 'orders'
+  const tabs: Tab[] = [...(lab && cabinet.clinics.length > 0 ? ['orders'] as const : []), ...(cabinet?.technician && !lab ? ['mine'] as const : []), 'own',
+    ...(lab ? ['team'] as const : []), ...(cabinet?.technician && lab ? ['mine'] as const : [])]
+  const shown: Tab = tab && tabs.includes(tab) ? tab : tabs[0] === 'orders' && rows.length === 0 ? 'own' : tabs[0]!
   const teamTr = teamText(lang)
-  const tabLabels = { orders: teamTr('tabOrders'), team: teamTr('tabTeam'), mine: teamTr('tabMine') }
+  const tabLabels = { orders: teamTr('tabOrders'), own: ownText(lang)('tab'), team: teamTr('tabTeam'), mine: teamTr('tabMine') }
 
   return (
     <main className="site-page supplier-order lab-order">
@@ -172,8 +175,8 @@ export function LabCabinet() {
           )}
           {shown === 'team' ? <LabTeam key={fresh} lang={lang} />
             : shown === 'mine' ? <LabTasks key={fresh} lang={lang} />
-              : view.data.clinics.length === 0
-                ? <p className="supplier-card">{tr('none', { phone: formatPhone(view.data.labPhone) })}</p>
+              : shown === 'own'
+                ? <LabOwn key={fresh} lang={lang} note={view.data.clinics.length === 0 && !view.data.technician ? tr('none', { phone: formatPhone(view.data.labPhone) }) : undefined} />
                 : <LabRows lang={lang} rows={rows} onOpen={show} />}
           <div className="supplier-card lab-news">
             <span>{tr(!view.data.notified ? 'newsOff' : lab ? 'newsOn' : 'tasksOn')}</span>

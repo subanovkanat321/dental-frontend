@@ -4,6 +4,7 @@ import type { Schemas } from '../api/client'
 import { addDays, dateOf, formatPhone, somText, timeOf, todayIn } from '../lib/time'
 import { LabBoard } from './LabBoard'
 import { LabCabinet } from './LabCabinet'
+import { LabClientPage } from './LabClientPage'
 import { LangSwitch } from './LangSwitch'
 import { OrderTeam } from './LabTeam'
 import { LabWork } from './LabWork'
@@ -11,7 +12,7 @@ import { unitsOf } from './labUnits'
 import { orderText } from './labOrderTexts'
 import { linkDayText as dayText } from './linkPage'
 import { getJson, patchJson, useSiteLang } from './web'
-import { boardToken, xrayToken } from './xrayToken'
+import { boardToken, clientToken, xrayToken } from './xrayToken'
 
 type Page = Schemas['LabLinkViewsPage']
 type Status = 'ACCEPTED' | 'IN_WORK' | 'FITTING_READY' | 'DONE' | 'SHIPPED'
@@ -35,8 +36,10 @@ export function LabOrderPage() {
     return () => window.removeEventListener('hashchange', changed)
   }, [])
   const board = boardToken(hash)
+  const client = clientToken(hash)
   const token = xrayToken(hash)
   if (!hash) return <LabCabinet />
+  if (client) return <LabClientPage key={client} token={client} />
   return board ? <LabBoard key={board} token={board} /> : <LabOrder key={hash} path={token && `/web/l/${token}`} />
 }
 

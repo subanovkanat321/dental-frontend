@@ -554,6 +554,19 @@ a.catalog-doctor:focus-visible { outline: 2px solid var(--accent); outline-offse
 .lab-months button[aria-pressed=true] .lab-month-fill { opacity: 1; }
 .lab-months button[aria-pressed=true] .lab-month-name { color: var(--text); font-weight: 600; }
 .lab-month-name { font-size: .72rem; text-align: center; }
+.lab-own-row { display: grid; gap: 2px; padding-bottom: 12px; }
+.lab-order .lab-write, .lab-order .lab-add { min-height: 48px; justify-content: center; font-size: 1rem; }
+.lab-order .lab-chip { min-height: 40px; }
+.lab-message { padding: 10px 12px; border-radius: 12px; background: var(--bg); white-space: pre-line; overflow-wrap: anywhere; }
+.lab-steps { display: grid; gap: 8px; margin: 0; padding-left: 1.3em; }
+.supplier-card.lab-task-form { padding: 16px; }
+.lab-client summary { position: relative; display: grid; gap: 4px; min-height: 48px; align-content: center; padding: 10px 0; cursor: pointer; list-style: none; }
+.lab-client summary::-webkit-details-marker { display: none; }
+.lab-client summary > .hint { padding-right: 28px; }
+.lab-client summary::after { content: ''; position: absolute; right: 6px; bottom: 18px; width: 8px; height: 8px; border: solid var(--hint); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.lab-client[open] summary::after { bottom: 14px; transform: rotate(225deg); }
+.lab-client .supplier-badge { background: var(--wait-bg); color: var(--wait-ink); }
+.lab-client[open] { padding-bottom: 12px; }
 .lab-payout { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; padding: 6px 0; }
 /* История зуба по ссылке /t (V340): шире обычной страницы-ссылки, факты крупно (toothStory.css) */
 .tooth-page { max-width: 640px; }

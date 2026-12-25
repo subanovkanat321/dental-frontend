@@ -31,9 +31,9 @@ export const HELP_FORM = '/join#form'
 
 /**
  * Ссылка на регистрацию с меткой «откуда пришли» (/start?from=…): регистрация посчитается в «Платформа → Аналитика →
- * Откуда пришли клиники». Метки только регистрации — ClinicSignups бэкенда: home, header, about, join, tour, demo.
+ * Откуда пришли клиники». Метки только регистрации — ClinicSignups бэкенда: home, header, about, join, tour, demo, lab.
  */
-export const signupLink = (from: 'home' | 'header' | 'about' | 'join' | 'tour' | 'demo') => `/start?from=${from}`
+export const signupLink = (from: 'home' | 'header' | 'about' | 'join' | 'tour' | 'demo' | 'lab') => `/start?from=${from}`
 
 /** Что Tish бесплатный — одной строкой для сайта (/join, /about, /tour). Без цен, сроков и «договоримся об условиях». */
 export const FREE_LINE = 'Tish бесплатный: всё приложение, без ограничений, пробного срока и оплаты.'
