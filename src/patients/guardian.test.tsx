@@ -81,3 +81,22 @@ test('напоминание в WhatsApp ребёнку — представит
   // Без представителя — как раньше
   expect(reminderText({ startAt, patient: { fullName: 'Аружан' } })).toMatch(/^Здравствуйте, Аружан! 👋\nНапоминаем о приёме у стоматолога 🦷/)
 })
+
+test('представитель из «Семьи»: имя и номер подставляются нажатием', async () => {
+  const sent = backend({ id: 5, fullName: 'Эмир Вымышленный', birthDate: birthYearsAgo(9), telegram: false })
+  server.use(
+    http.get('*/api/patients/5/family', () => HttpResponse.json({ id: 9, name: 'Семья Проба', members: [{ id: 5, fullName: 'Эмир Вымышленный' }, { id: 6, fullName: 'Бакыт Вымышленный' }] } satisfies Schemas['FamiliesFamily'])),
+    http.get('*/api/families/:id/debts', () => HttpResponse.json([])),
+  )
+  renderApp()
+  await userEvent.click(await screen.findByRole('button', { name: 'Эмир Вымышленный' }))
+  await userEvent.click(await screen.findByRole('tab', { name: 'Прочее' }))
+  await userEvent.click(await screen.findByRole('button', { name: '＋ Добавить представителя' }))
+  server.use(http.get('*/api/appointments/by-patient/6', () => HttpResponse.json({ patient: { id: 6, fullName: 'Бакыт Вымышленный', phone: '996700164002', telegram: false }, done: 0, noShow: 0, cancelled: 0, upcoming: [], past: [] })))
+  const form = screen.getByRole('form', { name: 'Представитель пациента' })
+  await userEvent.click(await within(form).findByRole('button', { name: 'Бакыт Вымышленный' }))
+  expect(await within(form).findByDisplayValue('Бакыт Вымышленный')).toBeInTheDocument()
+  await userEvent.click(within(form).getByRole('button', { name: 'Сохранить' }))
+  expect(await screen.findByText('мама, Бакыт Вымышленный, +996 700 164 002')).toBeInTheDocument()
+  expect(sent).toHaveLength(1)
+})

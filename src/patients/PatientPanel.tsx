@@ -456,8 +456,8 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
             </section>
           )}
           {patient && <GuardianBox patient={patient} canEdit={Boolean(mine)} />}
-          {patient && <NoBookingBox patient={patient} me={me} />}
           {patient && mine && <FamilyBox patient={patient} me={me} onOpenPatient={onOpenPatient} />}
+          {patient && <NoBookingBox patient={patient} me={me} />}
           {/* Договор и согласие на лечение: печать, подпись на экране, отметка и скан */}
           {patient && mine && <ContractBox key={`contract-${patient.id}`} patient={patient} me={me} defaultDoctorId={(next ?? past[0])?.doctorId}
             offerAll={Boolean(me.clinic?.patientContracts)} opened={contractAsked?.id === patient.id ? contractAsked.n : 0} />}

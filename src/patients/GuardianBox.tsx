@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
@@ -37,7 +37,7 @@ export function GuardianBox({ patient, canEdit }: { patient: Patient; canEdit: b
         <GuardianForm patient={patient} onDone={() => { setEditing(false); refresh() }} onCancel={() => setEditing(false)} />
       ) : (
         <>
-          {line ? <p>{line.replace('Представитель: ', '')}</p>
+          {line ? <><p className="hint small">Отвечает за пациента: ему идут напоминания о записи.</p><p>{line.replace('Представитель: ', '')}</p></>
             : <p className="hint">Ребёнок или опекаемый? Добавьте маму, папу или опекуна — напоминания о записи пойдут им.</p>}
           {canEdit && (
             <div className="actions">
@@ -65,6 +65,16 @@ function GuardianForm({ patient, onDone, onCancel }: { patient: Patient; onDone:
     })),
     onSuccess: onDone,
   })
+  // Папа уже есть в «Семье» — его имя и номер не набирают второй раз
+  const family = useQuery({
+    queryKey: ['family', patient.id],
+    queryFn: async () => (await unwrap(api.GET('/api/patients/{id}/family', { params: { path: { id: patient.id } } }))) ?? null,
+  })
+  const relatives = (family.data?.members ?? []).filter((m) => m.id !== patient.id && m.relation !== 'CHILD' && m.fullName)
+  const take = useMutation<string | undefined, ApiError, { id: number; name: string }>({
+    mutationFn: async ({ id }) => (await unwrap(api.GET('/api/appointments/by-patient/{patientId}', { params: { path: { patientId: id } } }))).patient?.phone,
+    onSuccess: (phone, { name }) => setF((x) => ({ ...x, fullName: name, phone: phoneHidden ? x.phone : phoneToInput(phone) })),
+  })
   const err = (k: string) => save.error?.fieldErrors[k]
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -72,6 +82,15 @@ function GuardianForm({ patient, onDone, onCancel }: { patient: Patient; onDone:
   }
   return (
     <form className="form" aria-label="Представитель пациента" onSubmit={submit}>
+      {relatives.length > 0 && (
+        <div className="field" role="group" aria-label="Взять из семьи"><span>Взять из семьи</span>
+          <div className="family-members">
+            {relatives.map((m) => <button key={m.id} type="button" className="chip" disabled={take.isPending}
+              onClick={() => take.mutate({ id: m.id, name: m.fullName! })}>{m.fullName}</button>)}
+          </div>
+        </div>
+      )}
+      {take.error && <p className="error" role="alert">{take.error.message}</p>}
       <label className="field"><span>Имя представителя</span>
         <input value={f.fullName} required maxLength={200} autoComplete="off" placeholder="Айгуль"
           onChange={(e) => setF({ ...f, fullName: e.target.value })} /></label>

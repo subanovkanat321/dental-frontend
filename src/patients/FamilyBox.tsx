@@ -61,6 +61,7 @@ export function FamilyBox({ patient, me, onOpenPatient }: { patient: Patient; me
       <h3>{f ? f.name : 'Семья'}</h3>
       {f ? (
         <>
+          <p className="hint small">Родственники-пациенты: общий долг и аванс, одна оплата за всех.</p>
           <div className="family-members">
             {others.map((m) => {
               // Добавлен родителем из бота — кем приходится: «Аружан · ребёнок»
