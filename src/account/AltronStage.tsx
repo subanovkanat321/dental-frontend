@@ -27,7 +27,8 @@ const HINT: Record<TalkState, string> = {
   off: 'Например: «Кто следующий?» или «Запиши Бакыта на завтра в 15:00»',
   listening: 'Говорите — замолчите, и я отвечу',
   thinking: 'Секунду',
-  speaking: 'Нажмите на шар, чтобы перебить',
+  // Чем перебить ответ — рядом с «Закончить»: та подсказка видна и тогда, когда на этой строке стоит вопрос
+  speaking: '',
 }
 const ORB_LABEL: Record<TalkState, string> = {
   off: 'Начать разговор',
@@ -52,9 +53,12 @@ export const STAGE_CHIPS = 5
  * Сцена тёмная в обеих темах (как 3D-карта зубов): это отдельный режим, а не раздел. Пациент — только инициалы, как в
  * карточке дня: экран видно из кресла. Свой вид, не копия: цвета Tish, обычные подписи без моноширинного шрифта.
  */
-export function AltronStage({ me, state, heard, asked, answer, note, level, beat, chips, onTap, onChoose, onQuick, onOpen, onStop, onClose, now = new Date() }: {
+export function AltronStage({ me, state, heard, asked, answer, note, interruptible = false, level, beat, chips, onTap, onChoose, onQuick, onOpen, onStop, onClose,
+  now = new Date() }: {
   me?: Me
   state: TalkState
+  /** Ответ, который звучит, можно перебить голосом (компьютер); иначе — нажатием на шар */
+  interruptible?: boolean
   /** Что слышно прямо сейчас (распознавание браузера) */
   heard: string
   /** Последний вопрос */
@@ -127,6 +131,13 @@ export function AltronStage({ me, state, heard, asked, answer, note, level, beat
           </button>
           <h2 className="altron-title" role="status">{TITLE[state]}</h2>
           <p className="altron-heard">{line}</p>
+          {/* Как перебить ответ — сразу под вопросом: под длинным ответом подсказку не видно. Место держим весь разговор,
+              чтобы ответ не прыгал, когда «Альтрон» замолкает */}
+          {talking && (
+            <p className="altron-how">
+              {state !== 'speaking' ? '' : interruptible ? 'Чтобы перебить, скажите «стоп» или сразу новый вопрос' : 'Чтобы перебить, нажмите на шар'}
+            </p>
+          )}
           {note && <p className="altron-note" role="status">{note}</p>}
           {answer && (
             <section className="altron-answer" aria-label="Ответ">
@@ -148,7 +159,8 @@ export function AltronStage({ me, state, heard, asked, answer, note, level, beat
           )}
           <div className="altron-foot">
             <button type="button" className="altron-btn" onClick={onStop}>Закончить</button>
-            {talking && <span className="altron-tip">или скажите «стоп»</span>}
+            {/* «Стоп» заканчивает разговор, когда «Альтрон» слушает; пока он отвечает, «стоп» только обрывает ответ */}
+            {state === 'listening' && <span className="altron-tip">или скажите «стоп»</span>}
           </div>
         </div>
         {day && (

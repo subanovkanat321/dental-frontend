@@ -4,8 +4,8 @@ import { isUpdatingNow } from '../api/updating'
 import { server } from '../test/server'
 import { waitForSlow } from '../test/wait'
 import {
-  createSpeaker, DEVICE_RATE, FIRST_CHUNK_TIMEOUT_MS, isMaleVoice, NEXT_CHUNK_TIMEOUT_MS, PROBE_TIMEOUT_MS, russianVoice, SERVER_REST_MS,
-  voicePitch, voiceScore,
+  createSpeaker, DEVICE_RATE, FIRST_CHUNK_TIMEOUT_MS, isMaleVoice, NEXT_CHUNK_TIMEOUT_MS, PACE_STEPS, PROBE_TIMEOUT_MS, russianVoice, SERVER_REST_MS,
+  voicePitch, voiceScore, VOLUME_STEPS,
 } from './speaker'
 import { serverChunks } from './speechText'
 
@@ -538,3 +538,178 @@ describe('голос сервера по кускам', () => {
     expect(isUpdatingNow()).toBe(false)
   })
 })
+
+describe('громкость, темп и короткие реплики наготове', () => {
+  /** Усилитель между звуком и динамиком: что на нём выставлено и куда он подключён. */
+  let amp: { value: number; smooth: number[]; to: unknown } = { value: 1, smooth: [], to: null }
+  /** С какой скоростью проигрывался каждый кусок. */
+  let rates: number[] = []
+  const LIMITER = { name: 'ограничитель' }
+
+  const SPEAKERS = { name: 'динамик' }
+
+  /** Web Audio с усилителем и ограничителем — как в настоящем браузере. */
+  class AmpAudioContext extends FakeAudioContext {
+    currentTime = 0
+    destination = SPEAKERS
+    createBufferSource() {
+      // Тот же источник (его и «дослушивает» тест), только с темпом
+      const node = Object.assign(super.createBufferSource(), { playbackRate: { value: 1 } })
+      const start = node.start
+      node.start = () => {
+        rates.push(node.playbackRate.value)
+        start()
+      }
+      return node
+    }
+    createGain() {
+      return {
+        gain: {
+          get value() { return amp.value },
+          set value(v: number) { amp.value = v },
+          setTargetAtTime(v: number) { amp.smooth.push(v) },
+          cancelScheduledValues() {},
+          setValueAtTime(v: number) { amp.value = v },
+        },
+        connect(to: unknown) { amp.to = to },
+        disconnect() { amp.to = null },
+      }
+    }
+    createDynamicsCompressor() {
+      const knob = () => ({ value: 0 })
+      return { ...LIMITER, threshold: knob(), knee: knob(), ratio: knob(), attack: knob(), release: knob(), connect() {} }
+    }
+  }
+
+  beforeEach(() => {
+    sent = []
+    signals = []
+    played = []
+    sounding = null
+    cut = 0
+    spoken = []
+    voices = [v('Тестовый голос')]
+    amp = { value: 1, smooth: [], to: null }
+    rates = []
+    vi.stubGlobal('AudioContext', AmpAudioContext)
+    vi.stubGlobal('speechSynthesis', fakeSynth)
+    vi.stubGlobal('SpeechSynthesisUtterance', FakeUtterance)
+  })
+
+  /** Сказать фразу голосом сервера и дослушать. */
+  async function say(speaker: ReturnType<typeof createSpeaker>, text: string) {
+    const before = played.length
+    const done = speaker.speak(text)
+    await until(() => played.length === before + 1)
+    soundEnds()
+    expect(await done).toBe(true)
+  }
+
+  test('короткие реплики готовим заранее: одна за вызов, каждая один раз — и звучат они уже без запроса', async () => {
+    speech()
+    const speaker = talking()
+    const ready = ['Секунду.', 'Хорошо.', 'Секунду.']
+    // Одна за вызов: перед самим ответом в очереди сервера озвучки не должно стоять несколько заготовок
+    speaker.keep(ready)
+    await until(() => sent.length === 1)
+    await pause(60)
+    expect(sent).toEqual(['Секунду.'])
+    speaker.keep(ready)
+    await until(() => sent.length === 2)
+    expect(sent).toEqual(['Секунду.', 'Хорошо.'])
+    // Сервер больше не нужен: звук в памяти
+    speech(silent)
+    await say(speaker, 'Секунду.')
+    await say(speaker, 'Хорошо.')
+    expect(played).toEqual(['Секунду.', 'Хорошо.'])
+    // Всё готово — новых запросов нет
+    speaker.keep(ready)
+    await pause()
+    expect(sent).toEqual(['Секунду.', 'Хорошо.'])
+  })
+
+  test('реплика не приготовилась (сервер отказал) — в памяти не остаётся: скажем её обычным порядком', async () => {
+    speech((n, text) => (n <= 2 ? refused() : mp3(text)))
+    const speaker = talking()
+    speaker.keep(['Секунду.'])
+    await until(() => sent.length === 2)
+    await pause(60)
+    await say(speaker, 'Секунду.')
+    expect(sent).toEqual(['Секунду.', 'Секунду.', 'Секунду.'])
+    expect(spoken).toEqual([])
+  })
+
+  test('«громче» и «тише» — по шагу, до упора; громче обычного звук идёт через ограничитель', async () => {
+    speech()
+    const speaker = talking()
+    await say(speaker, 'Раз.')
+    // Обычная громкость — напрямую в динамик
+    expect(amp.value).toBe(1)
+    expect(amp.to).toBe(SPEAKERS)
+    // Громче: два шага есть, третьего нет
+    expect(speaker.louder(1)).toBe(true)
+    expect(amp.value).toBe(VOLUME_STEPS[3])
+    expect((amp.to as { name?: string }).name).toBe(LIMITER.name)
+    expect(speaker.louder(1)).toBe(true)
+    expect(speaker.louder(1)).toBe(false)
+    expect(amp.value).toBe(VOLUME_STEPS[4])
+    // Тише: до самого тихого шага — и снова напрямую, без ограничителя
+    for (let i = 0; i < 4; i++) expect(speaker.louder(-1)).toBe(true)
+    expect(speaker.louder(-1)).toBe(false)
+    expect(amp.value).toBe(VOLUME_STEPS[0])
+    expect(amp.to).toBe(SPEAKERS)
+    // Громкость держится и в следующих репликах разговора
+    await say(speaker, 'Два.')
+    expect(amp.value).toBe(VOLUME_STEPS[0])
+  })
+
+  test('голос устройства громче обычного не умеет: «громче» — отказ, «тише» — работает', () => {
+    const speaker = createSpeaker()
+    speaker.begin({ server: false })
+    expect(speaker.louder(1)).toBe(false)
+    expect(speaker.louder(-1)).toBe(true)
+    expect(speaker.louder(1)).toBe(true)
+  })
+
+  test('«помедленнее» и «побыстрее» — следующий кусок звучит в новом темпе', async () => {
+    speech()
+    const speaker = talking()
+    await say(speaker, 'Раз.')
+    expect(speaker.faster(-1)).toBe(true)
+    await say(speaker, 'Два.')
+    expect(speaker.faster(1)).toBe(true)
+    expect(speaker.faster(1)).toBe(true)
+    await say(speaker, 'Три.')
+    expect(rates).toEqual([1, PACE_STEPS[1], PACE_STEPS[3]])
+    expect(speaker.faster(1)).toBe(true)
+    expect(speaker.faster(1)).toBe(false)
+  })
+
+  test('человек заговорил поверх ответа — тише, плавно; замолчали или показалось — громкость возвращается', async () => {
+    speech()
+    const speaker = talking()
+    const done = speaker.speak('Сегодня у вас шесть приёмов.')
+    await until(() => played.length === 1)
+    speaker.duck(true)
+    expect(amp.smooth).toEqual([0.3])
+    // Показалось — вернули
+    speaker.duck(false)
+    expect(amp.smooth).toEqual([0.3, 1])
+    // Перебили: голос замолк — следующая реплика звучит в полный голос
+    speaker.duck(true)
+    speaker.stop()
+    expect(await done).toBe(true)
+    expect(amp.value).toBe(1)
+  })
+
+  test('говорит голос устройства — это видно: поверх такого ответа не слушаем', async () => {
+    const speaker = createSpeaker()
+    speaker.begin({ server: false })
+    expect(speaker.byDevice()).toBe(false)
+    const done = speaker.speak('Сегодня приёмов нет.')
+    expect(speaker.byDevice()).toBe(true)
+    expect(await done).toBe(true)
+    expect(speaker.byDevice()).toBe(false)
+  })
+})
+

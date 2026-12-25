@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { canOverhear, overhear, OVERHEAR_MIN_CHARS, type Ears } from './ears'
 import { canListen, listen, recordsForServer, type Heard, type Listening } from './listener'
 import { appSpeaker } from './speaker'
 import { choicesPhrase, isStopPhrase, pickChoice, speakable, SPEECH_MAX_CHARS, stripWakeWord, yesNo } from './speechText'
+import { afterHush, command, COMMAND_LIMIT, COMMAND_REPLY, CONFIRM_SHORT, farewell, filler, FILLER_LONG, GREETING, greeting, isGoodbye, NOT_CLEAR,
+  NOT_HEARD, NOTHING_TO_REPEAT, portions, READY_PHRASES, take, type Portions } from './spoken'
 
 /**
  * «Альтрон» — разговор с помощником Tish голосом (2026-12-23, владелец: «голосовой помощник… должен голосом отвечать»;
@@ -13,6 +16,11 @@ import { choicesPhrase, isStopPhrase, pickChoice, speakable, SPEECH_MAX_CHARS, s
  * Изменения (записать, перенести, отменить) — как в чате, только после подтверждения: «Альтрон» читает карточку и
  * спрашивает «Подтвердить?»; «да» / «нет» — короткой фразой целиком (yesNo). Вариант внутри карточки (пациент, время)
  * можно назвать — номером или названием (pickChoice). Всё остальное — новый вопрос.
+ * <p>
+ * Разговор идёт как с человеком (владелец, 2026-12-25: «пусть будет работать как живой человек»; слова — voice/spoken.ts):
+ * длинный ответ звучит порциями с вопросом «Читать дальше?»; пока ответ готовится дольше секунды — «Секунду»; не
+ * расслышал — переспросит, а не закончит разговор; понимает «повтори», «подожди», «громче», «помедленнее»; на компьютере
+ * ответ можно перебить голосом (voice/ears.ts), на телефоне — нажатием на шар.
  */
 export type TalkState = 'off' | 'listening' | 'thinking' | 'speaking'
 
@@ -50,18 +58,27 @@ export type TalkSetup = {
   onEnd?: (why: TalkEnd) => void
 }
 
-export const GREETING = 'Слушаю.'
 export const CONFIRM_QUESTION = 'Подтвердить? Скажите «да» или «нет».'
 export const NOTE_DENIED = 'Нет доступа к микрофону — разрешите его в настройках браузера или напишите вопрос'
 export const NOTE_SILENT = 'Вопроса не слышно — попробуйте ещё раз и говорите чуть громче'
 export const NOTE_FAILED = 'Не получилось распознать речь — попробуйте ещё раз или напишите вопрос'
 export const NOTE_MUTE = 'Голоса на этом устройстве нет — ответы читайте на экране'
 const ASK_FAILED = 'Не получилось ответить. Попробуйте ещё раз.'
+/** Ответ готовится дольше этого — «Альтрон» не молчит: «Секунду». */
+export const FILLER_AFTER_MS = 1400
+/** …и ещё столько — «Ещё немного»; дальше ждёт молча. */
+export const FILLER_AGAIN_MS = 7000
+/** «Подожди»: сколько раз подряд слушаем молча, прежде чем закончить разговор (один раз — секунд восемь). */
+export const WAIT_TURNS = 4
 
-/** Что «Альтрон» произносит на ответ: текст и, если это карточка, что с ней можно сделать голосом. */
-export function spokenAnswer(answer: TalkAnswer): string {
+/**
+ * Что «Альтрон» произносит на карточку: её текст и что с ней можно сделать голосом.
+ *
+ * @param again вопрос «Подтвердить?» в этом разговоре уже звучал целиком — теперь коротко
+ */
+export function spokenAnswer(answer: TalkAnswer, again = false): string {
   // С новой строки: текст карточки и вопрос — отдельные фразы (speakable ставит между ними точку)
-  if (answer.yes) return `${answer.text}\n${CONFIRM_QUESTION}`
+  if (answer.yes) return `${answer.text}\n${again ? CONFIRM_SHORT : CONFIRM_QUESTION}`
   if (answer.choices?.length) return `${answer.text}\n${choicesPhrase(answer.choices.map((c) => c.label))}`
   return answer.text
 }
@@ -75,6 +92,8 @@ export function useTalk(setup: TalkSetup) {
   /** Последний вопрос (или подпись нажатой подсказки) и ответ на него — экран «Альтрона» держит их на виду */
   const [asked, setAsked] = useState('')
   const [answer, setAnswer] = useState<TalkAnswer | null>(null)
+  /** Ответ, который звучит сейчас, можно перебить голосом (компьютер) — экран подсказывает это */
+  const [interruptible, setInterruptible] = useState(false)
   // То же состояние без ожидания отрисовки — для нажатий
   const now = useRef<TalkState>('off')
   const set = useCallback((next: TalkState) => {
@@ -86,6 +105,8 @@ export function useTalk(setup: TalkSetup) {
   // Номер разговора: stop() и новый start() обрывают прежний цикл
   const run = useRef(0)
   const listening = useRef<Listening | null>(null)
+  // «Уши»: слушаем поверх ответа (voice/ears.ts)
+  const overhearing = useRef<Ears | null>(null)
   const latest = useRef(setup)
   useEffect(() => { latest.current = setup })
 
@@ -93,6 +114,9 @@ export function useTalk(setup: TalkSetup) {
     run.current++
     listening.current?.cancel()
     listening.current = null
+    overhearing.current?.cancel()
+    overhearing.current = null
+    setInterruptible(false)
     appSpeaker().stop()
     latest.current.onLevel?.(0)
     manual.current = null
@@ -111,23 +135,66 @@ export function useTalk(setup: TalkSetup) {
     // Прежний разговор ещё слушает или договаривает — оборвать: на новый вопрос не должен звучать старый ответ
     listening.current?.cancel()
     listening.current = null
+    overhearing.current?.cancel()
+    overhearing.current = null
     voice.stop()
-    voice.begin({ server: tts, warm: GREETING })
+    // С чего начнём: в первый раз после открытия приложения — приветствие по времени суток, дальше — «Слушаю»
+    const hello = first ? GREETING : greeting()
+    voice.begin({ server: tts, warm: hello })
     // Прямо в нажатии: дальше звук и голос работают без нажатий
     voice.unlock()
     setNote(null)
+    /** Короткая реплика («Слушаю», «Хорошо, жду») — как есть. */
     const say = async (text: string) => {
       set('speaking')
       const spoken = await voice.speak(speakable(text, latest.current.maxChars ?? SPEECH_MAX_CHARS))
       if (alive() && !spoken) setNote(NOTE_MUTE)
     }
-    const hear = async (): Promise<Heard> => {
+    /**
+     * Ответ: говорим и слушаем, не перебивают ли (где это возможно).
+     *
+     * @return что человек сказал поверх ответа; null — не перебивал
+     */
+    const tell = async (text: string): Promise<Heard | null> => {
+      set('speaking')
+      const ears = text.length >= OVERHEAR_MIN_CHARS && canOverhear(!recordsForServer(stt), tts)
+        ? overhear({
+          spoken: text,
+          onDuck: (on) => voice.duck(on),
+          onBarge: () => {
+            voice.stop()
+            if (alive()) set('listening')
+          },
+          onInterim: (t) => { if (alive()) setInterim(t) },
+        })
+        : null
+      overhearing.current = ears
+      setInterruptible(ears !== null)
+      // Микрофон не открылся (запретили, занят) — подсказку «перебейте голосом» убираем сразу, а не когда ответ дозвучит
+      if (ears) void ears.result.then(() => { if (alive() && overhearing.current === ears && !ears.barged()) setInterruptible(false) })
+      // Сервер не ответил, и реплику читает голос устройства: его звук из микрофона не вычесть — поверх не слушаем
+      const watch = ears ? window.setInterval(() => { if (voice.byDevice()) ears.cancel() }, 250) : undefined
+      const spoken = await voice.speak(text)
+      window.clearInterval(watch)
+      if (alive() && !spoken) setNote(NOTE_MUTE)
+      if (!ears) return null
+      if (!ears.barged()) ears.speechEnded()
+      const heard = await ears.result
+      await ears.closed
+      if (overhearing.current === ears) overhearing.current = null
+      if (alive()) setInterruptible(false)
+      return alive() ? heard : null
+    }
+    /** @param quiet без сигнала «говорите»: человек попросил подождать, слушаем молча */
+    const hear = async (quiet = false): Promise<Heard> => {
       setInterim('')
       set('listening')
       // Запись для сервера ждёт конца сигнала — иначе он попал бы в неё и сошёл за начало речи. Браузер распознаёт сам и на
       // сигнал не отзывается: слушать начинаем сразу — кто заговорил, едва услышав сигнал, первого слова не теряет
-      if (recordsForServer(stt)) await voice.cue()
-      else void voice.cue()
+      if (!quiet) {
+        if (recordsForServer(stt)) await voice.cue()
+        else void voice.cue()
+      }
       // Пока звучал сигнал, разговор закончили или нажали кнопку на экране — слушать уже незачем
       if (!alive() || manual.current) return { error: 'silent' }
       const l = listen({
@@ -143,31 +210,81 @@ export function useTalk(setup: TalkSetup) {
     void (async () => {
       // Был ли уже хоть один вопрос (для подсказки «не услышал»)
       let anyQuestion = false
-      // Карточка, на которую можно ответить словом: держим в объекте — присваивает её reply(), читает цикл
-      const held: { card: TalkAnswer | null } = { card: null }
+      // Что держим в уме между репликами: карточку, на которую можно ответить словом; непрочитанный остаток длинного
+      // ответа; что сказали последним («повтори»); звучал ли уже вопрос «Подтвердить?» целиком
+      const held: { card: TalkAnswer | null; rest: Portions | null; last: string; asked: boolean } = { card: null, rest: null, last: '', asked: false }
+      // Что человек сказал поверх ответа — это его следующая реплика
+      let over: Heard | null = null
+      // «Подожди»: сколько ещё раз слушаем молча
+      let patience = 0
+      // Уже переспрашивали «не слышно» — второй раз подряд не будем
+      let reasked = false
       let ended: TalkEnd = 'silent'
+      /** Сказать ответ (или его порцию) и запомнить — на «повтори». */
+      const answerAloud = async (text: string) => {
+        held.last = text
+        over = await tell(text)
+      }
+      /** Произнести ответ: карточку — целиком, длинный текст — порцией с вопросом «Читать дальше?». */
+      const aloud = async (answer: TalkAnswer) => {
+        if (answer.yes || answer.choices?.length) {
+          held.rest = null
+          await answerAloud(speakable(spokenAnswer(answer, held.asked), latest.current.maxChars ?? SPEECH_MAX_CHARS))
+          if (answer.yes) held.asked = true
+          return
+        }
+        const max = latest.current.maxChars ?? SPEECH_MAX_CHARS
+        const portion = take(portions(answer.text, max), max)
+        held.rest = portion.rest
+        await answerAloud(portion.say)
+      }
+      /** Пока ответ готовится, не молчим: «Секунду», потом «Ещё немного». */
+      const think = () => {
+        let ready = false
+        let saying: Promise<unknown> = Promise.resolve()
+        let again: number | undefined
+        const first = window.setTimeout(() => {
+          if (ready || !alive()) return
+          saying = voice.speak(filler())
+          again = window.setTimeout(() => {
+            if (ready || !alive()) return
+            saying = saying.then(() => (ready || !alive() ? null : voice.speak(FILLER_LONG)))
+          }, FILLER_AGAIN_MS)
+        }, FILLER_AFTER_MS)
+        return async () => {
+          ready = true
+          window.clearTimeout(first)
+          window.clearTimeout(again)
+          // Реплика уже звучит — дадим договорить: оборванное «Секу…» хуже лишней полсекунды
+          await saying
+        }
+      }
       /** Получить ответ и произнести его; false — разговор за это время прервали. */
       const reply = async (get: () => Promise<TalkAnswer>): Promise<boolean> => {
         anyQuestion = true
         set('thinking')
         // Прежний ответ с экрана убираем: под новым вопросом он сбивал бы с толку
         setAnswer(null)
+        held.rest = null
+        over = null
+        const thought = think()
         let answer: TalkAnswer
         try {
           answer = await get()
         } catch {
           answer = { text: ASK_FAILED }
         }
+        await thought()
         if (!alive()) return false
         held.card = answer
         setAnswer(answer)
         setInterim('')
-        await say(spokenAnswer(answer))
+        await aloud(answer)
         return alive()
       }
       if (first) {
         if (!(await reply(first))) return
-      } else await say(GREETING)
+      } else await say(hello)
       while (alive()) {
         // Нажали кнопку карточки или подсказку, пока «Альтрон» говорил
         if (manual.current) {
@@ -176,25 +293,96 @@ export function useTalk(setup: TalkSetup) {
           if (!(await reply(act))) return
           continue
         }
-        const heard = await hear()
+        // Перебили голосом — реплика уже есть; иначе слушаем
+        const interrupted: Heard | null = over
+        over = null
+        // Короткие реплики готовим заранее, по одной на реплику человека: пока он говорит, сервер озвучки свободен, а к
+        // ответу — снова занят только ответом
+        if (!interrupted) voice.keep(READY_PHRASES)
+        const heard = interrupted ?? await hear(patience > 0)
         if (!alive()) return
         latest.current.onLevel?.(0)
         // …или пока слушал: запись бросили ради нажатия — это не «промолчали»
         if (manual.current) continue
         if ('error' in heard) {
+          // Попросили подождать — ждём молча
+          if (heard.error === 'silent' && patience > 0) {
+            patience--
+            continue
+          }
+          // Позвали и молчат или слов не разобрать — живой человек переспросит. Один раз: дальше разговор окончен
+          if (heard.error !== 'denied' && !reasked && (!anyQuestion || heard.error === 'failed')) {
+            reasked = true
+            await say(heard.error === 'failed' ? NOT_CLEAR : NOT_HEARD)
+            continue
+          }
           // Промолчали после ответа — разговор окончен молча; не сказали ничего с самого начала — подскажем
           setNote(heard.error === 'denied' ? NOTE_DENIED : heard.error === 'failed' ? NOTE_FAILED : anyQuestion ? null : NOTE_SILENT)
           ended = heard.error === 'silent' ? 'silent' : 'failed'
           break
         }
-        const question = stripWakeWord(heard.text)
+        patience = 0
+        reasked = false
+        const named = stripWakeWord(heard.text)
+        // Перебили: «стоп, а кто завтра первый?» — слово, которым перебили, вопросу не нужно
+        const question = interrupted ? afterHush(named) : named
+        if (interrupted && !question) {
+          // Только остановили ответ. «Спасибо», «пока» — прощаемся; «стоп», «понял» — молча слушаем дальше
+          if (isStopPhrase(named) && isGoodbye(named)) {
+            await say(farewell(named))
+            ended = 'stop'
+            break
+          }
+          if (command(named) === 'wait') patience = WAIT_TURNS
+          continue
+        }
         // Только обращение по имени — ждём сам вопрос
         if (!question) {
           await say(GREETING)
           continue
         }
+        // Слова разговора — их исполняем сами, без сервера
+        const word = command(question)
+        if (word === 'repeat') {
+          setInterim(question)
+          if (held.last) await answerAloud(held.last)
+          else await say(NOTHING_TO_REPEAT)
+          continue
+        }
+        if (word === 'wait') {
+          setInterim(question)
+          await say(COMMAND_REPLY.wait)
+          patience = WAIT_TURNS
+          continue
+        }
+        if (word === 'louder' || word === 'quieter' || word === 'slower' || word === 'faster') {
+          setInterim(question)
+          const done = word === 'louder' ? voice.louder(1) : word === 'quieter' ? voice.louder(-1) : word === 'faster' ? voice.faster(1) : voice.faster(-1)
+          await say(done ? COMMAND_REPLY[word] : COMMAND_LIMIT[word])
+          // Попросили поверх ответа — он оборвался: читаем снова, уже как просили
+          if (done && interrupted && held.last) await answerAloud(held.last)
+          continue
+        }
+        // Предложили читать дальше: «да», «дальше» — следующая порция; «нет» — не надо; остальное — новый вопрос
+        if (held.rest) {
+          if (word === 'more' || yesNo(question) === 'yes') {
+            setInterim(question)
+            const portion = take(held.rest, latest.current.maxChars ?? SPEECH_MAX_CHARS)
+            held.rest = portion.rest
+            await answerAloud(portion.say)
+            continue
+          }
+          if (yesNo(question) === 'no') {
+            setInterim(question)
+            held.rest = null
+            await say('Хорошо.')
+            continue
+          }
+        }
+        // «Дальше» поверх ответа, у которого продолжения нет, — просто остановили
+        if (interrupted && word === 'more') continue
         if (isStopPhrase(question)) {
-          await say('Хорошо.')
+          await say(farewell(question))
           ended = 'stop'
           break
         }
@@ -209,6 +397,12 @@ export function useTalk(setup: TalkSetup) {
         const decision = said.map((v) => yesNo(v, card?.text)).find((d) => d !== null) ?? null
         const labels = card?.choices?.map((c) => c.label) ?? []
         const choice = labels.length > 0 ? said.map((v) => pickChoice(v, labels)).find((c) => c >= 0) ?? -1 : -1
+        // Согласие, сказанное поверх ответа, изменением не делаем: слова могли смешаться с голосом самого «Альтрона».
+        // Переспрашиваем — и слушаем уже в тишине. Отказ принимаем сразу: он ничего не меняет
+        if (interrupted && ((decision === 'yes' && card?.yes) || choice >= 0)) {
+          await answerAloud(card?.yes ? CONFIRM_SHORT : choicesPhrase(labels) || CONFIRM_SHORT)
+          continue
+        }
         const get = decision === 'yes' && card?.yes ? card.yes
           : decision === 'no' && card?.no ? card.no
             : choice >= 0 ? card!.choices![choice]!.pick
@@ -239,6 +433,7 @@ export function useTalk(setup: TalkSetup) {
     }
     manual.current = action
     listening.current?.cancel()
+    overhearing.current?.cancel()
     appSpeaker().stop()
   }, [start])
 
@@ -251,9 +446,15 @@ export function useTalk(setup: TalkSetup) {
 
   /** Нажатие на шар: пока слушает — «я договорил»; пока говорит — перебить и слушать дальше. */
   const tap = useCallback(() => {
-    if (state === 'listening') listening.current?.stop()
-    else if (state === 'speaking') appSpeaker().stop()
+    if (state === 'listening') {
+      // Перебили голосом и договорили — берём сказанное
+      overhearing.current?.stop()
+      listening.current?.stop()
+    } else if (state === 'speaking') {
+      overhearing.current?.cancel()
+      appSpeaker().stop()
+    }
   }, [state])
 
-  return { state, interim, note, asked, answer, start, stop, tap, press, clear, supported: canListen(setup.stt) }
+  return { state, interim, note, asked, answer, interruptible, start, stop, tap, press, clear, supported: canListen(setup.stt) }
 }

@@ -42,7 +42,37 @@ export type Speaker = {
   level: () => number | null
   /** Сколько слов голос устройства уже произнёс в этом разговоре — шар отмечает каждое лёгким толчком. */
   words: () => number
+  /**
+   * Приготовить звук короткой реплики заранее («Секунду.», «Хорошо.») и держать в памяти — такая реплика звучит сразу,
+   * без ожидания сервера. За вызов — одна, первая из списка, которой в памяти ещё нет: зовут в начале каждой реплики
+   * человека, пока сервер озвучки свободен. Голосу устройства это не нужно.
+   */
+  keep: (phrases: string[]) => void
+  /**
+   * Приглушить ответ (true) или вернуть громкость (false): человек что-то сказал поверх ответа, но ещё не ясно,
+   * перебивает ли, — живой собеседник в такой момент говорит тише (voice/ears.ts).
+   */
+  duck: (on: boolean) => void
+  /** «Громче» (1) или «тише» (−1) — на шаг, до конца работы приложения. false — дальше некуда. */
+  louder: (step: 1 | -1) => boolean
+  /** «Быстрее» (1) или «медленнее» (−1) — на шаг. false — дальше некуда. */
+  faster: (step: 1 | -1) => boolean
+  /**
+   * Сейчас говорит голос устройства, а не сервер. Его звук идёт мимо браузера, и из микрофона браузер его не вычитает —
+   * слушать поверх такого ответа нельзя (voice/ears.ts).
+   */
+  byDevice: () => boolean
 }
+
+/** Громкость ответа по просьбе человека: середина — как есть. Выше единицы звук идёт через ограничитель. */
+export const VOLUME_STEPS = [0.4, 0.65, 1, 1.5, 2]
+/**
+ * Темп ответа по просьбе: середина — как есть. Шаги небольшие: звук сервера ускоряем самим проигрыванием, тон при этом
+ * чуть меняется, и на большом шаге голос стал бы чужим.
+ */
+export const PACE_STEPS = [0.86, 0.93, 1, 1.07, 1.14]
+/** Во сколько раз тише звучит ответ, пока человек говорит поверх него. */
+const DUCK = 0.3
 
 type AudioContextClass = typeof AudioContext
 
@@ -152,6 +182,41 @@ export function createSpeaker(): Speaker {
   let samples: Uint8Array<ArrayBuffer> | null = null
   // Слова, произнесённые голосом устройства (его звук нам не виден)
   let spokenWords = 0
+  // Громкость и темп по просьбе человека («громче», «помедленнее»): номер шага
+  let volume = VOLUME_STEPS.indexOf(1)
+  let pace = PACE_STEPS.indexOf(1)
+  // Приглушён ли ответ сейчас
+  let ducked = false
+  // Усилитель между анализатором и динамиком и ограничитель для громкости выше единицы
+  let gain: GainNode | null = null
+  let limiter: DynamicsCompressorNode | null = null
+  let wired: AudioNode | null = null
+
+  /** Громкость на усилителе — сразу или плавно (приглушение: резкий скачок слышен как щелчок). */
+  const applyVolume = (smooth = false) => {
+    const ctx = context
+    if (!ctx || !gain) return
+    const level = VOLUME_STEPS[volume]! * (ducked ? DUCK : 1)
+    try {
+      // Усиление выше единицы без ограничителя хрипит на громких слогах — такой звук ведём через него
+      const through = level > 1 && limiter ? limiter : ctx.destination
+      if (wired !== through) {
+        gain.disconnect()
+        gain.connect(through)
+        wired = through
+      }
+      const now = ctx.currentTime
+      if (smooth) {
+        gain.gain.setTargetAtTime(level, now, 0.04)
+        return
+      }
+      gain.gain.value = level
+      // Плавное приглушение могло ещё идти: в Safari оно «перетягивает» значение, выставленное напрямую, — отменяем его
+      // и ставим громкость в расписание звука
+      gain.gain.cancelScheduledValues(now)
+      gain.gain.setValueAtTime(level, now)
+    } catch { /* старый браузер — остаётся прежняя громкость */ }
+  }
 
   const audio = (): AudioContext | null => {
     const Context = audioContextClass()
@@ -178,6 +243,11 @@ export function createSpeaker(): Speaker {
     deviceSpeaking = false
     finish?.()
     finish = null
+    // Приглушали, пока человек говорил поверх ответа, — следующая реплика звучит в полный голос
+    if (ducked) {
+      ducked = false
+      applyVolume()
+    }
   }
 
   /**
@@ -231,14 +301,40 @@ export function createSpeaker(): Speaker {
   const play = (ctx: AudioContext, sound: AudioBuffer): Promise<void> => {
     const node = ctx.createBufferSource()
     node.buffer = sound
-    // Анализатора может не быть (старый браузер, тест) — тогда звук идёт напрямую, а шар движется сам
+    // «Помедленнее», «побыстрее»: темп — самим проигрыванием
+    try { node.playbackRate.value = PACE_STEPS[pace]! } catch { /* нет такого свойства — обычный темп */ }
+    // Звук идёт так: источник → анализатор (громкость для шара) → усилитель (громкость по просьбе, приглушение) →
+    // динамик. Анализатора может не быть (старый браузер, тест) — тогда напрямую, а шар движется сам
     try {
-      meter ??= ctx.createAnalyser()
-      meter.fftSize = 256
+      if (!meter) {
+        meter = ctx.createAnalyser()
+        meter.fftSize = 256
+        try {
+          gain = ctx.createGain()
+          meter.connect(gain)
+          try {
+            limiter = ctx.createDynamicsCompressor()
+            limiter.threshold.value = -3
+            limiter.knee.value = 0
+            limiter.ratio.value = 20
+            limiter.attack.value = 0.003
+            limiter.release.value = 0.1
+            limiter.connect(ctx.destination)
+          } catch {
+            limiter = null
+          }
+          wired = null
+          applyVolume()
+        } catch {
+          // Усилителя нет — звук идёт как есть: «громче» и «тише» на таком устройстве не работают
+          gain = null
+          meter.connect(ctx.destination)
+        }
+      }
       node.connect(meter)
-      meter.connect(ctx.destination)
     } catch {
       meter = null
+      gain = null
       node.connect(ctx.destination)
     }
     const ended = new Promise<void>((resolve) => {
@@ -309,7 +405,9 @@ export function createSpeaker(): Speaker {
         const u = new window.SpeechSynthesisUtterance(chunk)
         u.lang = 'ru-RU'
         if (voice) u.voice = voice
-        u.rate = DEVICE_RATE
+        u.rate = DEVICE_RATE * PACE_STEPS[pace]!
+        // Громче своего обычного голос устройства не умеет — только тише
+        u.volume = Math.min(1, VOLUME_STEPS[volume]!)
         u.pitch = voicePitch(voice)
         u.onboundary = () => { spokenWords++ }
         // Chrome иногда не присылает onend — не ждём дольше, чем фраза может звучать
@@ -422,6 +520,40 @@ export function createSpeaker(): Speaker {
       }
     },
     stop: stopNow,
+    keep(phrases) {
+      const ctx = server ? audio() : null
+      if (!ctx) return
+      // Одна за вызов: реплики «про запас» не должны стоять в очереди сервера озвучки перед самим ответом
+      const phrase = phrases.find((p) => p.trim() && !kept.has(p))
+      if (!phrase) return
+      const loading = patient(ctx, phrase, NEXT_CHUNK_TIMEOUT_MS, null).catch(() => null)
+      kept.set(phrase, loading)
+      // Не получилось — в памяти не держим: в другой раз попросим снова
+      void loading.then((sound) => {
+        if (!sound && kept.get(phrase) === loading) kept.delete(phrase)
+      })
+    },
+    duck(on) {
+      if (ducked === on) return
+      ducked = on
+      applyVolume(true)
+    },
+    louder(step) {
+      const next = volume + step
+      if (next < 0 || next >= VOLUME_STEPS.length) return false
+      // Громче своего обычного умеет только голос сервера: его звук идёт через усилитель
+      if (step > 0 && VOLUME_STEPS[next]! > 1 && !server) return false
+      volume = next
+      applyVolume()
+      return true
+    },
+    faster(step) {
+      const next = pace + step
+      if (next < 0 || next >= PACE_STEPS.length) return false
+      pace = next
+      return true
+    },
+    byDevice: () => deviceSpeaking,
     level() {
       // Говорит не сервер (голос устройства, тишина) или мерить нечем — шар движется сам
       if (!serverSpeaking || !meter) return null

@@ -76,6 +76,9 @@ function plural(number: string, forms: [string, string, string]): string {
   return last === 1 ? forms[0] : last >= 2 && last <= 4 ? forms[1] : forms[2]
 }
 
+// После «напишите» — то, что голосом называют или повторяют: «имя пациента», «его имя», «ещё раз», «короче»
+const SAY_NOT_WRITE = '(?:(?:его|её|ее)\\s+)?(?:имя|фамилию|номер|время|дату|название|ещё раз|еще раз|короче)(?![\\p{L}])'
+
 /** Латиница и сокращения, которые русский голос читает по буквам или с акцентом, — как их говорят в клинике. */
 const SAID: [RegExp, string][] = [
   [/\bTish\s+AI\b/gi, 'Тиш эй-ай'], [/\bTish\b/gi, 'Тиш'], [/\bWhatsApp\b/gi, 'ватсап'], [/\bTelegram\b/gi, 'телеграм'],
@@ -83,6 +86,13 @@ const SAID: [RegExp, string][] = [
   [/мкЗв/g, 'микрозиверт'], [/мЗв/g, 'миллизиверт'],
   [new RegExp(`${NOT_WORD_BEFORE}т\\.\\s?д\\.`, 'giu'), 'так далее'], [new RegExp(`${NOT_WORD_BEFORE}т\\.\\s?е\\.`, 'giu'), 'то есть'],
   [new RegExp(`${NOT_WORD_BEFORE}тел\\.`, 'giu'), 'телефон'], [new RegExp(`${NOT_WORD_BEFORE}каб\\.`, 'giu'), 'кабинет'],
+  // Ответы помощника писались для переписки: «Напишите имя пациента», «Напишите ещё раз». Вслух человек так не скажет —
+  // «Скажите имя пациента». Только там, где просят назвать или повторить: «напишите вопрос текстом», «или напишите словами» —
+  // это совет именно писать, его не трогаем
+  [new RegExp(`${NOT_WORD_BEFORE}Напишите или продиктуйте(?:\\s*\\(микрофон на клавиатуре\\))?`, 'gu'), 'Скажите'],
+  [new RegExp(`${NOT_WORD_BEFORE}напишите или продиктуйте(?:\\s*\\(микрофон на клавиатуре\\))?`, 'gu'), 'скажите'],
+  [new RegExp(`${NOT_WORD_BEFORE}Напишите(?=\\s+${SAY_NOT_WRITE})`, 'gu'), 'Скажите'],
+  [new RegExp(`${NOT_WORD_BEFORE}напишите(?=\\s+${SAY_NOT_WRITE})`, 'gu'), 'скажите'],
 ]
 
 /**
@@ -119,7 +129,45 @@ function literate(text: string): string {
  * обрезаем по границе фразы и добавляем «Остальное — на экране».
  */
 export function speakable(text: string, maxChars = SPEECH_MAX_CHARS): string {
-  const lines = literate(withLegend(text)
+  const clean = tidy(spokenLines(text))
+  if (clean.length <= maxChars) return clean
+  const room = Math.max(0, maxChars - REST_ON_SCREEN.length - 1)
+  let cut = ''
+  for (const s of sentences(clean)) {
+    if (cut.length + s.length + 1 > room) break
+    cut = cut ? `${cut} ${s}` : s
+  }
+  // Первая же фраза длиннее лимита — режем по слову
+  if (!cut) cut = `${clean.slice(0, room).replace(/\s+\S*$/, '')}…`
+  return `${cut} ${REST_ON_SCREEN}`
+}
+
+/** Фразы подряд — одним текстом: без пробела перед знаком и без «,.» на стыке строк. */
+export function tidy(lines: string[]): string {
+  return lines.join(' ').replace(/\s+([.,!?;:])/g, '$1').replace(/([,;:])\./g, '.').replace(/,\s*,/g, ',').trim()
+}
+
+/** Строка ответа, как её произносит голос. */
+export type SpokenLine = {
+  say: string
+  /** Пункт списка (строка с маркером, номером или временем приёма), а не заголовок над пунктами и не текст */
+  item: boolean
+}
+
+/** Пункт списка: «• Тестова А. — 1 500 сом», «2) …», «09:00 · Консультация». */
+const ITEM = /^\s*(?:[-•·▪◦]\s|\d+[.)]\s|\d{1,2}:\d{2}(?!\d))/
+
+/**
+ * Строки ответа, как их произносит голос ({@link speakable} без склейки и обрезки): каждая строка и пункт списка —
+ * отдельная фраза. Нужны по отдельности, чтобы длинный ответ читать порциями (voice/spoken.ts).
+ */
+export function spokenLines(text: string): string[] {
+  return spokenParts(text).map((line) => line.say)
+}
+
+/** То же, с пометкой, какая строка — пункт списка: остаток списка называем числом пунктов, заголовки не в счёт. */
+export function spokenParts(text: string): SpokenLine[] {
+  return literate(withLegend(text)
     .replace(URL_RE, ' ссылка на экране ')
     .replace(EMAIL, ' адрес на экране ')
     .replace(PHONE, ' номер на экране ')
@@ -135,21 +183,13 @@ export function speakable(text: string, maxChars = SPEECH_MAX_CHARS): string {
     .replace(/[*_`#>|[\]]+/g, ' ')
     .replace(/[«»"]/g, '')
     .split('\n')
-    .map((line) => line.replace(/^\s*(?:[-•·▪◦]|\d+[.)])\s+/, '').replace(/\s*·\s*/g, ', ').replace(/\s+/g, ' ').trim())
-    .filter(Boolean)
+    .map((line) => ({
+      say: line.replace(/^\s*(?:[-•·▪◦]|\d+[.)])\s+/, '').replace(/\s*·\s*/g, ', ').replace(/\s+/g, ' ').trim(),
+      item: ITEM.test(line),
+    }))
+    .filter((line) => line.say)
     // Строка без точки в конце («Завтра не подтвердили: 1») — отдельная фраза
-    .map((line) => (/[.!?…:;,]$/.test(line) ? line : `${line}.`))
-  const clean = lines.join(' ').replace(/\s+([.,!?;:])/g, '$1').replace(/([,;:])\./g, '.').replace(/,\s*,/g, ',').trim()
-  if (clean.length <= maxChars) return clean
-  const room = Math.max(0, maxChars - REST_ON_SCREEN.length - 1)
-  let cut = ''
-  for (const s of sentences(clean)) {
-    if (cut.length + s.length + 1 > room) break
-    cut = cut ? `${cut} ${s}` : s
-  }
-  // Первая же фраза длиннее лимита — режем по слову
-  if (!cut) cut = `${clean.slice(0, room).replace(/\s+\S*$/, '')}…`
-  return `${cut} ${REST_ON_SCREEN}`
+    .map((line) => (/[.!?…:;,]$/.test(line.say) ? line : { ...line, say: `${line.say}.` }))
 }
 
 /**

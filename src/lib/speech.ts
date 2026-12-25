@@ -11,8 +11,11 @@ export type Recognition = {
   onresult: ((e: { resultIndex: number; results: ArrayLike<RecognitionResult> }) => void) | null
   onerror: ((e: { error: string }) => void) | null
   onend: (() => void) | null
-  start: () => void
+  /** @param track слушать эту дорожку микрофона, а не микрофон по умолчанию (Chrome 139+; старые браузеры её не замечают) */
+  start: (track?: MediaStreamTrack) => void
   stop: () => void
+  /** Бросить без результата */
+  abort?: () => void
 }
 export type RecognitionClass = new () => Recognition
 

@@ -70,6 +70,7 @@
 /* Цвет заголовков — с классом сцены: общее правило UI v2 красит h2 своими чернилами */
 .altron .altron-title { margin: 2px 0 0; color: var(--text); font-size: clamp(1.3rem, 2.3vw, 1.75rem); font-weight: 600; line-height: 1.25; }
 .altron-heard { margin: 0; max-width: 46ch; min-height: 1.45em; color: var(--hint); font-size: 1rem; line-height: 1.45; overflow-wrap: anywhere; }
+.altron-how { margin: 0; max-width: 60ch; min-height: 1.4em; color: var(--hint); font-size: .84rem; line-height: 1.4; }
 .altron-note { margin: 4px 0 0; max-width: 46ch; color: var(--st-note); font-size: .9rem; line-height: 1.4; }
 
 .altron-answer { width: min(100%, 660px); margin-top: 10px; padding: 16px 18px; border: 1px solid var(--st-hair); border-radius: 18px;

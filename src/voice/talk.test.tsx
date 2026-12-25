@@ -7,7 +7,9 @@ import { me, openItem, renderApp } from '../test/fixtures'
 import { server } from '../test/server'
 import { waitForSlow } from '../test/wait'
 import { resetAppSpeaker } from './speaker'
-import { CONFIRM_QUESTION, NOTE_DENIED, NOTE_SILENT } from './useTalk'
+import { resetEars } from './ears'
+import { COMMAND_REPLY, CONFIRM_SHORT, NOT_CLEAR, NOT_HEARD, READY_PHRASES, resetPhrases } from './spoken'
+import { CONFIRM_QUESTION, FILLER_AFTER_MS, NOTE_DENIED, NOTE_FAILED, NOTE_SILENT } from './useTalk'
 
 type Answered = Schemas['AssistChatAnswered']
 type Voice = Schemas['AssistControllerVoice']
@@ -22,6 +24,12 @@ let micError: string | null = null
 /** Микрофон слушает, пока его не остановят (нажатием на экране, «Закончить»), а не выключается сам. */
 let holdMic = false
 
+/**
+ * Номер теста. Распознавание, включённое в конце прошлого теста, срабатывает уже в следующем (между тестами таймеры не
+ * успевают) — и забирало бы его фразу: «Альтрон» нового теста слышал тишину. Чужой таймер ничего не трогает.
+ */
+let testRun = 0
+
 /** Поддельное распознавание браузера: включили — «услышало» очередную фразу и выключилось. */
 class FakeSpeech {
   lang = ''
@@ -31,7 +39,9 @@ class FakeSpeech {
   onerror: ((e: { error: string }) => void) | null = null
   onend: (() => void) | null = null
   start() {
+    const born = testRun
     window.setTimeout(() => {
+      if (born !== testRun) return
       const said = phrases.shift()
       if (said) this.onresult?.({ resultIndex: 0, results: [{ isFinal: true, 0: { transcript: said } }] })
       else if (micError) this.onerror?.({ error: micError })
@@ -102,11 +112,14 @@ function voice(info: Partial<Voice> = {}) {
 }
 
 beforeEach(() => {
+  testRun++
   phrases = []
   micError = null
   holdMic = false
   spoken = []
   played = 0
+  // Без приветствия по времени суток: оно зависит от часа, в который идёт тест (про него — voice/spoken.test.ts)
+  resetPhrases(true)
   vi.stubGlobal('webkitSpeechRecognition', FakeSpeech)
   vi.stubGlobal('speechSynthesis', fakeSynth)
   vi.stubGlobal('SpeechSynthesisUtterance', FakeUtterance)
@@ -131,6 +144,9 @@ async function openChat() {
   const panel = await screen.findByRole('complementary', { name: 'Помощь' })
   return { user, panel }
 }
+
+/** Что сервер озвучивал как ответы — без коротких реплик, звук которых приложение готовит заранее («Секунду.», «Хорошо.»). */
+const answers = (sent: string[]) => sent.filter((t) => t === 'Слушаю.' || !READY_PHRASES.includes(t))
 
 const STAGE = 'Альтрон — разговор голосом'
 /** Экран «Альтрона»: поверх приложения, не внутри окна чата. */
@@ -210,7 +226,8 @@ test('карточку подтверждают словом «да»: запи�
     'Слушаю.',
     `Записать? Тестов Б., завтра 15:00. ${CONFIRM_QUESTION.replace(/[«»]/g, '')}`,
     'Записал: Тестов Б., завтра 15:00.',
-    'Хорошо.',
+    // На «спасибо» — не сухое «Хорошо», а как человек
+    'Пожалуйста.',
   ]))
   expect(pressed).toEqual([{ data: 'as:tok:y' }])
   // Кнопки под подтверждённой карточкой убраны, как после нажатия
@@ -356,9 +373,9 @@ test('озвучка сервера: текст ответа — на /api/assis
   phrases = ['что у меня сегодня']
   const { user, panel } = await openChat()
   await user.click(await within(panel).findByRole('button', { name: 'Альтрон' }))
-  // Длинный ответ сокращён до лимита сервера по целым фразам, остальное — на экране
-  await waitForSlow(() => expect(sent).toEqual(['Слушаю.', 'Сегодня у вас 3 приёма.', 'Первый, в 9:00, лечение кариеса.', 'Остальное — на экране.']))
-  expect(sent.join(' ').length - 'Слушаю. '.length).toBeLessThanOrEqual(80)
+  // Длинный ответ звучит порцией — целыми фразами в пределах лимита сервера — с вопросом, читать ли дальше
+  await waitForSlow(() => expect(answers(sent)).toEqual(['Слушаю.', 'Сегодня у вас 3 приёма.', 'Первый, в 9:00, лечение кариеса.', 'Читать дальше?']))
+  expect(answers(sent).join(' ').length - 'Слушаю. '.length).toBeLessThanOrEqual(80)
   await waitForSlow(() => expect(played).toBe(4))
   expect(spoken).toEqual([])
   await paused()
@@ -369,10 +386,10 @@ test('озвучка сервера: текст ответа — на /api/assis
   phrases = ['что у меня сегодня']
   await user.click(within(stage()).getByRole('button', { name: 'Начать разговор' }))
   // «Слушаю.» звучит из памяти (её звук остался с прошлого разговора); ответ сервер не отдал и на повторную просьбу
-  await waitForSlow(() => expect(spoken).toEqual(['Сегодня у вас 3 приёма. Первый, в 9:00, лечение кариеса. Остальное — на экране.']))
+  await waitForSlow(() => expect(spoken).toEqual(['Сегодня у вас 3 приёма. Первый, в 9:00, лечение кариеса. Читать дальше?']))
   expect(played).toBe(5)
   // Одна заминка голос на весь разговор не меняет: ответ снова просили у сервера — дважды (быстрый отказ повторяем)
-  expect(sent.filter((t) => t !== 'Слушаю.')).toEqual(['Сегодня у вас 3 приёма.', 'Сегодня у вас 3 приёма.'])
+  expect(answers(sent).filter((t) => t !== 'Слушаю.')).toEqual(['Сегодня у вас 3 приёма.', 'Сегодня у вас 3 приёма.'])
   await paused()
 })
 
@@ -392,7 +409,7 @@ test('озвучка сервера по кускам: первая фраза �
   const { user, panel } = await openChat()
   await user.click(await within(panel).findByRole('button', { name: 'Альтрон' }))
   // Звук начинается, не дожидаясь, пока сервер озвучит весь ответ: первый запрос — короткое начало (подробно — speaker.test.ts)
-  await waitForSlow(() => expect(sent).toEqual([
+  await waitForSlow(() => expect(answers(sent)).toEqual([
     'Слушаю.', 'Сегодня у вас три приёма,', 'первый начинается в 9:00. Потом окно до 12:00.', 'Вечером, два приёма подряд.',
   ]))
   await waitForSlow(() => expect(played).toBe(4))
@@ -414,6 +431,8 @@ test('нет доступа к микрофону — подсказка; нич
   await user.click(within(stage()).getByRole('button', { name: 'Начать разговор' }))
   expect(await within(stage()).findByText(NOTE_SILENT)).toBeInTheDocument()
   expect(screen.queryByText(NOTE_DENIED)).not.toBeInTheDocument()
+  // Позвали и молчат — как человек, сначала переспросил; промолчали снова — закончил
+  expect(spoken).toEqual(['Слушаю.', 'Слушаю.', NOT_HEARD])
   await paused()
   // ✕ — экран закрыт, причина осталась перед глазами в переписке
   await user.click(within(stage()).getByRole('button', { name: 'Закрыть' }))
@@ -548,4 +567,252 @@ test('без микрофона и распознавания пункта «А�
   const menu = screen.getByRole('dialog', { name: 'Помощь' })
   expect(await within(menu).findByRole('button', { name: /^Спросить помощника/ })).toBeInTheDocument()
   expect(within(menu).queryByRole('button', { name: /Альтрон/ })).not.toBeInTheDocument()
+})
+
+// ———————————————————————— разговор как с человеком ————————————————————————
+
+const LONG_DAY = '📋 Завтра — Терапевтова Айжан\n09:00 · Лечение кариеса · П. А. ✅\n09:30 · Консультация · П. А. ❔\n10:00 · Профчистка · Т. Б. ✅\n'
+  + '10:30 · Лечение пульпита · Т. Г. ❔\n11:00 · Консультация · О. Д. ✅\n11:30 · Удаление зуба · О. Ж. ✅\n12:00 · Консультация · П. Э. ❔\n'
+  + '14:00 · Профчистка · П. Ч. ✅\n\n✅ подтвердил · ❔ не подтвердил · ✔️ состоялся · ⏳ не отмечено'
+
+test('длинный ответ звучит порцией с «Читать дальше?»; «да» — следующая порция без нового вопроса; «повтори» — то же ещё раз', async () => {
+  const asked: unknown[] = []
+  server.use(http.post('*/api/assist/chat', async ({ request }) => {
+    asked.push(await request.json())
+    return HttpResponse.json(plain(LONG_DAY) satisfies Answered)
+  }))
+  phrases = ['что у меня завтра', 'Да', 'повтори, пожалуйста', 'дальше']
+  const { user, panel } = await openChat()
+  await user.click(await within(panel).findByRole('button', { name: 'Альтрон' }))
+  const first = 'Завтра, Терапевтова Айжан. 9:00, Лечение кариеса, П. А., подтвердил. 9:30, Консультация, П. А., не подтвердил. '
+    + '10:00, Профчистка, Т. Б., подтвердил. И ещё 5. Читать дальше?'
+  const second = '10:30, Лечение пульпита, Т. Г., не подтвердил. 11:00, Консультация, О. Д., подтвердил. 11:30, Удаление зуба, О. Ж., подтвердил. '
+    + '12:00, Консультация, П. Э., не подтвердил. 14:00, Профчистка, П. Ч., подтвердил.'
+  // Голос устройства читает длинную реплику частями — склеиваем обратно
+  await waitForSlow(() => expect(spoken.join(' ').startsWith(['Слушаю.', first, second, second].join(' '))).toBe(true))
+  // Читать было больше нечего: на «дальше» после последней порции спросили помощника — это уже новый вопрос
+  await waitForSlow(() => expect(asked).toEqual([{ text: 'что у меня завтра', fresh: true }, { text: 'дальше' }]))
+  // На экране ответ всё это время целиком
+  expect(within(stage()).getAllByText(/14:00 · Профчистка/).length).toBeGreaterThan(0)
+})
+
+test('«Читать дальше?» — «нет»: «Хорошо», и разговор продолжается новым вопросом', async () => {
+  const asked: string[] = []
+  server.use(http.post('*/api/assist/chat', async ({ request }) => {
+    const text = (await request.json() as { text: string }).text
+    asked.push(text)
+    return HttpResponse.json(plain(text === 'что у меня завтра' ? LONG_DAY : 'Сегодня больше никого не ждём 🙌') satisfies Answered)
+  }))
+  phrases = ['что у меня завтра', 'нет', 'кто следующий']
+  const { user, panel } = await openChat()
+  await user.click(await within(panel).findByRole('button', { name: 'Альтрон' }))
+  await waitForSlow(() => expect(spoken.at(-1)).toBe('Сегодня больше никого не ждём.'))
+  expect(spoken).toContain('Хорошо.')
+  expect(asked).toEqual(['что у меня завтра', 'кто следующий'])
+})
+
+test('«подожди» — «Хорошо, жду»: молчание после этого разговор не заканчивает; «громче» — исполняет сам, без сервера', async () => {
+  const asked: string[] = []
+  server.use(http.post('*/api/assist/chat', async ({ request }) => {
+    asked.push((await request.json() as { text: string }).text)
+    return HttpResponse.json(plain('Сегодня больше никого не ждём 🙌') satisfies Answered)
+  }))
+  // Пустая фраза — человек молчит: микрофон выключился сам, ничего не услышав
+  phrases = ['Подожди секунду', '', '', 'кто следующий', 'Потише!', 'громче', 'Громче']
+  const { user, panel } = await openChat()
+  await user.click(await within(panel).findByRole('button', { name: 'Альтрон' }))
+  await waitForSlow(() => expect(spoken).toEqual(['Слушаю.', COMMAND_REPLY.wait, 'Сегодня больше никого не ждём.', COMMAND_REPLY.quieter,
+    COMMAND_REPLY.louder,
+    // Громче своего обычного голос устройства не умеет — так и говорит
+    'Громче не могу, прибавьте звук на устройстве.']))
+  expect(asked).toEqual(['кто следующий'])
+  await paused()
+})
+
+test('ответ готовится дольше секунды — «Секунду», и только потом ответ', async () => {
+  server.use(http.post('*/api/assist/chat', async () => {
+    await new Promise((resolve) => setTimeout(resolve, FILLER_AFTER_MS + 300))
+    return HttpResponse.json(plain('Сегодня приёмов нет.') satisfies Answered)
+  }))
+  phrases = ['что у меня сегодня']
+  const { user, panel } = await openChat()
+  await user.click(await within(panel).findByRole('button', { name: 'Альтрон' }))
+  await waitForSlow(() => expect(spoken).toEqual(['Слушаю.', 'Секунду.', 'Сегодня приёмов нет.']))
+})
+
+test('речь не распозналась — переспрашивает, а не заканчивает разговор; второй сбой подряд — подсказка', async () => {
+  server.use(http.post('*/api/assist/chat', () => HttpResponse.json(plain('Сегодня приёмов нет.') satisfies Answered)))
+  micError = 'network'
+  const { user, panel } = await openChat()
+  await user.click(await within(panel).findByRole('button', { name: 'Альтрон' }))
+  expect(await within(stage()).findByText(NOTE_FAILED)).toBeInTheDocument()
+  expect(spoken).toEqual(['Слушаю.', NOT_CLEAR])
+  await paused()
+})
+
+// ———————————————————————— перебить голосом (компьютер) ————————————————————————
+
+/** Сеансы распознавания, которые слушают поверх ответа (voice/ears.ts): что «слышит» микрофон, решает тест. */
+let overhears: EarsSpeech[] = []
+
+/** Распознавание браузера на компьютере: умеет слушать дорожку микрофона — значит, и поверх ответа. */
+class EarsSpeech extends FakeSpeech {
+  maxAlternatives = 1
+  open = false
+  get processLocally() { return false }
+  start() {
+    // Обычная реплика — как раньше: по фразе на включение
+    if (!this.continuous) {
+      super.start()
+      return
+    }
+    this.open = true
+    overhears.push(this)
+  }
+  abort() {
+    if (!this.open) return
+    this.open = false
+    this.onend?.()
+  }
+  hear(text: string, final = false) {
+    this.onresult?.({ resultIndex: 0, results: [{ isFinal: final, 0: { transcript: text } }] })
+  }
+}
+
+/** Звук сервера, который длится, пока тест не скажет «отзвучал»: приветствие и короткие реплики кончаются сами. */
+let sounding: { said: string; end: () => void } | null = null
+let cut = 0
+
+class HeldAudioContext extends FakeAudioContext {
+  decodeAudioData(data: ArrayBuffer) { return Promise.resolve({ length: data.byteLength, said: new TextDecoder().decode(data) }) }
+  createBufferSource() {
+    const node = {
+      buffer: null as { said: string } | null,
+      playbackRate: { value: 1 },
+      onended: null as (() => void) | null,
+      connect() {},
+      start() {
+        const said = node.buffer?.said ?? ''
+        if (said.length < 20) {
+          window.setTimeout(() => node.onended?.(), 0)
+          return
+        }
+        sounding = { said, end: () => { sounding = null; node.onended?.() } }
+      },
+      stop() {
+        if (sounding) cut++
+        sounding = null
+      },
+    }
+    return node
+  }
+}
+
+function desktopChrome() {
+  overhears = []
+  sounding = null
+  cut = 0
+  resetEars()
+  vi.stubGlobal('webkitSpeechRecognition', EarsSpeech)
+  vi.stubGlobal('AudioContext', HeldAudioContext)
+  vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36')
+  const track = { stop() {} }
+  Object.defineProperty(navigator, 'mediaDevices', {
+    configurable: true,
+    value: { getUserMedia: () => Promise.resolve({ getAudioTracks: () => [track], getTracks: () => [track] }) },
+  })
+  server.use(
+    voice({ speech: true }),
+    // «Звук» — сам текст куска: по нему видно, что звучит
+    http.post('*/api/assist/speak', async ({ request }) => HttpResponse.arrayBuffer(
+      new TextEncoder().encode((await request.json() as { text: string }).text).buffer as ArrayBuffer, { headers: { 'Content-Type': 'audio/mpeg' } })),
+  )
+}
+afterEach(() => {
+  vi.restoreAllMocks()
+  Reflect.deleteProperty(navigator, 'mediaDevices')
+})
+
+test('ответ можно перебить голосом: «стоп, а кто должен?» — ответ обрывается, сказанное становится вопросом', async () => {
+  desktopChrome()
+  const asked: string[] = []
+  server.use(http.post('*/api/assist/chat', async ({ request }) => {
+    const text = (await request.json() as { text: string }).text
+    asked.push(text)
+    return HttpResponse.json(plain(text === 'что у меня завтра' ? LONG_DAY : 'Должников нет.') satisfies Answered)
+  }))
+  phrases = ['что у меня завтра']
+  const { user, panel } = await openChat()
+  await user.click(await within(panel).findByRole('button', { name: 'Альтрон' }))
+  // Ответ звучит, микрофон слушает поверх него; экран подсказывает, что можно перебить
+  await waitForSlow(() => expect(sounding?.said).toMatch(/^Завтра, Терапевтова Айжан/))
+  await waitForSlow(() => expect(overhears).toHaveLength(1))
+  expect(within(stage()).getByText('Чтобы перебить, скажите «стоп» или сразу новый вопрос')).toBeInTheDocument()
+  // Микрофон слышит и сам ответ — это не человек
+  overhears[0]!.hear('завтра терапевтова айжан девять ноль ноль лечение кариеса')
+  expect(cut).toBe(0)
+  // Человек перебил
+  overhears[0]!.hear('завтра терапевтова айжан девять ноль ноль лечение кариеса стоп а кто')
+  await waitForSlow(() => expect(cut).toBe(1))
+  await waitForSlow(() => expect(within(stage()).getByRole('button', { name: 'Я договорил — ответить' })).toBeInTheDocument())
+  expect(within(stage()).getByText('«стоп а кто»')).toBeInTheDocument()
+  overhears[0]!.hear('завтра терапевтова айжан девять ноль ноль лечение кариеса стоп а кто должен клинике', true)
+  // Слово, которым перебили, в вопрос не попало; непрочитанный остаток ответа забыт
+  await waitForSlow(() => expect(asked).toEqual(['что у меня завтра', 'а кто должен клинике']))
+  await waitForSlow(() => expect(within(stage()).getByText('Должников нет.')).toBeInTheDocument())
+})
+
+test('согласие, сказанное поверх ответа, запись не подтверждает: «Альтрон» переспросит и выслушает в тишине', async () => {
+  desktopChrome()
+  const pressed: unknown[] = []
+  server.use(
+    http.post('*/api/assist/chat', () => HttpResponse.json({
+      ...plain('📅 Записать?\nТестов Б. · завтра 15:00 · Консультация · Терапевтова Айжан'),
+      rows: [[{ text: '✅ Да', data: 'as:tok:y', role: 'yes' }, { text: '✖ Отмена', data: 'as:tok:n', role: 'no' }]],
+    } satisfies Answered)),
+    http.post('*/api/assist/press', async ({ request }) => {
+      pressed.push(await request.json())
+      return HttpResponse.json(plain('✅ Записал: Тестов Б., завтра 15:00') satisfies Answered)
+    }),
+  )
+  phrases = ['запиши Бакыта на завтра на 15:00']
+  const { user, panel } = await openChat()
+  await user.click(await within(panel).findByRole('button', { name: 'Альтрон' }))
+  await waitForSlow(() => expect(sounding?.said).toMatch(/^Записать/))
+  await waitForSlow(() => expect(overhears).toHaveLength(1))
+  // Одно «да» поверх карточки — не повод даже замолчать
+  overhears[0]!.hear('записать тестов да')
+  expect(cut).toBe(0)
+  // «Стоп, да» — замолчал, но согласие не принял
+  overhears[0]!.hear('записать тестов да стоп да', true)
+  await waitForSlow(() => expect(cut).toBe(1))
+  // Переспросил коротко — эту реплику слушает уже обычным порядком
+  phrases = ['да']
+  await waitForSlow(() => expect(pressed).toEqual([{ data: 'as:tok:y' }]), { timeout: 8000 })
+  expect(await within(stage()).findByText(/Записал: Тестов Б/)).toBeInTheDocument()
+  expect(CONFIRM_SHORT).toBe('Подтвердить?')
+})
+
+test('не перебили — ответ отзвучал, микрофон поверх ответа отпущен, дальше слушает как обычно', async () => {
+  desktopChrome()
+  const asked: string[] = []
+  server.use(http.post('*/api/assist/chat', async ({ request }) => {
+    const text = (await request.json() as { text: string }).text
+    asked.push(text)
+    return HttpResponse.json(plain(text === 'что у меня завтра' ? LONG_DAY : 'Должников нет.') satisfies Answered)
+  }))
+  phrases = ['что у меня завтра']
+  const { user, panel } = await openChat()
+  await user.click(await within(panel).findByRole('button', { name: 'Альтрон' }))
+  await waitForSlow(() => expect(overhears).toHaveLength(1))
+  // Ответ звучит кусок за куском — до конца
+  phrases = ['кто должен']
+  for (let i = 0; i < 6 && asked.length < 2; i++) {
+    await waitForSlow(() => expect(sounding !== null || asked.length >= 2).toBe(true))
+    sounding?.end()
+    await new Promise((resolve) => setTimeout(resolve, 30))
+  }
+  await waitForSlow(() => expect(asked).toEqual(['что у меня завтра', 'кто должен']))
+  expect(overhears[0]!.open).toBe(false)
+  expect(cut).toBe(0)
 })
