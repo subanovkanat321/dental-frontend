@@ -109,8 +109,10 @@ export function HelpChatPanel({ me, ticketId, voice, onClose, onOpenLink }: {
       setText('')
     },
     onSuccess: (a, q) => {
-      if (a.handled) push({ mine: false, text: a.text ?? '', rows: a.rows, template: a.template })
-      else ask.mutate(q)
+      if (a.handled) {
+        push({ mine: false, text: a.text ?? '', rows: a.rows, template: a.template })
+        refreshIfDone(a)
+      } else ask.mutate(q)
     },
     // Ассистент недоступен (сеть, демо) — вопрос не теряем: техподдержке, как раньше
     onError: (_e, q) => ask.mutate(q),
@@ -134,6 +136,10 @@ export function HelpChatPanel({ me, ticketId, voice, onClose, onOpenLink }: {
    */
   const refreshAfter = (button: ChatButton) => {
     if (button.role !== 'no') void client.invalidateQueries()
+  }
+  /** Согласие словом («записать») исполняет чат, а не кнопка: «✅ …» — уже сделано, экран под чатом устарел. */
+  const refreshIfDone = (a: Answered) => {
+    if (a.text?.startsWith('✅')) void client.invalidateQueries()
   }
   const press = useMutation<Answered, ApiError, { line: number; button: ChatButton }>({
     mutationFn: ({ button }) => unwrap(api.POST('/api/assist/press', { body: { data: button.data! } })),
@@ -179,6 +185,7 @@ export function HelpChatPanel({ me, ticketId, voice, onClose, onOpenLink }: {
     } catch {
       // Ассистент недоступен (сеть, демо) — как в чате: вопрос помощнику по базе знаний
     }
+    if (a?.handled) refreshIfDone(a)
     if (a?.handled) return spoken(a, push({ mine: false, text: a.text ?? '', rows: a.rows, template: a.template }))
     // Не рабочий вопрос («как добавить врача?») — помощнику по базе знаний. Он выключен — людям голосом не пишем:
     // нерасслышанная фраза не должна становиться обращением в техподдержку

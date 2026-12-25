@@ -193,7 +193,7 @@ export function useTalk(setup: TalkSetup) {
         setInterim(question)
         setAsked(question)
         const card = held.card
-        const decision = yesNo(question)
+        const decision = yesNo(question, card?.text)
         const choice = card?.choices?.length ? pickChoice(question, card.choices.map((c) => c.label)) : -1
         const get = decision === 'yes' && card?.yes ? card.yes
           : decision === 'no' && card?.no ? card.no

@@ -98,6 +98,12 @@ test('«да» и «нет» — только короткой фразой це
   for (const yes of ['Да', 'да.', 'Да, подтверждаю!', 'Всё верно', 'Альтрон, да']) expect(yesNo(yes)).toBe('yes')
   for (const no of ['Нет', 'нет, не надо', 'Отмена.', 'Отмени']) expect(yesNo(no)).toBe('no')
   // Слово внутри фразы — не подтверждение: это новый вопрос
+  for (const yes of ['Записать', 'запиши', 'Сохрани', 'Ооба']) expect(yesNo(yes)).toBe('yes')
+  // «Не так» карточку не закрывает: сервер спросит, что поменять
+  for (const wrong of ['не так', 'неправильно', 'не то', 'неверно']) expect(yesNo(wrong)).toBeNull()
+  // На «Отменить запись?» слово «отменяй» — согласие: решает сервер
+  expect(yesNo('отменяй', '🚫 Отменить запись?')).toBeNull()
+  expect(yesNo('отменяй', '📅 Записать?')).toBe('no')
   for (const other of ['да, а кто следующий', 'нет записи на завтра?', 'запиши на да', '']) expect(yesNo(other)).toBeNull()
   for (const stop of ['Стоп', 'Спасибо!', 'хватит', 'Альтрон, спасибо', 'Всё, спасибо']) expect(isStopPhrase(stop)).toBe(true)
   for (const go of ['спасибо, а что завтра', 'стоп-лист склада']) expect(isStopPhrase(go)).toBe(false)
