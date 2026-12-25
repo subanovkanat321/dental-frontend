@@ -37,6 +37,7 @@ type WebApp = {
   /** Версия Bot API клиента не ниже: requestContact — с 6.9 */
   isVersionAtLeast?(version: string): boolean
   ready(): void
+  close?(): void
   expand(): void
   /** Bot API 7.7: свайп по окну больше не сворачивает Mini App */
   disableVerticalSwipes?(): void

@@ -1,0 +1,11 @@
+/* «Удалить мои данные» (DeleteMyData): внизу «Профиля» и кабинета */
+.delete-my-data-link { display: block; margin: 12px auto 0; color: var(--destructive); }
+.delete-my-data-form { display: grid; gap: 12px; margin-top: 16px; padding: 16px; border: 1px solid var(--separator); border-radius: var(--r-md); background: var(--card); color: var(--text); text-align: left; }
+.delete-my-data-form h3, .delete-my-data-form p { margin: 0; }
+.delete-my-data-form ul { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+.delete-my-data-agree { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.delete-my-data-agree input { width: 22px; height: 22px; flex: none; }
+.delete-my-data-form .actions { display: grid; gap: 8px; }
+.delete-my-data { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 24px; background: var(--card); color: var(--text); }
+.delete-my-data-done { display: grid; gap: 12px; max-width: 360px; text-align: center; }
+.delete-my-data-done h2, .delete-my-data-done p { margin: 0; }

@@ -52,6 +52,7 @@ import { PatientHistory } from './PatientHistory'
 import { useTeethHistory } from '../medical/teethHistory'
 import { visitToothText } from '../medical/toothStates'
 import { DuplicatesLine, MergeWithOther } from './Duplicates'
+import { EraseAsked, ErasePatient } from './ErasePatient'
 import { MoneySummary } from './MoneySummary'
 import { BonusBalance } from './BonusBalance'
 import { PatientWarranties } from '../warranty/PatientWarranties'
@@ -116,6 +117,7 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
   const [referralLink, setReferralLink] = useState(false)
   // «⋯ → Объединить с другой карточкой…» (руководитель)
   const [merging, setMerging] = useState(false)
+  const [erasing, setErasing] = useState(false)
   // Окно «Семья» (чип под именем): состав, записи, деньги семьи
   const [familyOpen, setFamilyOpen] = useState(false)
   // Деньги и заметки — админу и врачу; регистратуре сервер их не отдаст
@@ -298,6 +300,7 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
           {patient && <PatientTagsLine patient={patient} me={me} />}
           {/* «Не записывать» (V353): причина — только сотрудникам */}
           <NoBookingNote patient={patient} />
+          {patient && <EraseAsked patient={patient} admin={Boolean(me.admin)} onErase={() => setErasing(true)} />}
           {/* «Похожие карточки: 1» — возможный дубль (шаг 8А); руководитель объединяет из окна */}
           {patient && <DuplicatesLine patient={patient} me={me} onOpenPatient={onOpenPatient} />}
           {/* «🎁 Бонусы: X» (V288) — бонусы клиники включены и остаток больше нуля; ассистент денег не видит */}
@@ -347,7 +350,8 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
                 setContractAsked((a) => ({ id: patient.id, n: a?.id === patient.id ? a.n + 1 : 1 }))
               } : undefined}
               onDocs={() => setDocsOpen(true)}
-              onMerge={me.admin ? () => setMerging(true) : undefined} />
+              onMerge={me.admin && !patient.erased ? () => setMerging(true) : undefined}
+              onErase={me.admin && !patient.erased ? () => setErasing(true) : undefined} />
           )}
           <button type="button" className="btn ghost" aria-label="Закрыть" onClick={onClose}>✕</button>
         </div>
@@ -465,6 +469,7 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
         onOpenPatient={onOpenPatient} onBook={onBook} />
     )}
     {docsOpen && patient && <DocumentPack patientId={patient.id} phone={contactPhone(patient)} onClose={() => setDocsOpen(false)} />}
+    {erasing && patient && <ErasePatient patient={patient} onClose={() => setErasing(false)} onErased={onClose} />}
     {merging && patient && (
       <MergeWithOther patient={patient} onClose={() => setMerging(false)}
         onMerged={(keep) => { setMerging(false); if (onOpenPatient) onOpenPatient(keep) }} />
@@ -478,8 +483,8 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
  * «Оформить договор» (договор по желанию: строки договора у каждого пациента нет; не ассистенту) и «Документы пациенту» (одним PDF). Сверху — имя пациента.
  * Закрывается нажатием мимо, Esc и «назад» телефона — карточка пациента при этом остаётся.
  */
-function MoreActions({ title, onTask, onLab, onReferral, onContract, onDocs, onMerge }: {
-  title: string; onTask: () => void; onLab?: () => void; onReferral: () => void; onContract?: () => void; onDocs: () => void; onMerge?: () => void
+function MoreActions({ title, onTask, onLab, onReferral, onContract, onDocs, onMerge, onErase }: {
+  title: string; onTask: () => void; onLab?: () => void; onReferral: () => void; onContract?: () => void; onDocs: () => void; onMerge?: () => void; onErase?: () => void
 }) {
   // Общее меню действий (layout/ActionMenu): компьютер — карточка у кнопки, телефон — лист; Esc закрывает только меню
   const items: ActionItem[] = [
@@ -489,6 +494,7 @@ function MoreActions({ title, onTask, onLab, onReferral, onContract, onDocs, onM
     ...(onContract ? [{ label: 'Оформить договор', hint: 'на подпись пациенту', icon: 'contract' as const, onSelect: onContract }] : []),
     { label: 'Документы пациенту', hint: 'договор, план, акт — одним PDF', icon: 'contract' as const, onSelect: onDocs },
     ...(onMerge ? [{ label: 'Объединить с другой карточкой…', hint: 'если пациента завели дважды', icon: 'task' as const, onSelect: onMerge }] : []),
+    ...(onErase ? [{ label: 'Удалить насовсем…', hint: 'стереть все данные пациента', icon: 'trash' as const, danger: true, onSelect: onErase }] : []),
   ]
   return (
     <ActionMenu label="Ещё действия" buttonLabel="Ещё действия" className="btn ghost more-actions-btn" content="⋯" caret={false} align="right"

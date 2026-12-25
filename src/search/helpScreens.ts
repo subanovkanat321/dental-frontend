@@ -77,6 +77,7 @@ export const HELP_SCREENS: Record<string, string> = {
   'pacienty/dokumenty-paketom': PATIENTS + CARD + ' → «⋯» → «Документы пациенту»',
   'pacienty/garantii': 's:clinic/services — откройте услугу → «Гарантия на работу»|p:patients' + CARD,
   'pacienty/otchet-o-zubah': PATIENTS + TEETH,
+  'pacienty/udalit-pacienta': PATIENTS + CARD + ' → «⋯» → «Удалить насовсем…»',
   'pacienty/istoriya-i-dubli': PATIENTS + CARD + ' → «История»',
   'pacienty/medkarta-anketa-i-karta': PATIENTS + TEETH,
   'pacienty/all-on-4-all': PATIENTS + TEETH,

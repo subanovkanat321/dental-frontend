@@ -17,6 +17,7 @@ import { useBlobUrl } from '../lib/useBlobUrl'
 import { launchSearch } from '../lib/deepLink'
 import { setThemeChoice, themeChoice } from '../lib/theme'
 import { ContactLinks } from '../lib/ContactLinks'
+import { DeleteMyData } from './DeleteMyData'
 import { BackButton, MainButton } from '../lib/MainButton'
 import { bookingDays, initials, normalizeLang, serviceEmoji, translator, whenAt, type Lang, type T } from './i18n'
 import { DayStrip, SlotGrid } from './SlotPicker'
@@ -568,6 +569,7 @@ function ProfileScreen({ ctx, back, onLang }: { ctx: Ctx; back: Screen; onLang: 
         </div>
       )}
       <button type="button" className="link privacy-link" onClick={() => ctx.go({ name: 'privacy', back: ctx.screen })}>{t('privacy')}</button>
+      <DeleteMyData lang={lang} className="link delete-my-data-link" />
     </section>
   )
 }

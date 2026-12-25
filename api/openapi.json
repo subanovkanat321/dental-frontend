@@ -16703,6 +16703,79 @@
         }
       }
     },
+    "/api/patients/{id}/erasure" : {
+      "get" : {
+        "tags" : [ "erasure-controller" ],
+        "operationId" : "preview_3",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientErasurePreview"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "erasure-controller" ],
+        "operationId" : "erase",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ErasureControllerConfirm"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "erasure-controller" ],
+        "operationId" : "keep",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/patients/{id}/bot-invite" : {
       "post" : {
         "tags" : [ "patient-invite-controller" ],
@@ -17301,6 +17374,50 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/MyHealthLink"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/patient/erasure" : {
+      "get" : {
+        "tags" : [ "erasure-controller" ],
+        "operationId" : "mine_1",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientSelfErasurePreview"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "erasure-controller" ],
+        "operationId" : "leave_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ErasureControllerConfirm"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientSelfErasureResult"
                 }
               }
             }
@@ -18045,7 +18162,7 @@
     "/api/patient-groups/preview" : {
       "post" : {
         "tags" : [ "segment-controller" ],
-        "operationId" : "preview_3",
+        "operationId" : "preview_4",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -18612,7 +18729,7 @@
     "/api/me/clinics/preview" : {
       "post" : {
         "tags" : [ "doctor-seat-controller" ],
-        "operationId" : "preview_4",
+        "operationId" : "preview_5",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -18668,7 +18785,7 @@
     "/api/me/account-deletion" : {
       "get" : {
         "tags" : [ "account-deletion-controller" ],
-        "operationId" : "preview_5",
+        "operationId" : "preview_6",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -20503,7 +20620,7 @@
     "/api/clinic/starter" : {
       "get" : {
         "tags" : [ "starter-controller" ],
-        "operationId" : "preview_6",
+        "operationId" : "preview_7",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -20925,7 +21042,7 @@
     "/api/clinic/import/workbook/preview" : {
       "post" : {
         "tags" : [ "workbook-controller" ],
-        "operationId" : "preview_7",
+        "operationId" : "preview_8",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -21024,7 +21141,7 @@
     "/api/clinic/import/preview" : {
       "post" : {
         "tags" : [ "import-controller" ],
-        "operationId" : "preview_8",
+        "operationId" : "preview_9",
         "parameters" : [ {
           "name" : "kind",
           "in" : "query",
@@ -21580,7 +21697,7 @@
     "/api/cash/mkassa-statement/preview" : {
       "post" : {
         "tags" : [ "statement-controller" ],
-        "operationId" : "preview_9",
+        "operationId" : "preview_10",
         "parameters" : [ {
           "name" : "dateColumn",
           "in" : "query",
@@ -22432,7 +22549,7 @@
     "/api/appointments/{id}/visit-report/preview" : {
       "post" : {
         "tags" : [ "visit-report-controller" ],
-        "operationId" : "preview_10",
+        "operationId" : "preview_11",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -22914,7 +23031,7 @@
     "/api/appointments/{id}/send-bundle/preview" : {
       "post" : {
         "tags" : [ "visit-bundle-controller" ],
-        "operationId" : "preview_11",
+        "operationId" : "preview_12",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -25512,7 +25629,7 @@
     "/web/l/tasks" : {
       "get" : {
         "tags" : [ "lab-team-controller" ],
-        "operationId" : "mine_1",
+        "operationId" : "mine_2",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -25530,7 +25647,7 @@
     "/web/l/tasks/{id}" : {
       "get" : {
         "tags" : [ "lab-team-controller" ],
-        "operationId" : "mine_2",
+        "operationId" : "mine_3",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -30081,7 +30198,7 @@
     "/api/patient/bonuses" : {
       "get" : {
         "tags" : [ "cashback-controller" ],
-        "operationId" : "mine_3",
+        "operationId" : "mine_4",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -30490,7 +30607,7 @@
     "/api/me/telegram" : {
       "get" : {
         "tags" : [ "telegram-change-controller" ],
-        "operationId" : "mine_4",
+        "operationId" : "mine_5",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -30580,7 +30697,7 @@
     "/api/me/net-month" : {
       "get" : {
         "tags" : [ "net-month-controller" ],
-        "operationId" : "mine_5",
+        "operationId" : "mine_6",
         "parameters" : [ {
           "name" : "doctorId",
           "in" : "query",
@@ -31675,7 +31792,7 @@
     "/api/clinic/whatsapp/mine" : {
       "get" : {
         "tags" : [ "whats-app-controller" ],
-        "operationId" : "mine_6",
+        "operationId" : "mine_7",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -34255,7 +34372,7 @@
     "/api/me/clinics/{clinicId}" : {
       "delete" : {
         "tags" : [ "doctor-seat-controller" ],
-        "operationId" : "leave_1",
+        "operationId" : "leave_2",
         "parameters" : [ {
           "name" : "clinicId",
           "in" : "path",
@@ -34767,6 +34884,13 @@
           },
           "noBooking" : {
             "$ref" : "#/components/schemas/NoBooking"
+          },
+          "eraseAskedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "erased" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "fullName", "id", "telegram" ]
@@ -48652,6 +48776,13 @@
           }
         }
       },
+      "ErasureControllerConfirm" : {
+        "properties" : {
+          "confirm" : {
+            "type" : "string"
+          }
+        }
+      },
       "PatientInviteControllerBotInvite" : {
         "properties" : {
           "url" : {
@@ -48979,6 +49110,19 @@
           }
         },
         "required" : [ "url" ]
+      },
+      "PatientSelfErasureResult" : {
+        "properties" : {
+          "erased" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "asked" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "asked", "erased" ]
       },
       "MyBracesCard" : {
         "properties" : {
@@ -59907,6 +60051,35 @@
         },
         "required" : [ "appointmentId" ]
       },
+      "PatientErasurePreview" : {
+        "properties" : {
+          "visits" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "upcoming" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "files" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "debtSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "advanceSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "askedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "advanceSom", "debtSom", "files", "upcoming", "visits" ]
+      },
       "PatientServiceWaitingRow" : {
         "properties" : {
           "patientId" : {
@@ -60715,6 +60888,19 @@
           }
         },
         "required" : [ "title" ]
+      },
+      "PatientSelfErasurePreview" : {
+        "properties" : {
+          "visits" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "clinics" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "clinics", "visits" ]
       },
       "PatientDocumentsContract" : {
         "properties" : {
