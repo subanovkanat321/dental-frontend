@@ -5,6 +5,7 @@ import { http, HttpResponse } from 'msw'
 import type { Schemas } from '../api/client'
 import { me, renderApp, findSub, querySub } from '../test/fixtures'
 import { server } from '../test/server'
+import { waitForSlow } from '../test/wait'
 import { toCsv } from '../lib/csv'
 
 beforeEach(() => {
@@ -32,7 +33,7 @@ const report = (days: number): Schemas['PlatformAnalyticsAnalytics'] => ({
     applications: { total: 4, approved: 2, rejected: 1, waiting: 1 },
     steps: [{ key: 'CREATED', clinics: 2 }, { key: 'ENTERED', clinics: 1 }, { key: 'RETURNED', clinics: 1 }, { key: 'RECORD', clinics: 1 }, { key: 'HABIT', clinics: 0 }, { key: 'MONTH', clinics: 0 }, { key: 'PAID', clinics: 0 }],
     sources: [{ channel: 'INSTAGRAM', clinics: 2 }, { channel: 'NONE', clinics: 1 }],
-    stuck: [],
+    stuck: [], nudged: 0, nudgedMoved: 0,
   },
   geography: [{ city: 'Бишкек', clinics: 2, working: 2, paying: 1, patients: 300, applications: 1 }, { city: 'Талас', clinics: 0, working: 0, paying: 0, patients: 0, applications: 2 }],
   money: {
@@ -214,6 +215,14 @@ test('где бросают: клиники по шагам, где остано
   server.use(
     http.get('*/api/patient/me', () => HttpResponse.json({ ...me, owner: true, platform: true })),
     http.get('*/api/platform/analytics', () => HttpResponse.json(r)),
+    http.post('*/api/platform/clinics/12/nudge', () => {
+      r.funnel = { ...r.funnel!, nudged: 1, stuck: r.funnel!.stuck!.map((c) => (c.clinicId === 12 ? { ...c, nudgedAt: ago(0) } : c)) }
+      return HttpResponse.json({ nudgedAt: ago(0) })
+    }),
+    http.delete('*/api/platform/clinics/12/nudge', () => {
+      r.funnel = { ...r.funnel!, nudged: 0, stuck: r.funnel!.stuck!.map((c) => ({ ...c, nudgedAt: undefined })) }
+      return new HttpResponse(null, { status: 204 })
+    }),
   )
   const open = vi.spyOn(window, 'open').mockReturnValue(null)
   const user = userEvent.setup()
@@ -234,4 +243,9 @@ test('где бросают: клиники по шагам, где остано
   expect(url).toContain('996555000091')
   expect(url).toContain('Здравствуйте, Вымышленная Айпери! Это Tish. Вы зарегистрировали клинику «Один раз»')
   open.mockRestore()
+  // Отметка: кому уже написали; WhatsApp открыли, но не отправили — снять
+  expect(await screen.findByText('✓ Написали сегодня')).toBeInTheDocument()
+  expect(screen.getByText(/после этого продвинулись/)).toHaveTextContent('Написали: 1 · после этого продвинулись: 0')
+  await user.click(screen.getByRole('button', { name: 'Не написали: Один раз' }))
+  await waitForSlow(() => expect(screen.queryByText('✓ Написали сегодня')).not.toBeInTheDocument())
 })

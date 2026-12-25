@@ -273,7 +273,7 @@ function FunnelBlock({ a, period }: { a: Analytics; period: string }) {
           })}
         </ul>
       ) : <p className="hint">Новых клиник {period} не было.</p>}
-      {first > 0 && <StuckClinics clinics={a.funnel?.stuck ?? []} />}
+      {first > 0 && <StuckClinics clinics={a.funnel?.stuck ?? []} nudged={a.funnel?.nudged ?? 0} moved={a.funnel?.nudgedMoved ?? 0} />}
     </Block>
   )
 }

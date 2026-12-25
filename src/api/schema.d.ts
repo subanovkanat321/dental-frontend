@@ -4948,6 +4948,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/platform/clinics/{id}/nudge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["nudge"];
+        delete: operations["unnudge"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/platform/clinics/{id}/lead-trust": {
         parameters: {
             query?: never;
@@ -19574,6 +19590,10 @@ export interface components {
             tariffs?: components["schemas"]["Tariffs"];
             payments?: components["schemas"]["ClinicPaymentsPayment"][];
         };
+        PlatformAnalyticsControllerNudged: {
+            /** Format: date-time */
+            nudgedAt?: string;
+        };
         ExportControllerPlatformExport: {
             emergency?: boolean;
         };
@@ -23857,6 +23877,10 @@ export interface components {
             steps?: components["schemas"]["PlatformAnalyticsStep"][];
             sources?: components["schemas"]["PlatformAnalyticsSource"][];
             stuck?: components["schemas"]["PlatformAnalyticsStuck"][];
+            /** Format: int64 */
+            nudged: number;
+            /** Format: int64 */
+            nudgedMoved: number;
         };
         PlatformAnalyticsMoney: {
             months?: components["schemas"]["PlatformAnalyticsMonthMoney"][];
@@ -23935,6 +23959,8 @@ export interface components {
             records: number;
             contactName?: string;
             contactPhone?: string;
+            /** Format: date-time */
+            nudgedAt?: string;
         };
         PlatformAnalyticsSummary: {
             /** Format: int64 */
@@ -37375,6 +37401,48 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ClinicPaymentsPlan"];
                 };
+            };
+        };
+    };
+    nudge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformAnalyticsControllerNudged"];
+                };
+            };
+        };
+    };
+    unnudge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

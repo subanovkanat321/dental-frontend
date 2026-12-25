@@ -13067,6 +13067,51 @@
         }
       }
     },
+    "/api/platform/clinics/{id}/nudge" : {
+      "post" : {
+        "tags" : [ "platform-analytics-controller" ],
+        "operationId" : "nudge",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlatformAnalyticsControllerNudged"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "platform-analytics-controller" ],
+        "operationId" : "unnudge",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/platform/clinics/{id}/lead-trust" : {
       "post" : {
         "tags" : [ "platform-controller" ],
@@ -45509,6 +45554,14 @@
         },
         "required" : [ "doctors" ]
       },
+      "PlatformAnalyticsControllerNudged" : {
+        "properties" : {
+          "nudgedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
       "ExportControllerPlatformExport" : {
         "properties" : {
           "emergency" : {
@@ -56482,8 +56535,17 @@
             "items" : {
               "$ref" : "#/components/schemas/PlatformAnalyticsStuck"
             }
+          },
+          "nudged" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "nudgedMoved" : {
+            "type" : "integer",
+            "format" : "int64"
           }
-        }
+        },
+        "required" : [ "nudged", "nudgedMoved" ]
       },
       "PlatformAnalyticsMoney" : {
         "properties" : {
@@ -56672,6 +56734,10 @@
           },
           "contactPhone" : {
             "type" : "string"
+          },
+          "nudgedAt" : {
+            "type" : "string",
+            "format" : "date-time"
           }
         },
         "required" : [ "clinicId", "daysSeen", "patients", "records" ]
