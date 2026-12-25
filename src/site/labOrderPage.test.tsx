@@ -167,7 +167,7 @@ test('/l без секрета: вход по номеру через бота, 
     http.delete('*/web/l/login', () => { state = 'none'; return new HttpResponse(null, { status: 204 }) }),
     http.delete('*/web/l/notify', () => { notified = false; return new HttpResponse(null, { status: 204 }) }),
     http.post('*/web/l/notify', () => new HttpResponse(null, { status: 500 })),
-    http.get('*/web/l/my', () => HttpResponse.json({ labPhone: '996700000961', notified, clinics: [
+    http.get('*/web/l/my', () => HttpResponse.json({ labPhone: '996700000961', notified, technician: false, team: false, clinics: [
       { labId: 5, board: { clinicName: 'Клиника-А', labName: 'Лаб', orders: [item(12, '2026-02-10')] } },
       { labId: 6, board: { clinicName: 'Клиника-Б', labName: 'Лаб', orders: [item(12, '2026-02-01')] } },
     ] } satisfies Schemas['LabLinkViewsCabinet'])),

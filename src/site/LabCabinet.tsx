@@ -4,12 +4,16 @@ import type { Schemas } from '../api/client'
 import { formatPhone } from '../lib/time'
 import { LabRows, type LabRow } from './LabBoard'
 import { LabOrder } from './LabOrderPage'
+import { LabTasks } from './LabTasks'
+import { LabTeam } from './LabTeam'
+import { teamText } from './labTeamTexts'
 import { LangSwitch } from './LangSwitch'
 import { translator, type LinkLang } from './linkPage'
 import { getJson, sendSite, useSiteLang } from './web'
 
 type Cabinet = Schemas['LabLinkViewsCabinet']
 type Login = Schemas['LabLinkViewsLogin']
+type Tab = 'orders' | 'team' | 'mine'
 type Row = LabRow & { path: string }
 
 /** Как часто спрашиваем, поделился ли техник номером в боте. */
@@ -22,7 +26,7 @@ const TEXTS = {
     waiting: 'Ждём подтверждения в Telegram', waitingHint: 'Откройте бота, нажмите «Запустить», затем «Войти с моим номером» — и вернитесь сюда.',
     open: 'Открыть Telegram', cancel: 'Отмена', expired: 'Время вышло — войдите ещё раз.', offline: 'Нет связи с интернетом — попробуйте ещё раз.',
     orders: 'Наряды клиник', phone: 'Вы вошли по номеру {phone}', logout: 'Выйти', refresh: 'Обновить',
-    newsOn: 'О новых нарядах бот пишет вам в Telegram.', newsOff: 'Уведомления в Telegram выключены.', turnOff: 'Выключить', turnOn: 'Включить',
+    tasksOn: 'О новых заданиях бот пишет вам в Telegram.', newsOn: 'О новых нарядах бот пишет вам в Telegram.', newsOff: 'Уведомления в Telegram выключены.', turnOff: 'Выключить', turnOn: 'Включить',
     failed: 'Не получилось — попробуйте ещё раз.',
     none: 'По этому номеру нарядов нет. Попросите клинику указать {phone} в Tish: «Лаборатория» → «Лаборатории».',
     privacy: 'Данных пациентов здесь нет — только номера нарядов.',
@@ -33,7 +37,7 @@ const TEXTS = {
     waiting: 'Telegramдагы ырастоону күтүп жатабыз', waitingHint: 'Ботту ачып, «Баштоо», андан кийин «Номерим менен кирүү» басыңыз — жана бул жерге кайтыңыз.',
     open: 'Telegram ачуу', cancel: 'Жокко чыгаруу', expired: 'Убакыт бүттү — кайра кириңиз.', offline: 'Интернет жок — кайра аракет кылыңыз.',
     orders: 'Клиникалардын наряддары', phone: 'Сиз {phone} номери менен кирдиңиз', logout: 'Чыгуу', refresh: 'Жаңылоо',
-    newsOn: 'Жаңы наряддар жөнүндө бот сизге Telegramга жазат.', newsOff: 'Telegramдагы билдирүүлөр өчүрүлгөн.', turnOff: 'Өчүрүү', turnOn: 'Күйгүзүү',
+    tasksOn: 'Жаңы иштер жөнүндө бот сизге Telegramга жазат.', newsOn: 'Жаңы наряддар жөнүндө бот сизге Telegramга жазат.', newsOff: 'Telegramдагы билдирүүлөр өчүрүлгөн.', turnOff: 'Өчүрүү', turnOn: 'Күйгүзүү',
     failed: 'Болбой калды — кайра аракет кылыңыз.',
     none: 'Бул номер боюнча наряд жок. Клиникадан Tishте {phone} номерин көрсөтүүнү сураныңыз: «Лаборатория» → «Лаборатории».',
     privacy: 'Бул жерде бейтаптардын маалыматы жок — наряддын номери гана.',
@@ -55,6 +59,9 @@ export function LabCabinet() {
   const [busy, setBusy] = useState(false)
   const [open, setOpen] = useState<Row | null>(null)
   const [failed, setFailed] = useState(false)
+  const [tab, setTab] = useState<Tab | null>(null)
+  // «Обновить» перечитывает и открытую вкладку: у «Техников» и «Моих заданий» данные свои
+  const [fresh, setFresh] = useState(0)
 
   useEffect(() => { if (!open) document.title = `${tr('title')} — Tish` }, [open, lang]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -115,10 +122,18 @@ export function LabCabinet() {
     if (!row) void load()
   }
 
-  if (open) return <LabOrder key={open.key} path={open.path} onBack={() => show(null)} />
+  if (open) return <LabOrder key={open.key} path={open.path} onBack={() => show(null)} team={() => { setTab('team'); show(null) }} />
   const rows: Row[] = view.kind !== 'ok' ? [] : view.data.clinics.flatMap(({ labId, board }) =>
     board.orders.map((order) => ({ key: `${labId}-${order.number}`, order, clinic: board.clinicName, path: `/web/l/my/${labId}/${order.number}` })))
     .sort((a, b) => (a.order.dueOn ?? '9999').localeCompare(b.order.dueOn ?? '9999'))
+
+  // Вкладки — только нужные: технику без своей лаборатории — сразу «Мои задания», лаборатории без заданий себе — «Наряды» и «Техники»
+  const cabinet = view.kind === 'ok' ? view.data : null
+  const lab = cabinet != null && (cabinet.clinics.length > 0 || cabinet.team)
+  const tabs: Tab[] = [...(lab ? ['orders', 'team'] as const : []), ...(cabinet?.technician ? ['mine'] as const : [])]
+  const shown: Tab = tab && tabs.includes(tab) ? tab : tabs[0] ?? 'orders'
+  const teamTr = teamText(lang)
+  const tabLabels = { orders: teamTr('tabOrders'), team: teamTr('tabTeam'), mine: teamTr('tabMine') }
 
   return (
     <main className="site-page supplier-order lab-order">
@@ -147,19 +162,26 @@ export function LabCabinet() {
       {view.kind === 'ok' && (
         <>
           <header className="supplier-head">
-            <h1>{tr('orders')}</h1>
+            <h1>{shown === 'orders' ? tr('orders') : tabLabels[shown]}</h1>
             <p className="hint">{tr('phone', { phone: formatPhone(view.data.labPhone) })}</p>
           </header>
+          {tabs.length > 1 && (
+            <div className="lab-tabs" role="group" aria-label={tr('title')}>
+              {tabs.map((x) => <button key={x} type="button" className="btn" aria-pressed={shown === x} onClick={() => setTab(x)}>{tabLabels[x]}</button>)}
+            </div>
+          )}
+          {shown === 'team' ? <LabTeam key={fresh} lang={lang} />
+            : shown === 'mine' ? <LabTasks key={fresh} lang={lang} />
+              : view.data.clinics.length === 0
+                ? <p className="supplier-card">{tr('none', { phone: formatPhone(view.data.labPhone) })}</p>
+                : <LabRows lang={lang} rows={rows} onOpen={show} />}
           <div className="supplier-card lab-news">
-            <span>{tr(view.data.notified ? 'newsOn' : 'newsOff')}</span>
+            <span>{tr(!view.data.notified ? 'newsOff' : lab ? 'newsOn' : 'tasksOn')}</span>
             <button type="button" className="btn" disabled={busy} onClick={() => void setNews(!view.data.notified)}>{tr(view.data.notified ? 'turnOff' : 'turnOn')}</button>
             {failed && <p className="error" role="alert">{tr('failed')}</p>}
           </div>
-          {view.data.clinics.length === 0
-            ? <p className="supplier-card">{tr('none', { phone: formatPhone(view.data.labPhone) })}</p>
-            : <LabRows lang={lang} rows={rows} onOpen={show} />}
           <div className="lab-cabinet-actions">
-            <button type="button" className="btn" onClick={() => void load()}>{tr('refresh')}</button>
+            <button type="button" className="btn" onClick={() => { setFresh((n) => n + 1); void load() }}>{tr('refresh')}</button>
             <button type="button" className="btn" disabled={busy} onClick={() => void logout()}>{tr('logout')}</button>
           </div>
           <p className="hint small">{tr('privacy')}</p>

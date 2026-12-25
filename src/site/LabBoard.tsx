@@ -54,6 +54,7 @@ export function LabRows<R extends LabRow>({ lang, rows, onOpen }: { lang: LinkLa
             {[o.doctorName, o.dueOn && tr('due', { date: dayText(lang, o.dueOn) }), o.priceSom != null && somText(o.priceSom)].filter(Boolean).join(' · ')}
             {late && <span className="error"> · {tr('late')}</span>}
           </span>
+          {o.makers && <span className="hint">👤 {o.makers}</span>}
         </button>
       </li>
     )

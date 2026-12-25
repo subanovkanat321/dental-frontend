@@ -74,7 +74,7 @@ export async function getJson<T>(path: string): Promise<{ status: number; data: 
 export async function postJson<T>(path: string, body: unknown): Promise<{ status: number; data: T | null; problem: SiteProblem | null }> {
   try {
     const response = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
-    if (response.ok) return { status: response.status, data: (await response.json()) as T, problem: null }
+    if (response.ok) return { status: response.status, data: response.status === 204 ? null : (await response.json()) as T, problem: null }
     return { status: response.status, data: null, problem: (await response.json().catch(() => ({}))) as SiteProblem }
   } catch {
     return { status: 0, data: null, problem: null }
@@ -281,9 +281,10 @@ export function cameFromSite(): boolean {
 }
 
 /** POST или DELETE без тела с заголовком сайта (вход лаборатории): ответ, null — ошибка; 204 — тоже null. */
-export async function sendSite<T>(method: 'POST' | 'DELETE', path: string): Promise<{ status: number; data: T | null; problem: SiteProblem | null }> {
+export async function sendSite<T>(method: 'POST' | 'DELETE', path: string, body?: unknown): Promise<{ status: number; data: T | null; problem: SiteProblem | null }> {
   try {
-    const response = await fetch(path, { method, headers: { 'X-Dental-Web': '1' } })
+    const response = await fetch(path, body === undefined ? { method, headers: { 'X-Dental-Web': '1' } }
+      : { method, headers: { 'Content-Type': 'application/json', 'X-Dental-Web': '1' }, body: JSON.stringify(body) })
     if (response.ok) return { status: response.status, data: response.status === 204 ? null : (await response.json()) as T, problem: null }
     return { status: response.status, data: null, problem: (await response.json().catch(() => ({}))) as SiteProblem }
   } catch {
@@ -300,7 +301,7 @@ export async function patchJson<T>(path: string, body: unknown): Promise<{ statu
     const response = await fetch(path, {
       method: 'PATCH', headers: { 'Content-Type': 'application/json', 'X-Dental-Web': '1' }, body: JSON.stringify(body),
     })
-    if (response.ok) return { status: response.status, data: (await response.json()) as T, problem: null }
+    if (response.ok) return { status: response.status, data: response.status === 204 ? null : (await response.json()) as T, problem: null }
     return { status: response.status, data: null, problem: (await response.json().catch(() => ({}))) as SiteProblem }
   } catch {
     return { status: 0, data: null, problem: null }

@@ -9345,6 +9345,191 @@
         }
       }
     },
+    "/web/l/team" : {
+      "get" : {
+        "tags" : [ "lab-team-controller" ],
+        "operationId" : "team",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabTeamViewsTeam"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "lab-team-controller" ],
+        "operationId" : "add",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabTeamViewsTechDraft"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabTeamViewsTech"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/l/team/{id}/unpay" : {
+      "post" : {
+        "tags" : [ "lab-team-controller" ],
+        "operationId" : "unpay",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabTeamViewsUnpay"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabTeamViewsTechPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/l/team/{id}/pay" : {
+      "post" : {
+        "tags" : [ "lab-team-controller" ],
+        "operationId" : "pay",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabTeamViewsPay"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabTeamViewsTechPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/l/tasks/{id}/status" : {
+      "post" : {
+        "tags" : [ "lab-team-controller" ],
+        "operationId" : "myStatus",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabTeamViewsTaskStatus"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabTeamViewsMyTask"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/l/task/{id}/status" : {
+      "post" : {
+        "tags" : [ "lab-team-controller" ],
+        "operationId" : "ownerStatus",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabTeamViewsTaskStatus"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      }
+    },
     "/web/l/notify" : {
       "post" : {
         "tags" : [ "lab-cabinet-controller" ],
@@ -9361,6 +9546,84 @@
         "responses" : {
           "200" : {
             "description" : "OK"
+          }
+        }
+      }
+    },
+    "/web/l/my/{lab}/{number}/tasks" : {
+      "get" : {
+        "tags" : [ "lab-team-controller" ],
+        "operationId" : "ofOrder",
+        "parameters" : [ {
+          "name" : "lab",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "number",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabTeamViewsOrderTasks"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "lab-team-controller" ],
+        "operationId" : "assign_3",
+        "parameters" : [ {
+          "name" : "lab",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "number",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabTeamViewsTaskDraft"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabTeamViewsOrderTasks"
+                }
+              }
+            }
           }
         }
       }
@@ -10004,7 +10267,7 @@
       },
       "post" : {
         "tags" : [ "waitlist-controller" ],
-        "operationId" : "add",
+        "operationId" : "add_1",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -11206,7 +11469,7 @@
       },
       "post" : {
         "tags" : [ "sterilization-controller" ],
-        "operationId" : "add_1",
+        "operationId" : "add_2",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -11234,7 +11497,7 @@
     "/api/staff" : {
       "post" : {
         "tags" : [ "staff-controller" ],
-        "operationId" : "add_2",
+        "operationId" : "add_3",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -11549,7 +11812,7 @@
     "/api/salaries/{doctorId}/pay" : {
       "post" : {
         "tags" : [ "salary-controller" ],
-        "operationId" : "pay",
+        "operationId" : "pay_1",
         "parameters" : [ {
           "name" : "doctorId",
           "in" : "path",
@@ -11925,7 +12188,7 @@
       },
       "post" : {
         "tags" : [ "promo-code-controller" ],
-        "operationId" : "add_3",
+        "operationId" : "add_4",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -12740,7 +13003,7 @@
       },
       "post" : {
         "tags" : [ "sales-controller" ],
-        "operationId" : "add_4",
+        "operationId" : "add_5",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -13033,7 +13296,7 @@
     "/api/platform/clinics/{id}/payments" : {
       "post" : {
         "tags" : [ "billing-controller" ],
-        "operationId" : "pay_1",
+        "operationId" : "pay_2",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -13656,7 +13919,7 @@
       },
       "post" : {
         "tags" : [ "xray-controller" ],
-        "operationId" : "add_5",
+        "operationId" : "add_6",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -14793,7 +15056,7 @@
     "/api/patients/{patientId}/pay" : {
       "post" : {
         "tags" : [ "patient-money-controller" ],
-        "operationId" : "pay_2",
+        "operationId" : "pay_3",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -16961,7 +17224,7 @@
       },
       "post" : {
         "tags" : [ "patient-tags-controller" ],
-        "operationId" : "add_6",
+        "operationId" : "add_7",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -17032,7 +17295,7 @@
       },
       "post" : {
         "tags" : [ "patient-sources-controller" ],
-        "operationId" : "add_7",
+        "operationId" : "add_8",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -17194,7 +17457,7 @@
     "/api/patient-questions/{id}/assign" : {
       "post" : {
         "tags" : [ "question-controller" ],
-        "operationId" : "assign_3",
+        "operationId" : "assign_4",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -18414,7 +18677,7 @@
     "/api/lab-orders/{id}/pay" : {
       "post" : {
         "tags" : [ "lab-controller" ],
-        "operationId" : "pay_3",
+        "operationId" : "pay_4",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -18448,7 +18711,7 @@
       },
       "delete" : {
         "tags" : [ "lab-controller" ],
-        "operationId" : "unpay",
+        "operationId" : "unpay_1",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -18788,7 +19051,7 @@
     "/api/families/{id}/pay" : {
       "post" : {
         "tags" : [ "family-money-controller" ],
-        "operationId" : "pay_4",
+        "operationId" : "pay_5",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -18869,7 +19132,7 @@
       },
       "post" : {
         "tags" : [ "expense-controller" ],
-        "operationId" : "add_8",
+        "operationId" : "add_9",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -19928,7 +20191,7 @@
       },
       "post" : {
         "tags" : [ "clinic-photo-controller" ],
-        "operationId" : "add_9",
+        "operationId" : "add_10",
         "parameters" : [ {
           "name" : "caption",
           "in" : "query",
@@ -20554,7 +20817,7 @@
       },
       "post" : {
         "tags" : [ "clinic-document-controller" ],
-        "operationId" : "add_10",
+        "operationId" : "add_11",
         "parameters" : [ {
           "name" : "category",
           "in" : "query",
@@ -20742,7 +21005,7 @@
       },
       "post" : {
         "tags" : [ "clinic-award-controller" ],
-        "operationId" : "add_11",
+        "operationId" : "add_12",
         "parameters" : [ {
           "name" : "title",
           "in" : "query",
@@ -21075,7 +21338,7 @@
     "/api/cash-day/movements" : {
       "post" : {
         "tags" : [ "cash-day-controller" ],
-        "operationId" : "add_12",
+        "operationId" : "add_13",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -22165,7 +22428,7 @@
     "/api/appointments/{id}/services" : {
       "post" : {
         "tags" : [ "appointment-lines-controller" ],
-        "operationId" : "add_13",
+        "operationId" : "add_14",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -23685,6 +23948,134 @@
         }
       }
     },
+    "/web/l/team/{id}" : {
+      "get" : {
+        "tags" : [ "lab-team-controller" ],
+        "operationId" : "tech",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabTeamViewsTechPage"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "lab-team-controller" ],
+        "operationId" : "remove_4",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      },
+      "patch" : {
+        "tags" : [ "lab-team-controller" ],
+        "operationId" : "edit_1",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabTeamViewsTechDraft"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabTeamViewsTech"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/l/task/{id}" : {
+      "delete" : {
+        "tags" : [ "lab-team-controller" ],
+        "operationId" : "removeTask",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      },
+      "patch" : {
+        "tags" : [ "lab-team-controller" ],
+        "operationId" : "editTask",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabTeamViewsTaskDraft"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      }
+    },
     "/web/l/my/{lab}/{number}" : {
       "get" : {
         "tags" : [ "lab-cabinet-controller" ],
@@ -24589,6 +24980,51 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/LinksControllerLinks"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/l/tasks" : {
+      "get" : {
+        "tags" : [ "lab-team-controller" ],
+        "operationId" : "mine_1",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabTeamViewsMyTasks"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/l/tasks/{id}" : {
+      "get" : {
+        "tags" : [ "lab-team-controller" ],
+        "operationId" : "mine_2",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabTeamViewsMyTask"
                 }
               }
             }
@@ -29054,7 +29490,7 @@
     "/api/patient/bonuses" : {
       "get" : {
         "tags" : [ "cashback-controller" ],
-        "operationId" : "mine_1",
+        "operationId" : "mine_3",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -29463,7 +29899,7 @@
     "/api/me/telegram" : {
       "get" : {
         "tags" : [ "telegram-change-controller" ],
-        "operationId" : "mine_2",
+        "operationId" : "mine_4",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -29497,7 +29933,7 @@
       },
       "delete" : {
         "tags" : [ "my-phone-controller" ],
-        "operationId" : "remove_4",
+        "operationId" : "remove_5",
         "responses" : {
           "204" : {
             "description" : "No Content"
@@ -29553,7 +29989,7 @@
     "/api/me/net-month" : {
       "get" : {
         "tags" : [ "net-month-controller" ],
-        "operationId" : "mine_3",
+        "operationId" : "mine_5",
         "parameters" : [ {
           "name" : "doctorId",
           "in" : "query",
@@ -30648,7 +31084,7 @@
     "/api/clinic/whatsapp/mine" : {
       "get" : {
         "tags" : [ "whats-app-controller" ],
-        "operationId" : "mine_4",
+        "operationId" : "mine_6",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -33169,7 +33605,7 @@
     "/api/members/{telegramId}" : {
       "delete" : {
         "tags" : [ "staff-members-controller" ],
-        "operationId" : "remove_5",
+        "operationId" : "remove_6",
         "parameters" : [ {
           "name" : "telegramId",
           "in" : "path",
@@ -43424,6 +43860,386 @@
         },
         "required" : [ "options", "requestId" ]
       },
+      "LabTeamViewsTechDraft" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          }
+        }
+      },
+      "LabTeamViewsTech" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          },
+          "notified" : {
+            "type" : "boolean"
+          },
+          "open" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "overdue" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "dueSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "noRate" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "done" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "inTime" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "done", "dueSom", "id", "inTime", "name", "noRate", "notified", "open", "overdue" ]
+      },
+      "LabTeamViewsUnpay" : {
+        "properties" : {
+          "paidAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
+      "LabTeamViewsPayout" : {
+        "properties" : {
+          "paidAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "tasks" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "som" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "paidAt", "som", "tasks" ]
+      },
+      "LabTeamViewsTask" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "techId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "techName" : {
+            "type" : "string"
+          },
+          "labId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "clinicName" : {
+            "type" : "string"
+          },
+          "work" : {
+            "type" : "string"
+          },
+          "operation" : {
+            "type" : "string"
+          },
+          "units" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "rateSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "amountSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "dueOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "NEW", "IN_WORK", "DONE" ]
+          },
+          "live" : {
+            "type" : "boolean"
+          },
+          "doneAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "paidAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "clinicName", "id", "live", "number", "status", "techId", "techName", "units", "work" ]
+      },
+      "LabTeamViewsTechPage" : {
+        "properties" : {
+          "tech" : {
+            "$ref" : "#/components/schemas/LabTeamViewsTech"
+          },
+          "tasks" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabTeamViewsTask"
+            }
+          },
+          "payouts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabTeamViewsPayout"
+            }
+          }
+        },
+        "required" : [ "payouts", "tasks", "tech" ]
+      },
+      "LabTeamViewsPay" : {
+        "properties" : {
+          "som" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "som" ]
+      },
+      "LabTeamViewsTaskStatus" : {
+        "properties" : {
+          "status" : {
+            "type" : "string"
+          }
+        }
+      },
+      "LabLinkViewsPage" : {
+        "properties" : {
+          "state" : {
+            "type" : "string"
+          },
+          "clinicName" : {
+            "type" : "string"
+          },
+          "clinicAddress" : {
+            "type" : "string"
+          },
+          "clinicPhone" : {
+            "type" : "string"
+          },
+          "doctorName" : {
+            "type" : "string"
+          },
+          "doctorPhone" : {
+            "type" : "string"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sentOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "patientCode" : {
+            "type" : "string"
+          },
+          "patientHint" : {
+            "type" : "string"
+          },
+          "work" : {
+            "type" : "string"
+          },
+          "teeth" : {
+            "type" : "string"
+          },
+          "material" : {
+            "type" : "string"
+          },
+          "shade" : {
+            "type" : "string"
+          },
+          "dueOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "fittings" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "format" : "date-time"
+            }
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "labDueOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "priceSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "comment" : {
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "expiresAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "works" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabLinkViewsWork"
+            }
+          },
+          "rework" : {
+            "type" : "boolean"
+          },
+          "reworkReason" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "clinicName", "expiresAt", "fittings", "number", "rework", "state", "works" ]
+      },
+      "LabLinkViewsWork" : {
+        "properties" : {
+          "work" : {
+            "type" : "string"
+          },
+          "teeth" : {
+            "type" : "string"
+          },
+          "material" : {
+            "type" : "string"
+          },
+          "shade" : {
+            "type" : "string"
+          },
+          "quantity" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "work" ]
+      },
+      "LabTeamViewsMyTask" : {
+        "properties" : {
+          "task" : {
+            "$ref" : "#/components/schemas/LabTeamViewsTask"
+          },
+          "order" : {
+            "$ref" : "#/components/schemas/LabLinkViewsPage"
+          }
+        },
+        "required" : [ "task" ]
+      },
+      "LabTeamViewsTaskDraft" : {
+        "properties" : {
+          "techId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "operation" : {
+            "type" : "string"
+          },
+          "units" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "rateSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "dueOn" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        }
+      },
+      "LabTeamViewsChoice" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "name" ]
+      },
+      "LabTeamViewsOrderTasks" : {
+        "properties" : {
+          "tasks" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabTeamViewsTask"
+            }
+          },
+          "techs" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabTeamViewsChoice"
+            }
+          },
+          "rates" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabTeamViewsRate"
+            }
+          }
+        },
+        "required" : [ "rates", "tasks", "techs" ]
+      },
+      "LabTeamViewsRate" : {
+        "properties" : {
+          "techId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "operation" : {
+            "type" : "string"
+          },
+          "rateSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "rateSom", "techId" ]
+      },
       "LabLinkViewsLogin" : {
         "properties" : {
           "state" : {
@@ -51198,124 +52014,6 @@
           }
         }
       },
-      "LabLinkViewsPage" : {
-        "properties" : {
-          "state" : {
-            "type" : "string"
-          },
-          "clinicName" : {
-            "type" : "string"
-          },
-          "clinicAddress" : {
-            "type" : "string"
-          },
-          "clinicPhone" : {
-            "type" : "string"
-          },
-          "doctorName" : {
-            "type" : "string"
-          },
-          "doctorPhone" : {
-            "type" : "string"
-          },
-          "number" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "sentOn" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "patientCode" : {
-            "type" : "string"
-          },
-          "patientHint" : {
-            "type" : "string"
-          },
-          "work" : {
-            "type" : "string"
-          },
-          "teeth" : {
-            "type" : "string"
-          },
-          "material" : {
-            "type" : "string"
-          },
-          "shade" : {
-            "type" : "string"
-          },
-          "dueOn" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "fittings" : {
-            "type" : "array",
-            "items" : {
-              "type" : "string",
-              "format" : "date-time"
-            }
-          },
-          "note" : {
-            "type" : "string"
-          },
-          "status" : {
-            "type" : "string"
-          },
-          "labDueOn" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "priceSom" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "comment" : {
-            "type" : "string"
-          },
-          "updatedAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "expiresAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "works" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/LabLinkViewsWork"
-            }
-          },
-          "rework" : {
-            "type" : "boolean"
-          },
-          "reworkReason" : {
-            "type" : "string"
-          }
-        },
-        "required" : [ "clinicName", "expiresAt", "fittings", "number", "rework", "state", "works" ]
-      },
-      "LabLinkViewsWork" : {
-        "properties" : {
-          "work" : {
-            "type" : "string"
-          },
-          "teeth" : {
-            "type" : "string"
-          },
-          "material" : {
-            "type" : "string"
-          },
-          "shade" : {
-            "type" : "string"
-          },
-          "quantity" : {
-            "type" : "integer",
-            "format" : "int32"
-          }
-        },
-        "required" : [ "work" ]
-      },
       "FileBundlesPageFile" : {
         "properties" : {
           "n" : {
@@ -52110,6 +52808,38 @@
           }
         }
       },
+      "LabTeamViewsTeam" : {
+        "properties" : {
+          "techs" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabTeamViewsTech"
+            }
+          }
+        },
+        "required" : [ "techs" ]
+      },
+      "LabTeamViewsMyTasks" : {
+        "properties" : {
+          "tasks" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabTeamViewsTask"
+            }
+          },
+          "earnedSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "payouts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabTeamViewsPayout"
+            }
+          }
+        },
+        "required" : [ "earnedSom", "payouts", "tasks" ]
+      },
       "LabLinkViewsBoard" : {
         "properties" : {
           "clinicName" : {
@@ -52143,9 +52873,15 @@
           },
           "notified" : {
             "type" : "boolean"
+          },
+          "technician" : {
+            "type" : "boolean"
+          },
+          "team" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "clinics", "labPhone", "notified" ]
+        "required" : [ "clinics", "labPhone", "notified", "team", "technician" ]
       },
       "LabLinkViewsCabinetClinic" : {
         "properties" : {
@@ -52194,6 +52930,9 @@
           "priceSom" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "makers" : {
+            "type" : "string"
           }
         },
         "required" : [ "number", "received", "rework", "work" ]

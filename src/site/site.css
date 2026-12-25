@@ -529,6 +529,17 @@ a.catalog-doctor:focus-visible { outline: 2px solid var(--accent); outline-offse
 .lab-news > span { flex: 1 1 180px; }
 .lab-news > .error { flex-basis: 100%; margin: 0; }
 .lab-cabinet-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+/* Техники лаборатории (V554): вкладки кабинета, задания с кнопками, форма «Отдать технику» */
+.lab-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.lab-order .lab-tabs .btn, .lab-order .lab-task-actions .btn { min-height: 46px; padding: 6px 12px; font-size: 1rem; }
+.lab-order .lab-tabs .btn { padding-inline: 6px; }
+.lab-task { display: grid; gap: 6px; padding: 12px 0; }
+.lab-task-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.lab-task-actions .btn { flex: 1 1 auto; justify-content: center; }
+.lab-task-form { display: grid; gap: 12px; padding: 4px 0; }
+.lab-order .lab-task-form select { min-height: 44px; font-size: 16px; }
+.lab-task-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); align-items: end; gap: 8px; }
+.lab-payout { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; padding: 6px 0; }
 /* История зуба по ссылке /t (V340): шире обычной страницы-ссылки, факты крупно (toothStory.css) */
 .tooth-page { max-width: 640px; }
 .tooth-page-note { margin: 0; }

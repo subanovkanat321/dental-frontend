@@ -5,7 +5,11 @@ import { addDays, dateOf, formatPhone, somText, timeOf, todayIn } from '../lib/t
 import { LabBoard } from './LabBoard'
 import { LabCabinet } from './LabCabinet'
 import { LangSwitch } from './LangSwitch'
-import { linkDayText as dayText, translator, type LinkLang } from './linkPage'
+import { OrderTeam } from './LabTeam'
+import { LabWork } from './LabWork'
+import { unitsOf } from './labUnits'
+import { orderText } from './labOrderTexts'
+import { linkDayText as dayText } from './linkPage'
 import { getJson, patchJson, useSiteLang } from './web'
 import { boardToken, xrayToken } from './xrayToken'
 
@@ -13,42 +17,6 @@ type Page = Schemas['LabLinkViewsPage']
 type Status = 'ACCEPTED' | 'IN_WORK' | 'FITTING_READY' | 'DONE' | 'SHIPPED'
 
 const STATUSES: Status[] = ['ACCEPTED', 'IN_WORK', 'FITTING_READY', 'DONE', 'SHIPPED']
-
-/** Тексты страницы лаборатории — свои, как у страницы поставщика: страница отдельная и лёгкая. */
-const TEXTS = {
-  ru: {
-    rework: 'Вернули на переделку',
-    all: 'Все наряды', order: 'Наряд № {n}', from: 'от {date}', call: 'Позвонить в клинику', doctor: 'Врач', callDoctor: 'Позвонить врачу',
-    work: 'Работа', patient: 'Пациент', teeth: 'Зубы (FDI)', material: 'Материал', shade: 'Цвет (VITA)', due: 'Срок клиники',
-    fitting: 'Примерка', clinicNote: 'Комментарий клиники', wholeJaw: 'на всю челюсть', works: 'Работы', quantity: 'Количество', pcs: 'шт.',
-    status: 'Статус работы', ACCEPTED: 'Принят', IN_WORK: 'В работе', FITTING_READY: 'Готово к примерке', DONE: 'Готово',
-    SHIPPED: 'Отправлено / передано', noStatus: 'Отметьте, что наряд принят',
-    labDue: 'Срок готовности', tomorrow: 'Завтра', in3: 'Через 3 дня', otherDay: 'Другая дата', price: 'Сумма за работу, сом',
-    optional: 'необязательно', comment: 'Ваш комментарий клинике', commentHint: 'Например: «нужен новый слепок»',
-    save: 'Сохранить', saved: 'Сохранено — клиника видит.', updated: 'Последнее изменение: {when}',
-    cancelled: 'Заказ отменён клиникой', cancelledHint: 'Работу делать не нужно. Вопросы — позвоните в клинику.',
-    fitted: 'Клиника установила работу пациенту. Спасибо!',
-    gone: 'Ссылка устарела — попросите клинику прислать наряд снова.', offline: 'Нет связи с интернетом — попробуйте ещё раз.',
-    privacy: 'Данных пациента здесь нет — только код наряда.', promo: 'Принимайте наряды клиник в Tish — бесплатно',
-  },
-  ky: {
-    rework: 'Кайра жасоого кайтарылды',
-    all: 'Бардык наряддар', order: 'Наряд № {n}', from: '{date}', call: 'Клиникага чалуу', doctor: 'Дарыгер', callDoctor: 'Дарыгерге чалуу',
-    work: 'Иш', patient: 'Бейтап', teeth: 'Тиштер (FDI)', material: 'Материал', shade: 'Түсү (VITA)', due: 'Клиниканын мөөнөтү',
-    fitting: 'Ченөө', clinicNote: 'Клиниканын комментарийи', wholeJaw: 'бүт жаак', works: 'Иштер', quantity: 'Саны', pcs: 'даана',
-    status: 'Иштин абалы', ACCEPTED: 'Кабыл алынды', IN_WORK: 'Иштелүүдө', FITTING_READY: 'Ченөөгө даяр', DONE: 'Даяр',
-    SHIPPED: 'Жөнөтүлдү / берилди', noStatus: 'Нарядды кабыл алганыңызды белгилеңиз',
-    labDue: 'Даяр болуу мөөнөтү', tomorrow: 'Эртең', in3: '3 күндөн кийин', otherDay: 'Башка күн', price: 'Иштин баасы, сом',
-    optional: 'милдеттүү эмес', comment: 'Клиникага комментарийиңиз', commentHint: 'Мисалы: «жаңы калып керек»',
-    save: 'Сактоо', saved: 'Сакталды — клиника көрөт.', updated: 'Акыркы өзгөртүү: {when}',
-    cancelled: 'Клиника буйрутманы жокко чыгарды', cancelledHint: 'Ишти жасоонун кереги жок. Суроолор болсо — клиникага чалыңыз.',
-    fitted: 'Клиника ишти бейтапка орнотту. Рахмат!',
-    gone: 'Шилтеменин мөөнөтү бүттү — клиникадан нарядды кайра жөнөтүүнү сураныңыз.', offline: 'Интернет жок — кайра аракет кылыңыз.',
-    privacy: 'Бул жерде бейтаптын маалыматы жок — наряддын коду гана.', promo: 'Клиникалардын наряддарын Tish’те бекер кабыл алыңыз',
-  },
-} as const
-
-const t = (lang: LinkLang) => translator<keyof (typeof TEXTS)['ru']>(TEXTS, lang)
 
 /**
  * Наряд клиники для зубной лаборатории по ссылке из WhatsApp (V338 бэкенда): /l#<секрет>. Без входа — техники открывают
@@ -72,10 +40,13 @@ export function LabOrderPage() {
   return board ? <LabBoard key={board} token={board} /> : <LabOrder key={hash} path={token && `/web/l/${token}`} />
 }
 
-/** Один наряд: по своей ссылке или из списка лаборатории (onBack). path — адрес данных; null — ссылка битая. */
-export function LabOrder({ path, onBack }: { path: string | null; onBack?: () => void }) {
+/**
+ * Один наряд: по своей ссылке или из списка лаборатории (onBack). path — адрес данных; null — ссылка битая.
+ * team — лаборатория вошла по номеру: блок «Кто делает», а сам обработчик открывает список техников.
+ */
+export function LabOrder({ path, onBack, team }: { path: string | null; onBack?: () => void; team?: () => void }) {
   const [lang, setLang] = useSiteLang()
-  const tr = t(lang)
+  const tr = orderText(lang)
   const [page, setPage] = useState<Page | null>(null)
   const [state, setState] = useState<'loading' | 'ok' | 'gone' | 'offline'>(path ? 'loading' : 'gone')
   const [due, setDue] = useState('')
@@ -132,10 +103,6 @@ export function LabOrder({ path, onBack }: { path: string | null; onBack?: () =>
 
   const today = todayIn()
   const open = page?.state === 'OPEN'
-  const works = page?.works ?? []
-  const row = (label: string, value: string | null | undefined) => value
-    ? <p className="lab-order-row"><span className="hint">{label}:</span> <strong>{value}</strong></p>
-    : null
 
   return (
     <main className="site-page supplier-order lab-order">
@@ -174,50 +141,8 @@ export function LabOrder({ path, onBack }: { path: string | null; onBack?: () =>
 
           {page.state !== 'CANCELLED' && (
             <>
-              {page.rework && (
-                <section className="supplier-card supplier-closed" role="status">
-                  <h2>🔁 {tr('rework')}</h2>
-                  {page.reworkReason && <p className="supplier-comment">{page.reworkReason}</p>}
-                </section>
-              )}
-              <section className="supplier-card" aria-labelledby="lab-work">
-                {/* Несколько работ в наряде (V339) — списком: у каждой зубы, количество, материал, цвет */}
-                <h2 id="lab-work">{works.length > 1 ? `${tr('works')}: ${works.length}` : `${tr('work')}: ${page.work}`}</h2>
-                {row(tr('patient'), page.patientCode && `${page.patientCode}${page.patientHint ? ` · ${page.patientHint}` : ''}`)}
-                {works.length > 1 ? (
-                  <ol className="lab-order-works">
-                    {works.map((w, i) => (
-                      <li key={i}>
-                        <strong>{w.work}</strong>
-                        <span>{tr('teeth')}: {w.teeth ?? tr('wholeJaw')}</span>
-                        {w.quantity != null && <span>{tr('quantity')}: {w.quantity} {tr('pcs')}</span>}
-                        {w.material && <span>{tr('material')}: {w.material}</span>}
-                        {w.shade && <span>{tr('shade')}: {w.shade}</span>}
-                      </li>
-                    ))}
-                  </ol>
-                ) : (
-                  <>
-                    {row(tr('teeth'), page.teeth ?? tr('wholeJaw'))}
-                    {row(tr('quantity'), works[0]?.quantity != null ? `${works[0].quantity} ${tr('pcs')}` : null)}
-                    {row(tr('material'), page.material)}
-                    {row(tr('shade'), page.shade)}
-                  </>
-                )}
-                {row(tr('due'), page.dueOn && dayText(lang, page.dueOn))}
-                {page.fittings.map((f) => (
-                  <p key={f} className="lab-order-row"><span className="hint">{tr('fitting')}:</span> <strong>{dayText(lang, dateOf(f))}, {timeOf(f)}</strong></p>
-                ))}
-                <p className="hint small">{tr('privacy')}</p>
-              </section>
-
-              {page.note && (
-                <section className="supplier-card supplier-note" aria-label={tr('clinicNote')}>
-                  <h2>{tr('clinicNote')}</h2>
-                  <p>{page.note}</p>
-                </section>
-              )}
-
+              <LabWork page={page} lang={lang} />
+              {team && path && <OrderTeam path={path} lang={lang} units={unitsOf(page)} open={open} onTeam={team} />}
               {open && (
                 <section className="supplier-card" aria-labelledby="lab-status">
                   <h2 id="lab-status">{tr('status')}</h2>
