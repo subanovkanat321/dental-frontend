@@ -23,7 +23,7 @@ export function TelegramWaiting({ patientId, canLink }: { patientId: number; can
       for (const key of ['telegram-waiting', 'patient-card', 'patients', 'appointments']) void client.invalidateQueries({ queryKey: [key] })
     },
   })
-  // Все аккаунты карточки: привязанный и ждущие (одна карточка — один привязанный Telegram)
+  // Кто ещё поделился этим номером. Один привязанный Telegram не показываем: в шапке карточки уже «в боте» (владелец, 2026-12-25)
   const accounts = useQuery({
     queryKey: ['telegram-waiting', patientId, 'accounts'],
     queryFn: () => unwrap(api.GET('/api/patients/{id}/telegram-accounts', { params: { path: { id: patientId } } })),
@@ -35,9 +35,9 @@ export function TelegramWaiting({ patientId, canLink }: { patientId: number; can
   const acc = accounts.data
   const others = acc?.others ?? []
   const more = others.slice(w ? 1 : 0)
-  const list = acc && (acc.linked || others.length > 0) ? (
+  const list = more.length > 0 ? (
     <ul className="hint small" aria-label="Telegram-аккаунты">
-      {acc.linked && <li>✅ Привязан: «{acc.linkedName ?? 'имя неизвестно'}»</li>}
+      {acc?.linked && <li>✅ Привязан: «{acc.linkedName ?? 'имя неизвестно'}»</li>}
       {more.map((o, i) => <li key={i}>Поделился этим номером, не привязан: «{o.firstName ?? 'без имени'}»{o.sharedAt ? ` (${shortDate(o.sharedAt, true)})` : ''}</li>)}
     </ul>
   ) : null
