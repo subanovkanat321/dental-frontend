@@ -179,13 +179,13 @@ export function HelpChatPanel({ me, ticketId, voice, onClose, onOpenLink }: {
   }
   // Экран разговора закрыли и позвали снова — первый вопрос не продолжение прошлых
   const freshTalk = useRef(false)
-  const voiceAsk = async (q: string): Promise<TalkAnswer> => {
+  const voiceAsk = async (q: string, variants?: string[]): Promise<TalkAnswer> => {
     push({ mine: true, text: q })
     const fresh = freshTalk.current || undefined
     freshTalk.current = false
     let a: Answered | null = null
     try {
-      a = await unwrap(api.POST('/api/assist/chat', { body: { text: q, fresh } }))
+      a = await unwrap(api.POST('/api/assist/chat', { body: { text: q, fresh, variants } }))
     } catch {
       // Ассистент недоступен (сеть, демо) — как в чате: вопрос помощнику по базе знаний
     }

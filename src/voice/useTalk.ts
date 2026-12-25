@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
-import { canListen, listen, type Heard, type Listening } from './listener'
+import { canListen, listen, recordsForServer, type Heard, type Listening } from './listener'
 import { appSpeaker } from './speaker'
 import { choicesPhrase, isStopPhrase, pickChoice, speakable, SPEECH_MAX_CHARS, stripWakeWord, yesNo } from './speechText'
 
@@ -42,7 +42,8 @@ export type TalkSetup = {
   /** Сколько знаков читаем вслух за раз */
   maxChars?: number
   /** Отправить вопрос помощнику (и показать его с ответом в чате) */
-  ask: (question: string) => Promise<TalkAnswer>
+  /** @param variants другие варианты той же фразы от распознавания — сервер выберет понятный */
+  ask: (question: string, variants?: string[]) => Promise<TalkAnswer>
   /** Громкость голоса 0…1, пока слушаем (запись для сервера) — шар движется с голосом */
   onLevel?: (level: number) => void
   /** Разговор закончился сам (не кнопкой «Закончить»): «стоп» — экран можно закрыть */
@@ -111,7 +112,7 @@ export function useTalk(setup: TalkSetup) {
     listening.current?.cancel()
     listening.current = null
     voice.stop()
-    voice.begin({ server: tts })
+    voice.begin({ server: tts, warm: GREETING })
     // Прямо в нажатии: дальше звук и голос работают без нажатий
     voice.unlock()
     setNote(null)
@@ -123,7 +124,10 @@ export function useTalk(setup: TalkSetup) {
     const hear = async (): Promise<Heard> => {
       setInterim('')
       set('listening')
-      await voice.cue()
+      // Запись для сервера ждёт конца сигнала — иначе он попал бы в неё и сошёл за начало речи. Браузер распознаёт сам и на
+      // сигнал не отзывается: слушать начинаем сразу — кто заговорил, едва услышав сигнал, первого слова не теряет
+      if (recordsForServer(stt)) await voice.cue()
+      else void voice.cue()
       // Пока звучал сигнал, разговор закончили или нажали кнопку на экране — слушать уже незачем
       if (!alive() || manual.current) return { error: 'silent' }
       const l = listen({
@@ -197,12 +201,18 @@ export function useTalk(setup: TalkSetup) {
         setInterim(question)
         setAsked(question)
         const card = held.card
-        const decision = yesNo(question, card?.text)
-        const choice = card?.choices?.length ? pickChoice(question, card.choices.map((c) => c.label)) : -1
+        // Запасные варианты той же фразы — без обращения и без повторов главного
+        const variants = (heard.variants ?? []).map(stripWakeWord).filter((v) => v && v !== question)
+        // Короткое слово распознаётся хуже всего («да» → «та», «до»): на одно слово в ответ на карточку смотрим и запасные
+        // варианты. Длинную фразу так не перечитываем — случайное «да» из запасного варианта подтвердило бы запись
+        const said = question.trim().includes(' ') ? [question] : [question, ...variants.filter((v) => !v.trim().includes(' '))]
+        const decision = said.map((v) => yesNo(v, card?.text)).find((d) => d !== null) ?? null
+        const labels = card?.choices?.map((c) => c.label) ?? []
+        const choice = labels.length > 0 ? said.map((v) => pickChoice(v, labels)).find((c) => c >= 0) ?? -1 : -1
         const get = decision === 'yes' && card?.yes ? card.yes
           : decision === 'no' && card?.no ? card.no
             : choice >= 0 ? card!.choices![choice]!.pick
-              : () => latest.current.ask(question)
+              : () => latest.current.ask(question, variants.length > 0 ? variants : undefined)
         if (!(await reply(get))) return
       }
       if (alive()) {

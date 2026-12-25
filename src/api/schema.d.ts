@@ -22048,6 +22048,8 @@ export interface components {
             text: string;
             /** @description Первый вопрос нового разговора голосом: прошлый вопрос и пациента не продолжаем */
             fresh?: boolean;
+            /** @description Голос: другие варианты той же фразы от распознавания речи — сервер выберет понятный (имена клиники) */
+            variants?: string[];
         };
         AppointmentRequestsCreate: {
             /** Format: int64 */

@@ -4,8 +4,10 @@ import { isUpdatingNow } from '../api/updating'
 import { server } from '../test/server'
 import { waitForSlow } from '../test/wait'
 import {
-  createSpeaker, DEVICE_RATE, FIRST_CHUNK_TIMEOUT_MS, isMaleVoice, NEXT_CHUNK_TIMEOUT_MS, russianVoice, voicePitch, voiceScore,
+  createSpeaker, DEVICE_RATE, FIRST_CHUNK_TIMEOUT_MS, isMaleVoice, NEXT_CHUNK_TIMEOUT_MS, PROBE_TIMEOUT_MS, russianVoice, SERVER_REST_MS,
+  voicePitch, voiceScore,
 } from './speaker'
+import { serverChunks } from './speechText'
 
 type V = SpeechSynthesisVoice
 const v = (name: string, extra: Partial<V> = {}): V => ({ name, lang: 'ru-RU', localService: true, default: false, voiceURI: name, ...extra })
@@ -173,11 +175,10 @@ async function microtasks() {
 }
 
 describe('голос сервера по кускам', () => {
-  // Ответ на три куска: первая фраза — первый кусок; две следующие склеены; последняя в предел куска уже не влезла
-  const ONE = 'Сегодня у вас шесть приёмов, первый начинается в девять часов.'
-  const TWO = 'Утром придут двое на лечение кариеса, каждый приём займёт один час и пройдёт в первом кабинете.'
-  const THREE = 'Потом окно до двенадцати: можно позвонить в лабораторию и проверить, готова ли коронка для вечернего приёма. '
-    + 'После обеда три приёма подряд, последний закончится в шесть вечера, и на этом день клиники завершён.'
+  // Ответ на три куска: короткая первая фраза — первый кусок; дальше куски растут (voice/speechText.ts)
+  const ONE = 'Сегодня у вас шесть приёмов.'
+  const TWO = 'Первый начинается в девять часов, в первом кабинете.'
+  const THREE = 'Потом окно до двенадцати: можно позвонить в лабораторию и проверить готова ли коронка.'
   const ANSWER = `${ONE} ${TWO} ${THREE}`
 
   beforeEach(() => {
@@ -194,6 +195,10 @@ describe('голос сервера по кускам', () => {
     vi.stubGlobal('SpeechSynthesisUtterance', FakeUtterance)
   })
   afterEach(() => { vi.useRealTimers() })
+
+  test('ответ для тестов режется на три куска', () => {
+    expect(serverChunks(ANSWER)).toEqual([ONE, TWO, THREE])
+  })
 
   test('ответ из трёх кусков: запросы по порядку и не больше одного вперёд; куски звучат подряд', async () => {
     speech()
@@ -253,37 +258,145 @@ describe('голос сервера по кускам', () => {
     expect(speaker.level()).toBeNull()
   })
 
-  test('первый кусок сервер не отдал (409 или не звук) — весь ответ читает голос устройства; следующую реплику снова просим у сервера, два отказа подряд — больше не просим', async () => {
+  test('первый кусок сервер не отдал (409 или не звук) — просим ещё раз; снова отказ — весь ответ читает голос устройства. Следующую реплику снова просим у сервера', async () => {
     speech(refused)
     const speaker = talking()
     expect(await speaker.speak(ANSWER)).toBe(true)
-    expect(sent).toEqual([ONE])
+    // Быстрый отказ повторили один раз: занятому серверу хватает доли секунды
+    expect(sent).toEqual([ONE, ONE])
     expect(played).toEqual([])
     expect(spoken.join(' ')).toBe(ANSWER)
     expect(speaker.level()).toBeNull()
-    // Одна заминка не меняет голос на весь разговор: следующую реплику снова просим у сервера. Второй отказ — больше не ждём
+    // Одна заминка не меняет голос на весь разговор: следующую реплику снова просим у сервера. Второй отказ подряд —
+    // какое-то время не ждём
     spoken = []
     expect(await speaker.speak('Хорошо.')).toBe(true)
-    expect(sent).toEqual([ONE, 'Хорошо.'])
+    expect(sent).toEqual([ONE, ONE, 'Хорошо.', 'Хорошо.'])
     expect(await speaker.speak('Готово.')).toBe(true)
     expect(spoken).toEqual(['Хорошо.', 'Готово.'])
-    expect(sent).toHaveLength(2)
+    expect(sent).toHaveLength(4)
 
     // Новый разговор — сервер пробуем снова; отдал не звук (не декодируется) — тоже голос устройства
     speech(() => mp3(BROKEN))
     speaker.begin({ server: true })
     spoken = []
     expect(await speaker.speak(ANSWER)).toBe(true)
-    expect(sent).toEqual([ONE, 'Хорошо.', ONE])
+    expect(sent).toEqual([ONE, ONE, 'Хорошо.', 'Хорошо.', ONE, ONE])
     expect(played).toEqual([])
     expect(spoken.join(' ')).toBe(ANSWER)
   })
 
-  test('второй кусок не получился — первый прозвучал голосом сервера, остаток дочитал голос устройства, без повтора', async () => {
+  test('первый кусок: сервер был занят и со второго раза ответил — ответ звучит его голосом, голос устройства не понадобился', async () => {
+    speech((n, text) => (n === 1 ? refused() : mp3(text)))
+    const speaker = talking()
+    const done = speaker.speak('Записал.')
+    await until(() => played.length === 1)
+    soundEnds()
+    expect(await done).toBe(true)
+    expect(sent).toEqual(['Записал.', 'Записал.'])
+    expect(played).toEqual(['Записал.'])
+    expect(spoken).toEqual([])
+  })
+
+  test('отказы подряд: сервер не спрашиваем — но недолго; потом пробуем с коротким сроком, и голос сервера возвращается сам', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] })
+    let answer: (text: string) => Response | Promise<Response> = refused
+    speech((_n, text) => answer(text))
+    const speaker = talking()
+    const failing = async (text: string) => {
+      const done = speaker.speak(text)
+      // Первый отказ → пауза перед повтором → второй отказ
+      await until(() => sent.filter((t) => t === text).length === 1)
+      await pause(60)
+      await vi.advanceTimersByTimeAsync(400)
+      await until(() => sent.filter((t) => t === text).length === 2)
+      expect(await done).toBe(true)
+    }
+    await failing('Первая.')
+    await failing('Вторая.')
+    expect(sent).toHaveLength(4)
+    // Два отказа подряд: какое-то время каждую реплику сразу читает голос устройства — без ожидания в тишине
+    expect(await speaker.speak('Третья.')).toBe(true)
+    expect(sent).toHaveLength(4)
+    expect(spoken).toEqual(['Первая.', 'Вторая.', 'Третья.'])
+    // Прошло время — пробуем сервер снова. Он всё ещё молчит: ждём недолго, а не шесть секунд
+    await vi.advanceTimersByTimeAsync(SERVER_REST_MS)
+    answer = silent
+    const probe = speaker.speak('Четвёртая.')
+    await until(() => sent.length === 5)
+    await vi.advanceTimersByTimeAsync(PROBE_TIMEOUT_MS)
+    expect(await probe).toBe(true)
+    expect(spoken).toEqual(['Первая.', 'Вторая.', 'Третья.', 'Четвёртая.'])
+    // Ещё раз подождали — сервер ожил: голос вернулся без нового разговора
+    await vi.advanceTimersByTimeAsync(SERVER_REST_MS)
+    answer = mp3
+    const back = speaker.speak('Пятая.')
+    await until(() => played.length === 1)
+    soundEnds()
+    expect(await back).toBe(true)
+    expect(played).toEqual(['Пятая.'])
+    const next = speaker.speak('Шестая.')
+    await until(() => played.length === 2)
+    soundEnds()
+    expect(await next).toBe(true)
+    expect(spoken).toHaveLength(4)
+  })
+
+  test('фраза начала разговора: запрос уходит сразу при начале (сервер по нему «разогревает» голос), сама фраза звучит из памяти', async () => {
+    speech()
+    const speaker = createSpeaker()
+    speaker.begin({ server: true, warm: 'Слушаю.' })
+    await until(() => sent.length === 1)
+    // «Слушаю.» не просим второй раз — играет то, что уже запрошено
+    const hello = speaker.speak('Слушаю.')
+    await until(() => played.length === 1)
+    soundEnds()
+    expect(await hello).toBe(true)
+    expect(sent).toEqual(['Слушаю.'])
+    // Следующий разговор: запрос снова ушёл (разбудить сервер), а фраза звучит сразу — её звук в памяти
+    speech(silent)
+    speaker.begin({ server: true, warm: 'Слушаю.' })
+    await until(() => sent.length === 2)
+    const again = speaker.speak('Слушаю.')
+    await until(() => played.length === 2)
+    soundEnds()
+    expect(await again).toBe(true)
+    expect(played).toEqual(['Слушаю.', 'Слушаю.'])
+    expect(spoken).toEqual([])
+  })
+
+  test('фраза начала разговора не получилась заранее — просим её как обычный ответ', async () => {
+    speech((n, text) => (n <= 2 ? refused() : mp3(text)))
+    const speaker = createSpeaker()
+    speaker.begin({ server: true, warm: 'Слушаю.' })
+    const hello = speaker.speak('Слушаю.')
+    await until(() => played.length === 1)
+    soundEnds()
+    expect(await hello).toBe(true)
+    expect(sent).toEqual(['Слушаю.', 'Слушаю.', 'Слушаю.'])
+    expect(spoken).toEqual([])
+  })
+
+  test('второй кусок не получился с первого раза — просим ещё раз, и весь ответ звучит голосом сервера', async () => {
     speech((n, text) => (n === 2 ? refused() : mp3(text)))
     const speaker = talking()
     const done = speaker.speak(ANSWER)
-    await waitForSlow(() => expect(sent).toEqual([ONE, TWO]))
+    await waitForSlow(() => expect(sent).toEqual([ONE, TWO, TWO]))
+    soundEnds()
+    await waitForSlow(() => expect(played).toEqual([ONE, TWO]))
+    await waitForSlow(() => expect(sent).toEqual([ONE, TWO, TWO, THREE]))
+    soundEnds()
+    await waitForSlow(() => expect(played).toEqual([ONE, TWO, THREE]))
+    soundEnds()
+    expect(await done).toBe(true)
+    expect(spoken).toEqual([])
+  })
+
+  test('второй кусок не получился дважды — первый прозвучал голосом сервера, остаток дочитал голос устройства, без повтора', async () => {
+    speech((n, text) => (n === 2 || n === 3 ? refused() : mp3(text)))
+    const speaker = talking()
+    const done = speaker.speak(ANSWER)
+    await waitForSlow(() => expect(sent).toEqual([ONE, TWO, TWO]))
     // Отказ пришёл, пока первый кусок ещё звучит, — голос устройства его не перебивает
     await pause()
     expect(spoken).toEqual([])
@@ -293,7 +406,7 @@ describe('голос сервера по кускам', () => {
     expect(spoken.join(' ')).toBe(`${TWO} ${THREE}`)
     expect(speaker.level()).toBeNull()
     // Третий кусок у сервера уже не просили; следующая реплика — снова голосом сервера
-    expect(sent).toHaveLength(2)
+    expect(sent).toHaveLength(3)
     spoken = []
     const next = speaker.speak('Хорошо.')
     await waitForSlow(() => expect(played).toEqual([ONE, 'Хорошо.']))
@@ -307,7 +420,7 @@ describe('голос сервера по кускам', () => {
     speech((n, text) => (n === 1 ? mp3(text) : refused()))
     const speaker = talking()
     const done = speaker.speak(ANSWER)
-    await waitForSlow(() => expect(sent).toHaveLength(2))
+    await waitForSlow(() => expect(sent).toHaveLength(3))
     soundEnds()
     expect(await done).toBe(true)
     // Тот же отказ на первом же куске: вслух не прозвучало ничего
@@ -318,30 +431,30 @@ describe('голос сервера по кускам', () => {
     expect(spoken).toEqual([])
   })
 
-  test('у устройства нет своего голоса (окно Telegram на Android): один отказ сервера разговор без звука не оставляет, два подряд — оставляют', async () => {
+  test('у устройства нет своего голоса (окно Telegram на Android): один отказ сервера разговор без звука не оставляет', async () => {
     // Браузер говорить не умеет вовсе: speechSynthesis нет
     vi.stubGlobal('SpeechSynthesisUtterance', undefined)
     let fail = true
     speech((_n, text) => (fail ? refused() : mp3(text)))
     const speaker = talking()
-    // Сервер отказал: вслух — ничего (читать нечем)
+    // Сервер отказал (и на повторную просьбу тоже): вслух — ничего (читать нечем)
     expect(await speaker.speak('Записал.')).toBe(false)
-    expect(sent).toEqual(['Записал.'])
+    expect(sent).toEqual(['Записал.', 'Записал.'])
     // Следующая реплика снова просит звук у сервера — и он уже отвечает
     fail = false
     const said = speaker.speak('Напомню утром.')
     await until(() => played.length === 1)
     soundEnds()
     expect(await said).toBe(true)
-    expect(sent).toEqual(['Записал.', 'Напомню утром.'])
-    // Два отказа подряд — сервер больше не спрашиваем: каждая реплика ждала бы его в тишине
+    expect(sent).toEqual(['Записал.', 'Записал.', 'Напомню утром.'])
+    // Два отказа подряд — сервер какое-то время не спрашиваем: каждая реплика ждала бы его в тишине
     fail = true
     expect(await speaker.speak('Первая.')).toBe(false)
     expect(await speaker.speak('Вторая.')).toBe(false)
-    expect(sent).toHaveLength(4)
+    expect(sent).toHaveLength(7)
     fail = false
     expect(await speaker.speak('Третья.')).toBe(false)
-    expect(sent).toHaveLength(4)
+    expect(sent).toHaveLength(7)
     expect(spoken).toEqual([])
     // Новый разговор — всё сначала
     speaker.begin({ server: true })

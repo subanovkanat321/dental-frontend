@@ -205,61 +205,71 @@ export function speechChunks(text: string, max = 180): string[] {
   return out
 }
 
-/** Первая фраза короче этого («Готово.») — её звук кончится раньше, чем придёт следующий кусок: приклеиваем к ней следующие. */
-const SERVER_FIRST_SHORT = 25
 /**
- * …пока первый кусок не длиннее этого. Чем он короче, тем раньше звук: на небольшом сервере 120 знаков готовились несколько
- * секунд, и ответ дочитывал голос телефона (владелец, 2026-12-25).
+ * Первый кусок ответа для голоса сервера — не длиннее этого. Чем он короче, тем раньше первое слово: 45 знаков сервер клиник
+ * готовит примерно за полсекунды, 70 — уже за секунду с лишним (владелец, 2026-12-25: «выходит ответ и через пару секунд
+ * читает это»).
  */
-const SERVER_FIRST_MAX = 70
-/** Второй кусок готовится, пока звучит короткий первый, — тоже не длинный, иначе между ними пауза. */
-const SERVER_SECOND_MAX = 110
-/** Остальные куски: столько звучит секунд пятнадцать — следующий кусок успевает подготовиться, пока звучит этот. */
-const SERVER_CHUNK_MAX = 220
+const SERVER_FIRST_MAX = 45
+/**
+ * Каждый следующий кусок — не больше чем вдвое длиннее предыдущего: он готовится, пока тот звучит. Звук готовится в
+ * несколько раз быстрее, чем звучит, поэтому с таким ростом запаса хватает и на занятом сервере — пауз между кусками нет.
+ */
+const SERVER_GROWTH = 2
+/** …и не длиннее этого: после «стоп» серверу остаётся досчитать не больше одного такого куска. */
+const SERVER_CHUNK_MAX = 160
+/**
+ * Совсем короткий кусок («Сегодня,») отзвучит раньше, чем придёт следующий, — получилась бы пауза посреди фразы. Такой
+ * кусок забирает следующую часть, даже если выходит за свой предел, — но не дальше {@link SERVER_TINY_MAX} знаков.
+ */
+const SERVER_TINY = 20
+const SERVER_TINY_MAX = 75
 
-/**
- * Длинная фраза (перечисление через запятые) — по запятым, кусками не длиннее {@code max}: целиком её звук готовился
- * бы секунды. Знак остаётся в конце куска — голос ведёт фразу дальше, а не «закрывает» её.
- */
-function clauses(sentence: string, max: number): string[] {
-  if (sentence.length <= max) return [sentence]
-  const out: string[] = []
-  for (const part of sentence.split(/(?<=[,;:])\s+/)) {
-    const last = out[out.length - 1]
-    if (last !== undefined && last.length + part.length + 1 <= max) out[out.length - 1] = `${last} ${part}`
-    else out.push(part)
-  }
-  return out
+/** Фраза по запятым, «;» и «:». Знак остаётся в конце части — голос ведёт фразу дальше, а не «закрывает» её. */
+function clauses(sentence: string): string[] {
+  return sentence.split(/(?<=[,;:])\s+/).filter(Boolean)
 }
 
 /**
- * Куски для голоса сервера: звук просим и играем по частям (voice/speaker.ts). Свой синтезатор сервера готовит звук всего
- * в 5–10 раз быстрее, чем тот звучит: ответ на 600 знаков целиком — это 4–8 секунд тишины перед первым словом, а одна
- * фраза — доли секунды. Поэтому первый кусок — одна фраза (длинная — до первой запятой после {@link SERVER_FIRST_MAX}
- * знаков): звук начинается сразу. Совсем короткую фразу склеиваем со следующими (короткий ответ так и уходит одним
- * запросом). Дальше — фразы, склеенные до {@link SERVER_CHUNK_MAX} знаков.
+ * Куски для голоса сервера: звук просим и играем по частям (voice/speaker.ts). Ответ на 600 знаков целиком — это секунды
+ * тишины перед первым словом, а короткое начало готово за доли секунды. Поэтому режем по фразам, длинные фразы — по
+ * запятым: первый кусок — до {@link SERVER_FIRST_MAX} знаков, дальше куски растут ({@link SERVER_GROWTH}) до
+ * {@link SERVER_CHUNK_MAX}. Посреди слов не режем: часть без запятых остаётся целой, какой бы длинной ни была.
  * Порядок и текст не меняются: куски через пробел — те же {@link sentences} через пробел.
  */
 export function serverChunks(text: string): string[] {
   const out: string[] = []
   // До скольких знаков может вырасти кусок, который собираем сейчас
-  let room = 0
-  const pieces = sentences(text).flatMap((s, i) => clauses(s, i === 0 ? SERVER_FIRST_MAX : SERVER_SECOND_MAX))
-  for (const s of pieces) {
+  let room = SERVER_FIRST_MAX
+  /** Влезает ли часть в текущий кусок (совсем короткий кусок забирает её и сверх своего предела). */
+  const fits = (last: string, part: string) => {
+    const total = last.length + part.length + 1
+    return total <= room || (last.length < SERVER_TINY && total <= SERVER_TINY_MAX)
+  }
+  /** Предел куска, который пойдёт следом за этим. */
+  const after = (last: string) => Math.min(SERVER_CHUNK_MAX, Math.max(SERVER_FIRST_MAX, last.length * SERVER_GROWTH))
+  const add = (part: string) => {
     const last = out[out.length - 1]
-    if (last !== undefined && last.length + s.length + 1 <= room) {
-      out[out.length - 1] = `${last} ${s}`
-      continue
+    if (last !== undefined && fits(last, part)) {
+      out[out.length - 1] = `${last} ${part}`
+      return
     }
-    // Новый кусок. Первый — одна фраза, растёт он только от совсем короткой; остальные — до общего предела
-    room = out.length > 1 ? SERVER_CHUNK_MAX : out.length === 1 ? SERVER_SECOND_MAX : s.length < SERVER_FIRST_SHORT ? SERVER_FIRST_MAX : 0
-    out.push(s)
+    if (last !== undefined) room = after(last)
+    out.push(part)
+  }
+  for (const sentence of sentences(text)) {
+    const last = out[out.length - 1]
+    // Фраза целиком: в текущий кусок или, если не влезла, в следующий. По запятым режем только ту, что целиком не
+    // помещается никуда, — граница куска посреди фразы слышна
+    const whole = last === undefined ? sentence.length <= room : fits(last, sentence) || (last.length >= SERVER_TINY && sentence.length <= after(last))
+    if (whole) add(sentence)
+    else clauses(sentence).forEach(add)
   }
   return out
 }
 
 // После имени — знак или пробел (или конец фразы): «Альтронов пришёл» — фамилия, а не обращение
-const WAKE = new RegExp(`^\\s*(?:(?:эй|окей|ок|привет|слушай|скажи)[,!\\s]+)?(?:${VOICE_NAME_HEARD.join('|')})(?:[,.!?:;\\s]+|$)`, 'i')
+const WAKE = new RegExp(`^\\s*(?:(?:эй|хей|окей|ок|привет|слушай|скажи|ну|так)[,!\\s]+)?(?:${VOICE_NAME_HEARD.join('|')})(?:[,.!?:;—–\\s-]+|$)`, 'i')
 
 /** «Альтрон, кто следующий?» → «кто следующий?»: обращение — не часть вопроса. Одно обращение без вопроса — пусто. */
 export function stripWakeWord(text: string): string {

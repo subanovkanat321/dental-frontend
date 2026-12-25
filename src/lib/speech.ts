@@ -1,9 +1,14 @@
+/** Одна распознанная часть фразы: варианты по убыванию уверенности, первый — главный. */
+export type RecognitionResult = { isFinal: boolean; length?: number; 0: { transcript: string }; [index: number]: { transcript: string } | undefined }
+
 /** Только то, что нужно нам от Web Speech API (в lib.dom его нет целиком, в Safari — с приставкой webkit). */
 export type Recognition = {
   lang: string
   continuous: boolean
   interimResults: boolean
-  onresult: ((e: { resultIndex: number; results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null
+  /** Сколько вариантов одной фразы вернуть (по убыванию уверенности); браузер может дать меньше — Safari даёт один */
+  maxAlternatives: number
+  onresult: ((e: { resultIndex: number; results: ArrayLike<RecognitionResult> }) => void) | null
   onerror: ((e: { error: string }) => void) | null
   onend: (() => void) | null
   start: () => void

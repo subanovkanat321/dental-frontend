@@ -12,14 +12,20 @@ import { serverChunks, speechChunks } from './speechText'
  *   грамотный голос»), читаем без спешки.
  * Сервер не ответил (нет озвучки, потолок на сутки, сеть, не уложился в срок) — голосом устройства звучит только эта
  * реплика (или её остаток, если начало уже прозвучало); следующая снова просит сервер: из-за одной заминки весь разговор
- * шёл чужим и более тихим голосом (владелец, 2026-12-25). Отказы подряд ({@link SERVER_FAILS_MAX}) — сервер не ждём.
+ * шёл чужим и более тихим голосом (владелец, 2026-12-25: «периодически меняется звук на системный»). Поэтому быстрый
+ * отказ (сервер занят, сеть моргнула) сначала повторяем ({@link RETRY_PAUSE_MS}), а после отказов подряд
+ * ({@link SERVER_FAILS_MAX}) сервер не ждём только {@link SERVER_REST_MS} — потом пробуем снова, уже с коротким сроком.
  * Громкость ответа ({@link Speaker.level}) — для шара на экране «Альтрона»: он движется вместе с голосом.
  * <p>
  * Один на приложение: «разбудить» звук нужно прямо в нажатии («Помощь → Альтрон»), а окно чата появляется позже.
  */
 export type Speaker = {
-  /** Начало разговора: говорит ли сервер. Прежний отказ сервера забываем. */
-  begin: (options: { server: boolean }) => void
+  /**
+   * Начало разговора: говорит ли сервер. Прежний отказ сервера забываем. `warm` — фраза, с которой разговор начинается
+   * («Слушаю.»): её звук просим сразу и держим в памяти — в следующих разговорах она звучит без ожидания. Сам запрос
+   * уходит в начале каждого разговора: по нему сервер озвучки заранее «разогревает» голос, простоявший без дела.
+   */
+  begin: (options: { server: boolean; warm?: string }) => void
   /** Произнести. true — прозвучало (или прервали {@link Speaker.stop}); false — говорить нечем: ответ только на экране. */
   speak: (text: string) => Promise<boolean>
   /** Замолчать сейчас же (нажали на кружок, закрыли чат). */
@@ -106,13 +112,24 @@ export const FIRST_CHUNK_TIMEOUT_MS = 6000
  * человек этого ожидания обычно не слышит, поэтому срок больше.
  */
 export const NEXT_CHUNK_TIMEOUT_MS = 12_000
-/** Сколько отказов сервера подряд терпим, прежде чем до конца разговора перестать просить у него звук. */
+/** Пауза перед повторной просьбой после быстрого отказа: занятому серверу нужна доля секунды. */
+export const RETRY_PAUSE_MS = 350
+/** Повторяем, только если на повтор остаётся хотя бы столько времени из срока куска: иначе тишина затянулась бы. */
+const RETRY_MIN_LEFT_MS = 800
+/** Сколько отказов сервера подряд терпим, прежде чем на время перестать просить у него звук… */
 const SERVER_FAILS_MAX = 2
+/** …и на сколько: заминка сервера (перезапуск, занят резервной копией) не должна оставлять без его голоса весь разговор. */
+export const SERVER_REST_MS = 20_000
+/** Срок первого куска, когда пробуем сервер после отказов: если он всё ещё молчит, тишина перед ответом будет короткой. */
+export const PROBE_TIMEOUT_MS = 2500
+
+/** Сервер не уложился в срок куска — запрос отменили мы сами. */
+class Late extends Error {}
 
 export function createSpeaker(): Speaker {
   let context: AudioContext | null = null
   let source: AudioBufferSourceNode | null = null
-  // Говорит ли сервер в этом разговоре (несколько отказов подряд — нет)
+  // Говорит ли сервер в этом разговоре (после отказов подряд — пауза: restUntil)
   let server = false
   // Номер текущей реплики: stop() и новая реплика обрывают прежнюю
   let turn = 0
@@ -124,6 +141,10 @@ export function createSpeaker(): Speaker {
   let serverSpeaking = false
   // Сколько реплик подряд сервер не смог озвучить (до конца): считаем для устройств без своего голоса
   let serverFails = 0
+  // До какого времени сервер не спрашиваем (после отказов подряд)
+  let restUntil = 0
+  // Готовый звук фразы, с которой начинается разговор (обещание — пока запрос ещё идёт; null — не получился)
+  const kept = new Map<string, Promise<AudioBuffer | null>>()
   // Говорит ли сейчас голос устройства: чужую (беззвучную «будящую») реплику не отменяем
   let deviceSpeaking = false
   // Громкость звука сервера — для шара: анализатор стоит между источником и динамиком
@@ -159,21 +180,51 @@ export function createSpeaker(): Speaker {
     finish = null
   }
 
-  /** Звук одного куска от сервера. Дольше {@code timeoutMs} ответа не ждём: запрос отменяется, и это — отказ. */
-  const load = async (ctx: AudioContext, chunk: string, timeoutMs: number): Promise<AudioBuffer> => {
+  /**
+   * Звук одного куска от сервера. Дольше {@code timeoutMs} ответа не ждём: запрос отменяется, и это — отказ ({@link Late}).
+   *
+   * @param tracked запрос реплики: его отменяют stop() и новая реплика. Запрос «про запас» (фраза начала разговора) —
+   * сам по себе
+   */
+  const load = async (ctx: AudioContext, chunk: string, timeoutMs: number, tracked = true): Promise<AudioBuffer> => {
     const control = new AbortController()
-    request = control
+    if (tracked) request = control
+    let late = false
     // Свой таймер, а не AbortSignal.timeout: его нет в Safari до 16. Без причины в abort(): тогда запрос падает с
     // AbortError, и клиент (api/client.ts) не принимает отмену за «сервер не отвечает»
-    const timer = window.setTimeout(() => control.abort(), timeoutMs)
+    const timer = window.setTimeout(() => {
+      late = true
+      control.abort()
+    }, timeoutMs)
     let blob: Blob
     try {
       blob = await fetchBlob('/api/assist/speak', { text: chunk }, control.signal)
+    } catch (e) {
+      throw late ? new Late() : e
     } finally {
       window.clearTimeout(timer)
       if (request === control) request = null
     }
     return ctx.decodeAudioData(await blob.arrayBuffer())
+  }
+
+  /**
+   * То же, но быстрый отказ (сервер занят, сеть моргнула) — не повод менять голос: просим ещё раз, один, в пределах того же
+   * срока. Не уложился в срок или реплику уже прервали — не повторяем.
+   *
+   * @param mine номер реплики; null — запрос «про запас», его не прерывают
+   */
+  const patient = async (ctx: AudioContext, chunk: string, timeoutMs: number, mine: number | null): Promise<AudioBuffer> => {
+    const started = Date.now()
+    try {
+      return await load(ctx, chunk, timeoutMs, mine !== null)
+    } catch (e) {
+      const left = timeoutMs - (Date.now() - started) - RETRY_PAUSE_MS
+      if (e instanceof Late || (mine !== null && mine !== turn) || left < RETRY_MIN_LEFT_MS) throw e
+      await new Promise((resolve) => window.setTimeout(resolve, RETRY_PAUSE_MS))
+      if (mine !== null && mine !== turn) throw e
+      return load(ctx, chunk, left, mine !== null)
+    }
   }
 
   /** Проиграть кусок; обещание — когда он отзвучал или его оборвали (stop, новая реплика). */
@@ -210,13 +261,15 @@ export function createSpeaker(): Speaker {
    * @return null — ответ прозвучал (или его прервали); текст — остаток, который сервер не отдал: его дочитает голос
    * устройства. Не получился первый же кусок — исключение: голос устройства читает ответ целиком
    */
-  const fromServer = async (text: string, mine: number): Promise<string | null> => {
+  const fromServer = async (text: string, mine: number, patience: number): Promise<string | null> => {
     const ctx = audio()
     if (!ctx) throw new Error('no audio')
     const chunks = serverChunks(text)
     const first = chunks[0]
     if (first === undefined) return null
-    let sound = await load(ctx, first, FIRST_CHUNK_TIMEOUT_MS)
+    // Фраза начала разговора уже в памяти (или её запрос идёт с самого нажатия) — второй раз не просим
+    const ready = chunks.length === 1 ? await kept.get(first) : null
+    let sound = ready ?? await patient(ctx, first, patience, mine)
     if (mine !== turn) return null
     if (ctx.state === 'suspended') await ctx.resume().catch(() => {})
     // Пока «будили» звук, разговор могли прервать — играть уже нечего
@@ -228,7 +281,7 @@ export function createSpeaker(): Speaker {
         // Следующий кусок просим, только когда заиграл этот. Отказ не бросаем, а запоминаем (null): узнаем о нём, когда
         // этот кусок отзвучит
         const after = chunks[i + 1]
-        const next = after === undefined ? null : load(ctx, after, NEXT_CHUNK_TIMEOUT_MS).catch(() => null)
+        const next = after === undefined ? null : patient(ctx, after, NEXT_CHUNK_TIMEOUT_MS, mine).catch(() => null)
         await ended
         if (mine !== turn || !next) return null
         const loaded = await next
@@ -285,6 +338,15 @@ export function createSpeaker(): Speaker {
     begin(options) {
       server = options.server && audioContextClass() != null
       serverFails = 0
+      restUntil = 0
+      const phrase = options.warm?.trim()
+      const ctx = server && phrase ? audio() : null
+      if (ctx && phrase) {
+        const fresh = patient(ctx, phrase, FIRST_CHUNK_TIMEOUT_MS, null).catch(() => null)
+        const had = kept.get(phrase)
+        // Звук уже в памяти — он и остаётся (запрос ушёл только «разбудить» сервер); прошлый раз не получился — берём новый
+        kept.set(phrase, had ? had.then((sound) => sound ?? fresh) : fresh)
+      }
     },
     unlock() {
       const ctx = audio()
@@ -330,9 +392,10 @@ export function createSpeaker(): Speaker {
       let rest = text
       // Начало уже прозвучало голосом сервера — ответ человек слышал, даже если остаток прочитать нечем
       let heard = false
-      if (server) {
+      if (server && Date.now() >= restUntil) {
         try {
-          const left = await fromServer(text, mine)
+          // После отказов подряд сервер пробуем с коротким сроком: молчит по-прежнему — тишина перед ответом недолгая
+          const left = await fromServer(text, mine, serverFails >= SERVER_FAILS_MAX ? PROBE_TIMEOUT_MS : FIRST_CHUNK_TIMEOUT_MS)
           if (left === null) {
             // Ответ прозвучал целиком (а не оборван на полуслове) — сервер в порядке
             if (mine === turn) serverFails = 0
@@ -345,10 +408,10 @@ export function createSpeaker(): Speaker {
         }
         // Прервали (stop, новая реплика): запрос отменили мы сами — это не отказ сервера
         if (mine !== turn) return true
-        // Один сбой (сеть моргнула, сервер занят) не должен менять голос на весь разговор. Два отказа подряд — бросаем:
-        // ждать каждый ответ в тишине незачем
+        // Один сбой (сеть моргнула, сервер занят) не должен менять голос на весь разговор. Отказы подряд — сервер не
+        // спрашиваем: ждать каждый ответ в тишине незачем. Но недолго: заминка пройдёт — голос сервера вернётся сам
         serverFails++
-        if (serverFails >= SERVER_FAILS_MAX) server = false
+        if (serverFails >= SERVER_FAILS_MAX) restUntil = Date.now() + SERVER_REST_MS
       }
       try {
         return (await fromDevice(rest, mine)) || heard

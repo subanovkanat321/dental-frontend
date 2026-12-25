@@ -357,9 +357,9 @@ test('озвучка сервера: текст ответа — на /api/assis
   const { user, panel } = await openChat()
   await user.click(await within(panel).findByRole('button', { name: 'Альтрон' }))
   // Длинный ответ сокращён до лимита сервера по целым фразам, остальное — на экране
-  await waitForSlow(() => expect(sent).toEqual(['Слушаю.', 'Сегодня у вас 3 приёма. Первый, в 9:00, лечение кариеса.', 'Остальное — на экране.']))
-  expect(sent.every((t) => t.length <= 80)).toBe(true)
-  await waitForSlow(() => expect(played).toBe(3))
+  await waitForSlow(() => expect(sent).toEqual(['Слушаю.', 'Сегодня у вас 3 приёма.', 'Первый, в 9:00, лечение кариеса.', 'Остальное — на экране.']))
+  expect(sent.join(' ').length - 'Слушаю. '.length).toBeLessThanOrEqual(80)
+  await waitForSlow(() => expect(played).toBe(4))
   expect(spoken).toEqual([])
   await paused()
 
@@ -368,9 +368,11 @@ test('озвучка сервера: текст ответа — на /api/assis
   sent.length = 0
   phrases = ['что у меня сегодня']
   await user.click(within(stage()).getByRole('button', { name: 'Начать разговор' }))
-  await waitForSlow(() => expect(spoken).toEqual(['Слушаю.', 'Сегодня у вас 3 приёма. Первый, в 9:00, лечение кариеса. Остальное — на экране.']))
-  // Одна заминка голос на весь разговор не меняет: ответ снова просим у сервера
-  expect(sent).toEqual(['Слушаю.', 'Сегодня у вас 3 приёма. Первый, в 9:00, лечение кариеса.'])
+  // «Слушаю.» звучит из памяти (её звук остался с прошлого разговора); ответ сервер не отдал и на повторную просьбу
+  await waitForSlow(() => expect(spoken).toEqual(['Сегодня у вас 3 приёма. Первый, в 9:00, лечение кариеса. Остальное — на экране.']))
+  expect(played).toBe(5)
+  // Одна заминка голос на весь разговор не меняет: ответ снова просили у сервера — дважды (быстрый отказ повторяем)
+  expect(sent.filter((t) => t !== 'Слушаю.')).toEqual(['Сегодня у вас 3 приёма.', 'Сегодня у вас 3 приёма.'])
   await paused()
 })
 
@@ -389,11 +391,11 @@ test('озвучка сервера по кускам: первая фраза �
   phrases = ['что у меня сегодня']
   const { user, panel } = await openChat()
   await user.click(await within(panel).findByRole('button', { name: 'Альтрон' }))
-  // Звук начинается, не дожидаясь, пока сервер озвучит весь ответ: первый запрос — одна фраза (подробно — speaker.test.ts)
+  // Звук начинается, не дожидаясь, пока сервер озвучит весь ответ: первый запрос — короткое начало (подробно — speaker.test.ts)
   await waitForSlow(() => expect(sent).toEqual([
-    'Слушаю.', 'Сегодня у вас три приёма, первый начинается в 9:00.', 'Потом окно до 12:00. Вечером, два приёма подряд.',
+    'Слушаю.', 'Сегодня у вас три приёма,', 'первый начинается в 9:00. Потом окно до 12:00.', 'Вечером, два приёма подряд.',
   ]))
-  await waitForSlow(() => expect(played).toBe(3))
+  await waitForSlow(() => expect(played).toBe(4))
   // Голос устройства не понадобился; ответ отзвучал — разговор идёт дальше как обычно
   expect(spoken).toEqual([])
   await paused()

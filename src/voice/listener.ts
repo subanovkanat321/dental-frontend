@@ -1,6 +1,7 @@
 import { ApiError, upload, type Schemas } from '../api/client'
 import { speechRecognition, type Recognition } from '../lib/speech'
 import { canRecord, recordingFileName, recordingMimeType, SPEECH_AUDIO, watchSpeechEnd } from '../lib/voiceRecording'
+import { alternatives, CONTINUE_WAIT_MS, HEARD_VARIANTS, MAX_CONTINUES, phraseVariants, unfinished } from './heard'
 
 /**
  * Одна реплика человека для «Альтрона»: слушаем, пока говорит, замолчал — возвращаем текст. Распознаёт сервер
@@ -8,7 +9,8 @@ import { canRecord, recordingFileName, recordingMimeType, SPEECH_AUDIO, watchSpe
  * Запись нигде не хранится.
  */
 export type Heard =
-  | { text: string }
+  /** variants — другие варианты той же фразы от распознавания браузера (voice/heard.ts): какой верный, решает сервер */
+  | { text: string; variants?: string[] }
   /** denied — нет доступа к микрофону; silent — ничего не сказали или не расслышали; failed — сбой сети или сервиса */
   | { error: 'denied' | 'silent' | 'failed' }
 
@@ -42,8 +44,13 @@ export function mayListen(): boolean {
   return canRecord() || speechRecognition() != null
 }
 
+/** Слушаем записью для сервера (а не распознаванием браузера): сервер распознаёт и устройство умеет записывать. */
+export function recordsForServer(server: boolean): boolean {
+  return server && canRecord()
+}
+
 export function listen(options: ListenOptions): Listening {
-  return options.server && canRecord() ? record(options) : recognize(options)
+  return recordsForServer(options.server) ? record(options) : recognize(options)
 }
 
 /** Запись с микрофона → сервер. Тишина после речи останавливает запись сама (lib/voiceRecording). */
@@ -108,55 +115,101 @@ function record({ onLevel }: ListenOptions): Listening {
   }
 }
 
-/** Распознавание браузера: одна фраза, промежуточный текст — сразу на экран. */
+/**
+ * Распознавание браузера: одна фраза, промежуточный текст — сразу на экран. Браузер заканчивает слушать на первой паузе;
+ * если фраза при этом явно оборвана («запиши Асанова на…»), слушаем дальше и склеиваем (voice/heard.ts). У каждой части
+ * берём не один вариант, а несколько — выбирает сервер.
+ */
 function recognize({ onInterim }: ListenOptions): Listening {
   const Speech = speechRecognition()
   if (!Speech) return { result: Promise.resolve({ error: 'failed' }), stop() {}, cancel() {} }
   let listener: Recognition | null = null
   let cancelled = false
-  let timer: number | undefined
+  // «Договорил» (нажали на шар) или вышло время — продолжения не ждём
+  let stopped = false
+  let limit: number | undefined
+  let waiting: number | undefined
   const result = new Promise<Heard>((resolve) => {
-    const l = new Speech()
-    listener = l
-    l.lang = 'ru-RU'
-    l.continuous = false
-    l.interimResults = true
-    const said: string[] = []
+    // Части фразы по порядку; у каждой — варианты распознавания, первый — главный
+    const parts: string[][] = []
     let problem: 'denied' | 'failed' | null = null
-    l.onresult = (e) => {
-      let interim = ''
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        const r = e.results[i]
-        if (!r) continue
-        if (r.isFinal) said.push(r[0].transcript.trim())
-        else interim += r[0].transcript
-      }
-      onInterim?.([...said, interim.trim()].filter(Boolean).join(' '))
-    }
-    l.onerror = (e) => {
-      if (e.error === 'not-allowed' || e.error === 'service-not-allowed') problem = 'denied'
-      // no-speech — промолчали, aborted — остановили сами: не сбой
-      else if (e.error !== 'no-speech' && e.error !== 'aborted') problem = 'failed'
-    }
-    l.onend = () => {
-      window.clearTimeout(timer)
+    let continues = 0
+    const said = () => parts.map((p) => p[0]).join(' ').trim()
+    const finish = () => {
+      window.clearTimeout(limit)
+      window.clearTimeout(waiting)
       listener = null
-      const text = said.filter(Boolean).join(' ').trim()
+      const text = said()
       if (cancelled) resolve({ error: 'silent' })
-      else if (text) resolve({ text })
-      else resolve({ error: problem ?? 'silent' })
+      else if (text) {
+        const variants = phraseVariants(parts)
+        resolve(variants.length > 0 ? { text, variants } : { text })
+      } else resolve({ error: problem ?? 'silent' })
     }
-    try {
-      l.start()
-      timer = window.setTimeout(() => l.stop(), MAX_LISTEN_MS)
-    } catch {
-      listener = null
-      resolve({ error: 'failed' })
+    /** @param more это продолжение оборванной фразы: молчат — долго не ждём */
+    const session = (more: boolean) => {
+      const l = new Speech()
+      listener = l
+      l.lang = 'ru-RU'
+      l.continuous = false
+      l.interimResults = true
+      l.maxAlternatives = HEARD_VARIANTS
+      // Что слышно в этой части, но ещё не окончательно
+      let interim = ''
+      let heardNow = false
+      l.onresult = (e) => {
+        interim = ''
+        for (let i = e.resultIndex; i < e.results.length; i++) {
+          const r = e.results[i]
+          if (!r) continue
+          if (r.isFinal) {
+            const found = alternatives(r)
+            if (found.length > 0) parts.push(found)
+          } else interim += r[0].transcript
+        }
+        interim = interim.trim()
+        // Заговорили — дальше конец фразы определяет сам браузер
+        heardNow = true
+        window.clearTimeout(waiting)
+        onInterim?.([said(), interim].filter(Boolean).join(' '))
+      }
+      l.onerror = (e) => {
+        if (e.error === 'not-allowed' || e.error === 'service-not-allowed') problem = 'denied'
+        // no-speech — промолчали, aborted — остановили сами: не сбой
+        else if (e.error !== 'no-speech' && e.error !== 'aborted') problem = 'failed'
+      }
+      l.onend = () => {
+        window.clearTimeout(waiting)
+        // Браузер закончил, не отметив последние слова окончательными (бывает в Safari) — берём, что слышали
+        if (interim) parts.push([interim])
+        if (!cancelled && !stopped && !problem && (heardNow || !more) && continues < MAX_CONTINUES && unfinished(said())) {
+          continues++
+          session(true)
+          return
+        }
+        finish()
+      }
+      try {
+        l.start()
+        if (more) waiting = window.setTimeout(() => l.stop(), CONTINUE_WAIT_MS)
+      } catch {
+        // Продолжение не началось — отдаём, что уже услышали; не началась сама фраза — сбой
+        if (!more) problem = 'failed'
+        finish()
+      }
     }
+    limit = window.setTimeout(() => {
+      stopped = true
+      listener?.stop()
+    }, MAX_LISTEN_MS)
+    session(false)
   })
   return {
     result,
-    stop: () => listener?.stop(),
+    stop() {
+      stopped = true
+      listener?.stop()
+    },
     cancel() {
       cancelled = true
       listener?.stop()
