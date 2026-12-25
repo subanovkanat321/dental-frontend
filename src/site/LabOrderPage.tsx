@@ -108,7 +108,7 @@ export function LabOrder({ path, onBack, team }: { path: string | null; onBack?:
   const open = page?.state === 'OPEN'
 
   return (
-    <main className="site-page supplier-order lab-order">
+    <main className="site-page supplier-order lab-order lab-wide">
       <LangSwitch lang={lang} onChange={setLang} />
       {onBack && <button type="button" className="btn lab-order-back" onClick={onBack}>← {tr('all')}</button>}
       {state === 'loading' && <p className="hint">…</p>}

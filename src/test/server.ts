@@ -255,6 +255,7 @@ export const server = setupServer(
   http.get('*/web/results', () => HttpResponse.json({ days: 90, shown: [], at: '2026-12-05T10:00:00Z' } satisfies Schemas['PublicResultsControllerResults'])),
   http.get('*/api/appointments/:id/visit-report', () => new HttpResponse(null, { status: 204 })),
   http.get('*/api/clinic/visit-report-ai', () => HttpResponse.json({ available: false, on: false } satisfies Schemas['VisitReportControllerAiSetting'])),
+  http.get('*/api/patients/:id/guardian/relatives', () => HttpResponse.json([])),
   http.get('*/api/patients/:id/family', () => new HttpResponse(null, { status: 204 })),
   // Окно «Семья» и сегмент «Семьи» (2026-12-02): по умолчанию пациент не в семье, семей нет
   http.get('*/api/patients/:id/family/overview', () => new HttpResponse(null, { status: 204 })),

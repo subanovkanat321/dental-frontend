@@ -170,7 +170,7 @@ test('«Альтрон»: вопрос голосом — ответ в чате
   expect(await screen.findByRole('dialog', { name: STAGE })).toBeInTheDocument()
   expect(within(stage()).getByRole('button', { name: 'Закончить' })).toBeInTheDocument()
   // Обращение «Альтрон» — не часть вопроса
-  await waitForSlow(() => expect(asked).toEqual([{ text: 'кто не подтвердил завтра?' }]))
+  await waitForSlow(() => expect(asked).toEqual([{ text: 'кто не подтвердил завтра?', fresh: true }]))
   // Вопрос и ответ — в переписке, как набранные; кнопка ответа на месте
   expect(await within(panel).findByText('кто не подтвердил завтра?')).toBeInTheDocument()
   expect(within(panel).getByText(/Завтра не подтвердили: 1/)).toBeInTheDocument()
@@ -337,7 +337,7 @@ test('помощник по базе знаний выключен — нера�
   await paused()
 })
 
-test('озвучка сервера: текст ответа — на /api/assist/speak, звук играет; сервер отказал — дальше голос устройства', async () => {
+test('озвучка сервера: текст ответа — на /api/assist/speak, звук играет; сервер отказал — голос устройства', async () => {
   vi.stubGlobal('AudioContext', FakeAudioContext)
   const sent: string[] = []
   let refuse = false
@@ -357,19 +357,20 @@ test('озвучка сервера: текст ответа — на /api/assis
   const { user, panel } = await openChat()
   await user.click(await within(panel).findByRole('button', { name: 'Альтрон' }))
   // Длинный ответ сокращён до лимита сервера по целым фразам, остальное — на экране
-  await waitForSlow(() => expect(sent).toEqual(['Слушаю.', 'Сегодня у вас 3 приёма. Первый, в 9:00, лечение кариеса. Остальное — на экране.']))
+  await waitForSlow(() => expect(sent).toEqual(['Слушаю.', 'Сегодня у вас 3 приёма. Первый, в 9:00, лечение кариеса.', 'Остальное — на экране.']))
   expect(sent.every((t) => t.length <= 80)).toBe(true)
-  await waitForSlow(() => expect(played).toBe(2))
+  await waitForSlow(() => expect(played).toBe(3))
   expect(spoken).toEqual([])
   await paused()
 
-  // Сервер отказал (потолок на сутки) — эта же реплика звучит голосом устройства, и следующие тоже, без новых попыток
+  // Сервер отказал (потолок на сутки) — эта же реплика звучит голосом устройства
   refuse = true
   sent.length = 0
   phrases = ['что у меня сегодня']
   await user.click(within(stage()).getByRole('button', { name: 'Начать разговор' }))
   await waitForSlow(() => expect(spoken).toEqual(['Слушаю.', 'Сегодня у вас 3 приёма. Первый, в 9:00, лечение кариеса. Остальное — на экране.']))
-  expect(sent).toEqual(['Слушаю.'])
+  // Одна заминка голос на весь разговор не меняет: ответ снова просим у сервера
+  expect(sent).toEqual(['Слушаю.', 'Сегодня у вас 3 приёма. Первый, в 9:00, лечение кариеса.'])
   await paused()
 })
 
@@ -525,7 +526,7 @@ test('«Помощь → Альтрон — голосом»: с любого э
     .toEqual(['Спросить помощника', 'Альтрон — голосом'])
   await userEvent.click(within(menu).getByRole('button', { name: /^Альтрон — голосом/ }))
   const panel = await screen.findByRole('complementary', { name: 'Помощь' })
-  await waitForSlow(() => expect(asked).toEqual([{ text: 'что у меня сегодня' }]))
+  await waitForSlow(() => expect(asked).toEqual([{ text: 'что у меня сегодня', fresh: true }]))
   await waitForSlow(() => expect(spoken).toEqual(['Слушаю.', 'Сегодня приёмов нет.']))
   await paused()
   // Экран закрыли — чат остался открытым, с перепиской

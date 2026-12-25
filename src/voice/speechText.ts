@@ -206,9 +206,14 @@ export function speechChunks(text: string, max = 180): string[] {
 }
 
 /** Первая фраза короче этого («Готово.») — её звук кончится раньше, чем придёт следующий кусок: приклеиваем к ней следующие. */
-const SERVER_FIRST_SHORT = 40
-/** …пока первый кусок не длиннее этого: его звук ещё готовится за секунду с небольшим. */
-const SERVER_FIRST_MAX = 120
+const SERVER_FIRST_SHORT = 25
+/**
+ * …пока первый кусок не длиннее этого. Чем он короче, тем раньше звук: на небольшом сервере 120 знаков готовились несколько
+ * секунд, и ответ дочитывал голос телефона (владелец, 2026-12-25).
+ */
+const SERVER_FIRST_MAX = 70
+/** Второй кусок готовится, пока звучит короткий первый, — тоже не длинный, иначе между ними пауза. */
+const SERVER_SECOND_MAX = 110
 /** Остальные куски: столько звучит секунд пятнадцать — следующий кусок успевает подготовиться, пока звучит этот. */
 const SERVER_CHUNK_MAX = 220
 
@@ -239,7 +244,7 @@ export function serverChunks(text: string): string[] {
   const out: string[] = []
   // До скольких знаков может вырасти кусок, который собираем сейчас
   let room = 0
-  const pieces = sentences(text).flatMap((s, i) => clauses(s, i === 0 ? SERVER_FIRST_MAX : SERVER_CHUNK_MAX))
+  const pieces = sentences(text).flatMap((s, i) => clauses(s, i === 0 ? SERVER_FIRST_MAX : SERVER_SECOND_MAX))
   for (const s of pieces) {
     const last = out[out.length - 1]
     if (last !== undefined && last.length + s.length + 1 <= room) {
@@ -247,7 +252,7 @@ export function serverChunks(text: string): string[] {
       continue
     }
     // Новый кусок. Первый — одна фраза, растёт он только от совсем короткой; остальные — до общего предела
-    room = out.length > 0 ? SERVER_CHUNK_MAX : s.length < SERVER_FIRST_SHORT ? SERVER_FIRST_MAX : 0
+    room = out.length > 1 ? SERVER_CHUNK_MAX : out.length === 1 ? SERVER_SECOND_MAX : s.length < SERVER_FIRST_SHORT ? SERVER_FIRST_MAX : 0
     out.push(s)
   }
   return out

@@ -3892,6 +3892,43 @@
         }
       }
     },
+    "/api/patients/{id}/guardian/relative" : {
+      "put" : {
+        "tags" : [ "patient-controller" ],
+        "operationId" : "guardianFromFamily",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PatientControllerFromFamily"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/{id}/birth-date" : {
       "put" : {
         "tags" : [ "patient-controller" ],
@@ -29347,6 +29384,36 @@
         }
       }
     },
+    "/api/patients/{id}/guardian/relatives" : {
+      "get" : {
+        "tags" : [ "patient-controller" ],
+        "operationId" : "guardianRelatives",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/FamilyGuardiansCandidate"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/{id}/family/overview" : {
       "get" : {
         "tags" : [ "family-overview-controller" ],
@@ -39583,6 +39650,15 @@
             "type" : "string"
           }
         }
+      },
+      "PatientControllerFromFamily" : {
+        "properties" : {
+          "relativeId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "relativeId" ]
       },
       "PatientControllerBirthDateRequest" : {
         "properties" : {
@@ -51621,6 +51697,10 @@
             "type" : "string",
             "maxLength" : 1000,
             "minLength" : 0
+          },
+          "fresh" : {
+            "type" : "boolean",
+            "description" : "Первый вопрос нового разговора голосом: прошлый вопрос и пациента не продолжаем"
           }
         },
         "required" : [ "text" ]
@@ -59938,6 +60018,18 @@
           }
         },
         "required" : [ "fills", "keep", "keepVisits", "moves", "other", "otherVisits", "stays" ]
+      },
+      "FamilyGuardiansCandidate" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "fullName" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id" ]
       },
       "FamilyOverviewsBookNext" : {
         "properties" : {

@@ -790,7 +790,7 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
         <div className="appt-history-row">
           <PatientHistory appointment={a} me={me} />
         </div>
-        <KidInfo patient={a.patient} />
+        <KidInfo patient={a.patient} canEdit={canEdit} />
         <BirthLine key={a.patient.id} patient={a.patient} canEdit={canEdit} />
         {/* Врачу на приёме комментарий записи («Боится уколов») — здесь, у пациента, а не в свёрнутой «О записи» */}
         {doctorView && commentBlock}

@@ -107,6 +107,10 @@ export function useTalk(setup: TalkSetup) {
     const mine = ++run.current
     const alive = () => run.current === mine
     const voice = appSpeaker()
+    // Прежний разговор ещё слушает или договаривает — оборвать: на новый вопрос не должен звучать старый ответ
+    listening.current?.cancel()
+    listening.current = null
+    voice.stop()
     voice.begin({ server: tts })
     // Прямо в нажатии: дальше звук и голос работают без нажатий
     voice.unlock()

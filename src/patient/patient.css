@@ -372,6 +372,8 @@
 .patient .profile-family { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .patient .profile-family li { display: flex; align-items: center; gap: 10px; }
 .patient .profile-family .doctor-initials { width: 40px; height: 40px; font-size: .95rem; }
+.patient .profile-family .family-who { flex: 1; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
+.patient .profile-family .btn { flex: none; width: auto; min-height: 44px; padding-inline: 14px; }
 .patient .profile-exit { display: grid; gap: 8px; margin-top: 8px; }
 .patient .smile-again { justify-self: start; margin-top: 4px; }
 

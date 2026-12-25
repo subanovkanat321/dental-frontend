@@ -177,11 +177,15 @@ export function HelpChatPanel({ me, ticketId, voice, onClose, onOpenLink }: {
       return voiceFailed(e)
     }
   }
+  // Экран разговора закрыли и позвали снова — первый вопрос не продолжение прошлых
+  const freshTalk = useRef(false)
   const voiceAsk = async (q: string): Promise<TalkAnswer> => {
     push({ mine: true, text: q })
+    const fresh = freshTalk.current || undefined
+    freshTalk.current = false
     let a: Answered | null = null
     try {
-      a = await unwrap(api.POST('/api/assist/chat', { body: { text: q } }))
+      a = await unwrap(api.POST('/api/assist/chat', { body: { text: q, fresh } }))
     } catch {
       // Ассистент недоступен (сеть, демо) — как в чате: вопрос помощнику по базе знаний
     }
@@ -202,6 +206,7 @@ export function HelpChatPanel({ me, ticketId, voice, onClose, onOpenLink }: {
   }
   /** Подсказка на экране «Альтрона» — готовый вопрос: считает программа, ответ встаёт в переписку и звучит. */
   const voiceQuick = async (chip: QuickChip): Promise<TalkAnswer> => {
+    freshTalk.current = false
     push({ mine: true, text: chip.label })
     try {
       const a = await unwrap(api.POST('/api/assist/quick', { body: { id: chip.id } }))
@@ -235,6 +240,7 @@ export function HelpChatPanel({ me, ticketId, voice, onClose, onOpenLink }: {
   const orbBeat = () => appSpeaker().words() + heardNow.length
   const openStage = () => {
     talk.clear()
+    freshTalk.current = true
     setStage(true)
     talk.start()
   }
@@ -296,6 +302,7 @@ export function HelpChatPanel({ me, ticketId, voice, onClose, onOpenLink }: {
     voiceDone.current = voice
     if (!canTalk) return
     clearTalk()
+    freshTalk.current = true
     startTalk()
   }, [voice, canTalk, voiceInfo.isPending, startTalk, clearTalk])
   const deaf = voice != null && Boolean(me?.doctor) && !voiceInfo.isPending && !talk.supported

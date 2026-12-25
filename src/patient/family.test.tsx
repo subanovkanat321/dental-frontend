@@ -196,3 +196,21 @@ test('детская клиника: «Себя» нет — по умолчан
   expect(within(who).queryByRole('button', { name: /Себя/ })).toBeNull()
   expect(within(who).getByRole('button', { name: 'Аружан Асанова' })).toHaveAttribute('aria-pressed', 'true')
 })
+
+test('«Семья» на главной: у кого когда приём; у ребёнка записи нет — «Записать» сразу на него', async () => {
+  fakeTelegram()
+  const me = mom({ booking: own, bookings: [own, childBooking],
+    relatives: [{ id: 41, fullName: 'Аружан Асанова', relation: 'CHILD' }, { id: 42, fullName: 'Бекзат Асанов', relation: 'CHILD' }] })
+  bookingServer(() => me, () => childBooking)
+  const user = userEvent.setup()
+  renderApp()
+  const family = await screen.findByRole('region', { name: 'Семья' })
+  const rows = within(family).getAllByRole('listitem')
+  expect(rows).toHaveLength(3)
+  expect(rows[1]).toHaveTextContent(/Аружан Асанова.*в 11:00/)
+  expect(rows[2]).toHaveTextContent(/Бекзат Асанов.*Записи нет/)
+  await user.click(within(family).getByRole('button', { name: 'Записать: Бекзат Асанов' }))
+  await pickSlot(user, tomorrow, '11:00')
+  expect(within(screen.getByRole('group', { name: 'Кого записываем?' })).getByRole('button', { name: 'Бекзат Асанов' }))
+    .toHaveAttribute('aria-pressed', 'true')
+})

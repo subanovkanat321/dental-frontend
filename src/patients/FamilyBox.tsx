@@ -46,6 +46,8 @@ export function FamilyBox({ patient, me, onOpenPatient }: { patient: Patient; me
   const refresh = () => {
     void client.invalidateQueries({ queryKey: ['family'] })
     void client.invalidateQueries({ queryKey: ['families'] })
+    // Единственный взрослый мог стать представителем ребёнка — это в карточке
+    for (const key of ['patient-card', 'patients', 'appointments']) void client.invalidateQueries({ queryKey: [key] })
   }
   const leave = useMutation<unknown, ApiError>({
     mutationFn: () => unwrap(api.DELETE('/api/patients/{id}/family', { params: { path: { id: patient.id } } })),

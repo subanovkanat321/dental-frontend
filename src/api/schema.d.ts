@@ -1284,6 +1284,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{id}/guardian/relative": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["guardianFromFamily"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{id}/birth-date": {
         parameters: {
             query?: never;
@@ -12212,6 +12228,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{id}/guardian/relatives": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["guardianRelatives"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{id}/family/overview": {
         parameters: {
             query?: never;
@@ -17196,6 +17228,10 @@ export interface components {
             relation?: "MOTHER" | "FATHER" | "PARENT" | "GRANDMOTHER" | "GRANDFATHER" | "GUARDIAN" | "OTHER";
             phone?: string;
         };
+        PatientControllerFromFamily: {
+            /** Format: int64 */
+            relativeId: number;
+        };
         PatientControllerBirthDateRequest: {
             /** Format: date */
             birthDate?: string;
@@ -22007,6 +22043,8 @@ export interface components {
         };
         AssistChatQuestion: {
             text: string;
+            /** @description Первый вопрос нового разговора голосом: прошлый вопрос и пациента не продолжаем */
+            fresh?: boolean;
         };
         AppointmentRequestsCreate: {
             /** Format: int64 */
@@ -25217,6 +25255,11 @@ export interface components {
             fills: string[];
             stays: components["schemas"]["PatientMergesItem"][];
             blocked?: string;
+        };
+        FamilyGuardiansCandidate: {
+            /** Format: int64 */
+            id: number;
+            fullName?: string;
         };
         FamilyOverviewsBookNext: {
             /** Format: int64 */
@@ -30439,6 +30482,32 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientView"];
+                };
+            };
+        };
+    };
+    guardianFromFamily: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatientControllerFromFamily"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -50893,6 +50962,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PatientReferralsLink"];
+                };
+            };
+        };
+    };
+    guardianRelatives: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FamilyGuardiansCandidate"][];
                 };
             };
         };

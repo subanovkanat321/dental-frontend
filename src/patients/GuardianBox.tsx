@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
@@ -7,6 +7,7 @@ import { phoneFromInput, phoneToInput } from '../clinic/phone'
 import { ask } from '../lib/confirm'
 import { GUARDIAN_RELATION, guardianLine, type GuardianRelation } from '../lib/guardian'
 import { Select } from '../layout/Select'
+import { useFamilyGuardian } from './useFamilyGuardian'
 import { usePhoneHidden } from './usePhoneHidden'
 
 type Patient = Schemas['PatientView']
@@ -66,15 +67,7 @@ function GuardianForm({ patient, onDone, onCancel }: { patient: Patient; onDone:
     onSuccess: onDone,
   })
   // Папа уже есть в «Семье» — его имя и номер не набирают второй раз
-  const family = useQuery({
-    queryKey: ['family', patient.id],
-    queryFn: async () => (await unwrap(api.GET('/api/patients/{id}/family', { params: { path: { id: patient.id } } }))) ?? null,
-  })
-  const relatives = (family.data?.members ?? []).filter((m) => m.id !== patient.id && m.relation !== 'CHILD' && m.fullName)
-  const take = useMutation<string | undefined, ApiError, { id: number; name: string }>({
-    mutationFn: async ({ id }) => (await unwrap(api.GET('/api/appointments/by-patient/{patientId}', { params: { path: { patientId: id } } }))).patient?.phone,
-    onSuccess: (phone, { name }) => setF((x) => ({ ...x, fullName: name, phone: phoneHidden ? x.phone : phoneToInput(phone) })),
-  })
+  const { relatives, take } = useFamilyGuardian(patient.id, true, onDone)
   const err = (k: string) => save.error?.fieldErrors[k]
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -82,11 +75,11 @@ function GuardianForm({ patient, onDone, onCancel }: { patient: Patient; onDone:
   }
   return (
     <form className="form" aria-label="Представитель пациента" onSubmit={submit}>
-      {relatives.length > 0 && (
+      {relatives && relatives.length > 0 && (
         <div className="field" role="group" aria-label="Взять из семьи"><span>Взять из семьи</span>
           <div className="family-members">
             {relatives.map((m) => <button key={m.id} type="button" className="chip" disabled={take.isPending}
-              onClick={() => take.mutate({ id: m.id, name: m.fullName! })}>{m.fullName}</button>)}
+              onClick={() => take.mutate(m.id)}>{m.fullName}</button>)}
           </div>
         </div>
       )}

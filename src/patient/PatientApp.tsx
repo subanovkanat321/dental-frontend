@@ -40,6 +40,7 @@ import { FindScreen, type FindPreset } from './FindScreen'
 import { OpinionScreen } from './OpinionScreen'
 import { PatientPushCard } from './PatientPushCard'
 import { disablePush } from './patientPush'
+import { FamilyVisits } from './FamilyVisits'
 import { DoctorsScreen, HomeScreen } from './HomeScreen'
 import { BookingLinks } from './BookingLinks'
 import { TicketScreen } from './TicketScreen'
@@ -336,6 +337,14 @@ function TabBar({ ctx }: { ctx: Ctx }) {
   )
 }
 
+/** Из «Семьи»: открыть запись человека или записать его (вернуться — туда, откуда нажали). */
+function familyActions(ctx: Ctx) {
+  return {
+    onOpen: (id: number) => ctx.go({ name: 'booking', id }),
+    onBook: (forName: string | null) => ctx.go({ name: 'book', forName: forName ?? undefined, back: ctx.screen }),
+  }
+}
+
 /** Главная: экран — в HomeScreen, здесь — переходы. */
 function HomeView({ ctx, bookings }: { ctx: Ctx; bookings: Booking[] }) {
   const { me, t, lang } = ctx
@@ -344,6 +353,12 @@ function HomeView({ ctx, bookings }: { ctx: Ctx; bookings: Booking[] }) {
     <HomeScreen t={t} lang={lang} me={me} bookings={bookings} top={<><ClinicSwitch ctx={ctx} /><TimeRequestCard ctx={ctx} /><PatientPushCard t={t} patientLogin={me.patientLogin} />
         <NextBraces t={t} lang={lang} me={me} bookings={bookings}
           onBook={({ preset, forName }) => ctx.go({ name: 'book', preset, forName, back: { name: 'home' } })} /></>}
+      family={((me.relatives ?? []).length > 0 || (me.wards ?? []).length > 0) && (
+        <section className="booking-card home-family" aria-label={t('profileFamily')}>
+          <h2>{t('profileFamily')}</h2>
+          <FamilyVisits t={t} lang={lang} me={me} bookings={bookings} {...familyActions(ctx)} />
+        </section>
+      )}
       bottom={<ForYouView ctx={ctx} />} actions={{
       open: (id) => ctx.go({ name: 'booking', id }),
       move: (id) => ctx.go({ name: 'reschedule', id }),
@@ -541,20 +556,7 @@ function ProfileScreen({ ctx, back, onLang }: { ctx: Ctx; back: Screen; onLang: 
       {/* Семья — кого записываете из приложения (relatives) и, ниже, кому клиника указала вас представителем (wards, 2026-12-18:
           мама ребёнка, заведённого в клинике, видела «Пока никого») — их записывает клиника */}
       {relatives.length || wards.length ? (
-        <ul className="profile-family">
-          {relatives.map((r) => (
-            <li key={r.id}>
-              <span className="doctor-initials" aria-hidden="true">{initials(r.fullName)}</span>
-              <span><strong>{r.fullName}</strong>{r.relation && <span className="hint"> · {t(`rel${r.relation}`)}</span>}</span>
-            </li>
-          ))}
-          {wards.map((w) => (
-            <li key={`w${w.id}`}>
-              <span className="doctor-initials" aria-hidden="true">{initials(w.fullName)}</span>
-              <span><strong>{w.fullName}</strong><span className="hint"> · {t('profileWard')}</span></span>
-            </li>
-          ))}
-        </ul>
+        <FamilyVisits t={t} lang={lang} me={me} bookings={bookingsOf(me)} {...familyActions(ctx)} />
       ) : <p className="hint">{t('profileFamilyNone')}</p>}
       {wards.length > 0 && <p className="hint">{t('profileWardsNote')}</p>}
       <p className="hint">{t('profileChange')}</p>

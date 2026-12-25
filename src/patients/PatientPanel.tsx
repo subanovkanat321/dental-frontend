@@ -294,7 +294,7 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
           <MedAlertPill an={anamnesis.data} onOpen={patient ? () => onMedical(patient) : undefined} />
           {/* «＋ Аллергия» одним нажатием или «Аллергий нет · проверено» — в ту же анкету (ассистент анкету не правит) */}
           {patient && anamnesis.data && !isAssistant(me) && <QuickAllergy patientId={patient.id} an={anamnesis.data} />}
-          <KidInfo patient={patient} />
+          <KidInfo patient={patient} canEdit={Boolean(mine)} />
           {patient && <BirthLine key={patient.id} patient={patient} canEdit={Boolean(mine)} />}
           {/* Свои метки клиники (V239): чипы; руководитель и регистратура нажимают — список с ✓ */}
           {patient && <PatientTagsLine patient={patient} me={me} />}

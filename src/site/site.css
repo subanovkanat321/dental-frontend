@@ -771,3 +771,20 @@ a.catalog-doctor:focus-visible { outline: 2px solid var(--accent); outline-offse
 .lab-money p:empty { display: none; }
 .lab-payments { padding-top: 10px; }
 .lab-payments > p { margin: 0; }
+/* Кабинет техника на ноутбуке — во всю ширину (владелец, 2026-12-25): заказы и клиники — карточками в несколько колонок,
+   страница заказа — в две. На телефоне — прежний один столбец */
+@media (min-width: 900px) {
+  .supplier-order.lab-wide { max-width: none; padding-inline: clamp(24px, 3vw, 56px); grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .lab-wide > * { grid-column: 1 / -1; min-width: 0; }
+  .lab-wide:has(> .lab-order-back) > .supplier-card:not(.lab-news) { grid-column: auto; }
+  .lab-wide .lab-add, .lab-wide > .supplier-card > .btn { justify-self: start; padding-inline: 24px; }
+  .lab-wide .lab-tabs { grid-auto-columns: minmax(150px, max-content); }
+  .lab-wide > .supplier-card > .lab-board { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; align-items: start; }
+  .lab-wide > .supplier-card > .lab-board > li, .lab-wide > .supplier-card > .lab-board > li + li { padding: 4px 14px; border: 1px solid var(--separator); border-radius: 14px; }
+  .lab-wide > .supplier-card > .lab-board > .lab-own-row { padding-bottom: 12px; }
+  .lab-wide .lab-task-actions .btn { flex: 0 1 auto; }
+  .lab-wide > .supplier-card.lab-task-form { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 24px; align-items: start; }
+  .lab-wide > .lab-task-form > :is(h2, p, .lab-flags, .lab-teeth, .lab-task-actions) { grid-column: 1 / -1; }
+  .lab-wide .lab-cabinet-actions { justify-content: start; grid-template-columns: repeat(2, minmax(150px, max-content)); }
+  .lab-wide .lab-news { display: flex; align-items: center; justify-content: space-between; }
+}

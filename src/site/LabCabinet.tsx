@@ -160,7 +160,7 @@ export function LabCabinet() {
   const tabLabels = { orders: teamTr('tabOrders'), own: ownText(lang)('tab'), team: teamTr('tabTeam'), mine: teamTr('tabMine') }
 
   return (
-    <main className="site-page supplier-order lab-order">
+    <main className="site-page supplier-order lab-order lab-wide">
       <LangSwitch lang={lang} onChange={setLang} />
       {view.kind === 'loading' && <p className="hint">…</p>}
       {view.kind === 'login' && (

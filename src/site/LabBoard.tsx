@@ -103,7 +103,7 @@ export function LabBoard({ token }: { token: string }) {
   if (open != null) return <LabOrder key={open} path={`${path}/${open}`} onBack={() => show(null)} />
 
   return (
-    <main className="site-page supplier-order lab-order">
+    <main className="site-page supplier-order lab-order lab-wide">
       <LangSwitch lang={lang} onChange={setLang} />
       {state === 'loading' && <p className="hint">…</p>}
       {state === 'gone' && <p role="alert">{tr('gone')}</p>}

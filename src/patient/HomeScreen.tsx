@@ -38,8 +38,10 @@ export type HomeActions = {
  * действия: записаться, врачи клиники, мои записи, клиника. Записей нет — приглашение записаться. Это первый экран
  * пациента, у которого есть запись; без записи первым остаётся сама запись — так короче.
  */
-export function HomeScreen({ t, lang, me, bookings, top, bottom, actions }: {
+export function HomeScreen({ t, lang, me, bookings, top, family, bottom, actions }: {
   t: T; lang: Lang; me: Me; bookings: Booking[]; top?: ReactNode
+  /** «Семья»: у кого когда приём — сразу под своей записью */
+  family?: ReactNode
   /** под быстрыми действиями — «Для вас» (care/ForYou) */
   bottom?: ReactNode
   actions: HomeActions
@@ -69,6 +71,7 @@ export function HomeScreen({ t, lang, me, bookings, top, bottom, actions }: {
                 <button type="button" className="btn primary" onClick={actions.book}>{t('qBook')}</button>
               </section>
             )}
+          {family}
           {actions.brush && <BrushHome t={t} onClick={actions.brush} />}
           <nav className="quick-actions" aria-label={t('quick')}>
             {quick.map(([icon, label, go, hint]) => (

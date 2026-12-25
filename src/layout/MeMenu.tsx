@@ -59,7 +59,10 @@ export function MenuPanel({ label, anchor, phone, head, onClose, children }: {
     // Обычное меню — над кнопкой, вровень с её левым краем; свёрнутое — справа от иконки, низом по ней
     const narrow = a.closest('.shell.narrow') != null
     el.style.left = `${narrow ? r.right + 8 : r.left}px`
-    el.style.bottom = `${Math.max(8, window.innerHeight - (narrow ? r.bottom : r.top - 6))}px`
+    const bottom = Math.max(8, window.innerHeight - (narrow ? r.bottom : r.top - 6))
+    el.style.bottom = `${bottom}px`
+    // Высота — только до верха окна: иначе длинное меню уходило за край, и первый пункт было не достать (2026-12-25)
+    el.style.maxHeight = `${Math.max(160, window.innerHeight - bottom - 16)}px`
     el.style.visibility = 'visible'
   }, [anchor, phone])
   useEffect(() => {
@@ -216,7 +219,7 @@ export function HelpMenuItems({ me, onChat, onPick }: { me: Me; onChat: () => vo
       )}
       {me.doctor && wakeReady && (
         <Item icon={ME_ICON.talk} tone="talk" title={wakeOn ? `Не слушать «${VOICE_NAME}»` : `Звать голосом: «${VOICE_NAME}»`}
-          hint={wakeOn ? 'Микрофон ждёт имя, пока Tish открыт — выключить' : 'Слушает, пока Tish открыт. Имя распознаётся на устройстве, звук никуда не уходит'}
+          hint={wakeOn ? 'Микрофон ждёт имя — выключить' : 'Пока Tish открыт. Звук не уходит с устройства'}
           onClick={() => { appSpeaker().unlock(); setWakeEnabled(!wakeOn); onPick() }} />
       )}
       {HELP_ITEMS.filter((i) => !i.hidden && i.show(me)).map((i) => (

@@ -175,9 +175,9 @@ async function microtasks() {
 describe('голос сервера по кускам', () => {
   // Ответ на три куска: первая фраза — первый кусок; две следующие склеены; последняя в предел куска уже не влезла
   const ONE = 'Сегодня у вас шесть приёмов, первый начинается в девять часов.'
-  const TWO = 'Утром придут двое на лечение кариеса, каждый приём займёт один час и пройдёт в первом кабинете. '
-    + 'Потом окно до двенадцати: можно позвонить в лабораторию и проверить, готова ли коронка для вечернего приёма.'
-  const THREE = 'После обеда три приёма подряд, последний закончится в шесть вечера, и на этом день клиники завершён.'
+  const TWO = 'Утром придут двое на лечение кариеса, каждый приём займёт один час и пройдёт в первом кабинете.'
+  const THREE = 'Потом окно до двенадцати: можно позвонить в лабораторию и проверить, готова ли коронка для вечернего приёма. '
+    + 'После обеда три приёма подряд, последний закончится в шесть вечера, и на этом день клиники завершён.'
   const ANSWER = `${ONE} ${TWO} ${THREE}`
 
   beforeEach(() => {
@@ -253,7 +253,7 @@ describe('голос сервера по кускам', () => {
     expect(speaker.level()).toBeNull()
   })
 
-  test('первый кусок сервер не отдал (409 или не звук) — весь ответ читает голос устройства, дальше в разговоре сервер не спрашиваем', async () => {
+  test('первый кусок сервер не отдал (409 или не звук) — весь ответ читает голос устройства; следующую реплику снова просим у сервера, два отказа подряд — больше не просим', async () => {
     speech(refused)
     const speaker = talking()
     expect(await speaker.speak(ANSWER)).toBe(true)
@@ -261,24 +261,26 @@ describe('голос сервера по кускам', () => {
     expect(played).toEqual([])
     expect(spoken.join(' ')).toBe(ANSWER)
     expect(speaker.level()).toBeNull()
-    // Следующие реплики разговора — сразу голосом устройства, без запроса к серверу
+    // Одна заминка не меняет голос на весь разговор: следующую реплику снова просим у сервера. Второй отказ — больше не ждём
     spoken = []
     expect(await speaker.speak('Хорошо.')).toBe(true)
-    expect(spoken).toEqual(['Хорошо.'])
-    expect(sent).toHaveLength(1)
+    expect(sent).toEqual([ONE, 'Хорошо.'])
+    expect(await speaker.speak('Готово.')).toBe(true)
+    expect(spoken).toEqual(['Хорошо.', 'Готово.'])
+    expect(sent).toHaveLength(2)
 
     // Новый разговор — сервер пробуем снова; отдал не звук (не декодируется) — тоже голос устройства
     speech(() => mp3(BROKEN))
     speaker.begin({ server: true })
     spoken = []
     expect(await speaker.speak(ANSWER)).toBe(true)
-    expect(sent).toEqual([ONE, ONE])
+    expect(sent).toEqual([ONE, 'Хорошо.', ONE])
     expect(played).toEqual([])
     expect(spoken.join(' ')).toBe(ANSWER)
   })
 
   test('второй кусок не получился — первый прозвучал голосом сервера, остаток дочитал голос устройства, без повтора', async () => {
-    speech((n, text) => (n === 1 ? mp3(text) : refused()))
+    speech((n, text) => (n === 2 ? refused() : mp3(text)))
     const speaker = talking()
     const done = speaker.speak(ANSWER)
     await waitForSlow(() => expect(sent).toEqual([ONE, TWO]))
@@ -290,12 +292,14 @@ describe('голос сервера по кускам', () => {
     expect(played).toEqual([ONE])
     expect(spoken.join(' ')).toBe(`${TWO} ${THREE}`)
     expect(speaker.level()).toBeNull()
-    // Третий кусок у сервера уже не просили; следующая реплика — сразу голосом устройства
+    // Третий кусок у сервера уже не просили; следующая реплика — снова голосом сервера
     expect(sent).toHaveLength(2)
     spoken = []
-    expect(await speaker.speak('Хорошо.')).toBe(true)
-    expect(spoken).toEqual(['Хорошо.'])
-    expect(sent).toHaveLength(2)
+    const next = speaker.speak('Хорошо.')
+    await waitForSlow(() => expect(played).toEqual([ONE, 'Хорошо.']))
+    soundEnds()
+    expect(await next).toBe(true)
+    expect(spoken).toEqual([])
   })
 
   test('дочитать нечем (на устройстве нет русского голоса): начало прозвучало — ответ услышан; не прозвучало ничего — ответ только на экране', async () => {
@@ -363,9 +367,6 @@ describe('голос сервера по кускам', () => {
     expect(spoken.join(' ')).toBe(ANSWER)
     // Отмена — не «сервер не отвечает»: плашки «Tish обновляется» из-за неё нет
     expect(isUpdatingNow()).toBe(false)
-    // До конца разговора — голос устройства
-    expect(await speaker.speak('Хорошо.')).toBe(true)
-    expect(sent).toHaveLength(1)
   })
 
   test(`следующий кусок ждём дольше — ${NEXT_CHUNK_TIMEOUT_MS / 1000} секунд: не пришёл — запрос отменён, остаток дочитывает голос устройства`, async () => {
