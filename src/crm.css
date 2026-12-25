@@ -3297,19 +3297,23 @@ a.menu-item { box-sizing: border-box; text-decoration: none; }
 .mini-help .sub-tabs-help .help-hint-btn { width: 32px; height: 32px; }
 .mini-help .sub-tabs-help .help-hint-pop { right: -48px; }
 /* Вкладки раздела из «Ещё» — одной строкой (2026-12-10, владелец: «вкладки сделай нормальнее, а то чуть каша» — было 2–3
-   рваных строки). Открытая — только полоской 3px и цветом; заливка-«таблетка» — у переключателей внутри страницы. Без
-   прокрутки вбок и затухания (2026-12-10, «давай не прокручивать направо, а кнопку вниз поставим»): в строке — вкладки,
-   что влезли целиком, открытая — всегда; в конце — «▾» «Все вкладки» (число нового на скрытых — на ней). Раскрыто — все
-   вкладки плитками в две колонки прямо под шапкой, страница сдвигается вниз; «▴» — свернуть (SubTabs, layout/fitRow.tsx) */
+   рваных строки). Открытая — только полоской 3px и цветом; заливка-«таблетка» — у переключателей внутри страницы.
+   С 2026-12-25 листается пальцем (владелец: «неудобно переключить, только по стрелке вниз»), края гаснут там, где есть ещё;
+   в конце — «▾» «Все вкладки» (число нового на скрытых — на ней): раскрыто — все плитками в две колонки (layout/tabStrip.ts) */
 .sub-tabs.sub-tabs-mini { position: relative; height: auto; min-height: 0; align-items: stretch; padding: 0 4px 0 8px; background: none; border-bottom: 1px solid var(--separator); box-shadow: none; }
-.sub-tabs.sub-tabs-mini .sub-tabs-list { flex: 1 1 auto; flex-wrap: nowrap; align-items: stretch; gap: 2px; min-width: 0; width: auto; height: 44px; padding: 0; overflow: hidden; }
+.sub-tabs.sub-tabs-mini .sub-tabs-list { flex: 1 1 auto; flex-wrap: nowrap; align-items: stretch; gap: 2px; min-width: 0; width: auto; height: 44px; padding: 0;
+  overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
+.sub-tabs.sub-tabs-mini .sub-tabs-list::-webkit-scrollbar { display: none; }
+.sub-tabs.sub-tabs-mini[data-more-end] .sub-tabs-list { mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent); }
+.sub-tabs.sub-tabs-mini[data-more-start] .sub-tabs-list { mask-image: linear-gradient(to right, transparent, #000 32px); }
+.sub-tabs.sub-tabs-mini[data-more-start][data-more-end] .sub-tabs-list { mask-image: linear-gradient(to right, transparent, #000 32px, #000 calc(100% - 32px), transparent); }
 .sub-tabs.sub-tabs-mini .sub-tab { flex: none; align-self: stretch; height: auto; padding: 0 10px; border-radius: 0; background: none; box-shadow: inset 0 -3px 0 transparent;
   color: var(--hint); font-size: .95rem; font-weight: 500; white-space: nowrap; }
 .sub-tabs.sub-tabs-mini .sub-tab.active { background: none; color: var(--accent-ink); font-weight: 600; box-shadow: inset 0 -3px 0 var(--accent); }
 .sub-tabs.sub-tabs-mini .sub-tab:active { background: var(--sunken); }
 .sub-tabs.sub-tabs-mini .fit-more { align-self: center; }
 .sub-tabs.sub-tabs-mini[data-open] { align-items: flex-start; }
-.sub-tabs.sub-tabs-mini[data-open] .sub-tabs-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; height: auto; padding: 6px 0 12px; }
+.sub-tabs.sub-tabs-mini[data-open] .sub-tabs-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; height: auto; padding: 6px 0 12px; overflow: visible; }
 .sub-tabs.sub-tabs-mini[data-open] .sub-tab { justify-content: flex-start; min-height: 44px; padding: 6px 12px; border-radius: var(--r-md); background: var(--sunken); box-shadow: none;
   color: var(--text); white-space: normal; line-height: 1.2; text-align: left; }
 .sub-tabs.sub-tabs-mini[data-open] .sub-tab.active { background: var(--accent-soft); color: var(--accent-ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent); }
@@ -3324,11 +3328,6 @@ a.menu-item { box-sizing: border-box; text-decoration: none; }
 .fit-more-badge { position: absolute; top: 4px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--count-new); color: #fff;
   font-size: .7rem; font-weight: 700; line-height: 18px; text-align: center; }
 .fit-more-badge.quiet { background: var(--line-strong); color: var(--text); }
-/* Скрытая копия вкладок для замера ширины (fitRow.tsx) — та же разметка, без ролей и нажатий */
-.fit-measure { position: absolute; top: 0; left: 0; display: flex; width: max-content; height: 0; overflow: hidden; visibility: hidden; pointer-events: none; white-space: nowrap; }
-.fit-measure > * { flex: none; }
-.sub-tabs.sub-tabs-mini .fit-measure { gap: 2px; }
-.sub-tabs.sub-tabs-mini .fit-measure > .sub-tab { display: inline-flex; align-items: center; gap: 6px; }
 @media (prefers-reduced-motion: no-preference) {
   .sub-tabs.sub-tabs-mini[data-open] .sub-tabs-list { animation: fit-open .12s ease-out; }
 }

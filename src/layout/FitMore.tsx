@@ -1,5 +1,3 @@
-import type { ReactNode, RefObject } from 'react'
-
 /**
  * Кнопка «▾ / ▴» в конце ряда. `badge` — число нового на скрытых вкладках (точкой с числом), `loud` — ждёт действия.
  */
@@ -15,9 +13,4 @@ export function FitMore({ open, onToggle, badge = 0, loud = false, controls }: {
       {!open && badge > 0 && <span className={`fit-more-badge${loud ? '' : ' quiet'}`} aria-hidden="true">{badge > 99 ? '99+' : badge}</span>}
     </button>
   )
-}
-
-/** Скрытая копия вкладок для замера (без ссылок и ролей: читалки её не видят). */
-export function FitMeasure({ refEl, className, children }: { refEl: RefObject<HTMLDivElement | null>; className: string; children: ReactNode }) {
-  return <div ref={refEl} className={`fit-measure ${className}`} aria-hidden="true" inert>{children}</div>
 }

@@ -4,34 +4,40 @@ import { http, HttpResponse } from 'msw'
 
 import { me, renderApp } from '../test/fixtures'
 import { server } from '../test/server'
-import { fitTabs, MORE_W } from './fitRow'
 
 /**
- * Вкладки на телефоне без прокрутки вбок (2026-12-10, владелец: «не прокручивать направо, а кнопку вниз поставим и по
- * нему уже откроем все вкладки»): в строке — что влезло целиком, открытая — всегда, «▾ Все вкладки» раскрывает все прямо
- * под строкой. Раздел из «Ещё» (`SubTabs`). Вкладки пункта «Настроек» (`ItemTabs`) с 2026-12-10 — строкой с прокруткой. Данные вымышленные.
+ * Вкладки раздела из «Ещё» на телефоне (`SubTabs`): одна строка, листается пальцем (2026-12-25, владелец: «неудобно
+ * переключить, только по стрелке вниз»), а «▾ Все вкладки» раскрывает все прямо под строкой. Вкладки пункта «Настроек»
+ * (`ItemTabs`) — так же. Данные вымышленные.
  */
 
 function phone() {
   vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('max-width: 760px'), addEventListener() {}, removeEventListener() {} }))
 }
 
-/** В jsdom нет раскладки: строка шириной `room`, каждая вкладка (в скрытой копии для замера) — 100px. */
+/** В jsdom нет раскладки: строка шириной `room`, вкладки по 100px, прокрутка — scrollLeft. */
 function layout(room: number) {
-  const rowOf = (el: HTMLElement) => el.classList.contains('sub-tabs-mini')
-  Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get(this: HTMLElement) { return rowOf(this) ? room : 0 } })
-  Object.defineProperty(HTMLElement.prototype, 'offsetWidth', {
-    configurable: true,
-    get(this: HTMLElement) { return this.parentElement?.classList.contains('fit-measure') ? 100 : 0 },
+  const row = (el: Element | null) => Boolean(el?.classList.contains('sub-tabs-list'))
+  const define = (name: string, get: (el: HTMLElement) => number) =>
+    Object.defineProperty(HTMLElement.prototype, name, { configurable: true, get(this: HTMLElement) { return get(this) } })
+  const index = (el: Element) => [...(el.parentElement?.children ?? [])].indexOf(el)
+  define('clientWidth', (el) => (row(el) ? room : 0))
+  define('scrollWidth', (el) => (row(el) ? el.children.length * 100 : 0))
+  define('offsetWidth', (el) => (row(el.parentElement) ? 100 : 0))
+  define('offsetLeft', (el) => (row(el.parentElement) ? index(el) * 100 : 0))
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    if (row(this)) return new DOMRect(0, 0, room, 44)
+    return row(this.parentElement) ? new DOMRect(index(this) * 100 - this.parentElement!.scrollLeft, 0, 100, 44) : new DOMRect()
   })
 }
 
-const own = Object.fromEntries(['offsetWidth', 'clientWidth'].map((name) => [name, Object.getOwnPropertyDescriptor(HTMLElement.prototype, name)]))
+const own = Object.fromEntries(['offsetWidth', 'offsetLeft', 'clientWidth', 'scrollWidth'].map((name) => [name, Object.getOwnPropertyDescriptor(HTMLElement.prototype, name)]))
 
 beforeEach(phone)
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
   window.history.replaceState(null, '', '/')
   for (const [name, d] of Object.entries(own)) {
     if (d) Object.defineProperty(HTMLElement.prototype, name, d)
@@ -39,37 +45,23 @@ afterEach(() => {
   }
 })
 
-describe('fitTabs — какие вкладки в строке', () => {
-  test('всё влезло — null (без кнопки); нет раскладки — тоже', () => {
-    expect(fitTabs([100, 100, 100], 300, 0, 0)).toBeNull()
-    expect(fitTabs([100, 100, 100], 0, 0, 2)).toBeNull()
-  })
-  test('не влезло — по порядку, сколько помещается рядом с «▾»', () => {
-    expect(fitTabs([100, 100, 100, 100], 300 + MORE_W, 0, 0)).toEqual([0, 1, 2])
-    expect(fitTabs([100, 100, 100, 100], 350, 4, 1)).toEqual([0, 1])
-  })
-  test('открытая не влезла — встаёт вместо последних, порядок прежний', () => {
-    expect(fitTabs([100, 100, 100, 100, 100], 360, 0, 4)).toEqual([0, 1, 4])
-    expect(fitTabs([100, 100, 250, 100], 360, 0, 2)).toEqual([2])
-  })
-})
-
 /**
  * Раздел из «Ещё» (мини-приложение) со вкладками — «Склад» («Настройки», «Клиника», «Платформа» с 2026-12-10 — списком
  * пунктов, layout/SectionHub, sectionHub.test.tsx).
  */
-test('Склад на 250px: в строке две вкладки, открытый «Заказ» — среди них; «▾» показывает все, выбор сворачивает', async () => {
+test('Склад на 250px: все вкладки в строке, открытая последняя сама выезжает на виду; «▾» раскрывает все, выбор сворачивает', async () => {
   layout(250)
   server.use(http.get('*/api/patient/me', () => HttpResponse.json(me)))
-  window.location.hash = '/stock/purchase'
+  window.location.hash = '/stock/sterilization'
   renderApp()
   const bar = await screen.findByRole('navigation', { name: 'Подразделы: Склад' })
-  await waitFor(() => expect(within(bar).getAllByRole('link').map((a) => a.textContent)).toEqual(['Остатки', 'Заказ']))
-  expect(within(bar).getByRole('link', { current: 'page' })).toHaveTextContent('Заказ')
+  expect(within(bar).getAllByRole('link').map((a) => a.textContent)).toEqual(['Остатки', 'Расходы на склад', 'Заказ', 'Инвентаризация', 'Стерилизация'])
+  expect(within(bar).getByRole('link', { current: 'page' })).toHaveTextContent('Стерилизация')
+  await waitFor(() => expect(bar.querySelector('.sub-tabs-list')!.scrollLeft).toBeGreaterThanOrEqual(250))
+  expect(bar).toHaveAttribute('data-more-start')
   const more = await within(bar).findByRole('button', { name: 'Все вкладки' })
   expect(more).toHaveAttribute('aria-expanded', 'false')
   await userEvent.click(more)
-  expect(within(bar).getAllByRole('link').map((a) => a.textContent)).toEqual(['Остатки', 'Расходы на склад', 'Заказ', 'Инвентаризация', 'Стерилизация'])
   expect(bar).toHaveAttribute('data-open')
   await userEvent.click(within(bar).getByRole('link', { name: 'Расходы на склад' }))
   await waitFor(() => expect(window.location.hash).toMatch(/^#\/stock\/spending/))
@@ -86,13 +78,13 @@ test('раскрытый список: Esc и нажатие мимо — све
   const bar = await screen.findByRole('navigation', { name: 'Подразделы: Склад' })
   const more = await within(bar).findByRole('button', { name: 'Все вкладки' })
   await userEvent.click(more)
-  expect(within(bar).getAllByRole('link')).toHaveLength(5)
+  expect(bar).toHaveAttribute('data-open')
   await userEvent.keyboard('{Escape}')
-  await waitFor(() => expect(within(bar).getAllByRole('link')).toHaveLength(2))
-  await userEvent.click(more)
-  expect(within(bar).getAllByRole('link')).toHaveLength(5)
+  await waitFor(() => expect(bar).not.toHaveAttribute('data-open'))
+  await userEvent.click(within(bar).getByRole('button', { name: 'Все вкладки' }))
+  expect(bar).toHaveAttribute('data-open')
   await userEvent.click(document.body)
-  await waitFor(() => expect(within(bar).getAllByRole('link')).toHaveLength(2))
+  await waitFor(() => expect(bar).not.toHaveAttribute('data-open'))
 })
 
 test('всё влезло — кнопки «▾» нет, все вкладки в строке', async () => {

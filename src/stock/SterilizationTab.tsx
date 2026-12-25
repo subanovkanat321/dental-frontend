@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { api, unwrap, type ApiError, type Schemas } from '../api/client'
 import { EmptyState } from '../layout/EmptyState'
 import { Loading } from '../layout/Loading'
-import { shortDate, timeOf } from '../lib/time'
+import { shortDate } from '../lib/time'
 import { SterilizationLabels } from './SterilizationLabels'
 import './sterilization.css'
 
@@ -77,7 +77,7 @@ export function SterilizationTab({ canDelete }: { canDelete: boolean }) {
             <ul className="sterilization-list" aria-label="Циклы стерилизации">
               {rows.map((c) => (
                 <li key={c.id} className={c.passed ? '' : 'failed'}>
-                  <span className="when num">{shortDate(c.doneAt, true)} {timeOf(c.doneAt)}</span>
+                  <span className="when num">{shortDate(c.doneAt, true)}</span>
                   <span className="what">{c.kit}</span>
                   <span className="sub hint small">{[c.device, c.temperatureC ? `${c.temperatureC} °C` : null, c.minutes ? `${c.minutes} мин` : null,
                     c.passed ? 'успешно' : 'НЕ прошёл', c.note].filter(Boolean).join(' · ')}</span>

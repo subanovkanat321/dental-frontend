@@ -4,6 +4,7 @@ import { useMe } from '../api/me'
 import type { Schemas } from '../api/client'
 import { docDate } from '../print/paper'
 import { PrintSheet } from '../print/PrintSheet'
+import { plural } from '../lib/plural'
 import { timeOf } from '../lib/time'
 import './sterilizationLabels.css'
 
@@ -61,7 +62,7 @@ export function SterilizationLabels({ cycle, onClose }: { cycle: Cycle, onClose:
             <input inputMode="numeric" value={days} aria-label="Свой срок, суток"
               onChange={(e) => pick(Math.min(365, Math.max(1, Number(e.target.value.replace(/\D/g, '').slice(0, 3)) || 1)))} />
           </div>
-          <p className="hint small">Срок — по вашей инструкции для этой упаковки. Ячейки на листе A4 — 3 в ширину, 8 в высоту.</p>
+          <p className="hint small">Срок — по вашей инструкции для этой упаковки. {size === 'a4' ? 'Ячейки на листе A4 — 3 в ширину, 8 в высоту.' : 'В окне печати выберите принтер этикеток и бумагу 58×40 мм.'}</p>
         </div>
       )}>
       {() => (
@@ -70,7 +71,7 @@ export function SterilizationLabels({ cycle, onClose }: { cycle: Cycle, onClose:
           <div className={`steril-labels ${size}`}>
             {Array.from({ length: count }, (_, i) => (
               <div key={i} className="steril-label">
-                {clinicName && <small className="clinic">{clinicName}</small>}
+                {clinicName && <small className="label-clinic">{clinicName}</small>}
                 <b className="kit">{cycle.kit}</b>
                 <span>Стерилизовано: {docDate(cycle.doneAt)} {timeOf(cycle.doneAt)}</span>
                 <strong className="until">Годен до: {docDate(until)}</strong>
@@ -78,6 +79,7 @@ export function SterilizationLabels({ cycle, onClose }: { cycle: Cycle, onClose:
               </div>
             ))}
           </div>
+          {count > 1 && <p className="steril-labels-note hint">Напечатается {count} {plural(count, 'такая наклейка', 'такие наклейки', 'таких наклеек')}{size === 'a4' ? ' на листе A4' : ''}.</p>}
         </>
       )}
     </PrintSheet>

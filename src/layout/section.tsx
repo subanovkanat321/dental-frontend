@@ -9,8 +9,8 @@ import { matches, useMedia } from '../lib/useMedia'
 import { isUiV2 } from '../lib/uiVersion'
 import { countLabel, countOf, isLoud, sumOf, type Sub } from './nav'
 import { NavCount } from './NavCount'
-import { FitMeasure, FitMore } from './FitMore'
-import { useFitRow } from './fitRow'
+import { FitMore } from './FitMore'
+import { useTabStrip } from './tabStrip'
 import { Icon } from './Icon'
 import { NavContext, type NavApi } from './useSection'
 import { PhoneSearchButton } from '../search/PhoneSearchButton'
@@ -210,9 +210,8 @@ const lastActive = new Map<Page, string | null>()
  *
  * Раздел из «Ещё» на телефоне (`nav.mini`, с 2026-12-10, владелец: «сверху вкладки сделай нормальнее, а то чуть каша»):
  * вкладки — одной строкой, а не 2–3 рваными строками. Открытая — только полоской снизу (без заливки: «таблетки» — у
- * переключателей внутри страницы). Без прокрутки вбок (2026-12-10, владелец: «давай не прокручивать направо, а кнопку
- * вниз поставим»): в строке — вкладки, что влезли целиком, открытая — всегда; остальные — под «▾» в конце строки, она
- * раскрывает все вкладки прямо под строкой (fitRow.tsx). «?» — в шапке «‹ Название» рядом с лупой (`nav.miniHelpSlot`).
+ * переключателей внутри страницы). С 2026-12-25 — и листается пальцем (владелец: «вкладки неудобно переключить, только
+ * по стрелке вниз»), и «▾» в конце раскрывает все вкладки прямо под строкой (tabStrip.ts). «?» — в шапке «‹ Название» рядом с лупой (`nav.miniHelpSlot`).
  */
 function SubTabs({ nav, page, title, hint }: { nav: NavApi; page: Page; title: string; hint?: ReactNode }) {
   const subs = nav.subs(page)
@@ -258,10 +257,10 @@ function SubTabs({ nav, page, title, hint }: { nav: NavApi; page: Page; title: s
     }
   }, [])
 
-  // Одна строка (раздел из «Ещё»): что не влезло — под «▾» (fitRow.tsx)
-  const activeIndex = subs.findIndex((s) => s.key === active)
-  const fit = useFitRow(bar, mini, subs.length, activeIndex, `${subs.map((s) => s.key).join()}|${JSON.stringify(nav.counts)}`)
-  const hiddenSubs = fit.hidden.map((i) => subs[i]!)
+  // Одна строка с прокруткой (раздел из «Ещё»); «▾» — все вкладки сразу (tabStrip.ts)
+  const strip = useTabStrip(active ?? '')
+  const open = mini && strip.open
+  const hiddenSubs = strip.hidden.flatMap((i) => subs[i] ?? [])
   const hiddenSum = sumOf(nav.counts, page, hiddenSubs, nav.loud)
   // Страницу прокрутили — панель прилипла к верху: лёгкая тень под ней
   useEffect(() => {
@@ -282,41 +281,32 @@ function SubTabs({ nav, page, title, hint }: { nav: NavApi; page: Page; title: s
   )
   return (
     <nav ref={bar} className={mini ? 'sub-tabs sub-tabs-wrap sub-tabs-mini' : 'sub-tabs sub-tabs-wrap'} data-tour="sub-tabs" data-title={title} aria-label={`Подразделы: ${title}`}
-      data-stuck={stuck || undefined} data-open={(mini && fit.open) || undefined}>
-      <div id={`sub-tabs-${page}`} className="sub-tabs-list">
-        {subs.map((s, i) => {
-          if (!fit.visible(i)) return null
+      data-stuck={stuck || undefined} data-open={open || undefined}
+      data-more-start={(mini && !open && strip.more.start) || undefined} data-more-end={(mini && !open && strip.more.end) || undefined}>
+      <div ref={mini ? strip.ref : undefined} onScroll={mini ? strip.measure : undefined} id={`sub-tabs-${page}`} className="sub-tabs-list">
+        {subs.map((s) => {
           const on = s.key === active
           const n = countOf(nav.counts, page, s.key)
           const loud = isLoud(nav.loud, page, s.key)
           return (
             <a key={s.key} className={on ? 'sub-tab active' : 'sub-tab'} href={subHref(page, s.key)} aria-current={on ? 'page' : undefined}
-              aria-label={n ? countLabel(page, s.key, s.title, n) : nav.mini && s.short && !fit.open ? s.title : undefined} data-count={n > 0 ? (loud ? 'loud' : 'quiet') : undefined}
+              aria-label={n ? countLabel(page, s.key, s.title, n) : nav.mini && s.short && !open ? s.title : undefined} data-count={n > 0 ? (loud ? 'loud' : 'quiet') : undefined}
               onClick={(e) => {
                 e.preventDefault()
-                if (fit.open) {
+                if (open) {
                   // Выбрали в раскрытом списке — свернуть, потом перейти (шаг «назад» списка снимается первым, lib/back.ts)
-                  fit.setOpen(false)
+                  strip.close()
                   if (!on) whenHistorySettled(() => nav.go(page, s.key))
                 } else if (!on) nav.go(page, s.key)
               }}>
               {/* Раскрытый список — полные названия: места хватает */}
-              {nav.mini && s.short && !fit.open ? s.short : s.title}
+              {nav.mini && s.short && !open ? s.short : s.title}
               <NavCount n={n} loud={loud} />
             </a>
           )
         })}
       </div>
-      {mini && fit.fold && <FitMore open={fit.open} onToggle={() => fit.setOpen(!fit.open)} badge={hiddenSum.total} loud={hiddenSum.loud} controls={`sub-tabs-${page}`} />}
-      {mini && (
-        <FitMeasure refEl={fit.measure} className="sub-tabs-measure">
-          {subs.map((s) => (
-            <span key={s.key} className={s.key === active ? 'sub-tab active' : 'sub-tab'}>
-              {s.short ?? s.title}<NavCount n={countOf(nav.counts, page, s.key)} loud={isLoud(nav.loud, page, s.key)} />
-            </span>
-          ))}
-        </FitMeasure>
-      )}
+      {mini && strip.overflow && <FitMore open={open} onToggle={strip.toggle} badge={hiddenSum.total} loud={hiddenSum.loud} controls={`sub-tabs-${page}`} />}
       {mini && nav.miniHelpSlot ? createPortal(helps, nav.miniHelpSlot) : helps}
     </nav>
   )

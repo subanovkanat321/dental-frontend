@@ -157,18 +157,17 @@ test('«Для пациента» из «Ещё»: «?» страницы — в
   expect(h1.closest('.page-head')!.querySelector('.help-hint')).toBeNull()
 })
 
-test('верх раздела из «Ещё» — без своего фона и линии (iPhone красит строку состояния цветом страницы), вкладки одной строкой без прокрутки', () => {
+test('верх раздела из «Ещё» — без своего фона и линии (iPhone красит строку состояния цветом страницы), вкладки одной строкой, листаются', () => {
   // jsdom не применяет CSS — проверяем сами правила: шапка с белым фоном давала «серое, линия, белое» сверху (2026-12-10)
   const css = readFileSync('src/crm.css', 'utf8')
   const rule = (sel: string) => css.match(new RegExp(`(?:^|\\n)${sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')} \\{([^}]*)\\}`))?.[1] ?? ''
   const head = rule('.mini-head')
   expect(head).toMatch(/background: none/)
   expect(head).toMatch(/border: 0/)
-  // Одной строкой, но без прокрутки вбок и затухания (2026-12-10): не влезшее — под «▾» (fitTabs.test.tsx)
+  // Одной строкой и листается пальцем (2026-12-25): все вкладки ещё и под «▾» (fitTabs.test.tsx)
   const list = rule('.sub-tabs.sub-tabs-mini .sub-tabs-list')
   expect(list).toMatch(/flex-wrap: nowrap/)
-  expect(list).toMatch(/overflow: hidden/)
-  expect(list).not.toMatch(/overflow-x: auto|mask-image/)
+  expect(list).toMatch(/overflow-x: auto/)
 })
 
 test('разделы внизу — без шапки «‹»: «Пациенты» как раньше, строкой «Пациенты · Все ▾»', async () => {

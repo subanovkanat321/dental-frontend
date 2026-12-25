@@ -12,8 +12,23 @@
   border: .2mm dashed #888; font: 8.5pt/1.2 system-ui, sans-serif; color: #000; break-inside: avoid;
 }
 .steril-labels.roll .steril-label { width: 58mm; height: 40mm; break-after: page; }
-.steril-label .clinic { font-size: 7pt; color: #333; }
-.steril-label .kit { font-size: 10.5pt; overflow-wrap: anywhere; }
+/* Рулон: одна этикетка на странице — крупнее, чем на листе, и без рамки для резки; длинное название — до 3 строк, срок виден всегда */
+.steril-labels.roll .steril-label { font-size: 9pt; }
+.steril-labels.roll .steril-label .kit { font-size: 12pt; }
+.steril-labels.roll .steril-label .until { font-size: 13pt; white-space: nowrap; }
+.steril-labels.roll .steril-label small { font-size: 7.5pt; }
+.steril-label .label-clinic { font-size: 7pt; color: #333; }
+.steril-label .kit { flex: none; font-size: 10.5pt; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.steril-label :is(span, strong, small) { flex: none; }
 .steril-label .until { font-size: 11pt; }
 .steril-label small { font-size: 7pt; color: #222; }
-@media print { .steril-label { border-color: #bbb; } }
+@media print { .steril-label { border-color: #bbb; } .steril-labels.roll .steril-label { border: 0; } .steril-labels.roll .steril-label:last-child { break-after: auto; } }
+/* На телефоне лист A4 не помещается и тянул за собой всю страницу: на экране — одна наклейка крупно и сколько их выйдет, на бумаге — весь лист */
+.steril-labels-note { display: none; }
+@media screen and (max-width: 820px) {
+  .print-sheet.bare:has(.steril-labels) { padding: 16px; border-radius: 16px; }
+  .steril-labels.a4 { grid-template-columns: minmax(0, 70mm); }
+  .steril-labels.roll { display: grid; justify-content: center; }
+  .steril-label:not(:first-child) { display: none; }
+  .steril-labels-note { display: block; margin: 12px 0 0; text-align: center; color: #4C6268; }
+}
