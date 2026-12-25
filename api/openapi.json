@@ -9500,6 +9500,43 @@
         }
       }
     },
+    "/web/l/tasks/{id}/operation" : {
+      "post" : {
+        "tags" : [ "lab-team-controller" ],
+        "operationId" : "propose",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabTeamViewsProposal"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabTeamViewsMyTasks"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/l/task/{id}/status" : {
       "post" : {
         "tags" : [ "lab-team-controller" ],
@@ -25025,6 +25062,31 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/LabTeamViewsMyTask"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "lab-team-controller" ],
+        "operationId" : "withdraw_1",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabTeamViewsMyTasks"
                 }
               }
             }
@@ -43901,6 +43963,10 @@
             "type" : "integer",
             "format" : "int32"
           },
+          "proposed" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "done" : {
             "type" : "integer",
             "format" : "int32"
@@ -43910,7 +43976,7 @@
             "format" : "int32"
           }
         },
-        "required" : [ "done", "dueSom", "id", "inTime", "name", "noRate", "notified", "open", "overdue" ]
+        "required" : [ "done", "dueSom", "id", "inTime", "name", "noRate", "notified", "open", "overdue", "proposed" ]
       },
       "LabTeamViewsUnpay" : {
         "properties" : {
@@ -43919,6 +43985,22 @@
             "format" : "date-time"
           }
         }
+      },
+      "LabTeamViewsMonth" : {
+        "properties" : {
+          "month" : {
+            "type" : "string"
+          },
+          "units" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "som" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "month", "som", "units" ]
       },
       "LabTeamViewsPayout" : {
         "properties" : {
@@ -43936,6 +44018,41 @@
           }
         },
         "required" : [ "paidAt", "som", "tasks" ]
+      },
+      "LabTeamViewsRate" : {
+        "properties" : {
+          "techId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "operation" : {
+            "type" : "string"
+          },
+          "rateSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "rateSom", "techId" ]
+      },
+      "LabTeamViewsStats" : {
+        "properties" : {
+          "done" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "inTime" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "months" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabTeamViewsMonth"
+            }
+          }
+        },
+        "required" : [ "done", "inTime", "months" ]
       },
       "LabTeamViewsTask" : {
         "properties" : {
@@ -43987,6 +44104,12 @@
             "type" : "string",
             "enum" : [ "NEW", "IN_WORK", "DONE" ]
           },
+          "urgent" : {
+            "type" : "boolean"
+          },
+          "proposed" : {
+            "type" : "boolean"
+          },
           "live" : {
             "type" : "boolean"
           },
@@ -43999,7 +44122,7 @@
             "format" : "date-time"
           }
         },
-        "required" : [ "clinicName", "id", "live", "number", "status", "techId", "techName", "units", "work" ]
+        "required" : [ "clinicName", "id", "live", "number", "proposed", "status", "techId", "techName", "units", "urgent", "work" ]
       },
       "LabTeamViewsTechPage" : {
         "properties" : {
@@ -44017,9 +44140,18 @@
             "items" : {
               "$ref" : "#/components/schemas/LabTeamViewsPayout"
             }
+          },
+          "stats" : {
+            "$ref" : "#/components/schemas/LabTeamViewsStats"
+          },
+          "rates" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabTeamViewsRate"
+            }
           }
         },
-        "required" : [ "payouts", "tasks", "tech" ]
+        "required" : [ "payouts", "rates", "stats", "tasks", "tech" ]
       },
       "LabTeamViewsPay" : {
         "properties" : {
@@ -44166,6 +44298,41 @@
         },
         "required" : [ "task" ]
       },
+      "LabTeamViewsProposal" : {
+        "properties" : {
+          "operation" : {
+            "type" : "string"
+          },
+          "units" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "LabTeamViewsMyTasks" : {
+        "properties" : {
+          "tasks" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabTeamViewsTask"
+            }
+          },
+          "earnedSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "payouts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabTeamViewsPayout"
+            }
+          },
+          "stats" : {
+            "$ref" : "#/components/schemas/LabTeamViewsStats"
+          }
+        },
+        "required" : [ "earnedSom", "payouts", "stats", "tasks" ]
+      },
       "LabTeamViewsTaskDraft" : {
         "properties" : {
           "techId" : {
@@ -44186,6 +44353,9 @@
           "dueOn" : {
             "type" : "string",
             "format" : "date"
+          },
+          "urgent" : {
+            "type" : "boolean"
           }
         }
       },
@@ -44223,22 +44393,6 @@
           }
         },
         "required" : [ "rates", "tasks", "techs" ]
-      },
-      "LabTeamViewsRate" : {
-        "properties" : {
-          "techId" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "operation" : {
-            "type" : "string"
-          },
-          "rateSom" : {
-            "type" : "integer",
-            "format" : "int32"
-          }
-        },
-        "required" : [ "rateSom", "techId" ]
       },
       "LabLinkViewsLogin" : {
         "properties" : {
@@ -52818,27 +52972,6 @@
           }
         },
         "required" : [ "techs" ]
-      },
-      "LabTeamViewsMyTasks" : {
-        "properties" : {
-          "tasks" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/LabTeamViewsTask"
-            }
-          },
-          "earnedSom" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "payouts" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/LabTeamViewsPayout"
-            }
-          }
-        },
-        "required" : [ "earnedSom", "payouts", "tasks" ]
       },
       "LabLinkViewsBoard" : {
         "properties" : {

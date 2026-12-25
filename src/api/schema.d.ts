@@ -3524,6 +3524,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/web/l/tasks/{id}/operation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["propose"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/web/l/task/{id}/status": {
         parameters: {
             query?: never;
@@ -10014,7 +10030,7 @@ export interface paths {
         get: operations["mine_2"];
         put?: never;
         post?: never;
-        delete?: never;
+        delete: operations["withdraw_1"];
         options?: never;
         head?: never;
         patch?: never;
@@ -18900,6 +18916,8 @@ export interface components {
             /** Format: int32 */
             noRate: number;
             /** Format: int32 */
+            proposed: number;
+            /** Format: int32 */
             done: number;
             /** Format: int32 */
             inTime: number;
@@ -18908,6 +18926,13 @@ export interface components {
             /** Format: date-time */
             paidAt?: string;
         };
+        LabTeamViewsMonth: {
+            month: string;
+            /** Format: int64 */
+            units: number;
+            /** Format: int64 */
+            som: number;
+        };
         LabTeamViewsPayout: {
             /** Format: date-time */
             paidAt: string;
@@ -18915,6 +18940,20 @@ export interface components {
             tasks: number;
             /** Format: int64 */
             som: number;
+        };
+        LabTeamViewsRate: {
+            /** Format: int64 */
+            techId: number;
+            operation?: string;
+            /** Format: int32 */
+            rateSom: number;
+        };
+        LabTeamViewsStats: {
+            /** Format: int32 */
+            done: number;
+            /** Format: int32 */
+            inTime: number;
+            months: components["schemas"]["LabTeamViewsMonth"][];
         };
         LabTeamViewsTask: {
             /** Format: int64 */
@@ -18939,6 +18978,8 @@ export interface components {
             dueOn?: string;
             /** @enum {string} */
             status: "NEW" | "IN_WORK" | "DONE";
+            urgent: boolean;
+            proposed: boolean;
             live: boolean;
             /** Format: date-time */
             doneAt?: string;
@@ -18949,6 +18990,8 @@ export interface components {
             tech: components["schemas"]["LabTeamViewsTech"];
             tasks: components["schemas"]["LabTeamViewsTask"][];
             payouts: components["schemas"]["LabTeamViewsPayout"][];
+            stats: components["schemas"]["LabTeamViewsStats"];
+            rates: components["schemas"]["LabTeamViewsRate"][];
         };
         LabTeamViewsPay: {
             /** Format: int64 */
@@ -19004,6 +19047,18 @@ export interface components {
             task: components["schemas"]["LabTeamViewsTask"];
             order?: components["schemas"]["LabLinkViewsPage"];
         };
+        LabTeamViewsProposal: {
+            operation?: string;
+            /** Format: int32 */
+            units?: number;
+        };
+        LabTeamViewsMyTasks: {
+            tasks: components["schemas"]["LabTeamViewsTask"][];
+            /** Format: int64 */
+            earnedSom: number;
+            payouts: components["schemas"]["LabTeamViewsPayout"][];
+            stats: components["schemas"]["LabTeamViewsStats"];
+        };
         LabTeamViewsTaskDraft: {
             /** Format: int64 */
             techId?: number;
@@ -19014,6 +19069,7 @@ export interface components {
             rateSom?: number;
             /** Format: date */
             dueOn?: string;
+            urgent?: boolean;
         };
         LabTeamViewsChoice: {
             /** Format: int64 */
@@ -19024,13 +19080,6 @@ export interface components {
             tasks: components["schemas"]["LabTeamViewsTask"][];
             techs: components["schemas"]["LabTeamViewsChoice"][];
             rates: components["schemas"]["LabTeamViewsRate"][];
-        };
-        LabTeamViewsRate: {
-            /** Format: int64 */
-            techId: number;
-            operation?: string;
-            /** Format: int32 */
-            rateSom: number;
         };
         LabLinkViewsLogin: {
             /** @enum {string} */
@@ -22453,12 +22502,6 @@ export interface components {
         };
         LabTeamViewsTeam: {
             techs: components["schemas"]["LabTeamViewsTech"][];
-        };
-        LabTeamViewsMyTasks: {
-            tasks: components["schemas"]["LabTeamViewsTask"][];
-            /** Format: int64 */
-            earnedSom: number;
-            payouts: components["schemas"]["LabTeamViewsPayout"][];
         };
         LabLinkViewsBoard: {
             clinicName: string;
@@ -34773,6 +34816,32 @@ export interface operations {
             };
         };
     };
+    propose: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabTeamViewsProposal"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabTeamViewsMyTasks"];
+                };
+            };
+        };
+    };
     ownerStatus: {
         parameters: {
             query?: never;
@@ -47067,6 +47136,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LabTeamViewsMyTask"];
+                };
+            };
+        };
+    };
+    withdraw_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabTeamViewsMyTasks"];
                 };
             };
         };

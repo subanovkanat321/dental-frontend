@@ -30,7 +30,8 @@ export function LabTaskForm({ lang, techs, rates, units: teeth, was, busy, onSav
   const [techId, setTechId] = useState(was?.techId ?? techs?.[0]?.id)
   const [operation, setOperation] = useState(was?.operation ?? '')
   const [units, setUnits] = useState(String(was?.units ?? teeth))
-  const [typed, setTyped] = useState<string | null>(was ? String(was.rateSom ?? '') : null)
+  const [typed, setTyped] = useState<string | null>(was && !was.proposed ? String(was.rateSom ?? '') : null)
+  const [urgent, setUrgent] = useState(was?.urgent ?? false)
   // При правке показан действующий срок (свой или наряда): отправляем, только если его сменили, — иначе он отвязался бы от наряда
   const [due, setDue] = useState(was?.dueOn ?? '')
   const rate = typed ?? lastRate(rates, techId, operation)
@@ -41,7 +42,7 @@ export function LabTaskForm({ lang, techs, rates, units: teeth, was, busy, onSav
   return (
     <form className="lab-task-form" onSubmit={(e) => {
       e.preventDefault()
-      if (valid) onSave({ techId, operation: operation.trim() || undefined, units: n, rateSom: som ?? undefined, dueOn: due && due !== was?.dueOn ? due : undefined })
+      if (valid) onSave({ techId, operation: operation.trim() || undefined, units: n, rateSom: som ?? undefined, dueOn: due && due !== was?.dueOn ? due : undefined, urgent })
     }}>
       {techs && (
         <label className="field"><span>{tr('tech')}</span>
@@ -67,9 +68,12 @@ export function LabTaskForm({ lang, techs, rates, units: teeth, was, busy, onSav
           <input type="date" min={todayIn()} value={due} onChange={(e) => setDue(e.target.value)} />
         </label>
       )}
+      {was?.status !== 'DONE' && (
+        <label className="lab-urgent"><input type="checkbox" checked={urgent} onChange={(e) => setUrgent(e.target.checked)} /> <span>{tr('urgentHint')}</span></label>
+      )}
       {valid && som != null && <p>{tr('total', { som: somText(som * n) })}</p>}
       <div className="lab-task-actions">
-        <button type="submit" className="btn primary" disabled={busy || !valid}>{was ? tr('save') : tr('give')}</button>
+        <button type="submit" className="btn primary" disabled={busy || !valid}>{!was ? tr('give') : was.proposed ? tr('confirm') : tr('save')}</button>
         <button type="button" className="btn" onClick={onCancel}>{tr('cancel')}</button>
       </div>
     </form>

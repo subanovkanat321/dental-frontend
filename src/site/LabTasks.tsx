@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useId, useState } from 'react'
 
 import type { Schemas } from '../api/client'
-import { shortDate, somText, todayIn } from '../lib/time'
+import { ask } from '../lib/confirm'
+import { addDays, shortDate, somText, todayIn } from '../lib/time'
+import { LabStats } from './LabStats'
 import { dayText, teamText } from './labTeamTexts'
 import { LabWork } from './LabWork'
 import type { LinkLang } from './linkPage'
@@ -15,16 +17,26 @@ type One = Schemas['LabTeamViewsMyTask']
 export function TaskText({ task, lang, title }: { task: LabTask; lang: LinkLang; title: string }) {
   const tr = teamText(lang)
   const off = !task.live && task.status !== 'DONE'
-  const late = !off && task.status !== 'DONE' && task.dueOn != null && task.dueOn < todayIn()
+  const active = !off && task.status !== 'DONE'
+  const today = todayIn()
+  const late = active && task.dueOn != null && task.dueOn < today
+  const soon = active && (task.dueOn === today ? 'today' : task.dueOn === addDays(today, 1) ? 'tomorrow' : null)
   return (
     <>
       <span className="lab-board-top">
         <strong>{title}</strong>
         <span className={off ? 'supplier-badge is-off' : 'supplier-badge'}>{tr(off ? 'cancelled' : task.status)}</span>
       </span>
+      {((active && task.urgent) || soon || task.proposed) && (
+        <span className="lab-flags">
+          {active && task.urgent && <span className="lab-flag is-urgent">{tr('urgent')}</span>}
+          {soon && <span className="lab-flag">{tr(soon)}</span>}
+          {task.proposed && <span className="lab-flag">{tr('waiting')}</span>}
+        </span>
+      )}
       <span className="lab-board-work">{task.operation ? `${task.operation} · ${task.work}` : task.work}</span>
       <span className="hint">
-        {[task.amountSom == null ? tr('noSum') : task.units > 1 ? `${task.units} × ${somText(task.rateSom!)} = ${somText(task.amountSom)}` : somText(task.amountSom),
+        {[task.proposed ? tr('unitsN', { n: task.units }) : task.amountSom == null ? tr('noSum') : task.units > 1 ? `${task.units} × ${somText(task.rateSom!)} = ${somText(task.amountSom)}` : somText(task.amountSom),
           task.dueOn && tr('dueBy', { date: dayText(lang, task.dueOn) })].filter(Boolean).join(' · ')}
         {late && <span className="error"> · {tr('late')}</span>}
       </span>
@@ -94,6 +106,7 @@ export function LabTasks({ lang }: { lang: LinkLang }) {
       {active.length === 0 && <p className="supplier-card">{tr('mineEmpty')}</p>}
       {group(tr('working'), active)}
       {group(tr('done'), mine.tasks.filter((t) => t.status === 'DONE'))}
+      <LabStats stats={mine.stats} lang={lang} />
       <Payouts lang={lang} payouts={mine.payouts} />
     </>
   )
@@ -118,6 +131,14 @@ function LabTaskPage({ id, lang, onBack }: { id: number; lang: LinkLang; onBack:
     if (r.data) setOne(r.data)
     else setError(r.status === 0 ? tr('offline') : r.problem?.detail ?? tr('failed'))
   }
+  const withdraw = async (t: LabTask) => {
+    if (!await ask(tr('withdrawAsk', { name: t.operation ?? '' }), { danger: true })) return
+    setBusy(true)
+    const r = await sendSite('DELETE', `/web/l/tasks/${id}`)
+    setBusy(false)
+    if (r.data) onBack()
+    else setError(r.status === 0 ? tr('offline') : r.problem?.detail ?? tr('failed'))
+  }
   const task = one?.task
   return (
     <>
@@ -128,18 +149,63 @@ function LabTaskPage({ id, lang, onBack }: { id: number; lang: LinkLang; onBack:
           <section className="supplier-card" aria-label={tr('yours')}>
             <h2>{tr('yours')}: {task.operation ?? tr('wholeWork')}</h2>
             <TaskText task={task} lang={lang} title={`№ ${task.number} · ${task.clinicName}`} />
+            {task.proposed && <p className="hint">{tr('proposedMine')}</p>}
             {task.live ? (
               <div className="lab-task-actions">
                 {task.status === 'NEW' && <button type="button" className="btn" disabled={busy} onClick={() => void mark('IN_WORK')}>{tr('start')}</button>}
                 {task.status !== 'DONE' && <button type="button" className="btn primary" disabled={busy} onClick={() => void mark('DONE')}>{tr('finish')}</button>}
                 {task.status === 'DONE' && !task.paidAt && <button type="button" className="btn" disabled={busy} onClick={() => void mark('IN_WORK')}>{tr('undoFinish')}</button>}
+                {task.proposed && <button type="button" className="btn" disabled={busy} onClick={() => void withdraw(task)}>{tr('withdraw')}</button>}
               </div>
             ) : task.status !== 'DONE' && <p role="status">{tr('goneOrder')}</p>}
           </section>
+          {task.live && <OwnOperation id={id} lang={lang} onDone={onBack} />}
           {one.order && <LabWork page={one.order} lang={lang} />}
         </>
       )}
       {error && <p className="error" role="alert">{error}</p>}
     </>
+  )
+}
+
+/** Техник сделал в наряде ещё операцию: добавляет сам, а подтверждает и ставит ставку руководитель. */
+function OwnOperation({ id, lang, onDone }: { id: number; lang: LinkLang; onDone: () => void }) {
+  const tr = teamText(lang)
+  const hint = useId()
+  const [open, setOpen] = useState(false)
+  const [operation, setOperation] = useState('')
+  const [units, setUnits] = useState('1')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const n = Number(units)
+  const valid = operation.trim() !== '' && Number.isInteger(n) && n >= 1 && n <= 99
+  if (!open) return <button type="button" className="btn lab-order-back" onClick={() => setOpen(true)}>＋ {tr('addOwn')}</button>
+  const send = async () => {
+    setBusy(true)
+    const r = await sendSite('POST', `/web/l/tasks/${id}/operation`, { operation: operation.trim(), units: n })
+    setBusy(false)
+    if (r.data) onDone()
+    else setError(r.status === 0 ? tr('offline') : r.problem?.errors?.[0]?.message ?? r.problem?.detail ?? tr('failed'))
+  }
+  return (
+    <section className="supplier-card" aria-label={tr('addOwn')}>
+      <h2>{tr('addOwn')}</h2>
+      <p className="hint small" id={hint}>{tr('addOwnHint')}</p>
+      <form className="lab-task-form" onSubmit={(e) => { e.preventDefault(); if (valid) void send() }}>
+        <div className="lab-task-pair is-text">
+          <label className="field"><span>{tr('operation')}</span>
+            <input required maxLength={60} value={operation} aria-describedby={hint} onChange={(e) => setOperation(e.target.value)} />
+          </label>
+          <label className="field"><span>{tr('units')}</span>
+            <input type="number" inputMode="numeric" min={1} max={99} value={units} onChange={(e) => setUnits(e.target.value)} />
+          </label>
+        </div>
+        {error && <p className="error" role="alert">{error}</p>}
+        <div className="lab-task-actions">
+          <button type="submit" className="btn primary" disabled={busy || !valid}>{tr('addOwnSend')}</button>
+          <button type="button" className="btn" onClick={() => setOpen(false)}>{tr('cancel')}</button>
+        </div>
+      </form>
+    </section>
   )
 }

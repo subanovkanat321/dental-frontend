@@ -539,6 +539,21 @@ a.catalog-doctor:focus-visible { outline: 2px solid var(--accent); outline-offse
 .lab-task-form { display: grid; gap: 12px; padding: 4px 0; }
 .lab-order .lab-task-form select { min-height: 44px; font-size: 16px; }
 .lab-task-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); align-items: end; gap: 8px; }
+.lab-task-pair.is-text { grid-template-columns: minmax(0, 1.8fr) minmax(0, 1fr); }
+.lab-urgent { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.lab-urgent input { width: 22px; height: 22px; flex: none; accent-color: var(--accent); }
+.lab-flags { display: flex; flex-wrap: wrap; gap: 6px; }
+.lab-flag { padding: 2px 10px; border: 1px solid var(--separator); border-radius: 999px; font-size: .88rem; font-weight: 600; }
+.lab-flag.is-urgent { border-color: transparent; background: var(--text); color: var(--card); }
+/* Сдано по месяцам: столбик целиком — кнопка, подробности строкой под графиком */
+.lab-intime strong { font-family: var(--display); font-size: 1.7rem; }
+.lab-months { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); }
+.lab-months button { display: grid; gap: 4px; padding: 0; border: 0; background: none; color: var(--hint); font: inherit; cursor: pointer; }
+.lab-month-track { display: flex; align-items: flex-end; justify-content: center; height: 96px; border-bottom: 1px solid var(--separator); }
+.lab-month-fill { width: min(72%, 24px); border-radius: 4px 4px 0 0; background: var(--chart-1, var(--accent)); opacity: .7; }
+.lab-months button[aria-pressed=true] .lab-month-fill { opacity: 1; }
+.lab-months button[aria-pressed=true] .lab-month-name { color: var(--text); font-weight: 600; }
+.lab-month-name { font-size: .72rem; text-align: center; }
 .lab-payout { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; padding: 6px 0; }
 /* История зуба по ссылке /t (V340): шире обычной страницы-ссылки, факты крупно (toothStory.css) */
 .tooth-page { max-width: 640px; }

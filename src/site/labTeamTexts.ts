@@ -1,3 +1,4 @@
+import { KY_MONTHS } from '../patient/linkTexts'
 import { linkDayText, translator, type LinkLang } from './linkPage'
 
 /** Тексты «Техники» и «Мои задания» кабинета лаборатории — ru/ky, как у остальной страницы /l. */
@@ -19,6 +20,11 @@ const TEXTS = {
     markDone: 'Готово', reopen: 'Вернуть в работу', take: 'Снять', takeAsk: 'Снять задание с техника {name}?',
     allDone: 'Техники всё сдали — отметьте статус для клиники.',
     mineTitle: 'Мои задания', mineEmpty: 'Заданий сейчас нет. Новое появится здесь.', mineEarned: 'Заработано, ждёт выплаты: {som}', backMine: 'Все задания',
+    urgent: 'Срочно', today: 'Сегодня', tomorrow: 'Завтра', urgentHint: 'Срочно — наверх списка техника',
+    waiting: 'Ждёт подтверждения', waitingN: 'ждёт подтверждения: {n}', confirm: 'Подтвердить', reject: 'Отклонить', rejectAsk: 'Отклонить операцию «{name}»?',
+    proposedBy: 'Техник добавил сам — проверьте и укажите ставку.', proposedMine: 'Начислим, когда руководитель подтвердит.',
+    addOwn: 'Добавить операцию', addOwnHint: 'Сделали ещё что-то по этому наряду? Руководитель подтвердит и укажет ставку.', addOwnSend: 'Добавить', withdraw: 'Убрать', withdrawAsk: 'Убрать операцию «{name}»?',
+    stats: 'Как идёт работа', inTime90: 'в срок за 90 дней: {n} из {all}', byMonth: 'Сдано единиц по месяцам', unitsN: '{n} ед.',
     start: 'Взять в работу', finish: 'Готово', undoFinish: 'Ещё не готово', yours: 'Ваша работа', wholeWork: 'Вся работа по наряду',
     goneOrder: 'Клиника отменила наряд — делать не нужно. Спросите руководителя лаборатории.',
     failed: 'Не получилось — попробуйте ещё раз.', offline: 'Нет связи с интернетом — попробуйте ещё раз.',
@@ -40,6 +46,11 @@ const TEXTS = {
     markDone: 'Даяр', reopen: 'Кайра ишке', take: 'Алып салуу', takeAsk: '{name} деген техниктен ишти аласызбы?',
     allDone: 'Техниктер баарын бүтүрдү — клиника үчүн абалын белгилеңиз.',
     mineTitle: 'Менин иштерим', mineEmpty: 'Азыр иш жок. Жаңысы ушул жерде чыгат.', mineEarned: 'Табылды, төлөнө элек: {som}', backMine: 'Бардык иштер',
+    urgent: 'Шашылыш', today: 'Бүгүн', tomorrow: 'Эртең', urgentHint: 'Шашылыш — техниктин тизмесинин башында',
+    waiting: 'Ырастоону күтүүдө', waitingN: 'ырастоону күтүүдө: {n}', confirm: 'Ырастоо', reject: 'Четке кагуу', rejectAsk: '«{name}» ишин четке кагасызбы?',
+    proposedBy: 'Техник өзү кошту — текшерип, баасын жазыңыз.', proposedMine: 'Жетекчи ырастагандан кийин эсептелет.',
+    addOwn: 'Иш кошуу', addOwnHint: 'Бул наряд боюнча дагы бир нерсе жасадыңызбы? Жетекчи ырастап, баасын жазат.', addOwnSend: 'Кошуу', withdraw: 'Алып салуу', withdrawAsk: '«{name}» ишин алып саласызбы?',
+    stats: 'Иш кандай жүрүүдө', inTime90: '90 күндө мөөнөтүндө: {n} / {all}', byMonth: 'Ай сайын бүткөн иштер', unitsN: '{n} даана',
     start: 'Ишти баштоо', finish: 'Даяр', undoFinish: 'Азырынча даяр эмес', yours: 'Сиздин иш', wholeWork: 'Наряд боюнча бүт иш',
     goneOrder: 'Клиника нарядды жокко чыгарды — жасоонун кереги жок. Лабораториянын жетекчисинен сураңыз.',
     failed: 'Болбой калды — кайра аракет кылыңыз.', offline: 'Интернет жок — кайра аракет кылыңыз.',
@@ -50,3 +61,10 @@ export type TeamKey = keyof (typeof TEXTS)['ru']
 export const teamText = (lang: LinkLang) => translator<TeamKey>(TEXTS, lang)
 
 export const dayText = linkDayText
+
+/** «2026-12» → «Декабрь» / «Декабрь». */
+export function monthText(lang: LinkLang, month: string): string {
+  const name = lang === 'ky' ? KY_MONTHS[Number(month.slice(5)) - 1]!
+    : new Intl.DateTimeFormat('ru-RU', { timeZone: 'UTC', month: 'long' }).format(new Date(`${month}-01T00:00:00Z`))
+  return name[0]!.toUpperCase() + name.slice(1)
+}

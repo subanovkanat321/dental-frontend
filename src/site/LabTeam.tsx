@@ -5,6 +5,7 @@ import { ask } from '../lib/confirm'
 import { formatPhone, somText } from '../lib/time'
 import { whatsappUrl } from '../lib/texts'
 import { LabTaskForm, type TaskDraft } from './LabTaskForm'
+import { LabStats } from './LabStats'
 import { Payouts, TaskText, type LabTask } from './LabTasks'
 import { teamText } from './labTeamTexts'
 import type { LinkLang } from './linkPage'
@@ -52,6 +53,7 @@ export function LabTeam({ lang }: { lang: LinkLang }) {
                 <span className="hint">
                   {t.open > 0 ? tr('open', { n: t.open }) : tr('noOpen')}
                   {t.overdue > 0 && <span className="error"> · {tr('overdue', { n: t.overdue })}</span>}
+                  {t.proposed > 0 && ` · ${tr('waitingN', { n: t.proposed })}`}
                   {t.done > 0 && ` · ${tr('inTime', { n: t.inTime, all: t.done })}`}
                 </span>
               </button>
@@ -135,7 +137,7 @@ function TechPage({ id, lang, onBack }: { id: number; lang: LinkLang; onBack: ()
     <section className="supplier-card" aria-label={label}>
       <h2>{label} <span className="hint">{tasks.length}</span></h2>
       <ul className="lab-board">
-        {tasks.map((task) => <OwnerTask key={task.id} task={task} lang={lang} title={`№ ${task.number} · ${task.clinicName}`} rates={[]} onChanged={load} />)}
+        {tasks.map((task) => <OwnerTask key={task.id} task={task} lang={lang} title={`№ ${task.number} · ${task.clinicName}`} rates={data.rates} onChanged={load} />)}
       </ul>
     </section>
   )
@@ -165,8 +167,10 @@ function TechPage({ id, lang, onBack }: { id: number; lang: LinkLang; onBack: ()
           : <p className="hint">{tr('nothing')}</p>}
       </section>
       {error && <p className="error" role="alert">{error}</p>}
-      {group(tr('done'), data.tasks.filter((x) => x.status === 'DONE'))}
-      {group(tr('working'), data.tasks.filter((x) => x.status !== 'DONE'))}
+      {group(tr('waiting'), data.tasks.filter((x) => x.proposed))}
+      {group(tr('done'), data.tasks.filter((x) => !x.proposed && x.status === 'DONE'))}
+      {group(tr('working'), data.tasks.filter((x) => !x.proposed && x.status !== 'DONE'))}
+      <LabStats stats={data.stats} lang={lang} />
       <Payouts lang={lang} payouts={data.payouts} onUndo={(p) => void undo(p)} />
       <button type="button" className="btn lab-order-back" disabled={busy} onClick={() => void remove()}>{tr('remove')}</button>
     </>
@@ -192,7 +196,7 @@ function OwnerTask({ task, lang, title, rates, onChanged }: {
   }
   const status = (to: LabTask['status']) => run(() => sendSite('POST', `/web/l/task/${task.id}/status`, { status: to }))
   const take = async () => {
-    if (await ask(tr('takeAsk', { name: task.techName }), { danger: true })) await run(() => sendSite('DELETE', `/web/l/task/${task.id}`))
+    if (await ask(task.proposed ? tr('rejectAsk', { name: task.operation ?? '' }) : tr('takeAsk', { name: task.techName }), { danger: true })) await run(() => sendSite('DELETE', `/web/l/task/${task.id}`))
   }
   return (
     <li className="lab-task">
@@ -200,6 +204,14 @@ function OwnerTask({ task, lang, title, rates, onChanged }: {
       {editing ? (
         <LabTaskForm lang={lang} rates={rates} units={task.units} was={task} busy={busy} onCancel={() => setEditing(false)}
           onSave={(draft: TaskDraft) => void run(() => patchJson(`/web/l/task/${task.id}`, draft))} />
+      ) : task.proposed ? (
+        <>
+          <span className="hint">{tr('proposedBy')}</span>
+          <div className="lab-task-actions">
+            <button type="button" className="btn primary" disabled={busy} onClick={() => setEditing(true)}>{tr('confirm')}…</button>
+            <button type="button" className="btn" disabled={busy} onClick={() => void take()}>{tr('reject')}</button>
+          </div>
+        </>
       ) : !task.paidAt && (
         <div className="lab-task-actions">
           {task.status === 'DONE'
