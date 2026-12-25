@@ -57,6 +57,39 @@ export function monthPace(month: string, today = todayIn()): number {
   return Math.round((d / days) * 100)
 }
 
+/** Сколько дней осталось в месяце, вместе с сегодняшним (25 декабря — 7). Месяц прошёл или ещё не начался — 0. */
+export function daysLeft(month: string, today = todayIn()): number {
+  if (!today.startsWith(month)) return 0
+  const [y = 0, m = 1, d = 1] = today.split('-').map(Number)
+  return new Date(Date.UTC(y, m, 0)).getUTCDate() - d + 1
+}
+
+const MONTHS = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь', 'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь']
+
+/** «2026-12» → «Декабрь». */
+export const monthName = (month: string): string => MONTHS[Number(month.slice(5, 7)) - 1] ?? month
+
+export type MetricState = 'done' | 'ontrack' | 'behind'
+
+/**
+ * Одна цель врача словами: выполнена; идёт в темпе; отстаёт. Отстаёт — когда до темпа не хватает хотя бы одного целого
+ * приёма или пациента и больше 10 пунктов: разница в долю человека — не отставание.
+ */
+export function metricState(done: number, target: number, percent: number, pace: number): MetricState {
+  if (percent >= 100) return 'done'
+  return pace > 0 && percent < pace - 10 && done < Math.floor((target * pace) / 100) ? 'behind' : 'ontrack'
+}
+
+/** Подпись под целью: сколько осталось и по сколько в день — это понятнее, чем проценты. */
+export function metricHint(done: number, target: number, days: number): string {
+  const left = target - done
+  if (left < 0) return `Цель выполнена, +${-left} сверху`
+  if (left === 0) return 'Цель выполнена'
+  if (days <= 0) return `Осталось ${left}`
+  const perDay = left / days
+  return perDay < 1 ? `Осталось ${left} за ${days} ${plural(days, 'день', 'дня', 'дней')}` : `Осталось ${left}, это по ${Math.ceil(perDay)} в день`
+}
+
 export type GoalState = 'done' | 'ontrack' | 'behind'
 
 /** Выполнил — «done»; не дальше 10 пунктов от темпа месяца — «ontrack»; иначе «behind» (без красного: не стыдим). */

@@ -7,7 +7,7 @@ import { me, renderApp } from '../test/fixtures'
 import { fixNow } from '../test/now'
 import { server } from '../test/server'
 import { choose } from '../test/select'
-import { goalState, goalsSummary, initials, monthPace, sortGoals, summaryLine } from './doctorGoalsMath'
+import { daysLeft, goalState, goalsSummary, initials, metricHint, metricState, monthPace, sortGoals, summaryLine } from './doctorGoalsMath'
 
 /**
  * «Цели врачей» (2026-12-14): руководителю — «Я → Цели врачей» и строка в «Моей клинике сегодня»; владельцу платформы —
@@ -73,7 +73,8 @@ test('руководитель: строка «Цели врачей ›» в «
   await userEvent.click(await within(today).findByRole('button', { name: 'Цели врачей: 3 врача · в среднем 71% цели' }))
   expect(window.location.hash).toBe('#/me/goals')
   const page = await screen.findByRole('region', { name: 'Цели врачей' })
-  expect(within(page).getByLabelText('Итог по целям')).toHaveTextContent('3 врача71% в среднем1 выполнил цель')
+  expect(within(page).getByLabelText('Итог по целям')).toHaveTextContent('Врачей3Выполнили цель1')
+  expect(within(page).getByLabelText('В среднем по врачам: 71%')).toBeInTheDocument()
   const list = within(page).getByRole('list', { name: 'Врачи клиники' })
   expect(names(list)).toEqual(['Бакыт Примеров', 'Айгерим Садыкова', 'Дастан Т.'])
   const first = within(list).getAllByRole('listitem')[1]!
@@ -89,12 +90,13 @@ test('руководитель: строка «Цели врачей ›» в «
   const zero = within(list).getAllByRole('listitem')[2]!
   expect(zero).toHaveTextContent('Выручки пока нет')
   expect(zero).not.toHaveTextContent('Выручка 0')
-  // Дизайн 2026-12-15: «ещё N» до цели и статус по темпу месяца у каждой карточки
-  expect(first).toHaveTextContent('10 из 40 · ещё 30')
+  // Сколько осталось до цели — словами
+  expect(first).toHaveTextContent('10 из 40')
+  expect(first).toHaveTextContent('Осталось 30')
   // Тестовое «сейчас» — ноябрь, месяц данных — декабрь: темпа ещё нет, все «в темпе», метки и подписи нет
   expect(first.querySelector('.dgoals-state')).toHaveTextContent('Идёт в темпе')
   expect(within(page).queryByText(/где надо быть сегодня/)).not.toBeInTheDocument()
-  expect(within(page).queryByLabelText('Темп месяца')).not.toBeInTheDocument()
+  expect(within(page).queryByText(/Месяц прошёл/)).not.toBeInTheDocument()
   // Порядок — компактный переключатель справа от заголовка списка, а не выпадающий список (2026-12-18)
   expect(within(page).queryByRole('combobox', { name: 'Порядок врачей' })).not.toBeInTheDocument()
   const sort = within(page).getByRole('group', { name: 'Порядок врачей' })
@@ -115,9 +117,12 @@ test('15 декабря: метка темпа на полосах, отстаю
   window.location.hash = '/me/goals'
   renderApp()
   const page = await screen.findByRole('region', { name: 'Цели врачей' })
-  // Сводка: «Месяц прошёл на 48%» и понятная подпись к отметке на полосах (вместо «| — где надо быть…»)
-  expect(await within(page).findByLabelText('Темп месяца')).toHaveTextContent('Месяц прошёл на 48%')
-  expect(within(page).getByText(/Отметка на полосах — где надо быть сегодня/)).toBeInTheDocument()
+  // Итог: сколько дней осталось, вывод словами, сколько до цели; что значит отметка
+  expect(await within(page).findByLabelText('Итог по целям')).toHaveTextContent('Месяц прошёл48%')
+  expect(within(page).getByText('Декабрь · осталось 17 дней')).toBeInTheDocument()
+  expect(within(page).getByText('Идём в темпе')).toBeInTheDocument()
+  expect(within(page).getByText('До цели: 60 приёмов и 9 новых пациентов')).toBeInTheDocument()
+  expect(within(page).getByText('Отметка — где надо быть сегодня')).toBeInTheDocument()
   const cards = within(within(page).getByRole('list', { name: 'Врачи клиники' })).getAllByRole('listitem')
   expect(cards.map((c) => c.querySelector('.dgoals-state')?.textContent)).toEqual(['Цель выполнена', 'Идёт в темпе', 'Идёт в темпе'])
   // Метка — на «Приёмах» и «Новых»; у «Пациентов всего» (итог к концу месяца) и у выполненной полосы — нет
@@ -125,6 +130,36 @@ test('15 декабря: метка темпа на полосах, отстаю
   expect(cards[0]!.querySelectorAll('.dgoals-pace')).toHaveLength(0)
   // Подсказка при наведении на полосу: сколько надо сегодня (40 приёмов × 48% ≈ 19)
   expect(cards[1]!.querySelector('.dgoals-track')).toHaveAttribute('title', 'Где надо быть сегодня: 19 из 40')
+})
+
+test('один врач: без «1 врач, 0 выполнили» и без сортировки; плитка отстающей цели — отдельно от общего итога', async () => {
+  fixNow('2026-12-25T12:00:00+06:00')
+  as(me)
+  server.use(http.get('*/api/doctor-stats/clinic', () => HttpResponse.json({ month: '2026-12', rows: [
+    row(1, 'Айгерим Садыкова', 73, { visits: 9, visitsGoal: 20, visitsPercent: 45, newPatients: 9, newPatientsGoal: 5, newPatientsPercent: 100, patients: 9, patientsGoal: 5, patientsPercent: 100 }),
+  ] })))
+  window.location.hash = '/me/goals'
+  renderApp()
+  const page = await screen.findByRole('region', { name: 'Цели врачей' })
+  expect(await within(page).findByLabelText('Итог по целям')).toHaveTextContent('Месяц прошёл81%')
+  expect(page).not.toHaveTextContent('Выполнили цель')
+  expect(within(page).queryByRole('group', { name: 'Порядок врачей' })).not.toBeInTheDocument()
+  expect(within(page).getByText('До цели: 11 приёмов')).toBeInTheDocument()
+  const tiles = [...page.querySelectorAll('.dgoals-metric')]
+  expect(tiles.map((t) => t.getAttribute('data-state'))).toEqual(['behind', 'done', 'done'])
+  expect(tiles[0]).toHaveTextContent('Осталось 11, это по 2 в день')
+  expect(tiles[1]).toHaveTextContent('Цель выполнена, +4 сверху')
+})
+
+test('цель словами: дни месяца, отставание меньше одного человека — не отставание', () => {
+  expect(daysLeft('2026-12', '2026-12-25')).toBe(7)
+  expect(daysLeft('2026-12', '2026-12-31')).toBe(1)
+  expect(daysLeft('2026-11', '2026-12-01')).toBe(0)
+  expect(metricState(0, 2, 0, 30)).toBe('ontrack')
+  expect(metricState(0, 2, 0, 60)).toBe('behind')
+  expect(metricHint(3, 5, 7)).toBe('Осталось 2 за 7 дней')
+  expect(metricHint(5, 5, 7)).toBe('Цель выполнена')
+  expect(metricHint(3, 5, 0)).toBe('Осталось 2')
 })
 
 test('врач без руководства не видит строки «Цели врачей»', async () => {
@@ -149,7 +184,8 @@ test('платформа: все клиники, фильтры по клини�
   const list = await within(page).findByRole('list', { name: 'Врачи' })
   expect(names(list)).toEqual(['Жылдыз Тестова', 'Айгерим Садыкова', 'Дастан Т.', 'Нурлан Образцов'])
   expect(within(list).getAllByRole('listitem')[0]).toHaveTextContent('Дента Б')
-  expect(within(page).getByLabelText('Итог по целям')).toHaveTextContent('4 врача61% в среднем1 выполнил цель')
+  expect(within(page).getByLabelText('Итог по целям')).toHaveTextContent('Врачей4Выполнили цель1')
+  expect(within(page).getByLabelText('В среднем по врачам: 61%')).toBeInTheDocument()
 
   const clinic = within(page).getByRole('combobox', { name: 'Клиника' })
   await choose(clinic, 'Дента Б')

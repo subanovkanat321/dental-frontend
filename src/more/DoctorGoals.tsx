@@ -6,86 +6,90 @@ import { plural } from '../lib/plural'
 import { somNumber } from '../lib/time'
 import { Segments } from '../layout/Segments'
 import { Select } from '../layout/Select'
-import './myStats.css'
 import './doctorGoals.css'
 import {
-  GOAL_SORTS, GOAL_STATE_TEXT, goalState, goalsSummary, initials, monthPace, sortGoals, useClinicGoals, type GoalSort, type GoalState,
+  daysLeft, GOAL_SORTS, GOAL_STATE_TEXT, goalState, goalsSummary, initials, metricHint, metricState, monthName, monthPace, sortGoals, useClinicGoals,
+  type GoalSort, type GoalState,
 } from './doctorGoalsMath'
 
 type Row = Schemas['DoctorStatsRow']
 
-/** Полоса цели: сделано из цели, метка темпа месяца (где надо быть сегодня; pace 0 — без метки) и «ещё N» до цели. */
-function Bar({ title, done, target, percent, pace }: { title: string; done: number; target: number; percent: number; pace: number }) {
-  const left = Math.max(0, target - done)
+/**
+ * Одна цель врача плиткой: крупно — сколько сделано, рядом — из скольких, полоса с отметкой «где надо быть сегодня» и
+ * подпись словами («Осталось 11, это по 2 в день»). Отстаёт — плитка мягко-жёлтая, выполнена — зелёная.
+ */
+function Metric({ title, done, target, percent, pace, days }: { title: string; done: number; target: number; percent: number; pace: number; days: number }) {
+  const state = metricState(done, target, percent, pace)
   const marked = pace > 0 && pace < 100 && percent < 100
-  // Подсказка при наведении на всю полосу (метка узкая, в неё трудно попасть мышью)
-  const tip = marked ? `Где надо быть сегодня: ${Math.round((target * pace) / 100)} из ${target}` : undefined
+  const today = Math.round((target * pace) / 100)
   return (
-    <div className="dgoals-bar">
-      <span className="dgoals-bar-head">
-        <span>{title}</span>
-        <span className="num"><b>{done}</b> из {target}{left > 0 ? <span className="dgoals-left"> · ещё {left}</span> : <span className="dgoals-left ok"> ✓</span>}</span>
-      </span>
-      <span className="dgoals-track" title={tip}>
-        <span className="mystats-bar" role="progressbar" aria-label={`${title}: ${done} из ${target}`}
-          aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} data-done={percent >= 100 || undefined}>
+    <div className="dgoals-metric" data-state={state}>
+      <span className="dgoals-metric-title">{title}{state === 'done' && <span className="dgoals-check" aria-hidden="true">✓</span>}</span>
+      <span className="dgoals-metric-num num"><b>{done}</b> из {target}</span>
+      <span className="dgoals-track" title={marked ? `Где надо быть сегодня: ${today} из ${target}` : undefined}>
+        <span className="dgoals-fill" role="progressbar" aria-label={`${title}: ${done} из ${target}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
           <span style={{ width: `${Math.min(percent, 100)}%` }} />
         </span>
         {marked && <i className="dgoals-pace" style={{ left: `${pace}%` }} aria-hidden="true" />}
       </span>
+      <span className="dgoals-metric-hint">{metricHint(done, target, days)}</span>
     </div>
   )
 }
 
-/** Кольцо % цели месяца: заполняется по кругу, число — в центре. */
-function Ring({ percent, state }: { percent: number; state: GoalState }) {
-  const r = 21
+/** Кольцо % цели: заполняется по кругу, число — в центре; точка на кольце — где надо быть сегодня (темп месяца). */
+function Ring({ percent, state, pace, label }: { percent: number; state: GoalState; pace: number; label: string }) {
+  const r = 42
   const length = 2 * Math.PI * r
   const filled = (Math.min(percent, 100) / 100) * length
+  const angle = (pace / 100) * 2 * Math.PI - Math.PI / 2
   return (
-    <span className="dgoals-ring" data-state={state} role="img" aria-label={`Цель месяца: ${percent}%`}>
-      <svg viewBox="0 0 56 56" aria-hidden="true">
-        <circle cx="28" cy="28" r={r} className="dgoals-ring-bg" />
-        <circle cx="28" cy="28" r={r} className="dgoals-ring-fill" strokeDasharray={`${filled} ${length}`} transform="rotate(-90 28 28)" />
+    <span className="dgoals-ring" data-state={state} role="img" aria-label={`${label}: ${percent}%`}>
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <circle cx="50" cy="50" r={r} className="dgoals-ring-bg" />
+        {percent > 0 && <circle cx="50" cy="50" r={r} className="dgoals-ring-fill" strokeDasharray={`${filled} ${length}`} transform="rotate(-90 50 50)" />}
+        {pace > 0 && pace < 100 && percent < 100 && <circle cx={50 + r * Math.cos(angle)} cy={50 + r * Math.sin(angle)} r="3.4" className="dgoals-ring-pace" />}
       </svg>
-      <span className="dgoals-ring-num num">{percent}%</span>
+      <span className="dgoals-ring-num num">{percent}<small>%</small></span>
     </span>
   )
 }
 
 /**
- * Карточки врачей с целями месяца от Tish (те же, что у врача в «Моих цифрах»): кольцо % цели — среднее по приёмам и
- * новым пациентам, статус по темпу месяца; полосы приёмов, новых пациентов и «всего пациентов к концу месяца» с меткой
- * «где надо быть сегодня»; оценка и выручка, если есть. Руководителю («Я → Цели врачей») и владельцу платформы
- * («Платформа → Цели врачей», с клиникой). Дизайн — 2026-12-15.
+ * Врачи строками во всю ширину (2026-12-25, владелец: «мне вообще не нравится»): слева — кто и общий итог кольцом, справа
+ * — три цели плитками. Прежние узкие карточки при одном-двух врачах оставляли пол-экрана пустым, а «9 из 20» терялось
+ * мелкой строкой. Те же цели, что у врача в «Моих цифрах»; руководителю и владельцу платформы (с клиникой).
  */
-function GoalCards({ rows, label, pace }: { rows: Row[]; label: string; pace: number }) {
+function GoalCards({ rows, label, pace, days }: { rows: Row[]; label: string; pace: number; days: number }) {
   return (
     <ul className="dgoals-list" aria-label={label}>
       {rows.map((r) => {
         const state = goalState(r.goalPercent, pace)
         return (
           <li key={r.doctorId} className="dgoals-card" data-state={state}>
-            <div className="dgoals-head">
+            <div className="dgoals-who">
               <span className="dgoals-avatar" aria-hidden="true">{r.photoUrl ? <img src={r.photoUrl} alt="" /> : initials(r.name)}</span>
               <span className="dgoals-name">
                 <b>{r.name}</b>
                 {r.clinicName && <span className="hint small">{r.clinicName}</span>}
                 <span className="dgoals-state" data-state={state}>{GOAL_STATE_TEXT[state]}</span>
               </span>
-              <Ring percent={r.goalPercent} state={state} />
+              {/* Врач один — то же кольцо уже в итоге месяца сверху */}
+              {rows.length > 1 && <Ring percent={r.goalPercent} state={state} pace={pace} label="Цель месяца" />}
             </div>
-            <Bar title="Приёмы" done={r.visits} target={r.visitsGoal} percent={r.visitsPercent} pace={pace} />
-            <Bar title="Новые пациенты" done={r.newPatients} target={r.newPatientsGoal} percent={r.newPatientsPercent} pace={pace} />
-            {/* «Всего пациентов» — итог к концу месяца, растёт не с нуля: метка темпа тут обманула бы */}
-            <Bar title="Пациентов всего" done={r.patients} target={r.patientsGoal} percent={r.patientsPercent} pace={0} />
+            <div className="dgoals-metrics">
+              <Metric title="Приёмы" done={r.visits} target={r.visitsGoal} percent={r.visitsPercent} pace={pace} days={days} />
+              <Metric title="Новые пациенты" done={r.newPatients} target={r.newPatientsGoal} percent={r.newPatientsPercent} pace={pace} days={days} />
+              {/* «Всего пациентов» — итог к концу месяца, растёт не с нуля: темп и «по N в день» тут обманули бы */}
+              <Metric title="Пациентов всего" done={r.patients} target={r.patientsGoal} percent={r.patientsPercent} pace={0} days={0} />
+            </div>
             {(r.rating != null || r.revenueSom != null) && (
               <p className="dgoals-foot">
-                {r.rating != null && <span className="dgoals-chip">★ <b className="num">{String(r.rating).replace('.', ',')}</b> · {r.reviews} {plural(r.reviews, 'оценка', 'оценки', 'оценок')}</span>}
                 {/* Ноль выручки — обычно оплаты не отмечены в «Кассе»: не кричим «0 сом», а приглушаем */}
                 {r.revenueSom != null && (r.revenueSom > 0
-                  ? <span className="dgoals-chip">Выручка <b className="num">{somNumber(r.revenueSom)}</b> сом</span>
-                  : <span className="dgoals-chip quiet">Выручки пока нет</span>)}
+                  ? <span>Выручка <b className="num">{somNumber(r.revenueSom)}</b> сом</span>
+                  : <span className="quiet">Выручки пока нет</span>)}
+                {r.rating != null && <span>★ <b className="num">{String(r.rating).replace('.', ',')}</b> · {r.reviews} {plural(r.reviews, 'оценка', 'оценки', 'оценок')}</span>}
               </p>
             )}
           </li>
@@ -96,27 +100,42 @@ function GoalCards({ rows, label, pace }: { rows: Row[]; label: string; pace: nu
 }
 
 /**
- * Сводка одной карточкой-полосой (2026-12-18, владелец: «сделай красивее»): три крупных числа и справа «месяц прошёл
- * на N%» мини-полосой с понятной подписью, что значит отметка на полосах врачей (вместо загадочной «|»-легенды).
+ * Итог месяца одной цветной карточкой: кольцо среднего % цели с точкой темпа, вывод словами и сколько осталось. Счётчики
+ * «врачей / выполнили» — только когда врачей несколько: «1 врач, 0 выполнили» ничего не говорит.
  */
-function Summary({ rows, pace }: { rows: Row[]; pace: number }) {
+function Summary({ rows, month }: { rows: Row[]; month: string }) {
   const s = goalsSummary(rows)
+  const pace = monthPace(month)
+  const days = daysLeft(month)
+  const going = pace > 0 && pace < 100
+  const state = goalState(s.average, pace)
+  const visits = rows.reduce((n, r) => n + Math.max(0, r.visitsGoal - r.visits), 0)
+  const fresh = rows.reduce((n, r) => n + Math.max(0, r.newPatientsGoal - r.newPatients), 0)
+  const left = [visits > 0 && `${visits} ${plural(visits, 'приём', 'приёма', 'приёмов')}`,
+    fresh > 0 && `${fresh} ${plural(fresh, 'новый пациент', 'новых пациента', 'новых пациентов')}`].filter(Boolean).join(' и ')
   return (
-    <div className="card-block dgoals-summary-card">
-      <div className="dgoals-summary" aria-label="Итог по целям">
-        <span className="dgoals-tile"><b className="num">{s.count}</b> {plural(s.count, 'врач', 'врача', 'врачей')}</span>
-        <span className="dgoals-tile"><b className="num">{s.average}%</b> в среднем</span>
-        <span className="dgoals-tile ok"><b className="num">{s.reached}</b> {plural(s.reached, 'выполнил', 'выполнили', 'выполнили')} цель</span>
+    <div className="dgoals-hero">
+      <Ring percent={s.average} state={state} pace={pace} label={s.count > 1 ? 'В среднем по врачам' : 'Цель месяца'} />
+      <div className="dgoals-hero-text">
+        <span className="dgoals-hero-month">{monthName(month)}{going && days > 0 && ` · ${plural(days, 'остался', 'осталось', 'осталось')} ${days} ${plural(days, 'день', 'дня', 'дней')}`}</span>
+        <b className="dgoals-hero-title">{state === 'done' ? 'Цели месяца выполнены' : !going ? `Выполнено ${s.average}% цели` : state === 'ontrack' ? 'Идём в темпе' : 'Отстаём от темпа'}</b>
+        {left && s.count > 0 && <span className="dgoals-hero-left">До цели: {left}</span>}
       </div>
-      {pace > 0 && pace < 100 && (
-        <div className="dgoals-month" aria-label="Темп месяца">
-          <span className="dgoals-month-head"><span>Месяц прошёл на</span> <b className="num">{pace}%</b></span>
-          <span className="dgoals-month-bar" aria-hidden="true"><span style={{ width: `${pace}%` }} /></span>
-          <span className="hint small dgoals-legend"><i className="dgoals-pace-sample" aria-hidden="true" />Отметка на полосах — где надо быть сегодня, чтобы успеть к концу месяца</span>
-        </div>
+      {(s.count > 1 || going) && (
+        <dl className="dgoals-hero-stats" aria-label="Итог по целям">
+          {s.count > 1 && <div><dt>Врачей</dt><dd className="num">{s.count}</dd></div>}
+          {s.count > 1 && <div><dt>Выполнили цель</dt><dd className="num">{s.reached}</dd></div>}
+          {going && <div><dt>Месяц прошёл</dt><dd className="num">{pace}%</dd></div>}
+        </dl>
       )}
     </div>
   )
+}
+
+/** Что значат отметки: точка на кольце и чёрточка на полосе. Без темпа (месяц не идёт) отметок нет — и подписи тоже. */
+function Legend({ pace }: { pace: number }) {
+  if (pace <= 0 || pace >= 100) return null
+  return <span className="dgoals-legend"><i className="dgoals-pace-sample" aria-hidden="true" />Отметка — где надо быть сегодня</span>
 }
 
 /** Порядок карточек — компактным переключателем справа от заголовка списка (был большой выпадающий список). */
@@ -134,13 +153,15 @@ export function ClinicGoalsPage() {
   const pace = monthPace(q.data.month)
   return (
     <section className="dgoals-page" aria-label="Цели врачей">
-      <Summary rows={q.data.rows} pace={pace} />
+      <Summary rows={q.data.rows} month={q.data.month} />
       <div className="dgoals-toolbar">
         <h2>Врачи клиники</h2>
-        <SortSwitch sort={sort} onChange={setSort} />
+        <Legend pace={pace} />
+        {/* Одного врача сортировать не с кем */}
+        {q.data.rows.length > 1 && <SortSwitch sort={sort} onChange={setSort} />}
       </div>
-      <GoalCards rows={sortGoals(q.data.rows, sort)} label="Врачи клиники" pace={pace} />
-      <p className="hint small">Цели ставит Tish — на 20% больше среднего врача за три месяца; % цели — среднее по приёмам и новым пациентам. Врач видит только свои цифры.</p>
+      <GoalCards rows={sortGoals(q.data.rows, sort)} label="Врачи клиники" pace={pace} days={daysLeft(q.data.month)} />
+      <p className="hint small">Цели ставит Tish: на 20% больше среднего врача за три месяца. Процент цели — среднее по приёмам и новым пациентам. Врач видит только свои цифры.</p>
     </section>
   )
 }
@@ -165,7 +186,7 @@ export function PlatformGoalsTab() {
   const pace = monthPace(q.data.month)
   return (
     <section className="card-block dgoals-page platform-goals" aria-label="Цели врачей всех клиник">
-      <Summary rows={rows} pace={pace} />
+      {rows.length > 0 && <Summary rows={rows} month={q.data.month} />}
       <div className="dgoals-filters">
         <label className="field"><span>Клиника</span>
           <Select value={clinic} onChange={(e) => setClinic(String(e.target.value))} aria-label="Клиника">
@@ -180,9 +201,10 @@ export function PlatformGoalsTab() {
       </div>
       <div className="dgoals-toolbar">
         <h2>Врачи</h2>
+        <Legend pace={pace} />
         <SortSwitch sort={sort} onChange={setSort} />
       </div>
-      {rows.length ? <GoalCards rows={rows} label="Врачи" pace={pace} /> : <p className="hint">Никого не нашли — измените фильтры.</p>}
+      {rows.length ? <GoalCards rows={rows} label="Врачи" pace={pace} days={daysLeft(q.data.month)} /> : <p className="hint">Никого не нашли — измените фильтры.</p>}
       <p className="hint small">Месяц {q.data.month}. Цели — те же, что видят врач и руководитель: на 20% больше среднего врача за три месяца.</p>
     </section>
   )

@@ -6,7 +6,7 @@
  * crm-shared.css (main.tsx). Поменяли правило — npm run css:shared (crmShared.test.ts напомнит).
  */
 /* Раскладка: меню слева, рабочая область */
-.shell { display: grid; grid-template-columns: 220px 1fr; min-height: 100vh; }
+.shell { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
 .sidebar { position: sticky; top: 0; height: 100vh; height: 100dvh; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 2px; padding: 16px 12px; background: var(--rail); color: var(--rail-text); border-right: 1px solid var(--separator); }
 .brand { display: flex; align-items: center; gap: 10px; padding: 4px 8px 16px; font: 600 1.3rem var(--display); color: var(--text); border: 0; background: none; cursor: pointer; text-align: left; }
 .brand:hover span { text-decoration: underline; text-underline-offset: 4px; }
