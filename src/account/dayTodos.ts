@@ -20,7 +20,7 @@ export function dayTodos(day: Day, requests: number, questions: number): Todo[] 
     list.push({ key: 'alerts', icon: '⚠️', text: `Важно в анкете у ${day.alerts} ${plural(day.alerts, 'пациента', 'пациентов', 'пациентов')} сегодня`, quick: 'ALERTS' })
   }
   if (day.debtors != null && day.debtors > 0) {
-    list.push({ key: 'debts', icon: '💳', text: `Должны ${day.debtors} ${plural(day.debtors, 'пациент', 'пациента', 'пациентов')} — ${somNumber(day.debtSom ?? 0)} сом`, link: 'screen=debtors' })
+    list.push({ key: 'debts', icon: '💳', text: `${plural(day.debtors, 'Должен', 'Должны', 'Должны')} ${day.debtors} ${plural(day.debtors, 'пациент', 'пациента', 'пациентов')} — ${somNumber(day.debtSom ?? 0)} сом`, link: 'screen=debtors' })
   }
   return list
 }

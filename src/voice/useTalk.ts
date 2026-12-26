@@ -5,7 +5,7 @@ import { canListen, listen, recordsForServer, type Heard, type Listening } from 
 import { appSpeaker } from './speaker'
 import { choicesPhrase, isStopPhrase, pickChoice, speakable, SPEECH_MAX_CHARS, stripWakeWord, yesNo } from './speechText'
 import { afterHush, command, COMMAND_LIMIT, COMMAND_REPLY, CONFIRM_SHORT, farewell, filler, FILLER_LONG, GREETING, greeting, isGoodbye, NOT_CLEAR,
-  NOT_HEARD, NOTHING_TO_REPEAT, portions, READY_PHRASES, take, type Portions } from './spoken'
+  NOT_CONFIRMED, NOT_HEARD, NOTHING_TO_REPEAT, portions, READY_PHRASES, take, type Portions } from './spoken'
 
 /**
  * «Альтрон» — разговор с помощником Tish голосом (2026-12-23, владелец: «голосовой помощник… должен голосом отвечать»;
@@ -62,6 +62,8 @@ export const CONFIRM_QUESTION = 'Подтвердить? Скажите «да»
 export const NOTE_DENIED = 'Нет доступа к микрофону — разрешите его в настройках браузера или напишите вопрос'
 export const NOTE_SILENT = 'Вопроса не слышно — попробуйте ещё раз и говорите чуть громче'
 export const NOTE_FAILED = 'Не получилось распознать речь — попробуйте ещё раз или напишите вопрос'
+/** Разговор закончился, а карточка так и не подтверждена: запись не сделана — видно на экране. */
+export const NOTE_PENDING = 'Ещё не подтверждено — нажмите «Да» на карточке или скажите «да»'
 export const NOTE_MUTE = 'Голоса на этом устройстве нет — ответы читайте на экране'
 const ASK_FAILED = 'Не получилось ответить. Попробуйте ещё раз.'
 /** Ответ готовится дольше этого — «Альтрон» не молчит: «Секунду». */
@@ -212,7 +214,8 @@ export function useTalk(setup: TalkSetup) {
       let anyQuestion = false
       // Что держим в уме между репликами: карточку, на которую можно ответить словом; непрочитанный остаток длинного
       // ответа; что сказали последним («повтори»); звучал ли уже вопрос «Подтвердить?» целиком
-      const held: { card: TalkAnswer | null; rest: Portions | null; last: string; asked: boolean } = { card: null, rest: null, last: '', asked: false }
+      const held: { card: TalkAnswer | null; rest: Portions | null; last: string; asked: boolean; warned: boolean } =
+        { card: null, rest: null, last: '', asked: false, warned: false }
       // Что человек сказал поверх ответа — это его следующая реплика
       let over: Heard | null = null
       // «Подожди»: сколько ещё раз слушаем молча
@@ -237,6 +240,17 @@ export function useTalk(setup: TalkSetup) {
         const portion = take(portions(answer.text, max), max)
         held.rest = portion.rest
         await answerAloud(portion.say)
+      }
+      /** Прощаемся. Но если карточка ждёт «да», сначала один раз спрашиваем прямо: false — разговор продолжается. */
+      const leave = async (said: string): Promise<boolean> => {
+        if (held.card?.yes && !held.warned) {
+          held.warned = true
+          setInterim(said)
+          await answerAloud(NOT_CONFIRMED)
+          return false
+        }
+        await say(farewell(said))
+        return true
       }
       /** Пока ответ готовится, не молчим: «Секунду», потом «Ещё немного». */
       const think = () => {
@@ -277,6 +291,7 @@ export function useTalk(setup: TalkSetup) {
         await thought()
         if (!alive()) return false
         held.card = answer
+        held.warned = false
         setAnswer(answer)
         setInterim('')
         await aloud(answer)
@@ -329,7 +344,7 @@ export function useTalk(setup: TalkSetup) {
         if (interrupted && !question) {
           // Только остановили ответ. «Спасибо», «пока» — прощаемся; «стоп», «понял» — молча слушаем дальше
           if (isStopPhrase(named) && isGoodbye(named)) {
-            await say(farewell(named))
+            if (!(await leave(named))) continue
             ended = 'stop'
             break
           }
@@ -382,7 +397,7 @@ export function useTalk(setup: TalkSetup) {
         // «Дальше» поверх ответа, у которого продолжения нет, — просто остановили
         if (interrupted && word === 'more') continue
         if (isStopPhrase(question)) {
-          await say(farewell(question))
+          if (!(await leave(question))) continue
           ended = 'stop'
           break
         }
@@ -410,6 +425,7 @@ export function useTalk(setup: TalkSetup) {
         if (!(await reply(get))) return
       }
       if (alive()) {
+        if (held.card?.yes) setNote((said) => said ?? NOTE_PENDING)
         set('off')
         setInterim('')
         latest.current.onEnd?.(ended)

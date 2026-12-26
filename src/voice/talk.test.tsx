@@ -8,8 +8,8 @@ import { server } from '../test/server'
 import { waitForSlow } from '../test/wait'
 import { resetAppSpeaker } from './speaker'
 import { resetEars } from './ears'
-import { COMMAND_REPLY, CONFIRM_SHORT, NOT_CLEAR, NOT_HEARD, READY_PHRASES, resetPhrases } from './spoken'
-import { CONFIRM_QUESTION, FILLER_AFTER_MS, NOTE_DENIED, NOTE_FAILED, NOTE_SILENT } from './useTalk'
+import { COMMAND_REPLY, CONFIRM_SHORT, NOT_CLEAR, NOT_CONFIRMED, NOT_HEARD, READY_PHRASES, resetPhrases } from './spoken'
+import { CONFIRM_QUESTION, FILLER_AFTER_MS, NOTE_DENIED, NOTE_FAILED, NOTE_PENDING, NOTE_SILENT } from './useTalk'
 
 type Answered = Schemas['AssistChatAnswered']
 type Voice = Schemas['AssistControllerVoice']
@@ -234,6 +234,49 @@ test('карточку подтверждают словом «да»: запи�
   expect(within(panel).queryByRole('button', { name: '✅ Да' })).not.toBeInTheDocument()
   // «Спасибо» — разговор окончен: экран закрылся сам
   await closed(panel)
+})
+
+/** Карточка записи, которая ждёт «да»; нажатия — в `pressed`. */
+function bookingCard(pressed: unknown[]) {
+  server.use(
+    http.post('*/api/assist/chat', () => HttpResponse.json({
+      ...plain('📅 Записать?\nТестов Б. · завтра 15:00'),
+      rows: [[{ text: '✅ Да', data: 'as:tok:y', role: 'yes' }, { text: '✖ Отмена', data: 'as:tok:n', role: 'no' }]],
+    } satisfies Answered)),
+    http.post('*/api/assist/press', async ({ request }) => {
+      pressed.push(await request.json())
+      return HttpResponse.json(plain('✅ Записал: Тестов Б., завтра 15:00') satisfies Answered)
+    }),
+  )
+}
+
+test('«спасибо», а карточка ещё ждёт «да» — «Альтрон» не уходит молча, а спрашивает прямо', async () => {
+  const pressed: unknown[] = []
+  bookingCard(pressed)
+  phrases = ['запиши Бакыта на завтра на 15:00', 'Спасибо!', 'Да.', 'Спасибо!']
+  const { user, panel } = await openChat()
+  await user.click(await within(panel).findByRole('button', { name: 'Альтрон' }))
+  await closed(panel)
+  // «Спасибо» записью не считается: сделано только после «да»
+  expect(spoken.slice(2)).toEqual([NOT_CONFIRMED, 'Записал: Тестов Б., завтра 15:00.', expect.stringMatching(/Пожалуйста|Обращайтесь|Рад помочь/)])
+  expect(pressed).toEqual([{ data: 'as:tok:y' }])
+  expect(screen.queryByText(NOTE_PENDING)).not.toBeInTheDocument()
+})
+
+test('попрощались второй раз — разговор окончен, а в чате видно, что запись не подтверждена; нажали «Да» — подсказки нет', async () => {
+  const pressed: unknown[] = []
+  bookingCard(pressed)
+  phrases = ['запиши Бакыта на завтра на 15:00', 'Спасибо!', 'Спасибо!']
+  const { user, panel } = await openChat()
+  await user.click(await within(panel).findByRole('button', { name: 'Альтрон' }))
+  await closed(panel)
+  expect(spoken.slice(2)).toEqual([NOT_CONFIRMED, expect.stringMatching(/Пожалуйста|Обращайтесь|Рад помочь/)])
+  expect(pressed).toEqual([])
+  expect(within(panel).getByText(NOTE_PENDING)).toBeInTheDocument()
+
+  await user.click(within(panel).getByRole('button', { name: '✅ Да' }))
+  expect(await within(panel).findByText(/Записал: Тестов Б/)).toBeInTheDocument()
+  expect(within(panel).queryByText(NOTE_PENDING)).not.toBeInTheDocument()
 })
 
 test('«нет» — отмена карточки; слово «да» внутри длинной фразы — не подтверждение, а новый вопрос', async () => {

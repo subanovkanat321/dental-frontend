@@ -255,6 +255,8 @@ export function HelpChatPanel({ me, ticketId, voice, onClose, onOpenLink }: {
     return () => setTalking(false)
   }, [talking])
   const tap = (line: number, button: ChatButton) => {
+    // Подсказка разговора («Ещё не подтверждено») своё сказала: на карточку отвечают
+    if (!talking) talk.clear()
     if (button.data) press.mutate({ line, button })
     else if (button.link) {
       onClose()
@@ -277,6 +279,7 @@ export function HelpChatPanel({ me, ticketId, voice, onClose, onOpenLink }: {
   // Открыта переписка с техподдержкой — дописываем в неё; иначе — сначала ассистенту
   const send = (q: string) => {
     if (!q.trim() || busy) return
+    if (!talking) talk.clear()
     if (id == null) assist.mutate(q.trim())
     else ask.mutate(q.trim())
   }

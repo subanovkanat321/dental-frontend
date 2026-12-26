@@ -235,7 +235,7 @@ describe('ассистент: рабочие вопросы — сначала �
         quick.push(await request.json())
         return HttpResponse.json({
           handled: true, keepButtons: false, template: true,
-          text: '💳 Должны 1 пациент — всего 2 000 сом:\n• Тестова А. — 2 000 сом',
+          text: '💳 Должен 1 пациент — всего 2 000 сом:\n• Тестова А. — 2 000 сом',
           rows: [[{ text: 'Открыть должников', link: 'screen=debtors' }]],
         } satisfies Answered)
       }),
@@ -247,7 +247,7 @@ describe('ассистент: рабочие вопросы — сначала �
     expect(within(panel).getByText(/лимит не тратится/)).toBeInTheDocument()
     await user.click(within(chips).getByRole('button', { name: 'Ещё вопросы ▾' }))
     await user.click(within(chips).getByRole('button', { name: 'Долги моих пациентов' }))
-    expect(await within(panel).findByText(/Должны 1 пациент/)).toBeInTheDocument()
+    expect(await within(panel).findByText(/Должен 1 пациент/)).toBeInTheDocument()
     expect(quick).toEqual([{ id: 'DEBTS' }])
     expect(within(panel).getByText(/без ИИ — лимит не тратится/)).toBeInTheDocument()
     expect(chat).toBe(0)
