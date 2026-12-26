@@ -148,7 +148,7 @@ html:has(.workspace .panel), html:has(.workspace .panel) body { overflow: hidden
 .chart h2 { margin-bottom: 4px; }
 .seg.done, .key.done { background: var(--chart-1); }
 .seg.bad, .key.bad { background: var(--chart-bad); }
-.salary { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.salary { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; scroll-margin-block: calc(var(--head-h, 72px) + var(--tabs-h, 0px) + 12px) 104px; }
 .salary .form > p { margin: 0; }
 .doctor-expenses { display: grid; gap: 6px; }
 .doctor-expenses-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }

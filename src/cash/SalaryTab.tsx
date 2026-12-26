@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { SaveBar } from '../layout/SaveBar'
-import { somText, todayIn } from '../lib/time'
+import { prevMonth, somText, todayIn } from '../lib/time'
 import { useDirty } from '../lib/unsaved'
 import { MonthPicker } from '../layout/MonthPicker'
 import { HeadTools } from '../layout/PageHead'
@@ -22,19 +22,15 @@ import { MoneyTermsHint } from '../help/MoneyTermsHint'
 import { SectionBreakdown, SectionPercentsField } from './SalarySections'
 import { SalaryServicePercents } from './SalaryServicePercents'
 import { ownSections, sectionsBody, type SectionDraft } from './sectionPercents'
+import { monthOf, monthTitle, nextTerms, periodText } from './termsPeriod'
 
 type Row = Schemas['SalaryControllerSalaryRow']
 type Me = Schemas['BookingViewsMe']
 type RentKind = 'none' | 'fixed' | 'percent'
 
-const MONTH = new Intl.DateTimeFormat('ru-RU', { timeZone: 'UTC', month: 'long', year: 'numeric' })
-const monthTitle = (m: string) => MONTH.format(new Date(`${m}-01T00:00:00Z`)).replace(' г.', '')
-
-/** 'YYYY-MM' прошлого месяца: зарплату обычно считают в начале следующего. */
-function previousMonth(today = todayIn()): string {
-  const [y, m] = today.slice(0, 7).split('-').map(Number) as [number, number]
-  return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`
-}
+const thisMonth = () => todayIn().slice(0, 7)
+/** Прошлый месяц: зарплату обычно считают в начале следующего. */
+const previousMonth = () => prevMonth(thisMonth())
 
 /** Сотрудник, а не врач: ассистент, регистратура или админ без своего кресла. */
 const isEmployee = (r: Row) => r.assistantId != null
@@ -129,15 +125,16 @@ function SalaryList({ seesAll, independent, me }: { seesAll: boolean; independen
       {/* Месяц — «‹ Октябрь 2026 ›»; по умолчанию прошлый (его зарплату выплачивают), «Этот месяц» — одним нажатием */}
       <HeadTools>
         <div className="analytics-filter">
-          <MonthPicker label="Месяц зарплаты" value={month} max={todayIn().slice(0, 7)} onChange={setMonth} />
+          <MonthPicker label="Месяц зарплаты" value={month} max={thisMonth()} onChange={setMonth} />
           <div className="day-quick" role="group" aria-label="Быстро">
             <button type="button" className="chip" aria-pressed={month === previousMonth()} onClick={() => setMonth(previousMonth())}>Прошлый месяц</button>
-            <button type="button" className="chip" aria-pressed={month === todayIn().slice(0, 7)} onClick={() => setMonth(todayIn().slice(0, 7))}>Этот месяц</button>
+            <button type="button" className="chip" aria-pressed={month === thisMonth()} onClick={() => setMonth(thisMonth())}>Этот месяц</button>
           </div>
         </div>
         {seesAll && <CheckInQrButton />}
       </HeadTools>
-      <SalaryHowTo seesAll={seesAll} independent={independent} noTerms={rows.some((r) => !r.former && !Number(r.percent ?? 0) && !r.baseSom)} />
+      {/* Условия начинаются позже этого месяца — их уже задавали, подсказка сама не раскрывается */}
+      <SalaryHowTo seesAll={seesAll} independent={independent} noTerms={rows.some((r) => !r.former && !Number(r.percent ?? 0) && !r.baseSom && !r.termsUntil)} />
       <SalaryCalc rows={rows.filter((r) => !r.former)} independent={independent} />
       {list.isPending ? <Loading />
         : list.error ? <p className="error">{list.error.message}</p>
@@ -165,9 +162,13 @@ function SalaryCard({ row: r, month, seesAll, independent, me }: { row: Row; mon
   const [receiving, setReceiving] = useState(false)
   const [sheetOpen, setSheetOpen] = useState(false)
   // Форма условий после «Сохранить» закрывается — подтверждение показывает карточка
-  const [termsSaved, setTermsSaved] = useState(false)
+  const [termsSaved, setTermsSaved] = useState('')
+  // Форма длинная: закрылась — карточка с подтверждением оказывалась выше экрана, а на глазах были чужие карточки
+  const box = useRef<HTMLElement>(null)
+  useEffect(() => { if (termsSaved) box.current?.scrollIntoView?.({ block: 'nearest' }) }, [termsSaved])
   const left = Math.max(0, r.dueSom - r.paidSom)
   const noTerms = !Number(r.percent ?? 0) && !r.baseSom && !hasRent(r)
+  const period = periodText(r)
   // Аренда (и техник) больше заработка: врач должен клинике; сколько ещё не принёс
   const owes = r.owesSom
   const owesLeft = Math.max(0, owes - r.rentReceivedSom)
@@ -189,7 +190,7 @@ function SalaryCard({ row: r, month, seesAll, independent, me }: { row: Row; mon
     void client.invalidateQueries({ queryKey: ['spending'] })
   }
   return (
-    <section className="card-block salary" aria-label={`Зарплата: ${r.doctor}`}>
+    <section ref={box} className="card-block salary" aria-label={`Зарплата: ${r.doctor}`}>
       <div className="salary-head">
         <h2>{r.doctor}{isEmployee(r) && !r.former && r.position && <span className="hint"> · {r.position}</span>}
           {!seesAll && <> <MoneyTermsHint only={['Выручка', 'Заработок', 'К выплате', 'Должен клинике', 'Чистыми']} /></>}</h2>
@@ -244,8 +245,9 @@ function SalaryCard({ row: r, month, seesAll, independent, me }: { row: Row; mon
       {r.former
         ? <p className="hint">Убран из «Персонала» — выплата за этот месяц сохранена в истории. Вернёте в клинику — она снова будет в его строке.</p>
         : noTerms && !editing
-          ? <p className="tone-wait">Условия не заданы — «К выплате» считается как 0. {you ? 'Их задаёт руководитель.' : 'Нажмите «Задать процент и оклад».'}</p>
-          : !noTerms && <p className="hint">Условия: {termsText(r, independent)}</p>}
+          ? <p className="tone-wait">{r.termsUntil ? `Условия действуют ${nextTerms(r.termsUntil)}, за этот месяц не заданы` : 'Условия не заданы'} — «К выплате»
+            считается как 0. {you ? 'Их задаёт руководитель.' : 'Нажмите «Задать процент и оклад».'}</p>
+          : !noTerms && <p className="hint">Условия{period && ` ${period}`}: {termsText(r, independent)}</p>}
       {/* «＋ Мой расход» и «Мои расходы −N сом» за месяц — у врача; руководитель видит и добавляет расходы любого врача */}
       {me && r.doctorId != null && !r.former && (
         <DoctorExpenses me={me} doctorId={r.doctorId} doctorName={r.doctor ?? ''} month={month}
@@ -275,12 +277,17 @@ function SalaryCard({ row: r, month, seesAll, independent, me }: { row: Row; mon
           {r.rentReceivedSom > 0 && (
             <button type="button" className="btn quiet" disabled={cancelRent.isPending} onClick={() => cancelRent.mutate()}>Отменить «получено»</button>
           )}
-          <button type="button" className={noTerms ? 'btn primary' : 'btn'} onClick={() => { setTermsSaved(false); setEditing(true) }}>
+          <button type="button" className={noTerms ? 'btn primary' : 'btn'} onClick={() => { setTermsSaved(''); setEditing(true) }}>
             {noTerms ? '⚙️ Задать процент и оклад' : '⚙️ Изменить условия'}</button>
         </div>
       )}
-      {editing && <TermsForm row={r} month={month} independent={independent} onDone={() => { setEditing(false); setTermsSaved(true); refresh() }} onCancel={() => setEditing(false)} />}
-      <SaveBar dirty={false} saving={false} saved={termsSaved} savedText="Условия сохранены — «К выплате» пересчитано" />
+      {editing && <TermsForm row={r} month={month} independent={independent} onCancel={() => setEditing(false)} onDone={(since) => {
+        setEditing(false)
+        // Действуют позже открытого месяца — его «К выплате» не изменилось, так и говорим
+        setTermsSaved(since === month ? 'Условия сохранены — «К выплате» пересчитано' : `Условия сохранены — действуют с ${monthOf(since)}`)
+        refresh()
+      }} />}
+      <SaveBar dirty={false} saving={false} saved={termsSaved !== ''} savedText={termsSaved || undefined} />
       {paying && <PayForm row={r} month={month} left={left} onDone={() => { setPaying(false); refresh() }} onCancel={() => setPaying(false)} />}
       {receiving && <RentForm row={r} month={month} left={owesLeft} onDone={() => { setReceiving(false); refresh() }} onCancel={() => setReceiving(false)} />}
       {cancelRent.error && <p className="error" role="alert">{errorText(cancelRent.error)}</p>}
@@ -288,7 +295,35 @@ function SalaryCard({ row: r, month, seesAll, independent, me }: { row: Row; mon
   )
 }
 
-function TermsForm({ row: r, month, independent, onDone, onCancel }: { row: Row; month: string; independent: boolean; onDone: () => void; onCancel: () => void }) {
+/**
+ * «Действуют с»: условия меняются с выбранного месяца — открытого или сразу этого; раньше остаются прежние. Дальше уже
+ * стоят другие (`later`) — меняется только открытый отрезок, выбирать нечего.
+ */
+function TermsSince({ row: r, month, later, value, onChange }: { row: Row; month: string; later?: string; value: string; onChange: (month: string) => void }) {
+  const now = thisMonth()
+  if (later) {
+    return <p className="hint">Изменятся условия {periodText({ termsFrom: month, termsUntil: later })}: {nextTerms(later)} уже стоят другие.</p>
+  }
+  if (month === now) return <p className="hint">Действуют с {monthOf(now)}. Прошлые месяцы не изменятся.</p>
+  const paid = r.paidSom || r.rentReceivedSom
+  return (
+    <div className="field">
+      <span>Действуют с</span>
+      <div className="segments" role="group" aria-label="С какого месяца действуют условия">
+        {[month, now].map((m) => <button key={m} type="button" aria-pressed={value === m} onClick={() => onChange(m)}>{monthOf(m)}</button>)}
+      </div>
+      <span className="hint small">{value === month && paid > 0
+        ? `За ${monthTitle(month)} уже ${r.paidSom ? 'выплачено' : 'получено'} ${somText(paid)} — сумма за него изменится.`
+        : `До ${monthOf(value)} условия не изменятся.`}</span>
+    </div>
+  )
+}
+
+function TermsForm({ row: r, month, independent, onDone, onCancel }: { row: Row; month: string; independent: boolean; onDone: (since: string) => void; onCancel: () => void }) {
+  // Запоминаем при открытии: особый процент сохраняется сразу и сам ставит границу — выбор месяца не должен пропасть
+  const [later] = useState(r.termsUntil)
+  // За открытый месяц уже выплатили — скорее всего, меняют на будущее
+  const [since, setSince] = useState(!later && (r.paidSom > 0 || r.rentReceivedSom > 0) ? thisMonth() : month)
   const [percent, setPercent] = useState(String(Number(r.percent ?? 0) || ''))
   const [base, setBase] = useState(r.baseSom ? String(r.baseSom) : '')
   // Оклад по табелю: за отработанные дни (оклад × отработано / норма), а не весь
@@ -347,10 +382,10 @@ function TermsForm({ row: r, month, independent, onDone, onCancel }: { row: Row;
         }),
       }
       return unwrap(r.assistantId != null
-        ? api.PUT('/api/salaries/assistants/{telegramId}', { params: { path: { telegramId: r.assistantId }, query: { month } }, body })
-        : api.PUT('/api/salaries/{doctorId}', { params: { path: { doctorId: r.doctorId! }, query: { month } }, body }))
+        ? api.PUT('/api/salaries/assistants/{telegramId}', { params: { path: { telegramId: r.assistantId }, query: { month: since } }, body })
+        : api.PUT('/api/salaries/{doctorId}', { params: { path: { doctorId: r.doctorId! }, query: { month: since } }, body }))
     },
-    onSuccess: onDone,
+    onSuccess: () => onDone(since),
   })
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -358,6 +393,7 @@ function TermsForm({ row: r, month, independent, onDone, onCancel }: { row: Row;
   }
   return (
     <form className="form" aria-label={`Условия: ${r.doctor}`} onSubmit={submit}>
+      <TermsSince row={r} month={month} later={later} value={since} onChange={setSince} />
       <p className="hint">Условия у каждого свои: только процент, только оклад или оба. Пусто — значит 0.</p>
       {/* Частые схемы одной кнопкой: частный врач (в том числе в клинике с другими врачами) забирает всё */}
       {!isEmployee(r) && (
@@ -423,7 +459,7 @@ function TermsForm({ row: r, month, independent, onDone, onCancel }: { row: Row;
       {!isEmployee(r) && (after
         ? sections.length > 0 && <p className="hint small" role="note">Процент по разделам — только от выручки: с «после расходов» он не действует и сохранится пустым.</p>
         : <SectionPercentsField value={sections} onChange={setSections} basePercent={percent} />)}
-      {!isEmployee(r) && !after && r.doctorId != null && <SalaryServicePercents doctorId={r.doctorId} basePercent={percent} />}
+      {!isEmployee(r) && !after && r.doctorId != null && <SalaryServicePercents doctorId={r.doctorId} month={since} basePercent={percent} />}
       {/* Аренда кабинета, поделённая общим расходом, и аренда кресла здесь — одно и то же дважды */}
       {independent && !isEmployee(r) && (
         <p className="hint small" role="note">
@@ -437,7 +473,7 @@ function TermsForm({ row: r, month, independent, onDone, onCancel }: { row: Row;
         ))}
       </div>
       <p className="salary-preview" aria-label="Пример расчёта">
-        За {monthTitle(month)}: {Number(base || 0) ? `${somText(Number(base))}${byTimesheet ? ' (по табелю — за отработанные дни)' : ''} + ` : ''}{String(p).replace('.', ',')}% от {after
+        {since === month ? 'За' : 'Пример на выручке за'} {monthTitle(month)}: {Number(base || 0) ? `${somText(Number(base))}${byTimesheet ? ' (по табелю — за отработанные дни)' : ''} + ` : ''}{String(p).replace('.', ',')}% от {after
           ? `(${somText(revenue)} − техник и расходы ${somText(r.expensesSom)}${knownMaterials ? ` − материалы ${somText(knownMaterials)}` : ''} = ${somText(percentBase)})`
           : somText(revenue)}
         {bySections && ' (по разделам — своим процентом)'}
@@ -514,7 +550,7 @@ function SalaryHowTo({ seesAll, independent, noTerms }: { seesAll: boolean; inde
     <details className="card-block salary-howto" open={seesAll && noTerms}>
       <summary>Как работает зарплата</summary>
       <ol>
-        {seesAll && <li><b>Условия</b> — у каждого врача и сотрудника (ассистента, регистратуры, руководителя) своя кнопка «⚙️ Задать процент и оклад»: процент от выручки, оклад в месяц или оба. Задаются один раз; настраивает и выплачивает только руководитель.</li>}
+        {seesAll && <li><b>Условия</b> — у каждого врача и сотрудника (ассистента, регистратуры, руководителя) своя кнопка «⚙️ Задать процент и оклад»: процент от выручки, оклад в месяц или оба. Задаются один раз; поменяете — новые действуют с выбранного месяца, прошлые месяцы не пересчитываются. Настраивает и выплачивает только руководитель.</li>}
         <li><b>Расчёт сам</b> — «К выплате» = оклад + процент от выручки за месяц. Выручка врача — оплаты пациентов за его приёмы; ассистента — оплаты за приёмы врачей, которым он помогает; регистратуры и руководителя — всей клиники (им обычно ставят только оклад).</li>
         <li><b>Оклад по табелю</b> — галочка в условиях: оклад начисляется за отработанные дни, «Табель» в карточке — сетка дней месяца. Рабочие дни берутся из графика (часы врача, смены сотрудника), отпуск и выходные — из «Перерывов и выходных»; больничный и прогул отмечает руководитель. Пример: оклад 30 000, отработано 20 из 22 дней → 27 273 сом.</li>
         <li><b>Аренда кресла</b> — частный врач забирает выручку своих пациентов, но платит клинике аренду: сумму в месяц или процент от своей выручки. Она вычитается из «К выплате»; если аренда больше заработка — выплаты нет, а карточка покажет, сколько врач должен клинике. Сумме в месяц можно задать день оплаты («каждое 10 число»): в текущем месяце до этого дня аренда не вычитается, за прошлые месяцы — всегда целиком.</li>

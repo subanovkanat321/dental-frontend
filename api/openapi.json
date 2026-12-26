@@ -902,6 +902,13 @@
             "type" : "integer",
             "format" : "int64"
           }
+        }, {
+          "name" : "month",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
         } ],
         "requestBody" : {
           "content" : {
@@ -947,6 +954,13 @@
           "schema" : {
             "type" : "integer",
             "format" : "int64"
+          }
+        }, {
+          "name" : "month",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
           }
         } ],
         "responses" : {
@@ -27072,6 +27086,13 @@
             "type" : "integer",
             "format" : "int64"
           }
+        }, {
+          "name" : "month",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
         } ],
         "responses" : {
           "200" : {
@@ -36197,6 +36218,12 @@
             "items" : {
               "$ref" : "#/components/schemas/SalaryControllerSection"
             }
+          },
+          "termsFrom" : {
+            "type" : "string"
+          },
+          "termsUntil" : {
+            "type" : "string"
           }
         },
         "required" : [ "baseAccruedSom", "baseSom", "byTimesheet", "dueSom", "earnedSom", "expensesSom", "former", "labNoExpenseSom", "labPercent", "labSom", "materialsSom", "owesSom", "paidSom", "percentAfterCosts", "percentBaseSom", "rentFixedSom", "rentReceivedSom", "rentSom", "rentWaiting", "revenueSom" ]

@@ -15853,6 +15853,8 @@ export interface components {
             /** Format: int64 */
             percentBaseSom: number;
             sections?: components["schemas"]["SalaryControllerSection"][];
+            termsFrom?: string;
+            termsUntil?: string;
         };
         SalaryControllerSection: {
             /** @enum {string} */
@@ -28281,7 +28283,9 @@ export interface operations {
     };
     setServicePercent: {
         parameters: {
-            query?: never;
+            query?: {
+                month?: string;
+            };
             header?: never;
             path: {
                 doctorId: number;
@@ -28308,7 +28312,9 @@ export interface operations {
     };
     removeServicePercent: {
         parameters: {
-            query?: never;
+            query?: {
+                month?: string;
+            };
             header?: never;
             path: {
                 doctorId: number;
@@ -49193,7 +49199,9 @@ export interface operations {
     };
     servicePercents: {
         parameters: {
-            query?: never;
+            query?: {
+                month?: string;
+            };
             header?: never;
             path: {
                 doctorId: number;

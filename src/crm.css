@@ -1233,7 +1233,8 @@ html .analytics-filter.load-filter .segments > button { white-space: nowrap; pad
 /* «Касса → Зарплата»: карточка врача — три суммы в ряд, условия, действия */
 /* Одна колонка minmax(0, 1fr): без неё колонка сетки растягивалась по самой широкой строке формы условий
    (кнопка-пресет с nowrap) — карточка вылезала за экран телефона, страница прокручивалась вбок */
-.salary { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+/* Отступы прокрутки: после «Сохранить» карточка возвращается под прилипшую шапку с месяцем и над нижней панелью телефона */
+.salary { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; scroll-margin-block: calc(var(--head-h, 72px) + var(--tabs-h, 0px) + 12px) 104px; }
 /* Подсказки формы условий — без своих полей: у сетки .form отступ уже есть (иначе пустые строки между ними) */
 .salary .form > p { margin: 0; }
 .salary-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }

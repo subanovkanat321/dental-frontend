@@ -3,6 +3,7 @@ import { useState } from 'react'
 
 import { api, unwrap, ApiError, type Schemas } from '../api/client'
 import { Select } from '../layout/Select'
+import { monthOf } from './termsPeriod'
 import './salarySections.css'
 
 type Entry = Schemas['SalaryControllerServicePercent']
@@ -12,11 +13,14 @@ const pct = (v: number | string | undefined | null) => `${String(Number(v ?? 0))
 /**
  * «Особые проценты по услугам» в условиях врача: на конкретную услугу прайса — свой процент вместо раздела и общего
  * («Пломба — 35%»). Строки сохраняются сразу, не кнопкой «Сохранить» формы: у них свои адреса на сервере. Считает сервер.
+ *
+ * @param month с какого месяца действуют — тот же, что у остальных условий в форме
  */
-export function SalaryServicePercents({ doctorId, basePercent }: { doctorId: number; basePercent: string }) {
+export function SalaryServicePercents({ doctorId, month, basePercent }: { doctorId: number; month: string; basePercent: string }) {
   const client = useQueryClient()
-  const key = ['salary-service-percents', doctorId]
-  const list = useQuery({ queryKey: key, queryFn: () => unwrap(api.GET('/api/salaries/{doctorId}/services', { params: { path: { doctorId } } })) })
+  const key = ['salary-service-percents', doctorId, month]
+  const query = { month }
+  const list = useQuery({ queryKey: key, queryFn: () => unwrap(api.GET('/api/salaries/{doctorId}/services', { params: { path: { doctorId }, query } })) })
   const services = useQuery({
     queryKey: ['service-types'],
     queryFn: () => unwrap(api.GET('/api/service-types')),
@@ -29,6 +33,8 @@ export function SalaryServicePercents({ doctorId, basePercent }: { doctorId: num
 
   const done = (next: Entry[]) => {
     client.setQueryData(key, next)
+    // Тот же процент может действовать и в соседнем месяце — его список перечитаем, когда откроют
+    void client.invalidateQueries({ queryKey: ['salary-service-percents', doctorId], refetchType: 'none' })
     setProblem('')
     // Особый процент меняет заработок врача: карточки «Зарплаты» пересчитывает сервер
     void client.invalidateQueries({ queryKey: ['salaries'] })
@@ -36,13 +42,13 @@ export function SalaryServicePercents({ doctorId, basePercent }: { doctorId: num
   const fail = (e: ApiError) => setProblem(Object.values(e.fieldErrors)[0] ?? e.message)
   const add = useMutation<Entry[], ApiError, void>({
     mutationFn: () => unwrap(api.PUT('/api/salaries/{doctorId}/services/{serviceTypeId}', {
-      params: { path: { doctorId, serviceTypeId: Number(serviceId) } }, body: { percent: Number(percent.replace(',', '.')) },
+      params: { path: { doctorId, serviceTypeId: Number(serviceId) }, query }, body: { percent: Number(percent.replace(',', '.')) },
     })),
     onSuccess: (next) => { done(next); setServiceId(''); setPercent('') },
     onError: fail,
   })
   const remove = useMutation<Entry[], ApiError, number>({
-    mutationFn: (serviceTypeId) => unwrap(api.DELETE('/api/salaries/{doctorId}/services/{serviceTypeId}', { params: { path: { doctorId, serviceTypeId } } })),
+    mutationFn: (serviceTypeId) => unwrap(api.DELETE('/api/salaries/{doctorId}/services/{serviceTypeId}', { params: { path: { doctorId, serviceTypeId }, query } })),
     onSuccess: done,
     onError: fail,
   })
@@ -75,7 +81,7 @@ export function SalaryServicePercents({ doctorId, basePercent }: { doctorId: num
         </div>
       )}
       {problem && <span className="hint small" role="alert">{problem}</span>}
-      <span className="hint small">Услуга с особым процентом считается по нему — вместо процента раздела и общего{basePercent ? ` (${pct(basePercent.replace(',', '.'))})` : ''}. Строки сохраняются сразу.</span>
+      <span className="hint small">Услуга с особым процентом считается по нему — вместо процента раздела и общего{basePercent ? ` (${pct(basePercent.replace(',', '.'))})` : ''}. Строки сохраняются сразу, действуют с {monthOf(month)}.</span>
     </div>
   )
 }
