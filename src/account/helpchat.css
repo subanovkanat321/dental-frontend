@@ -1,12 +1,14 @@
 /* Чат помощника (HelpChat.tsx) в окне .help-float (layout/Shell.tsx). Компьютер — карточка справа внизу
-   (crm.css), здесь только шапка в одну линию. Телефон — обычный нижний лист проекта: во всю ширину,
-   скруглённый верх, ручка, фон тускнеет; лист стоит в видимой части экрана (--vv-top / --vv-height,
-   lib/visualViewport.ts) — клавиатура iPhone не прячет поле и «Спросить» */
+   (crm.css), здесь только шапка в одну линию. Телефон — вся видимая часть экрана, как карточка приёма
+   (--vv-top / --vv-height, lib/visualViewport.ts): клавиатура iPhone не прячет поле и «Спросить». Был лист на 85 %
+   экрана — готовым вопросам в нём не оставалось места (владелец 2026-12-26) */
 .help-chat > .panel-head { align-items: center; }
 .help-chat > .panel-head h2 { margin: 0; }
+.help-chat:focus { outline: none; }
 .help-chat-send { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .help-chat-left { margin-left: auto; font-size: .8rem; }
 .help-chat .help-chat-note { margin-top: -4px; font-size: .8rem; line-height: 1.35; }
+.help-chat-body .help-chat-note { margin-top: 0; }
 .help-chat textarea { resize: none; }
 /* Окно — колонка: шапка и поле ввода на месте, прокручивается только середина (приветствие, подсказки, переписка) */
 .help-float .panel.help-chat { display: flex; flex-direction: column; overflow: hidden; }
@@ -25,25 +27,33 @@
 .assist-row .btn { flex: 1 1 auto; min-height: 40px; }
 @media (max-width: 760px) {
   .help-float { left: 0; right: 0; bottom: auto; width: auto; top: var(--vv-top, 0px); height: var(--vv-height, 100dvh); z-index: 50;
-    display: flex; align-items: flex-end; background: rgba(10, 25, 30, .38); cursor: pointer; animation: sheet-fade .15s ease-out; }
+    background: rgba(10, 25, 30, .38); cursor: pointer; animation: sheet-fade .15s ease-out; }
   html:has(.help-float), html:has(.help-float) body { overflow: hidden; overscroll-behavior: none; }
-  .help-float .panel.help-chat { cursor: auto; position: static; inset: auto; align-self: flex-end; width: 100%; height: auto; max-height: min(85dvh, calc(var(--vv-height, 100dvh) - 24px));
-    gap: 10px; padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); border: 0; border-radius: 20px 20px 0 0;
-    box-shadow: 0 -8px 24px rgba(0, 0, 0, .15); overflow: hidden; animation: sheet-up .2s ease-out; }
-  .help-float .panel.help-chat::before { content: ""; justify-self: center; width: 40px; height: 4px; border-radius: 2px; background: var(--line-strong); }
+  .help-float .panel.help-chat { cursor: auto; position: static; inset: auto; width: 100%; height: 100%; max-height: none;
+    gap: 10px; padding: max(8px, env(safe-area-inset-top)) 16px calc(10px + env(safe-area-inset-bottom)); border: 0; border-radius: 0;
+    box-shadow: none; animation: sheet-up .2s ease-out; }
   .help-float .panel.help-chat > .panel-head { position: static; margin: 0; padding: 0; }
   .help-chat .form { gap: 8px; }
-  /* Лист занимает почти весь экран: ввод всегда в нижней части, приветствие и подсказки листаются над ним */
-  .help-float .panel.help-chat { height: min(85dvh, calc(var(--vv-height, 100dvh) - 24px)); }
+  .help-chat-chips { gap: 6px; }
+  .help-chat-chips .chip-btn { padding-inline: 12px; }
+  /* Готовые вопросы над полем, пока разговор идёт: одна строка, листается вбок до краёв экрана. Печатают — уступает место ответу */
+  .help-chat-strip { flex-wrap: nowrap; margin-inline: -16px; padding-inline: 16px; scroll-padding-inline: 16px; overflow-x: auto;
+    overscroll-behavior-x: contain; scrollbar-width: none; }
+  .help-chat-strip::-webkit-scrollbar { display: none; }
+  .help-chat-strip .chip-btn { flex: none; }
+  .kb-open .help-chat-strip { display: none; }
   .help-chat textarea { font-size: max(16px, 1rem); max-height: 30dvh; }
   .help-chat-send .btn.primary { min-height: 44px; }
+  /* «Спросить», «Альтрон», «＋ Новый» — одной строкой и на 360px */
+  .help-chat-send .btn { padding-inline: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .help-float, .help-float .panel.help-chat { animation: none; }
 }
 /* Готовые вопросы (бэкенд QuickAsk): «Ещё вопросы ▾» — тише остальных; пометка ответа «⚡ без ИИ» */
 .help-chat-chips .chip-btn.ghost { border-style: dashed; color: var(--hint); }
-.help-chat-free { margin: 6px 0 0; }
+.help-chat-free { margin: 2px 0 -2px; font-weight: 600; }
+.help-chat-free .hint { font-size: .8rem; font-weight: 400; }
 .assist-template { font-size: .78rem; }
 
 /* Карточка дня (DayCard.tsx, 2026-12-17) — сверху нового разговора: приветствие, цифры дня рядом (как «Моя клиника
@@ -51,7 +61,8 @@
    требует внимания». Всё — кнопки-переходы; на телефоне — те же 2–4 цифры в ряд, строки во всю ширину */
 .day-card { display: grid; gap: 8px; padding: 12px; border: 1px solid var(--v3-line, var(--line, var(--separator))); border-radius: var(--r-md, 14px);
   background: var(--card); box-shadow: var(--v3-shadow, none); }
-.day-card-head { display: grid; gap: 2px; }
+/* Приветствие и дата — в одну строку (с длинным именем — в две): ниже должны поместиться готовые вопросы */
+.day-card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
 .day-card-hello { margin: 0; font-size: 1.1rem; line-height: 1.25; }
 .day-card-date { color: var(--hint); font-size: .82rem; }
 .day-card-date::first-letter { text-transform: uppercase; }
@@ -77,4 +88,6 @@
 @media (max-width: 760px) {
   .day-card { padding: 10px; gap: 6px; }
   .day-card-n { font-size: 1.15rem; }
+  /* То же говорит цифра «0 ещё ждём» */
+  .day-card-none { display: none; }
 }

@@ -2291,7 +2291,7 @@ button.grid-head, .grid-head { border-top: 3px solid var(--doc, transparent); }
    кружок «Tish AI» над нижним меню уже есть (.workspace у .center-tab, ui-v2.css) */
 @media (min-width: 761px) { .shell:has(.help-fab) .workspace { padding-bottom: 92px; } }
 .help-float { position: fixed; right: 16px; bottom: 16px; z-index: 50; width: min(420px, calc(100vw - 32px)); }
-.help-float .panel { position: static; max-height: min(80vh, 720px); overflow: auto; }
+.help-float .panel { position: static; max-height: min(calc(100vh - 32px), 820px); overflow: auto; }
 @media (max-width: 760px) {
   .help-nav { display: none; }
 }

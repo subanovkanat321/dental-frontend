@@ -96,3 +96,17 @@ test('телефон, клавиатура открыта: нижнее меню
   const hidden = rule(styles, '.kb-open .sidebar, .kb-open .help-fab')
   expect(hidden).toContain('visibility: hidden')
 })
+
+test('телефон: Tish AI — во всю видимую часть экрана, без листа на 85 %: готовые вопросы видны сразу', () => {
+  const css = read('../account/helpchat.css')
+  const phone = css.slice(css.indexOf('@media (max-width: 760px)'))
+  const float = rule(phone, '.help-float').replace(/\s+/g, ' ')
+  expect(float).toContain('top: var(--vv-top, 0px)')
+  expect(float).toContain('height: var(--vv-height, 100dvh)')
+  const chat = rule(phone, '.help-float .panel.help-chat').replace(/\s+/g, ' ')
+  expect(chat).toContain('height: 100%')
+  expect(chat).toContain('max-height: none')
+  // Под вырезом и полоской «Домой» — отступы
+  expect(chat).toContain('env(safe-area-inset-top)')
+  expect(chat).toContain('env(safe-area-inset-bottom)')
+})

@@ -6,7 +6,7 @@ import { LinkedText } from '../lib/LinkedText'
 import { openLink } from '../lib/telegram'
 import { shortDate, timeOf } from '../lib/time'
 import { useClose } from '../lib/useClose'
-import { useMedia } from '../lib/useMedia'
+import { matches, useMedia } from '../lib/useMedia'
 import { Spinner } from '../layout/Loading'
 import { useSwipeDown } from '../layout/useSwipeDown'
 import { VOICE_NAME } from '../voice/persona'
@@ -33,8 +33,12 @@ type Line = { key: number; mine: boolean; text: string; rows?: ChatButton[][]; t
 /** Сервер не ответил списком готовых вопросов (старый бэкенд, сеть) — прежние подсказки: их тоже понимают без ИИ. */
 const FALLBACK = ['Расписание на сегодня', 'Кто не подтвердил', 'Свободные окна завтра'] as const
 
-/** Готовых вопросов на виду сразу; остальные — под «Ещё вопросы ▾». */
+const PHONE = '(max-width: 760px)'
+
+/** Готовых вопросов на виду в окне на компьютере; остальные — под «Ещё вопросы ▾». На телефоне чат во весь экран — видны все. */
 export const QUICK_SHOWN = 5
+
+const NOTE = <p className="hint help-chat-note">Имя пациента — только чтобы записать или найти; в вопросах о Tish данных пациентов не пишите.</p>
 
 /** Что «Альтрон» говорит, когда вопрос ушёл людям, а не получил ответ сразу. */
 const VOICE_PASSED = 'Передал вопрос команде Tish — ответ придёт сюда и в Telegram.'
@@ -65,10 +69,13 @@ export function HelpChatPanel({ me, ticketId, voice, onClose, onOpenLink }: {
   onOpenLink?: (link: string) => void
 }) {
   useClose(onClose)
-  // Телефон: чат — нижний лист (helpchat.css), потянуть вниз — закрыть, как ✕
-  const phone = useMedia('(max-width: 760px)')
+  // Телефон: чат во весь экран (helpchat.css). Закрыть — ✕ или потянуть вниз за шапку: в переписке и у поля вниз тянут,
+  // чтобы листать или убрать клавиатуру, а закрытый чат разговора не помнит
+  const phone = useMedia(PHONE)
   const box = useRef<HTMLElement>(null)
   useSwipeDown(box, phone ? onClose : null)
+  // Телефон: клавиатура сама не открывается — она закрыла бы готовые вопросы; фокус (чтение с экрана) — на само окно
+  useEffect(() => { if (matches(PHONE)) box.current?.focus({ preventScroll: true }) }, [])
   // Поле растёт с текстом (до ~8 строк), дальше — прокрутка внутри
   const field = useRef<HTMLTextAreaElement>(null)
   const client = useQueryClient()
@@ -265,8 +272,13 @@ export function HelpChatPanel({ me, ticketId, voice, onClose, onOpenLink }: {
   }
   const t = thread.data?.ticket
   const messages = id == null ? [] : thread.data?.messages ?? []
+  // Разговор ещё не начат: день, готовые вопросы, как спросить
+  const start = id == null && lines.length === 0
   const end = useRef<HTMLDivElement>(null)
-  useEffect(() => { end.current?.scrollIntoView?.({ block: 'end' }) }, [messages.length, ask.isPending, lines.length, assist.isPending, talking])
+  useEffect(() => {
+    // К последней реплике. Пока её нет — окно открывается с начала: сверху день и готовые вопросы
+    if (!start) end.current?.scrollIntoView?.({ block: 'end' })
+  }, [start, messages.length, ask.isPending, lines.length, assist.isPending, talking])
   useLayoutEffect(() => {
     const el = field.current
     if (!el) return
@@ -309,6 +321,11 @@ export function HelpChatPanel({ me, ticketId, voice, onClose, onOpenLink }: {
     startTalk()
   }, [voice, canTalk, voiceInfo.isPending, startTalk, clearTalk])
   const deaf = voice != null && Boolean(me?.doctor) && !voiceInfo.isPending && !talk.supported
+  const ready = chips.data ?? []
+  const readyChip = (c: QuickChip) => (
+    <button key={c.id} type="button" className="chip-btn" disabled={busy} onClick={() => quick.mutate(c)}>{c.label}</button>
+  )
+  const counter = left != null && info.data?.ai ? <span className="hint help-chat-left">{left === 0 ? 'Вопросы на сегодня закончились' : `Осталось сегодня: ${left}`}</span> : null
   const newQuestion = () => {
     setId(undefined)
     setText('')
@@ -316,28 +333,29 @@ export function HelpChatPanel({ me, ticketId, voice, onClose, onOpenLink }: {
     ask.reset()
   }
   return (
-    <aside ref={box} className="panel help-chat" aria-label="Помощь">
-      <header className="panel-head">
+    <aside ref={box} className="panel help-chat" aria-label="Помощь" tabIndex={-1}>
+      <header className="panel-head" data-sheet-grip="">
         <h2>Tish AI</h2>
+        {/* Телефон — в шапке: внизу счётчик занимал отдельную строку и теснил готовые вопросы */}
+        {phone && counter}
         <button type="button" className="btn ghost" aria-label="Закрыть" onClick={onClose}>✕</button>
       </header>
       {/* Прокручивается только это: поле вопроса, «Спросить» и микрофон прижаты к низу окна, их не надо искать (2026-12-22) */}
-      <div className="help-chat-body">
+      <div className="help-chat-body" data-no-sheet-swipe="">
       {info.data && !info.data.ai && (
         <p className="hint" role="note">Помощник сейчас не отвечает сам — вопрос сразу уйдёт команде Tish, ответ придёт сюда и в Telegram.</p>
       )}
-      {id == null && lines.length === 0 && (
+      {start && (
         <>
           {me?.doctor && <DayCard me={me} onOpen={(link) => { onClose(); onOpenLink?.(link) }}
             onQuick={(code) => { const c = chips.data?.find((x) => x.id === code); if (c && !busy) quick.mutate(c) }} />}
-          <p className="hint">Спросите словами: «запиши Бакыта на пятницу в 15:00», «Асель не пришла» — или как что-то сделать в Tish. Изменения — только после вашего «✅ Да».</p>
+          {/* Готовые вопросы — сразу под днём, пояснения ниже: под ними вопросы уходили за край окна (владелец 2026-12-26) */}
+          {ready.length > 0 && <p className="help-chat-free">Готовые вопросы <span className="hint">· ⚡ не тратят лимит</span></p>}
           <div className="help-chat-chips" role="group" aria-label="Быстрые вопросы">
-            {chips.data && chips.data.length > 0 ? (
+            {ready.length > 0 ? (
               <>
-                {(allChips ? chips.data : chips.data.slice(0, QUICK_SHOWN)).map((c) => (
-                  <button key={c.id} type="button" className="chip-btn" disabled={busy} onClick={() => quick.mutate(c)}>{c.label}</button>
-                ))}
-                {chips.data.length > QUICK_SHOWN && (
+                {(phone || allChips ? ready : ready.slice(0, QUICK_SHOWN)).map(readyChip)}
+                {!phone && ready.length > QUICK_SHOWN && (
                   <button type="button" className="chip-btn ghost" aria-expanded={allChips} onClick={() => setAllChips(!allChips)}>
                     {allChips ? 'Меньше ▴' : 'Ещё вопросы ▾'}
                   </button>
@@ -347,9 +365,8 @@ export function HelpChatPanel({ me, ticketId, voice, onClose, onOpenLink }: {
               FALLBACK.map((c) => <button key={c} type="button" className="chip-btn" disabled={busy} onClick={() => send(c)}>{c}</button>)
             )}
           </div>
-          {chips.data && chips.data.length > 0 && (
-            <p className="hint small help-chat-free">⚡ На готовые вопросы отвечает сама программа — лимит не тратится.</p>
-          )}
+          <p className="hint">Или спросите словами: «запиши Бакыта на пятницу в 15:00», «Асель не пришла», как что-то сделать в Tish. Изменения — только после вашего «✅ Да».</p>
+          {NOTE}
         </>
       )}
       {thread.error && <p className="error">{thread.error.message}</p>}
@@ -402,18 +419,22 @@ export function HelpChatPanel({ me, ticketId, voice, onClose, onOpenLink }: {
           onStop={closeStage} onClose={closeStage} />
       )}
       {closed ? (
-        <div className="actions help-chat-foot">
+        <div className="actions help-chat-foot" data-no-sheet-swipe="">
           <p className="hint">Вопрос закрыт.</p>
           <button type="button" className="btn primary" onClick={newQuestion}>Новый вопрос</button>
         </div>
       ) : (
-        <form className="form help-chat-foot" onSubmit={submit}>
+        <form className="form help-chat-foot" data-no-sheet-swipe="" onSubmit={submit}>
+          {/* Телефон, разговор уже идёт: готовые вопросы остаются под рукой — одной строкой над полем */}
+          {phone && id == null && !start && ready.length > 0 && (
+            <div className="help-chat-chips help-chat-strip" role="group" aria-label="Быстрые вопросы">{ready.map(readyChip)}</div>
+          )}
           {!stage && talk.note && <p className="hint talk-note" role="status">{talk.note}</p>}
           {deaf && <p className="hint talk-note" role="status">«{VOICE_NAME}» на этом устройстве не слышит: распознавания речи нет. Напишите вопрос — отвечу текстом.</p>}
-          <label className="field"><span>{id == null ? 'Ваш вопрос' : 'Дописать'}</span>
-            <textarea ref={field} rows={2} maxLength={info.data?.maxLength ?? 1000} required autoFocus value={text}
+          <label className="field"><span className={phone ? 'sr-only' : undefined}>{id == null ? 'Ваш вопрос' : 'Дописать'}</span>
+            <textarea ref={field} rows={phone ? 1 : 2} maxLength={info.data?.maxLength ?? 1000} required autoFocus={!phone} value={text}
               placeholder={id == null ? 'Например: что у меня сегодня?' : 'Например: как принять доплату?'} onChange={(e) => setText(e.target.value)} /></label>
-          <p className="hint help-chat-note">Имя пациента — только чтобы записать или найти; в вопросах о Tish данных пациентов не пишите.</p>
+          {!start && (!phone || id != null) && NOTE}
           {ask.error && <p className="error" role="alert">{ask.error.fieldErrors?.text ?? ask.error.message}</p>}
           <div className="actions help-chat-send">
             <button type="submit" className="btn primary" disabled={busy || !text.trim() || (id != null && left === 0)}>Спросить</button>
@@ -421,8 +442,11 @@ export function HelpChatPanel({ me, ticketId, voice, onClose, onOpenLink }: {
               <button type="button" className="btn talk-start" onClick={openStage}
                 title={`${VOICE_NAME} — разговор голосом: спросите вслух, ответ прозвучит`}><TalkIcon />{VOICE_NAME}</button>
             )}
-            {(id != null || lines.length > 0) && <button type="button" className="btn" onClick={newQuestion}>Новый вопрос</button>}
-            {left != null && info.data?.ai && <span className="hint help-chat-left">{left === 0 ? 'Вопросы на сегодня закончились' : `Осталось сегодня: ${left}`}</span>}
+            {!start && (
+              // Телефон — короче: три кнопки в одну строку, а не «Новый вопрос» отдельной
+              <button type="button" className="btn" aria-label="Новый вопрос" onClick={newQuestion}>{phone ? '＋ Новый' : 'Новый вопрос'}</button>
+            )}
+            {!phone && counter}
           </div>
         </form>
       )}

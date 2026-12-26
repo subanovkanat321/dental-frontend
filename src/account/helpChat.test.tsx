@@ -244,7 +244,7 @@ describe('ассистент: рабочие вопросы — сначала �
     const chips = within(panel).getByRole('group', { name: 'Быстрые вопросы' })
     expect(await within(chips).findByRole('button', { name: 'Мой день сегодня' })).toBeInTheDocument()
     expect(within(chips).queryByRole('button', { name: 'Долги моих пациентов' })).not.toBeInTheDocument()
-    expect(within(panel).getByText(/лимит не тратится/)).toBeInTheDocument()
+    expect(within(panel).getByText(/не тратят лимит/)).toBeInTheDocument()
     await user.click(within(chips).getByRole('button', { name: 'Ещё вопросы ▾' }))
     await user.click(within(chips).getByRole('button', { name: 'Долги моих пациентов' }))
     expect(await within(panel).findByText(/Должен 1 пациент/)).toBeInTheDocument()
@@ -254,6 +254,42 @@ describe('ассистент: рабочие вопросы — сначала �
     expect(support).toBe(0)
     await user.click(within(panel).getByRole('button', { name: 'Открыть должников' }))
     await waitForSlow(() => expect(screen.queryByRole('complementary', { name: 'Помощь' })).not.toBeInTheDocument())
+  })
+
+  test('телефон, весь экран: видны все готовые вопросы, клавиатура сама не открывается; после ответа вопросы остаются над полем', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('max-width: 760px'), addEventListener() {}, removeEventListener() {} }))
+    const LABELS = ['Мой день сегодня', 'Кто следующий', 'Завтра у меня', 'Кто не подтвердил завтра', 'Кому позвонить', 'Мои задачи', 'Долги моих пациентов']
+    const quick: unknown[] = []
+    server.use(
+      http.get('*/api/support/chat', () => HttpResponse.json(INFO)),
+      http.get('*/api/assist/quick', () => HttpResponse.json(LABELS.map((label, i) => ({ id: `Q${i}`, label })) satisfies Schemas['AssistChatQuickChip'][])),
+      http.post('*/api/assist/quick', async ({ request }) => {
+        quick.push(await request.json())
+        return HttpResponse.json({ handled: true, keepButtons: false, template: true, text: `Ответ ${quick.length}`, rows: [] } satisfies Answered)
+      }),
+    )
+    try {
+      const { user, panel } = await openChat()
+      const names = () => within(within(panel).getByRole('group', { name: 'Быстрые вопросы' })).getAllByRole('button').map((b) => b.textContent)
+      await within(panel).findByRole('button', { name: 'Мой день сегодня' })
+      // Все сразу, без «Ещё вопросы ▾», и выше пояснений: на маленьком экране пояснения уходят под прокрутку первыми
+      expect(names()).toEqual(LABELS)
+      const chips = within(panel).getByRole('group', { name: 'Быстрые вопросы' })
+      expect(chips.compareDocumentPosition(within(panel).getByText(/Или спросите словами/))).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+      // Поле не в фокусе — клавиатура закрыла бы вопросы; фокус — на окне
+      expect(within(panel).getByRole('textbox', { name: 'Ваш вопрос' })).not.toHaveFocus()
+      expect(panel).toHaveFocus()
+      await user.click(within(panel).getByRole('button', { name: 'Долги моих пациентов' }))
+      expect(await within(panel).findByText('Ответ 1')).toBeInTheDocument()
+      // Разговор идёт — следующий готовый вопрос без «Новый вопрос»
+      expect(names()).toEqual(LABELS)
+      await user.click(within(panel).getByRole('button', { name: 'Кому позвонить' }))
+      expect(await within(panel).findByText('Ответ 2')).toBeInTheDocument()
+      expect(within(panel).getByText('Ответ 1')).toBeInTheDocument()
+      expect(quick).toEqual([{ id: 'Q6' }, { id: 'Q4' }])
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 
   test('«запиши …» — карточка; ничего не меняется до «✅ Да»; после ответа кнопки под карточкой убраны', async () => {
