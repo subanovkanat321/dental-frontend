@@ -1,0 +1,46 @@
+/**
+ * Адреса кабинета лаборатории — всё после «#/»: «Назад» браузера и телефона работает сам, вкладку можно обновить и открыть
+ * заказ в соседней. Личного в адресе нет — только номера записей. Ссылки без «/» (#<секрет>, #c.…, #all.…) — страницы по ссылке.
+ */
+export type LabPageName = 'home' | 'orders' | 'clinics' | 'team' | 'money' | 'mine' | 'earned' | 'settings' | 'more'
+
+export type LabRoute = {
+  page: LabPageName
+  /** own — своя запись, tish — клиника или наряд из Tish, new — форма */
+  kind?: 'own' | 'tish' | 'new'
+  id?: number
+  /** Номер наряда клиники Tish: у наряда нет одного id, он — «лаборатория в клинике + номер» */
+  number?: number
+  edit?: boolean
+  query: URLSearchParams
+}
+
+const PAGES: readonly LabPageName[] = ['home', 'orders', 'clinics', 'team', 'money', 'mine', 'earned', 'settings', 'more']
+
+const num = (s: string | undefined) => s && /^\d{1,15}$/.test(s) ? Number(s) : undefined
+
+export function labRoute(hash: string): LabRoute {
+  const [path = '', search = ''] = hash.replace(/^#\/?/, '').split('?', 2)
+  const [head, a, b, c] = path.split('/')
+  const page = PAGES.find((p) => p === head) ?? 'home'
+  const query = new URLSearchParams(search)
+  if (a === 'new') return { page, kind: 'new', query }
+  if (a === 'own') return num(b) == null ? { page, query } : { page, kind: 'own', id: num(b), edit: c === 'edit', query }
+  if (a === 'tish') return num(b) == null ? { page, query } : { page, kind: 'tish', id: num(b), number: num(c), query }
+  return num(a) == null ? { page, query } : { page, id: num(a), query }
+}
+
+/** Это кабинет, а не страница по ссылке: пусто или «#/…». */
+export const isCabinet = (hash: string) => hash === '' || hash === '#' || hash.startsWith('#/')
+
+export const ownOrderHref = (id: number) => `#/orders/own/${id}`
+export const tishOrderHref = (labId: number, number: number) => `#/orders/tish/${labId}/${number}`
+export const ownClinicHref = (id: number) => `#/clinics/own/${id}`
+export const tishClinicHref = (labId: number) => `#/clinics/tish/${labId}`
+export const techHref = (id: number) => `#/team/${id}`
+
+/** «Заказы» с фильтром: пустые значения в адрес не попадают. */
+export function ordersHref(filter: Record<string, string | undefined> = {}): string {
+  const q = new URLSearchParams(Object.entries(filter).filter((e): e is [string, string] => Boolean(e[1]))).toString()
+  return q ? `#/orders?${q}` : '#/orders'
+}

@@ -3748,6 +3748,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/web/l/my/{lab}/{number}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["status_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/web/l/login": {
         parameters: {
             query?: never;
@@ -3755,7 +3771,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["status_1"];
+        get: operations["status_2"];
         put?: never;
         post: operations["start_2"];
         delete: operations["logout_1"];
@@ -6541,7 +6557,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["status_2"];
+        post: operations["status_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7469,7 +7485,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["status_3"];
+        post: operations["status_4"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7565,7 +7581,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["status_4"];
+        post: operations["status_5"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9761,7 +9777,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch: operations["status_5"];
+        patch: operations["status_6"];
         trace?: never;
     };
     "/web/l/own/clients/{id}": {
@@ -9899,7 +9915,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["status_6"];
+        get: operations["status_7"];
         put?: never;
         post?: never;
         delete?: never;
@@ -9915,7 +9931,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["status_7"];
+        get: operations["status_8"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10203,7 +10219,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["status_8"];
+        get: operations["status_9"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10235,7 +10251,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["status_9"];
+        get: operations["status_10"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10316,6 +10332,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["cabinet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/web/l/money": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["money"];
         put?: never;
         post?: never;
         delete?: never;
@@ -19471,6 +19503,10 @@ export interface components {
             seenAt?: string;
             inTish: boolean;
         };
+        LabLinkViewsStatusOnly: {
+            /** @enum {string} */
+            status: "ACCEPTED" | "IN_WORK" | "FITTING_READY" | "DONE" | "SHIPPED";
+        };
         LabLinkViewsLoginStart: {
             labName?: string;
         };
@@ -22984,6 +23020,33 @@ export interface components {
             /** Format: int32 */
             priceSom?: number;
             makers?: string;
+        };
+        LabClientViewsMoneyMonth: {
+            month: string;
+            /** Format: int32 */
+            works: number;
+            /** Format: int64 */
+            doneSom: number;
+            /** Format: int64 */
+            tishSom: number;
+            /** Format: int64 */
+            gotSom: number;
+            /** Format: int64 */
+            techsSom: number;
+        };
+        LabClientViewsMoneyPage: {
+            months: components["schemas"]["LabClientViewsMoneyMonth"][];
+            receipts: components["schemas"]["LabClientViewsReceipt"][];
+        };
+        LabClientViewsReceipt: {
+            /** Format: int64 */
+            clientId?: number;
+            clientName: string;
+            /** Format: date-time */
+            paidAt: string;
+            /** Format: int64 */
+            som: number;
+            orders: number[];
         };
         LabClientViewsClientOrder: {
             /** Format: int32 */
@@ -35753,6 +35816,33 @@ export interface operations {
         parameters: {
             query?: never;
             header?: never;
+            path: {
+                lab: number;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabLinkViewsStatusOnly"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabLinkViewsPage"];
+                };
+            };
+        };
+    };
+    status_2: {
+        parameters: {
+            query?: never;
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -41298,7 +41388,7 @@ export interface operations {
             };
         };
     };
-    status_2: {
+    status_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -42868,7 +42958,7 @@ export interface operations {
             };
         };
     };
-    status_3: {
+    status_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -43060,7 +43150,7 @@ export interface operations {
             };
         };
     };
-    status_4: {
+    status_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -47349,7 +47439,7 @@ export interface operations {
             };
         };
     };
-    status_5: {
+    status_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -47642,7 +47732,7 @@ export interface operations {
             };
         };
     };
-    status_6: {
+    status_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -47662,7 +47752,7 @@ export interface operations {
             };
         };
     };
-    status_7: {
+    status_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -48051,7 +48141,7 @@ export interface operations {
             };
         };
     };
-    status_8: {
+    status_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -48111,7 +48201,7 @@ export interface operations {
             };
         };
     };
-    status_9: {
+    status_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -48251,6 +48341,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LabLinkViewsCabinet"];
+                };
+            };
+        };
+    };
+    money: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabClientViewsMoneyPage"];
                 };
             };
         };

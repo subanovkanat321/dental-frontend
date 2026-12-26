@@ -10063,10 +10063,55 @@
         }
       }
     },
+    "/web/l/my/{lab}/{number}/status" : {
+      "post" : {
+        "tags" : [ "lab-cabinet-controller" ],
+        "operationId" : "status_1",
+        "parameters" : [ {
+          "name" : "lab",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "number",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabLinkViewsStatusOnly"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabLinkViewsPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/l/login" : {
       "get" : {
         "tags" : [ "lab-cabinet-controller" ],
-        "operationId" : "status_1",
+        "operationId" : "status_2",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -17177,7 +17222,7 @@
     "/api/patient/push/status" : {
       "post" : {
         "tags" : [ "patient-push-controller" ],
-        "operationId" : "status_2",
+        "operationId" : "status_3",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -18966,7 +19011,7 @@
     "/api/leads/{id}/status" : {
       "post" : {
         "tags" : [ "lead-controller" ],
-        "operationId" : "status_3",
+        "operationId" : "status_4",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -19229,7 +19274,7 @@
     "/api/lab-orders/{id}/status" : {
       "post" : {
         "tags" : [ "lab-controller" ],
-        "operationId" : "status_4",
+        "operationId" : "status_5",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -24723,7 +24768,7 @@
     "/web/l/own/orders/{id}/status" : {
       "patch" : {
         "tags" : [ "lab-client-controller" ],
-        "operationId" : "status_5",
+        "operationId" : "status_6",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -25157,7 +25202,7 @@
     "/web/telegram-connect/status" : {
       "get" : {
         "tags" : [ "telegram-connect-controller" ],
-        "operationId" : "status_6",
+        "operationId" : "status_7",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -25175,7 +25220,7 @@
     "/web/telegram-change/status" : {
       "get" : {
         "tags" : [ "telegram-change-controller" ],
-        "operationId" : "status_7",
+        "operationId" : "status_8",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -25638,7 +25683,7 @@
     "/web/login/telegram/status" : {
       "get" : {
         "tags" : [ "telegram-login-controller" ],
-        "operationId" : "status_8",
+        "operationId" : "status_9",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -25690,7 +25735,7 @@
     "/web/login/patient/status" : {
       "get" : {
         "tags" : [ "patient-login-controller" ],
-        "operationId" : "status_9",
+        "operationId" : "status_10",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -25822,6 +25867,24 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/LabLinkViewsCabinet"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/l/money" : {
+      "get" : {
+        "tags" : [ "lab-client-controller" ],
+        "operationId" : "money",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabClientViewsMoneyPage"
                 }
               }
             }
@@ -45371,6 +45434,15 @@
         },
         "required" : [ "dueSom", "id", "inTish", "name", "open", "phone" ]
       },
+      "LabLinkViewsStatusOnly" : {
+        "properties" : {
+          "status" : {
+            "type" : "string",
+            "enum" : [ "ACCEPTED", "IN_WORK", "FITTING_READY", "DONE", "SHIPPED" ]
+          }
+        },
+        "required" : [ "status" ]
+      },
       "LabLinkViewsLoginStart" : {
         "properties" : {
           "labName" : {
@@ -54204,6 +54276,78 @@
           }
         },
         "required" : [ "number", "received", "rework", "work" ]
+      },
+      "LabClientViewsMoneyMonth" : {
+        "properties" : {
+          "month" : {
+            "type" : "string"
+          },
+          "works" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "doneSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "tishSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "gotSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "techsSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "doneSom", "gotSom", "month", "techsSom", "tishSom", "works" ]
+      },
+      "LabClientViewsMoneyPage" : {
+        "properties" : {
+          "months" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabClientViewsMoneyMonth"
+            }
+          },
+          "receipts" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabClientViewsReceipt"
+            }
+          }
+        },
+        "required" : [ "months", "receipts" ]
+      },
+      "LabClientViewsReceipt" : {
+        "properties" : {
+          "clientId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "clientName" : {
+            "type" : "string"
+          },
+          "paidAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "som" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "orders" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          }
+        },
+        "required" : [ "clientName", "orders", "paidAt", "som" ]
       },
       "LabClientViewsClientOrder" : {
         "properties" : {

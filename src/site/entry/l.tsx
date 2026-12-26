@@ -1,4 +1,5 @@
 import { mount } from '../mount'
-import { LabOrderPage } from '../LabOrderPage'
+import { LabOrderPage } from '../lab/LabOrderPage'
 
-mount(<LabOrderPage />)
+// Фон — внутри: у страниц по ссылке общий фон сайта, у кабинета лаборатории свой
+mount(<LabOrderPage />, { background: false })
