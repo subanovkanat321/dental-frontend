@@ -128,8 +128,8 @@ export function CashDayTab({ me }: { me: Me }) {
               <p>🔒 День закрыт{d.closedAt ? ` ${shortDate(d.closedAt)} в ${timeOf(d.closedAt)}` : ''}{d.closedBy ? ` · ${d.closedBy}` : ''}
                 {d.closedSom != null && <> · остаток <b className="num">{signed(d.closedSom)}</b></>}</p>
               {d.closedSom != null && d.closedSom !== d.closingSom && (
-                <p className="tone-wait small">После закрытия изменилось: было {signed(d.closedSom)}, сейчас {signed(d.closingSom)}.
-                  Следующий день начнётся с суммы закрытия.</p>
+                <p className="tone-wait small">После закрытия добавили или исправили оплату или расход: было {signed(d.closedSom)}, стало {signed(d.closingSom)}.
+                  Следующий день начинается уже с {signed(d.closingSom)}.</p>
               )}
               {admin && <button type="button" className="btn small" disabled={reopen.isPending} onClick={() => void ask(
                 'Открыть день снова? Можно будет исправить внесения, изъятия и остаток, потом закройте день ещё раз.', { ok: 'Открыть день' })

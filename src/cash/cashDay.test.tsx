@@ -77,6 +77,18 @@ test('касса дня: итог столбиком, приход по спос
   ])
 })
 
+test('закрытый день поправили: сколько было, сколько стало и с чего начинается следующий', async () => {
+  // Закрыли с 5 600, а потом записали забытый расход 600 — следующий день сервер считает уже от 5 000
+  server.use(http.get('*/api/cash-day', () => HttpResponse.json(
+    view({ closed: true, closedAt: new Date().toISOString(), closedBy: 'Айгерим', closedSom: 5600, expensesSom: 1000 }))))
+  const user = userEvent.setup()
+  renderApp()
+  await user.click(await findSub('Касса дня'))
+  const block = await screen.findByRole('region', { name: 'Касса дня' })
+  expect(await within(block).findByText(/После закрытия добавили или исправили оплату или расход/))
+    .toHaveTextContent(/было 5\s600 сом, стало 5\s000 сом\. Следующий день начинается уже с 5\s000 сом\./)
+})
+
 test('касса дня: первый раз — «впишите остаток»; вписали — остаток на начало «вписан»', async () => {
   let current = view({ openingSom: undefined, openingSource: 'NONE', openingFrom: undefined, expenses: [], expensesSom: 0 })
   server.use(
