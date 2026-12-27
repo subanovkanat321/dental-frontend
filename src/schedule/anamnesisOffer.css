@@ -1,0 +1,9 @@
+/* «Отправить анкету о здоровье?» — предложение под статусом приёма, когда пациент подтвердил, а анкеты нет */
+.anamnesis-offer { display: grid; gap: 10px; padding: 12px 14px; border-radius: var(--r-md); background: var(--accent-soft); }
+.anamnesis-offer p { margin: 0; line-height: 1.4; }
+.anamnesis-offer .hint { color: var(--text); opacity: .8; }
+.anamnesis-offer .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.anamnesis-offer .btn.anamnesis-offer-btn { min-height: 44px; border-color: var(--accent-ink); background: var(--card); color: var(--accent-ink); font-weight: 600; }
+.anamnesis-offer .link { min-height: 44px; }
+@media (max-width: 640px) { .anamnesis-offer .btn.anamnesis-offer-btn { flex: 1 1 100%; } }
+.appt-anamnesis-send > [role="status"], .appt-anamnesis-send > .error { flex-basis: 100%; margin: 0; }

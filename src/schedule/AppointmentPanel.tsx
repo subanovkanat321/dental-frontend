@@ -6,6 +6,7 @@ import { KidInfo } from '../patients/KidInfo'
 import { ask } from '../lib/confirm'
 import { confirmLeave, guarded } from '../lib/unsaved'
 import { contactPhone } from '../lib/guardian'
+import { AnamnesisOffer } from './AnamnesisOffer'
 import { PatientHistory } from './PatientHistory'
 import { useEffect, useRef, useState } from 'react'
 import { TaskDialog } from '../tasks/TaskDialog'
@@ -16,11 +17,10 @@ import { VisitPrescriptions } from './VisitPrescriptions'
 
 import { SourceLine } from '../patients/SourceLine'
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
-import { anamnesisStale, useAnamnesis } from '../api/anamnesis'
+import { useAnamnesis } from '../api/anamnesis'
 import { AnamnesisBlock, MedAlertPill } from '../medical/Anamnesis'
 import { WarrantyHint } from '../warranty/WarrantyHint'
 import { QuickAllergy } from '../medical/QuickAllergy'
-import { HomeSignButton } from '../contract/HomeSign'
 import { useVisitLayout } from '../lib/visitLayout'
 import { VisitSteps } from './VisitSteps'
 import { PatientFiles } from '../medical/PatientFiles'
@@ -201,8 +201,11 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
   const clinical = seesAllMoney(me) || a.doctorId === me.doctorId
     || Boolean(a.doctorId != null && me.assistantOf?.includes(a.doctorId))
   const anamnesis = useAnamnesis(a.patient.id, clinical && a.status !== 'CANCELLED')
-  const anamnesisDue = clinical && !isAssistant(me) && a.patient.id != null && a.status === 'SCHEDULED' && future
-    && !a.arrivedAt && !a.inChairAt && (anamnesis.data?.items?.length ?? 0) > 0 && anamnesisStale(anamnesis.data)
+  // Анкета пациенту заранее (AnamnesisOffer): те, кто может отправить ссылку, — и регистратура; только будущий принятый приём
+  const [anamnesisNote, setAnamnesisNote] = useState('')
+  const anamnesisAsk = canEdit && !isAssistant(me) && a.patient.id != null && a.status === 'SCHEDULED' && future && !a.arrivedAt && !a.inChairAt
+  // Подтвердил сам, отметил сотрудник или пациент записался онлайн, а заявку приняли
+  const patientConfirmed = a.reply === 'CONFIRMED' || a.source !== 'DOCTOR'
   // «Карта зубов и план лечения ›» — вся медкарта пациента; «Назад» — к приёму
   const medical = clinical && onMedical && a.patient ? () => onMedical(a.patient) : undefined
   const length = a.startAt && a.endAt ? (Date.parse(a.endAt) - Date.parse(a.startAt)) / 60_000 : 30
@@ -769,16 +772,9 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
         {(a.status === 'SCHEDULED' || a.status === 'REQUESTED') && a.patient.id != null && (
           <WarrantyHint patientId={a.patient.id} exceptAppointmentId={a.id} onOpen={onOpenPatient ? () => onOpenPatient(a.patient.id) : undefined} />
         )}
-        {/* «📲 Отправить анкету» (2026-12-12, владелец): анкеты нет или она старше года — отправить пациенту ссылку заранее,
-            вручную (сама уходит только «Анкета до визита» после онлайн-записи). Тот же «Заполнить дома», что в медкарте, и
-            те же, кто может там: врач приёма и руководитель (ассистент — только смотрит). Только у принятой будущей записи:
-            заявка ещё не принята, отменённая и прошедшая — не нужно. Заполнил — строка пропадает */}
-        {anamnesisDue && (
-          <div className="appt-anamnesis-send">
-            <span className="hint">{anamnesis.data?.updatedAt ? 'Анкета старше года' : 'Анкеты нет'}</span>
-            <HomeSignButton patientId={a.patient.id} kind="ANAMNESIS" label="📲 Отправить анкету" className="link" />
-          </div>
-        )}
+        {/* «Анкеты нет · Отправить анкету» (2026-12-12, владелец): тихая строка, пока приём не подтверждён; подтвердил —
+            предложение под статусом. Заполнил — строка пропадает и на следующих приёмах не появляется */}
+        {anamnesisAsk && <AnamnesisOffer appointment={a} place="line" confirmed={patientConfirmed} note={anamnesisNote} onNote={setAnamnesisNote} />}
         {/* Метки после записи (2026-11-24): «⋯ → Метки пациента» раскрывает те же чипы-переключатели, что в «Новой
             записи» (руководитель и регистратура); поставленные — словом в строке выше */}
         {canTag(me) && a.status !== 'CANCELLED' && tagging && (
@@ -810,6 +806,7 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
           </button>
         )}
       </div>
+      {anamnesisAsk && editing !== 'move' && <AnamnesisOffer appointment={a} place="offer" confirmed={patientConfirmed} note={anamnesisNote} onNote={setAnamnesisNote} />}
       {lateRow && <LateRow minutes={a.lateMinutes ?? null} disabled={action.isPending} onLate={late} />}
       {declinable && editing !== 'move' && (
         <div className="appt-second" role="group" aria-label="Другие действия">

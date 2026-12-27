@@ -1,32 +1,38 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
+import { vi } from 'vitest'
 
 import type { Schemas } from '../api/client'
 import { appointment, me, renderApp } from '../test/fixtures'
 import { server } from '../test/server'
 
-// «📲 Отправить анкету» из карточки приёма (2026-12-12): вручную, у принятой будущей записи, пока анкеты нет или она
-// старше года. Тот же «Заполнить дома», что в медкарте. Пациенты вымышленные; «сейчас» в тестах — полдень
+// Анкета из карточки приёма: 2026-12-12 — строка «Отправить анкету» вручную, 2026-12-27 — предложение после «Подтвердил»
+// (просьба владельца), заполнена — больше не предлагаем. Нужна ли она, решает сервер. Пациенты вымышленные; «сейчас» — полдень
 
-const DAY = 24 * 3600_000
-const items: Schemas['AnamnesisItem'][] = [{ questionId: 1, section: 'QUESTION', kind: 'CHECK_TEXT', title: 'Аллергия?', alert: true, yes: false }]
+type Need = Schemas['HomeSignsAnamnesisState']
 
-function backend(visit: Schemas['AppointmentView'], anamnesis: Schemas['AnamnesisView'], who: Schemas['BookingViewsMe'] = me) {
+const TEXT = 'Клиника просит заполнить анкету: https://tish.kg/s#x'
+
+function backend(visit: Schemas['AppointmentView'], need: Need, who: Schemas['BookingViewsMe'] = me, opts: { botFails?: boolean } = {}) {
   const sent: { kind: string; bot: boolean }[] = []
+  let state = need
+  let asked = 0
   server.use(
     http.get('*/api/patient/me', () => HttpResponse.json(who)),
     http.get('*/api/appointments', ({ request }) => HttpResponse.json(
       Number(new URL(request.url).searchParams.get('doctorId')) === visit.doctorId ? [visit] : [])),
     http.get('*/api/appointments/by-patient/:id', () => HttpResponse.json([visit])),
-    http.get('*/api/patients/:id/anamnesis', () => HttpResponse.json(anamnesis)),
+    http.get('*/api/patients/:id/home-sign/anamnesis', () => { asked++; return HttpResponse.json(state) }),
     http.post('*/api/patients/:id/home-sign', async ({ request }) => {
-      sent.push(await request.json() as { kind: string; bot: boolean })
-      return HttpResponse.json({ url: 'https://tish.kg/s#x', text: 'Клиника просит заполнить анкету: https://tish.kg/s#x',
-        expiresAt: '2026-12-19T06:00:00Z', sent: true } satisfies Schemas['HomeSignsLink'])
+      const body = await request.json() as { kind: string; bot: boolean }
+      sent.push(body)
+      if (body.bot && opts.botFails) return HttpResponse.json({ status: 409, code: 'not-delivered', detail: 'Пациента нет в боте' }, { status: 409 })
+      state = { ...state, sentAt: new Date().toISOString() }
+      return HttpResponse.json({ url: 'https://tish.kg/s#x', text: TEXT, expiresAt: '2026-12-19T06:00:00Z', sent: body.bot } satisfies Schemas['HomeSignsLink'])
     }),
   )
-  return sent
+  return { sent, asked: () => asked }
 }
 
 async function openCard() {
@@ -35,55 +41,98 @@ async function openCard() {
   return screen.getByRole('complementary', { name: 'Карточка приёма' })
 }
 
+const NEEDED: Need = { needed: true, old: false, bot: true }
 const later = (extra: Partial<Schemas['AppointmentView']> = {}) => appointment(10, 1, '16:00', 'Бакыт М.', extra)
+const confirmed = (extra: Partial<Schemas['AppointmentView']> = {}) => later({ reply: 'CONFIRMED', ...extra })
 
-test('анкеты нет — «Анкеты нет · 📲 Отправить анкету»: та же ссылка «Заполнить дома», в бот пациенту', async () => {
-  const sent = backend(later(), { items })
+test('подтвердил, а анкеты нет — предложение с одной кнопкой: в бот, потом «ждём ответ»', async () => {
+  const { sent } = backend(confirmed(), NEEDED)
   const panel = await openCard()
-  expect(await within(panel).findByText('Анкеты нет')).toBeInTheDocument()
-  await userEvent.click(within(panel).getByRole('button', { name: '📲 Отправить анкету' }))
-  const sheet = within(panel).getByRole('group', { name: 'Отправить анкету пациенту' })
-  await userEvent.click(within(sheet).getByRole('button', { name: 'Пациенту через бот' }))
-  expect(await within(sheet).findByRole('status')).toHaveTextContent('Ссылка ушла пациенту в бот')
+  const offer = await within(panel).findByRole('region', { name: 'Анкета о здоровье' })
+  expect(offer).toHaveTextContent('Отправить анкету о здоровье?')
+  expect(within(panel).queryByText('Анкеты нет')).toBeNull()
+  await userEvent.click(within(offer).getByRole('button', { name: 'Отправить в Telegram' }))
+  expect(await within(panel).findByText('Анкета отправлена сегодня, ждём ответ')).toBeInTheDocument()
+  expect(within(panel).queryByRole('region', { name: 'Анкета о здоровье' })).toBeNull()
   expect(sent).toEqual([expect.objectContaining({ kind: 'ANAMNESIS', bot: true })])
 })
 
-test('анкета старше года — «Анкета старше года»; свежая — строки нет', async () => {
-  backend(later(), { items, updatedAt: new Date(Date.now() - 400 * DAY).toISOString() })
+test('пациента нет в боте — та же кнопка открывает WhatsApp с готовым текстом', async () => {
+  const opened = vi.spyOn(window, 'open').mockReturnValue(null)
+  const visit = confirmed()
+  const { sent } = backend({ ...visit, patient: { ...visit.patient, phone: '+996700111222' } }, { ...NEEDED, bot: false })
   const panel = await openCard()
-  expect(await within(panel).findByText('Анкета старше года')).toBeInTheDocument()
-  expect(within(panel).getByRole('button', { name: '📲 Отправить анкету' })).toBeInTheDocument()
+  await userEvent.click(await within(panel).findByRole('button', { name: 'Отправить в WhatsApp' }))
+  expect(await within(panel).findByText('Анкета отправлена сегодня, ждём ответ')).toBeInTheDocument()
+  expect(sent).toEqual([expect.objectContaining({ kind: 'ANAMNESIS', bot: false })])
+  expect(String(opened.mock.calls[0]?.[0])).toContain(encodeURIComponent(TEXT))
 })
 
-test('анкета заполнена в этом году — отправлять нечего', async () => {
-  backend(later(), { items, updatedAt: new Date(Date.now() - 30 * DAY).toISOString() })
+test('скопировали ссылку — предложение ушло, а «скопирован» остался в карточке', async () => {
+  const user = userEvent.setup()
+  const copied = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined)
+  const { sent } = backend(confirmed(), NEEDED)
+  const panel = await openCard()
+  await user.click(await within(panel).findByRole('button', { name: 'Скопировать ссылку' }))
+  expect(await within(panel).findByRole('status')).toHaveTextContent('Текст со ссылкой скопирован')
+  expect(copied).toHaveBeenCalledWith(TEXT)
+  expect(within(panel).queryByRole('region', { name: 'Анкета о здоровье' })).toBeNull()
+  expect(sent).toEqual([expect.objectContaining({ kind: 'ANAMNESIS', bot: false })])
+})
+
+test('бот не доставил (заблокировал) — без второго нажатия WhatsApp', async () => {
+  const opened = vi.spyOn(window, 'open').mockReturnValue(null)
+  const visit = confirmed()
+  const { sent } = backend({ ...visit, patient: { ...visit.patient, phone: '+996700111222' } }, NEEDED, me, { botFails: true })
+  const panel = await openCard()
+  await userEvent.click(await within(panel).findByRole('button', { name: 'Отправить в Telegram' }))
+  expect(await within(panel).findByText('Анкета отправлена сегодня, ждём ответ')).toBeInTheDocument()
+  expect(sent.map((s) => s.bot)).toEqual([true, false])
+  expect(opened).toHaveBeenCalledTimes(1)
+})
+
+test('ещё не подтвердил — только тихая строка «Анкеты нет · Отправить анкету»', async () => {
+  const { sent } = backend(later(), NEEDED)
+  const panel = await openCard()
+  expect(await within(panel).findByText('Анкеты нет')).toBeInTheDocument()
+  expect(within(panel).queryByRole('region', { name: 'Анкета о здоровье' })).toBeNull()
+  await userEvent.click(within(panel).getByRole('button', { name: 'Отправить анкету' }))
+  expect(await within(panel).findByText('Анкета отправлена сегодня, ждём ответ')).toBeInTheDocument()
+  expect(sent).toHaveLength(1)
+})
+
+test('записался онлайн, заявку приняли — предлагаем сразу; регистратуре тоже, без самой анкеты', async () => {
+  backend(later({ source: 'WEB' }), NEEDED, { ...me, admin: false, reception: true, doctorId: undefined })
+  const panel = await openCard()
+  expect(await within(panel).findByRole('region', { name: 'Анкета о здоровье' })).toBeInTheDocument()
+})
+
+test('анкете больше года — тихая строка «Обновить анкету», даже если приём подтверждён', async () => {
+  backend(confirmed(), { needed: false, old: true, bot: true })
+  const panel = await openCard()
+  expect(await within(panel).findByText('Анкете больше года')).toBeInTheDocument()
+  expect(within(panel).getByRole('button', { name: 'Обновить анкету' })).toBeInTheDocument()
+  expect(within(panel).queryByRole('region', { name: 'Анкета о здоровье' })).toBeNull()
+})
+
+test('анкета заполнена — не предлагаем ничего', async () => {
+  const { asked } = backend(confirmed(), { needed: false, old: false, bot: true })
+  const panel = await openCard()
+  await vi.waitUntil(() => asked() > 0)
+  expect(await within(panel).findByRole('button', { name: /Бакыт М\./ })).toBeInTheDocument()
+  expect(within(panel).queryByText(/[Аа]нкет/)).toBeNull()
+})
+
+test.each([
+  ['заявку ещё не приняли', later({ status: 'REQUESTED' }), me],
+  ['пациент уже пришёл', confirmed({ arrivedAt: '2026-11-11T05:50:00Z' }), me],
+  ['приём прошёл', appointment(10, 1, '09:00', 'Бакыт М.', { reply: 'CONFIRMED' }), me],
+  ['смотрит ассистент', confirmed(), { ...me, admin: false, doctorId: undefined, assistantOf: [1] }],
+] as const)('%s — не предлагаем и сервер не спрашиваем', async (_, visit, who) => {
+  const { asked } = backend(visit as Schemas['AppointmentView'], NEEDED, who as Schemas['BookingViewsMe'])
   const panel = await openCard()
   expect(await within(panel).findByRole('button', { name: /Бакыт М\./ })).toBeInTheDocument()
   await new Promise((r) => setTimeout(r, 50))
-  expect(within(panel).queryByRole('button', { name: '📲 Отправить анкету' })).toBeNull()
-})
-
-test('заявку ещё не приняли, приём прошёл или смотрит ассистент — строки нет, сама ничего не уходит', async () => {
-  const sent = backend(later({ status: 'REQUESTED' }), { items })
-  const panel = await openCard()
-  expect(await within(panel).findByRole('button', { name: /Бакыт М\./ })).toBeInTheDocument()
-  await new Promise((r) => setTimeout(r, 50))
-  expect(within(panel).queryByRole('button', { name: '📲 Отправить анкету' })).toBeNull()
-  expect(sent).toEqual([])
-})
-
-test('прошедший приём — строки нет', async () => {
-  backend(appointment(10, 1, '09:00', 'Бакыт М.'), { items })
-  const panel = await openCard()
-  expect(await within(panel).findByRole('button', { name: /Бакыт М\./ })).toBeInTheDocument()
-  await new Promise((r) => setTimeout(r, 50))
-  expect(within(panel).queryByRole('button', { name: '📲 Отправить анкету' })).toBeNull()
-})
-
-test('ассистент врача видит анкету, но не отправляет (как в медкарте)', async () => {
-  backend(later(), { items }, { ...me, admin: false, doctorId: undefined, assistantOf: [1] })
-  const panel = await openCard()
-  expect(await within(panel).findByRole('button', { name: /Бакыт М\./ })).toBeInTheDocument()
-  await new Promise((r) => setTimeout(r, 50))
-  expect(within(panel).queryByRole('button', { name: '📲 Отправить анкету' })).toBeNull()
+  expect(asked()).toBe(0)
+  expect(within(panel).queryByRole('button', { name: /анкету/ })).toBeNull()
 })

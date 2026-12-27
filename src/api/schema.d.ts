@@ -12244,6 +12244,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{patientId}/home-sign/anamnesis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["anamnesisState"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{patientId}/files/{fileId}": {
         parameters: {
             query?: never;
@@ -25491,6 +25507,13 @@ export interface components {
             telegram: boolean;
             /** @enum {string} */
             lang?: "RU" | "KY";
+        };
+        HomeSignsAnamnesisState: {
+            needed: boolean;
+            old: boolean;
+            /** Format: date-time */
+            sentAt?: string;
+            bot: boolean;
         };
         FileLinksTarget: {
             telegram: boolean;
@@ -51381,6 +51404,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LessonsTarget"];
+                };
+            };
+        };
+    };
+    anamnesisState: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeSignsAnamnesisState"];
                 };
             };
         };

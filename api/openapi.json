@@ -29468,6 +29468,33 @@
         }
       }
     },
+    "/api/patients/{patientId}/home-sign/anamnesis" : {
+      "get" : {
+        "tags" : [ "home-sign-controller" ],
+        "operationId" : "anamnesisState",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HomeSignsAnamnesisState"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/{patientId}/files/{fileId}" : {
       "get" : {
         "tags" : [ "medical-record-controller" ],
@@ -60616,6 +60643,24 @@
           }
         },
         "required" : [ "telegram" ]
+      },
+      "HomeSignsAnamnesisState" : {
+        "properties" : {
+          "needed" : {
+            "type" : "boolean"
+          },
+          "old" : {
+            "type" : "boolean"
+          },
+          "sentAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "bot" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "bot", "needed", "old" ]
       },
       "FileLinksTarget" : {
         "properties" : {
