@@ -156,8 +156,7 @@ test('«Касса → Аналитика»: плитка «Пациенты в 
   renderApp()
   await openAnalyticsSection('Реклама и источники')
   const tile = await screen.findByRole('region', { name: 'Пациенты в боте' })
-  expect(tile).toHaveTextContent('42 %')
-  expect(tile).toHaveTextContent('(120 из 285)')
+  expect(tile).toHaveTextContent('42% — 120 из 285')
   expect(within(tile).getByRole('link', { name: 'Без бота: 165' })).toHaveAttribute('href', '#/patients/nobot')
 })
 

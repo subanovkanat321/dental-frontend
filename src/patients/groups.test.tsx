@@ -249,7 +249,10 @@ test('«Сообщение»: подстановка, предпросмотр, 
 
   const progress = await screen.findByRole('dialog', { name: 'Сообщение группе' })
   expect(sent).toMatchObject({ group: { ready: 'LAPSED_6' }, text: 'Здравствуйте, {имя}! Запишитесь на осмотр.{врач}' })
-  expect(within(progress).getByLabelText('Через бот')).toHaveTextContent('Через бот и WhatsApp: отправлено 0 из 2')
+  expect(within(progress).getByLabelText('Через бот')).toHaveTextContent('Через бот и WhatsApp')
+  // Полоса — капсула с выводом внутри: сколько ушло из скольких
+  expect(within(progress).getByLabelText('Через бот')).toHaveTextContent('Отправлено 0 из 2')
+  expect(within(progress).getByRole('progressbar', { name: 'Отправка группе' })).toHaveAttribute('aria-valuemax', '2')
   expect(within(progress).getByLabelText('Через бот')).toHaveTextContent('из них через WhatsApp с номера клиники: 1')
   expect(within(progress).getByText('Пропущено: 1')).toBeInTheDocument()
   const queue = within(progress).getByLabelText('WhatsApp по очереди')
@@ -261,7 +264,7 @@ test('«Сообщение»: подстановка, предпросмотр, 
   await user.click(within(queue).getByRole('button', { name: '✓ Написали' }))
   expect(await within(progress).findByText('Всем написали ✓')).toBeInTheDocument()
   expect(within(progress).getByLabelText('WhatsApp по очереди')).toHaveTextContent('написали 1 из 1')
-  expect(within(progress).getByLabelText('Через бот')).toHaveTextContent('отправлено 2 из 2')
+  expect(within(progress).getByLabelText('Через бот')).toHaveTextContent('Отправлено 2 из 2')
 })
 
 test('ошибка сервера под текстом — неизвестная подстановка', async () => {
