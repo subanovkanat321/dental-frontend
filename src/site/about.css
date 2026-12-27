@@ -346,7 +346,7 @@ html:has(.about), html:has(.about) body { background: #FFFFFF; }
 .chat-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: color-mix(in srgb, #fff 90%, transparent); color: #10282B; }
 .chat-head strong { display: block; font-size: .95rem; }
 .chat-head small { color: #4A6A6D; font-size: .78rem; }
-.chat-ava { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--accent-soft); }
+.chat-ava, .chat-ava img { display: block; width: 36px; height: 36px; border-radius: 50%; }
 .chat-time { margin-left: auto; color: #4A6A6D; font-size: .8rem; }
 .chat-body { display: flex; flex-direction: column; gap: 10px; padding: 16px 14px; justify-content: flex-end; }
 .chat-row { display: flex; animation: bubble-in .45s cubic-bezier(.2, .8, .2, 1.2) both; }
@@ -380,7 +380,6 @@ html:has(.about), html:has(.about) body { background: #FFFFFF; }
 @keyframes ring { from { transform: scale(.75); opacity: .6; } to { transform: scale(1.5); opacity: 0; } }
 .hub-center { position: absolute; left: 50%; top: 50%; translate: -50% -50%; display: grid; justify-items: center; gap: 2px; color: var(--accent-text);
   font: 700 .95rem var(--display); }
-.hub-center img { filter: brightness(0) invert(1); }
 .hub-node { position: absolute; translate: -50% -50%; display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 16px;
   background: var(--card); border: 1px solid var(--separator); box-shadow: 0 14px 30px -16px rgba(6, 25, 28, .35); font: 600 .95rem var(--ui); white-space: nowrap; }
 .hub-node .ico { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 10px; background: var(--accent-soft); }
@@ -439,8 +438,8 @@ html:has(.about), html:has(.about) body { background: #FFFFFF; }
  * Цвет и «штучки» для телефона (владелец 2026-12-16, по своему видео diagnocat с телефона).
  * Цвет: бирюза Tish осталась, к ней добавлен второй — индиго-фиолетовый; кнопки, выделенные слова, цифры и финал —
  * переливом бирюза → индиго. Только страница /about (CRM не трогаем). Приёмы с видео: шапка-«карточка», полоска
- * прокрутки, Тишка-помощник, плашка со скосом, цифры листаются пальцем, шаги складываются стопкой, вопросы — наклонные
- * «пузыри», каналы — цветные плитки, Тишка в финальной кнопке.
+ * прокрутки, зуб-помощник, плашка со скосом, цифры листаются пальцем, шаги складываются стопкой, вопросы — наклонные
+ * «пузыри», каналы — цветные плитки, зуб в финальной кнопке.
  * ========================================================================================================== */
 .about {
   --brand-a: #0A8278; --brand-b: #5145E8; --brand-c: #9A5CF5;
@@ -478,9 +477,9 @@ html:has(.about), html:has(.about) body { background: #FFFFFF; }
 .final-bg i:nth-child(2) { background: color-mix(in srgb, #C29BFF 40%, transparent); }
 .about-final .about-btn.primary { background: #fff; border-color: #fff; color: #3B3FC9 !important; box-shadow: 0 10px 30px rgb(10 8 60 / .3); }
 .about-final .about-btn.primary:hover { background: #F1EEFF; }
-.about-btn.with-tishka { gap: 10px; }
-.about-btn.with-tishka img { height: 34px; width: auto; margin-block: -6px; animation: tishka-bob 2.6s ease-in-out infinite; }
-@keyframes tishka-bob { 0%, 100% { translate: 0 0; rotate: -4deg; } 50% { translate: 0 -4px; rotate: 4deg; } }
+.about-btn.with-logo { gap: 10px; }
+.about-btn.with-logo img { height: 34px; width: auto; margin-block: -6px; animation: logo-bob 2.6s ease-in-out infinite; }
+@keyframes logo-bob { 0%, 100% { translate: 0 0; rotate: -4deg; } 50% { translate: 0 -4px; rotate: 4deg; } }
 
 /* Полоска прокрутки сверху — где я на странице (где браузер умеет «анимацию от прокрутки») */
 .about-progress { display: none; }
@@ -490,16 +489,16 @@ html:has(.about), html:has(.about) body { background: #FFFFFF; }
   @keyframes about-progress { to { scale: 1 1; } }
 }
 
-/* Плашка со скосом и Тишкой — перед тёмной полосой */
+/* Плашка со скосом и зубом — перед тёмной полосой */
 .about-banner { position: relative; z-index: 2; max-width: 1100px; margin: 0 auto -44px; padding: 26px 150px 26px 32px;
   background: var(--grad); color: #fff; clip-path: polygon(0 14%, 100% 0, 100% 86%, 0 100%); }
 .about-banner p { margin: 0; font: 600 clamp(1.1rem, 2.4vw, 1.6rem)/1.3 var(--display); letter-spacing: -.01em; }
 .about-banner strong { font-weight: 700; color: #DCFFF9; }
-.about-banner img { position: absolute; right: 24px; bottom: -6px; width: 112px; height: auto; rotate: -8deg; }
+.about-banner img { position: absolute; right: 28px; bottom: -14px; width: 84px; height: auto; rotate: 8deg; }
 .about-anim .about-banner[data-reveal] { translate: -40px 0; }
 .about-anim .about-banner[data-reveal].is-in { translate: 0 0; }
-.about-anim .about-banner.is-in img { animation: tishka-peek .9s .3s cubic-bezier(.3, 1.6, .5, 1) both; }
-@keyframes tishka-peek { from { translate: 40px 60px; rotate: 20deg; } to { translate: 0 0; rotate: -8deg; } }
+.about-anim .about-banner.is-in img { animation: tooth-peek .9s .3s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes tooth-peek { from { translate: 40px 60px; rotate: 24deg; } to { translate: 0 0; rotate: 8deg; } }
 
 /* Вопросы — наклонные «пузыри», что выпрямляются при открытии и наведении */
 .about-faq details { transition: rotate .35s ease, translate .35s ease, box-shadow .2s; }
@@ -543,17 +542,17 @@ html:has(.about), html:has(.about) body { background: #FFFFFF; }
   .hub-node { display: grid; justify-items: start; gap: 8px; padding: 14px; border-radius: 18px; border: 0; text-align: left; }
   .hub-node .ico { width: 40px; height: 40px; border-radius: 12px; background: rgb(255 255 255 / .7); font-size: 1.25rem; }
 
-  /* Плашка — во всю ширину, Тишка выглядывает справа */
+  /* Плашка — во всю ширину, зуб выглядывает справа */
   .about-banner { margin-bottom: -36px; padding: 30px 116px 34px 18px; clip-path: polygon(0 10%, 100% 0, 100% 90%, 0 100%); }
   .about-banner p { font-size: 1.05rem; }
-  .about-banner img { right: 8px; width: 96px; }
+  .about-banner img { right: 12px; width: 68px; }
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme=light]) .hub-node { background: color-mix(in srgb, var(--text) 8%, var(--card)) !important; }
 }
 :root[data-theme=dark] .hub-node { background: color-mix(in srgb, var(--text) 8%, var(--card)) !important; }
 @media (prefers-reduced-motion: reduce) {
-  .about-progress, .about-btn.with-tishka img, .about-banner img { animation: none !important; }
+  .about-progress, .about-btn.with-logo img, .about-banner img { animation: none !important; }
   .about-faq details { rotate: 0deg !important; transition: none; }
 }
 

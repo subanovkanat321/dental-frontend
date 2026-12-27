@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import { api, unwrap } from '../api/client'
 import { useBack } from '../lib/back'
 import { copyText } from '../lib/clipboard'
+import { LOGO } from '../lib/logo'
 import { shortDate, somText, todayIn } from '../lib/time'
 import { Loading } from '../layout/Loading'
 import { CloseButton } from '../layout/SheetHead'
@@ -93,7 +94,7 @@ function CaseBody({ c, hideName }: { c: ClinicCase; hideName: boolean }) {
           <h1>{caseName(c, hideName)}</h1>
           <p className="case-period">{periodText(c.period)} · {periodDates(c)}</p>
         </div>
-        <img src="/tishka-icon.svg" alt="" width={48} height={48} />
+        <img src={LOGO} alt="" width={48} height={48} />
       </header>
 
       <section aria-label="Пациенты через Tish">

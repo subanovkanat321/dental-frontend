@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react'
 import { ApiError, signupCities, signupClinics, signupIgClaim, type SignupCity, type SignupClinic } from '../api/client'
 import { Spinner } from '../layout/Loading'
 import { OFFER } from '../lib/brand'
+import { LOGO_BIG } from '../lib/logo'
 
 /** Пример сайта клиники — тот же, что в сообщениях клиникам (бэкенд: ClinicOutreach.EXAMPLE_SITE). Поменяли там — поменять здесь. */
 export const EXAMPLE_SITE = '/c/55911e8d'
@@ -56,7 +57,7 @@ export function IgLanding({ go = (url: string) => window.location.assign(url) }:
   return (
     <main className="site-page ig-page tish-look">
       <header className="site-hero ig-hero">
-        <a className="site-hero-home" href="/go" aria-label="Tish — все ссылки"><img src={`${import.meta.env.BASE_URL}tishka.svg`} alt="" width={72} height={69} /></a>
+        <a className="site-hero-home" href="/go" aria-label="Tish — все ссылки"><img src={LOGO_BIG} alt="" width={72} height={72} /></a>
         <div>
           <h1>Tish — бесплатная программа для стоматологии</h1>
           <p>Запись, медкарта и касса, свой сайт клиники с онлайн-записью и каталог tish.kg, где пациенты ищут стоматолога.</p>

@@ -5,6 +5,7 @@ import { SEARCH_FROM, useClinicFilter, withCity } from '../lib/clinicSearch'
 import { languagesText, speaksMore } from '../lib/doctorLanguages'
 import { amenityFlags, CATALOG_FLAGS, catalogRows, doctorLanguages, hasFlag, kmText, LANG_LABELS, ONE_IS_ENOUGH, PRICE_CHIPS, useCatalogFlags, type CatalogEntry, type CatalogFlag } from '../lib/catalogFilter'
 import { promoDetails, promoPageUrl } from '../lib/catalogPromo'
+import { LOGO } from '../lib/logo'
 import { useNearMe } from '../lib/nearMe'
 import { VERIFIED_TEXTS } from '../lib/verified'
 import { VerifiedBadge } from '../lib/VerifiedBadge'
@@ -223,7 +224,7 @@ export function Directory() {
         </span>
       </SiteHeader>
       <div className="dir-hero">
-        <img src={`${import.meta.env.BASE_URL}tishka.svg`} alt="" width={44} height={42} />
+        <img src={LOGO} alt="" width={44} height={44} />
         <div><h1>{t.title}</h1><p>{t.tagline}</p></div>
       </div>
       <InAppHint text={t.inAppTop} link="" />

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react'
 
 import { HELP_FORM, HELP_OFFER, OFFER } from '../lib/brand'
+import { LOGO_TOOTH } from '../lib/logo'
 import { CompareTable, NotYetList } from './CompareTable'
 import { CRM_FAQ } from './crmFaq'
 import { SiteHeader } from './SiteHeader'
@@ -108,7 +109,7 @@ export function Crm() {
       </div>
 
       <section className="tl-band">
-        <img src={`${import.meta.env.BASE_URL}tishka.svg`} alt="" width={96} height={91} loading="lazy" />
+        <img src={LOGO_TOOTH} alt="" width={65} height={92} loading="lazy" />
         <div>
           <h2>Клиника готова за 5 минут</h2>
           <p>Зарегистрируйтесь сами или оставьте номер — подключим и перенесём пациентов из Excel бесплатно.</p>

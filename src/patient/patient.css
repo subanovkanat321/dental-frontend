@@ -18,7 +18,7 @@
 .lang-switch button[aria-pressed=true] { border-color: var(--accent); color: var(--link); font-weight: 700; }
 
 .hero { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 18px; background: var(--accent-soft); }
-.hero img { flex: none; width: 72px; height: 72px; }
+.hero img { flex: none; width: 72px; height: 72px; object-fit: contain; }
 .hero img.hero-photo { border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 3px var(--card); }
 .hero p { margin: 4px 0 0; color: var(--hint); font-size: .92rem; white-space: pre-line; }
 .hero-doctor { color: var(--link); font-weight: 700; }

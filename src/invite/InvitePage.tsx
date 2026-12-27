@@ -7,6 +7,7 @@ import { PhoneInput } from '../clinic/PhoneInput'
 import { phoneFromInput } from '../clinic/phone'
 import { Loading } from '../layout/Loading'
 import { NewPasswordFields } from '../layout/PasswordFields'
+import { LOGO_BIG } from '../lib/logo'
 import { passwordProblem } from '../lib/password'
 
 type Done = { fullName: string; roleText: string }
@@ -63,7 +64,7 @@ export function InvitePage() {
   return (
     <div className="center login invite-page">
       <div className="login-card">
-        <img src={`${import.meta.env.BASE_URL}tishka.svg`} alt="Тишка — талисман Tish" width={110} height={105} />
+        <img src={LOGO_BIG} alt="Tish" width={88} height={88} />
         {body}
       </div>
     </div>

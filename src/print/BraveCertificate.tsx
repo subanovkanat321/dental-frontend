@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { useBack } from '../lib/back'
+import { LOGO_TOOTH } from '../lib/logo'
 import { CloseButton } from '../layout/SheetHead'
 import { canPrint } from './paper'
 import './brave.css'
@@ -84,7 +85,7 @@ function BraveSheet({ cert, onClose }: { cert: Certificate; onClose: () => void 
       </div>
       <article className="brave-sheet" aria-label="Сертификат «Смелый пациент»">
         <div className="brave-frame">
-          <img className="brave-mascot" src={`${import.meta.env.BASE_URL}tishka.svg`} alt="" width={120} height={114} />
+          <img className="brave-tooth" src={LOGO_TOOTH} alt="" width={85} height={120} />
           <p className="brave-kicker">Сертификат</p>
           <h1 className="brave-title">Смелый пациент</h1>
           <p className="brave-for">вручается</p>

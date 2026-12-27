@@ -5,6 +5,7 @@ import { DEMO_PATH } from '../lib/demo'
 import { TishHero } from './TishHero'
 import { TOUR_START, TOUR_STEPS, TOUR_TRY } from './tourSteps'
 import { getJson, useDemoEnabled, type Links } from './web'
+import { LOGO } from '../lib/logo'
 import { waLink } from '../lib/phone'
 import './tour.css'
 
@@ -81,7 +82,7 @@ export function Tour() {
     <div className="tour">
       <header className="tour-top">
         <a className="tour-brand" href="/about" aria-label="Tish — всё о программе">
-          <img src={`${import.meta.env.BASE_URL}tishka-icon.svg`} alt="" width={20} height={30} /> Tish</a>
+          <img src={LOGO} alt="" width={32} height={32} /> Tish</a>
         <nav className="tour-top-links" aria-label="Ссылки">
           <a href="/about">О Tish</a>
           <a href="/login">Вход для клиники</a>

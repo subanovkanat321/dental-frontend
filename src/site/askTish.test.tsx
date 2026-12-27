@@ -39,7 +39,7 @@ test('лимит или ошибка — текст сервера в чате �
   expect(within(chat).getByRole('link', { name: 'Подключить клинику' })).toBeInTheDocument()
 })
 
-test('/about: Тишка вместо пилюли — кружок «Вопрос о Tish?» открывает тот же чат, закрывается кнопкой «Закрыть»', async () => {
+test('/about: зуб вместо пилюли — кружок «Вопрос о Tish?» открывает тот же чат, закрывается кнопкой «Закрыть»', async () => {
   render(<AskTish raised mascot />)
   await userEvent.click(screen.getByRole('button', { name: 'Вопрос о Tish?' }))
   const chat = screen.getByRole('dialog', { name: 'Вопрос о Tish' })

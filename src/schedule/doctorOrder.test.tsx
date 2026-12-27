@@ -41,7 +41,7 @@ function backend(who: Schemas['BookingViewsMe'] = three) {
     http.get('*/api/appointments', ({ request }) => HttpResponse.json(
       new URL(request.url).searchParams.get('doctorId') === '1' ? [appointment(10, 1, '10:00', 'Бакыт М.')] : [])),
     http.get('*/api/appointments/counts', () => HttpResponse.json([])),
-    // У каждого свободное окно: пустой день телефон показывает Тишкой, без колонок
+    // У каждого свободное окно: пустой день телефон показывает зубом, без колонок
     http.get('*/api/slots', ({ request }) => {
       const date = new URL(request.url).searchParams.get('date')!
       return HttpResponse.json({ workingDay: true, workStart: '09:00:00', workEnd: '18:00:00', breaks: [],

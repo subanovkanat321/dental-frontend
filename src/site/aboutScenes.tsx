@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 
 import { reducedMotion, useCountUp, useSeen } from './motion'
+import { LOGO, LOGO_TOOTH } from '../lib/logo'
 
 /*
  * «Живые сцены» сайта для клиник (/about, владелец 2026-12-16: «у Diagnocat прям вау — сделай у нас так же»).
@@ -46,7 +47,7 @@ export function ChatScene() {
     <div ref={ref} className="scene chat-scene" role="img"
       aria-label="Переписка: пациент ночью просит записать на чистку, бот предлагает свободное время и записывает, клиника видит новую запись">
       <div className="chat-head" aria-hidden="true">
-        <span className="chat-ava"><img src={`${import.meta.env.BASE_URL}tishka-icon.svg`} alt="" width={16} height={24} /></span>
+        <span className="chat-ava"><img src={LOGO} alt="" width={36} height={36} /></span>
         <span><strong>Стоматология «Тест»</strong><small>бот · отвечает сразу</small></span>
         <span className="chat-time num">23:14</span>
       </div>
@@ -98,7 +99,7 @@ export function HubScene() {
         <circle className="hub-core" cx="300" cy="210" r="46" />
       </svg>
       <span className="hub-center" aria-hidden="true">
-        <img src={`${import.meta.env.BASE_URL}tishka-icon.svg`} alt="" width={26} height={39} /><b>Tish</b>
+        <img src={LOGO_TOOTH} alt="" width={28} height={40} /><b>Tish</b>
       </span>
       {CHANNELS.map((c, i) => (
         <span key={c.label} className="hub-node" aria-hidden="true"

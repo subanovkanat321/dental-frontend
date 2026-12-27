@@ -102,17 +102,17 @@
   .tl-hero-bg i, .tl-hero-tooth, .tl-live, .tl-hero-chips li { animation: none !important; }
 }
 
-/* /join: справа — Тишка крупно (ссылка на расписание), плашки вокруг него */
-.join-hero .tl-hero-vis { display: grid; place-items: center; min-height: 220px; }
-.join-hero .join-tishka { display: inline-flex; border-radius: 24px; }
-.join-hero .join-tishka img { width: min(200px, 46vw); height: auto; filter: drop-shadow(0 24px 30px rgba(13, 11, 46, .18));
+/* /join: справа — зуб крупно (ссылка на расписание), плашки вокруг него */
+.join-hero .tl-hero-vis { display: grid; place-items: center; min-height: 330px; }
+.join-hero .join-logo { display: inline-flex; border-radius: 24px; }
+.join-hero .join-logo img { width: min(180px, 42vw); height: auto; filter: drop-shadow(0 24px 30px rgba(13, 11, 46, .18));
   animation: th-bob 4s ease-in-out infinite; }
-.join-hero .tl-hero-chips li:nth-child(1) { left: 0; top: 6%; }
-.join-hero .tl-hero-chips li:nth-child(2) { right: 0; top: 24%; left: auto; }
-.join-hero .tl-hero-chips li:nth-child(3) { left: 0; bottom: 18%; top: auto; }
+.join-hero .tl-hero-chips li:nth-child(1) { left: 0; top: 0; }
+.join-hero .tl-hero-chips li:nth-child(2) { right: 0; top: 14%; left: auto; }
+.join-hero .tl-hero-chips li:nth-child(3) { left: 0; bottom: 8%; top: auto; }
 .join-hero .tl-hero-chips li:nth-child(4) { right: 2%; bottom: 0; }
 @media (max-width: 599px) {
-  .join-hero .tl-hero-vis { min-height: 200px; }
-  .join-hero .join-tishka img { width: 120px; }
+  .join-hero .tl-hero-vis { min-height: 240px; }
+  .join-hero .join-logo img { width: 120px; }
 }
-@media (prefers-reduced-motion: reduce) { .join-hero .join-tishka img { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .join-hero .join-logo img { animation: none; } }

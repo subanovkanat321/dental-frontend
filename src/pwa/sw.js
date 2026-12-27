@@ -15,7 +15,7 @@ const VERSION = '__SW_VERSION__'
 const STATIC_CACHE = `tish-static-${VERSION}`
 const ASSETS_CACHE = `tish-assets-${VERSION}`
 const OFFLINE = '/offline.html'
-const PRECACHE = [OFFLINE, '/manifest.webmanifest', '/tishka-icon.svg', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png']
+const PRECACHE = [OFFLINE, '/manifest.webmanifest', '/logo.png', '/icon-192.png', '/icon-512.png', '/apple-touch-icon.png']
 const NEVER = /^\/(api|web|telegram|doctors|dev|actuator)(\/|$)/
 const STATIC_FILE = /^\/[a-z0-9-]+\.(svg|png|webmanifest)$/
 
@@ -116,7 +116,7 @@ self.addEventListener('push', (event) => {
   event.waitUntil(self.registration.showNotification(title, {
     body: data.body || '',
     icon: '/icon-192.png',
-    badge: '/icon-192.png',
+    badge: '/badge-96.png',
     tag: data.tag || undefined,
     renotify: Boolean(data.tag),
     // Звук задаёт Android (канал уведомлений сайта/приложения); сами просим не «тихо» и вибрацию —

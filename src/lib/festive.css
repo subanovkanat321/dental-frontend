@@ -23,5 +23,5 @@
   .festive { display: none; }
 }
 
-/* Вход в праздники: одна спокойная строка под Тишкой (layout/Login.tsx) */
+/* Вход в праздники: одна спокойная строка под зубом (layout/Login.tsx) */
 .login-festive { margin: 0; color: var(--hint); font-size: .9rem; font-weight: 500; }

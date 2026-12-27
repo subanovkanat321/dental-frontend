@@ -2,6 +2,7 @@ import { Fragment, lazy, Suspense, useEffect, useState, type CSSProperties, type
 
 import { FREE_LINE, HELP_FORM, HELP_OFFER, legalLine, localPhone, OFFER, signupLink, TISH_INSTAGRAM, TISH_INSTAGRAM_NAME, TISH_PHONE, TISH_TELEGRAM, TISH_WHATSAPP, tgHandle, tishWhatsapp, LAB_CABINET } from '../lib/brand'
 import { DEMO_PATH } from '../lib/demo'
+import { LOGO, LOGO_TOOTH } from '../lib/logo'
 import { getJson, useDemoState, type Links } from './web'
 import { ChatScene, HubScene, Marquee, ScrollWords, Stat } from './aboutScenes'
 import ClinicSiteShowcase from './ClinicSiteShowcase'
@@ -322,7 +323,7 @@ export function About() {
       <div className="about-progress" aria-hidden="true" />
       <header className="about-top">
         <a className="about-brand" href="/" aria-label="Tish — на главную tish.kg">
-          <img src={`${import.meta.env.BASE_URL}tishka-icon.svg`} alt="" width={20} height={30} /> Tish</a>
+          <img src={LOGO} alt="" width={32} height={32} /> Tish</a>
         <nav className="about-top-links" aria-label="Разделы">
           <a href="/">Записаться к стоматологу</a>
           <a href="/tour">Тур по Tish</a>
@@ -393,7 +394,7 @@ export function About() {
           {p.id === 'atlas' && (
             <div className="about-banner" data-reveal>
               <p>Сделано в Кыргызстане — <strong>вместе с практикующими стоматологами</strong></p>
-              <img src={`${import.meta.env.BASE_URL}tishka.svg`} alt="" width={120} height={114} loading="lazy" />
+              <img src={LOGO_TOOTH} alt="" width={85} height={120} loading="lazy" />
             </div>
           )}
           <section id={p.id} className={`about-slide about-part${i % 2 ? ' flip' : ''}${p.tone ? ` tone-${p.tone}` : ''}`}
@@ -479,8 +480,8 @@ export function About() {
             <p className="about-lead">{FREE_LINE} Клиника создаётся за пару минут,
               а с переносом данных и настройкой поможем — просто напишите.</p>
             <div className="about-ctas center">
-              <a className="about-btn primary big with-tishka" href={START}>
-                <img src={`${import.meta.env.BASE_URL}tishka-icon.svg`} alt="" width={26} height={39} />{OFFER}</a>
+              <a className="about-btn primary big with-logo" href={START}>
+                <img src={LOGO_TOOTH} alt="" width={26} height={37} />{OFFER}</a>
               {demo !== false && <a className="about-btn big" href={DEMO_PATH} {...(demo ? {} : WAITING)}><span aria-hidden="true">👀</span> Посмотреть демо</a>}
               <a className="about-btn big" href={ABOUT_CONTACTS.whatsapp} target="_blank" rel="noopener noreferrer">
                 <span aria-hidden="true">💬</span> Написать нам в WhatsApp</a>

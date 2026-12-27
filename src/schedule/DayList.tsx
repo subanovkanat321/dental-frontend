@@ -262,7 +262,7 @@ export function DayList({ me, doctors, date, onDate, onOpen, onQuick, onNew, onN
               ) : <div key={g.doctor.id}>{rows}</div>
             })
             // Приёмов нет, но есть свободные окна: врачи и окна — сверху (сразу видно, куда записать),
-            // Тишка «На сегодня записей нет» — под ними
+            // зуб «На сегодня записей нет» — под ними
             const empty = list.length === 0 && (
               <EmptyState title={emptyDayText(date, today)} action={emptyActions}>{offText ?? (date >= today ? 'Нажмите на свободное окно выше, чтобы записать.' : null)}</EmptyState>
             )

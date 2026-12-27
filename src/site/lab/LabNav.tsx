@@ -3,11 +3,11 @@ import type { ReactNode } from 'react'
 import { useLab } from './labContext'
 import { LabIcon, type LabIconName } from './LabIcon'
 import type { LabPageName } from './labRoute'
+import { LOGO } from '../../lib/logo'
 
 export type NavItem = { page: Exclude<LabPageName, 'more'>; tone: string; label: string; badge?: number; bad?: boolean }
 
 const HREF: Record<LabPageName, string> = { home: '#/', orders: '#/orders', clinics: '#/clinics', team: '#/team', money: '#/money', prices: '#/prices', page: '#/page', mine: '#/mine', earned: '#/earned', settings: '#/settings', more: '#/more' }
-const logo = `${import.meta.env.BASE_URL}tishka-icon.svg`
 
 function Badge({ item }: { item: NavItem }) {
   return item.badge ? <span className={item.bad ? 'lab-badge is-bad' : 'lab-badge'}>{item.badge > 99 ? '99+' : item.badge}</span> : null
@@ -18,7 +18,7 @@ export function LabNav({ items, page, name, about, add, lang, onLogout }: { item
   const { tr } = useLab()
   return (
     <aside className="lab-side">
-      <a className="lab-brand" href="#/"><img src={logo} alt="" width="40" height="40" /><span><strong>{name}</strong><small>{about}</small></span></a>
+      <a className="lab-brand" href="#/"><img src={LOGO} alt="" width="40" height="40" /><span><strong>{name}</strong><small>{about}</small></span></a>
       {add && <a className="btn primary" href="#/orders/new"><LabIcon name="plus" size={18} />{add}</a>}
       <nav aria-label={tr('menu')}>
         {items.map((item) => (

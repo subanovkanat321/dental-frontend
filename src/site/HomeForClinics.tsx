@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 
 
 import { HELP_FORM, HELP_OFFER_I18N, localPhone, OFFER_I18N, TISH_INSTAGRAM, TISH_INSTAGRAM_NAME, TISH_PHONE, TISH_TELEGRAM, tgHandle, tishWhatsapp } from '../lib/brand'
 import { DEMO_PATH } from '../lib/demo'
+import { LOGO_BIG } from '../lib/logo'
 import { homeSignupLink } from '../lib/referral'
 import { ClinicResults } from './ClinicResults'
 import { useDemoEnabled, type Links } from './web'
@@ -286,7 +287,7 @@ export function HomeForClinics({ lang, links }: { lang: Lang; links: Links }) {
 
       <section className="home-wrap hc-section reveal" aria-labelledby="hc-final" ref={finalRef}>
         <div className="hc-final">
-          <img className="hc-final-tishka" src={`${import.meta.env.BASE_URL}tishka.svg`} alt="" width={120} height={114} loading="lazy" />
+          <img className="hc-final-logo" src={LOGO_BIG} alt="" width={84} height={84} loading="lazy" />
           <h2 id="hc-final">{t.finalTitle}</h2>
           <p>{t.finalText}</p>
           <div className="hc-ctas hc-center">

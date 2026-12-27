@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type R
 import { Festive } from '../lib/Festive'
 import { cityName, useClinicFilter, withCity } from '../lib/clinicSearch'
 import { ClinicPicker, type PickState } from './ClinicPicker'
+import { LOGO, LOGO_TOOTH } from '../lib/logo'
 import { PICK_TEXTS, ratingLine, type Reason } from '../lib/pick'
 import { fromPrice, searchClinic, sortedHits, type CatalogService } from '../lib/serviceSearch'
 import { LAB_CABINET, LAB_SIGNUP, legalLine, localPhone, OFFER_I18N, TISH_INSTAGRAM, TISH_INSTAGRAM_NAME, TISH_PHONE, TISH_TELEGRAM, TISH_WHATSAPP, tgHandle, tishWhatsapp } from '../lib/brand'
@@ -239,7 +240,7 @@ export function Home({ signedIn }: { signedIn?: () => void } = {}) {
       <header className={scrolled ? 'home-top scrolled' : 'home-top'}>
         <div className="home-wrap home-top-row">
           <a className="home-brand" href="/" aria-label="Tish — на главную">
-            <img src={`${import.meta.env.BASE_URL}tishka-icon.svg`} alt="" width={20} height={30} />
+            <img src={LOGO} alt="" width={32} height={32} />
             <span>Tish</span>
           </a>
           <nav className="home-nav" aria-label={t.nav}>
@@ -365,11 +366,11 @@ export function Home({ signedIn }: { signedIn?: () => void } = {}) {
           <TelegramPerks lang={lang} compact className="home-tg-perks" />
         </section>
 
-        {/* Плашка со скосом и Тишкой (как на /about) — перед главой «Для клиник» */}
+        {/* Плашка со скосом и зубом (как на /about) — перед главой «Для клиник» */}
         <div className="home-wrap home-banner-wrap reveal">
           <a className="home-banner" href="/about">
             <span>{t.banner[0]}<strong>{t.banner[1]}</strong>{t.banner[2]}</span>
-            <img src={`${import.meta.env.BASE_URL}tishka.svg`} alt="" width={120} height={114} loading="lazy" />
+            <img src={LOGO_TOOTH} alt="" width={85} height={120} loading="lazy" />
           </a>
         </div>
 
@@ -380,7 +381,7 @@ export function Home({ signedIn }: { signedIn?: () => void } = {}) {
       <footer className="home-footer">
         <div className="home-wrap home-footer-grid">
           <div className="home-footer-brand">
-            <span className="home-brand"><img src={`${import.meta.env.BASE_URL}tishka-icon.svg`} alt="" width={16} height={24} /><span>Tish</span></span>
+            <span className="home-brand"><img src={LOGO} alt="" width={28} height={28} /><span>Tish</span></span>
             <span>{t.made} 🇰🇬</span>
             <span>{t.footerAbout}</span>
           </div>
@@ -578,7 +579,7 @@ function BookingPreview({ t, book, onBook }: { t: Texts['preview']; book: string
         </div>
         <button type="button" className="home-preview-btn" onClick={onBook}>{book}</button>
       </div>
-      <img className="home-preview-tishka" src={`${import.meta.env.BASE_URL}tishka.svg`} alt="" width={132} height={125} />
+      <img className="home-preview-tooth" src={LOGO_TOOTH} alt="" width={92} height={130} />
       {/* Плашки того, что пациент получит после записи — всплывают и мягко парят вокруг примера */}
       <ul className="home-floats" aria-hidden="true">
         {t.floats.map((f, i) => <li key={f} style={{ '--i': i } as CSSProperties}>{f}</li>)}

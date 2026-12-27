@@ -7,7 +7,7 @@ import { server } from '../test/server'
 import { EmptyState } from './EmptyState'
 import { Loading, LOADING_DELAY_MS, Spinner } from './Loading'
 
-/** Пустые состояния (полупрозрачный Тишка + фраза) и «Загрузка…» со спиннером через 300 мс. */
+/** Пустые состояния (полупрозрачный зуб + фраза) и «Загрузка…» со спиннером через 300 мс. */
 afterEach(() => {
   vi.useRealTimers()
   vi.unstubAllGlobals()
@@ -42,7 +42,7 @@ test('спиннер в кнопке не меняет её имя', () => {
   expect(screen.getByRole('button', { name: 'Сохраняем…' })).toBeInTheDocument()
 })
 
-test('EmptyState: Тишка — картинка для глаз (aria-hidden), текст и действие — для всех', () => {
+test('EmptyState: зуб — картинка для глаз (aria-hidden), текст и действие — для всех', () => {
   const { container } = render(<EmptyState title="Пациентов пока нет" action={<button type="button">Добавить</button>}>Они появятся с первой записью.</EmptyState>)
   const mark = container.querySelector('svg.empty-mark')
   expect(mark).toHaveAttribute('aria-hidden', 'true')
@@ -60,7 +60,7 @@ test('пустой день словами: сегодня, завтра, дат
   expect(emptyDayText('2026-11-03', today)).toBe('3 ноября записей не было')
 })
 
-test('компьютер: в дне ни одной записи — Тишка и «На сегодня записей нет» над сеткой', async () => {
+test('компьютер: в дне ни одной записи — зуб и «На сегодня записей нет» над сеткой', async () => {
   vi.stubGlobal('matchMedia', (query: string) => ({
     matches: query.includes('min-width'), media: query, addEventListener() {}, removeEventListener() {}, onchange: null,
     addListener() {}, removeListener() {}, dispatchEvent: () => false,

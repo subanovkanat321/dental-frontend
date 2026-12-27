@@ -61,7 +61,7 @@
 .grid-past { position: absolute; left: 0; right: 0; top: 0; background: color-mix(in srgb, var(--page) 70%, transparent); pointer-events: none; z-index: 1; }
 .grid-now { position: absolute; left: 0; right: 0; height: 2px; background: var(--now); z-index: 4; pointer-events: none; transition: top .25s ease-in-out; }
 .grid-loading { padding: 8px; }
-/* Пустой день на компьютере: Тишка поверх сетки, не мешает нажимать на свободные окна */
+/* Пустой день на компьютере: зуб поверх сетки, не мешает нажимать на свободные окна */
 .grid-wrap { position: relative; }
 .grid-empty { position: absolute; left: 56px; right: 0; top: 56px; bottom: 0; z-index: 4; display: flex; align-items: center; justify-content: center; pointer-events: none; }
 /* Водяной знак поверх сетки: без белой подложки, полупрозрачный — линии часов и свободные окна видны насквозь */
@@ -1874,14 +1874,14 @@ button.ds-money:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(
 .staff-login .login-lead { display: none; }
 /* «Подробнее о Tish →» — на телефоне тихой ссылкой под заголовком; на ноутбуке — кнопкой слева (ниже) */
 .staff-login .login-about { color: var(--link); font-size: .92rem; font-weight: 600; text-decoration: none; }
-/* Ноутбук и шире — на всю ширину: слева Тишка, «Вход для клиники» и о Tish, справа Telegram и форма */
+/* Ноутбук и шире — на всю ширину: слева зуб, «Вход для клиники» и о Tish, справа Telegram и форма */
 @media (min-width: 900px) {
   .staff-login .login-card { width: min(1040px, 100%); grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center;
     justify-items: stretch; gap: 0; padding: 0; overflow: hidden; }
   .staff-login :is(.login-intro, .login-main) { display: grid; gap: 14px; align-content: center; }
   .staff-login .login-intro { justify-items: start; text-align: left; align-self: stretch; padding: 56px 48px;
     background: radial-gradient(circle at 0% 0%, var(--accent-soft), transparent 70%); }
-  .staff-login .login-intro img { width: 168px; height: auto; }
+  .staff-login .login-intro img { width: 128px; height: auto; }
   .staff-login .login-intro h1 { margin: 0; font-size: 2.4rem; }
   .staff-login .login-lead { display: block; max-width: 400px; color: var(--hint); font-size: 1.05rem; line-height: 1.5; }
   .staff-login .login-intro .logged-out { text-align: left; }
@@ -2268,7 +2268,7 @@ button.grid-head, .grid-head { border-top: 3px solid var(--doc, transparent); }
   .shell.narrow .brand-row { flex-direction: column; gap: 6px; }
   .shell.narrow .brand-row .sidebar-toggle { margin-left: 0; }
   .shell.narrow .brand { padding: 2px 0 4px; justify-content: center; }
-  .shell.narrow .brand img { width: 20px; height: 30px; }
+  .shell.narrow .brand img { width: 32px; height: 32px; }
   .shell.narrow .brand span, .shell.narrow .clinic, .shell.narrow .nav > span:not(.nav-badge) { display: none; }
   .shell.narrow .nav { justify-content: center; padding: 10px 0; position: relative; }
   .shell.narrow .nav .nav-badge { position: absolute; top: 2px; right: 4px; margin: 0; }

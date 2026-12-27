@@ -234,7 +234,7 @@ test('«Новости Tish»: пост команды у всех слева с
   expect(team).toHaveTextContent('📣 Команда Tish')
   const old = within(chat).getByRole('article', { name: /^Команда Tish,/ })
   expect(old.querySelector('.community-author strong')).toBeNull()
-  expect(old.querySelector('img.community-avatar')).toHaveAttribute('src', expect.stringMatching(/logo\.svg$/))
+  expect(old.querySelector('img.community-avatar')).toHaveAttribute('src', expect.stringMatching(/logo\.png$/))
   expect(old).toHaveTextContent('📣 Команда Tish')
 })
 

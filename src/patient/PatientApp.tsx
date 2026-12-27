@@ -9,6 +9,7 @@ import { usePatientPlatformInfo } from '../api/platform'
 import { download } from '../lib/download'
 import { ask } from '../lib/confirm'
 import { Festive } from '../lib/Festive'
+import { LOGO_TOOTH } from '../lib/logo'
 import { dateOf, formatPhone, slotInstant, todayIn } from '../lib/time'
 import { OfflineNotice } from '../layout/OfflineNotice'
 import { updateAtSafeMoment } from '../pwa/version'
@@ -658,11 +659,11 @@ function LangSwitch({ lang, onChange }: { lang: Lang; onChange: (l: Lang) => voi
   )
 }
 
-/** Шапка: фото врача (если загрузил) или рисунок зуба, заголовок, имя врача и пара слов о нём. */
+/** Шапка: фото врача (если загрузил) или логотип, заголовок, имя врача и пара слов о нём. */
 function Hero({ title, subtitle, doctor, t }: { title: string; subtitle: string; doctor?: { photoUrl?: string; fullName?: string; about?: string }; t: T }) {
   return (
     <div className="hero">
-      <img src={doctor?.photoUrl || `${import.meta.env.BASE_URL}tishka-icon.svg`} alt={doctor?.photoUrl ? t('doctorPhoto') : ''} width={72} height={72}
+      <img src={doctor?.photoUrl || LOGO_TOOTH} alt={doctor?.photoUrl ? t('doctorPhoto') : ''} width={72} height={72}
         className={doctor?.photoUrl ? 'hero-photo' : undefined} />
       <div>
         <h1>{title}</h1>

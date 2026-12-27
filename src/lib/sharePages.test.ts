@@ -21,7 +21,7 @@ test('index.html: «/» — главная для пациентов: title и �
   expect(content(built, 'description')[0]).toContain('Tish (Тиш)')
   expect(built).toContain('<link rel="canonical" href="https://tish.kg/" />')
   expect(content(built, 'og:title')).toEqual(['Tish — запись к стоматологу онлайн'])
-  expect(content(built, 'og:image')).toEqual(['https://tish.kg/assets/og-tish-1.png'])
+  expect(content(built, 'og:image')).toEqual(['https://tish.kg/assets/og-tish-2.jpg'])
   expect(built).not.toContain('noindex')
 })
 

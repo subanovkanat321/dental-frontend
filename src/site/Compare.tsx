@@ -1,4 +1,5 @@
 import { HELP_FORM, HELP_OFFER, OFFER } from '../lib/brand'
+import { LOGO_TOOTH } from '../lib/logo'
 import { CompareTable, NotYetList } from './CompareTable'
 import { LossCalculator } from './LossCalculator'
 import { SiteHeader } from './SiteHeader'
@@ -41,7 +42,7 @@ export function Compare() {
       <LossCalculator />
 
       <section className="tl-band">
-        <img src={`${import.meta.env.BASE_URL}tishka.svg`} alt="" width={96} height={91} loading="lazy" />
+        <img src={LOGO_TOOTH} alt="" width={65} height={92} loading="lazy" />
         <div>
           <h2>Попробуйте на своей клинике</h2>
           <p>Зарегистрируйтесь сами за 5 минут или оставьте номер — поможем подключить и перенести пациентов из Excel.</p>

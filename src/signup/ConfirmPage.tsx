@@ -5,6 +5,7 @@ import { openApp } from '../lib/appOpened'
 import { ApiError, signupEmailConfirm, signupEmailLink } from '../api/client'
 import { Loading, Spinner } from '../layout/Loading'
 import { NewPasswordFields } from '../layout/PasswordFields'
+import { LOGO_BIG } from '../lib/logo'
 import { passwordProblem } from '../lib/password'
 import { NextSteps } from './NextSteps'
 
@@ -96,7 +97,7 @@ export function ConfirmPage({ onDone = () => openApp() }: { onDone?: () => void 
   return (
     <div className="center login invite-page signup-page">
       <div className="login-card">
-        <a href="/about" aria-label="О Tish"><img src={`${import.meta.env.BASE_URL}tishka.svg`} alt="Тишка — талисман Tish" width={96} height={92} /></a>
+        <a href="/about" aria-label="О Tish"><img src={LOGO_BIG} alt="Tish" width={88} height={88} /></a>
         {body}
       </div>
     </div>

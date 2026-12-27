@@ -7,6 +7,7 @@ import { Festive } from '../lib/Festive'
 import { useBack, whenHistorySettled } from '../lib/back'
 import { closeHelpChat, openHelpChat, useHelpChat } from '../lib/helpChat'
 import { WakeIndicator } from '../voice/WakeIndicator'
+import { LOGO } from '../lib/logo'
 import { backToList, useItemOf, type Page } from '../lib/route'
 import { isItemsPage } from './itemPages'
 import { openSub, subHref, useSub } from '../lib/sub'
@@ -585,7 +586,7 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
         <div className="brand-row">
           {/* Логотип — на главную (расписание), как на любом сайте */}
           <button type="button" className="brand" aria-label="На главную — расписание" onClick={() => go('schedule')} {...tipOn('Tish — на главную')}>
-            <img src={`${import.meta.env.BASE_URL}tishka-icon.svg`} alt="" width={24} height={36} />
+            <img src={LOGO} alt="" width={34} height={34} />
             <span>Tish</span>
           </button>
           {me.doctor && !phone && (

@@ -35,7 +35,7 @@ body.site { overflow-x: clip; }
   background: var(--accent-soft); color: var(--link) !important; font-weight: 700; font-size: .9rem; white-space: nowrap; text-decoration: none; }
 .site-signup:hover { background: color-mix(in srgb, var(--accent) 18%, var(--card)); }
 .site-signup-short { display: none; }
-/* Телефон: «Регистрация» коротко, промежутки уже, у знака Tish — только Тишка: «Назад», «Для клиник» и регистрация помещаются в 360px */
+/* Телефон: «Регистрация» коротко, промежутки уже, у знака Tish — только зуб: «Назад», «Для клиник» и регистрация помещаются в 360px */
 @media (max-width: 599px) {
   .site-signup-full { display: none; }
   .site-signup-short { display: inline; }
@@ -58,7 +58,7 @@ body.site { overflow-x: clip; }
   color: var(--hint); font: inherit; font-size: .85rem; cursor: pointer; }
 .site-page .lang-switch button[aria-pressed=true] { border-color: var(--accent); color: var(--link); font-weight: 600; }
 
-/* Шапка страницы: мягкая бирюзовая плашка, Тишка и заголовок — без градиентов и пятен */
+/* Шапка страницы: мягкая бирюзовая плашка, зуб и заголовок — без градиентов и пятен */
 /* /join: «Быстрее — самим» над заявкой — заметной карточкой с большой кнопкой */
 .join-self { display: grid; gap: 12px; padding: 18px 20px; border-radius: 16px; background: var(--accent-soft); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
 .join-self p { margin: 0; font-size: 1.05rem; line-height: 1.45; }
@@ -122,7 +122,7 @@ body.site { overflow-x: clip; }
 .site-message p { margin: 0 0 12px; }
 /*
  * /clinics (2026-12-04, владелец: «слишком много места заняли»): вход для сотрудников — маленькой ссылкой в шапке, вместо
- * большой шапки — тонкая строка: Тишка 44px, заголовок и одна строка подписи (на телефоне без подписи). «Подобрать клинику»
+ * большой шапки — тонкая строка: зуб 44px, заголовок и одна строка подписи (на телефоне без подписи). «Подобрать клинику»
  * с полем и услугами — на первом экране и на ноутбуке, и на телефоне.
  */
 .dir-staff { white-space: nowrap; }
@@ -626,7 +626,7 @@ a.catalog-doctor:focus-visible { outline: 2px solid var(--accent); outline-offse
   background: var(--tl-grad); box-shadow: 0 30px 60px -30px color-mix(in srgb, var(--tl-b) 80%, transparent); }
 .site-page.tish-look .tl-band h2 { color: #fff; font-size: 1.4rem; }
 .tish-look .tl-band p { color: rgba(255, 255, 255, .88); }
-.tish-look .tl-band img { width: 80px; height: auto; }
+.tish-look .tl-band img { width: 62px; height: auto; }
 .tish-look .tl-band .btn { background: #fff; color: var(--tl-b) !important; border: none; }
 .tish-look .tl-band .btn.primary { background: #fff; color: var(--tl-b) !important; box-shadow: 0 10px 24px -12px rgba(0, 0, 0, .4); }
 .tish-look .tl-band .btn:not(.primary) { background: rgba(255, 255, 255, .16); color: #fff !important; }

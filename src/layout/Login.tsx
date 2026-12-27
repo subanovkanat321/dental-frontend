@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { LOGGED_OUT, loginConfig, WEB_CONFIG_KEY, webConfig } from '../api/client'
 import { LAB_CABINET } from '../lib/brand'
 import { Festive } from '../lib/Festive'
+import { LOGO_BIG } from '../lib/logo'
 import { festiveHidden, newYearGreeting } from '../lib/season'
 import { isLoginPath } from '../lib/route'
 import { telegram } from '../lib/telegram'
@@ -75,15 +76,15 @@ export function Login() {
   const viaTelegram = !!config?.telegramLogin && !telegram()
   // Вход по отпечатку / Face ID — дополнительный: сервер настроен и браузер умеет (не Telegram, не приложение из магазина)
   const viaPasskey = !!config?.passkeyLogin && passkeySupported()
-  // Праздничное слово под Тишкой — в те же даты, что новогодний узор; скрыл оформление у себя — и его нет
+  // Праздничное слово под логотипом — в те же даты, что новогодний узор; скрыл оформление у себя — и его нет
   const greeting = festiveHidden() ? null : newYearGreeting()
   return (
     <div className="center login staff-login">
       <Festive />
       <div className="login-card">
-        {/* Компьютер (от 900px) — две колонки: слева Тишка и о Tish, справа Telegram и форма; телефон — одной колонкой, как был */}
+        {/* Компьютер (от 900px) — две колонки: слева логотип и о Tish, справа Telegram и форма; телефон — одной колонкой, как был */}
         <div className="login-intro">
-          <img src={`${import.meta.env.BASE_URL}tishka.svg`} alt="Тишка — талисман Tish" width={147} height={140} />
+          <img src={LOGO_BIG} alt="Tish" width={104} height={104} />
           {greeting && <p className="login-festive">{greeting}</p>}
           {loggedOut && <LoggedOutHint onClose={() => setLoggedOut(false)} />}
           <h1>Вход для клиники</h1>

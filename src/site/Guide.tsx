@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import { openApp, rememberAppOpened } from '../lib/appOpened'
+import { LOGO_BIG } from '../lib/logo'
 import { CHAPTER_ALIAS, ROLES, chaptersFor, sectionId, type GuideRole } from './guide/content'
 import { Figure } from './guide/Figure'
 import { SiteHeader } from './SiteHeader'
@@ -72,8 +73,8 @@ export function Guide() {
     <main className="site-page manual">
       {fromApp ? <AppReturn /> : <SiteHeader />}
       <header className="site-hero manual-hero">
-        {/* Тишка — как логотип: на главную приложения (расписание; без входа — вход) */}
-        <a className="site-hero-home" href="/" onClick={rememberAppOpened} aria-label="Открыть Tish — расписание" title="Открыть расписание"><img src={`${import.meta.env.BASE_URL}tishka.svg`} alt="" width={84} height={80} /></a>
+        {/* Логотип — на главную приложения (расписание; без входа — вход) */}
+        <a className="site-hero-home" href="/" onClick={rememberAppOpened} aria-label="Открыть Tish — расписание" title="Открыть расписание"><img src={LOGO_BIG} alt="" width={84} height={84} /></a>
         <div>
           <h1>Руководство Tish</h1>
           <p>Как работать в Tish: расписание, пациенты, касса, склад и настройки — по шагам, с картинками.
@@ -141,7 +142,7 @@ function GuidePrint({ role, roleTitle }: { role: GuideRole | null; roleTitle?: s
         <button type="button" className="btn primary" onClick={() => window.print()}>Печать или PDF</button>
       </nav>
       <header className="manual-cover">
-        <img src={`${import.meta.env.BASE_URL}tishka.svg`} alt="" width={84} height={80} />
+        <img src={LOGO_BIG} alt="" width={84} height={84} />
         <h1>Инструкция Tish для клиники</h1>
         <p className="manual-cover-role">{roleTitle ? `Для роли: ${roleTitle}` : 'Для всех сотрудников: руководитель, регистратура, врач, ассистент'}</p>
         <p className="hint">Версия от {today}. Свежая версия с поиском — tish.kg/guide. Вопросы — «Помощь → Написать в Tish» в Tish.</p>

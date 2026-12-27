@@ -8,6 +8,7 @@ import { phoneFromInput } from '../clinic/phone'
 import { SiteHeader } from './SiteHeader'
 import { TishHero } from './TishHero'
 import { FREE_LINE, HELP_OFFER, OFFER, signupLink, LAB_CABINET } from '../lib/brand'
+import { LOGO_BIG } from '../lib/logo'
 import { refFromUrl } from '../lib/referral'
 import { getJson, inAppBrowser, type Links, type ReferralInvite } from './web'
 import { waLink } from '../lib/phone'
@@ -23,7 +24,7 @@ const FREE_INCLUDED = [
   'Ваши данные — ваши: выгрузка пациентов и записей в любой момент',
 ]
 
-/** Плашки вокруг Тишки на первом экране — только то, что есть в Tish (без цифр в сомах: на /join цен нет). */
+/** Плашки вокруг зуба на первом экране — только то, что есть в Tish (без цифр в сомах: на /join цен нет). */
 const JOIN_CHIPS = ['📲 Запись в Telegram 24/7', '🔔 Напоминание накануне', '🌐 Свой сайт клиники', '🗣 Русский и кыргызский']
 
 const FEATURES: [string, string, string][] = [
@@ -109,7 +110,7 @@ export function Join() {
   }
   const err = (k: string) => errors[k] && <p className="error">{errors[k]}</p>
   return (
-    // Ноутбук (от 1000px): сверху шапка и Тишка, ниже две колонки — слева о Tish и «Бесплатно», справа заявка в карточке
+    // Ноутбук (от 1000px): сверху шапка и зуб, ниже две колонки — слева о Tish и «Бесплатно», справа заявка в карточке
     <main className="site-page wide join-page tish-look">
       <SiteHeader signup={false} />
       {invite && (
@@ -119,14 +120,14 @@ export function Join() {
           <a className="btn primary" href={startHref}>{OFFER}</a>
         </div>
       )}
-      {/* Первый экран в стиле /about (2026-12-17): зуб на фоне, крупный заголовок; Тишка справа — как логотип, на главную приложения */}
+      {/* Первый экран в стиле /about (2026-12-17): зуб на фоне, крупный заголовок; логотип справа — на главную приложения */}
       <TishHero className="join-hero" pill="Для стоматологий и частных врачей"
         title={<>Запись пациентов для стоматологии — <span className="tl-grad">бесплатно</span></>}
         lead={<><strong>Пациенты записываются сами круглосуточно</strong> — в Telegram и на сайте клиники. Бот напоминает о приёме, а вы видите
           расписание, кассу и долги с телефона или компьютера. Клиника готова за 5 минут.</>}
         visual={(
-          <a className="site-hero-home join-tishka" href="/" onClick={rememberAppOpened} aria-label="Открыть Tish — расписание" title="Открыть расписание">
-            <img src={`${import.meta.env.BASE_URL}tishka.svg`} alt="" width={200} height={190} /></a>
+          <a className="site-hero-home join-logo" href="/" onClick={rememberAppOpened} aria-label="Открыть Tish — расписание" title="Открыть расписание">
+            <img src={LOGO_BIG} alt="" width={180} height={180} /></a>
         )}
         chips={JOIN_CHIPS}>
         <p className="site-ctas"><a className="btn primary" href={startHref}>{OFFER}</a>

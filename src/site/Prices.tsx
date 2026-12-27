@@ -13,6 +13,7 @@ import { getJson, SITE_HOME } from './web'
 import { EstimateDetails, PriceFootnote, UnitNote } from './PriceHonesty'
 import { PriceChecklist } from '../lib/PriceChecklist'
 import { ReportPrice } from './ReportPrice'
+import { LOGO } from '../lib/logo'
 import { checklistForTopic } from '../lib/priceChecklistKind'
 import { Cheapest } from './Cheapest'
 import { LangSwitch } from './LangSwitch'
@@ -48,7 +49,7 @@ export function PriceHeader({ lang, onLang }: { lang: PriceLang; onLang: (l: Pri
         <SignupPill lang={lang} />
         <LangSwitch lang={lang} onChange={onLang} compact />
         <a className="site-brand" href={SITE_HOME} aria-label="Tish">
-          <img src={`${import.meta.env.BASE_URL}tishka-icon.svg`} alt="" width={16} height={24} /><span className="site-brand-name"> Tish</span></a>
+          <img src={LOGO} alt="" width={26} height={26} /><span className="site-brand-name"> Tish</span></a>
       </span>
     </SiteHeader>
   )

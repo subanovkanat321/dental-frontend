@@ -1,6 +1,7 @@
 import { InstallBody } from './InstallApp'
 import { UpdateToast } from './UpdateToast'
 import './pwa.css'
+import { LOGO_BIG } from '../lib/logo'
 
 const POINTS: [string, string][] = [
   ['📅', 'Расписание всех врачей, запись и перенос в пару нажатий'],
@@ -19,7 +20,7 @@ export function DownloadPage() {
   return (
     <main className="download">
       <header className="download-head">
-        <img src={`${import.meta.env.BASE_URL}tishka-icon.svg`} alt="" width={48} height={72} />
+        <img src={LOGO_BIG} alt="" width={64} height={64} />
         <div>
           <p className="hint">Для врачей, регистратуры и руководителей клиник</p>
           <h1>Tish на экране телефона</h1>

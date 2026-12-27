@@ -9,6 +9,7 @@ import { LabIcon } from './LabIcon'
 import { ownText } from './labOwnTexts'
 import { StageBadge } from './LabStage'
 import { LabCard, LabEmpty } from './LabUi'
+import { LOGO } from '../../lib/logo'
 
 export type LinkState = 'loading' | 'ok' | 'gone' | 'offline'
 
@@ -23,7 +24,7 @@ export function LabLink({ lang, onLang, state, gone, onRetry, children }: { lang
   return (
     <div className="lab-app lab-link">
       <header className="lab-link-bar">
-        <span className="lab-link-brand"><img src={`${import.meta.env.BASE_URL}tishka-icon.svg`} alt="" width="34" height="34" />Tish</span>
+        <span className="lab-link-brand"><img src={LOGO} alt="" width="34" height="34" />Tish</span>
         <LangSwitch lang={lang} onChange={(l) => onLang(l as LinkLang)} />
       </header>
       <main className="lab-link-main">

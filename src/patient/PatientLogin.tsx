@@ -8,6 +8,7 @@ import { SiteHeader } from '../site/SiteHeader'
 import { TelegramPerks } from '../site/TelegramPerks'
 import { useSiteLang } from '../site/web'
 import '../site/site.css'
+import { LOGO, LOGO_BIG } from '../lib/logo'
 
 const TEXTS = {
   ru: {
@@ -138,13 +139,13 @@ export function PatientLogin() {
         <span className="site-top-right">
           <LangSwitch lang={lang} onChange={setLang} compact />
           <a className="site-brand" href="/" aria-label={lang === 'ky' ? 'Tish — башкы бет' : 'Tish — главная'}>
-            <img src={`${import.meta.env.BASE_URL}tishka-icon.svg`} alt="" width={16} height={24} /><span className="site-brand-name"> Tish</span></a>
+            <img src={LOGO} alt="" width={26} height={26} /><span className="site-brand-name"> Tish</span></a>
         </span>
       </SiteHeader>
       <div className="patient-login-grid">
       <div className="patient-login-main">
       <header className="site-hero">
-        <img src={`${import.meta.env.BASE_URL}tishka.svg`} alt="" width={72} height={69} />
+        <img src={LOGO_BIG} alt="" width={72} height={72} />
         <div>
           <h1>{t.title}</h1>
           <p>{t.lead}</p>

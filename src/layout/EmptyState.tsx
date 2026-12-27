@@ -1,28 +1,21 @@
 import type { ReactNode } from 'react'
 
-/**
- * Тишка «водяным знаком»: силуэт зуба с шарфом и глазами одним цветом (`currentColor`), без щёк и
- * улыбки — узнаётся талисман Tish, но не спорит с текстом. Прозрачность и цвет задаёт CSS
- * (`.empty-mark`): бирюзовый ~20% в светлой теме, светлый — в тёмной.
- */
-function TishkaMark({ className }: { className?: string }) {
+/** Зуб «водяным знаком»: силуэт одним цветом (`currentColor`), как логотип. Цвет и прозрачность — в CSS (`.empty-mark`). */
+function ToothMark({ className }: { className?: string }) {
   return (
     <svg className={className} viewBox="44 26 212 332" aria-hidden="true" focusable="false">
-      <path d="M60,110 C60,38 122,28 150,56 C178,28 240,38 240,110 C240,170 226,200 216,250 C206,300 196,332 180,332 C162,332 162,282 150,272 C138,282 138,332 120,332 C104,332 94,300 84,250 C74,200 60,170 60,110 Z"
+      <path d="M150,66 C134,42 104,32 82,48 C56,67 53,106 62,142 C68,167 80,184 85,212 C92,252 94,300 107,328 C114,344 131,343 136,326 C143,302 138,262 150,262 C162,262 157,302 164,326 C169,343 186,344 193,328 C206,300 208,252 215,212 C220,184 232,167 238,142 C247,106 244,67 218,48 C196,32 166,42 150,66 Z"
         fill="currentColor" fillOpacity=".35" stroke="currentColor" strokeWidth="10" strokeLinejoin="round" />
-      <path d="M78,214 C110,232 190,232 222,214 L218,240 C186,256 114,256 82,240 Z M196,236 l26,34 l-22,6 Z" fill="currentColor" />
-      <ellipse cx="122" cy="150" rx="15" ry="20" fill="currentColor" />
-      <ellipse cx="180" cy="150" rx="15" ry="20" fill="currentColor" />
     </svg>
   )
 }
 
 /**
- * Пустое состояние: полупрозрачный Тишка, фраза, подсказка и действие — вместо голой серой строки.
- * Обычное — на месте целого экрана или списка (Тишка крупно, по центру); `compact` — мелкий блок
- * внутри карточки (долги, оплаты, снимки): Тишка маленьким значком слева, строкой. `fill` — пустой
+ * Пустое состояние: полупрозрачный зуб, фраза, подсказка и действие — вместо голой серой строки.
+ * Обычное — на месте целого экрана или списка (зуб крупно, по центру); `compact` — мелкий блок
+ * внутри карточки (долги, оплаты, снимки): зуб маленьким значком слева, строкой. `fill` — пустой
  * весь подраздел: без карточки, прямо на фоне страницы, по центру всей свободной высоты до низа окна
- * (Тишка — водяным знаком). В узких местах (карточка справа, форма) — обычный или `compact`.
+ * (зуб — водяным знаком). В узких местах (карточка справа, форма) — обычный или `compact`.
  */
 export function EmptyState({ title, children, action, compact, fill }: {
   title: string
@@ -33,7 +26,7 @@ export function EmptyState({ title, children, action, compact, fill }: {
 }) {
   return (
     <div className={['empty-state', compact ? 'compact' : '', fill ? 'fill' : ''].filter(Boolean).join(' ')}>
-      <TishkaMark className="empty-mark" />
+      <ToothMark className="empty-mark" />
       <div className="empty-body">
         <p className="empty-title">{title}</p>
         {children && <p className="hint">{children}</p>}

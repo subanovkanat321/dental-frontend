@@ -34,7 +34,6 @@ import { applyUi } from './lib/uiVersion'
 import { listenInstallPrompt } from './pwa/pwa'
 import { startVersionCheck } from './pwa/version'
 import { isNativeApp, startNative } from './native/native'
-import { applySeasonIcons } from './lib/season'
 
 // Регистратура держит вкладку открытой весь день: вернулись на вкладку — свежие данные
 // Повторы — retryOnce (api/queryClient.ts): 4xx не повторяем, сеть и 5xx — один раз
@@ -53,8 +52,6 @@ startVersionCheck()
 applyLook()
 // Оформление (v3 по умолчанию; ?ui=v2 — классический вид, ?ui=v1 — старый; lib/uiVersion.ts), тоже до первой отрисовки
 applyUi()
-// Новогодний значок приложения (Тишка в шапке) с 1.12 по 10.01 — сам по датам (lib/season.ts)
-applySeasonIcons()
 telegram()?.onEvent?.('themeChanged', applyLook)
 window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', applyLook)
 

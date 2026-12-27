@@ -6,6 +6,7 @@ import { Loading } from '../layout/Loading'
 import { EmptyState } from '../layout/EmptyState'
 import { amenityFlags, CATALOG_FLAGS, catalogRows, doctorLanguages, hasFlag, kmText, LANG_LABELS, ONE_IS_ENOUGH, PRICE_CHIPS, useCatalogFlags, type CatalogEntry, type CatalogFlag } from '../lib/catalogFilter'
 import { promoDetails } from '../lib/catalogPromo'
+import { LOGO_TOOTH } from '../lib/logo'
 import { useNearMe } from '../lib/nearMe'
 import { VERIFIED_TEXTS } from '../lib/verified'
 import { VerifiedBadge } from '../lib/VerifiedBadge'
@@ -102,7 +103,7 @@ export function FindScreen({ t, lang, me, actions }: { t: T; lang: Lang; me: Sch
     <section className="screen find">
       <BackButton onBack={actions.back} />
       <div className="hero">
-        <img src={`${import.meta.env.BASE_URL}tishka-icon.svg`} alt="" width={72} height={72} />
+        <img src={LOGO_TOOTH} alt="" width={72} height={72} />
         <div><h1>{t('findTitle')}</h1><p>{t('findSub')}</p></div>
       </div>
       <FreeToday t={t} lang={lang} city={filter.city} clinics={clinics} busy={open.isPending}

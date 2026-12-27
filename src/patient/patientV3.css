@@ -13,7 +13,7 @@
     radial-gradient(90vw 50vh at 0% 100%, var(--v3-aura-a), transparent 70%);
 }
 
-/* Шапка с Тишкой или фото врача — залита градиентом, с силуэтом зуба, как баннеры сайта */
+/* Шапка с зубом или фото врача — залита градиентом, с силуэтом зуба, как баннеры сайта */
 .ui-v3 .patient .hero {
   position: relative; overflow: hidden; isolation: isolate; padding: 20px 18px; border-radius: 24px;
   background: var(--v3-grad); color: var(--accent-text); box-shadow: 0 22px 44px -26px var(--v3-glow);
@@ -24,8 +24,8 @@
 }
 .ui-v3 .patient .hero :is(h1, h2, p, .hero-doctor) { color: inherit; }
 .ui-v3 .patient .hero p { opacity: .9; }
-/* Тишка — на светлой «подушке», чтобы рисунок читался на цветном фоне */
-.ui-v3 .patient .hero img:not(.hero-photo) { padding: 6px; border-radius: 20px; background: color-mix(in srgb, #fff 88%, transparent); }
+/* Нет фото врача — зуб с мягкой тенью */
+.ui-v3 .patient .hero img:not(.hero-photo) { width: 56px; filter: drop-shadow(0 6px 10px rgba(3, 46, 58, .4)); }
 .ui-v3 .patient .hero img.hero-photo { box-shadow: 0 0 0 3px color-mix(in srgb, #fff 70%, transparent); }
 
 /* Шаги записи: полоски пройденного и текущего — градиентом */
@@ -78,7 +78,7 @@
 @media (prefers-reduced-motion: reduce) { .ui-v3 .patient .wiz-card:active { transform: none; } }
 
 /* Пустой экран пациента («Пока нет визитов», «Записей пока нет»…) — за фразой большой белый зуб сайта, как в CRM
-   (владелец, 2026-12-19: «как в приложении у врача»); Тишка-значок при этом не нужен */
+   (владелец, 2026-12-19: «как в приложении у врача»); зуб-значок при этом не нужен */
 .ui-v3 .patient .empty-state:not(.compact) { position: relative; isolation: isolate; overflow: clip; min-height: 440px; justify-content: center; }
 .ui-v3 .patient .empty-state:not(.compact)::before {
   content: ''; position: absolute; z-index: -1; inset: 2% 0; background: url('/about/hero-tooth.svg') center / contain no-repeat;

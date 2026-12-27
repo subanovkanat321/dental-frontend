@@ -7,6 +7,7 @@ import { SectionTitle } from '../layout/section'
 import { useHeadSlot } from '../layout/headSlot'
 import { useBack } from '../lib/back'
 import { ask, notify } from '../lib/confirm'
+import { LOGO } from '../lib/logo'
 import { addDays, dateOf, dayTitle, timeOf, todayIn } from '../lib/time'
 import { useMedia } from '../lib/useMedia'
 import {
@@ -329,7 +330,7 @@ function oldTeam(m: Message): boolean {
 function Avatar({ message: m }: { message: Message }) {
   const [broken, setBroken] = useState(false)
   if (oldTeam(m)) {
-    return <img className="community-avatar logo" src={`${import.meta.env.BASE_URL}logo.svg`} alt="" width={32} height={32} />
+    return <img className="community-avatar logo" src={LOGO} alt="" width={32} height={32} />
   }
   if (m.authorPhotoUrl && !broken) {
     return <img className="community-avatar photo" src={m.authorPhotoUrl} alt="" width={32} height={32} loading="lazy" decoding="async"

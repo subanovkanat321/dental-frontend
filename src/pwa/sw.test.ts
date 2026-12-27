@@ -22,7 +22,7 @@ async function dispatch(handler: Handler, event: Record<string, unknown>) {
   await waited
 }
 
-test('push — уведомление с текстом, значком Тишки и tag, куда открыть', async () => {
+test('push — уведомление с текстом, значком Tish и tag, куда открыть', async () => {
   const { handlers, self } = loadWorker()
   const data = { title: 'Новая заявка', body: '🆕 Заявка на завтра', url: '/?appointment=12', tag: 'Новая заявка:appointment=12' }
   await dispatch(handlers.push!, { data: { json: () => data, text: () => JSON.stringify(data) } })

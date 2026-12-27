@@ -5,6 +5,7 @@ import { OFFER, TISH_INSTAGRAM, TISH_INSTAGRAM_NAME } from '../lib/brand'
 import { DEMO_PATH } from '../lib/demo'
 import { ContactLinks } from '../lib/ContactLinks'
 import { getJson, useDemoEnabled, type Links } from './web'
+import { LOGO_BIG } from '../lib/logo'
 import { waLink } from '../lib/phone'
 
 /** Строка-ссылка /go: значок, заголовок, подпись. main — главное действие раздела (залито цветом). */
@@ -42,8 +43,8 @@ export function Go() {
     // Ноутбук: слева — клиникам, справа — пациентам и контакты
     <main className="site-page wide go-page tish-look">
       <header className="site-hero">
-        {/* Тишка — как логотип: на главную приложения (расписание; без входа — вход) */}
-        <a className="site-hero-home" href="/" onClick={rememberAppOpened} aria-label="Открыть Tish — расписание" title="Открыть расписание"><img src={`${import.meta.env.BASE_URL}tishka.svg`} alt="" width={84} height={80} /></a>
+        {/* Логотип — на главную приложения (расписание; без входа — вход) */}
+        <a className="site-hero-home" href="/" onClick={rememberAppOpened} aria-label="Открыть Tish — расписание" title="Открыть расписание"><img src={LOGO_BIG} alt="" width={84} height={84} /></a>
         <div><h1>Tish — программа для стоматологий Кыргызстана</h1><p>Telegram-запись, ИИ-медкарта голосом, касса — в одном приложении</p></div>
       </header>
 

@@ -5,10 +5,10 @@ import type { LinkLang } from '../linkPage'
 import { appText } from './labAppTexts'
 import { LabIcon } from './LabIcon'
 import type { Session } from './useLabSession'
+import { LOGO } from '../../lib/logo'
 
 /** Название лаборатории — не длиннее (как на сервере, LabLogins.NAME_MAX). */
 const NAME_MAX = 80
-const logo = `${import.meta.env.BASE_URL}tishka-icon.svg`
 const PERKS = [['week', 'perkOrders'], ['money', 'perkMoney'], ['team', 'perkTeam'], ['whatsapp', 'perkWrite']] as const
 
 /** Ссылка «Регистрация лаборатории» с других страниц (/l?new=1): форма открыта сразу. */
@@ -30,7 +30,7 @@ export function LabLogin({ lang, onLang, view, busy, onLogin, onCancel }: {
   return (
     <div className="lab-app lab-entry">
       <section className="lab-entry-side">
-        <a className="lab-entry-brand" href="/"><img src={logo} alt="" width="44" height="44" />{tr('app')}</a>
+        <a className="lab-entry-brand" href="/"><img src={LOGO} alt="" width="44" height="44" />{tr('app')}</a>
         <h1>{tr('title')}</h1>
         <p>{tr('lead')}</p>
         <ul>{PERKS.map(([icon, key]) => <li key={key}><span><LabIcon name={icon} size={22} /></span><div><strong>{tr(key)}</strong><small>{tr(`${key}Hint`)}</small></div></li>)}</ul>

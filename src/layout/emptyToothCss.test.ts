@@ -6,7 +6,7 @@ const css = readFileSync('src/ui-v3.css', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '
 
 test('большой зуб фоном — на всех пустых экранах (кроме компактных), как в «Лаборатории»', () => {
   expect(css).toMatch(/\.empty-state:not\(\.compact\)::before \{[^}]*hero-tooth\.svg/)
-  // Тишку больше не показываем: зуб сам говорит «здесь пусто»
+  // зуб больше не показываем: зуб сам говорит «здесь пусто»
   expect(css).toMatch(/\.empty-state:not\(\.compact\) \.empty-mark \{ display: none; \}/)
 })
 

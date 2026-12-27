@@ -17,6 +17,7 @@ import { HELP_FORM, HELP_OFFER, LAB_SIGNUP } from '../lib/brand'
 import { CITIES } from '../lib/clinicSearch'
 import { inAppBrowser } from '../lib/inAppBrowser'
 import { InAppHint } from './InAppHint'
+import { LOGO_BIG } from '../lib/logo'
 import { useQrScreen } from '../lib/qrScreen'
 import { useCountdown } from '../lib/otp'
 import { passwordProblem } from '../lib/password'
@@ -424,11 +425,11 @@ export function SignupPage({ onDone = () => openApp(), userAgent }: { onDone?: (
     )
   }
   return (
-    // Ноутбук (≥900px) — как вход сотрудника: слева Тишка и коротко о Tish, справа форма; телефон — одной колонкой (crm.css)
+    // Ноутбук (≥900px) — как вход сотрудника: слева логотип и коротко о Tish, справа форма; телефон — одной колонкой (crm.css)
     <div className="center login invite-page signup-page staff-login">
       <div className="login-card">
         <div className="login-intro">
-          <a href="/about" aria-label="О Tish"><img src={`${import.meta.env.BASE_URL}tishka.svg`} alt="Тишка — талисман Tish" width={96} height={92} /></a>
+          <a href="/about" aria-label="О Tish"><img src={LOGO_BIG} alt="Tish" width={88} height={88} /></a>
           <p className="login-lead">Tish — онлайн-запись пациентов, расписание, медкарта, касса и склад. Клиника готова за 5 минут —
             с телефона или компьютера.</p>
           <a className="login-about" href="/about">Подробнее о Tish →</a>

@@ -5,6 +5,7 @@ import { groupLabel, groupServices, type ServiceGroup } from '../clinic/services
 import { Loading } from '../layout/Loading'
 import { DoctorArt } from '../lib/DoctorArt'
 import { servicesOfDoctor } from '../lib/doctorServices'
+import { LOGO_TOOTH } from '../lib/logo'
 import { collapseVariants } from '../lib/serviceVariants'
 import { BackButton } from '../lib/MainButton'
 import { textMatches } from '../lib/search'
@@ -607,7 +608,7 @@ function DoctorStep({ t, doctors, chosen, onPick }: { t: T; doctors: WizardDocto
   return (
     <div className="wiz-list">
       <button type="button" className="wiz-card doctor any" aria-pressed={chosen === ANY} onClick={() => onPick(ANY)}>
-        <span className="wiz-avatar" aria-hidden="true"><img src={`${import.meta.env.BASE_URL}tishka-icon.svg`} alt="" width={36} height={36} /></span>
+        <span className="wiz-avatar" aria-hidden="true"><img src={LOGO_TOOTH} alt="" width={27} height={38} /></span>
         <span className="wiz-card-text"><strong>{t('anyDoctor')}</strong><span className="hint">{t('anyDoctorSub')}</span></span>
         <span className="chevron" aria-hidden="true">›</span>
       </button>

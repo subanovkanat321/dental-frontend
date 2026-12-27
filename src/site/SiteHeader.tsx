@@ -1,6 +1,7 @@
 import type { MouseEvent, ReactNode } from 'react'
 
 import { OFFER_I18N, signupLink } from '../lib/brand'
+import { LOGO } from '../lib/logo'
 import { cameFromSite, SITE_HOME } from './web'
 
 /**
@@ -25,7 +26,7 @@ export function SiteHeader({ back = 'Назад', home = SITE_HOME, signup = tru
           <a className="site-about" href="/about">Для клиник</a>
           {signup && <SignupPill />}
           <a className="site-brand" href={SITE_HOME} aria-label="Tish">
-            <img src={`${import.meta.env.BASE_URL}tishka-icon.svg`} alt="" width={16} height={24} /><span className="site-brand-name"> Tish</span></a>
+            <img src={LOGO} alt="" width={26} height={26} /><span className="site-brand-name"> Tish</span></a>
         </span>
       )}
     </nav>
