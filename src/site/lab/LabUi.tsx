@@ -2,9 +2,9 @@ import { useEffect, useId, type ReactNode } from 'react'
 
 import { LabIcon, type LabIconName } from './LabIcon'
 
-/** Экран кабинета: «назад», крупный заголовок, действия справа. */
-export function LabPage({ title, sub, back, actions, children }: { title: string; sub?: ReactNode; back?: { href: string; label: string }; actions?: ReactNode; children: ReactNode }) {
-  useEffect(() => { document.title = `${title} — Tish` }, [title])
+/** Экран кабинета: «назад», крупный заголовок, действия справа. tab — подпись вкладки браузера, если заголовка мало. */
+export function LabPage({ title, tab = `${title} — Tish`, sub, back, actions, children }: { title: string; tab?: string; sub?: ReactNode; back?: { href: string; label: string }; actions?: ReactNode; children: ReactNode }) {
+  useEffect(() => { document.title = tab }, [tab])
   return (
     <div className="lab-page">
       <header className="lab-head">

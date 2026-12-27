@@ -1,26 +1,16 @@
 import { whatsappUrl } from '../../lib/texts'
 import { somText } from '../../lib/time'
-import { appText, shortDay, weekday } from './labAppTexts'
+import { appText } from './labAppTexts'
 import { useLab } from './labContext'
-import { making, nextStage, whenOf, type Stage, type Work } from './labData'
+import { making, nextStage, type Work } from './labData'
 import { LabIcon } from './LabIcon'
 import { orderMessage, ownText } from './labOwnTexts'
+import { DueBadge, StageBadge } from './LabStage'
 
-/** «В работе», «Готово»… — цвет один и тот же в списке, на доске и в карточке заказа. */
-export function StageChip({ stage }: { stage: Stage }) {
-  const { lang, tr } = useLab()
-  return <span className={`lab-stage is-${stage}`}>{stage === 'NEW' ? tr('NEW') : ownText(lang)(stage)}</span>
-}
-
-/** Срок: «сегодня», «завтра», «просрочено · 24 дек». Готовой работе он уже не важен. */
-export function DueChip({ work: w }: { work: Work }) {
-  const { lang, tr, today } = useLab()
-  if (!making(w)) return null
-  const when = whenOf(w.dueOn, today)
-  if (when === 'none') return <span className="lab-due is-none">{tr('none')}</span>
-  const day = shortDay(lang, w.dueOn!)
-  const text = when === 'late' ? `${tr('late')} · ${day}` : when === 'today' || when === 'tomorrow' ? tr(when) : `${weekday(lang, w.dueOn!).name}, ${day}`
-  return <span className={`lab-due is-${when}`}><LabIcon name="clock" size={14} />{text}</span>
+/** Срок строки. Готовой работе он уже не важен. */
+function DueChip({ work: w }: { work: Work }) {
+  const { lang, today } = useLab()
+  return making(w) ? <DueBadge lang={lang} today={today} dueOn={w.dueOn} /> : null
 }
 
 /** Следующий шаг одним нажатием. Своему заказу — сразу с набранным сообщением клинике в WhatsApp, наряду Tish — клиника увидит сама. */
@@ -76,7 +66,7 @@ export function WorkRow({ work: w, clinic = true }: { work: Work; clinic?: boole
           <span className="li-maker">{w.makers && <><LabIcon name="user" size={14} />{w.makers}</>}</span>
           <span className={sum ? `li-sum num ${sum.tone}` : 'li-sum'}>{sum?.text}</span>
         </span>
-        <StageChip stage={w.stage} />
+        <StageBadge lang={lang} stage={w.stage} />
       </a>
       <NextStep work={w} />
     </li>

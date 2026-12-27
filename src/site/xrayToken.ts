@@ -9,7 +9,11 @@ export function clientToken(hash = window.location.hash): string | null {
   return hash.startsWith('#c.') ? xrayToken(hash.slice(3)) : null
 }
 
-/** Секрет постоянной ссылки лаборатории /l#all.<секрет> — все наряды клиники; не похоже — null. */
-export function boardToken(hash = window.location.hash): string | null {
-  return hash.startsWith('#all.') ? xrayToken(hash.slice(5)) : null
+/**
+ * Постоянная ссылка лаборатории /l#all.<секрет> — все наряды клиники; /l#all.<секрет>/12 — открыт наряд № 12 («Назад» телефона
+ * возвращает к списку). Не похоже — null.
+ */
+export function boardLink(hash = window.location.hash): { token: string; number: number | null } | null {
+  const [, token, number] = /^#all\.([^/]+)(?:\/(\d{1,9}))?$/.exec(hash) ?? []
+  return token && xrayToken(token) ? { token, number: number ? Number(number) : null } : null
 }

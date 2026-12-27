@@ -1,5 +1,6 @@
 import { useState } from 'react'
 
+import { quoteClinic } from '../../lib/clinicName'
 import { ask } from '../../lib/confirm'
 import { whatsappUrl } from '../../lib/texts'
 import { dateOf, formatPhone, somText } from '../../lib/time'
@@ -169,7 +170,7 @@ function ClientSide({ client: c }: { client: OwnClient }) {
         )}
       </LabCard>
       {c.open === 0 && c.dueSom === 0 && <button type="button" className="btn lab-quiet" disabled={busy}
-        onClick={() => void sure(own('removeClientAsk', { name: c.name }), own('removeClient'), () => sendSite('DELETE', path), true).then((ok) => { if (ok) go('#/clinics', true) })}>{own('removeClient')}</button>}
+        onClick={() => void sure(own('removeClientAsk', { name: quoteClinic(c.name) }), own('removeClient'), () => sendSite('DELETE', path), true).then((ok) => { if (ok) go('#/clinics', true) })}>{own('removeClient')}</button>}
     </div>
   )
 }

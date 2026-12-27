@@ -6,19 +6,18 @@ import { dateOf, somText } from '../../lib/time'
 import { linkDayText } from '../linkPage'
 import { patchJson, sendSite, type SiteProblem } from '../web'
 import { useLab } from './labContext'
-import { making, whenOf, type Work } from './labData'
 import { LabIcon } from './LabIcon'
 import { LabOwnForm, type OrderDraft } from './LabOwnForm'
 import { LabOwnPay } from './LabOwnPay'
 import { LabOwnRework } from './LabOwnRework'
-import { orderMessage, ownText, rest, STATUSES, type OwnOrder, type OwnStatus } from './labOwnTexts'
+import { orderMessage, ownText, rest, type OwnOrder, type OwnStatus } from './labOwnTexts'
 import { ownClinicHref, ownOrderHref } from './labRoute'
+import { Stepper } from './LabStage'
 import { OrderTeam } from './LabTeam'
 import { LabToothMap } from './LabToothMap'
 import { teethOf } from './labTeethCodes'
 import { LabCard, LabEmpty, LabPage } from './LabUi'
 import { unitsOf } from './labUnits'
-import { DueChip, StageChip } from './LabWorks'
 
 /** «Новый заказ» и правка: одна форма (LabOwnForm). ?like=12 — повторить заказ, ?client=5 — сразу эта клиника. */
 export function LabNewOrder({ query, was }: { query?: URLSearchParams; was?: OwnOrder }) {
@@ -46,7 +45,7 @@ export function LabNewOrder({ query, was }: { query?: URLSearchParams; was?: Own
 
 /** Карточка своего заказа: слева — состояние, работа и кто делает; справа — сообщение клинике, деньги и редкие действия. */
 export function OwnOrderPage({ id, edit }: { id: number; edit: boolean }) {
-  const { lang, tr, data, works, act, move, busy, go } = useLab()
+  const { lang, tr, data, works, act, move, busy, today, go } = useLab()
   const own = ownText(lang)
   const [paying, setPaying] = useState(false)
   const [returning, setReturning] = useState(false)
@@ -68,7 +67,7 @@ export function OwnOrderPage({ id, edit }: { id: number; edit: boolean }) {
       <div className="lab-cols is-even is-order">
         <div className="lab-col">
           <LabCard title={own('status')} className="is-status">
-            <Stepper work={w} onPick={(s) => void move(w, s)} />
+            <Stepper lang={lang} today={today} busy={busy} stage={o.status} dueOn={o.dueOn} onPick={(s) => void move(w, s)} />
             {(o.status === 'DONE' || o.status === 'SHIPPED' || o.status === 'FITTING_READY') && (returning
               ? <LabOwnRework lang={lang} busy={busy} onCancel={() => setReturning(false)} onSave={(dueOn) => void act(() => sendSite('POST', `${path}/rework`, { dueOn })).then((ok) => { if (ok) setReturning(false) })} />
               : <button type="button" className="btn lab-start-btn" onClick={() => setReturning(true)}><LabIcon name="comeback" size={18} />{own('rework')}</button>)}
@@ -109,24 +108,5 @@ export function OwnOrderPage({ id, edit }: { id: number; edit: boolean }) {
         </div>
       </div>
     </LabPage>
-  )
-}
-
-/** Путь работы шагами: пройденное — с галочкой, нажали любой — состояние сохранилось сразу. */
-export function Stepper({ work: w, onPick }: { work: Work; onPick: (status: OwnStatus) => void }) {
-  const { lang, busy, today } = useLab()
-  const own = ownText(lang)
-  const at = STATUSES.indexOf(w.stage as OwnStatus)
-  return (
-    <>
-      <div className="lab-steps-row" role="group" aria-label={own('status')}>
-        {STATUSES.map((s, i) => (
-          <button key={s} type="button" className={`is-${s}${i < at ? ' is-past' : ''}`} aria-pressed={i === at} disabled={busy} onClick={() => onPick(s)}>
-            <span className="lab-step-dot">{i < at ? <LabIcon name="check" size={16} /> : i + 1}</span><span>{own(s)}</span>
-          </button>
-        ))}
-      </div>
-      {making(w) && w.dueOn && <p className={whenOf(w.dueOn, today) === 'late' ? 'lab-nowline is-late' : 'lab-nowline'}><StageChip stage={w.stage} /><DueChip work={w} /></p>}
-    </>
   )
 }

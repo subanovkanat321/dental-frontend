@@ -2,25 +2,39 @@ import { useCallback, useEffect, useState } from 'react'
 
 import type { Schemas } from '../../api/client'
 import { signupLink } from '../../lib/brand'
+import { quoteClinic } from '../../lib/clinicName'
 import { keepLabInvite } from '../../lib/labInvite'
-import { formatPhone, somText } from '../../lib/time'
-import { LangSwitch } from '../LangSwitch'
-import { linkDayText } from '../linkPage'
-import { ownText, workLine } from './labOwnTexts'
+import { whatsappUrl } from '../../lib/texts'
+import { dateOf, formatPhone, somText, todayIn } from '../../lib/time'
 import { getJson, useSiteLang } from '../web'
+import { appText, shortDay } from './labAppTexts'
+import { LabIcon } from './LabIcon'
+import { LabLink, LinkRow, type LinkState } from './LabLink'
+import { LabGroup } from './LabList'
+import { ownText, workLine } from './labOwnTexts'
+import { DueBadge } from './LabStage'
+import { LabCard, LabEmpty, LabPage } from './LabUi'
 
 type Page = Schemas['LabClientViewsClientPage']
 type Order = Schemas['LabClientViewsClientOrder']
 
-/** Страница клиники по ссылке из WhatsApp лаборатории (/l#c.<секрет>, V556 бэкенда): все её работы и сколько к оплате. Без входа. */
+/** Работа готова или отдана, а заплатили не всё. */
+const owes = (o: Order) => (o.status === 'DONE' || o.status === 'SHIPPED') && !o.paid && Boolean(o.priceSom)
+
+/**
+ * Страница клиники по ссылке из WhatsApp лаборатории (/l#c.<секрет>, V556 бэкенда): сколько к оплате, что готово, что делают и что
+ * уже отдали. Без входа; вернулись на вкладку — данные свежие.
+ */
 export function LabClientPage({ token }: { token: string }) {
   const [lang, setLang] = useSiteLang()
   const tr = ownText(lang)
+  const app = appText(lang)
   const [page, setPage] = useState<Page | null>(null)
-  const [state, setState] = useState<'loading' | 'ok' | 'gone' | 'offline'>('loading')
+  const [state, setState] = useState<LinkState>('loading')
+  const today = todayIn()
   const load = useCallback(() => getJson<Page>(`/web/l/client/${token}`).then(({ status, data }) => {
     if (data) setPage(data)
-    setState((was) => data ? 'ok' : status === 0 ? (was === 'ok' ? 'ok' : 'offline') : 'gone')
+    setState((was) => data ? 'ok' : status !== 0 ? 'gone' : was === 'ok' ? 'ok' : 'offline')
   }), [token])
   useEffect(() => {
     void load()
@@ -28,49 +42,57 @@ export function LabClientPage({ token }: { token: string }) {
     document.addEventListener('visibilitychange', onVisible)
     return () => document.removeEventListener('visibilitychange', onVisible)
   }, [load])
-  useEffect(() => { if (page) document.title = `${tr('pageTitle')} — ${page.labName}` }, [page, lang]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const group = (label: string, list: Order[]) => list.length > 0 && (
-    <section className="supplier-card" aria-label={label}>
-      <h2>{label} <span className="hint">{list.length}</span></h2>
-      <ul className="lab-board">
-        {list.map((o) => (
-          <li key={o.number} className="lab-task">
-            <span className="lab-board-top"><strong>№ {o.number}</strong><span className="supplier-badge">{tr(o.status)}</span></span>
-            <span className="lab-board-work">{workLine(o)}</span>
-            <span className="hint">{[o.status !== 'DONE' && o.status !== 'SHIPPED' && o.dueOn && tr('due', { date: linkDayText(lang, o.dueOn) }), o.priceSom != null && somText(o.priceSom), o.paid ? tr('paid') : o.paidSom > 0 && tr('paidPart', { paid: somText(o.paidSom), rest: somText(o.priceSom! - o.paidSom) })].filter(Boolean).join(' · ')}</span>
-          </li>
-        ))}
-      </ul>
-    </section>
+  const orders = page?.orders ?? []
+  const ready = orders.filter((o) => o.status === 'DONE' || o.status === 'FITTING_READY')
+  const working = orders.filter((o) => o.status === 'ACCEPTED' || o.status === 'IN_WORK').sort((a, b) => (a.dueOn ?? '9999').localeCompare(b.dueOn ?? '9999'))
+  // Неоплаченное отданное — первым: из него складывается «К оплате»
+  const closed = orders.filter((o) => o.status === 'SHIPPED').sort((a, b) => Number(owes(b)) - Number(owes(a)) || b.statusAt.localeCompare(a.statusAt))
+  const paid = (o: Order) => {
+    if (o.priceSom == null) return null
+    if (o.paid) return <span className="li-sum is-paid num">{somText(o.priceSom)} · {tr('paid')}</span>
+    if (o.paidSom > 0) return <span className={owes(o) ? 'li-sum is-owed num' : 'li-sum num'}>{tr('paidPart', { paid: somText(o.paidSom), rest: somText(o.priceSom - o.paidSom) })}</span>
+    return <span className="li-sum num">{somText(o.priceSom)}{owes(o) && <b className="is-owed"> · {tr('unpaid')}</b>}</span>
+  }
+  const row = (o: Order) => (
+    <LinkRow key={o.number} lang={lang} number={o.number} work={workLine(o)} stage={o.status}>
+      {o.status === 'DONE' || o.status === 'SHIPPED' ? <span>{shortDay(lang, dateOf(o.statusAt))}</span> : <DueBadge lang={lang} today={today} dueOn={o.dueOn} />}
+      {paid(o)}
+    </LinkRow>
   )
+  const group = (label: string, list: Order[], fold = false) => <LabGroup lang={lang} label={label} list={list} row={row} fold={fold} className="lab-card lab-group" listClassName="lab-items" />
   return (
-    <main className="site-page supplier-order lab-order">
-      <LangSwitch lang={lang} onChange={setLang} />
-      {state === 'loading' && <p className="hint">…</p>}
-      {state === 'gone' && <p role="alert">{tr('pageGone')}</p>}
-      {state === 'offline' && <p role="alert">{tr('offline')}</p>}
-      {state === 'ok' && page && (
-        <>
-          <header className="supplier-head">
-            <h1>{tr('pageTitle')}</h1>
-            <p className="hint">{tr('pageFrom', { lab: page.labName, client: page.clientName })}</p>
-            <a className="btn supplier-call" href={`tel:+${page.labPhone}`}>📞 {tr('pageCall')} · <span className="num">{formatPhone(page.labPhone)}</span></a>
-          </header>
-          {page.dueSom > 0 && <p className="supplier-card"><strong>{tr('pageDue', { som: somText(page.dueSom) })}</strong></p>}
-          {page.orders.length === 0 && <p className="supplier-card">{tr('pageEmpty')}</p>}
-          {group(tr('ready'), page.orders.filter((o) => o.status === 'DONE' || o.status === 'FITTING_READY'))}
-          {group(tr('working'), page.orders.filter((o) => o.status === 'ACCEPTED' || o.status === 'IN_WORK'))}
-          {group(tr('closed'), page.orders.filter((o) => o.status === 'SHIPPED'))}
-          <p className="hint small">{tr('pageKeep')}</p>
-          <section className="supplier-card" aria-labelledby="lab-promo">
-            <h2 id="lab-promo">{tr('promoTitle')}</h2>
-            <p>{tr('promo', { lab: page.labName })}</p>
-            <a className="btn primary" href={signupLink('lab')} onClick={() => keepLabInvite(token)}>{tr('promoJoin')}</a>
-            <a className="btn" href="/#/lab" onClick={() => keepLabInvite(token)}>{tr('promoHave')}</a>
-          </section>
-        </>
+    <LabLink lang={lang} onLang={setLang} state={state} gone={tr('pageGone')} onRetry={() => void load()}>
+      {page && (
+        <LabPage title={tr('pageTitle')} tab={`${tr('pageTitle')} — ${page.labName}`} sub={tr('pageFrom', { lab: quoteClinic(page.labName), client: quoteClinic(page.clientName) })}
+          actions={<>
+            <a className="btn" href={whatsappUrl(page.labPhone, tr('msgClient', { client: quoteClinic(page.clientName) }))} target="_blank" rel="noopener noreferrer"><LabIcon name="whatsapp" size={18} />{app('write')}</a>
+            <a className="btn" href={`tel:+${page.labPhone}`} title={formatPhone(page.labPhone)}><LabIcon name="phone" size={18} />{tr('pageCall')}</a>
+          </>}>
+          {orders.length > 0 && (
+            <section className="lab-hero is-client" aria-label={tr('pageDue')}>
+              <p className="lab-hero-sum"><span>{tr('pageDue')}</span><strong className="num">{somText(page.dueSom)}</strong></p>
+              <p className="lab-hero-chips">{ready.length > 0 && <span>{app('readyN', { n: ready.length })}</span>}{working.length > 0 && <span>{app('openN', { n: working.length })}</span>}{page.dueSom === 0 && <span>{app('noDebt')}</span>}</p>
+            </section>
+          )}
+          <div className="lab-cols">
+            <div className="lab-col">
+              {orders.length === 0 && <LabEmpty icon="orders" title={tr('pageEmpty')} />}
+              {group(tr('pageReady'), ready)}
+              {group(tr('working'), working)}
+              {group(tr('closed'), closed, true)}
+            </div>
+            <div className="lab-col">
+              <LabCard title={tr('promoTitle')} className="lab-promo">
+                <p>{tr('promo', { lab: quoteClinic(page.labName) })}</p>
+                <a className="btn primary" href={signupLink('lab')} onClick={() => keepLabInvite(token)}>{tr('promoJoin')}</a>
+                <a className="btn" href="/#/lab" onClick={() => keepLabInvite(token)}>{tr('promoHave')}</a>
+              </LabCard>
+              <p className="hint small">{tr('pageKeep')}</p>
+            </div>
+          </div>
+        </LabPage>
       )}
-    </main>
+    </LabLink>
   )
 }

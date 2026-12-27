@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 import type { Schemas } from '../../api/client'
 import type { LinkLang } from '../linkPage'
@@ -20,20 +20,18 @@ export function useLabOrder(path: string | null, lang: LinkLang) {
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
 
-  const take = (data: OrderPage) => {
+  const take = useCallback((data: OrderPage) => {
     setPage(data)
     setDue(data.labDueOn ?? '')
     setPrice(data.priceSom == null ? '' : String(data.priceSom))
     setComment(data.comment ?? '')
-  }
+  }, [])
 
-  useEffect(() => {
-    if (!path) return
-    void getJson<OrderPage>(path).then(({ status, data }) => {
-      if (data) take(data)
-      setState(data ? 'ok' : status === 0 ? 'offline' : 'gone')
-    })
-  }, [path])
+  const load = useCallback((from: string) => getJson<OrderPage>(from).then(({ status, data }) => {
+    if (data) take(data)
+    setState(data ? 'ok' : status === 0 ? 'offline' : 'gone')
+  }), [take])
+  useEffect(() => { if (path) void load(path) }, [path, load])
 
   const priceValue = price.trim() === '' ? null : Number(price)
   const valid = priceValue == null || (Number.isInteger(priceValue) && priceValue >= 0)
@@ -61,5 +59,5 @@ export function useLabOrder(path: string | null, lang: LinkLang) {
     return false
   }
 
-  return { page, state, due, setDue, price, setPrice, comment, setComment, busy, error, saved, valid, save }
+  return { page, state, due, setDue, price, setPrice, comment, setComment, busy, error, saved, valid, retry: () => { if (path) void load(path) }, save }
 }
