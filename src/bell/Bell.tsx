@@ -28,7 +28,7 @@ export function BellIcon() {
 /**
  * 🔔 Уведомления за 30 дней (V278 бэкенда): всё, что Tish прислал этому сотруднику в приложение или в Telegram.
  * Компьютер — карточка под колокольчиком в меню (в свёрнутом меню — справа от него), телефон — лист снизу (колокольчик
- * в шапке расписания; из «Ещё» — страница {@link BellPage}).
+ * вверху экрана, bell/PhoneBell).
  * Нажали уведомление — прочитано и переход туда, о чём оно (тот же адрес, что у кнопки бота: lib/deepLink; без ссылки —
  * раздел по виду, bell/target.ts).
  */
@@ -132,26 +132,4 @@ function useBellBody(list: ReturnType<typeof useNotices>, mark: ReturnType<typeo
     </div>
   )
   return { unread, body }
-}
-
-/**
- * Телефон, сетка «Ещё» → «Уведомления» (2026-12-10, владелец: «почему все другие вкладки сразу открываются, а здесь
- * подвкладки?»): страница на весь экран, как разделы — шапка «‹ Уведомления» от Shell (MiniHead), адрес #/more/bell,
- * «‹», свайп и «назад» — в сетку. Колокольчик в шапке расписания по-прежнему открывает лист.
- */
-export function BellPage({ onOpen }: { onOpen: (link: string) => void }) {
-  const list = useNotices(true)
-  const mark = useMarkRead()
-  const { unread, body } = useBellBody(list, mark, (n) => onOpen(noticeTarget(n)))
-  return (
-    <section className="bell-page" aria-label="Уведомления">
-      <h1 className="sr-only">Уведомления</h1>
-      {unread > 0 && (
-        <div className="bell-page-actions">
-          <button type="button" className="btn link bell-all" disabled={mark.isPending} onClick={() => mark.mutate(null)}>Прочитать все</button>
-        </div>
-      )}
-      {body}
-    </section>
-  )
 }

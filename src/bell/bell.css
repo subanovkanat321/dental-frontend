@@ -1,4 +1,4 @@
-/* 🔔 Колокольчик (src/bell): кнопка вверху меню (компьютер) и пункт «Ещё» (телефон), список уведомлений за 30 дней */
+/* 🔔 Колокольчик (src/bell): кнопка вверху меню (компьютер) или вверху экрана (телефон), список уведомлений за 30 дней */
 .bell-btn { position: relative; flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0;
   border-radius: var(--radius); background: none; color: var(--hint); cursor: pointer; }
 .bell-btn svg { width: 22px; height: 22px; }
@@ -56,6 +56,9 @@
 .phone-switch-row > .phone-bell { margin-left: auto; }
 .phone-bell { width: 48px; height: 48px; border-radius: 50%; background: var(--v2-card, var(--card)); box-shadow: var(--v2-shadow, none); color: var(--text); }
 .phone-bell svg { width: 24px; height: 24px; }
+/* В строке «Пациенты · Все ▾» и «‹ Пациенты» — рядом с лупой, без круга, как она */
+.head-bell { width: 44px; height: 44px; margin-left: -4px; border-radius: 50%; }
+.head-bell .bell-badge { top: 5px; right: 4px; }
 /* Лист уведомлений на телефоне — над нижним меню, низ списка не прячется под ним */
 @media (max-width: 760px) {
   .bell-card.more-card { top: calc(env(safe-area-inset-top) + 8px); max-height: none; display: flex; flex-direction: column;

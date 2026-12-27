@@ -101,11 +101,6 @@ export function useItemOf(page: Page): string | null {
   return useSyncExternalStore(onHashChange, () => itemOf(page))
 }
 
-/** Страница из сетки «Ещё» на телефоне (#/more/bell — «Уведомления») — новой записью: «‹» и «назад» вернут в сетку. */
-export function openMoreItem(item: string): void {
-  window.location.hash = `/more/${item}`
-}
-
 /** Разделы, у которых на телефоне без пункта в адресе — страница-список пунктов (layout/ItemsList.tsx). */
 const ITEMS_LISTS = ['settings', 'clinic', 'platform']
 

@@ -13,6 +13,7 @@ import { FitMore } from './FitMore'
 import { useTabStrip } from './tabStrip'
 import { Icon } from './Icon'
 import { NavContext, type NavApi } from './useSection'
+import { PhoneBell } from '../bell/PhoneBell'
 import { PhoneSearchButton } from '../search/PhoneSearchButton'
 import { useItemTabsHidden } from './itemPages'
 
@@ -183,8 +184,8 @@ function SubTitleBar({ nav, page, title, subTitle, hint }: { nav: NavApi; page: 
         {hint && !subHelp && <span className="sub-tabs-help">{hint}</span>}
         <span ref={setHelpSlot} className="sub-tabs-help sub-help" />
       </span>
-      {/* Лупа — поиск по приложению (только телефон: на компьютере поиск в меню) */}
-      {phone && <PhoneSearchButton className="sub-bar-search" />}
+      {/* Лупа — поиск по приложению, 🔔 — уведомления (только телефон: на компьютере оба — в меню) */}
+      {phone && <><PhoneSearchButton className="sub-bar-search" /><PhoneBell className="head-bell" /></>}
       {tip && (
         <div className="sect-tip" role="note" onClick={closeTip}>
           <span>Здесь — подразделы «{title}»: {tipNames(nav, page, others)} Нажмите сюда или на «{title}» в нижнем меню.</span>

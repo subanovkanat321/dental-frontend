@@ -47,19 +47,22 @@ afterEach(() => {
   window.history.replaceState(null, '', '/')
 })
 
-test('руководитель: внизу три ежедневных раздела и «Ещё»; в сетке — разделы по правам, «Уведомления» с числом, «Помощь»', async () => {
+test('руководитель: внизу три ежедневных раздела и «Ещё»; в сетке — разделы по правам и «Помощь», без того, что и так под рукой', async () => {
   as(me, 3)
   window.location.hash = '/schedule'
   renderApp()
   await screen.findByRole('navigation', { name: 'Разделы' })
   expect(bottom()).toEqual(['Расписание', 'Пациенты', 'Касса', 'Ещё'])
-  // Число на «Ещё» — сумма чисел значков
-  expect(await within(nav()).findByLabelText('Ещё: непрочитанных уведомлений — 3')).toBeInTheDocument()
+  // Непрочитанные уведомления — числом на 🔔 вверху; на «Ещё» — только то, что ждёт внутри него (здесь ничего)
+  expect(await screen.findByRole('button', { name: 'Уведомления: непрочитанных 3' })).toHaveClass('phone-bell')
+  expect(within(nav()).getByRole('button', { name: 'Ещё' }).querySelector('.nav-badge')).toBeNull()
   const grid = await openGrid()
   expect(window.location.hash).toBe('#/more')
-  expect(tiles(grid)).toEqual(['Для пациента', 'Склад', 'Лаборатория', 'Сообщество', 'Клиника', 'Настройки', 'Уведомления', 'Помощь'])
-  const bell = within(grid).getByRole('button', { name: 'Уведомления · непрочитанных — 3' })
-  expect(bell.querySelector('.nav-badge')).toHaveTextContent('3')
+  // «Сообщество» — вкладка внизу, уведомления — 🔔 вверху: плитками не повторяем (2026-12-27, владелец: «зачем дублировать?»)
+  expect(tiles(grid)).toEqual(['Для пациента', 'Склад', 'Лаборатория', 'Клиника', 'Настройки', 'Помощь'])
+  expect(nav().querySelector('.center-tab')).toHaveTextContent('Сообщество')
+  // Шесть значков — по три в ряд
+  expect(grid.querySelector('.more-grid')).toHaveClass('by-3')
   // Без числа — без кружка
   expect(within(grid).getByRole('button', { name: 'Склад' }).querySelector('.nav-badge')).toBeNull()
   // Свой аватар — лист «Я», поиск — сверху
@@ -74,7 +77,7 @@ test('регистратура: «Касса» внизу; в сетке те ж
   await screen.findByRole('navigation', { name: 'Разделы' })
   expect(bottom()).toEqual(['Расписание', 'Пациенты', 'Касса', 'Ещё'])
   const grid = await openGrid()
-  expect(tiles(grid)).toEqual(['Для пациента', 'Склад', 'Лаборатория', 'Сообщество', 'Клиника', 'Настройки', 'Уведомления', 'Помощь'])
+  expect(tiles(grid)).toEqual(['Для пациента', 'Склад', 'Лаборатория', 'Клиника', 'Настройки', 'Помощь'])
   // «Клиника» регистратуры — без «Кресел» и «До и после» (права те же, что в меню)
   await userEvent.click(within(grid).getByRole('button', { name: 'Клиника' }))
   // Сначала — список пунктов (layout/SectionHub), по её правам

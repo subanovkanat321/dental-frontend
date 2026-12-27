@@ -3079,8 +3079,12 @@ button.status-pill:focus-visible { outline: 2px solid var(--accent); outline-off
    закрывал кнопки шапки («＋ Заказ» в «Лаборатории», аудит 2026-12-03); страница просто сдвигается вниз, пока он открыт */
 .sub-bar.with-tip { height: auto; min-height: 46px; flex-wrap: wrap; padding-top: 4px; }
 .sub-bar.with-tip > .sub-bar-btn, .sub-bar.with-tip > .sub-tabs-helps { height: 38px; }
+/* Перенос — только подсказке: на узком телефоне (320) лупа и 🔔 остаются в строке, название сжимается */
+.sub-bar.with-tip > .sub-bar-btn { flex-basis: 0; }
 .sub-bar .sect-tip { position: relative; top: auto; left: auto; right: auto; flex: 1 0 100%; margin: 8px 6px 10px; z-index: 1; }
 .sub-bar-more { flex: none; margin-left: 2px; }
+/* Самый узкий телефон: название подраздела важнее «+3» (число есть и на разделе в нижнем меню) */
+@media (max-width: 350px) { .sub-bar .sub-bar-more { display: none; } }
 /* Недоступный пункт переключателя (карточка материала: «− Списать» при остатке 0) — бледно, чтобы не путать с обычным */
 .segments button:disabled { opacity: .45; cursor: not-allowed; }
 .sect-tip-close { flex: none; width: 28px; height: 28px; margin: -4px 0; border: 0; border-radius: 50%; background: transparent; color: inherit; font: inherit; cursor: pointer; }
@@ -3276,7 +3280,7 @@ a.menu-item { box-sizing: border-box; text-decoration: none; }
 /* «Ещё» — сетка значков (2026-12-09, layout/MoreGrid.tsx, #/more): свой аватар, поиск, значки по четыре в ряд — плитка в
    оттенке раздела (--ico-*, мягкая заливка, рисунок цветом раздела — читается и в тёмной теме), название под ней, красное
    число в углу плитки. Компьютер — та же сетка в рабочей области (по шесть в ряд), если открыть #/more */
-.more-grid-page { display: grid; gap: 12px; max-width: 720px; }
+.more-grid-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; max-width: 720px; }
 .more-grid-page .more-who-btn { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 4px 12px; border: 0; border-bottom: 1px solid var(--separator);
   border-radius: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .more-grid-page .more-who { display: grid; gap: 2px; flex: 1; min-width: 0; }
@@ -3302,7 +3306,8 @@ a.menu-item { box-sizing: border-box; text-decoration: none; }
 .more-tile[data-section=settings] .more-tile-ico { --tile: var(--ico-settings); }
 .more-tile[data-section=platform] .more-tile-ico { --tile: var(--ico-platform); }
 .more-tile[data-section=help] .more-tile-ico { --tile: var(--ico-help); }
-.more-tile[data-section=bell] .more-tile-ico { --tile: var(--ico-patients); }
+/* Пять или шесть значков — по три: две ровные строки, а не «четыре и один» */
+@media (max-width: 760px) { .more-grid.by-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (min-width: 761px) { .more-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 .more-tile-ico .nav-badge.quiet { background: var(--sunken); color: var(--hint); }
 /* Раздел из «Ещё» на телефоне — шапка «‹ Название» (назад в сетку), «?» и лупа; вкладки подразделов — под ней (не прилипают).
@@ -4613,10 +4618,6 @@ button.history-link:hover .history-text { color: var(--link); }
 .mine-rows { display: grid; gap: 2px; padding: 6px; border-radius: 16px; background: var(--card); box-shadow: 0 0 0 1px var(--separator); }
 .mine-rows .menu-item { min-height: 56px; padding: 6px 12px; font-size: 1rem; }
 .mine-rows .menu-sep { margin: 4px 8px; }
-/* «‹ Уведомления» из сетки «Ещё» (#/more/bell, bell/Bell.tsx BellPage): тот же список, что в листе, — карточкой на странице */
-.bell-page { display: grid; gap: 8px; padding-top: 4px; }
-.bell-page-actions { display: flex; justify-content: flex-end; }
-.bell-page .bell-body { overflow: hidden; border-radius: 16px; background: var(--card); box-shadow: 0 0 0 1px var(--separator); }
 .mine-rows .menu-ico .icon { width: 22px; height: 22px; }
 /* «Мои настройки» (2026-12-10): «кто я» карточкой со «›» в профиль, пункты — значок в плашке, подпись и подсказка,
    строки через тонкую линию; «Выйти» — своей карточкой, красным. Радиус и тень — как карточки «Ещё» (more.css) */

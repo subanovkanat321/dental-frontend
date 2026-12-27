@@ -5,7 +5,7 @@
  */
 .more-grid-page { gap: 12px; }
 .more-card-block {
-  display: grid; gap: 10px; padding: 14px 16px 16px; border-radius: var(--v2-r-card, var(--radius)); background: var(--v2-card, var(--card));
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 14px 16px 16px; border-radius: var(--v2-r-card, var(--radius)); background: var(--v2-card, var(--card));
   box-shadow: var(--v2-shadow, none); color: var(--v2-ink, var(--text));
 }
 .more-grid-page .more-who .hint { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -100,5 +100,5 @@
 /* «Цели врачей ›» под цифрами «Моей клиники сегодня» — строка, как «Мои цифры» врача (стили не в лениво грузимом чанке) */
 .clinic-goals-line { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; padding: 10px 0 0;
   border: 0; border-top: 1px solid var(--separator); border-radius: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.clinic-goals-line > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.clinic-goals-line > span:first-child { min-width: 0; line-height: 1.35; overflow-wrap: break-word; }
 .doctor-profile-item .more-link-actions .btn { padding-inline: 10px; font-size: .85rem; min-width: 0; }

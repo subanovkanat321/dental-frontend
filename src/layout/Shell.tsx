@@ -7,7 +7,7 @@ import { Festive } from '../lib/Festive'
 import { useBack, whenHistorySettled } from '../lib/back'
 import { closeHelpChat, openHelpChat, useHelpChat } from '../lib/helpChat'
 import { WakeIndicator } from '../voice/WakeIndicator'
-import { backToList, openMoreItem, useItemOf, type Page } from '../lib/route'
+import { backToList, useItemOf, type Page } from '../lib/route'
 import { isItemsPage } from './itemPages'
 import { openSub, subHref, useSub } from '../lib/sub'
 import { matches, useMedia } from '../lib/useMedia'
@@ -52,7 +52,8 @@ import { DemoBanner } from '../demo/DemoBanner'
 import { isDemoSession } from '../lib/demo'
 import { PushPrompt } from '../pwa/PushPrompt'
 import { TipOfDay } from '../tips/TipOfDay'
-import { BellIcon, BellPage, BellPanel } from '../bell/Bell'
+import { BellIcon, BellPanel } from '../bell/Bell'
+import { PhoneBell } from '../bell/PhoneBell'
 import { useNoticeSound } from '../bell/useNoticeSound'
 import { useUnread } from '../bell/api'
 import { useFullView } from '../lib/fullView'
@@ -84,8 +85,8 @@ const HELP_PAGES: Page[] = ['schedule', 'patients', 'cash', 'stock']
 
 /**
  * Телефон сотрудника клиники: внизу то, чем работают каждый день, — расписание, пациенты, касса — и «Ещё»: сетка значков
- * остальных разделов (layout/MoreGrid.tsx, #/more), свой аватар, поиск, уведомления и «Помощь» — всё открывается страницей
- * на весь экран со своей шапкой «‹ Название» (аватар — #/me, «Уведомления» — #/more/bell, «Помощь» — #/help).
+ * остальных разделов (layout/MoreGrid.tsx, #/more), свой аватар, поиск и «Помощь» — всё открывается страницей
+ * на весь экран со своей шапкой «‹ Название» (аватар — #/me, «Помощь» — #/help). Уведомления — колокольчик вверху.
  * «Склад» с 2026-12-09 — в «Ещё» (заходят раз в неделю: поставка, заказ; списание идёт из приёма), кроме ассистента:
  * у него нет «Кассы», а склад — его ежедневная работа. Порядок значков — тот же, что в меню компьютера (CLINIC_SECTIONS).
  */
@@ -120,7 +121,7 @@ const NARROW_BY_DEFAULT = '(min-width: 761px) and (max-width: 1366px)'
  * аватар и «Помощь»). Нажатие на раздел — сразу его экран (последний открытый подраздел, с 2026-12-10); повторное
  * нажатие на открытый раздел с подразделами (Пациенты, Касса, Склад) — лист его подразделов над меню (layout/NavSheet.tsx). Над
  * страницей — заголовок «Склад · Материалы ▾» (layout/section.tsx, место — `tabsSlot`), он открывает тот же лист.
- * «Я», «Уведомления» и «Помощь» из «Ещё» — страницами на весь экран, как разделы (с 2026-12-10; до того — листом).
+ * «Я» и «Помощь» из «Ещё» — страницами на весь экран, как разделы (с 2026-12-10; до того — листом).
  */
 export function Shell({ me, page, onNavigate, onOpenLink, children }: {
   me: Me
@@ -208,7 +209,7 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
   // Меню блока «Я» и «Помощи» (компьютер — карточка у кнопки, телефон — лист)
   const [menu, setMenu] = useState<'me' | 'help' | null>(null)
   const meButton = useRef<HTMLButtonElement>(null)
-  // 🔔 Колокольчик (src/bell): компьютер — кнопка вверху меню, у логотипа; телефон — пункт «Ещё» и число на «Ещё»
+  // 🔔 Колокольчик (src/bell): компьютер — кнопка вверху меню, у логотипа; телефон — вверху справа (bell/PhoneBell)
   const [bell, setBell] = useState(false)
   const bellButton = useRef<HTMLButtonElement>(null)
   const unreadNow = useUnread(Boolean(me.doctor)).data?.unread
@@ -365,12 +366,8 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
    * (подразделы внутри раздела меняют адрес заменой — lib/sub, — лишних шагов нет). Открыли по ссылке (кнопка бота,
    * закладка) или ушли в другой раздел — «‹» заменяет адрес на #/more: сетка, без шага «вперёд» обратно.
    */
-  // Где мы для «‹»: раздел, или «bell» — страница «Уведомления» (#/more/bell, тот же раздел more, что и сетка)
-  const moreItem = useItemOf('more')
-  const bellPage = phone && page === 'more' && moreItem === 'bell'
-  const here: string = bellPage ? 'bell' : page
   const [fromGrid, setFromGrid] = useState<string | null>(null)
-  if (fromGrid && fromGrid !== here && here !== 'more') setFromGrid(null)
+  if (fromGrid && fromGrid !== page && page !== 'more') setFromGrid(null)
   const fromMore = (key: Page) => {
     setFromGrid(key)
     go(key)
@@ -378,13 +375,13 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
   const backToGrid = () => {
     // Формы «Клиники» и «Настроек»: несохранённые правки — сначала спросим, как при смене подраздела
     if ((page === 'clinic' || page === 'settings') && !confirmLeave()) return
-    if (fromGrid === here) {
+    if (fromGrid === page) {
       setFromGrid(null)
       window.history.back()
     } else window.location.replace(`${window.location.pathname}${window.location.search}#/more`)
   }
   // Раздел из «Ещё» на телефоне — своя шапка «‹ Название» и вкладки подразделов (layout/section.tsx). Так же — «Помощь»,
-  // «Я» (аватар) и «Уведомления» из сетки: страницы-списки на весь экран, не листы (2026-12-10, владелец: «почему все
+  // «Я» (аватар) из сетки: страницы-списки на весь экран, не листы (2026-12-10, владелец: «почему все
   // другие вкладки сразу открываются, а здесь подвкладки?»). Пункт «Помощи» или «Я» (#/help/guide) — уже свой экран с «‹ Назад»
   const helpItem = useItemOf('help')
   const meItem = useItemOf('me')
@@ -394,7 +391,6 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
     : !phone ? null
     : page === 'help' && !helpItem && me.doctor ? 'Помощь'
     : page === 'me' && !meItem ? 'Мои настройки'
-    : bellPage ? 'Уведомления'
     : null
   const mini = section
   // «Настройки», «Клиника», «Платформа» из «Ещё»: без пункта в адресе — список пунктов (layout/ItemsList), с пунктом — шапка
@@ -559,18 +555,14 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
     setFly(null)
     setMenu((m) => (m === which ? null : which))
   }
-  // «Ещё» (#/more): свой аватар, поиск и значки — разделы по правам роли (те же, что в меню компьютера), уведомления, «Помощь»
+  // «Ещё» (#/more): свой аватар, поиск и значки — разделы по правам роли (те же, что в меню компьютера) и «Помощь». Что и так
+  // под рукой, плиткой не повторяем (2026-12-27, владелец: «они же есть отдельно, зачем дублировать?»): «Сообщество» — вкладка
+  // посередине нижнего меню, уведомления — колокольчик вверху (bell/PhoneBell)
   const tiles: MoreTile[] = [
-    ...extra.map((s) => ({ key: s.key, title: s.title, icon: <Icon name={s.key} />, count: extraSum(s.key),
+    ...extra.filter((s) => !(s.key === 'community' && askAfter)).map((s) => ({ key: s.key, title: s.title, icon: <Icon name={s.key} />, count: extraSum(s.key),
       countLabel: countLabel(s.key, null, s.title, extraSum(s.key)).slice(s.title.length + 2), onOpen: () => fromMore(s.key) })),
-    ...(me.doctor ? [
-      // Страницы, как разделы (а не листы поверх сетки): «‹» и «назад» — обратно в сетку
-      { key: 'bell', title: 'Уведомления', icon: <BellIcon />, count: unread, countLabel: `непрочитанных — ${unread}`, onOpen: () => {
-        setFromGrid('bell')
-        openMoreItem('bell')
-      } },
-      { key: 'help', title: 'Помощь', icon: <Icon name="help" />, count: 0, active: page === 'help', onOpen: () => fromMore('help') },
-    ] : []),
+    // Страница, как разделы (а не лист поверх сетки): «‹» и «назад» — обратно в сетку
+    ...(me.doctor ? [{ key: 'help', title: 'Помощь', icon: <Icon name="help" />, count: 0, active: page === 'help', onOpen: () => fromMore('help') }] : []),
   ]
   const moreGrid = (
     <MoreGrid onSearch={openSearch} tiles={tiles}
@@ -682,7 +674,7 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
             aria-current={page === 'more' ? 'page' : undefined} data-tour="more" onClick={() => {
               setMenu(null)
               setSheet(null)
-              // Открыт лист «Уведомлений» или поиск (их открывают из «Ещё») — «Ещё» просто закрывает его
+              // Открыт лист «Уведомлений» или поиск — «Ещё» просто закрывает его
               if ((bell || search) && phone) {
                 setBell(false)
                 setSearch(false)
@@ -691,8 +683,8 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
               if (page !== 'more') go('more')
             }}>
             <Icon name="more" filled={filled} /> <span>Ещё</span>
-            <NavCount badge n={unread + extraTotal} loud
-              label={extraTotal ? `Ещё: новое — ${unread + extraTotal}` : `Ещё: непрочитанных уведомлений — ${unread}`} />
+            {/* Только то, что ждёт внутри «Ещё»; непрочитанные уведомления — числом на колокольчике вверху */}
+            <NavCount badge n={extraTotal} loud label={`Ещё: новое — ${extraTotal}`} />
           </button>
         </nav>
         {me.doctor && !phone && (
@@ -751,10 +743,10 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
       {/* Напоминания админу (договор) и приглашение в опрос — на главном экране, чтобы не занимать место в каждом разделе;
           «Заполните профиль» и «Что настроить» (2026-11-30) — в «Настройках» и «Я», не над расписанием */}
       <main ref={workspace} className="workspace"><NavContext.Provider value={nav}><DemoBanner />{hub && hubSection ? <>
-          <MiniHead title={hubSection.title} backLabel={`${hubSection.title} — назад к разделу`} onBack={closeSheet}><PhoneSearchButton className="mini-search" /></MiniHead>
+          <MiniHead title={hubSection.title} backLabel={`${hubSection.title} — назад к разделу`} onBack={closeSheet}><PhoneSearchButton className="mini-search" /><PhoneBell className="head-bell" /></MiniHead>
           <SectionHub me={me} section={hubSection} subs={subsBy[hub] ?? []} active={activeSub(hub)} counts={counts} loud={loud}
             onPick={(sub) => goSub(hub, sub)} onClose={closeSheet} />
-        </> : headTitle != null && <MiniHead title={headTitle} onBack={headBack} backLabel={listSub ? `${listSub.title} — назад в список «${miniTitle}»` : undefined}><span className="mini-help" ref={setMiniHelpSlot} /><PhoneSearchButton className="mini-search" /></MiniHead>}<div className={mini ? 'sub-tabs-slot mini' : 'sub-tabs-slot'} ref={setTabsSlot} hidden={hub != null} /><OfflineNotice /><OldBrowserNotice />{page === 'more' && (bellPage ? <BellPage onOpen={(link) => onOpenLink?.(link)} /> : moreGrid)}{page === 'schedule' && <><AdminNotices me={me} />{!demo && <LabInvite />}{!demo && <SurveyInvite me={me} />}<TipOfDay me={me} /></>}{(page === 'settings' || page === 'me') && !demo && <ProfileNotice me={me} />}{page === 'settings' && <SetupHint me={me} />}<div className="hub-under" hidden={hub != null}>{children}</div></NavContext.Provider><PanelModal area={workspace} /></main>
+        </> : headTitle != null && <MiniHead title={headTitle} onBack={headBack} backLabel={listSub ? `${listSub.title} — назад в список «${miniTitle}»` : undefined}><span className="mini-help" ref={setMiniHelpSlot} /><PhoneSearchButton className="mini-search" /></MiniHead>}<div className={mini ? 'sub-tabs-slot mini' : 'sub-tabs-slot'} ref={setTabsSlot} hidden={hub != null} /><OfflineNotice /><OldBrowserNotice />{page === 'more' && moreGrid}{page === 'schedule' && <><AdminNotices me={me} />{!demo && <LabInvite />}{!demo && <SurveyInvite me={me} />}<TipOfDay me={me} /></>}{(page === 'settings' || page === 'me') && !demo && <ProfileNotice me={me} />}{page === 'settings' && <SetupHint me={me} />}<div className="hub-under" hidden={hub != null}>{children}</div></NavContext.Provider><PanelModal area={workspace} /></main>
       {/* Ассистент Tish на компьютере — круглая кнопка внизу справа (с 2026-11-30, владелец: «в ноуте нету помощи внизу
           справа»), пункт «Помощь» в меню остаётся. На телефоне вместо неё — кнопка посередине нижнего меню (askTab, 2026-12-12) */}
       {me.doctor && !phone && HELP_PAGES.includes(page) && !help && (
