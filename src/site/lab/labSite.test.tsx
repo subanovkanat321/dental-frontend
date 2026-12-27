@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
@@ -27,7 +27,8 @@ afterEach(() => window.history.replaceState(null, '', '/'))
 test('Прайс, фото и контакты; длинный прайс — «Все работы»; сообщение в WhatsApp — о работе, а не о записи', async () => {
   const user = open(site)
   expect(await screen.findByRole('heading', { level: 1, name: 'Дент-Арт Проба' })).toBeInTheDocument()
-  expect(document.title).toBe('Зуботехническая лаборатория «Дент-Арт Проба» в Бишкеке — цены и фото работ')
+  // Заголовок вкладки ставит эффект — сразу после отрисовки, а не вместе с ней
+  await waitFor(() => expect(document.title).toBe('Зуботехническая лаборатория «Дент-Арт Проба» в Бишкеке — цены и фото работ'))
   const facts = plain(document.querySelector('.cs-facts')!.textContent!)
   expect(facts).toContain('14видов работ')
   expect(facts).toContain('от 1 000 сомза единицу работы')
