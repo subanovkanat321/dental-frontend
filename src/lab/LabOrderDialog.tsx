@@ -6,6 +6,8 @@ import { useBack } from '../lib/back'
 import { canEditDoctor } from '../lib/roles'
 import { addDays, dateOf, formatPhone, somText, timeOf, todayIn } from '../lib/time'
 import { DirectoryEntryForm, type DirectoryEntryBody, type DirectoryWords } from '../clinic/DirectoryEntryForm'
+import { phoneFromInput, phoneToInput } from '../clinic/phone'
+import { PhoneInput } from '../clinic/PhoneInput'
 import { DateInput } from '../layout/DateInput'
 import { Select } from '../layout/Select'
 import { SheetHead } from '../layout/SheetHead'
@@ -85,7 +87,7 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
   // Для лаборатории (V338): комментарий, пол/возраст (только если впишут сами) и телефон врача для связи
   const [labNote, setLabNote] = useState(order?.labNote ?? '')
   const [patientHint, setPatientHint] = useState(order?.patientHint ?? '')
-  const [contactPhone, setContactPhone] = useState(order?.contactPhone ? `+${order.contactPhone}` : '')
+  const [contactPhone, setContactPhone] = useState(phoneToInput(order?.contactPhone))
   const [forLab, setForLab] = useState(Boolean(order?.labNote || order?.patientHint || order?.contactPhone))
   const [recording, setRecording] = useState(false)
   const [linking, setLinking] = useState(false)
@@ -137,7 +139,7 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
         kindNote: first!.kindNote.trim() || undefined, teeth: first!.teeth.trim() || undefined, shade: first!.shade.trim() || undefined,
         quantity: quantityOf(first!), sentOn, dueOn, fittingAppointmentId: fitting === '' ? undefined : fitting,
         priceSom: money && price.trim() ? Number(price) : undefined, note: note.trim() || undefined,
-        labNote: labNote.trim() || undefined, patientHint: patientHint.trim() || undefined, contactPhone: contactPhone.trim() || undefined,
+        labNote: labNote.trim() || undefined, patientHint: patientHint.trim() || undefined, contactPhone: phoneFromInput(contactPhone) || undefined,
         more: rest.map((w) => ({ kind: w.kind, kindNote: w.kindNote.trim() || undefined, teeth: w.teeth.trim() || undefined,
           shade: w.shade.trim() || undefined, quantity: quantityOf(w) })),
       },
@@ -304,8 +306,8 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
             <div className="row lab-for-lab-row">
               <label className="field"><span>Пол, возраст <span className="hint">— необязательно</span></span>
                 <input value={patientHint} maxLength={20} placeholder="Ж, 40–50" autoComplete="off" onChange={(e) => setPatientHint(e.target.value)} /></label>
-              <label className="field"><span>Телефон врача для связи <span className="hint">— необязательно</span></span>
-                <input value={contactPhone} inputMode="tel" placeholder="0555 123 456" autoComplete="off" onChange={(e) => setContactPhone(e.target.value)} /></label>
+              <div className="field"><span>Телефон врача для связи <span className="hint">— необязательно</span></span>
+                <PhoneInput label="Телефон врача для связи" value={contactPhone} onChange={setContactPhone} invalid={Boolean(err('contactPhone'))} /></div>
             </div>
             <p className="hint small">Имя, телефон и карту пациента лаборатория не видит — только код наряда.</p>
           </>

@@ -1,12 +1,12 @@
 import type { LinkLang } from '../linkPage'
-import { appText, shortDay, weekday } from './labAppTexts'
+import { appText, shortDay, stageName, weekday } from './labAppTexts'
 import { whenOf, type Stage } from './labData'
 import { LabIcon } from './LabIcon'
 import { ownText, STATUSES, type OwnStatus } from './labOwnTexts'
 
-/** «В работе», «Готово»… — цвет один и тот же в списке, на доске, в карточке заказа и на страницах по ссылке. */
-export function StageBadge({ lang, stage }: { lang: LinkLang; stage: Stage }) {
-  return <span className={`lab-stage is-${stage}`}>{stage === 'NEW' ? appText(lang)('NEW') : ownText(lang)(stage)}</span>
+/** «В работе», «Готово»… — цвет один и тот же в списке, на доске, в карточке заказа и на страницах по ссылке. short — в тесной строке. */
+export function StageBadge({ lang, stage, short = false }: { lang: LinkLang; stage: Stage; short?: boolean }) {
+  return <span className={`lab-stage is-${stage}`}>{stageName(lang, stage, short)}</span>
 }
 
 /** Срок: «сегодня», «завтра», «просрочено · 24 дек», дальше — день недели и число. */

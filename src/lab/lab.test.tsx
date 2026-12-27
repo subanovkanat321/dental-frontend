@@ -571,7 +571,7 @@ test('новый наряд: комментарий для лаборатори�
   await waitForSlow(() => expect(within(dialog).getByRole('button', { name: 'Сохранить' })).toBeEnabled())
   await userEvent.click(within(dialog).getByRole('button', { name: 'Сохранить' }))
   await waitForSlow(() => expect(calls.find((c) => c.path === 'create')).toBeDefined())
-  expect(calls.find((c) => c.path === 'create')!.body).toMatchObject({ labNote: 'Прикус в воске', patientHint: 'Ж, 40–50', contactPhone: '0555 123 456' })
+  expect(calls.find((c) => c.path === 'create')!.body).toMatchObject({ labNote: 'Прикус в воске', patientHint: 'Ж, 40–50', contactPhone: '0555123456' })
 })
 
 test('«Установлено» → «Добавить в оплату»: услуга под работу и сумма от сервера, выбор материала, строки уходят в приём', async () => {

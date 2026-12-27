@@ -14,7 +14,7 @@ function Badge({ item }: { item: NavItem }) {
 }
 
 /** Меню слева — компьютер: те же цветные плитки, что в меню клиники. */
-export function LabNav({ items, page, name, about, add, lang, onLogout }: { items: NavItem[]; page: LabPageName; name: string; about: string; add?: string; lang: ReactNode; onLogout: () => void }) {
+export function LabNav({ items, page, name, about, add }: { items: NavItem[]; page: LabPageName; name: string; about: string; add?: string }) {
   const { tr } = useLab()
   return (
     <aside className="lab-side">
@@ -27,15 +27,11 @@ export function LabNav({ items, page, name, about, add, lang, onLogout }: { item
           </a>
         ))}
       </nav>
-      <div className="lab-side-foot">
-        {lang}
-        <button type="button" className="lab-side-out" onClick={onLogout}><LabIcon name="out" size={18} />{tr('logout')}</button>
-      </div>
     </aside>
   )
 }
 
-/** Нижнее меню — телефон: четыре раздела и «＋» посередине; остальное — в «Ещё». */
+/** Нижнее меню — телефон: главные разделы и «＋» посередине; остальное — в «Ещё», а если остались одни «Настройки» — сразу они. */
 export function LabTabs({ items, page, add, badge }: { items: NavItem[]; page: LabPageName; add: boolean; badge: boolean }) {
   const { tr, lab } = useLab()
   const main = lab ? ['home', 'orders', 'clinics'] : ['mine', 'earned']
@@ -45,14 +41,15 @@ export function LabTabs({ items, page, add, badge }: { items: NavItem[]; page: L
   )
   const cut = add ? 2 : shown.length
   const cell = (i: NavItem) => tab(HREF[i.page], i.page, i.label, i.page === page, <Badge item={i} />)
-  const rest = !shown.some((i) => i.page === page)
+  const rest = items.filter((i) => !main.includes(i.page) && i.page !== 'home')
+  const only = rest.length === 1 ? rest[0]! : null
   return (
     <nav className="lab-tabbar" aria-label={tr('menu')}>
       {!lab && add && tab('#/', 'home', tr('home'), page === 'home')}
       {shown.slice(0, cut).map(cell)}
       {add && <a className="lab-tab-add" href="#/orders/new" aria-label={tr('add')}><LabIcon name="plus" size={26} /></a>}
       {shown.slice(cut).map(cell)}
-      {tab('#/more', 'more', tr('more'), page === 'more' || (rest && page !== 'home'), badge ? <span className="lab-dot" /> : undefined)}
+      {only ? cell(only) : tab('#/more', 'more', tr('more'), page === 'more' || rest.some((i) => i.page === page), badge ? <span className="lab-dot" /> : undefined)}
     </nav>
   )
 }

@@ -60,6 +60,10 @@ function split(text: string): [string, string] {
   return i > 0 ? [text.slice(0, i), text.slice(i + 3)] : [text, '']
 }
 
+const TEXT = {
+  ru: { close: 'Закрыть', search: 'Поиск…', searchName: 'Поиск в списке', empty: 'Ничего не нашлось' },
+  ky: { close: 'Жабуу', search: 'Издөө…', searchName: 'Тизмеден издөө', empty: 'Эч нерсе табылган жок' },
+}
 const PHONE = '(max-width: 640px)'
 const isPhone = () => typeof window.matchMedia === 'function' && window.matchMedia(PHONE).matches
 /** С этого числа пунктов сверху появляется поиск. */
@@ -73,7 +77,7 @@ const SEARCH_FROM = 9
  * Клавиатура: ↑ ↓ Enter Esc, как у системного. `<optgroup label>` — группы с заголовками (ARIA
  * role="group"); стрелки идут по пунктам, заголовки пропускают. Поиск — без регистра и «ё/е».
  */
-export function Select({ value, defaultValue, onChange, children, name, required, disabled, className, id, collapsible = false, searchFrom = SEARCH_FROM, valueLabel, ...aria }: {
+export function Select({ value, defaultValue, onChange, children, name, required, disabled, className, id, collapsible = false, searchFrom = SEARCH_FROM, valueLabel, locale = 'ru', ...aria }: {
   value?: string | number
   defaultValue?: string | number
   onChange?: (e: SelectChange) => void
@@ -92,6 +96,8 @@ export function Select({ value, defaultValue, onChange, children, name, required
   searchFrom?: number
   /** Своё содержимое поля вместо текста выбранного пункта (выбор услуги: «🦷 Лечение кариеса · 45 мин» без цены). */
   valueLabel?: ReactNode
+  /** Язык подписей самого списка (поиск, «ничего не нашлось») */
+  locale?: 'ru' | 'ky'
   'aria-label'?: string
 }) {
   const items = itemsOf(children)
@@ -250,11 +256,11 @@ export function Select({ value, defaultValue, onChange, children, name, required
         // Потянуть лист вниз — тоже закрыть (useSwipeDown)
         <div className="ui-select-head" data-sheet-grip="">
           <p className="ui-select-title">{title}</p>
-          <button type="button" className="ui-select-close" aria-label="Закрыть" onClick={() => close(false)}>✕</button>
+          <button type="button" className="ui-select-close" aria-label={TEXT[locale].close} onClick={() => close(false)}>✕</button>
         </div>
       )}
       {searchable && (
-        <input type="search" className="ui-select-search" placeholder="Поиск…" aria-label="Поиск в списке" value={query} autoFocus={!sheet}
+        <input type="search" className="ui-select-search" placeholder={TEXT[locale].search} aria-label={TEXT[locale].searchName} value={query} autoFocus={!sheet}
           aria-controls={listId} aria-activedescendant={shown[active] ? `${auto}-${active}` : undefined}
           onChange={(e) => { setQuery(e.target.value); setActive(0) }} />
       )}
@@ -285,7 +291,7 @@ export function Select({ value, defaultValue, onChange, children, name, required
             </ul>
           </li>
         ))}
-        {!folding && !shown.length && <li className="ui-select-empty" aria-disabled="true">Ничего не нашлось</li>}
+        {!folding && !shown.length && <li className="ui-select-empty" aria-disabled="true">{TEXT[locale].empty}</li>}
       </ul>
     </div>
   )

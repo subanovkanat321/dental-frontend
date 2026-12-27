@@ -94,12 +94,23 @@ test('Состояние сохраняется сразу с заголовко
   await waitForSlow(() => expect(steps().getByRole('button', { name: /В работе/ })).toHaveAttribute('aria-pressed', 'true'))
   expect(sent).toEqual(['ACCEPTED', 'IN_WORK'].map((status) => ({ web: '1', body: { status, dueOn: null, priceSom: null, comment: null } })))
 
+  // Срок, сумму и комментарий вписывают по кнопке, а сохранённое видно строками
+  await user.click(screen.getByRole('button', { name: 'Указать' }))
   await user.click(screen.getByRole('button', { name: 'Через 3 дня' }))
   await user.type(screen.getByLabelText('Сумма за работу, сом'), '4500')
   await user.type(screen.getByLabelText('Ваш комментарий клинике'), 'Нужен новый слепок')
   await user.click(screen.getByRole('button', { name: 'Сохранить' }))
   expect(await screen.findByRole('status')).toHaveTextContent('Сохранено — клиника видит.')
   expect(sent[2]!.body).toEqual({ status: null, dueOn: addDays(todayIn(), 3), priceSom: 4500, comment: 'Нужен новый слепок' })
+  const answer = within(screen.getByRole('region', { name: 'Срок и сумма' }))
+  expect(answer.getByText('Сумма').parentElement).toHaveTextContent(/4\s500 сом/)
+  expect(answer.getByText('Нужен новый слепок')).toBeInTheDocument()
+  // «Отмена» возвращает сохранённое
+  await user.click(answer.getByRole('button', { name: 'Изменить' }))
+  await user.clear(screen.getByLabelText('Сумма за работу, сом'))
+  await user.click(screen.getByRole('button', { name: 'Отмена' }))
+  expect(screen.getByText('Сумма').parentElement).toHaveTextContent(/4\s500 сом/)
+  expect(sent).toHaveLength(3)
 })
 
 test('Клиника уже установила работу — только чтение; пока меняли, заказ закрыли — показываем свежее', async () => {

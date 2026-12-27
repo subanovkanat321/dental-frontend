@@ -27,12 +27,16 @@ function numberDigits(country: string, local: string): number {
 
 const onlyDigits = (s: string) => s.replace(/\D/g, '')
 
-export function PhoneInput({ label, value, onChange, autoFocus = false, trailing, autoFillTel = false }: {
+export function PhoneInput({ label, value, onChange, autoFocus = false, trailing, autoFillTel = false, invalid, locale = 'ru' }: {
   label: string; value: string; onChange: (v: string) => void; autoFocus?: boolean
   /** Кнопка справа в поле — «Выбрать из контактов» (patients/ContactPick, useContactButton) */
   trailing?: ReactNode
   /** iPhone в Safari/PWA: autoComplete="tel" — «Автозаполнение контакта» над клавиатурой (номер разберёт onChange/onPaste) */
   autoFillTel?: boolean
+  /** Поле с ошибкой: красная рамка, фокус формы найдёт его по aria-invalid */
+  invalid?: boolean
+  /** Язык подписей списка стран */
+  locale?: 'ru' | 'ky'
 }) {
   // Выбранная страна нужна, пока номер пуст: в самом значении её ещё нет
   const [picked, setPicked] = useState(() => splitPhone(value, 'KG').country)
@@ -116,7 +120,7 @@ export function PhoneInput({ label, value, onChange, autoFocus = false, trailing
   return (
     <div className="phone">
       <input ref={input} aria-label={label} autoFocus={autoFocus} type="tel" enterKeyHint="next" inputMode="tel" autoComplete={autoFillTel ? 'tel' : 'off'} maxLength={24} placeholder={c.example}
-        value={shown} onChange={edit}
+        value={shown} aria-invalid={invalid || undefined} onChange={edit}
         onPaste={(e) => {
           // Вставка заменяет поле целиком: «555» + вставленный «+996 555 …» не должны слиться в один номер
           const pasted = e.clipboardData?.getData('text') ?? ''
@@ -124,7 +128,7 @@ export function PhoneInput({ label, value, onChange, autoFocus = false, trailing
           e.preventDefault()
           type(pasted, null, true)
         }} />
-      <Select aria-label="Код страны" value={country} onChange={(e) => pick(e.target.value)}>
+      <Select aria-label={locale === 'ky' ? 'Өлкөнүн коду' : 'Код страны'} locale={locale} value={country} onChange={(e) => pick(e.target.value)}>
         {[...PHONE_COUNTRIES, OTHER_COUNTRY].map((o) => (
           <option key={o.id} value={o.id}>{`${o.flag} +${o.code} · ${o.name}`}</option>
         ))}

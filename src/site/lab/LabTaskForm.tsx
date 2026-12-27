@@ -1,6 +1,8 @@
 import { useId, useState } from 'react'
 
 import type { Schemas } from '../../api/client'
+import { DateInput } from '../../layout/DateInput'
+import { Select } from '../../layout/Select'
 import { somText, todayIn } from '../../lib/time'
 import { teamText } from './labTeamTexts'
 import type { LinkLang } from '../linkPage'
@@ -46,11 +48,11 @@ export function LabTaskForm({ lang, techs, rates, units: teeth, was, busy, onSav
       if (valid) onSave({ techId, operation: operation.trim() || undefined, units: n, rateSom: som ?? undefined, dueOn: due && due !== was?.dueOn ? due : undefined, urgent })
     }}>
       {techs && (
-        <label className="field"><span>{tr('tech')}</span>
-          <select value={techId} onChange={(e) => setTechId(Number(e.target.value))}>
+        <div className="field"><span>{tr('tech')}</span>
+          <Select aria-label={tr('tech')} locale={lang} value={techId} onChange={(e) => setTechId(Number(e.target.value))}>
             {techs.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-          </select>
-        </label>
+          </Select>
+        </div>
       )}
       <label className="field"><span>{tr('operation')}</span>
         <input list={list} maxLength={60} value={operation} placeholder={tr('operationHint')} onChange={(e) => setOperation(e.target.value)} />
@@ -65,10 +67,9 @@ export function LabTaskForm({ lang, techs, rates, units: teeth, was, busy, onSav
         </label>
       </div>
       {was?.status !== 'DONE' && (
-        <label className="field"><span>{tr('due')}{!was && <span className="hint"> ({tr('dueHint')})</span>}</span>
-          {/* Просроченный срок остаётся: иначе браузер не даст ни подтвердить операцию, ни поправить ставку */}
-          <input type="date" min={was?.dueOn && was.dueOn < today ? was.dueOn : today} value={due} onChange={(e) => setDue(e.target.value)} />
-        </label>
+        <div className="field"><span>{tr('due')}</span>
+          <DateInput weekday locale={lang} aria-label={tr('due')} placeholder={tr('dueHint')} min={was?.dueOn && was.dueOn < today ? was.dueOn : today} value={due} onChange={(e) => setDue(e.target.value)} />
+        </div>
       )}
       {was?.status !== 'DONE' && (
         <label className="lab-urgent"><input type="checkbox" checked={urgent} onChange={(e) => setUrgent(e.target.checked)} /> <span>{tr('urgentHint')}</span></label>

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 
 import type { Schemas } from '../../api/client'
+import { phoneFromInput, phoneToInput } from '../../clinic/phone'
+import { PhoneInput } from '../../clinic/PhoneInput'
 import { ask } from '../../lib/confirm'
 import { formatPhone, somText } from '../../lib/time'
 import { whatsappUrl } from '../../lib/texts'
@@ -11,6 +13,7 @@ import { teamText } from './labTeamTexts'
 import type { LinkLang } from '../linkPage'
 import { useLab } from './labContext'
 import { LabIcon } from './LabIcon'
+import { LabPeople } from './LabPeople'
 import { techHref } from './labRoute'
 import { LabCard, LabEmpty, LabPage } from './LabUi'
 import { getJson, patchJson, sendSite, type SiteProblem } from '../web'
@@ -29,7 +32,6 @@ export function LabTeam() {
   const tt = teamText(lang)
   const [adding, setAdding] = useState(false)
   const techs = [...data.techs].sort((a, b) => b.open - a.open)
-  const most = Math.max(1, ...techs.map((t) => t.open))
   const done = (saved: Tech | null) => {
     setAdding(false)
     if (saved) void reload().then(() => go(techHref(saved.id)))
@@ -39,20 +41,14 @@ export function LabTeam() {
     <LabPage title={tr('team')} actions={techs.length > 0 && !adding && button}>
       {adding && <LabCard title={tt('add')} className="lab-narrow"><TechForm lang={lang} onDone={done} /></LabCard>}
       {techs.length === 0 && !adding && <LabEmpty icon="team" title={tr('teamEmpty')} hint={tt('teamEmpty')}>{button}</LabEmpty>}
-      <ul className="lab-clinics">
-        {techs.map((t) => (
-          <li key={t.id}>
-            <a className="lab-card lab-clinic" href={techHref(t.id)}>
-              <span className="lab-clinic-top"><strong>{t.name}</strong>{t.done > 0 && <span className="lab-stage is-SHIPPED" title={tt('inTime', { n: t.inTime, all: t.done })}>{Math.round((t.inTime / t.done) * 100)}% {tr('onTime')}</span>}</span>
-              <span className="lab-loadline"><span>{t.open > 0 ? tr('load', { n: t.open }) : tr('free')}{t.overdue > 0 && <b className="error"> · {tr('lateN', { n: t.overdue })}</b>}</span><span className="lab-bar" aria-hidden="true"><i style={{ width: `${(t.open / most) * 100}%` }} /></span></span>
-              <span className="lab-clinic-foot">
-                {t.dueSom > 0 ? <b className="num">{tt('toPay', { som: somText(t.dueSom) })}</b> : <span className="hint">{tt('nothing')}</span>}
-                {t.proposed > 0 && <span className="lab-stage is-IN_WORK">{tr('waitN', { n: t.proposed })}</span>}
-              </span>
-            </a>
-          </li>
-        ))}
-      </ul>
+      {techs.length > 0 && (
+        <LabPeople people={techs.map((t) => ({
+          key: String(t.id), href: techHref(t.id), name: t.name,
+          badge: t.proposed > 0 && <span className="lab-stage is-IN_WORK">{tr('waitN', { n: t.proposed })}</span>,
+          about: <><span>{t.open > 0 ? tr('load', { n: t.open }) : tr('free')}</span>{t.overdue > 0 && <b className="is-late">{tr('lateN', { n: t.overdue })}</b>}{t.done > 0 && <span title={tt('inTime', { n: t.inTime, all: t.done })}>{Math.round((t.inTime / t.done) * 100)}% {tr('onTime')}</span>}</>,
+          sum: t.dueSom > 0 ? { som: somText(t.dueSom), label: tr('payable') } : undefined,
+        }))} />
+      )}
     </LabPage>
   )
 }
@@ -60,12 +56,12 @@ export function LabTeam() {
 function TechForm({ lang, was, onDone }: { lang: LinkLang; was?: Tech; onDone: (saved: Tech | null) => void }) {
   const tr = teamText(lang)
   const [name, setName] = useState(was?.name ?? '')
-  const [phone, setPhone] = useState(was?.phone ? `+${was.phone}` : '')
+  const [phone, setPhone] = useState(phoneToInput(was?.phone))
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const save = async () => {
     setBusy(true)
-    const body = { name, phone: phone.trim() || undefined }
+    const body = { name: name.trim(), phone: phoneFromInput(phone) || undefined }
     const r = was ? await patchJson<Tech>(`/web/l/team/${was.id}`, body) : await sendSite<Tech>('POST', '/web/l/team', body)
     setBusy(false)
     if (r.data) onDone(r.data)
@@ -74,10 +70,10 @@ function TechForm({ lang, was, onDone }: { lang: LinkLang; was?: Tech; onDone: (
   return (
     <form className="lab-task-form" onSubmit={(e) => { e.preventDefault(); void save() }}>
       <label className="field"><span>{tr('name')}</span><input required maxLength={60} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} /></label>
-      <label className="field"><span>{tr('phone')}</span>
-        <input type="tel" inputMode="tel" autoComplete="off" placeholder="0555 123 456" value={phone} onChange={(e) => setPhone(e.target.value)} />
-      </label>
-      <p className="hint small">{tr('phoneHint')}</p>
+      <div className="field"><span>{tr('phone')}</span>
+        <PhoneInput label={tr('phone')} locale={lang} value={phone} onChange={setPhone} />
+        <span className="hint small">{tr('phoneHint')}</span>
+      </div>
       {error && <p className="error" role="alert">{error}</p>}
       <div className="lab-task-actions">
         <button type="submit" className="btn primary" disabled={busy || !name.trim()}>{tr('save')}</button>

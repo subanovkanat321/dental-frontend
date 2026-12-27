@@ -3780,6 +3780,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/web/l/own/clients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addClient"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/web/l/own/clients/{id}/unpay": {
         parameters: {
             query?: never;
@@ -19756,9 +19772,10 @@ export interface components {
         LabClientViewsLabName: {
             name?: string;
         };
-        LabClientViewsUnpay: {
-            /** Format: date-time */
-            paidAt?: string;
+        LabClientViewsClientDraft: {
+            name?: string;
+            phone?: string;
+            labName?: string;
         };
         LabClientViewsClient: {
             /** Format: int64 */
@@ -19773,6 +19790,10 @@ export interface components {
             /** Format: date-time */
             seenAt?: string;
             inTish: boolean;
+        };
+        LabClientViewsUnpay: {
+            /** Format: date-time */
+            paidAt?: string;
         };
         LabLinkViewsStatusOnly: {
             /** @enum {string} */
@@ -22943,10 +22964,6 @@ export interface components {
         LabClientViewsOrderStatus: {
             status?: string;
             told?: boolean;
-        };
-        LabClientViewsClientDraft: {
-            name?: string;
-            phone?: string;
         };
         FileBundlesPageFile: {
             /** Format: int32 */
@@ -36212,6 +36229,30 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    addClient: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabClientViewsClientDraft"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabClientViewsClient"];
+                };
             };
         };
     };

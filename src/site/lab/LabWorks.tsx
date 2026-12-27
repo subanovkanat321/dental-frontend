@@ -1,9 +1,10 @@
 import { whatsappUrl } from '../../lib/texts'
 import { somText } from '../../lib/time'
-import { appText } from './labAppTexts'
+import { appText, stageName } from './labAppTexts'
 import { useLab } from './labContext'
 import { making, nextStage, type Work } from './labData'
 import { LabIcon } from './LabIcon'
+import { shortNames } from './labName'
 import { orderMessage, ownText } from './labOwnTexts'
 import { DueBadge, StageBadge } from './LabStage'
 
@@ -44,29 +45,34 @@ function sumText(w: Work, lang: 'ru' | 'ky'): { text: string; tone: string } | n
 /** Клиника: у нарядов из Tish — знак, что она пришлёт следующий сама. */
 function ClinicName({ work: w }: { work: Work }) {
   const { tr } = useLab()
-  return <>{w.clinic}{!w.own && <span className="lab-tish" title={tr('tishHint')}>{tr('tishBadge')}</span>}</>
+  return <><span className="li-cut">{w.clinic}</span>{!w.own && <span className="lab-tish" title={tr('tishHint')}>{tr('tishBadge')}</span>}</>
 }
 
 /**
- * Работа строкой: на телефоне и в узкой колонке — карточка, на широком экране — строка таблицы. Нажали — карточка заказа; кнопка
- * справа — следующий шаг. clinic={false} — список одной клиники: её название в каждой строке лишнее.
+ * Работа строкой: на телефоне и в узкой колонке — три постоянные строки (чьё и состояние · что и сумма · срок и техник), на широком
+ * экране — строка таблицы. Нажали — карточка заказа; кнопка следующего шага всегда на одном месте. clinic={false} — список одной
+ * клиники: её название в каждой строке лишнее.
  */
 export function WorkRow({ work: w, clinic = true }: { work: Work; clinic?: boolean }) {
-  const { lang } = useLab()
+  const { lang, tr, data } = useLab()
   const sum = sumText(w, lang)
-  const what = <>{w.work}{w.rework && <em className="lab-rework">{ownText(lang)('reworked')}</em>}</>
+  const what = <><span className="li-cut">{w.work}</span>{w.rework && <em className="lab-rework">{ownText(lang)('reworked')}</em>}</>
   return (
     <li className={nextStage(w) ? 'lab-item' : 'lab-item is-closed'}>
       <a className="lab-item-link" href={w.href}>
-        <span className="li-n num">№ {w.number}</span>
-        <span className="li-clinic">{clinic ? <ClinicName work={w} /> : what}</span>
-        {clinic && <span className="li-work">{what}</span>}
-        <span className="li-meta">
-          <span className="li-due"><DueChip work={w} /></span>
-          <span className="li-maker">{w.makers && <><LabIcon name="user" size={14} />{w.makers}</>}</span>
+        <span className="li-top">
+          <span className="li-n num">№ {w.number}</span>
+          <span className="li-clinic">{clinic ? <ClinicName work={w} /> : what}</span>
+          <StageBadge lang={lang} stage={w.stage} short />
+        </span>
+        <span className="li-mid">
+          <span className="li-work">{clinic && what}</span>
           <span className={sum ? `li-sum num ${sum.tone}` : 'li-sum'}>{sum?.text}</span>
         </span>
-        <StageBadge lang={lang} stage={w.stage} />
+        <span className="li-meta">
+          <span className="li-due"><DueChip work={w} /></span>
+          <span className="li-maker">{w.makers ? <><LabIcon name="user" size={14} /><span className="li-cut" title={w.makers}>{shortNames(w.makers, data.techs.map((t) => t.name))}</span></> : making(w) && data.techs.length > 0 ? tr('noMaker') : null}</span>
+        </span>
       </a>
       <NextStep work={w} />
     </li>
@@ -75,13 +81,13 @@ export function WorkRow({ work: w, clinic = true }: { work: Work; clinic?: boole
 
 /** Карточка недели: день узкий, поэтому только чьё, что и состояние цветом — полоской и словом. */
 export function DayCard({ work: w }: { work: Work }) {
-  const { lang, tr } = useLab()
+  const { lang } = useLab()
   return (
     <li className={`lab-daycard is-${w.stage}`}>
       <a href={w.href}>
         <span className="lab-kcard-clinic">{w.clinic}</span>
         <span>{w.work}</span>
-        <span className="lab-daycard-foot"><span className="num">№ {w.number}</span><span className="lab-daycard-stage">{w.stage === 'NEW' ? tr('NEW') : ownText(lang)(w.stage)}</span></span>
+        <span className="lab-daycard-foot"><span className="num">№ {w.number}</span><span className="lab-daycard-stage">{stageName(lang, w.stage, true)}</span></span>
       </a>
     </li>
   )
@@ -89,14 +95,14 @@ export function DayCard({ work: w }: { work: Work }) {
 
 /** Карточка на доске. Перетащили в другой столбец или нажали кнопку — состояние сохранилось. */
 export function WorkCard({ work: w, onDrag }: { work: Work; onDrag: (w: Work | null) => void }) {
-  const { lang } = useLab()
+  const { lang, data } = useLab()
   return (
     <li className="lab-kcard" draggable onDragStart={(e) => { e.dataTransfer.setData('text/plain', w.key); e.dataTransfer.effectAllowed = 'move'; onDrag(w) }} onDragEnd={() => onDrag(null)}>
       <a href={w.href} draggable={false}>
         <span className="lab-kcard-top"><strong className="num">№ {w.number}</strong><DueChip work={w} /></span>
         <span className="lab-kcard-clinic"><ClinicName work={w} /></span>
         <span>{w.work}{w.rework && <em className="lab-rework">{ownText(lang)('reworked')}</em>}</span>
-        {(w.makers || w.priceSom != null) && <span className="lab-kcard-meta">{w.makers && <span><LabIcon name="user" size={14} />{w.makers}</span>}{w.priceSom != null && <span className="num">{somText(w.priceSom)}</span>}</span>}
+        {(w.makers || w.priceSom != null) && <span className="lab-kcard-meta">{w.makers && <span title={w.makers}><LabIcon name="user" size={14} />{shortNames(w.makers, data.techs.map((t) => t.name))}</span>}{w.priceSom != null && <span className="num">{somText(w.priceSom)}</span>}</span>}
       </a>
       <NextStep work={w} />
     </li>

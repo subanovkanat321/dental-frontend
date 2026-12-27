@@ -10161,6 +10161,34 @@
         }
       }
     },
+    "/web/l/own/clients" : {
+      "post" : {
+        "tags" : [ "lab-client-controller" ],
+        "operationId" : "addClient",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabClientViewsClientDraft"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabClientViewsClient"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/l/own/clients/{id}/unpay" : {
       "post" : {
         "tags" : [ "lab-client-controller" ],
@@ -46028,11 +46056,16 @@
           }
         }
       },
-      "LabClientViewsUnpay" : {
+      "LabClientViewsClientDraft" : {
         "properties" : {
-          "paidAt" : {
-            "type" : "string",
-            "format" : "date-time"
+          "name" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          },
+          "labName" : {
+            "type" : "string"
           }
         }
       },
@@ -46068,6 +46101,14 @@
           }
         },
         "required" : [ "dueSom", "id", "inTish", "name", "open", "phone" ]
+      },
+      "LabClientViewsUnpay" : {
+        "properties" : {
+          "paidAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
       },
       "LabLinkViewsStatusOnly" : {
         "properties" : {
@@ -53963,16 +54004,6 @@
           },
           "told" : {
             "type" : "boolean"
-          }
-        }
-      },
-      "LabClientViewsClientDraft" : {
-        "properties" : {
-          "name" : {
-            "type" : "string"
-          },
-          "phone" : {
-            "type" : "string"
           }
         }
       },

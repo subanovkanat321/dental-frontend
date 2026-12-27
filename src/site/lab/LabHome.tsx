@@ -44,8 +44,8 @@ export function LabHome() {
       )}
       <div className="lab-cols">
         <div className="lab-col">
-          {urgent.length > 0 && <LabCard title={tr('urgent')} count={urgent.length} hint={tr('urgentHint')} more={{ href: '#/orders', label: tr('allOrders') }}>{list(urgent)}</LabCard>}
           {fresh.length > 0 && <LabCard title={tr('freshTitle')} count={fresh.length} more={fresh.length > SHOWN ? { href: ordersHref({ show: 'NEW' }), label: tr('allOrders') } : undefined}>{list(fresh)}</LabCard>}
+          {urgent.length > 0 && <LabCard title={tr('urgent')} count={urgent.length} hint={tr('urgentHint')} more={{ href: '#/orders', label: tr('allOrders') }}>{list(urgent)}</LabCard>}
           {ready.length > 0 && <LabCard title={tr('readyTitle')} count={ready.length} more={ready.length > SHOWN ? { href: ordersHref({ show: 'DONE' }), label: tr('allOrders') } : undefined}>{list(ready)}</LabCard>}
           {!empty && urgent.length + fresh.length + ready.length === 0 && (
             <LabCard title={tr('tileWorking')} count={active.length} more={{ href: '#/orders', label: tr('allOrders') }}>{active.length > 0 ? list(active) : <p className="hint">{tr('heroCalm')}</p>}</LabCard>

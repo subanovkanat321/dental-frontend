@@ -69,19 +69,26 @@ export type ArchTexts = {
   hint: string
   right: string
   left: string
+  /** выбор нескольких зубов: подсказки внутри дуги и строка «Быстро: …»; нет — по-русски */
+  pick?: ArchPickTexts
 }
+export type ArchPickTexts = Record<'tap' | 'sweep' | 'quick' | 'quickName' | 'all' | 'rightSide' | 'leftSide' | 'front' | 'back' | 'picked', string>
 
+const RU_PICK: ArchPickTexts = {
+  tap: 'Нажимайте зубы — отметятся ✓', sweep: 'или проведите пальцем по нескольким', quick: 'Быстро:', quickName: 'Быстрый выбор',
+  all: 'Вся челюсть', rightSide: 'Правая сторона', leftSide: 'Левая сторона', front: 'Передние', back: 'Жевательные', picked: 'Отмечено',
+}
 const RU_TEXTS: ArchTexts = {
   jaw: 'Челюсть', upper: 'Верхняя', lower: 'Нижняя', both: 'Обе', hint: 'Нажмите на зуб — откроется карточка', right: 'ПРАВАЯ', left: 'ЛЕВАЯ',
 }
 type Charted = { number?: number; state?: string }
 
-const QUICK: [string, (n: number) => boolean][] = [
-  ['Вся челюсть', () => true],
-  ['Правая сторона', (n) => [1, 4, 5, 8].includes(Math.floor(n / 10))],
-  ['Левая сторона', (n) => [2, 3, 6, 7].includes(Math.floor(n / 10))],
-  ['Передние', (n) => n % 10 <= 3],
-  ['Жевательные', (n) => n % 10 >= 4],
+const QUICK: [keyof ArchPickTexts, (n: number) => boolean][] = [
+  ['all', () => true],
+  ['rightSide', (n) => [1, 4, 5, 8].includes(Math.floor(n / 10))],
+  ['leftSide', (n) => [2, 3, 6, 7].includes(Math.floor(n / 10))],
+  ['front', (n) => n % 10 <= 3],
+  ['back', (n) => n % 10 >= 4],
 ]
 
 function wide(): boolean {
@@ -258,10 +265,11 @@ export function ToothArch({ dentition = 'PERMANENT', teeth, info, picked, active
   const vh = y - GAP
 
   const pickedCount = picked.length
-  const visibleQuick = QUICK.map(([title, test]) => {
+  const pick = texts.pick ?? RU_PICK
+  const visibleQuick = QUICK.map(([key, test]) => {
     const set = visible.filter((n) => test(n) && !info(n).disabled)
     const all = set.length > 0 && set.every((n) => picked.includes(n))
-    return { title, set, all }
+    return { title: pick[key], set, all }
   })
 
   return (
@@ -283,8 +291,8 @@ export function ToothArch({ dentition = 'PERMANENT', teeth, info, picked, active
         ))}
       </svg>
       {onSweep && (
-        <div className="arch-quick" role="group" aria-label="Быстрый выбор">
-          <span className="arch-quick-label">Быстро:</span>
+        <div className="arch-quick" role="group" aria-label={pick.quickName}>
+          <span className="arch-quick-label">{pick.quick}</span>
           {visibleQuick.map(({ title, set, all }) => (
             <button key={title} type="button" className="source-chip" aria-pressed={all} disabled={set.length === 0}
               onClick={() => onSweep(set, !all)}>{title}</button>
@@ -292,7 +300,7 @@ export function ToothArch({ dentition = 'PERMANENT', teeth, info, picked, active
           {quickExtra}
         </div>
       )}
-      {onSweep && <p className="arch-count" aria-live="polite">Отмечено · <b className="num">{pickedCount}</b></p>}
+      {onSweep && <p className="arch-count" aria-live="polite">{pick.picked} · <b className="num">{pickedCount}</b></p>}
     </div>
   )
 }
@@ -307,6 +315,7 @@ function JawView({ jaw, dy, label, texts, drag, photo, info, isPicked, active, m
 }) {
   // Самая широкая строка подписи — около 46 мм
   const captionScale = Math.min(1, Math.max(0.5, (2 * jaw.inner - 3) / 46))
+  const pick = texts.pick ?? RU_PICK
   const sideY = jaw.cy + (jaw.upper ? 8.5 : -8.5)
   return (
     <g role="group" aria-label={label} transform={`translate(0 ${dy})`} data-jaw={jaw.upper ? 'upper' : 'lower'}>
@@ -316,8 +325,8 @@ function JawView({ jaw, dy, label, texts, drag, photo, info, isPicked, active, m
       <g className="arch-caption" aria-hidden="true"
         transform={captionScale < 1 ? `translate(${jaw.cx} ${jaw.cy}) scale(${captionScale}) translate(${-jaw.cx} ${-jaw.cy})` : undefined}>
         <text className="arch-title" x={jaw.cx} y={jaw.cy - (jaw.upper ? 2.2 : 4.2)}>{label}</text>
-        <text className="arch-hint" x={jaw.cx} y={jaw.cy + (jaw.upper ? 1.8 : -0.2)}>{drag || multi ? 'Нажимайте зубы — отметятся ✓' : texts.hint}</text>
-        {drag && <text className="arch-hint" x={jaw.cx} y={jaw.cy + (jaw.upper ? 5 : 3)}>или проведите пальцем по нескольким</text>}
+        <text className="arch-hint" x={jaw.cx} y={jaw.cy + (jaw.upper ? 1.8 : -0.2)}>{drag || multi ? pick.tap : texts.hint}</text>
+        {drag && <text className="arch-hint" x={jaw.cx} y={jaw.cy + (jaw.upper ? 5 : 3)}>{pick.sweep}</text>}
         <text className="arch-side" x={jaw.cx - 15} y={sideY}>{texts.right}</text>
         <text className="arch-side" x={jaw.cx + 15} y={sideY}>{texts.left}</text>
       </g>

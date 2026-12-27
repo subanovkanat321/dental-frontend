@@ -1,5 +1,5 @@
 import { render, screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import userEvent, { type UserEvent } from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../api/client'
@@ -158,6 +158,12 @@ export const menuItem = (name: string) => labMenu().getByRole('link', { name: ne
 
 /** Строка работы: ссылка начинается с номера; кнопка следующего шага рядом — «№ 4: Готово — написать». */
 export const workRow = (number: number) => screen.findByRole('link', { name: new RegExp(`^№ ${number}(?![\\d:])`) })
+
+/** Выбрать пункт в списке Tish (layout/Select): открыть поле и нажать строку. */
+export async function choose(user: UserEvent, field: string, option: string | RegExp) {
+  await user.click(screen.getByRole('combobox', { name: field }))
+  await user.click(within(await screen.findByRole('listbox')).getByRole('option', { name: option }))
+}
 
 /** Неразрывные пробелы в суммах — обычными: «6 000 сом» в тесте набирают с клавиатуры. */
 export const plain = (s: string) => s.replace(/[\u00a0\u202f]/g, ' ')

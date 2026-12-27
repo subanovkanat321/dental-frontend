@@ -1,36 +1,23 @@
-import { useState } from 'react'
-
-import { LabIcon } from './LabIcon'
-import { listText } from './labListTexts'
-import { LOWER_LEFT, LOWER_RIGHT, teethOf, toggleTooth, UPPER_LEFT, UPPER_RIGHT } from './labTeethCodes'
+import { ToothArch } from '../../medical/ToothArch'
+import { useMedia } from '../../lib/useMedia'
 import type { LinkLang } from '../linkPage'
+import { ARCH } from './labArch'
+import { listText } from './labListTexts'
+import { jawsOf, pickTeeth, shownTeeth } from './labTeethCodes'
 
-/** Зубы нажатием: номера сами попадают в поле — печатать «36, 37» в перчатках неудобно. Поле остаётся: бывает «вся челюсть». */
+/**
+ * Зубы — на той же дуге, что у врача: нажали — отметился, номер сам попал в поле. На компьютере челюсти рядом, мост отмечают одним
+ * движением мыши; на телефоне — по одной, и палец листает страницу, а не зубы. Челюсть целиком — словом: «верхняя челюсть».
+ */
 export function LabTeeth({ lang, value, onChange }: { lang: LinkLang; value: string; onChange: (value: string) => void }) {
   const tr = listText(lang)
-  // На компьютере места хватает — схема открыта сразу
-  const [open, setOpen] = useState(() => window.matchMedia?.('(min-width: 1000px)').matches ?? false)
-  const picked = teethOf(value)
-  const row = (teeth: number[]) => (
-    <div className="lab-teeth-row">
-      {teeth.map((n) => (
-        <button key={n} type="button" aria-label={tr('tooth', { n })} aria-pressed={picked.includes(n)} onClick={() => onChange(toggleTooth(value, n))}>{n}</button>
-      ))}
-    </div>
+  const wide = useMedia('(min-width: 1000px)')
+  const picked = shownTeeth(value)
+  const { jaws, ...texts } = ARCH[lang]
+  const arch = (jaw?: 'upper' | 'lower') => (
+    <ToothArch key={jaw} jawLock={jaw} initialJaw={jawsOf(picked).length === 1 ? jawsOf(picked)[0] : 'upper'} picked={picked} multi swipe={wide} texts={texts} jawLabels={jaws}
+      info={(n) => ({ label: tr('tooth', { n }) })}
+      onTap={(n) => onChange(pickTeeth(lang, value, [n], !picked.includes(n)))} onSweep={(teeth, add) => onChange(pickTeeth(lang, value, teeth, add))} />
   )
-  return (
-    <div className="lab-teeth">
-      <button type="button" className="btn small lab-chip" aria-expanded={open} onClick={() => setOpen(!open)}><LabIcon name="lab" size={18} />{tr(open ? 'hide' : 'pick')}</button>
-      {open && (
-        <div role="group" aria-label={tr('chart')}>
-          <p className="hint small">{tr('upper')}</p>
-          {row(UPPER_RIGHT)}
-          {row(UPPER_LEFT)}
-          <p className="hint small">{tr('lower')}</p>
-          {row(LOWER_RIGHT)}
-          {row(LOWER_LEFT)}
-        </div>
-      )}
-    </div>
-  )
+  return <div className="lab-teeth" role="group" aria-label={tr('chart')}>{wide ? <>{arch('upper')}{arch('lower')}</> : arch()}</div>
 }

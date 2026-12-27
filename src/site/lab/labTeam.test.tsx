@@ -3,7 +3,7 @@ import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../../api/client'
 import { addDays, todayIn } from '../../lib/time'
-import { fakeLab, labClient, labMenu, labOrder, labReady, labStats, labTask, labTech, openLab, tishClinic, tishOrder, warmLab, workRow } from '../../test/lab'
+import { choose, fakeLab, labClient, labMenu, labOrder, labReady, labStats, labTask, labTech, openLab, tishClinic, tishOrder, warmLab, workRow } from '../../test/lab'
 import { server } from '../../test/server'
 import { waitForSlow } from '../../test/wait'
 import { unitsOf } from './labUnits'
@@ -96,7 +96,7 @@ test('Руководитель отдаёт работу: прошлая ста�
   await user.click(who.getByRole('button', { name: 'Отдать технику' }))
   await user.type(who.getByLabelText('Что сделать'), 'каркас')
   expect(who.getByLabelText('Ставка за единицу, сом')).toHaveValue(350)
-  await user.selectOptions(who.getByLabelText('Техник'), 'Бакыт')
+  await choose(user, 'Техник', 'Бакыт')
   expect(who.getByLabelText('Ставка за единицу, сом')).toHaveValue(400)
   expect(who.getByLabelText('Количество')).toHaveValue(2)
   expect(who.getByText('Технику: 800 сом')).toBeInTheDocument()
@@ -125,7 +125,7 @@ test('Техников ещё нет: из заказа — в раздел «Т
   await user.type(screen.getByLabelText('Телефон'), '0700 000 982')
   await user.click(screen.getByRole('button', { name: 'Сохранить' }))
   expect(await screen.findByRole('heading', { level: 1, name: 'Азамат' })).toBeInTheDocument()
-  expect(sent).toEqual({ name: 'Азамат', phone: '0700 000 982' })
+  expect(sent).toEqual({ name: 'Азамат', phone: '0700000982' })
   // Ещё не входил — приглашение в WhatsApp на его номер, без данных нарядов
   const invite = decodeURIComponent((await screen.findByRole('link', { name: 'Пригласить в WhatsApp' })).getAttribute('href')!)
   expect(invite).toContain('996700000982')
@@ -146,7 +146,7 @@ test('Выплата: отправляем увиденную сумму; изм
   )
   const { user } = openLab('#/team')
   const row = await screen.findByRole('link', { name: /Азамат/ })
-  expect(row).toHaveTextContent(/90% в срок.*к выплате 1\s200 сом/)
+  expect(row).toHaveTextContent(/90% в срок1\s200 сомк выплате$/)
   await user.click(row)
   await user.click(await screen.findByRole('button', { name: /^Выплатить 1\s200 сом$/ }))
   await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Выплатить' }))

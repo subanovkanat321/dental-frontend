@@ -9,7 +9,7 @@ import { LabOrderForm } from './LabOrderForm'
 import { orderText } from './labOrderTexts'
 import { ownText, STATUSES, type OwnStatus } from './labOwnTexts'
 import { Stepper } from './LabStage'
-import { teethOf } from './labTeethCodes'
+import { shownTeeth } from './labTeethCodes'
 import { LabToothMap } from './LabToothMap'
 import { LabCard, LabPage } from './LabUi'
 import { LabWork } from './LabWork'
@@ -35,7 +35,7 @@ export function LabOrderScreen({ page, order, lang, back, clinicHref, onSaved, t
   const save = (status?: OwnStatus) => order.save(status).then((ok) => { if (ok) onSaved?.(); return ok })
   const now = STATUSES.find((s) => s === page.status)
   const next = nextStage({ stage: now ?? 'NEW' })
-  const teeth = [...new Set(teethOf([page.teeth, ...page.works.map((w) => w.teeth)].filter(Boolean).join(' ')))]
+  const teeth = shownTeeth([page.teeth, ...page.works.map((w) => w.teeth)].filter(Boolean).join(', '))
   const more = [page.doctorName && `${ot('doctor')}: ${page.doctorName}`, page.clinicAddress].filter(Boolean).join(' · ')
   const call = (phone: string, label: string) => <a className="btn" href={`tel:+${phone}`} title={formatPhone(phone)}><LabIcon name="phone" size={18} />{label}</a>
   return (

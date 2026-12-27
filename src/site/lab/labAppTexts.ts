@@ -1,5 +1,6 @@
 import { dayLong, KY_MONTHS } from '../../patient/linkTexts'
 import { translator, type LinkLang } from '../linkPage'
+import { ownText, type OwnStatus } from './labOwnTexts'
 
 /** Тексты кабинета лаборатории: меню, сводка, списки, деньги, настройки, вход. Состояния и сообщения клинике — labOwnTexts, техники — labTeamTexts. */
 const TEXTS = {
@@ -15,14 +16,14 @@ const TEXTS = {
     tileNew: 'Новые наряды', tileWorking: 'В работе', tileReady: 'Готово, не отдано', tileGot: 'Получено за месяц', tileOwed: 'Вам должны',
     urgent: 'Срочное', urgentHint: 'Просрочено, сегодня и завтра', freshTitle: 'Новые наряды клиник', readyTitle: 'Готово — пора отдать', debtorsTitle: 'Кто должен', loadTitle: 'Загрузка техников',
     allOrders: 'Все заказы', allTeam: 'Все техники', allMoney: 'Все деньги', moreN: 'Показать ещё {n}',
-    remind: 'Напомнить', restSom: 'осталось {som}', findClinic: 'Найти: клиника или телефон', repeat: 'Повторить', accept: 'Принять', NEW: 'Новый', moved: '№ {n} — {status}', tell: 'Написать клинике', tishBadge: 'Tish', tishHint: 'Наряд прислала клиника, которая работает в Tish',
+    remind: 'Напомнить', restSom: 'осталось {som}', findClinic: 'Найти: клиника или телефон', repeat: 'Повторить', accept: 'Принять', NEW: 'Новый', fittingShort: 'К примерке', noMaker: 'техник не назначен', debt: 'долг', payable: 'к выплате', addClinic: 'Добавить клинику', newClinicHint: 'Заказы, оплаты и страница для клиники появятся у неё на карточке.', allPayments: 'Все оплаты · {n}', pageLink: 'ссылка на страницу клиники', moved: '№ {n} — {status}', tell: 'Написать клинике', tishBadge: 'Tish', tishHint: 'Наряд прислала клиника, которая работает в Tish',
     list: 'Список', board: 'Доска', calendar: 'Неделя', view: 'Как показать', filter: 'Что показать', filterBy: 'Фильтр', weekBack: 'Предыдущая неделя', weekNext: 'Следующая неделя', created: 'Записан', open: 'Не отдано',
     allClinics: 'Все клиники', anyTech: 'Все техники', clinic: 'Клиника', tech: 'Техник', reset: 'Сбросить', due: 'Срок',
     empty: 'Заказов пока нет', emptyHint: 'Запишите первый: клиника, работа и срок. Сумму и техника можно добавить позже.', emptyFilter: 'По этому фильтру ничего нет.',
     boardHint: 'Перетащите карточку в другой столбец — состояние сохранится само.', columnEmpty: 'Пусто', closedAll: 'Все отданные',
     details: 'Работа', payment: 'Оплата', noPrice: 'Сумма не указана — допишите её, чтобы считать долг.', setPrice: 'Указать сумму', total: 'Сумма', received: 'Внесено', left: 'Осталось',
     clinicsEmpty: 'Клиник пока нет', clinicsEmptyHint: 'Клиника появится вместе с первым заказом.', inTish: 'Работает в Tish', viaTish: 'Наряды приходят сами',
-    openN: 'в работе: {n}', readyN: 'готово: {n}', newN: 'новых: {n}', noOpen: 'сейчас работ нет', owes: 'должны {som}', noDebt: 'долга нет', noClinicOrders: 'Заказов этой клиники ещё нет.',
+    openN: 'в работе: {n}', readyN: 'готово: {n}', newN: 'новых: {n}', noOpen: 'сейчас работ нет', noDebt: 'долга нет', noClinicOrders: 'Заказов этой клиники ещё нет.',
     page: 'Страница клиники', pageHint: 'По этой ссылке клиника без входа видит свои работы у вас и сколько должна.', copy: 'Скопировать ссылку', copied: 'Ссылка скопирована', openPage: 'Посмотреть', contacts: 'Контакты', write: 'Написать',
     connect: 'Клиника уже работает в Tish?', connectHint: 'Попросите указать там ваш номер {phone}: «Лаборатория» → «Лаборатории». Её наряды придут сюда сами.',
     teamEmpty: 'Техников пока нет', load: 'в работе: {n}', free: 'свободен', onTime: 'в срок', toPay: 'К выплате', lateN: 'просрочено: {n}', waitN: 'ждёт подтверждения: {n}',
@@ -55,14 +56,14 @@ const TEXTS = {
     tileNew: 'Жаңы наряддар', tileWorking: 'Иштелүүдө', tileReady: 'Даяр, бериле элек', tileGot: 'Бир айда алынды', tileOwed: 'Сизге карыз',
     urgent: 'Шашылыш', urgentHint: 'Мөөнөтү өткөн, бүгүн жана эртең', freshTitle: 'Клиникалардын жаңы наряддары', readyTitle: 'Даяр — берүү керек', debtorsTitle: 'Ким карыз', loadTitle: 'Техниктердин жүгү',
     allOrders: 'Бардык заказдар', allTeam: 'Бардык техниктер', allMoney: 'Бардык акча', moreN: 'Дагы {n} көрсөтүү',
-    remind: 'Эскертүү', restSom: 'калды {som}', findClinic: 'Издөө: клиника же телефон', repeat: 'Кайталоо', accept: 'Кабыл алуу', NEW: 'Жаңы', moved: '№ {n} — {status}', tell: 'Клиникага жазуу', tishBadge: 'Tish', tishHint: 'Нарядды Tishте иштеген клиника жөнөттү',
+    remind: 'Эскертүү', restSom: 'калды {som}', findClinic: 'Издөө: клиника же телефон', repeat: 'Кайталоо', accept: 'Кабыл алуу', NEW: 'Жаңы', fittingShort: 'Ченөөгө', noMaker: 'техник дайындала элек', debt: 'карызы', payable: 'төлөнө турган', addClinic: 'Клиника кошуу', newClinicHint: 'Заказдары, төлөмдөрү жана клиника үчүн баракча анын карточкасында болот.', allPayments: 'Бардык төлөмдөр · {n}', pageLink: 'клиниканын баракчасына шилтеме', moved: '№ {n} — {status}', tell: 'Клиникага жазуу', tishBadge: 'Tish', tishHint: 'Нарядды Tishте иштеген клиника жөнөттү',
     list: 'Тизме', board: 'Тактай', calendar: 'Жума', view: 'Кантип көрсөтүү', filter: 'Эмнени көрсөтүү', filterBy: 'Чыпка', weekBack: 'Мурунку жума', weekNext: 'Кийинки жума', created: 'Жазылды', open: 'Бериле элек',
     allClinics: 'Бардык клиникалар', anyTech: 'Бардык техниктер', clinic: 'Клиника', tech: 'Техник', reset: 'Тазалоо', due: 'Мөөнөтү',
     empty: 'Азырынча заказ жок', emptyHint: 'Биринчисин жазыңыз: клиника, жумуш жана мөөнөт. Сумманы жана техникти кийин кошсо болот.', emptyFilter: 'Бул чыпка боюнча эч нерсе жок.',
     boardHint: 'Карточканы башка тилкеге сүйрөңүз — абалы өзү сакталат.', columnEmpty: 'Бош', closedAll: 'Бардык берилгендер',
     details: 'Жумуш', payment: 'Төлөм', noPrice: 'Суммасы жазылган эмес — карызды эсептөө үчүн жазыңыз.', setPrice: 'Сумманы жазуу', total: 'Суммасы', received: 'Төлөндү', left: 'Калды',
     clinicsEmpty: 'Азырынча клиника жок', clinicsEmptyHint: 'Клиника биринчи заказ менен кошо пайда болот.', inTish: 'Tishте иштейт', viaTish: 'Наряддар өзү келет',
-    openN: 'иштелүүдө: {n}', readyN: 'даяр: {n}', newN: 'жаңы: {n}', noOpen: 'азыр жумуш жок', owes: 'карызы {som}', noDebt: 'карызы жок', noClinicOrders: 'Бул клиниканын заказдары азырынча жок.',
+    openN: 'иштелүүдө: {n}', readyN: 'даяр: {n}', newN: 'жаңы: {n}', noOpen: 'азыр жумуш жок', noDebt: 'карызы жок', noClinicOrders: 'Бул клиниканын заказдары азырынча жок.',
     page: 'Клиниканын баракчасы', pageHint: 'Бул шилтемеден клиника кирбей эле сиздеги жумуштарын жана карызын көрөт.', copy: 'Шилтемени көчүрүү', copied: 'Шилтеме көчүрүлдү', openPage: 'Көрүү', contacts: 'Байланыш', write: 'Жазуу',
     connect: 'Клиника Tishте иштейби?', connectHint: 'Ал жерде {phone} номериңизди көрсөтүүнү сураныңыз: «Лаборатория» → «Лаборатории». Наряддары бул жерге өзү келет.',
     teamEmpty: 'Азырынча техник жок', load: 'иштелүүдө: {n}', free: 'бош', onTime: 'мөөнөтүндө', toPay: 'Төлөнө турган', lateN: 'мөөнөтү өттү: {n}', waitN: 'ырастоону күтүүдө: {n}',
@@ -89,6 +90,10 @@ export type AppKey = keyof (typeof TEXTS)['ru']
 export const appText = (lang: LinkLang) => translator<AppKey>(TEXTS, lang)
 export type AppText = ReturnType<typeof appText>
 
+/** Состояние словом; short — для строки списка и столбца доски: «Готово к примерке» там не помещается. */
+export const stageName = (lang: LinkLang, stage: 'NEW' | OwnStatus, short = false): string =>
+  stage === 'NEW' ? appText(lang)('NEW') : short && stage === 'FITTING_READY' ? appText(lang)('fittingShort') : ownText(lang)(stage)
+
 // С воскресенья — как getUTCDay()
 const DAYS = { ru: ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'], ky: ['Жк', 'Дш', 'Шш', 'Шр', 'Бш', 'Жм', 'Иш'] } as const
 
@@ -103,10 +108,10 @@ export const dayTitle = (lang: LinkLang, date: string) => dayLong(lang, date)
 
 const MONTHS = ['янв', 'фев', 'мар', 'апр', 'мая', 'июн', 'июл', 'авг', 'сен', 'окт', 'ноя', 'дек']
 
-/** «24 дек» / «24-дек» — в тесной строке. */
+/** «24 дек» / «24-дек» — в тесной строке; пробел неразрывный: месяц не уезжает от числа. */
 export function shortDay(lang: LinkLang, date: string): string {
   const d = new Date(`${date}T00:00:00Z`)
-  return lang === 'ky' ? `${d.getUTCDate()}-${KY_MONTHS[d.getUTCMonth()]!.slice(0, 3)}` : `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`
+  return lang === 'ky' ? `${d.getUTCDate()}-${KY_MONTHS[d.getUTCMonth()]!.slice(0, 3)}` : `${d.getUTCDate()}\u00a0${MONTHS[d.getUTCMonth()]}`
 }
 
 /** Приветствие по часам Бишкека. */

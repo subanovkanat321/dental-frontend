@@ -3,7 +3,7 @@ import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../../api/client'
 import { addDays, todayIn } from '../../lib/time'
-import { fakeLab, labClient, labOrder, labReady, labTech, menuItem, openLab, tishClinic, warmLab, workRow } from '../../test/lab'
+import { choose, fakeLab, labClient, labOrder, labReady, labTech, menuItem, openLab, tishClinic, warmLab, workRow } from '../../test/lab'
 import { server } from '../../test/server'
 
 /** Сводка, заказы (списком, доской, по неделе), клиники и деньги кабинета лаборатории. «Сейчас» — среда, 11 ноября 2026, полдень. */
@@ -70,7 +70,7 @@ test('Список: по срокам, готовое и отданное ниж
   expect(pressed('Что показать')).toEqual(['Отдано6'])
   await user.click(screen.getByRole('button', { name: /^Не отдано/ }))
   await user.click(screen.getByRole('button', { name: 'Фильтр' }))
-  await user.selectOptions(screen.getByLabelText('Клиника'), 'Жемчуг')
+  await choose(user, 'Клиника', 'Жемчуг')
   expect(screen.getAllByRole('listitem')).toHaveLength(1)
   expect(numbers(region('Без срока'))).toEqual(['2'])
   // Фильтр — в адресе: открыли заказ и вернулись — список тот же
@@ -89,7 +89,7 @@ test('Доска: перетащили карточку — состояние �
   const { user, view } = openLab('#/orders')
   await user.click(await screen.findByRole('button', { name: 'Доска' }))
   const column = (name: string) => screen.getByRole('region', { name })
-  expect(screen.getAllByRole('region').map((s) => s.getAttribute('aria-label'))).toEqual(['Новый', 'Принят', 'В работе', 'Готово к примерке', 'Готово', 'Отдано'])
+  expect(screen.getAllByRole('region').map((s) => s.getAttribute('aria-label'))).toEqual(['Новый', 'Принят', 'В работе', 'К примерке', 'Готово', 'Отдано'])
   expect(numbers(within(column('Новый')))).toEqual(['21'])
   const dataTransfer = { setData: () => undefined, effectAllowed: '' }
   const drag = (to: string) => {
@@ -135,9 +135,8 @@ test('Клиники: кто должен — первым, у клиник Tish
   await labReady()
   const cards = within(screen.getByRole('main')).getAllByRole('listitem')
   expect(cards.map((c) => c.querySelector('strong')!.textContent)).toEqual(['Жемчуг', 'Клиника-А', 'Улыбка'])
-  expect(cards[0]).toHaveTextContent(/должны 7\s000 сом/)
-  expect(cards[0]).toHaveTextContent('открывали страницу 10 ноября')
-  expect(cards[1]).toHaveTextContent('Клиника-АTishновых: 1в работе: 1готово: 1Наряды приходят сами')
+  expect(cards[0]).toHaveTextContent(/сейчас работ нет7\s000 сомдолг$/)
+  expect(cards[1]).toHaveTextContent('Клиника-АTishновых: 1в работе: 1готово: 1')
   // Клинике, которая уже в Tish, свои работы записывать не нужно — говорим, как подключить её
   expect(screen.getByRole('region', { name: 'Клиника уже работает в Tish?' })).toHaveTextContent('+996 700 000 971')
   await user.click(within(cards[1]!).getByRole('link'))
@@ -145,6 +144,43 @@ test('Клиники: кто должен — первым, у клиник Tish
   expect(numbers(region('Новый'))).toEqual(['21'])
   expect(screen.queryByRole('region', { name: 'Оплата' })).toBeNull()
   expect(menuItem('Клиники')).toHaveAttribute('aria-current', 'page')
+})
+
+test('Клиники: завести можно до первого заказа — с названием и WhatsApp; ошибка сервера видна у формы, потом открыта её карточка', async () => {
+  const lab = fakeLab({ own: { labName: undefined } })
+  const sent: unknown[] = []
+  server.use(http.post('*/web/l/own/clients', async ({ request }) => {
+    const body = await request.json() as Schemas['LabClientViewsClientDraft']
+    sent.push(body)
+    if (body.phone === '+99670') return HttpResponse.json({ status: 422, errors: [{ field: 'clientPhone', message: 'Проверьте номер' }] }, { status: 422 })
+    lab.own = { ...lab.own, labName: body.labName, clients: [labClient({ open: 0 })] }
+    return HttpResponse.json(lab.own.clients[0])
+  }))
+  const { user } = openLab('#/clinics')
+  await user.click(await screen.findByRole('button', { name: 'Добавить клинику' }))
+  const save = screen.getByRole('button', { name: 'Сохранить' })
+  await user.type(screen.getByLabelText('Клиника или врач'), ' Улыбка ')
+  await user.type(screen.getByLabelText('WhatsApp клиники'), '70')
+  // Лаборатория ещё не назвалась: этим именем подпишутся сообщения клинике
+  expect(save).toBeDisabled()
+  await user.type(screen.getByLabelText(/Название вашей лаборатории/), 'Проба-Лаб')
+  await user.click(save)
+  expect(await screen.findByRole('alert')).toHaveTextContent('Проверьте номер')
+  await user.type(screen.getByLabelText('WhatsApp клиники'), '0000973')
+  await user.click(save)
+  expect(await screen.findByRole('heading', { level: 1, name: 'Улыбка' })).toBeInTheDocument()
+  expect(sent.at(-1)).toEqual({ name: 'Улыбка', phone: '+996700000973', labName: 'Проба-Лаб' })
+})
+
+test('Оплаты клиники: видна последняя, остальные — по кнопке', async () => {
+  const pay = (i: number) => ({ clientId: 3, paidAt: `2026-11-0${i}T05:00:00Z`, som: 1000 * i, orders: [i] })
+  fakeLab({ own: { clients: [labClient({ dueSom: 6000 })], orders: [labOrder({ status: 'DONE' })], payments: [pay(9), pay(5), pay(2)] } })
+  const { user } = openLab('#/clinics/own/3')
+  const payments = within(await screen.findByRole('group', { name: 'Последние оплаты' }))
+  expect(payments.getAllByRole('button', { name: 'Отменить' })).toHaveLength(1)
+  await user.click(payments.getByRole('button', { name: 'Все оплаты · 3' }))
+  expect(payments.getAllByRole('button', { name: 'Отменить' })).toHaveLength(3)
+  expect(payments.queryByRole('button', { name: /Все оплаты/ })).toBeNull()
 })
 
 test('Деньги: по месяцам — одна величина за раз и таблицей; кто должен; история оплат', async () => {

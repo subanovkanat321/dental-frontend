@@ -16,7 +16,7 @@ import { ownClinicHref, ownOrderHref } from './labRoute'
 import { Stepper } from './LabStage'
 import { OrderTeam } from './LabTeam'
 import { LabToothMap } from './LabToothMap'
-import { teethOf } from './labTeethCodes'
+import { shownTeeth } from './labTeethCodes'
 import { LabCard, LabEmpty, LabPage } from './LabUi'
 import { unitsOf } from './labUnits'
 
@@ -58,6 +58,8 @@ export function OwnOrderPage({ id, edit }: { id: number; edit: boolean }) {
   const path = `/web/l/own/orders/${o.id}`
   const facts: [string, string | null | undefined][] = [[own('teeth'), o.teeth], [own('shade'), o.shade], [own('mark'), o.mark], [own('dueLabel'), o.dueOn && linkDayText(lang, o.dueOn)], [tr('created'), linkDayText(lang, dateOf(o.createdAt))]]
   const told = o.told === o.status
+  const teeth = shownTeeth(o.teeth ?? '')
+  const message = orderMessage(lang, data.own.labName ?? '', o, o.status, client.url)
   return (
     <LabPage title={own('order', { n: o.number })} sub={<a href={ownClinicHref(client.id)}>{client.name}</a>} back={{ href: '#/orders', label: tr('allOrders') }}
       actions={<>
@@ -76,14 +78,15 @@ export function OwnOrderPage({ id, edit }: { id: number; edit: boolean }) {
           <LabCard title={tr('details')}>
             <p className="lab-worktitle">{o.work}{o.rework && <em className="lab-rework">{own('reworked')}</em>}</p>
             <dl className="lab-facts">{facts.filter((x) => x[1]).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
-            {teethOf(o.teeth ?? '').length > 0 && <LabToothMap lang={lang} teeth={teethOf(o.teeth ?? '')} />}
+            {teeth.length > 0 && <LabToothMap lang={lang} teeth={teeth} />}
           </LabCard>
           <OrderTeam path={path} lang={lang} units={unitsOf(o)} open={o.status !== 'SHIPPED'} onTeam={() => go('#/team')} />
         </div>
         <div className="lab-col">
           <LabCard title={own('message')} className="is-wa">
-            <p className="lab-message">{orderMessage(lang, data.own.labName ?? '', o, o.status, client.url)}</p>
-            <a className={told ? 'btn' : 'btn primary is-wa'} href={whatsappUrl(client.phone, orderMessage(lang, data.own.labName ?? '', o, o.status, client.url))} target="_blank" rel="noopener noreferrer" onClick={() => void move(w, o.status, true)}>
+            {/* Сам адрес длинный и ничего не говорит: показываем, что он там есть, — в WhatsApp он уйдёт целиком */}
+            <p className="lab-message">{client.url ? message.replace(client.url, tr('pageLink')) : message}</p>
+            <a className={told ? 'btn' : 'btn primary is-wa'} href={whatsappUrl(client.phone, message)} target="_blank" rel="noopener noreferrer" onClick={() => void move(w, o.status, true)}>
               <LabIcon name="whatsapp" size={18} />{own(told ? 'again' : 'send')}</a>
             <p className="hint small">{o.told && o.toldAt ? own('told', { status: own(o.told as OwnStatus), date: linkDayText(lang, dateOf(o.toldAt)) }) : own('notTold')}</p>
           </LabCard>

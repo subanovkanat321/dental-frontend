@@ -659,3 +659,68 @@ input[type=date], input[type=month] { min-width: 0; max-width: 100%; }
 /* Скрытое атрибутом hidden — всегда скрыто: общие правила раскладки (display: grid/flex) сильнее встроенного [hidden] и
    показывали свёрнутое — глава «Логотип и фото» не закрывалась (владелец, 2026-12-18). Окно тура прячет себя иначе (tour.css) */
 [hidden]:not(.tour-pop) { display: none !important; }
+
+/* Поле даты: «2 ноября 2026» и свой календарь вместо системного (layout/DateInput.tsx) */
+.date-input {
+  position: relative; display: inline-flex; align-items: center; gap: 8px; min-width: 0; min-height: 36px; padding: 0 12px 0 10px;
+  border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--card); color: var(--text); cursor: pointer;
+  font: inherit; text-align: left; white-space: nowrap; overflow: hidden; transition: border-color .15s;
+}
+.date-input:hover:not(:disabled) { border-color: color-mix(in srgb, var(--accent) 45%, var(--line-strong)); }
+.date-input:focus-visible, .date-input[aria-expanded=true] { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+.date-input:disabled { opacity: .6; cursor: default; }
+.date-ico { flex: none; width: 16px; height: 16px; color: var(--link); }
+.date-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.field .date-input { width: 100%; min-height: 38px; }
+@media (max-width: 760px) { .date-input { min-height: 44px; } }
+/* Календарь: компьютер — карточка под полем, телефон — лист снизу (как у выпадающих списков) */
+.date-pop { position: fixed; z-index: 1000; width: 304px; max-height: calc(100dvh - 16px); overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 8px; padding: 12px; border: 1px solid var(--separator); border-radius: 16px;
+  background: var(--card); color: var(--text); box-shadow: 0 12px 32px rgba(15, 42, 48, .18); animation: pick-in .12s ease-out; }
+.date-pop.sheet { position: static; width: 100%; padding: 12px 14px calc(16px + env(safe-area-inset-bottom)); border: 0; border-radius: 20px 20px 0 0; animation: sheet-up .2s ease-out; }
+.date-pop.sheet::before { content: ""; justify-self: center; width: 40px; height: 4px; border-radius: 2px; background: var(--line-strong); }
+.date-pop-head { display: grid; grid-template-columns: 36px 1fr 36px; align-items: center; gap: 4px; }
+.date-nav { width: 36px; height: 36px; border: 0; border-radius: 10px; background: transparent; color: var(--link); font-size: 1.4rem; line-height: 1; cursor: pointer; }
+.date-nav:hover { background: var(--sunken); }
+.date-title { justify-self: center; padding: 6px 10px; border: 0; border-radius: 10px; background: transparent; color: var(--text); font: 600 1rem var(--display, inherit); cursor: pointer; }
+.date-title:hover { background: var(--sunken); }
+.date-title span { color: var(--hint); font-size: .8em; }
+.date-title.static { cursor: default; }
+.date-title.static:hover { background: transparent; }
+.date-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.date-wd { padding: 4px 0; text-align: center; color: var(--hint); font-size: .75rem; text-transform: capitalize; }
+.date-day { aspect-ratio: 1; min-height: 36px; border: 0; border-radius: 10px; background: transparent; color: var(--text); font: inherit; font-size: .95rem; cursor: pointer; }
+.date-day:hover:not(:disabled) { background: var(--sunken); }
+.date-day:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.date-day.today { box-shadow: inset 0 0 0 1.5px var(--accent); font-weight: 600; }
+.date-day.chosen { background: var(--accent); color: #fff; font-weight: 700; }
+.date-day:disabled { color: var(--faint, var(--hint)); opacity: .45; cursor: default; }
+.date-pop.sheet .date-day { min-height: 44px; font-size: 1.05rem; }
+/* Свободные дни врача (календарь «Новой записи», «Перенести», расписание одного врача): зелёная точка под числом —
+   есть время; серое число — окон нет; бледное — выходной или отпуск. Точка, а не заливка: месяц не рябит */
+.date-day[data-mark] { position: relative; }
+.date-day.mark-free::after, .date-mark-dot { content: ''; display: block; width: 5px; height: 5px; border-radius: 50%; background: var(--ok-ink); }
+.date-day.mark-free::after { position: absolute; left: 50%; bottom: 5px; transform: translateX(-50%); }
+.date-day.mark-free.chosen::after { background: #fff; }
+.date-day.mark-full:not(.chosen) { color: var(--faint); }
+.date-day.mark-off:not(.chosen) { color: var(--faint); opacity: .5; }
+.date-marks-hint { display: flex; align-items: center; gap: 6px; margin: 6px 2px 0; }
+.date-mark-dot { display: inline-block; flex: none; }
+/* Мини-календарь «Расписания» по загрузке: день залит тем темнее, чем больше занято рабочего времени (4 ступени) */
+.date-day[data-load]:not(.chosen), .date-load-scale > span { background: color-mix(in srgb, var(--accent) var(--load-mix), transparent); }
+.date-pop [data-load="1"] { --load-mix: 8%; }
+.date-pop [data-load="2"] { --load-mix: 20%; }
+.date-pop [data-load="3"] { --load-mix: 34%; }
+.date-pop [data-load="4"] { --load-mix: 50%; }
+.date-load-scale { display: inline-flex; gap: 2px; flex: none; }
+.date-load-scale > span { width: 10px; height: 10px; border-radius: 3px; }
+.date-months { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.date-month { min-height: 44px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--card); color: var(--text); font: inherit; text-transform: capitalize; cursor: pointer; }
+.date-month[aria-pressed=true] { border-color: var(--accent); background: var(--accent-soft); color: var(--link); font-weight: 600; }
+.date-pop-foot { display: flex; justify-content: space-between; gap: 10px; min-height: 0; }
+.date-pop-foot:empty { display: none; }
+.date-input.icon-only { width: 36px; padding: 0; justify-content: center; }
+/* Поле даты внутри подписи .field — не мелким серым, как текст подписи */
+.field > button.date-input, .field .date-input .date-text:not(.hint) { font-size: inherit; color: var(--text); }
+.date-typed { display: grid; gap: 4px; margin-bottom: 8px; }
+.date-typed input { width: 100%; min-height: 40px; padding: 0 10px; border: 1px solid var(--line-strong, #c8d3d5); border-radius: 10px; font: inherit; background: var(--surface, #fff); color: inherit; }
+.date-typed input[aria-invalid='true'] { border-color: var(--bad, #b42318); }

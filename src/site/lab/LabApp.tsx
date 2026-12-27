@@ -5,7 +5,6 @@ import { Loading } from '../../layout/Loading'
 import { ask } from '../../lib/confirm'
 import { formatPhone, todayIn } from '../../lib/time'
 import { whatsappUrl } from '../../lib/texts'
-import { LangSwitch } from '../LangSwitch'
 import type { LinkLang } from '../linkPage'
 import { patchJson, sendSite } from '../web'
 import { appText } from './labAppTexts'
@@ -135,8 +134,7 @@ export function LabApp({ lang, onLang, data, offline, load, patch, onLogout }: {
   return (
     <LabContext.Provider value={value}>
       <div className="lab-app">
-        <LabNav items={items} page={page} name={name} about={about} add={lab || !data.cabinet.technician ? tr('add') : undefined} onLogout={logout}
-          lang={<LangSwitch lang={lang} onChange={(l) => onLang(l as LinkLang)} />} />
+        <LabNav items={items} page={page} name={name} about={about} add={lab || !data.cabinet.technician ? tr('add') : undefined} />
         <main className="lab-main">
           {offline && <p className="lab-offline" role="status">{tr('offline')}</p>}
           {(page === 'home' || page === 'mine' && route.id == null) && <LabInstallNote />}
@@ -171,7 +169,7 @@ function Screen({ route, items, name, about, onLogout, onLang }: { route: LabRou
     case 'mine': return route.id == null ? <LabTasks /> : <LabTaskPage id={route.id} />
     case 'earned': return <LabEarned />
     case 'settings': return <LabSettings install={route.query.has('install')} onLogout={onLogout} onLang={onLang} />
-    case 'more': return <LabMore items={items} name={name} about={about} onLogout={onLogout} onLang={onLang} />
+    case 'more': return <LabMore items={items} name={name} about={about} />
     default: return <LabHome />
   }
 }

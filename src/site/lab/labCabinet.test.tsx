@@ -85,7 +85,8 @@ test('/l?new=1: регистрация — название уходит с на
   for (const name of ['Сегодня', 'Заказы', 'Клиники', 'Техники', 'Деньги', 'Прайс', 'Моя страница', 'Настройки']) expect(menuItem(name)).toBeInTheDocument()
   expect(screen.getByText('Дент Лаб Ош')).toBeInTheDocument()
   // Вышли — встречаем входом, а не формой регистрации
-  await user.click(screen.getByRole('button', { name: 'Выйти' }))
+  await user.click(menuItem('Настройки'))
+  await user.click(await screen.findByRole('button', { name: 'Выйти' }))
   await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Выйти' }))
   expect(await screen.findByRole('button', { name: 'Войти по номеру' })).toBeInTheDocument()
   expect(screen.queryByLabelText('Название лаборатории')).not.toBeInTheDocument()
@@ -161,11 +162,13 @@ test('Меню: просроченное — числом у «Заказов»;
   expect(labMenu().getAllByRole('link').map((a) => a.textContent)).toEqual(['Мои задания 1', 'Заработок ', 'Настройки '])
   expect(screen.getByText('Азамат')).toBeInTheDocument()
   expect(screen.getByText('Дент-Арт Проба')).toBeInTheDocument()
-  // Нижнее меню телефона — тоже без «＋ Новый заказ»
+  // Нижнее меню телефона — тоже без «＋ Новый заказ»; спрятан был бы один пункт — он сам, а не «Ещё»
   expect(screen.queryByRole('link', { name: 'Новый заказ' })).toBeNull()
+  const bottom = within(screen.getAllByRole('navigation', { name: 'Разделы' })[1]!)
+  expect(bottom.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['#/mine', '#/earned', '#/settings'])
 })
 
-test('«Ещё» на телефоне: чей кабинет, три числа, остальные разделы и выход', async () => {
+test('«Ещё» на телефоне: чей кабинет, три числа и остальные разделы', async () => {
   fakeLab({ own: { labName: 'Дент-Арт «Проба»', clients: [labClient({ dueSom: 6000 })], orders: [labOrder(), labOrder({ id: 10, number: 5, status: 'DONE' })], money: { dueSom: 6000, monthSom: 0, workingSom: 6000 } } })
   openLab('#/more')
   expect(await screen.findByText('ДП')).toBeInTheDocument()
@@ -173,7 +176,8 @@ test('«Ещё» на телефоне: чей кабинет, три числа
   expect(main.getByText('В работе').textContent).toBe('1В работе')
   expect(main.getByText('Вам должны')).toHaveTextContent(/6\s000 сом/)
   expect(main.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['#/settings', '#/team', '#/money', '#/prices', '#/page', '#/settings'])
-  expect(main.getByRole('button', { name: 'Выйти' })).toBeInTheDocument()
+  // «Выйти» и язык — в «Настройках», второй раз здесь не повторяются
+  expect(main.queryByRole('button', { name: 'Выйти' })).toBeNull()
 })
 
 test('Настройки: название лаборатории меняется, помощь — в WhatsApp', async () => {

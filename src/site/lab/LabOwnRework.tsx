@@ -1,5 +1,6 @@
 import { useState } from 'react'
 
+import { DateInput } from '../../layout/DateInput'
 import { addDays, todayIn } from '../../lib/time'
 import type { LinkLang } from '../linkPage'
 import { ownText } from './labOwnTexts'
@@ -17,7 +18,7 @@ export function LabOwnRework({ lang, busy, onSave, onCancel }: { lang: LinkLang;
           <button key={key} type="button" className="btn" aria-pressed={due === addDays(today, n)} onClick={() => setDue(addDays(today, n))}>{tr(key)}</button>
         ))}
       </div>
-      <label className="field"><span>{tr('dueLabel')}</span><input type="date" min={today} value={due} onChange={(e) => setDue(e.target.value)} /></label>
+      <DateInput weekday locale={lang} aria-label={tr('dueLabel')} placeholder={tr('dueOther')} min={today} value={due} onChange={(e) => setDue(e.target.value)} />
       <div className="lab-task-actions">
         <button type="submit" className="btn primary" disabled={busy || !due}>{tr('reworkSave')}</button>
         <button type="button" className="btn" onClick={onCancel}>{tr('cancel')}</button>

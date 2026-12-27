@@ -1,8 +1,9 @@
 import { useState } from 'react'
 
+import { Select } from '../../layout/Select'
 import { addDays } from '../../lib/time'
 import { useLab } from './labContext'
-import { dayTitle, shortDay, weekday } from './labAppTexts'
+import { dayTitle, shortDay, stageName, weekday } from './labAppTexts'
 import { filterOf, making, narrowed, shows, STAGES, WHEN, whenOf, type Filter, type Stage, type When, type Work } from './labData'
 import { LabGroup, LabSearch } from './LabList'
 import { LabIcon } from './LabIcon'
@@ -53,7 +54,7 @@ export function LabOrders({ query }: { query: URLSearchParams }) {
   }
   const dirty = Boolean(f.clinic || f.tech || f.q || f.day || f.show)
   return (
-    <LabPage title={tr('orders')} actions={<a className="btn primary lab-only-pc" href="#/orders/new"><LabIcon name="plus" size={18} />{tr('add')}</a>}>
+    <LabPage title={tr('orders')}>
       <div className="lab-tools">
         <LabSearch lang={lang} value={f.q ?? ''} onChange={(q) => set({ q })} />
         <LabSwitch label={tr('view')} value={view} onChange={pick} options={[{ value: 'list', label: tr('list'), icon: 'list' }, { value: 'board', label: tr('board'), icon: 'board' }, { value: 'week', label: tr('calendar'), icon: 'week' }]} />
@@ -62,14 +63,14 @@ export function LabOrders({ query }: { query: URLSearchParams }) {
       {open && (
         <div className="lab-filters">
           {clinics.length > 1 && (
-            <label className="field"><span>{tr('clinic')}</span>
-              <select value={f.clinic ?? ''} onChange={(e) => set({ clinic: e.target.value })}><option value="">{tr('allClinics')}</option>{clinics.map(([key, name]) => <option key={key} value={key}>{name}</option>)}</select>
-            </label>
+            <div className="field"><span>{tr('clinic')}</span>
+              <Select aria-label={tr('clinic')} locale={lang} value={f.clinic ?? ''} onChange={(e) => set({ clinic: e.target.value })}><option value="">{tr('allClinics')}</option>{clinics.map(([key, name]) => <option key={key} value={key}>{name}</option>)}</Select>
+            </div>
           )}
           {data.techs.length > 0 && (
-            <label className="field"><span>{tr('tech')}</span>
-              <select value={f.tech ?? ''} onChange={(e) => set({ tech: e.target.value })}><option value="">{tr('anyTech')}</option>{data.techs.map((t) => <option key={t.id} value={t.name}>{t.name}</option>)}</select>
-            </label>
+            <div className="field"><span>{tr('tech')}</span>
+              <Select aria-label={tr('tech')} locale={lang} value={f.tech ?? ''} onChange={(e) => set({ tech: e.target.value })}><option value="">{tr('anyTech')}</option>{data.techs.map((t) => <option key={t.id} value={t.name}>{t.name}</option>)}</Select>
+            </div>
           )}
         </div>
       )}
@@ -87,7 +88,7 @@ export function LabOrders({ query }: { query: URLSearchParams }) {
 /** Кнопки состояний с числами: пустые не показываем, кроме выбранной. */
 function Chips({ works, show, onPick }: { works: Work[]; show?: string; onPick: (show?: string) => void }) {
   const { lang, tr, today } = useLab()
-  const all = [['open', tr('open')], ['late', tr('late')], ...(show === 'making' ? [['making', tr('tileWorking')]] : []), ...STAGES.map((s) => [s, s === 'NEW' ? tr('NEW') : ownText(lang)(s)])] as [string, string][]
+  const all = [['open', tr('open')], ['late', tr('late')], ...(show === 'making' ? [['making', tr('tileWorking')]] : []), ...STAGES.map((s) => [s, stageName(lang, s, true)])] as [string, string][]
   const now = show ?? 'open'
   return (
     <div className="lab-chips" role="group" aria-label={tr('filter')}>
@@ -140,7 +141,7 @@ function Board({ works }: { works: Work[] }) {
         {stages.map((stage) => {
           const all = works.filter((w) => w.stage === stage)
           const shown = stage === 'SHIPPED' ? newest(all).slice(0, CLOSED_SHOWN) : all
-          const label = stage === 'NEW' ? tr('NEW') : ownText(lang)(stage)
+          const label = stageName(lang, stage, true)
           // В «Новый» вернуть нельзя: клиника уже видит, что наряд приняли
           const can = drag != null && stage !== 'NEW' && drag.stage !== stage
           return (
@@ -148,7 +149,7 @@ function Board({ works }: { works: Work[] }) {
               onDragOver={(e) => { if (can) { e.preventDefault(); if (over !== stage) setOver(stage) } }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(null) }} onDrop={(e) => { e.preventDefault(); drop(stage) }}>
               <h2>{label}<span className="lab-count">{all.length}</span></h2>
               {shown.length === 0 ? <p className="hint small">{tr('columnEmpty')}</p> : <ul>{shown.map((w) => <WorkCard key={w.key} work={w} onDrag={setDrag} />)}</ul>}
-              {all.length > shown.length && <a className="lab-more" href={ordersHref({ show: 'SHIPPED', view: 'list' })}>{tr('closedAll')}<LabIcon name="next" size={16} /></a>}
+              {stage === 'SHIPPED' && all.length > 0 && <a className="lab-more" href={ordersHref({ show: 'SHIPPED', view: 'list' })}>{tr('closedAll')}<LabIcon name="next" size={16} /></a>}
             </section>
           )
         })}
