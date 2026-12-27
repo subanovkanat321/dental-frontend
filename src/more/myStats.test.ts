@@ -22,9 +22,9 @@ test('откуда цель и сколько осталось', () => {
   expect(goalBasis('AVERAGE', 4, 'PATIENTS')).toBe('на 20% больше вашего среднего (4 новых в месяц)')
   expect(goalBasis('LAST_MONTH', 90, 'VISITS')).toBe('не меньше, чем в прошлом месяце')
   expect(goalBasis('STARTER', null, 'NEW_PATIENTS')).toBe('стартовая цель: истории пока мало')
-  expect(goalLeft(140, 95, 2)).toBe('осталось 45 — ~2 в день')
-  expect(goalLeft(140, 95, null)).toBe('осталось 45')
-  expect(goalLeft(140, 150, null)).toBe('цель достигнута 🎉')
+  expect(goalLeft(140, 95, 2)).toBe('Осталось 45 · по 2 в день')
+  expect(goalLeft(140, 95, null)).toBe('Осталось 45')
+  expect(goalLeft(140, 150, null)).toBe('Цель выполнена 🎉')
 })
 
 test('место в клинике — только хорошее; день недели', () => {

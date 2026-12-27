@@ -195,7 +195,8 @@ test('«🎁 Карта бонусов»: остаток, как это рабо
   await openSmile()
   await user.click(await screen.findByRole('button', { name: 'Открыть карту бонусов' }))
   const card = await screen.findByRole('region', { name: '🎁 Карта бонусов' })
-  expect(within(card).getByText('450 сом')).toBeInTheDocument()
+  // Остаток — крупным числом сверху, как счёт в банке: «сом» внутри того же числа мельче
+  expect(within(card).getByText(/^450/)).toHaveTextContent('450 сом')
   expect(within(card).getByText(/За оплату приёма — 5\s% бонусами/)).toBeInTheDocument()
   expect(within(card).getByText(/сгорают через 12\s?мес/)).toBeInTheDocument()
   expect(within(card).getByText('Приветственные бонусы')).toBeInTheDocument()

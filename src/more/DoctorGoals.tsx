@@ -1,9 +1,10 @@
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 
 import { api, unwrap, type Schemas } from '../api/client'
 import { plural } from '../lib/plural'
 import { somNumber } from '../lib/time'
+import { Capsule, CapsuleDrop, GoalPlate, type CapsuleTone } from '../layout/Capsule'
 import { Segments } from '../layout/Segments'
 import { Select } from '../layout/Select'
 import './doctorGoals.css'
@@ -14,9 +15,12 @@ import {
 
 type Row = Schemas['DoctorStatsRow']
 
+/** Цвет капсулы: в темпе — цвет программы, отстаёт — мягкий тёплый, выполнено — зелёный. */
+const TONE: Record<GoalState, CapsuleTone> = { ontrack: 'accent', behind: 'behind', done: 'done' }
+
 /**
- * Одна цель врача плиткой: крупно — сколько сделано, рядом — из скольких, полоса с отметкой «где надо быть сегодня» и
- * подпись словами («Осталось 11, это по 2 в день»). Отстаёт — плитка мягко-жёлтая, выполнена — зелёная.
+ * Одна цель врача: крупно — сколько сделано, рядом — из скольких, под ними капсула: заливка — сколько выполнено, засечки — где
+ * надо быть сегодня, внутри — вывод словами («Осталось 11 · по 2 в день»).
  */
 function Metric({ title, done, target, percent, pace, days }: { title: string; done: number; target: number; percent: number; pace: number; days: number }) {
   const state = metricState(done, target, percent, pace)
@@ -24,40 +28,17 @@ function Metric({ title, done, target, percent, pace, days }: { title: string; d
   const today = Math.round((target * pace) / 100)
   return (
     <div className="dgoals-metric" data-state={state}>
-      <span className="dgoals-metric-title">{title}{state === 'done' && <span className="dgoals-check" aria-hidden="true">✓</span>}</span>
+      <span className="dgoals-metric-title">{title}</span>
       <span className="dgoals-metric-num num"><b>{done}</b> из {target}</span>
-      <span className="dgoals-track" title={marked ? `Где надо быть сегодня: ${today} из ${target}` : undefined}>
-        <span className="dgoals-fill" role="progressbar" aria-label={`${title}: ${done} из ${target}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
-          <span style={{ width: `${Math.min(percent, 100)}%` }} />
-        </span>
-        {marked && <i className="dgoals-pace" style={{ left: `${pace}%` }} aria-hidden="true" />}
-      </span>
-      <span className="dgoals-metric-hint">{metricHint(done, target, days)}</span>
+      <Capsule percent={percent} tone={TONE[state]} label={`${title}: ${done} из ${target}`}
+        mark={marked ? { at: pace, title: `Где надо быть сегодня: ${today} из ${target}` } : undefined}>{metricHint(done, target, days)}</Capsule>
     </div>
   )
 }
 
-/** Кольцо % цели: заполняется по кругу, число — в центре; точка на кольце — где надо быть сегодня (темп месяца). */
-function Ring({ percent, state, pace, label }: { percent: number; state: GoalState; pace: number; label: string }) {
-  const r = 42
-  const length = 2 * Math.PI * r
-  const filled = (Math.min(percent, 100) / 100) * length
-  const angle = (pace / 100) * 2 * Math.PI - Math.PI / 2
-  return (
-    <span className="dgoals-ring" data-state={state} role="img" aria-label={`${label}: ${percent}%`}>
-      <svg viewBox="0 0 100 100" aria-hidden="true">
-        <circle cx="50" cy="50" r={r} className="dgoals-ring-bg" />
-        {percent > 0 && <circle cx="50" cy="50" r={r} className="dgoals-ring-fill" strokeDasharray={`${filled} ${length}`} transform="rotate(-90 50 50)" />}
-        {pace > 0 && pace < 100 && percent < 100 && <circle cx={50 + r * Math.cos(angle)} cy={50 + r * Math.sin(angle)} r="3.4" className="dgoals-ring-pace" />}
-      </svg>
-      <span className="dgoals-ring-num num">{percent}<small>%</small></span>
-    </span>
-  )
-}
-
 /**
- * Врачи строками во всю ширину (2026-12-25, владелец: «мне вообще не нравится»): слева — кто и общий итог кольцом, справа
- * — три цели плитками. Прежние узкие карточки при одном-двух врачах оставляли пол-экрана пустым, а «9 из 20» терялось
+ * Врачи строками во всю ширину (2026-12-25, владелец: «мне вообще не нравится»): слева — кто и общий итог «каплей», справа
+ * — три цели капсулами. Прежние узкие карточки при одном-двух врачах оставляли пол-экрана пустым, а «9 из 20» терялось
  * мелкой строкой. Те же цели, что у врача в «Моих цифрах»; руководителю и владельцу платформы (с клиникой).
  */
 function GoalCards({ rows, label, pace, days }: { rows: Row[]; label: string; pace: number; days: number }) {
@@ -74,8 +55,8 @@ function GoalCards({ rows, label, pace, days }: { rows: Row[]; label: string; pa
                 {r.clinicName && <span className="hint small">{r.clinicName}</span>}
                 <span className="dgoals-state" data-state={state}>{GOAL_STATE_TEXT[state]}</span>
               </span>
-              {/* Врач один — то же кольцо уже в итоге месяца сверху */}
-              {rows.length > 1 && <Ring percent={r.goalPercent} state={state} pace={pace} label="Цель месяца" />}
+              {/* Врач один — тот же процент уже в итоге месяца сверху */}
+              {rows.length > 1 && <CapsuleDrop percent={r.goalPercent} tone={TONE[state]} label="Цель месяца" />}
             </div>
             <div className="dgoals-metrics">
               <Metric title="Приёмы" done={r.visits} target={r.visitsGoal} percent={r.visitsPercent} pace={pace} days={days} />
@@ -100,8 +81,9 @@ function GoalCards({ rows, label, pace, days }: { rows: Row[]; label: string; pa
 }
 
 /**
- * Итог месяца одной цветной карточкой: кольцо среднего % цели с точкой темпа, вывод словами и сколько осталось. Счётчики
- * «врачей / выполнили» — только когда врачей несколько: «1 врач, 0 выполнили» ничего не говорит.
+ * Итог месяца — как счёт в банке (2026-12-27, по снимку владельца): крупно средний % цели, капсула с выводом словами и
+ * засечками «где надо быть сегодня», ниже — сколько осталось. «Выполнили цель» — только когда врачей несколько: «0 из 1»
+ * ничего не говорит.
  */
 function Summary({ rows, month }: { rows: Row[]; month: string }) {
   const s = goalsSummary(rows)
@@ -112,30 +94,23 @@ function Summary({ rows, month }: { rows: Row[]; month: string }) {
   const visits = rows.reduce((n, r) => n + Math.max(0, r.visitsGoal - r.visits), 0)
   const fresh = rows.reduce((n, r) => n + Math.max(0, r.newPatientsGoal - r.newPatients), 0)
   const left = [visits > 0 && `${visits} ${plural(visits, 'приём', 'приёма', 'приёмов')}`,
-    fresh > 0 && `${fresh} ${plural(fresh, 'новый пациент', 'новых пациента', 'новых пациентов')}`].filter(Boolean).join(' и ')
+    fresh > 0 && `${fresh} ${plural(fresh, 'новый пациент', 'новых пациента', 'новых пациентов')}`].filter((t): t is string => Boolean(t))
+  const what = s.count > 1 ? 'В среднем по врачам' : 'Цель месяца'
   return (
-    <div className="dgoals-hero">
-      <Ring percent={s.average} state={state} pace={pace} label={s.count > 1 ? 'В среднем по врачам' : 'Цель месяца'} />
-      <div className="dgoals-hero-text">
-        <span className="dgoals-hero-month">{monthName(month)}{going && days > 0 && ` · ${plural(days, 'остался', 'осталось', 'осталось')} ${days} ${plural(days, 'день', 'дня', 'дней')}`}</span>
-        <b className="dgoals-hero-title">{state === 'done' ? 'Цели месяца выполнены' : !going ? `Выполнено ${s.average}% цели` : state === 'ontrack' ? 'Идём в темпе' : 'Отстаём от темпа'}</b>
-        {left && s.count > 0 && <span className="dgoals-hero-left">До цели: {left}</span>}
-      </div>
-      {(s.count > 1 || going) && (
-        <dl className="dgoals-hero-stats" aria-label="Итог по целям">
-          {s.count > 1 && <div><dt>Врачей</dt><dd className="num">{s.count}</dd></div>}
-          {s.count > 1 && <div><dt>Выполнили цель</dt><dd className="num">{s.reached}</dd></div>}
-          {going && <div><dt>Месяц прошёл</dt><dd className="num">{pace}%</dd></div>}
-        </dl>
-      )}
-    </div>
+    <GoalPlate wide tone={TONE[state]} value={s.average} unit="%" caption={s.count > 1 ? 'цели, в среднем по врачам' : 'цели месяца'}
+      over={`${monthName(month)}${going && days > 0 ? ` · ${plural(days, 'остался', 'осталось', 'осталось')} ${days} ${plural(days, 'день', 'дня', 'дней')}` : ''}`}
+      rowsLabel="Итог по целям" rows={[
+        // На узком телефоне строка переносится между «приёмов» и «новых пациентов», а не посреди слов
+        ...(left.length > 0 && s.count > 0 ? [{ label: 'До цели', value: left.map((t, i) => <Fragment key={t}>{i > 0 && ' и '}<span className="nowrap">{t}</span></Fragment>) }] : []),
+        ...(going ? [{ label: 'Где надо быть сегодня', value: <span className="num">{pace}%</span>, mark: true }] : []),
+        ...(s.count > 1 ? [{ label: 'Выполнили цель', value: `${s.reached} из ${s.count} ${plural(s.count, 'врача', 'врачей', 'врачей')}` }] : []),
+      ]}>
+      <Capsule size="lg" percent={s.average} tone={TONE[state]} label={`${what}: ${s.average}%`}
+        mark={going && s.average < 100 ? { at: pace, title: `Где надо быть сегодня: ${pace}%` } : undefined}>
+        {state === 'done' ? 'Цели месяца выполнены' : !going ? `Выполнено ${s.average}% цели` : state === 'ontrack' ? 'Идём в темпе' : 'Отстаём от темпа'}
+      </Capsule>
+    </GoalPlate>
   )
-}
-
-/** Что значат отметки: точка на кольце и чёрточка на полосе. Без темпа (месяц не идёт) отметок нет — и подписи тоже. */
-function Legend({ pace }: { pace: number }) {
-  if (pace <= 0 || pace >= 100) return null
-  return <span className="dgoals-legend"><i className="dgoals-pace-sample" aria-hidden="true" />Отметка — где надо быть сегодня</span>
 }
 
 /** Порядок карточек — компактным переключателем справа от заголовка списка (был большой выпадающий список). */
@@ -156,7 +131,6 @@ export function ClinicGoalsPage() {
       <Summary rows={q.data.rows} month={q.data.month} />
       <div className="dgoals-toolbar">
         <h2>Врачи клиники</h2>
-        <Legend pace={pace} />
         {/* Одного врача сортировать не с кем */}
         {q.data.rows.length > 1 && <SortSwitch sort={sort} onChange={setSort} />}
       </div>
@@ -201,7 +175,6 @@ export function PlatformGoalsTab() {
       </div>
       <div className="dgoals-toolbar">
         <h2>Врачи</h2>
-        <Legend pace={pace} />
         <SortSwitch sort={sort} onChange={setSort} />
       </div>
       {rows.length ? <GoalCards rows={rows} label="Врачи" pace={pace} days={daysLeft(q.data.month)} /> : <p className="hint">Никого не нашли — измените фильтры.</p>}

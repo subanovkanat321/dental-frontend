@@ -13,9 +13,8 @@
 .today-stats dd { order: 1; margin: 0; font-family: var(--display); font-size: 1.35rem; font-weight: 600; line-height: 1.25; color: var(--text); }
 .today-stats .tone-bad dd { color: var(--destructive); }
 
-.today-bar-wrap { display: grid; gap: 4px; }
-.today-bar { height: 8px; border-radius: 999px; background: var(--sunken); overflow: hidden; }
-.today-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+.today-bar-wrap { display: grid; gap: 6px; }
+.today-bar-wrap .capsule { --h: 34px; }
 .today-bar-note { margin: 0; font-size: .8rem; color: var(--hint); }
 
 /* Ряд карточек: на телефоне — прокрутка вбок внутри ряда (страница вбок не едет), на компьютере — переносом */

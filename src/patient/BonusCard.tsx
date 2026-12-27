@@ -2,7 +2,8 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 
 import { api, type Schemas, unwrap } from '../api/client'
-import { shortDate, somText } from '../lib/time'
+import { GoalPlate } from '../layout/Capsule'
+import { shortDate, somNumber, somText } from '../lib/time'
 import { useQr } from '../lib/qr'
 import { QrSvg } from '../lib/QrSvg'
 import { BackButton } from '../lib/MainButton'
@@ -29,18 +30,15 @@ export function BonusCard({ cardId, lang }: { cardId: number; lang: Lang }) {
   const entries = c.entries ?? []
   return (
     <section className="bonus-card" aria-label={t('bonusCardTitle')}>
-      <div className="bonus-plate">
-        <span className="bonus-plate-label">{t('bonusBalance')}</span>
-        <strong className="bonus-plate-sum num">{somText(c.balanceSom)}</strong>
-        <span className="bonus-plate-clinic">{t('bonusAt', { clinic: c.clinicName ?? '' })}{c.patientName ? ` · 👤 ${c.patientName}` : ''}</span>
-      </div>
-
-      <div className="bonus-qr">
-        {qr.data?.token ? <BonusQr token={qr.data.token} t={t} /> : (
-          <button type="button" className="btn primary" disabled={qr.isPending} onClick={() => qr.mutate()}>{t('bonusQrShow')}</button>
-        )}
-        {qr.error != null && <p className="error" role="alert">{t('bonusQrError')}</p>}
-      </div>
+      <GoalPlate over={t('bonusBalance')} value={somNumber(c.balanceSom)} unit=" сом"
+        caption={<>{t('bonusAt', { clinic: c.clinicName ?? '' })}{c.patientName ? ` · 👤 ${c.patientName}` : ''}</>} foot={(
+          <div className="bonus-qr">
+            {qr.data?.token ? <BonusQr token={qr.data.token} t={t} /> : (
+              <button type="button" className="btn primary" disabled={qr.isPending} onClick={() => qr.mutate()}>{t('bonusQrShow')}</button>
+            )}
+            {qr.error != null && <p className="error" role="alert">{t('bonusQrError')}</p>}
+          </div>
+        )} />
 
       <h2>{t('bonusHow')}</h2>
       <ul className="bonus-how">

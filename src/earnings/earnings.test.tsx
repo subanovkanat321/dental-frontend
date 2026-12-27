@@ -66,7 +66,9 @@ test('«Касса → Мой заработок»: сегодня, за мес�
   expect(within(block).getByLabelText('Сравнение с прошлым месяцем')).toHaveTextContent(/Как в прошлом месяце к этой дате: выручка \+12% · заработок тогда/)
 
   const goal = screen.getByRole('region', { name: 'Цель на месяц' })
-  expect(within(goal).getByLabelText('До цели')).toHaveTextContent(/До цели осталось 64\s000 сом · в день нужно ≈ 4\s267 сом на 15 рабочих дней/)
+  // Крупно — заработано, в капсуле — сколько осталось, ниже — по сколько в день
+  expect(goal).toHaveTextContent(/186\s000 сомиз 250\s000 сомДо цели 64\s000 сом/)
+  expect(within(goal).getByLabelText('До цели')).toHaveTextContent(/В день нужно≈ 4\s267 сомРабочих дней с сегодняшним15$/)
   expect(within(goal).getByRole('progressbar', { name: 'Путь к цели на месяц' })).toHaveAttribute('aria-valuenow', '74')
   expect(goal).toHaveTextContent('Цель видите вы и руководитель клиники; меняете — только вы.')
 
@@ -75,7 +77,7 @@ test('«Касса → Мой заработок»: сегодня, за мес�
   await user.clear(input)
   await user.type(input, '300 000')
   await user.click(within(goal).getByRole('button', { name: 'Сохранить цель' }))
-  expect(await within(goal).findByLabelText('До цели')).toHaveTextContent(/114\s000 сом/)
+  expect(await within(goal).findByText(/До цели 114\s000 сом/)).toBeInTheDocument()
 
   await user.click(within(goal).getByRole('checkbox', { name: 'Присылать итог дня в вечерней сводке' }))
   await waitForSlow(() => expect(within(goal).getByRole('checkbox', { name: 'Присылать итог дня в вечерней сводке' })).not.toBeChecked())

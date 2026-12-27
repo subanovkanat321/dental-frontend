@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
+import { Capsule } from '../layout/Capsule'
 import { openSettings } from '../lib/route'
 import '../clinic/clinicSite.css'
 
@@ -33,10 +34,9 @@ export function AiReadiness() {
       {data.isPending && <p className="hint small">Загружаем…</p>}
       {v && (
         <div className="my-site-ready">
-          <p className="my-site-percent"><b>🤖 ИИ-админ готов на {v.percent}%</b>{todo.length === 0 && ' — данные клиники заполнены'}</p>
-          <div className="my-site-bar" role="progressbar" aria-label="ИИ-админ готов" aria-valuenow={v.percent} aria-valuemin={0} aria-valuemax={100}>
-            <span style={{ width: `${v.percent}%` }} />
-          </div>
+          <Capsule percent={v.percent} tone={todo.length ? 'accent' : 'done'} label="ИИ-админ готов">
+            🤖 ИИ-админ готов на {v.percent}%{todo.length === 0 && ' — данные клиники заполнены'}
+          </Capsule>
           <p className="hint small">ИИ отвечает пациентам только по данным клиники. Чего нет — на то он ответит «уточните у администратора» и
             передаст вопрос вам.</p>
           {todo.length > 0 && (

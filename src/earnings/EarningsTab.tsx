@@ -3,12 +3,13 @@ import { useState, type FormEvent } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { somText, todayIn } from '../lib/time'
-import { monthName, todayOf, useEarnings, useMySalary, type Earnings } from './earnings'
+import { monthName, number, todayOf, useEarnings, useMySalary, type Earnings } from './earnings'
 import { DoctorExpenses } from '../cash/DoctorExpenses'
 import { afterCostsLine } from '../cash/afterCosts'
-import { GoalBar } from './EarningsWidgets'
+import { GoalCapsule } from './EarningsWidgets'
 import { NetMonthBlock } from './NetMonthBlock'
 import { MoneyTermsHint } from '../help/MoneyTermsHint'
+import { GoalPlate } from '../layout/Capsule'
 import { Loading } from '../layout/Loading'
 
 type Me = Schemas['BookingViewsMe']
@@ -19,14 +20,6 @@ const percentText = (p?: number) => `${String(Number(p ?? 0)).replace('.', ',')}
 function changeText(c: number): string {
   if (c === 0) return 'столько же'
   return `${c > 0 ? '+' : '−'}${Math.abs(c)}%`
-}
-
-/** «1 рабочий день», «3 рабочих дня», «9 рабочих дней». */
-function workDays(n: number): string {
-  const mod10 = n % 10
-  const mod100 = n % 100
-  const word = mod100 >= 11 && mod100 <= 14 ? 'рабочих дней' : mod10 === 1 ? 'рабочий день' : mod10 >= 2 && mod10 <= 4 ? 'рабочих дня' : 'рабочих дней'
-  return `${n} ${word}`
 }
 
 /**
@@ -187,7 +180,7 @@ function EarningsView({ e, independent, title }: { e: Earnings; independent: boo
   )
 }
 
-/** Цель на месяц: прогресс, «осталось», «в день нужно ≈» и форма. readOnly — руководитель смотрит врача: без формы. */
+/** Цель на месяц: сколько заработано, капсула «до цели», «в день нужно ≈» и форма. readOnly — руководитель смотрит врача: без формы. */
 function GoalBlock({ e, readOnly = false }: { e: Earnings; readOnly?: boolean }) {
   const client = useQueryClient()
   const [editing, setEditing] = useState(false)
@@ -216,16 +209,13 @@ function GoalBlock({ e, readOnly = false }: { e: Earnings; readOnly?: boolean })
       <h2>Цель на месяц</h2>
       {e.goalSom ? (
         <>
-          <p className="earn-goal-line"><b className="num">{somText(e.monthSom)}</b> <span className="hint">из {somText(e.goalSom)}</span></p>
-          <GoalBar e={e} />
-          {left > 0 ? (
-            <p aria-label="До цели">
-              До цели осталось <b className="num">{somText(left)}</b>
-              {e.perDayNeededSom != null
-                ? <> · в день нужно ≈ <b className="num">{somText(e.perDayNeededSom)}</b> <span className="hint">на {workDays(e.workDaysLeft)}, считая сегодня</span></>
-                : <span className="hint"> · рабочих дней в этом месяце больше нет</span>}
-            </p>
-          ) : <p className="tone-ok" aria-label="До цели">Цель месяца достигнута</p>}
+          <GoalPlate wide tone={left > 0 ? 'accent' : 'done'} value={e.monthSom < 0 ? `−${number(-e.monthSom)}` : number(e.monthSom)} unit=" сом"
+            caption={<>из <span className="num">{somText(e.goalSom)}</span></>} rowsLabel="До цели" rows={left <= 0 ? [] : e.perDayNeededSom != null ? [
+              { label: 'В день нужно', value: <span className="num">≈ {somText(e.perDayNeededSom)}</span> },
+              { label: 'Рабочих дней с сегодняшним', value: <span className="num">{e.workDaysLeft}</span> },
+            ] : [{ label: 'Рабочих дней в этом месяце', value: 'больше нет' }]}>
+            <GoalCapsule e={e} size="lg" />
+          </GoalPlate>
           {/* С 2026-12-05 цель видит и руководитель («Заработок врачей»); меняет — только врач */}
           <p className="hint small">{readOnly ? 'Цель врач ставит себе сам.' : 'Цель видите вы и руководитель клиники; меняете — только вы.'}</p>
         </>

@@ -2,8 +2,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
+import { Capsule, GoalPlate } from '../layout/Capsule'
 import { somText } from '../lib/time'
-import './charts.css'
 import { perDayNeeded, suggestedGoal } from './monthGoalMath'
 
 type Forecast = Schemas['MonthForecastView']
@@ -12,9 +12,10 @@ const pct = (part: number, all: number) => (all > 0 ? Math.round((part / all) * 
 
 /**
  * «Цель месяца» под плитками прогноза (идеи из исследования программ, V394 бэкенда): руководитель ставит цель по выручке
- * (и по новым пациентам — по желанию) прямо здесь, без «Настроек»; полоса — сколько уже получено, вывод — дотягивает ли
- * прогноз и сколько нужно в рабочий день, если нет. Цели нет — одна кнопка «Поставить цель» с подсказкой от прошлого
- * месяца. Права — сервер (руководитель, который видит всех врачей, — плитки видит только он).
+ * (и по новым пациентам — по желанию) прямо здесь, без «Настроек». Вид — как «Цели врачей» (layout/Capsule): крупно — сколько
+ * % цели получено, капсула с выводом и засечками прогноза, ниже — чего не хватает и сколько нужно в рабочий день. Цели нет —
+ * одна кнопка «Поставить цель» с подсказкой от прошлого месяца. Права — сервер (руководитель, который видит всех врачей, —
+ * плитки видит только он).
  */
 export function MonthGoal({ f }: { f: Forecast }) {
   const client = useQueryClient()
@@ -34,55 +35,42 @@ export function MonthGoal({ f }: { f: Forecast }) {
       if (saved) void client.invalidateQueries({ queryKey: ['appointments', 'month-forecast'] })
     }} />
   }
+  const change = <button type="button" className="btn small" onClick={() => setEditing(true)}>Изменить цель</button>
   const goal = f.goalSom
-  const reaches = goal != null && f.forecastSom >= goal
-  const done = goal != null && f.soFarSom >= goal
+  const fresh = f.newPatientsGoal
+  if (goal == null) {
+    // Цель только по новым пациентам: показываем её саму — число крупно, внутри капсулы — сколько осталось
+    const left = (fresh ?? 0) - f.newPatientsSoFar
+    return (
+      <div className="month-goal" role="group" aria-label="Цель месяца">
+        <GoalPlate wide tone={left > 0 ? 'accent' : 'done'} over="Цель месяца" value={f.newPatientsSoFar} unit={` из ${fresh}`} caption="новых пациентов" foot={change}>
+          <Capsule size="lg" percent={pct(f.newPatientsSoFar, fresh ?? 0)} tone={left > 0 ? 'accent' : 'done'} label={`Новых пациентов: ${f.newPatientsSoFar} из ${fresh}`}>
+            <span role="status">{left > 0 ? `Осталось ${left}` : 'Цель выполнена'}</span>
+          </Capsule>
+        </GoalPlate>
+      </div>
+    )
+  }
+  const got = pct(f.soFarSom, goal)
+  const forecast = pct(f.forecastSom, goal)
+  const done = f.soFarSom >= goal
+  const reaches = f.forecastSom >= goal
   const need = perDayNeeded(f)
+  const tone = done ? 'done' : reaches ? 'accent' : 'behind'
   return (
-    <div className={`month-goal${goal == null ? '' : reaches ? ' ok' : ' behind'}`} aria-label="Цель месяца">
-      {goal != null && (
-        <>
-          <p className="month-goal-line">
-            <span>🎯 Цель <b className="num">{somText(goal)}</b></span>
-            <button type="button" className="btn ghost small" onClick={() => setEditing(true)}>Изменить</button>
-          </p>
-          <div className="month-goal-body">
-            <GoalGauge percent={pct(f.soFarSom, goal)} forecast={pct(f.forecastSom, goal)} />
-            <p className={`month-goal-verdict ${reaches ? 'tone-ok' : 'tone-bad'}`} role="status">
-              {done ? '✅ Цель выполнена'
-                : reaches ? `✅ Идём к цели: прогноз ${somText(f.forecastSom)}`
-                  : `Отстаём: прогноз ${somText(f.forecastSom)}, не хватает ${somText(goal - f.forecastSom)}`
-                    + (need > 0 && f.workDaysLeft > 0 ? ` — нужно ~${somText(need)} в рабочий день` : '')}
-            </p>
-          </div>
-        </>
-      )}
-      {f.newPatientsGoal != null && (
-        <p className="month-goal-line">
-          <span>Новых пациентов: <b className="num">{f.newPatientsSoFar} из {f.newPatientsGoal}</b>
-            {f.newPatientsSoFar >= f.newPatientsGoal ? ' ✅' : ''}</span>
-          {goal == null && <button type="button" className="btn ghost small" onClick={() => setEditing(true)}>Изменить</button>}
-        </p>
-      )}
-    </div>
-  )
-}
-
-/** Датчик-полукруг: залито — получено от цели, чёрточка — куда приведёт прогноз. Больше 100% — полный. */
-function GoalGauge({ percent, forecast }: { percent: number; forecast: number }) {
-  const full = Math.min(100, percent)
-  const angle = Math.PI * (1 - Math.min(100, forecast) / 100)
-  const at = (r: number) => ({ x: 74 + r * Math.cos(angle), y: 74 - r * Math.sin(angle) })
-  const [a, b] = [at(54), at(74)]
-  const arc = 'M10,74 A64,64 0 0 1 138,74'
-  return (
-    <div className="goal-gauge" role="progressbar" aria-label="Получено от цели" aria-valuemin={0} aria-valuemax={100} aria-valuenow={full}>
-      <svg viewBox="0 0 148 80" aria-hidden="true">
-        <path className="track" d={arc} />
-        {full > 0 && <path className="fill" d={arc} pathLength={100} strokeDasharray={`${full} 100`} />}
-        <line x1={a.x} y1={a.y} x2={b.x} y2={b.y}><title>Прогноз: {forecast}% цели</title></line>
-      </svg>
-      <b className="num">{percent}%<span>получено</span></b>
+    <div className="month-goal" role="group" aria-label="Цель месяца">
+      <GoalPlate wide tone={tone} over="Цель месяца" value={got} unit="%" caption={<>от цели <span className="num">{somText(goal)}</span></>} foot={change}
+        rowsLabel="Цель месяца: числа" rows={[
+          ...(done ? [] : [{ label: 'Прогноз на конец месяца', value: <span className="num">{forecast}%</span>, mark: !reaches }]),
+          ...(reaches ? [] : [{ label: 'По прогнозу не хватит', value: <span className="num">{somText(goal - f.forecastSom)}</span> }]),
+          ...(!reaches && need > 0 && f.workDaysLeft > 0 ? [{ label: 'Нужно в рабочий день', value: <span className="num">≈ {somText(need)}</span> }] : []),
+          ...(fresh == null ? [] : [{ label: 'Новых пациентов', value: <span className="num">{f.newPatientsSoFar} из {fresh}{f.newPatientsSoFar >= fresh ? ' ✅' : ''}</span> }]),
+        ]}>
+        <Capsule size="lg" percent={got} tone={tone} label="Получено от цели"
+          mark={reaches ? undefined : { at: forecast, title: `Прогноз на конец месяца: ${forecast}% цели` }}>
+          <span role="status">{done ? 'Цель выполнена' : reaches ? 'Идём к цели' : 'Отстаём от цели'}</span>
+        </Capsule>
+      </GoalPlate>
     </div>
   )
 }

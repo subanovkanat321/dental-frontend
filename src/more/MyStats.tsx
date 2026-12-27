@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { api, unwrap, type Schemas } from '../api/client'
+import { Capsule } from '../layout/Capsule'
 import { openMine } from '../lib/route'
 import { plural } from '../lib/plural'
 import { seesAllMoney } from '../lib/roles'
@@ -26,23 +27,19 @@ function useMyStats(enabled: boolean) {
   })
 }
 
-/** Полоса цели: «[====------] 68% · 95 из 140». */
+/** Цель капсулой: название и «95 из 140», внутри — «Осталось 45 · по 2 в день». */
 function GoalRow({ g, compact = false }: { g: Goal; compact?: boolean }) {
   const kind = g.kind as GoalKind
   return (
     <div className={compact ? 'mystats-goal compact' : 'mystats-goal'}>
       <div className="mystats-goal-head">
         <span className="mystats-goal-title">{compact ? 'Цель месяца — приёмы' : GOAL_TITLE[kind]}</span>
-        <span className="mystats-goal-num num">{g.percent}% · <b>{g.done}</b> из {g.target}</span>
+        <span className="mystats-goal-num num"><b>{g.done}</b> из {g.target}</span>
       </div>
-      <span className="mystats-bar" role="progressbar" aria-label={`${GOAL_TITLE[kind]}: ${g.done} из ${g.target}`}
-        aria-valuemin={0} aria-valuemax={100} aria-valuenow={g.percent}>
-        <span style={{ width: `${g.percent}%` }} />
-      </span>
-      <span className="mystats-goal-foot hint small">
+      <Capsule percent={g.percent} tone={g.done >= g.target ? 'done' : 'accent'} label={`${GOAL_TITLE[kind]}: ${g.done} из ${g.target}`}>
         {goalLeft(g.target, g.done, g.perDay)}
-        {!compact && <> · <span className="mystats-basis">цель от Tish: {goalBasis(g.basis, g.average, kind)}</span></>}
-      </span>
+      </Capsule>
+      {!compact && <span className="hint small">Цель от Tish: {goalBasis(g.basis, g.average, kind)}</span>}
     </div>
   )
 }
@@ -103,15 +100,15 @@ export function MyStatsPage({ me }: { me: Me }) {
         )}
         {next && (
           <div className="mystats-next">
-            <span className="hint small">Следующая веха: <b>{next.title}</b> — осталось {next.left}</span>
-            <span className="mystats-bar thin" aria-hidden="true"><span style={{ width: `${next.percent}%` }} /></span>
+            <span className="mystats-goal-title">Следующая веха: {next.title}</span>
+            <Capsule percent={next.percent} label={`Следующая веха: ${next.title}`}>Осталось {next.left}</Capsule>
           </div>
         )}
       </div>
 
       <div className="more-card-block">
         <h2 className="more-block-title">Цели месяца от Tish</h2>
-        {s.goals.map((g) => <GoalRow key={g.kind} g={g} />)}
+        <div className="mystats-goals">{s.goals.map((g) => <GoalRow key={g.kind} g={g} />)}</div>
         <p className="hint small">Цели Tish ставит сам — по вашим же числам за три месяца, на 1-е число. Рабочих дней до конца месяца: {s.workDaysLeft}.</p>
       </div>
 

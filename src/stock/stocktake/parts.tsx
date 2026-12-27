@@ -1,16 +1,12 @@
+import { Capsule } from '../../layout/Capsule'
 import { somText } from '../../lib/time'
 import type { Totals } from './api'
 import { positions } from './text'
 
-/** Полоса «посчитано N из M». */
+/** Тонкая капсула «посчитано N из M» (число — плиткой рядом). */
 export function CountBar({ counted, total }: { counted: number; total: number }) {
-  const percent = total > 0 ? Math.round((counted / total) * 100) : 0
-  return (
-    <div className="stocktake-bar" role="progressbar" aria-label={`Посчитано ${counted} из ${total}`} aria-valuemin={0} aria-valuemax={total}
-      aria-valuenow={counted}>
-      <span style={{ width: `${percent}%` }} />
-    </div>
-  )
+  const percent = total > 0 ? (counted / total) * 100 : 0
+  return <Capsule size="sm" percent={percent} now={counted} max={total} tone={percent >= 100 ? 'done' : 'accent'} label={`Посчитано ${counted} из ${total}`} />
 }
 
 /**

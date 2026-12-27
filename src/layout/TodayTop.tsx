@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 
+import { Capsule } from './Capsule'
 import './todayTop.css'
 
 /**
@@ -73,15 +74,12 @@ export function TodaySummary({ title, stats, children }: { title: string; stats:
 
 export type TodayStat = { label: string; value: string; tone?: 'bad' }
 
-/** Полоса «сколько из скольких» в сводке (цель месяца, пациенты в боте). */
-export function TodayBar({ label, percent, note }: { label: string; percent: number; note: ReactNode }) {
-  const p = Math.max(0, Math.min(100, Math.round(percent)))
+/** Капсула «сколько из скольких» в сводке (цель месяца, пациенты в боте): text — внутри, note — строкой под ней. */
+export function TodayBar({ label, percent, text, note }: { label: string; percent: number; text: ReactNode; note?: ReactNode }) {
   return (
     <div className="today-bar-wrap">
-      <div className="today-bar" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={p}>
-        <span style={{ width: `${p}%` }} />
-      </div>
-      <p className="today-bar-note">{note}</p>
+      <Capsule percent={percent} tone={percent >= 100 ? 'done' : 'accent'} label={label}>{text}</Capsule>
+      {note && <p className="today-bar-note">{note}</p>}
     </div>
   )
 }

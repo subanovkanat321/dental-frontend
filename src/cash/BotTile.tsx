@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { api, unwrap } from '../api/client'
+import { Capsule } from '../layout/Capsule'
 import { coverageText } from '../schedule/botInvite'
 
 /**
@@ -19,8 +20,7 @@ export function BotTile() {
   return (
     <section className="card-block chart bot-tile" aria-label="Пациенты в боте">
       <h2>Пациенты в боте</h2>
-      <p className="chart-headline"><b className="num">{c.percent} %</b> <span className="hint num">({c.inBot} из {c.total})</span></p>
-      <div className="bot-tile-bar" role="img" aria-label={`В боте ${coverageText(c)}`}><span style={{ width: `${c.percent}%` }} /></div>
+      <Capsule percent={c.percent} label={`В боте ${coverageText(c)}`}><span className="num">{c.percent}% — {c.inBot} из {c.total}</span></Capsule>
       <p className="hint small">Им напоминания уходят в Telegram — бесплатно, ответ «Приду» и перенос — без звонков.{' '}
         {c.inBot < c.total && <><a href="#/patients/nobot">Без бота: {c.total - c.inBot}</a> — пригласите по одному в WhatsApp.</>}</p>
     </section>

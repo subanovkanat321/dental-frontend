@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState, type FormEvent } from 'react'
 
 import { api, unwrap, type ApiError, type Schemas } from '../api/client'
+import { Capsule } from '../layout/Capsule'
 import { ChoiceCards } from '../layout/ChoiceCards'
 import { DateInput } from '../layout/DateInput'
 import { Select } from '../layout/Select'
@@ -207,10 +208,11 @@ export function MessageProgress({ id }: { id: number }) {
       <p className="hint group-call-sub">{m.name}</p>
       {m.bot > 0 && (
         <section className="group-progress-block" aria-label="Через бот">
-          <p><b>{m.whatsappAuto > 0 ? 'Через бот и WhatsApp' : 'Через бот'}: отправлено <span className="num">{m.sent}</span> из <span className="num">{m.bot}</span></b>
+          <p><b>{m.whatsappAuto > 0 ? 'Через бот и WhatsApp' : 'Через бот'}</b>
             {m.running && <span className="hint"> · отправляем понемногу, окно можно закрыть</span>}</p>
-          <div className="bot-tile-bar" role="progressbar" aria-valuemin={0} aria-valuemax={m.bot} aria-valuenow={done}>
-            <span style={{ width: `${Math.round((done / m.bot) * 100)}%` }} /></div>
+          <Capsule percent={(done / m.bot) * 100} now={done} max={m.bot} tone={m.running ? 'accent' : 'done'} label="Отправка группе">
+            Отправлено {m.sent} из {m.bot}
+          </Capsule>
           {/* Без бота, но WhatsApp клиники подключён (этап 3) — эти уходят в той же очереди, но с номера клиники */}
           {m.whatsappAuto > 0 && (
             <p className="hint small">из них через WhatsApp с номера клиники: <span className="num">{m.whatsappAuto}</span></p>

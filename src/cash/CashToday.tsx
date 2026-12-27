@@ -60,8 +60,8 @@ export function CashToday({ me, doctorId, atDesk, debts, onToPay }: {
   const summary = stats.length > 0 && (
     <TodaySummary title="Касса сегодня" stats={stats}>
       {goal != null && goal > 0 && (
-        <TodayBar label="Цель месяца" percent={(f!.soFarSom / goal) * 100}
-          note={<>Цель месяца: <b className="num">{somText(f!.soFarSom)}</b> из {somText(goal)} · {Math.round((f!.soFarSom / goal) * 100)} %</>} />
+        <TodayBar label="Цель месяца" percent={(f!.soFarSom / goal) * 100} text={`Цель месяца: ${Math.round((f!.soFarSom / goal) * 100)}%`}
+          note={<><b className="num">{somText(f!.soFarSom)}</b> из {somText(goal)}</>} />
       )}
     </TodaySummary>
   )

@@ -80,14 +80,14 @@ export function metricState(done: number, target: number, percent: number, pace:
   return pace > 0 && percent < pace - 10 && done < Math.floor((target * pace) / 100) ? 'behind' : 'ontrack'
 }
 
-/** Подпись под целью: сколько осталось и по сколько в день — это понятнее, чем проценты. */
+/** Фраза в капсуле цели: сколько осталось и по сколько в день — это понятнее, чем проценты. */
 export function metricHint(done: number, target: number, days: number): string {
   const left = target - done
   if (left < 0) return `Цель выполнена, +${-left} сверху`
   if (left === 0) return 'Цель выполнена'
   if (days <= 0) return `Осталось ${left}`
   const perDay = left / days
-  return perDay < 1 ? `Осталось ${left} за ${days} ${plural(days, 'день', 'дня', 'дней')}` : `Осталось ${left}, это по ${Math.ceil(perDay)} в день`
+  return perDay < 1 ? `Осталось ${left} за ${days} ${plural(days, 'день', 'дня', 'дней')}` : `Осталось ${left} · по ${Math.ceil(perDay)} в день`
 }
 
 export type GoalState = 'done' | 'ontrack' | 'behind'

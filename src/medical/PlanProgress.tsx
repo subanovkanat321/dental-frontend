@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
+import { Capsule } from '../layout/Capsule'
 import { PLAN_STATUS, planStatusKey, progressShare, progressText, usePlanStatus } from '../lib/planStatus'
 
 type Progress = Schemas['PlanStatesProgress']
@@ -13,7 +14,7 @@ export function PlanStatusChip({ progress }: { progress: Progress }) {
 }
 
 /**
- * Строка «План: [В работе] выполнено 3 из 7 · 12 000 из 40 000 сом» с тонкой полоской — в карточке пациента. Суммы
+ * Строка «План: [В работе] выполнено 3 из 7 · 12 000 из 40 000 сом» с тонкой капсулой — в карточке пациента. Суммы
  * сервер не отдаёт ассистенту — тогда без них. Плана нет или медкарта не видна (регистратура, 403) — ничего.
  */
 export function PlanProgressLine({ patientId, enabled = true }: { patientId: number; enabled?: boolean }) {
@@ -24,7 +25,7 @@ export function PlanProgressLine({ patientId, enabled = true }: { patientId: num
     <p className="plan-progress" aria-label="Прогресс плана лечения">
       <span className="plan-progress-head"><span className="hint">План</span> <PlanStatusChip progress={p} /></span>
       <span className="plan-progress-text">{progressText(p)}</span>
-      <span className="plan-progress-bar" aria-hidden="true"><span style={{ width: `${Math.round(progressShare(p) * 100)}%` }} /></span>
+      <Capsule size="sm" percent={progressShare(p) * 100} tone={progressShare(p) >= 1 ? 'done' : 'accent'} label="План лечения выполнен" />
     </p>
   )
 }

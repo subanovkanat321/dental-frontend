@@ -10,12 +10,10 @@
   .month-forecast .survey-tile:not(.hero) > b.num { font-size: clamp(1.05rem, 5.2vw, 1.5rem); }
 }
 
-/* «Цель месяца» под плитками (MonthGoal): полоса — получено, засечка — прогноз */
-.month-goal { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--separator); }
+/* «Цель месяца» под плитками (MonthGoal): сам вид — GoalPlate (layout/capsule.css), здесь — кнопка «Поставить цель» и форма */
+.month-goal { margin-top: 14px; }
+.month-goal.empty, .month-goal.form { padding-top: 12px; border-top: 1px solid var(--separator); }
 .month-goal.empty { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.month-goal-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 6px; flex-wrap: wrap; }
-.month-goal-line .btn { white-space: nowrap; }
-.month-goal-verdict { margin: 6px 0 0; font-size: .92rem; }
 .month-goal.form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
 .month-goal.form label { display: grid; gap: 6px; align-content: start; }
 .month-goal.form input { width: 100%; box-sizing: border-box; min-height: 44px; padding: 0 14px; font: inherit; font-size: 1.05rem; font-variant-numeric: tabular-nums; color: var(--text); background: var(--card); border: 1px solid var(--line-strong); border-radius: 12px; }
