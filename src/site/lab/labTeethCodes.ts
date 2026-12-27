@@ -1,7 +1,9 @@
-const rows = (quadrants: number[]) => quadrants.map((q) => [8, 7, 6, 5, 4, 3, 2, 1].map((n) => q * 10 + n))
+const FROM_BACK = [8, 7, 6, 5, 4, 3, 2, 1]
+const right = (quadrant: number) => FROM_BACK.map((n) => quadrant * 10 + n)
+const left = (quadrant: number) => right(quadrant).reverse()
 
 /** Четверти как на карте зубов — глядя на пациента: по восемь в ряд, чтобы на телефоне попасть пальцем. */
-export const [UPPER_RIGHT, UPPER_LEFT, LOWER_RIGHT, LOWER_LEFT] = [rows([1])[0]!, rows([2])[0]!.toReversed(), rows([4])[0]!, rows([3])[0]!.toReversed()]
+export const UPPER_RIGHT = right(1), UPPER_LEFT = left(2), LOWER_RIGHT = right(4), LOWER_LEFT = left(3)
 
 const ORDER = [...UPPER_RIGHT, ...UPPER_LEFT, ...LOWER_RIGHT, ...LOWER_LEFT]
 

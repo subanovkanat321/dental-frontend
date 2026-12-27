@@ -53,7 +53,7 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 .lab-app .supplier-card { padding: 18px; border: 0; border-radius: 20px; box-shadow: var(--lab-shadow); }
 .lab-app .supplier-card h2 { font-size: 1.15rem; }
 .lab-empty { display: grid; justify-items: center; gap: 10px; padding: 36px 20px; border-radius: 20px; background: #fff; box-shadow: var(--lab-shadow); text-align: center; }
-.lab-empty p { max-width: 460px; }
+.lab-empty p { max-width: 460px; } .lab-big::first-letter, .lab-cap::first-letter { text-transform: uppercase; }
 .lab-empty .btn { margin-top: 6px; }
 .lab-empty-ico { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 20px; background: var(--accent-soft); color: var(--accent); }
 .lab-big { font: 700 2rem/1.15 var(--display) !important; }
@@ -121,6 +121,7 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 .lab-item-link > .lab-stage { grid-area: stage; }
 .li-meta { grid-area: meta; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 38px; padding-right: 132px; color: var(--hint); font-size: .93rem; }
 .li-meta > span:empty { display: none; }
+.lab-item.is-closed .li-meta { min-height: 0; padding-right: 0; }
 .li-maker { display: inline-flex; align-items: center; gap: 4px; }
 .li-sum.is-paid { color: var(--s-done); }
 .li-sum.is-owed { font-weight: 600; }
@@ -177,7 +178,7 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 .lab-kcard { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 12px; border-radius: 14px; background: #fff; box-shadow: var(--lab-shadow); }
 .lab-kcard a:not(.btn) { display: grid; gap: 4px; }
 .lab-kcard-top, .lab-kcard-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px; }
-.lab-kcard-top strong { color: var(--hint); }
+.lab-kcard-top strong { color: var(--hint); } .lab-kcard .lab-due { font-size: .87rem; white-space: normal; } .lab-kcard .lab-due.is-late .lab-ico { display: none; }
 .lab-kcard-clinic { font-weight: 600; line-height: 1.35; }
 .lab-kcard-meta { color: var(--hint); font-size: .92rem; } .lab-kcard-meta span { display: inline-flex; align-items: center; gap: 4px; }
 .lab-kcard .lab-next { justify-self: start; }
@@ -267,7 +268,7 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 @media (max-width: 999px) {
   .lab-cols:is(.is-order, .is-clinic, .is-tech) > .lab-col { display: contents; }
   .lab-cols.is-order > .lab-col > * { order: 5; } .lab-cols.is-order > .lab-col > .is-status { order: 1; } .lab-cols.is-order > .lab-col > .is-wa { order: 2; } .lab-cols.is-order > .lab-col > .is-pay { order: 3; } .lab-cols.is-order > .lab-col > .lab-quiet { order: 9; }
-  .lab-cols:is(.is-clinic, .is-tech) > .lab-col > .is-pay { order: -1; }
+  .lab-cols:is(.is-clinic, .is-tech) > .lab-col > .is-pay { order: -1; } .lab-cols.is-tech > .lab-col > .is-first { order: -2; }
 }
 
 /* Нижнее меню телефона */
@@ -298,11 +299,11 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 
 /* Вход и регистрация */
 .lab-entry { display: grid; align-content: start; }
-.lab-entry-side { display: grid; align-content: center; gap: 14px; padding: max(20px, env(safe-area-inset-top)) 20px 64px; background: linear-gradient(140deg, #0A7A70, #2E63B0 60%, #4F46D8); color: #fff; }
+.lab-entry-side { display: grid; align-content: center; gap: 14px; padding: max(20px, env(safe-area-inset-top)) 20px 96px; background: linear-gradient(140deg, #0A7A70, #2E63B0 60%, #4F46D8); color: #fff; }
 .lab-app .lab-entry-side h1 { background: none; color: #fff; -webkit-text-fill-color: #fff; }
 .lab-entry-brand { display: inline-flex; align-items: center; gap: 10px; font: 700 1.05rem var(--display); }
 .lab-entry-side ul { display: none; gap: 16px; margin-top: 10px; } .lab-entry-side li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; } .lab-entry-side li > span { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: rgba(255, 255, 255, .18); } .lab-entry-side li strong { display: block; font-size: 1.08rem; } .lab-entry-side li small { font-size: .95rem; opacity: .92; }
-.lab-entry-main { display: grid; align-content: start; gap: 14px; margin-top: -44px; padding: 0 16px 40px; }
+.lab-entry-main { display: grid; align-content: start; gap: 14px; margin-top: -78px; padding: 0 16px 40px; }
 .lab-entry-main > .lang-switch { background: #fff; box-shadow: var(--lab-shadow); }
 .lab-entry-card { display: grid; gap: 14px; padding: 22px 18px; border-radius: 24px; background: #fff; box-shadow: var(--lab-float); } .lab-entry-card .btn { min-height: 52px; } .lab-entry-card hr { width: 100%; margin: 4px 0; border: 0; border-top: 1px solid var(--separator); }
 .lab-entry-free { display: flex; align-items: center; gap: 6px; color: var(--s-done); font-weight: 600; }
@@ -329,14 +330,14 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
   .lab-cols { grid-template-columns: minmax(0, 1.75fr) minmax(300px, 1fr); } .lab-cols.is-even { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); } .lab-cols > .lab-col:only-child { grid-column: 1 / -1; }
   .lab-narrow { max-width: 560px; }
   .lab-draft { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px 32px; max-width: 1080px; padding: 24px; } .lab-draft > :not(.lab-draft-col) { grid-column: 1 / -1; }
-  .lab-week { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; } .lab-day { min-height: 220px; padding: 10px 6px; } .lab-day h2 { padding: 0 4px; } .lab-day .lab-daycard { font-size: .93rem; } .lab-day .lab-daycard a { padding: 9px 6px 9px 12px; } .lab-chips { flex-wrap: wrap; margin: 0; padding: 0; }
+  .lab-week { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; } .lab-day { min-height: 220px; padding: 10px 6px; } .lab-day h2 { padding: 0 4px; } .lab-day .lab-daycard { font-size: .93rem; } .lab-day .lab-daycard a { padding: 9px 6px 9px 12px; } .lab-chips { flex-wrap: wrap; margin: 0; padding: 0; } .lab-chipbtn { gap: 6px; padding: 4px 12px; }
   .lab-kanban { grid-auto-columns: minmax(176px, 1fr); gap: 8px; margin: 0 calc(-1 * clamp(20px, 2.4vw, 40px)) 0 -2px; padding: 2px clamp(20px, 2.4vw, 40px) 12px 2px; scroll-snap-type: none; } .lab-kcol { padding: 10px 8px; } .lab-kcard { padding: 10px; } .lab-kcard .lab-next { justify-self: stretch; padding-inline: 8px; } .lab-kcard[draggable=true] { cursor: grab; }
   .lab-entry { grid-template-columns: minmax(0, 1.15fr) minmax(420px, 1fr); } .lab-entry-side { min-height: 100vh; padding: 48px clamp(40px, 5vw, 88px); } .lab-app .lab-entry-side h1 { font-size: 2.6rem; } .lab-entry-side > p { max-width: 520px; font-size: 1.15rem; } .lab-entry-side ul { display: grid; } .lab-entry-main { align-content: center; margin: 0 auto; width: min(480px, 100%); padding: 40px 20px; }
 }
 /* Широкий экран: заказы — ровными столбцами, как таблица: чьё и что · когда и кто · сколько · состояние · следующий шаг */
 @media (min-width: 1240px) {
   .lab-page > .lab-group .lab-item { display: grid; grid-template-columns: minmax(0, 1fr) 118px; align-items: center; gap: 14px; } .lab-page > .lab-group .lab-item > .lab-next { position: static; justify-self: stretch; padding-inline: 8px; }
-  .lab-page > .lab-group .lab-item-link { grid-template: "n clinic due sum stage" auto "n work maker sum stage" auto / 46px minmax(0, 1fr) minmax(0, 200px) 128px 146px; gap: 2px 14px; padding: 12px 0; }
+  .lab-page > .lab-group .lab-item-link { grid-template: "n clinic due sum stage" auto "n work maker sum stage" auto / 46px minmax(0, 1fr) minmax(0, 180px) 116px 142px; gap: 2px 14px; padding: 12px 0; }
   .lab-page > .lab-group .li-meta { display: contents; } .lab-page > .lab-group .li-due { grid-area: due; } .lab-page > .lab-group .li-maker { grid-area: maker; color: var(--hint); font-size: .93rem; } .lab-page > .lab-group .li-sum { grid-area: sum; justify-self: end; text-align: end; }
   .lab-page > .lab-group .lab-stage { justify-self: start; } .lab-page > .lab-group .lab-item:hover { background: linear-gradient(90deg, transparent, #F4F8F7 6%, #F4F8F7 94%, transparent); }
 }

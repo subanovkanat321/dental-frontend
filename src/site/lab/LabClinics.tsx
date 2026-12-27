@@ -91,7 +91,7 @@ export function LabClinicPage({ kind, id }: { kind: 'own' | 'tish'; id: number }
           {group(tr('NEW'), mine.filter((w) => w.stage === 'NEW'))}
           {group(own('ready'), mine.filter((w) => w.stage === 'DONE'))}
           {group(own('working'), mine.filter((w) => making(w) && w.stage !== 'NEW'))}
-          {group(own('closed'), mine.filter((w) => w.stage === 'SHIPPED').toReversed(), true)}
+          {group(own('closed'), mine.filter((w) => w.stage === 'SHIPPED').reverse(), true)}
         </div>
         {client && <ClientSide key={`${client.name}-${client.phone}`} client={client} />}
       </div>
@@ -140,7 +140,7 @@ function ClientSide({ client: c }: { client: OwnClient }) {
       </LabCard>
       {c.url && (
         <LabCard title={tr('page')} hint={tr('pageHint')}>
-          <p className="hint small">{c.seenAt ? own('seen', { date: linkDayText(lang, dateOf(c.seenAt)) }) : own('notSeen')}</p>
+          <p className="hint small lab-cap">{c.seenAt ? own('seen', { date: linkDayText(lang, dateOf(c.seenAt)) }) : own('notSeen')}</p>
           <div className="lab-task-actions">
             <button type="button" className="btn" onClick={copy}><LabIcon name="link" size={18} />{tr('copy')}</button>
             <a className="btn" href={c.url} target="_blank" rel="noopener noreferrer"><LabIcon name="external" size={18} />{tr('openPage')}</a>

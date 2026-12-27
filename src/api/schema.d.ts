@@ -19402,6 +19402,8 @@ export interface components {
             units?: number;
         };
         LabTeamViewsMyTasks: {
+            name?: string;
+            labs: string[];
             tasks: components["schemas"]["LabTeamViewsTask"][];
             /** Format: int64 */
             earnedSom: number;

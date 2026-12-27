@@ -1,11 +1,11 @@
 import { dateOf, formatPhone, timeOf } from '../../lib/time'
 import { linkDayText } from '../linkPage'
 import { useLab } from './labContext'
-import type { Work } from './labData'
+import { nextStage, type Work } from './labData'
 import { LabIcon } from './LabIcon'
 import { LabOrderForm } from './LabOrderForm'
 import { orderText } from './labOrderTexts'
-import { STATUSES, type OwnStatus } from './labOwnTexts'
+import { ownText, STATUSES, type OwnStatus } from './labOwnTexts'
 import { Stepper } from './LabOwnOrder'
 import { tishClinicHref } from './labRoute'
 import { OrderTeam } from './LabTeam'
@@ -33,6 +33,7 @@ export function TishOrderPage({ labId, number }: { labId: number; number: number
   const now = STATUSES.find((s) => s === page.status)
   const work: Work = { ...(known ?? { key: `tish-${labId}-${number}`, number, clinicKey: `tish-${labId}`, clinic: page.clinicName, clinicHref: tishClinicHref(labId), href: '', work: page.work ?? '', rework: page.rework, labId }), dueOn: page.dueOn, stage: now ?? 'NEW' }
   const pick = (status: OwnStatus) => void order.save(status).then((ok) => { if (ok) void reload() })
+  const next = nextStage(work)
   return (
     <LabPage title={title} sub={<><a href={tishClinicHref(labId)}>{page.clinicName}</a>{page.sentOn && ` · ${ot('from', { date: linkDayText(lang, page.sentOn) })}`}{page.doctorName && ` · ${page.doctorName}`}</>} back={back}
       actions={<>
@@ -47,6 +48,7 @@ export function TishOrderPage({ labId, number }: { labId: number; number: number
               <LabCard title={ot('status')} className="is-status">
                 {!now && <p className="hint">{ot('noStatus')}</p>}
                 <Stepper work={work} onPick={pick} />
+                {next && <button type="button" className="btn primary lab-start-btn" disabled={order.busy} onClick={() => pick(next)}><LabIcon name="check" size={18} />{next === 'ACCEPTED' ? tr('accept') : ownText(lang)(next)}</button>}
               </LabCard>
             )}
             <LabWork page={page} lang={lang} />

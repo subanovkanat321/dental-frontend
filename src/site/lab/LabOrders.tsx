@@ -120,7 +120,7 @@ function List({ works, show, searching }: { works: Work[]; show?: string; search
   )
 }
 
-const newest = (works: Work[]) => works.toSorted((a, b) => (b.dueOn ?? '').localeCompare(a.dueOn ?? '') || b.number - a.number)
+const newest = (works: Work[]) => [...works].sort((a, b) => (b.dueOn ?? '').localeCompare(a.dueOn ?? '') || b.number - a.number)
 
 /** Доска: столбец — состояние. На компьютере карточку перетаскивают, на телефоне столбцы листают вбок, а двигает кнопка карточки. */
 function Board({ works }: { works: Work[] }) {

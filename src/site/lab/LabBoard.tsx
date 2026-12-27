@@ -70,7 +70,7 @@ export function LabRows<R extends LabRow>({ lang, rows, onOpen }: { lang: LinkLa
       {rows.length >= SEARCH_FROM && <LabSearch lang={lang} value={query} onChange={setQuery} />}
       {(searching ? found : active).length === 0 && <p className="supplier-card">{searching ? listText(lang)('nothing') : tr('empty')}</p>}
       <LabGroup lang={lang} label={tr('active')} list={active} row={line} />
-      <LabGroup lang={lang} label={tr('done')} list={found.filter((r) => r.order.received).toSorted((a, b) => (b.order.dueOn ?? '').localeCompare(a.order.dueOn ?? ''))} row={line} fold={!searching} />
+      <LabGroup lang={lang} label={tr('done')} list={found.filter((r) => r.order.received).sort((a, b) => (b.order.dueOn ?? '').localeCompare(a.order.dueOn ?? ''))} row={line} fold={!searching} />
     </>
   )
 }

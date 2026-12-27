@@ -8,13 +8,13 @@ import { LabNavTiles, type NavItem } from './LabNav'
 import { LabPage } from './LabUi'
 
 /** «Ещё» на телефоне: чей кабинет, три числа и все разделы плитками. */
-export function LabMore({ items, name, phone, onLogout, onLang }: { items: NavItem[]; name: string; phone: string; onLogout: () => void; onLang: (lang: LinkLang) => void }) {
+export function LabMore({ items, name, about, onLogout, onLang }: { items: NavItem[]; name: string; about: string; onLogout: () => void; onLang: (lang: LinkLang) => void }) {
   const { lang, tr, works, data, lab } = useLab()
   return (
     <LabPage title={tr('more')}>
       <a className="lab-card lab-profile" href="#/settings">
         <span className="lab-avatar">{initials(name)}</span>
-        <span className="lab-profile-text"><strong>{name}</strong><span className="num">{phone}</span></span>
+        <span className="lab-profile-text"><strong>{name}</strong><span className="num">{about}</span></span>
         <LabIcon name="next" />
       </a>
       {lab && (

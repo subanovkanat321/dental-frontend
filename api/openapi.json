@@ -45184,6 +45184,15 @@
       },
       "LabTeamViewsMyTasks" : {
         "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "labs" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
           "tasks" : {
             "type" : "array",
             "items" : {
@@ -45204,7 +45213,7 @@
             "$ref" : "#/components/schemas/LabTeamViewsStats"
           }
         },
-        "required" : [ "earnedSom", "payouts", "stats", "tasks" ]
+        "required" : [ "earnedSom", "labs", "payouts", "stats", "tasks" ]
       },
       "LabClientViewsOrderDraft" : {
         "properties" : {

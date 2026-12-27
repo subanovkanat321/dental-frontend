@@ -29,6 +29,10 @@ export default defineConfig([
       'no-restricted-syntax': ['error', {
         selector: "CallExpression[callee.object.name='vi'][callee.property.name='waitFor'][arguments.length<2]",
         message: 'vi.waitFor ждёт только 1 с — используйте waitForSlow из src/test/wait.ts (5 с) или waitFor из Testing Library.',
+      }, {
+        // На компьютерах клиник бывает Chrome 90 (lib/legacy.ts): этих методов там нет, и экран падает целиком
+        selector: 'CallExpression[callee.property.name=/^(toSorted|toReversed|toSpliced|findLast|findLastIndex)$/]',
+        message: 'Нет в старых браузерах клиник (Chrome 90) — копия и обычный метод: [...list].sort(), [...list].reverse().',
       }],
     },
   },

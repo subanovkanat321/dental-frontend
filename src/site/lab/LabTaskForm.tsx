@@ -38,6 +38,7 @@ export function LabTaskForm({ lang, techs, rates, units: teeth, was, busy, onSav
   const n = Number(units)
   const som = rate.trim() === '' ? null : Number(rate)
   const valid = techId != null && Number.isInteger(n) && n >= 1 && n <= 99 && (som == null || (Number.isInteger(som) && som >= 0))
+  const today = todayIn()
   const operations = [...new Set(rates.map((r) => r.operation).filter((o): o is string => Boolean(o)))]
   return (
     <form className="lab-task-form" onSubmit={(e) => {
@@ -65,7 +66,8 @@ export function LabTaskForm({ lang, techs, rates, units: teeth, was, busy, onSav
       </div>
       {was?.status !== 'DONE' && (
         <label className="field"><span>{tr('due')}{!was && <span className="hint"> ({tr('dueHint')})</span>}</span>
-          <input type="date" min={todayIn()} value={due} onChange={(e) => setDue(e.target.value)} />
+          {/* Просроченный срок остаётся: иначе браузер не даст ни подтвердить операцию, ни поправить ставку */}
+          <input type="date" min={was?.dueOn && was.dueOn < today ? was.dueOn : today} value={due} onChange={(e) => setDue(e.target.value)} />
         </label>
       )}
       {was?.status !== 'DONE' && (

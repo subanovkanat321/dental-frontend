@@ -14,11 +14,11 @@ function Badge({ item }: { item: NavItem }) {
 }
 
 /** Меню слева — компьютер: те же цветные плитки, что в меню клиники. */
-export function LabNav({ items, page, name, phone, add, lang, onLogout }: { items: NavItem[]; page: LabPageName; name: string; phone: string; add?: string; lang: ReactNode; onLogout: () => void }) {
+export function LabNav({ items, page, name, about, add, lang, onLogout }: { items: NavItem[]; page: LabPageName; name: string; about: string; add?: string; lang: ReactNode; onLogout: () => void }) {
   const { tr } = useLab()
   return (
     <aside className="lab-side">
-      <a className="lab-brand" href="#/"><img src={logo} alt="" width="40" height="40" /><span><strong>{name}</strong><small>{phone}</small></span></a>
+      <a className="lab-brand" href="#/"><img src={logo} alt="" width="40" height="40" /><span><strong>{name}</strong><small>{about}</small></span></a>
       {add && <a className="btn primary lab-side-add" href="#/orders/new"><LabIcon name="plus" size={18} />{add}</a>}
       <nav aria-label={tr('menu')}>
         {items.map((item) => (

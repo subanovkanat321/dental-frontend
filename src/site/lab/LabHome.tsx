@@ -21,8 +21,8 @@ export function LabHome() {
   const urgent = active.filter((w) => ['late', 'today', 'tomorrow'].includes(whenOf(w.dueOn, today)) && w.stage !== 'NEW')
   const fresh = works.filter((w) => w.stage === 'NEW')
   const ready = works.filter((w) => w.stage === 'DONE')
-  const debtors = data.own.clients.filter((c) => c.dueSom > 0).toSorted((a, b) => b.dueSom - a.dueSom)
-  const busyTechs = data.techs.toSorted((a, b) => b.open - a.open)
+  const debtors = data.own.clients.filter((c) => c.dueSom > 0).sort((a, b) => b.dueSom - a.dueSom)
+  const busyTechs = [...data.techs].sort((a, b) => b.open - a.open)
   const most = Math.max(1, ...busyTechs.map((t) => t.open))
   const { money } = data.own
   const empty = works.length === 0

@@ -66,6 +66,8 @@ export function LabApp({ lang, onLang, data, offline, load, patch, onLogout }: {
   const fail = (status: number, detail?: string) => setToast({ bad: true, text: status === 0 ? tr('noData') : detail ?? tr('failed') })
   const act: Act = async (run) => {
     setBusy(true)
+    // Прошлое «Написать клинике» — про состояние, которое сейчас меняют
+    setToast(null)
     const { status, problem } = await run()
     const ok = status >= 200 && status < 300
     if (ok) await load()
@@ -111,18 +113,20 @@ export function LabApp({ lang, onLang, data, offline, load, patch, onLogout }: {
     ...(data.cabinet.technician ? [{ page: 'mine', tone: 'mine', label: tr('mine'), badge: fresh }, { page: 'earned', tone: 'money', label: tr('earned') }] as const : []),
     { page: 'settings', tone: 'settings', label: tr('settings') },
   ]
-  const name = data.own.labName ?? data.cabinet.clinics[0]?.board.labName ?? tr('title')
-  const phone = formatPhone(data.cabinet.labPhone)
+  // Кто вошёл: у лаборатории — её название, у техника — он сам и где работает
+  const tech = !lab && data.cabinet.technician ? data.mine : null
+  const name = tech?.name ?? data.own.labName ?? data.cabinet.clinics[0]?.board.labName ?? tr('title')
+  const about = tech?.labs.join(', ') || formatPhone(data.cabinet.labPhone)
   // Номер подтверждён, а работы ещё нет ни своей, ни чужой: всё равно показываем кабинет лаборатории с первыми шагами
   const page = !lab && (route.page === 'home' || !items.some((i) => i.page === route.page) && route.page !== 'more' && !(route.page === 'orders' && route.kind)) ? data.cabinet.technician ? 'mine' : 'home' : route.page
   return (
     <LabContext.Provider value={value}>
       <div className="lab-app">
-        <LabNav items={items} page={page} name={name} phone={phone} add={lab || !data.cabinet.technician ? tr('add') : undefined} onLogout={logout}
+        <LabNav items={items} page={page} name={name} about={about} add={lab || !data.cabinet.technician ? tr('add') : undefined} onLogout={logout}
           lang={<LangSwitch lang={lang} onChange={(l) => onLang(l as LinkLang)} />} />
         <main className="lab-main">
           {offline && <p className="lab-offline" role="status">{tr('offline')}</p>}
-          <Screen key={`${page}/${route.kind ?? ''}/${route.id ?? ''}/${route.number ?? ''}${route.edit ? '/edit' : ''}`} route={{ ...route, page }} items={items} name={name} phone={phone} onLogout={logout} onLang={onLang} />
+          <Screen key={`${page}/${route.kind ?? ''}/${route.id ?? ''}/${route.number ?? ''}${route.edit ? '/edit' : ''}`} route={{ ...route, page }} items={items} name={name} about={about} onLogout={logout} onLang={onLang} />
         </main>
         <LabTabs items={items} page={page} add={lab || !data.cabinet.technician} badge={data.techs.reduce((n, t) => n + t.proposed, 0) > 0} />
         {toast && (
@@ -138,7 +142,7 @@ export function LabApp({ lang, onLang, data, offline, load, patch, onLogout }: {
   )
 }
 
-function Screen({ route, items, name, phone, onLogout, onLang }: { route: LabRoute; items: NavItem[]; name: string; phone: string; onLogout: () => void; onLang: (lang: LinkLang) => void }) {
+function Screen({ route, items, name, about, onLogout, onLang }: { route: LabRoute; items: NavItem[]; name: string; about: string; onLogout: () => void; onLang: (lang: LinkLang) => void }) {
   switch (route.page) {
     case 'orders':
       if (route.kind === 'new') return <LabNewOrder query={route.query} />
@@ -151,7 +155,7 @@ function Screen({ route, items, name, phone, onLogout, onLang }: { route: LabRou
     case 'mine': return route.id == null ? <LabTasks /> : <LabTaskPage id={route.id} />
     case 'earned': return <LabEarned />
     case 'settings': return <LabSettings onLogout={onLogout} onLang={onLang} />
-    case 'more': return <LabMore items={items} name={name} phone={phone} onLogout={onLogout} onLang={onLang} />
+    case 'more': return <LabMore items={items} name={name} about={about} onLogout={onLogout} onLang={onLang} />
     default: return <LabHome />
   }
 }

@@ -66,7 +66,7 @@ export function WorkRow({ work: w, clinic = true }: { work: Work; clinic?: boole
   const sum = sumText(w, lang)
   const what = <>{w.work}{w.rework && <em className="lab-rework">{ownText(lang)('reworked')}</em>}</>
   return (
-    <li className="lab-item">
+    <li className={nextStage(w) ? 'lab-item' : 'lab-item is-closed'}>
       <a className="lab-item-link" href={w.href}>
         <span className="li-n num">№ {w.number}</span>
         <span className="li-clinic">{clinic ? <ClinicName work={w} /> : what}</span>

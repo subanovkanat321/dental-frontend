@@ -28,7 +28,7 @@ export function LabTeam() {
   const { lang, tr, data, reload, go } = useLab()
   const tt = teamText(lang)
   const [adding, setAdding] = useState(false)
-  const techs = data.techs.toSorted((a, b) => b.open - a.open)
+  const techs = [...data.techs].sort((a, b) => b.open - a.open)
   const most = Math.max(1, ...techs.map((t) => t.open))
   const done = (saved: Tech | null) => {
     setAdding(false)
@@ -151,7 +151,7 @@ export function TechPage({ id }: { id: number }) {
               : <p className="hint">{tr('nothing')}</p>}
           </LabCard>
           {t.phone && (
-            <LabCard title={at('account')}>
+            <LabCard title={at('account')} className={t.notified ? undefined : 'is-first'}>
               <p className="hint">{tr(t.notified ? 'notified' : 'notYet')}</p>
               {invite && <a className="btn primary is-wa" href={invite} target="_blank" rel="noopener noreferrer"><LabIcon name="whatsapp" size={18} />{tr('invite')}</a>}
             </LabCard>

@@ -36,7 +36,7 @@ export function LabMoney() {
     })
   }, [data])
   const { money, clients } = data.own
-  const debtors = clients.filter((c) => c.dueSom > 0).toSorted((a, b) => b.dueSom - a.dueSom)
+  const debtors = clients.filter((c) => c.dueSom > 0).sort((a, b) => b.dueSom - a.dueSom)
   const techs = data.techs.reduce((sum, t) => sum + t.dueSom, 0)
   const now = page?.months.at(-1)
   return (
@@ -111,7 +111,7 @@ function Months({ months }: { months: Month[] }) {
         <div className="lab-tablewrap">
           <table className="lab-table">
             <thead><tr><th scope="col">{tr('month')}</th><th scope="col">{tr('works')}</th><th scope="col">{tr('done')}</th><th scope="col">{tr('got')}</th><th scope="col">{tr('paidOut')}</th></tr></thead>
-            <tbody>{months.toReversed().map((m) => <tr key={m.month}><th scope="row">{monthText(lang, m.month)} {m.month.slice(0, 4)}</th><td>{m.works}</td><td>{somNumber(m.doneSom)}</td><td>{somNumber(m.gotSom)}</td><td>{somNumber(m.techsSom)}</td></tr>)}</tbody>
+            <tbody>{[...months].reverse().map((m) => <tr key={m.month}><th scope="row">{monthText(lang, m.month)} {m.month.slice(0, 4)}</th><td>{m.works}</td><td>{somNumber(m.doneSom)}</td><td>{somNumber(m.gotSom)}</td><td>{somNumber(m.techsSom)}</td></tr>)}</tbody>
           </table>
         </div>
       )}

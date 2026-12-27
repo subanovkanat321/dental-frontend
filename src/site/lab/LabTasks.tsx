@@ -92,8 +92,8 @@ export function LabTasks() {
         <a className="lab-card lab-earnline" href="#/earned"><span className="lab-tile-ico tone-money"><LabIcon name="earned" /></span><span>{tr('mineEarned', { som: somText(mine.earnedSom) })}</span><LabIcon name="next" size={18} /></a>
       )}
       {active.length === 0 && <LabEmpty icon="mine" title={tr('mineEmpty')} />}
-      {group(tr('NEW'), active.filter((t) => t.status === 'NEW').toSorted((a, b) => rank(a) - rank(b)))}
-      {group(tr('working'), active.filter((t) => t.status !== 'NEW').toSorted((a, b) => rank(a) - rank(b)))}
+      {group(tr('NEW'), active.filter((t) => t.status === 'NEW').sort((a, b) => rank(a) - rank(b)))}
+      {group(tr('working'), active.filter((t) => t.status !== 'NEW').sort((a, b) => rank(a) - rank(b)))}
       {group(tr('done'), tasks.filter((t) => t.status === 'DONE'))}
     </LabPage>
   )
