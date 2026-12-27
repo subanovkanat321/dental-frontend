@@ -267,3 +267,41 @@ test('«Платформа → Справочник → Загрузить сп�
   expect(calls[1]!.text).toContain('Тест-Ош Дент')
   expect(calls[1]!.city).toBe('Бишкек')
 })
+
+const tishLab = (code: string, name: string, over: Partial<Schemas['LabPageViewsCard']> = {}): Schemas['LabPageViewsCard'] => ({ code, name, works: 0, added: false, ...over })
+
+test('«Лаборатории в Tish» — над карточками 2ГИС: город, поиск, страница и «＋ Добавить к себе» по коду', async () => {
+  window.location.hash = '/lab'
+  backend()
+  let labs = [
+    tishLab('dent-art', 'Дент-Арт Проба', { city: 'Бишкек', address: 'ул. Пробная, 12', works: 14, fromSom: 800, photo: '/web/lab-photos/1' }),
+    tishLab('osh-lab', 'Ош-Лаб Проба', { city: 'Ош', works: 2 }),
+    tishLab('no-city', 'Керамика Проба', { added: true }),
+  ]
+  const invited: unknown[] = []
+  server.use(
+    http.get('*/api/labs/sites', () => HttpResponse.json(labs)),
+    http.post('*/api/labs/invite', async ({ request }) => {
+      invited.push(await request.json())
+      labs = labs.map((l) => ({ ...l, added: true }))
+      return HttpResponse.json({ labId: 7, name: 'Дент-Арт Проба', added: true } satisfies Schemas['LabClientViewsJoined'])
+    }),
+  )
+  renderApp()
+  await userEvent.click(await screen.findByRole('button', { name: /Справочник города/ }))
+  const sheet = within(await screen.findByRole('dialog', { name: '🏙 Справочник: Бишкек' }))
+  const ours = within(await sheet.findByRole('region', { name: 'Лаборатории в Tish' }))
+  // Другой город не показываем, без города — видна везде
+  expect(ours.getAllByRole('listitem').map((li) => within(li).getByText(/Проба$/).textContent)).toEqual(['Дент-Арт Проба', 'Керамика Проба'])
+  const first = within(ours.getAllByRole('listitem')[0]!)
+  expect(first.getByText(/14 работ в прайсе · от 800/)).toBeInTheDocument()
+  expect(first.getByRole('link', { name: 'Прайс и фото работ' })).toHaveAttribute('href', '/lab/dent-art')
+  await userEvent.click(first.getByRole('button', { name: '＋ Добавить к себе' }))
+  expect(await first.findByText('✓ уже у вас')).toBeInTheDocument()
+  expect(invited).toEqual([{ code: 'dent-art' }])
+  // Поиск — общий со списком 2ГИС; инструментам лаборатории не нужны
+  await userEvent.type(sheet.getByRole('searchbox'), 'керамика')
+  await waitForSlow(() => expect(ours.getAllByRole('listitem')).toHaveLength(1))
+  await userEvent.click(sheet.getByRole('button', { name: 'Инструменты' }))
+  expect(sheet.queryByRole('region', { name: 'Лаборатории в Tish' })).toBeNull()
+})

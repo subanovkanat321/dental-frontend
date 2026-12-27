@@ -4,6 +4,7 @@ import type { Schemas } from '../../api/client'
 import { signupLink } from '../../lib/brand'
 import { quoteClinic } from '../../lib/clinicName'
 import { keepLabInvite } from '../../lib/labInvite'
+import { labPath } from '../../lib/labSite'
 import { whatsappUrl } from '../../lib/texts'
 import { dateOf, formatPhone, somText, todayIn } from '../../lib/time'
 import { getJson, useSiteLang } from '../web'
@@ -68,6 +69,7 @@ export function LabClientPage({ token }: { token: string }) {
           actions={<>
             <a className="btn" href={whatsappUrl(page.labPhone, tr('msgClient', { client: quoteClinic(page.clientName) }))} target="_blank" rel="noopener noreferrer"><LabIcon name="whatsapp" size={18} />{app('write')}</a>
             <a className="btn" href={`tel:+${page.labPhone}`} title={formatPhone(page.labPhone)}><LabIcon name="phone" size={18} />{tr('pageCall')}</a>
+            {page.labPage && <a className="btn" href={labPath(page.labPage)}><LabIcon name="prices" size={18} />{tr('labSite')}</a>}
           </>}>
           {orders.length > 0 && (
             <section className="lab-hero is-client" aria-label={tr('pageDue')}>
@@ -85,8 +87,8 @@ export function LabClientPage({ token }: { token: string }) {
             <div className="lab-col">
               <LabCard title={tr('promoTitle')} className="lab-promo">
                 <p>{tr('promo', { lab: quoteClinic(page.labName) })}</p>
-                <a className="btn primary" href={signupLink('lab')} onClick={() => keepLabInvite(token)}>{tr('promoJoin')}</a>
-                <a className="btn" href="/#/lab" onClick={() => keepLabInvite(token)}>{tr('promoHave')}</a>
+                <a className="btn primary" href={signupLink('lab')} onClick={() => keepLabInvite({ token })}>{tr('promoJoin')}</a>
+                <a className="btn" href="/#/lab" onClick={() => keepLabInvite({ token })}>{tr('promoHave')}</a>
               </LabCard>
               <p className="hint small">{tr('pageKeep')}</p>
             </div>

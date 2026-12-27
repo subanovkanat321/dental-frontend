@@ -1,4 +1,4 @@
-import { createContext, useContext } from 'react'
+import { createContext, useContext, useState } from 'react'
 
 import type { LinkLang } from '../linkPage'
 import type { SiteProblem } from '../web'
@@ -29,6 +29,8 @@ export type LabContextValue = {
   toast: (t: Toast) => void
   /** Перейти по адресу кабинета; replace — без шага «Назад» (фильтр, вид) */
   go: (hash: string, replace?: boolean) => void
+  /** Недописанное в формах, пока открыт кабинет ({@link useKept}) */
+  kept: Map<string, unknown>
 }
 
 export const LabContext = createContext<LabContextValue | null>(null)
@@ -37,4 +39,15 @@ export function useLab(): LabContextValue {
   const value = useContext(LabContext)
   if (!value) throw new Error('LabContext пуст: экран кабинета нужно открывать внутри LabApp')
   return value
+}
+
+/** Черновик формы, который не пропадает, когда заглянули в другой раздел; undefined — черновика нет, показываем сохранённое. */
+export function useKept<T>(key: string): [T | undefined, (value: T | undefined) => void] {
+  const { kept } = useLab()
+  const [value, setValue] = useState(() => kept.get(key) as T | undefined)
+  return [value, (next) => {
+    if (next === undefined) kept.delete(key)
+    else kept.set(key, next)
+    setValue(next)
+  }]
 }

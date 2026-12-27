@@ -16,6 +16,7 @@ test('Раздел, запись и форма — из адреса; незна
   expect(route('#/orders/tish/5/12')).toEqual({ page: 'orders', kind: 'tish', id: 5, number: 12, query: '' })
   expect(route('#/clinics/tish/5')).toEqual({ page: 'clinics', kind: 'tish', id: 5, number: undefined, query: '' })
   expect(route('#/team/7')).toEqual({ page: 'team', id: 7, query: '' })
+  expect(route('#/page/preview')).toEqual({ page: 'page', kind: 'preview', query: '' })
   expect(route('#/whatever')).toEqual({ page: 'home', query: '' })
 })
 

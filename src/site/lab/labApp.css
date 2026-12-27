@@ -64,7 +64,7 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 .lab-tip h2 { font-size: 1rem; }
 
 /* Цветные плитки разделов — как в меню клиники */
-.tone-home { --tone: #0E8A80; } .tone-orders { --tone: #B7791F; } .tone-clinics { --tone: #3A66C4; } .tone-team { --tone: #6E5F9E; } .tone-money { --tone: #2E8B57; } .tone-mine { --tone: #1F7FA6; } .tone-settings { --tone: #5A6F87; }
+.tone-home { --tone: #0E8A80; } .tone-orders { --tone: #B7791F; } .tone-clinics { --tone: #3A66C4; } .tone-team { --tone: #6E5F9E; } .tone-money { --tone: #2E8B57; } .tone-prices { --tone: #C2602A; } .tone-page { --tone: #4F55B8; } .tone-mine { --tone: #1F7FA6; } .tone-settings { --tone: #5A6F87; }
 .lab-nav-ico, .lab-tile-ico { display: inline-grid; place-items: center; flex: none; color: #fff; background: linear-gradient(150deg, transparent 30%, rgba(0, 0, 0, .2)), var(--tone); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22); }
 .lab-nav-ico { width: 30px; height: 30px; border-radius: 9px; }
 .lab-badge { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--tone, var(--accent)); color: #fff; font: 700 .75rem var(--ui); }
@@ -283,10 +283,10 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
   .lab-cols:is(.is-clinic, .is-tech) > .lab-col > .is-pay { order: -1; } .lab-cols.is-tech > .lab-col > .is-first { order: -2; }
 }
 
-/* «Кабинет на экране телефона»: полоска на первой странице (только телефон) и шаги для iPhone в «Настройках» */
-.lab-install { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 10px 6px 10px 12px; border-radius: 20px; background: #fff; box-shadow: var(--lab-shadow); line-height: 1.3; }
-.lab-install-ico { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-ink); }
-.lab-install-close { display: grid; place-items: center; width: 40px; height: 44px; border: 0; background: none; color: var(--hint); cursor: pointer; }
+/* Подсказка на первой странице: значок на экран телефона, своя страница; шаги установки для iPhone — в «Настройках» */
+.lab-note { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 10px 6px 10px 12px; border-radius: 20px; background: #fff; box-shadow: var(--lab-shadow); line-height: 1.3; }
+.lab-note-ico { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-ink); }
+.lab-note-close { display: grid; place-items: center; width: 40px; height: 44px; border: 0; background: none; color: var(--hint); cursor: pointer; }
 .lab-app .lab-steps-list { display: grid; gap: 6px; padding-left: 20px; list-style: decimal; }
 
 /* Нижнее меню телефона */
@@ -316,6 +316,49 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 .lab-teeth-row { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 4px; }
 .lab-teeth-row button { min-height: 44px; padding: 0; border: 1px solid var(--separator); border-radius: 10px; background: var(--card); color: inherit; font: inherit; cursor: pointer; }
 .lab-teeth-row button[aria-pressed=true] { border-color: var(--accent); background: var(--accent); color: var(--accent-text, #fff); font-weight: 600; }
+
+.lab-sum { display: grid; gap: 8px; }
+.lab-savebar { position: sticky; z-index: 20; bottom: calc(88px + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; padding: 10px 10px 10px 18px; border-radius: 20px; background: #fff; box-shadow: var(--lab-float); }
+.lab-savebar strong { flex: 1 1 160px; }
+.lab-iconbtn { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--hint); cursor: pointer; }
+.lab-iconbtn:disabled { opacity: .3; cursor: default; }
+@media (hover: hover) { .lab-iconbtn:hover:not(:disabled) { background: #F1F6F5; color: var(--text); } }
+
+/* «Прайс»: телефон — название строкой, под ним цена и срок; компьютер — таблица */
+.lab-prices { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.lab-price-list { display: grid; }
+.lab-price-row { display: grid; grid-template-columns: minmax(0, 1fr) 96px auto auto; align-items: center; gap: 8px 6px; padding: 12px 0; border-top: 1px solid var(--separator); }
+.lab-price-row:first-child { border-top: 0; }
+.lab-price-row.is-head { display: none; }
+.lab-price-row > .error { grid-column: 1 / -1; margin: 0; }
+.lab-price-name { grid-column: 1 / -1; font-weight: 600; }
+.lab-app .lab-price-row input { width: 100%; min-width: 0; min-height: 46px; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: 12px; background: #fff; color: inherit; font: inherit; font-size: 16px; }
+.lab-app .lab-price-row .lab-price-name { font-weight: 600; }
+.lab-app .lab-price-row input::placeholder { color: var(--hint); font-weight: 400; opacity: .8; }
+.lab-app :is(.lab-price-row, .lab-photos) input:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; border-color: transparent; }
+.lab-app .lab-price-row input[aria-invalid] { border-color: var(--s-late); }
+.lab-unit { position: relative; display: block; min-width: 0; }
+.lab-app .lab-unit input { padding-right: 46px; font-variant-numeric: tabular-nums; } .lab-app .lab-unit input:placeholder-shown { padding-right: 12px; }
+.lab-unit > span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--hint); font-size: .92rem; pointer-events: none; }
+
+/* «Моя страница»: состояние и «заполнено на N%», фото работ */
+.lab-mysite { gap: 16px; }
+.lab-mysite-top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; }
+.lab-mysite-text { display: grid; gap: 2px; flex: 1 1 260px; min-width: 0; }
+.lab-mysite .lab-start-ico { width: 52px; height: 52px; border-radius: 16px; }
+.lab-mysite.is-open .lab-start-ico { background: var(--s-done-bg); color: var(--s-done); }
+.lab-app .lab-mysite-url { color: var(--accent-ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; overflow-wrap: anywhere; }
+@media (max-width: 699px) { .lab-mysite-top .lab-task-actions { width: 100%; } .lab-mysite-top .lab-task-actions .btn { flex: 1 1 auto; } }
+.lab-mysite-fill { display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid var(--separator); }
+.lab-mysite-fill .lab-flags { align-items: center; }
+.lab-mysite-qr { display: grid; grid-template-columns: 132px minmax(0, 1fr); align-items: center; gap: 16px; } .lab-mysite-qr svg { width: 132px; height: 132px; border: 1px solid var(--separator); border-radius: 14px; } .lab-mysite-qr > div { display: grid; gap: 10px; justify-items: start; }
+.lab-photos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; }
+.lab-photos > li { display: grid; align-content: start; gap: 6px; min-width: 0; }
+.lab-photos img, .lab-photo-add { width: 100%; aspect-ratio: 4 / 3; border-radius: 16px; object-fit: cover; background: #EEF3F2; }
+.lab-app .lab-photos li > input { width: 100%; min-width: 0; min-height: 42px; padding: 6px 10px; border: 1px solid var(--line-strong); border-radius: 12px; background: #fff; color: inherit; font: inherit; font-size: 16px; }
+.lab-photo-tools { display: flex; justify-content: space-between; }
+.lab-photo-add { display: grid; place-content: center; justify-items: center; gap: 6px; padding: 8px; border: 2px dashed color-mix(in srgb, var(--accent) 45%, transparent); color: var(--accent-ink); text-align: center; cursor: pointer; }
+.lab-photo-add:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Вопрос «Удалить?» (layout/Confirm): его стили живут в crm.css, здесь — только нужное */
 .confirm-backdrop { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; background: rgba(11, 34, 41, .45); }
@@ -356,16 +399,18 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
   .lab-steps-row { grid-template-columns: repeat(5, minmax(0, 1fr)); } .lab-steps-row button { grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; gap: 6px; padding: 10px 4px; text-align: center; line-height: 1.25; } .lab-steps-row button:not(:last-child)::after { left: calc(50% + 20px); top: 25px; width: calc(100% - 40px); height: 2px; }
   .confirm-backdrop { align-items: center; }
   .lab-toast { left: auto; right: 24px; max-width: 460px; }
+  .lab-photos { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+  .lab-price-row { grid-template-columns: minmax(0, 1fr) 190px 116px auto auto; padding: 8px 0; } .lab-price-name { grid-column: auto; } .lab-price-row.is-head { display: grid; padding: 0 0 4px; border: 0; color: var(--hint); font-size: .92rem; font-weight: 600; } .lab-price-row.is-head::after { content: ''; width: 94px; grid-column: 4 / -1; }
 }
 @media (min-width: 1000px) {
-  .lab-install { display: none; }
+  .lab-note.is-phone { display: none; }
   .lab-app:not(.lab-entry):not(.lab-link) { display: grid; grid-template-columns: 248px minmax(0, 1fr); }
   .lab-side { position: sticky; top: 0; display: flex; flex-direction: column; gap: 14px; height: 100vh; padding: 20px 14px 16px; background: #fff; border-right: 1px solid var(--separator); overflow-y: auto; }
   .lab-brand { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; padding: 0 6px; } .lab-brand span { display: grid; min-width: 0; } .lab-brand strong { font: 700 1.05rem/1.25 var(--display); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } .lab-brand small { color: var(--hint); font-size: .87rem; font-variant-numeric: tabular-nums; }
   .lab-side nav { display: grid; gap: 6px; }
   .lab-nav { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 0 12px 0 8px; border-radius: 14px; font-weight: 600; } .lab-nav-name { flex: 1; min-width: 0; } .lab-nav:hover { background: #F1F6F5; } .lab-nav[aria-current] { background: var(--lab-grad); color: #fff; box-shadow: 0 6px 16px rgba(12, 131, 121, .24); } .lab-nav[aria-current] .lab-nav-ico { background: rgba(255, 255, 255, .2); }
   .lab-side-foot { display: grid; gap: 10px; margin-top: auto; padding-top: 12px; } .lab-side-out { display: inline-flex; align-items: center; gap: 10px; min-height: 42px; padding: 0 8px; border: 0; background: none; color: var(--hint); font: inherit; font-weight: 600; cursor: pointer; } .lab-side-out:hover { color: var(--text); }
-  .lab-main { padding: 24px clamp(20px, 2.4vw, 40px) 60px; } .lab-tabbar { display: none; } .lab-toast { bottom: 24px; }
+  .lab-main { padding: 24px clamp(20px, 2.4vw, 40px) 60px; } .lab-tabbar { display: none; } .lab-toast { bottom: 24px; } .lab-savebar { bottom: 16px; }
   .lab-only-pc { display: inline-flex !important; } p.lab-only-pc { display: block !important; }
   .lab-cols { grid-template-columns: minmax(0, 1.75fr) minmax(300px, 1fr); } .lab-cols.is-even { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); } .lab-cols > .lab-col:only-child { grid-column: 1 / -1; }
   .lab-narrow { max-width: 560px; }

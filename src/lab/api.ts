@@ -40,6 +40,17 @@ export function useLabs(all = false, enabled = true) {
   })
 }
 
+/** Открытая страница лаборатории: прайс в наряде. Нет страницы или не открылась — наряд заполняют как раньше. */
+export function useLabSite(code: string | undefined) {
+  return useQuery({
+    queryKey: [...LAB, 'site', code],
+    queryFn: () => unwrap(api.GET('/web/labs/{code}', { params: { path: { code: code! } } })),
+    enabled: code != null,
+    staleTime: 5 * 60_000,
+    retry: false,
+  })
+}
+
 /** «Должны лабораториям» — только тем, кто видит расходы (сервер иначе 403). */
 export function useLabDebts(enabled: boolean) {
   return useQuery({

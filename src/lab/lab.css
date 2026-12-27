@@ -108,6 +108,7 @@
 .lab-work { display: grid; gap: 8px; margin: 0; padding: 12px; border: 1px solid var(--separator); border-radius: 12px; background: var(--card); min-width: 0; }
 .lab-work + .lab-work { border-top: 2px solid var(--line-strong); }
 .lab-work-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.lab-priced .chip { gap: 6px; } .lab-priced .chip[aria-pressed="true"] .hint { color: inherit; opacity: .85; }
 .lab-work-teeth { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
 .lab-work-teeth > .field:first-child { flex: 1 1 160px; min-width: 0; }
 .lab-formula-toggle { justify-self: start; }

@@ -1,7 +1,9 @@
 import { useState } from 'react'
 
 import type { Schemas } from '../api/client'
+import { labPath, labUrl } from '../lib/labSite'
 import { myDoctorDefault } from '../lib/roles'
+import { inTelegram } from '../lib/telegram'
 import { somText } from '../lib/time'
 import { CITY_BUTTON } from '../citydir/api'
 import { CityDirectory } from '../citydir/CityDirectory'
@@ -145,7 +147,12 @@ function LabsDialog({ admin, onLink, onClose, onCity, startNew }: { admin: boole
       items={labs.data} pending={labs.isPending} addText="＋ Лаборатория" onClose={onClose}
       archive={{ keeps: 'Старые заказы останутся.', run: archive.mutate, error: archive.error }}
       form={(l, done, cancel) => <LabForm lab={l} onSaved={done} onCancel={cancel} />} onCity={onCity} startNew={startNew}
-      note={(l) => l.notified && <span className="hint small">Наряды приходят в Telegram</span>}
+      note={(l) => (l.notified || l.page) && (
+        <span className="hint small">
+          {l.notified && 'Наряды приходят в Telegram'}{l.notified && l.page && ' · '}
+          {l.page && <a href={labPath(l.page)} target="_blank" rel="noopener noreferrer" onClick={inTelegram(labUrl(l.page))}>Прайс и фото работ</a>}
+        </span>
+      )}
       extra={admin ? (l) => <button type="button" className="btn ghost small" onClick={() => onLink(l)}>Ссылка на наряды</button> : undefined} />
   )
 }

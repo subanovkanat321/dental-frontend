@@ -12,9 +12,11 @@ import { SheetHead } from '../layout/SheetHead'
 import { useSwipeDown } from '../layout/useSwipeDown'
 import { PatientField, type TaskPatient } from '../tasks/TaskDialog'
 import { activeUpcoming, treatingDoctorId, usePatientCard } from '../schedule/patientCard'
-import { openLink } from '../lib/telegram'
+import { inTelegram, openLink } from '../lib/telegram'
 import { whatsappUrl } from '../lib/texts'
-import { useLabs, useRecentLab, useSaveLab, useSaveOrder, useVisits, type LabKind, type LabOrder } from './api'
+import { labPath, labUrl } from '../lib/labSite'
+import { daysOf, totalOf } from './labPriceList'
+import { useLabs, useLabSite, useRecentLab, useSaveLab, useSaveOrder, useVisits, type LabKind, type LabOrder } from './api'
 import { LAB_MARK, clinicName, dayText, fittingText, orderText, seesLabMoney, technicianPhone, worksOf } from './text'
 import type { PresetWork } from './fromVisit'
 import { WorkEditor } from './LabWorks'
@@ -74,11 +76,11 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
   const labs = useLabs(Boolean(order))
   const [labId, setLabId] = useState<number | ''>(order?.labId ?? '')
   const [sentOn, setSentOn] = useState(order?.sentOn ?? today)
-  const [dueOn, setDueOn] = useState(order?.dueOn ?? addDays(today, 7))
+  const [ownDue, setDueOn] = useState<string | null>(order?.dueOn ?? null)
   const planned = preset?.appointment?.status == null || preset.appointment.status === 'SCHEDULED' || preset.appointment.status === 'REQUESTED'
   const futureVisit = preset?.appointment && planned && preset.appointment.startAt > new Date().toISOString() ? preset.appointment.id : undefined
   const [fitting, setFitting] = useState<number | ''>(order?.fittingAppointmentId ?? futureVisit ?? '')
-  const [price, setPrice] = useState(order?.priceSom != null ? String(order.priceSom) : '')
+  const [ownPrice, setPrice] = useState<string | null>(order ? String(order.priceSom ?? '') : null)
   const [note, setNote] = useState(order?.note ?? '')
   // Для лаборатории (V338): комментарий, пол/возраст (только если впишут сами) и телефон врача для связи
   const [labNote, setLabNote] = useState(order?.labNote ?? '')
@@ -89,6 +91,11 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
   const [linking, setLinking] = useState(false)
   // «Сохранить и отправить»: наряд сохранён, WhatsApp открыт — здесь тот же текст и кнопка (если WhatsApp не открылся)
   const [created, setCreated] = useState<LabOrder | null>(null)
+  // По прайсу лаборатории (выбрали работу кнопкой) — сумма наряда и срок сами; вписали своё — не трогаем
+  const priced = totalOf(works)
+  const price = ownPrice ?? String(priced ?? order?.priceSom ?? '')
+  const pricedDays = daysOf(works)
+  const dueOn = ownDue ?? (pricedDays == null ? addDays(today, 7) : addDays(sentOn, pricedDays))
   const dirty = useChanged([patient?.id, works, sentOn, dueOn, price, note, labNote, patientHint, contactPhone])
   const visits = useVisits(patient?.id)
   const card = usePatientCard(doctorPicked ? undefined : patient?.id)
@@ -111,6 +118,14 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
   const recentId = recent.data?.labId
   const chosenLab = labId !== '' ? labId : active.length === 1 ? active[0]!.id
     : recentId != null && active.some((l) => l.id === recentId) ? recentId : ''
+
+  const labCode = active.find((l) => l.id === chosenLab)?.page
+  const site = useLabSite(labCode)
+  const pickLab = (id: number) => {
+    setLabId(id)
+    // Работы и цены были из прайса прежней лаборатории
+    if (id !== chosenLab) setWorks((all) => all.map((w) => ({ ...w, priced: undefined })))
+  }
 
   const send = (lab: number | '', then: 'save' | 'send') => {
     if (!patient) return
@@ -158,7 +173,16 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
   const noLab = chosenLab === '' && !labDraft
   const unnamed = works.some((w) => w.kind === 'OTHER' && !w.kindNote.trim())
   const blocked = save.isPending || saveLab.isPending || !patient || noLab || unnamed
-  const setWork = (i: number) => (w: WorkDraft) => setWorks((all) => all.map((x, j) => (j === i ? w : x)))
+  const setWork = (i: number) => (w: WorkDraft) => {
+    const next = works.map((x, j) => (j === i ? w : x))
+    // Выбрали строку прайса — сумма и срок снова по прайсу, даже если раньше вписали своё. У прежнего наряда срок не двигаем:
+    // о нём уже договорились
+    if (w.priced && w.priced !== works[i]?.priced) {
+      if (!order?.paid && totalOf(next) != null) setPrice(null)
+      if (!order && w.priced.days) setDueOn(null)
+    }
+    setWorks(next)
+  }
   const addWork = () => {
     setWorks((all) => [...all, newWork({ kind: all[all.length - 1]?.kind ?? 'CROWN' })])
     // Новый блок — в поле зрения, фокус на его «Зубы»: можно сразу печатать
@@ -226,8 +250,9 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
       ) : null}
       {err('doctorId') && <p className="error">{err('doctorId')}</p>}
 
-      <LabPicker labs={active} value={chosenLab} onChange={setLabId} loading={labs.isPending} adding={addingLab} setAdding={setAddingLab}
+      <LabPicker labs={active} value={chosenLab} onChange={pickLab} loading={labs.isPending} adding={addingLab} setAdding={setAddingLab}
         save={saveLab} onDraft={onLabDraft} />
+      {labCode && <a className="link lab-site-link" href={labPath(labCode)} target="_blank" rel="noopener noreferrer" onClick={inTelegram(labUrl(labCode))}>Прайс и фото работ</a>}
       {err('labId') && <p className="error">{err('labId')}</p>}
 
       <div className="row lab-dates">
@@ -290,7 +315,7 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
 
       <div className="lab-works">
         {works.map((w, i) => (
-          <WorkEditor key={w.key} index={i} total={works.length} work={w} onChange={setWork(i)} error={workErr(i)}
+          <WorkEditor key={w.key} index={i} total={works.length} work={w} prices={site.data?.prices} onChange={setWork(i)} error={workErr(i)}
             onRemove={() => setWorks((all) => all.filter((x) => x.key !== w.key))} />
         ))}
         {works.length < MAX_WORKS && (
@@ -302,7 +327,8 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
       {money && (
         <label className="field"><span>Цена технику за наряд, сом <span className="hint">— необязательно</span></span>
           <input aria-label="Цена технику, сом" inputMode="numeric" value={price} disabled={Boolean(order?.paid)} onChange={(e) => setPrice(e.target.value.replace(/\D/g, ''))}
-            title={order?.paid ? 'Уже оплачено — сначала отмените оплату' : undefined} /></label>
+            title={order?.paid ? 'Уже оплачено — сначала отмените оплату' : undefined} />
+          {ownPrice == null && priced != null && <span className="hint small">По прайсу лаборатории</span>}</label>
       )}
       {err('priceSom') && <p className="error">{err('priceSom')}</p>}
 

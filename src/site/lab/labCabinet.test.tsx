@@ -80,9 +80,9 @@ test('/l?new=1: регистрация — название уходит с на
   login.state = 'done'
   backToTab()
   const start = within(await screen.findByRole('region', { name: 'С чего начать' }))
-  expect(start.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['#/orders/new', '#/team', '#/settings'])
+  expect(start.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['#/orders/new', '#/prices', '#/page', '#/team', '#/settings'])
   // Разделы — все сразу, название из регистрации — в меню
-  for (const name of ['Сегодня', 'Заказы', 'Клиники', 'Техники', 'Деньги', 'Настройки']) expect(menuItem(name)).toBeInTheDocument()
+  for (const name of ['Сегодня', 'Заказы', 'Клиники', 'Техники', 'Деньги', 'Прайс', 'Моя страница', 'Настройки']) expect(menuItem(name)).toBeInTheDocument()
   expect(screen.getByText('Дент Лаб Ош')).toBeInTheDocument()
   // Вышли — встречаем входом, а не формой регистрации
   await user.click(screen.getByRole('button', { name: 'Выйти' }))
@@ -172,7 +172,7 @@ test('«Ещё» на телефоне: чей кабинет, три числа
   const main = within(screen.getByRole('main'))
   expect(main.getByText('В работе').textContent).toBe('1В работе')
   expect(main.getByText('Вам должны')).toHaveTextContent(/6\s000 сом/)
-  expect(main.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['#/settings', '#/team', '#/money', '#/settings'])
+  expect(main.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['#/settings', '#/team', '#/money', '#/prices', '#/page', '#/settings'])
   expect(main.getByRole('button', { name: 'Выйти' })).toBeInTheDocument()
 })
 

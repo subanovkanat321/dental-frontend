@@ -2,12 +2,12 @@
  * Адреса кабинета лаборатории — всё после «#/»: «Назад» браузера и телефона работает сам, вкладку можно обновить и открыть
  * заказ в соседней. Личного в адресе нет — только номера записей. Ссылки без «/» (#<секрет>, #c.…, #all.…) — страницы по ссылке.
  */
-export type LabPageName = 'home' | 'orders' | 'clinics' | 'team' | 'money' | 'mine' | 'earned' | 'settings' | 'more'
+export type LabPageName = 'home' | 'orders' | 'clinics' | 'team' | 'money' | 'prices' | 'page' | 'mine' | 'earned' | 'settings' | 'more'
 
 export type LabRoute = {
   page: LabPageName
-  /** own — своя запись, tish — клиника или наряд из Tish, new — форма */
-  kind?: 'own' | 'tish' | 'new'
+  /** own — своя запись, tish — клиника или наряд из Tish, new — форма, preview — «Моя страница» глазами клиник */
+  kind?: 'own' | 'tish' | 'new' | 'preview'
   id?: number
   /** Номер наряда клиники Tish: у наряда нет одного id, он — «лаборатория в клинике + номер» */
   number?: number
@@ -15,7 +15,7 @@ export type LabRoute = {
   query: URLSearchParams
 }
 
-const PAGES: readonly LabPageName[] = ['home', 'orders', 'clinics', 'team', 'money', 'mine', 'earned', 'settings', 'more']
+const PAGES: readonly LabPageName[] = ['home', 'orders', 'clinics', 'team', 'money', 'prices', 'page', 'mine', 'earned', 'settings', 'more']
 
 const num = (s: string | undefined) => s && /^\d{1,15}$/.test(s) ? Number(s) : undefined
 
@@ -24,7 +24,7 @@ export function labRoute(hash: string): LabRoute {
   const [head, a, b, c] = path.split('/')
   const page = PAGES.find((p) => p === head) ?? 'home'
   const query = new URLSearchParams(search)
-  if (a === 'new') return { page, kind: 'new', query }
+  if (a === 'new' || a === 'preview') return { page, kind: a, query }
   if (a === 'own') return num(b) == null ? { page, query } : { page, kind: 'own', id: num(b), edit: c === 'edit', query }
   if (a === 'tish') return num(b) == null ? { page, query } : { page, kind: 'tish', id: num(b), number: num(c), query }
   return num(a) == null ? { page, query } : { page, id: num(a), query }

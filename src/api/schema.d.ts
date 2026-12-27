@@ -4,6 +4,86 @@
  */
 
 export interface paths {
+    "/web/l/prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["prices"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/web/l/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["mine"];
+        put: operations["save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/web/l/page/published": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["publish"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/web/l/page/photos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ownImage"];
+        put: operations["caption"];
+        post?: never;
+        delete: operations["removePhoto"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/web/l/page/photos/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["order"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/waitlist/{id}": {
         parameters: {
             query?: never;
@@ -428,7 +508,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["save"];
+        put: operations["save_1"];
         post?: never;
         delete?: never;
         options?: never;
@@ -557,6 +637,22 @@ export interface paths {
         };
         get?: never;
         put: operations["template"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/labs/{code}/blocked": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["block"];
         post?: never;
         delete?: never;
         options?: never;
@@ -956,7 +1052,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get_3"];
-        put: operations["save_1"];
+        put: operations["save_2"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1004,7 +1100,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get_4"];
-        put: operations["save_2"];
+        put: operations["save_3"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1052,7 +1148,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["save_3"];
+        put: operations["save_4"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1084,7 +1180,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["publish"];
+        put: operations["publish_1"];
         post?: never;
         delete: operations["withdraw"];
         options?: never;
@@ -2316,7 +2412,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["caption"];
+        put: operations["caption_1"];
         post?: never;
         delete: operations["delete_20"];
         options?: never;
@@ -2332,7 +2428,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["order"];
+        put: operations["order_1"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2556,7 +2652,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["settings_6"];
-        put: operations["save_4"];
+        put: operations["save_5"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2716,7 +2812,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["order_1"];
+        put: operations["order_2"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2956,7 +3052,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get_11"];
-        put: operations["save_5"];
+        put: operations["save_6"];
         post?: never;
         delete?: never;
         options?: never;
@@ -3084,7 +3180,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["report"];
-        put: operations["save_6"];
+        put: operations["save_7"];
         post?: never;
         delete?: never;
         options?: never;
@@ -3582,6 +3678,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["ownerStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/web/l/page/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addPhoto"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4109,7 +4221,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["block"];
+        post: operations["block_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4365,7 +4477,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["save_7"];
+        post: operations["save_8"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5437,7 +5549,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["publish_1"];
+        post: operations["publish_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5597,7 +5709,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["save_8"];
+        post: operations["save_9"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5819,7 +5931,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["prices"];
+        get: operations["prices_1"];
         put?: never;
         post: operations["applyPrices"];
         delete?: never;
@@ -6141,7 +6253,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["save_9"];
+        post: operations["save_10"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6619,7 +6731,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["mine"];
+        get: operations["mine_1"];
         put?: never;
         post: operations["create_16"];
         delete?: never;
@@ -6715,7 +6827,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["mine_1"];
+        get: operations["mine_2"];
         put?: never;
         post: operations["leave_1"];
         delete?: never;
@@ -7149,7 +7261,7 @@ export interface paths {
         };
         get: operations["list_11"];
         put?: never;
-        post: operations["publish_2"];
+        post: operations["publish_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8397,7 +8509,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["save_10"];
+        post: operations["save_11"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9803,7 +9915,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["order_2"];
+        get: operations["order_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10276,6 +10388,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/web/labs/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["site"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/web/lab-photos/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["image_2"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/web/l/tasks": {
         parameters: {
             query?: never;
@@ -10283,7 +10427,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["mine_2"];
+        get: operations["mine_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10299,7 +10443,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["mine_3"];
+        get: operations["mine_4"];
         put?: never;
         post?: never;
         delete: operations["withdraw_1"];
@@ -10523,7 +10667,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["image_2"];
+        get: operations["image_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10539,7 +10683,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["image_3"];
+        get: operations["image_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10555,7 +10699,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["image_4"];
+        get: operations["image_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10843,7 +10987,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["prices_1"];
+        get: operations["prices_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11131,7 +11275,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["order_3"];
+        get: operations["order_4"];
         put?: never;
         post?: never;
         delete: operations["cancel_2"];
@@ -11307,7 +11451,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["image_5"];
+        get: operations["image_6"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11323,7 +11467,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["image_6"];
+        get: operations["image_7"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11468,6 +11612,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["managers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/labs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["platformLabs"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12667,7 +12827,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["image_7"];
+        get: operations["image_8"];
         put?: never;
         post?: never;
         delete?: never;
@@ -12827,7 +12987,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["mine_4"];
+        get: operations["mine_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13067,7 +13227,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["mine_5"];
+        get: operations["mine_6"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13131,7 +13291,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["mine_6"];
+        get: operations["mine_7"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13212,6 +13372,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["conversion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/labs/sites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["catalog_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13739,7 +13915,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["mine_7"];
+        get: operations["mine_8"];
         put?: never;
         post?: never;
         delete?: never;
@@ -15256,6 +15432,52 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        LabPageViewsPriceList: {
+            prices: components["schemas"]["LabSitesPrice"][];
+        };
+        LabSitesPrice: {
+            name: string;
+            /** Format: int32 */
+            priceSom?: number;
+            /** Format: int32 */
+            days?: number;
+        };
+        LabPageViewsDraft: {
+            name?: string;
+            city?: string;
+            address?: string;
+            hours?: string;
+            about?: string;
+            instagram?: string;
+        };
+        LabPageViewsMine: {
+            name?: string;
+            code?: string;
+            published: boolean;
+            blocked: boolean;
+            city?: string;
+            address?: string;
+            hours?: string;
+            about?: string;
+            phone: string;
+            instagram?: string;
+            photos: components["schemas"]["LabSitesPhoto"][];
+        };
+        LabSitesPhoto: {
+            /** Format: int64 */
+            id: number;
+            url: string;
+            caption?: string;
+        };
+        LabPageViewsPublished: {
+            published: boolean;
+        };
+        LabPageViewsCaption: {
+            caption?: string;
+        };
+        LabPageViewsOrder: {
+            ids?: number[];
+        };
         WaitlistControllerUpdate: {
             /** Format: int64 */
             doctorId?: number;
@@ -16316,6 +16538,20 @@ export interface components {
             remindAfterDays: number;
             instagramVideoText?: string;
             signupUrl: string;
+        };
+        LabPageViewsBlocked: {
+            blocked: boolean;
+        };
+        LabPageViewsModerated: {
+            code: string;
+            name: string;
+            city?: string;
+            /** Format: int32 */
+            works: number;
+            /** Format: int32 */
+            photos: number;
+            published: boolean;
+            blocked: boolean;
         };
         PlatformInfoControllerRequest: {
             legalName?: string;
@@ -17593,6 +17829,7 @@ export interface components {
             archived: boolean;
             boardLink: boolean;
             notified: boolean;
+            page?: string;
         };
         LabOrderDraft: {
             /** Format: int64 */
@@ -21468,7 +21705,8 @@ export interface components {
             url: string;
         };
         LabClientViewsInvite: {
-            token: string;
+            token?: string;
+            code?: string;
         };
         LabClientViewsJoined: {
             /** Format: int64 */
@@ -22961,6 +23199,18 @@ export interface components {
             supportPhones?: string[];
             supportWhatsapp?: string;
         };
+        LabSitesSite: {
+            code: string;
+            name: string;
+            city?: string;
+            address?: string;
+            hours?: string;
+            about?: string;
+            phone: string;
+            instagram?: string;
+            prices: components["schemas"]["LabSitesPrice"][];
+            photos: components["schemas"]["LabSitesPhoto"][];
+        };
         LabTeamViewsTeam: {
             techs: components["schemas"]["LabTeamViewsTech"][];
         };
@@ -22978,6 +23228,8 @@ export interface components {
             orders: components["schemas"]["LabClientViewsOrder"][];
             money: components["schemas"]["LabClientViewsMoney"];
             payments: components["schemas"]["LabClientViewsPayment"][];
+            prices: components["schemas"]["LabClientViewsPriceRow"][];
+            page?: string;
         };
         LabClientViewsPayment: {
             /** Format: int64 */
@@ -22987,6 +23239,15 @@ export interface components {
             /** Format: int64 */
             som: number;
             orders: number[];
+        };
+        LabClientViewsPriceRow: {
+            name: string;
+            /** Format: int32 */
+            priceSom?: number;
+            /** Format: int32 */
+            days?: number;
+            /** Format: date-time */
+            since: string;
         };
         LabLinkViewsBoard: {
             clinicName: string;
@@ -23073,6 +23334,7 @@ export interface components {
             clientName: string;
             labName: string;
             labPhone: string;
+            labPage?: string;
             orders: components["schemas"]["LabClientViewsClientOrder"][];
             /** Format: int64 */
             dueSom: number;
@@ -26152,6 +26414,19 @@ export interface components {
             refused: number;
             channels: components["schemas"]["LeadServiceChannelConversion"][];
         };
+        LabPageViewsCard: {
+            code: string;
+            name: string;
+            city?: string;
+            address?: string;
+            about?: string;
+            /** Format: int32 */
+            works: number;
+            /** Format: int32 */
+            fromSom?: number;
+            photo?: string;
+            added: boolean;
+        };
         LabControllerRecentLab: {
             /** Format: int64 */
             labId?: number;
@@ -27656,6 +27931,192 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    prices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabPageViewsPriceList"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabPageViewsPriceList"];
+                };
+            };
+        };
+    };
+    mine: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabPageViewsMine"];
+                };
+            };
+        };
+    };
+    save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabPageViewsDraft"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabPageViewsMine"];
+                };
+            };
+        };
+    };
+    publish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabPageViewsPublished"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabPageViewsMine"];
+                };
+            };
+        };
+    };
+    ownImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+        };
+    };
+    caption: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabPageViewsCaption"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabPageViewsMine"];
+                };
+            };
+        };
+    };
+    removePhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabPageViewsMine"];
+                };
+            };
+        };
+    };
+    order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabPageViewsOrder"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabPageViewsMine"];
+                };
+            };
+        };
+    };
     update: {
         parameters: {
             query?: never;
@@ -28620,7 +29081,7 @@ export interface operations {
             };
         };
     };
-    save: {
+    save_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -28942,6 +29403,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClinicOutreachTemplate"];
+                };
+            };
+        };
+    };
+    block: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabPageViewsBlocked"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabPageViewsModerated"][];
                 };
             };
         };
@@ -29843,7 +30330,7 @@ export interface operations {
             };
         };
     };
-    save_1: {
+    save_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -29966,7 +30453,7 @@ export interface operations {
             };
         };
     };
-    save_2: {
+    save_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -30044,7 +30531,7 @@ export interface operations {
             };
         };
     };
-    save_3: {
+    save_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -30119,7 +30606,7 @@ export interface operations {
             };
         };
     };
-    publish: {
+    publish_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -32830,7 +33317,7 @@ export interface operations {
             };
         };
     };
-    caption: {
+    caption_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -32878,7 +33365,7 @@ export interface operations {
             };
         };
     };
-    order: {
+    order_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -33398,7 +33885,7 @@ export interface operations {
             };
         };
     };
-    save_4: {
+    save_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -33822,7 +34309,7 @@ export interface operations {
             };
         };
     };
-    order_1: {
+    order_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -34330,7 +34817,7 @@ export interface operations {
             };
         };
     };
-    save_5: {
+    save_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -34648,7 +35135,7 @@ export interface operations {
             };
         };
     };
-    save_6: {
+    save_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -35483,6 +35970,35 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    addPhoto: {
+        parameters: {
+            query?: {
+                caption?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    /** Format: binary */
+                    photo: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabPageViewsMine"];
+                };
             };
         };
     };
@@ -36570,7 +37086,7 @@ export interface operations {
             };
         };
     };
-    block: {
+    block_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -37129,7 +37645,7 @@ export interface operations {
             };
         };
     };
-    save_7: {
+    save_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -39175,7 +39691,7 @@ export interface operations {
             };
         };
     };
-    publish_1: {
+    publish_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -39454,7 +39970,7 @@ export interface operations {
             };
         };
     };
-    save_8: {
+    save_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -39909,7 +40425,7 @@ export interface operations {
             };
         };
     };
-    prices: {
+    prices_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -40519,7 +41035,7 @@ export interface operations {
             };
         };
     };
-    save_9: {
+    save_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -41484,7 +42000,7 @@ export interface operations {
             };
         };
     };
-    mine: {
+    mine_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -41637,7 +42153,7 @@ export interface operations {
             };
         };
     };
-    mine_1: {
+    mine_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -42412,7 +42928,7 @@ export interface operations {
             };
         };
     };
-    publish_2: {
+    publish_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -44746,7 +45262,7 @@ export interface operations {
             };
         };
     };
-    save_10: {
+    save_11: {
         parameters: {
             query?: never;
             header?: never;
@@ -47513,7 +48029,7 @@ export interface operations {
             };
         };
     };
-    order_2: {
+    order_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -48243,7 +48759,51 @@ export interface operations {
             };
         };
     };
-    mine_2: {
+    site: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabSitesSite"];
+                };
+            };
+        };
+    };
+    image_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+        };
+    };
+    mine_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -48263,7 +48823,7 @@ export interface operations {
             };
         };
     };
-    mine_3: {
+    mine_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -48581,28 +49141,6 @@ export interface operations {
             };
         };
     };
-    image_2: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": string;
-                };
-            };
-        };
-    };
     image_3: {
         parameters: {
             query?: never;
@@ -48626,6 +49164,28 @@ export interface operations {
         };
     };
     image_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+        };
+    };
+    image_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -49024,7 +49584,7 @@ export interface operations {
             };
         };
     };
-    prices_1: {
+    prices_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -49445,7 +50005,7 @@ export interface operations {
             };
         };
     };
-    order_3: {
+    order_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -49700,7 +50260,7 @@ export interface operations {
             };
         };
     };
-    image_5: {
+    image_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -49722,7 +50282,7 @@ export interface operations {
             };
         };
     };
-    image_6: {
+    image_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -49937,6 +50497,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlatformMembersManagerView"][];
+                };
+            };
+        };
+    };
+    platformLabs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabPageViewsModerated"][];
                 };
             };
         };
@@ -51628,7 +52208,7 @@ export interface operations {
             };
         };
     };
-    image_7: {
+    image_8: {
         parameters: {
             query?: {
                 thumb?: boolean;
@@ -51845,7 +52425,7 @@ export interface operations {
             };
         };
     };
-    mine_4: {
+    mine_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -52167,7 +52747,7 @@ export interface operations {
             };
         };
     };
-    mine_5: {
+    mine_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -52267,7 +52847,7 @@ export interface operations {
             };
         };
     };
-    mine_6: {
+    mine_7: {
         parameters: {
             query?: {
                 doctorId?: number;
@@ -52393,6 +52973,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LeadServiceConversion"];
+                };
+            };
+        };
+    };
+    catalog_1: {
+        parameters: {
+            query?: {
+                city?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabPageViewsCard"][];
                 };
             };
         };
@@ -53093,7 +53695,7 @@ export interface operations {
             };
         };
     };
-    mine_7: {
+    mine_8: {
         parameters: {
             query?: never;
             header?: never;

@@ -134,8 +134,12 @@ export function clinicTitle(name: string, city?: string | null, lang: 'ru' | 'ky
   if (lang === 'en') return `${name}${city ? `, ${city}` : ''} — doctors, prices, online booking`
   const lower = name.toLowerCase()
   const who = lower.includes('стоматолог') || lower.includes('клиник') || lower.includes('дент') ? name : `Стоматология «${name}»`
-  const where = !city ? '' : CITY_IN[city] ? ` ${CITY_IN[city]}` : `, ${city}`
-  return `${who}${where} — врачи, цены, онлайн-запись`
+  return `${who}${inCity(city)} — врачи, цены, онлайн-запись`
+}
+
+/** « в Бишкеке», «, Кант» (как склонять — не знаем); города нет — пусто. */
+export function inCity(city?: string | null): string {
+  return !city ? '' : CITY_IN[city] ? ` ${CITY_IN[city]}` : `, ${city}`
 }
 
 const CITY_IN: Record<string, string> = {
@@ -317,7 +321,7 @@ export function clinicWaLink(whatsapp: string | null | undefined, name: string, 
 }
 
 /** Слова-«род занятий» в названии: монограмма берёт букву не из них, а из имени клиники. */
-const GENERIC_WORDS = /^(стоматолог\S*|клиник\S*|центр\S*|семейн\S*|детск\S*|dental|dent|clinic|центр|медицинск\S*|кабинет\S*|студи\S*|ооо|осоо|ип)$/i
+const GENERIC_WORDS = /^(стоматолог\S*|клиник\S*|центр\S*|семейн\S*|детск\S*|dental|dent|clinic|центр|медицинск\S*|кабинет\S*|лаборатор\S*|зуботехническ\S*|lab|laboratory|студи\S*|ооо|осоо|ип)$/i
 
 /**
  * Буква монограммы рядом с названием на первом экране (своего логотипа у клиники нет): первая буква имени клиники без

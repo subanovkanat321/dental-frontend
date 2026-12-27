@@ -5,8 +5,9 @@ import { making, weekLoad, whenOf, type Work } from './labData'
 import { LabDebtors } from './LabDebtors'
 import { LabIcon, type LabIconName } from './LabIcon'
 import { ordersHref, techHref } from './labRoute'
-import { LabCard, LabPage, LabTile } from './LabUi'
+import { LabCard, LabNote, LabPage, LabTile } from './LabUi'
 import { WorkRow } from './LabWorks'
+import { useClosed } from './useClosed'
 
 /** Сколько строк списка видно на сводке: остальное — в разделе. */
 const SHOWN = 5
@@ -112,16 +113,22 @@ function Hero({ works }: { works: Work[] }) {
   )
 }
 
-/** «С чего начать»: пока не сделаны все три шага. Сделанный шаг остаётся с галочкой — видно, что осталось. */
+/** «С чего начать»: пока не сделаны все шаги. Сделанный шаг остаётся с галочкой — видно, что осталось. */
 function Steps() {
   const { tr, data, works } = useLab()
+  const [closed, close] = useClosed('tish.lab.page-later')
   const steps: { done: boolean; href: string; icon: LabIconName; title: string; hint: string }[] = [
     { done: works.length > 0, href: '#/orders/new', icon: 'orders', title: tr('stepOrder'), hint: tr('stepOrderHint') },
+    { done: data.own.prices.length > 0, href: '#/prices', icon: 'prices', title: tr('stepPrices'), hint: tr('stepPricesHint') },
+    { done: data.own.page != null, href: '#/page', icon: 'page', title: tr('stepPage'), hint: tr('stepPageHint') },
     { done: data.techs.length > 0, href: '#/team', icon: 'team', title: tr('stepTeam'), hint: tr('stepTeamHint') },
     { done: data.cabinet.notified, href: '#/settings', icon: 'bell', title: tr('stepNews'), hint: tr('stepNewsHint') },
   ]
-  // Работаете один — техники не нужны: после первых заказов список шагов уходит
-  if (works.length > 3 || steps.every((s) => s.done)) return null
+  if (steps.every((s) => s.done)) return null
+  // Работаете один — техники не нужны: после первых заказов список шагов уходит. Про свою страницу — одной строкой: о ней могли не знать
+  if (works.length > 3) {
+    return data.own.page || closed ? null : <LabNote icon="page" text={tr('pageNote')} onClose={close}><a className="btn small" href="#/page">{tr('pageNoteGo')}</a></LabNote>
+  }
   return (
     <LabCard title={tr('start')} hint={tr('startHint')} className="lab-start">
       <ol>

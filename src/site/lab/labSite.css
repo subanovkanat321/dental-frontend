@@ -1,0 +1,28 @@
+/* Сайт лаборатории (/lab/<код>): вид — сайта клиники (clinicSite.css), здесь — только то, чего у клиники нет. */
+.lab-site .btn svg { flex: none; width: 20px; height: 20px; }
+.lab-site .cs-about-text { max-width: 72ch; font-size: 1.1rem; }
+/* Фото нет — в первом экране начало прайса: настоящие работы вместо чужой картинки */
+.ls-hero-prices { display: block; aspect-ratio: auto; padding: 14px; }
+.lab-site .ls-hero-prices .site-services li, .lab-site .cs-service-groups .site-services li { padding: 0; border: 0 !important; }
+.ls-hero-prices .cs-svc { padding: 14px; font-size: 1.05rem; }
+.ls-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ls-steps .cs-step-n { width: 44px; height: 44px; font-size: 1.15rem; }
+/* Работы снимают «лёжа»: 4:3. Ряд всегда полный — лишнее место занимает первое фото */
+.lab-site .cs-gallery li { aspect-ratio: 4 / 3; }
+.lab-site .cs-gallery li:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+@media (min-width: 640px) {
+  .lab-site .cs-gallery.n6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .lab-site .cs-gallery:not(.n1) li:first-child:nth-last-child(odd) { grid-column: auto; }
+  .lab-site .cs-gallery.n5 li:first-child { grid-area: span 2 / span 2; aspect-ratio: auto; }
+  .lab-site .cs-gallery.n7 li:first-child { grid-column: span 2; aspect-ratio: auto; }
+}
+@media (max-width: 760px) { .ls-steps { grid-template-columns: 1fr; gap: 12px; } }
+.ls-join { align-content: center; justify-items: start; border-radius: 28px; background: linear-gradient(125deg, #0A7A70, #2E63B0 62%, #4F46D8); color: #fff; }
+.site-page.clinic-site .ls-join h2 { color: #fff; }
+.ls-join p { margin: 0; font-size: 1.05rem; line-height: 1.5; }
+.ls-join p a { color: #fff; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.lab-site .ls-join .btn:not(.primary):not([data-tone]) { border-color: transparent; background: #fff; color: #0A5F57; }
+.ls-preview { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; width: 100%; min-height: 48px; }
+.ls-preview .btn { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; }
+.ls-gone { display: grid; justify-items: center; gap: 14px; padding-block: 18vh 80px; text-align: center; }
+.ls-gone :is(h1, p) { margin: 0; }

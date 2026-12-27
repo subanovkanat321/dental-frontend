@@ -6,7 +6,7 @@ import type { LabPageName } from './labRoute'
 
 export type NavItem = { page: Exclude<LabPageName, 'more'>; tone: string; label: string; badge?: number; bad?: boolean }
 
-const HREF: Record<LabPageName, string> = { home: '#/', orders: '#/orders', clinics: '#/clinics', team: '#/team', money: '#/money', mine: '#/mine', earned: '#/earned', settings: '#/settings', more: '#/more' }
+const HREF: Record<LabPageName, string> = { home: '#/', orders: '#/orders', clinics: '#/clinics', team: '#/team', money: '#/money', prices: '#/prices', page: '#/page', mine: '#/mine', earned: '#/earned', settings: '#/settings', more: '#/more' }
 const logo = `${import.meta.env.BASE_URL}tishka-icon.svg`
 
 function Badge({ item }: { item: NavItem }) {

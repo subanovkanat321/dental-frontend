@@ -1,5 +1,6 @@
 import { useEffect, useId, type ReactNode } from 'react'
 
+import { useLab } from './labContext'
 import { LabIcon, type LabIconName } from './LabIcon'
 
 /** Экран кабинета: «назад», крупный заголовок, действия справа. tab — подпись вкладки браузера, если заголовка мало. */
@@ -52,6 +53,19 @@ export function LabSwitch<T extends string>({ label, value, options, onChange }:
       {options.map((o) => (
         <button key={o.value} type="button" aria-pressed={o.value === value} onClick={() => onChange(o.value)}>{o.icon && <LabIcon name={o.icon} size={18} />}<span>{o.label}</span></button>
       ))}
+    </div>
+  )
+}
+
+/** Строка-подсказка на первой странице: что можно сделать, одна кнопка и крестик. phone — только на телефоне. */
+export function LabNote({ icon, text, phone, onClose, children }: { icon: LabIconName; text: string; phone?: boolean; onClose: () => void; children: ReactNode }) {
+  const { tr } = useLab()
+  return (
+    <div className={phone ? 'lab-note is-phone' : 'lab-note'} role="note">
+      <span className="lab-note-ico"><LabIcon name={icon} size={22} /></span>
+      <strong>{text}</strong>
+      {children}
+      <button type="button" className="lab-note-close" aria-label={tr('close')} onClick={onClose}><LabIcon name="close" size={18} /></button>
     </div>
   )
 }

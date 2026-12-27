@@ -128,3 +128,24 @@ export function useTilt<T extends HTMLElement>() {
   }, [])
   return ref
 }
+
+/** Виден ли элемент на экране (IntersectionObserver; нет его — «не виден»): прятать «Записаться» внизу у первого экрана и блока записи. */
+export function useVisible(ref: RefObject<HTMLElement | null>, ready: boolean): boolean {
+  const [visible, setVisible] = useState(false)
+  useEffect(() => {
+    const el = ref.current
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver(([e]) => setVisible(Boolean(e?.isIntersecting)), { rootMargin: '0px 0px -10% 0px' })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [ref, ready])
+  return visible
+}
+
+/** Плавно к разделу без записи в историю: «Назад» в браузере уводит со страницы, а не по якорям. */
+export function scrollToSection(id: string) {
+  const el = document.getElementById(id)
+  if (!el) return
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  el.scrollIntoView?.({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
+}

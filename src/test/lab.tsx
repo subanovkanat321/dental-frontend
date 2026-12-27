@@ -15,6 +15,7 @@ type Own = Schemas['LabClientViewsOwn']
 type Task = Schemas['LabTeamViewsTask']
 type Tech = Schemas['LabTeamViewsTech']
 type Item = Schemas['LabLinkViewsItem']
+type Page = Schemas['LabPageViewsMine']
 
 /** Секрет ссылки: 43 символа, как у настоящей. */
 export const LAB_TOKEN = 'a'.repeat(43)
@@ -46,6 +47,10 @@ export const labTask = (over: Partial<Task> = {}): Task => ({
   rateSom: 400, amountSom: 1200, dueOn: '2099-02-10', status: 'NEW', urgent: false, proposed: false, live: true, ...over,
 })
 
+export const labPrice = (name: string, priceSom?: number, days?: number, since = '2026-10-01T06:00:00Z'): Own['prices'][number] => ({ name, priceSom, days, since })
+
+export const labPhoto = (id: number, caption?: string): Schemas['LabSitesPhoto'] => ({ id, url: `/web/l/page/photos/${id}`, caption })
+
 /** Статистика техника: units — сдано в последнем месяце, в предпоследнем — вдвое больше. */
 export const labStats = (units = 0): Schemas['LabTeamViewsStats'] => ({
   done: units ? 15 : 0, inTime: units ? 14 : 0,
@@ -59,6 +64,10 @@ export type FakeLab = {
   /** «Кто делает» в любом заказе */
   team: Schemas['LabTeamViewsOrderTasks']
   money: Schemas['LabClientViewsMoneyPage']
+  /** «Моя страница» */
+  page: Page
+  /** Что изменили на странице и в прайсе: «PUT /web/l/prices» и тело */
+  sent: { what: string; body: unknown }[]
 }
 
 /**
@@ -66,14 +75,16 @@ export type FakeLab = {
  * и кабинет увидит новое, когда перечитает данные.
  */
 export function fakeLab(over: { cabinet?: Partial<Cabinet>; own?: Partial<Own>; techs?: Tech[]; mine?: Partial<Schemas['LabTeamViewsMyTasks']>
-  team?: Partial<Schemas['LabTeamViewsOrderTasks']>; money?: Schemas['LabClientViewsMoneyPage'] } = {}): FakeLab {
+  team?: Partial<Schemas['LabTeamViewsOrderTasks']>; money?: Schemas['LabClientViewsMoneyPage']; page?: Partial<Page> } = {}): FakeLab {
   const state: FakeLab = {
     cabinet: { labPhone: '996700000971', notified: true, technician: false, team: true, clinics: [], ...over.cabinet },
-    own: { labName: 'Проба-Лаб', clients: [], orders: [], money: { dueSom: 0, monthSom: 0, workingSom: 0 }, payments: [], ...over.own },
+    own: { labName: 'Проба-Лаб', clients: [], orders: [], money: { dueSom: 0, monthSom: 0, workingSom: 0 }, payments: [], prices: [], ...over.own },
     techs: over.techs ?? [],
     mine: over.mine ? { labs: ['Проба-Лаб'], tasks: [], earnedSom: 0, payouts: [], stats: labStats(), ...over.mine } : null,
     team: { tasks: [], techs: [], rates: [], ...over.team },
     money: over.money ?? { months: [], receipts: [] },
+    page: { name: 'Проба-Лаб', published: false, blocked: false, phone: '996700000971', photos: [], ...over.page },
+    sent: [],
   }
   server.use(
     http.get('*/web/l/login', () => HttpResponse.json({ state: 'done' } satisfies Schemas['LabLinkViewsLogin'])),
@@ -84,8 +95,46 @@ export function fakeLab(over: { cabinet?: Partial<Cabinet>; own?: Partial<Own>; 
     http.get('*/web/l/money', () => HttpResponse.json(state.money)),
     http.get('*/web/l/own/orders/:id/tasks', () => HttpResponse.json(state.team)),
     http.get('*/web/l/my/:lab/:number/tasks', () => HttpResponse.json(state.team)),
+    http.get('*/web/l/page', () => HttpResponse.json(state.page)),
+    ...pageHandlers(state),
   )
   return state
+}
+
+/** Изменения прайса и страницы — как у сервера: ответ — новое состояние, название видно и в самом кабинете. */
+function pageHandlers(state: FakeLab) {
+  const changed = (what: string, body: unknown, part: Partial<Page>) => {
+    state.sent.push({ what, body })
+    state.page = { ...state.page, ...part }
+    state.own = { ...state.own, labName: state.page.name, page: state.page.published && !state.page.blocked ? state.page.code : undefined }
+    return HttpResponse.json(state.page)
+  }
+  return [
+    http.put('*/web/l/prices', async ({ request }) => {
+      const { prices } = await request.json() as Schemas['LabPageViewsPriceList']
+      state.sent.push({ what: 'PUT prices', body: prices })
+      state.own = { ...state.own, prices: prices!.map((p) => labPrice(p.name, p.priceSom, p.days)) }
+      return HttpResponse.json({ prices } satisfies Schemas['LabPageViewsPriceList'])
+    }),
+    http.put('*/web/l/page', async ({ request }) => {
+      const draft = await request.json() as Schemas['LabPageViewsDraft']
+      return changed('PUT page', draft, { name: undefined, city: undefined, address: undefined, hours: undefined, about: undefined, instagram: undefined, ...draft })
+    }),
+    http.put('*/web/l/page/published', async ({ request }) => {
+      const body = await request.json() as Schemas['LabPageViewsPublished']
+      return changed('PUT published', body, { published: body.published, code: state.page.code ?? 'proba-lab' })
+    }),
+    http.post('*/web/l/page/photos', () => changed('POST photo', null, { photos: [...state.page.photos, labPhoto(Math.max(0, ...state.page.photos.map((p) => p.id)) + 1)] })),
+    http.put('*/web/l/page/photos/order', async ({ request }) => {
+      const { ids } = await request.json() as Schemas['LabPageViewsOrder']
+      return changed('PUT order', ids, { photos: ids!.map((id) => state.page.photos.find((p) => p.id === id)!) })
+    }),
+    http.put('*/web/l/page/photos/:id', async ({ request, params }) => {
+      const { caption } = await request.json() as Schemas['LabPageViewsCaption']
+      return changed(`PUT photo ${params.id}`, caption, { photos: state.page.photos.map((p) => p.id === Number(params.id) ? { ...p, caption } : p) })
+    }),
+    http.delete('*/web/l/page/photos/:id', ({ params }) => changed(`DELETE photo ${params.id}`, null, { photos: state.page.photos.filter((p) => p.id !== Number(params.id)) })),
+  ]
 }
 
 /** Кабинет — отдельный кусок (lazy): загрузить заранее, чтобы первый тест файла не ждал сборку модулей. */

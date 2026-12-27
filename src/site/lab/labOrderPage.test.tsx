@@ -210,7 +210,7 @@ test('Клиника по ссылке: сколько к оплате, что �
   expect(join).toHaveAttribute('href', '/start?from=lab')
   join.addEventListener('click', (e) => e.preventDefault())
   await userEvent.click(join)
-  expect(labInvite()).toBe(LAB_TOKEN)
+  expect(labInvite()).toEqual({ token: LAB_TOKEN })
 })
 
 describe('Тот же наряд в кабинете', () => {

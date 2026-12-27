@@ -194,7 +194,7 @@ test('Повторить заказ: клиника и работа те же, �
   for (const tooth of ['12', '46', '11', '46']) await user.click(screen.getByRole('button', { name: `Зуб ${tooth}` }))
   expect(screen.getByLabelText('Зубы')).toHaveValue('12, 11')
   expect(screen.getByLabelText(/Сумма, сом/)).toHaveValue(12000)
-  expect(screen.getByText(/2 × 6\s000 сом — по прошлой цене/)).toBeInTheDocument()
+  expect(screen.getByText(/^Как этой клинике в прошлый раз · 2 × 6\s000 сом$/)).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Сохранить' }))
   await waitForSlow(() => expect(sent).toEqual({ clientId: 3, work: 'Коронка', teeth: '12, 11', shade: 'A2', priceSom: 12000 }))
 })

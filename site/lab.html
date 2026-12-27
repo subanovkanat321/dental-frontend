@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="color-scheme" content="light" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- Поисковики и превью ссылки: на /lab/<код> nginx (SSI) заменяет блок «seo» тегами лаборатории от приложения — название,
+         город, работы и цены, первое фото (SeoController бэкенда). Без SSI (npm run dev) остаются эти общие теги -->
+    <!--# block name="seo" -->
+    <title>Зуботехническая лаборатория — цены и фото работ</title>
+    <meta name="description" content="Работы и цены зуботехнической лаборатории, фото работ и контакты." />
+    <meta property="og:title" content="Зуботехническая лаборатория" />
+    <meta property="og:description" content="Работы и цены, фото работ и контакты — для клиник и врачей." />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://tish.kg/assets/og-tish-1.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <!--# endblock -->
+    <!--# include virtual="/seo/lab/$lab_code" stub="seo" -->
+    <link rel="icon" href="/tishka-icon.svg" />
+  </head>
+  <body class="site">
+    <div id="root"></div>
+    <script type="module" src="/src/site/entry/lab.tsx"></script>
+  </body>
+</html>

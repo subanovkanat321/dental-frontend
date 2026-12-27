@@ -1,7 +1,7 @@
 import { install } from '../../pwa/pwa'
 import { useLab } from './labContext'
 import { LabIcon } from './LabIcon'
-import { LabCard } from './LabUi'
+import { LabCard, LabNote } from './LabUi'
 import { useInstall } from './useInstall'
 
 /** «Настройки»: поставить кабинет на экран телефона или компьютера. Уже стоит или браузер не умеет — карточки нет. */
@@ -27,11 +27,8 @@ export function LabInstallNote() {
   const { way, closed, close } = useInstall()
   if (!way || closed) return null
   return (
-    <div className="lab-install" role="note">
-      <span className="lab-install-ico"><LabIcon name="screen" size={22} /></span>
-      <strong>{tr('installNote')}</strong>
+    <LabNote icon="screen" text={tr('installNote')} onClose={close} phone>
       {way === 'button' ? <button type="button" className="btn small" onClick={() => void install()}>{tr('installGo')}</button> : <a className="btn small" href="#/settings?install">{tr('installHow')}</a>}
-      <button type="button" className="lab-install-close" aria-label={tr('close')} onClick={close}><LabIcon name="close" size={18} /></button>
-    </div>
+    </LabNote>
   )
 }
