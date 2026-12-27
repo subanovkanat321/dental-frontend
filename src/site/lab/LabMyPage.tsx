@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 
+import { Capsule } from '../../layout/Capsule'
 import { CITIES, cityName } from '../../lib/clinicSearch'
 import { ask } from '../../lib/confirm'
 import { labAbout, labUrl } from '../../lib/labSite'
@@ -168,8 +169,7 @@ function State({ mine, form, prices, busy, onPublish }: { mine: MyPage; form: Fo
       {open && qr && <Qr url={url} />}
       {missing.length > 0 && (
         <div className="lab-mysite-fill">
-          <strong>{t('filled', { n: percent })}</strong>
-          <span className="lab-bar" aria-hidden="true"><i style={{ width: `${percent}%` }} /></span>
+          <Capsule percent={percent} label={t('filled', { n: percent })}>{t('filled', { n: percent })}</Capsule>
           <div className="lab-flags"><span className="hint">{t('missing')}</span>{missing.map(([, label, go]) => <button key={label} type="button" className="btn small lab-chip" onClick={go}>{label}</button>)}</div>
         </div>
       )}

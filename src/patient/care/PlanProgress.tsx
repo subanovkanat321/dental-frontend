@@ -1,4 +1,5 @@
 import type { Schemas } from '../../api/client'
+import { Capsule } from '../../layout/Capsule'
 import { somText } from '../../lib/time'
 import type { T } from '../i18n'
 import { showsProgress } from './progress'
@@ -7,7 +8,7 @@ import './care.css'
 type Plan = Schemas['PlanOffersPatientPlan']
 
 /**
- * «Ваше лечение» (2026-12-02): сколько процедур плана сделано (полоса), этапы, сколько осталось к оплате и что дальше —
+ * «Ваше лечение» (2026-12-02): сколько процедур плана сделано (капсула), этапы, сколько осталось к оплате и что дальше —
  * всё с сервера (живой план клиники). Кнопка записи на следующий шаг — с услугой и врачом этапа; нет onBook — без неё
  * (страница плана по ссылке). onOpen — «Открыть план» (на главной и в «Моей улыбке»; в самом плане — нет).
  */
@@ -25,12 +26,10 @@ export function PlanProgress({ plan, t, onBook, onOpen, busy = false }: {
         <h2>{finished ? t('progFinished') : t('progTitle')}</h2>
         {plan.forName && <span className="hint">👤 {plan.forName}</span>}
       </div>
-      <div className="care-bar" role="progressbar" aria-valuemin={0} aria-valuemax={p.total} aria-valuenow={p.done}
-        aria-label={t('progBar', { p: percent })}>
-        <span style={{ width: `${percent}%` }} />
-      </div>
-      <p className="care-progress-count"><strong>{t('progDone', { done: p.done, total: p.total })}</strong>
-        {p.stagesTotal > 1 && <span className="hint"> · {t('progStages', { done: p.stagesDone, total: p.stagesTotal })}</span>}</p>
+      <Capsule percent={percent} now={p.done} max={p.total} tone={finished ? 'done' : 'accent'} label={t('progBar', { p: percent })}>
+        {t('progDone', { done: p.done, total: p.total })}
+      </Capsule>
+      {p.stagesTotal > 1 && <p className="hint">{t('progStages', { done: p.stagesDone, total: p.stagesTotal })}</p>}
       {finished ? <p className="hint">{t('progFinishedHint')}</p> : (
         <>
           <p>{t('progNext', { what: next.tooth ? t('progNextTooth', { title: next.title ?? '', n: next.tooth }) : next.title ?? '' })}</p>

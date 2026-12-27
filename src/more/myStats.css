@@ -5,27 +5,27 @@
 }
 .mystats-strip:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .mystats-strip-top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: .9rem; }
-.mystats-goal { display: grid; gap: 4px; }
-.mystats-goal + .mystats-goal { margin-top: 6px; }
+.mystats-goal { display: grid; align-content: start; gap: 6px; }
+/* Цели: на компьютере — в ряд, как у руководителя в «Целях врачей»; на телефоне — одна под другой */
+.mystats-goals { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px 20px; }
 .mystats-goal-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
 .mystats-goal-title { font-weight: 500; }
 .mystats-goal.compact .mystats-goal-title { color: var(--hint); font-size: .82rem; font-weight: 400; }
-.mystats-goal-num { white-space: nowrap; }
+.mystats-goal-num { white-space: nowrap; color: var(--hint); }
+.mystats-goal-num b { font: 700 1.4rem / 1 var(--display); letter-spacing: -.02em; color: var(--text); }
 .mystats-goal.compact .mystats-goal-num { font-size: .85rem; }
-.mystats-bar { position: relative; display: block; height: 8px; overflow: hidden; border-radius: 999px; background: var(--sunken); }
-.mystats-bar > span { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--accent); }
-.mystats-bar.thin { height: 5px; }
-.mystats-goal.compact .mystats-bar { height: 6px; }
-.mystats-basis { color: var(--hint); }
+.mystats-goal.compact .mystats-goal-num b { font-size: 1.1rem; }
+.mystats-goal.compact .capsule { --h: 34px; }
 
 .mystats-page { display: grid; gap: 12px; }
+.mystats-page p { margin: 0; }
 .mystats-hero { gap: 8px; }
 .mystats-big { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 1.05rem; }
 .mystats-big b { font: 700 2rem / 1.1 var(--display); letter-spacing: -.02em; }
 .mystats-rank { margin: 0; padding: 8px 10px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
 .mystats-badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .mystats-badges li { padding: 4px 10px; border-radius: 999px; background: var(--sunken); font-size: .85rem; }
-.mystats-next { display: grid; gap: 4px; }
+.mystats-next { display: grid; gap: 6px; margin-top: 4px; }
 .mystats-compare { width: 100%; border-collapse: collapse; }
 .mystats-compare th, .mystats-compare td { padding: 6px 4px; border-bottom: 1px solid var(--separator); text-align: right; }
 .mystats-compare th[scope=row] { text-align: left; font-weight: 400; }

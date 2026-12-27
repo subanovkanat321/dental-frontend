@@ -1,0 +1,136 @@
+/*
+ * «Капсула» — полоса прогресса Tish (Capsule.tsx; DESIGN.md → «Капсула»): стеклянная дорожка, в ней мягкая заливка без резкого
+ * края и вывод словами. Край и блики — градиенты и маска, без filter: blur (дорого на слабых телефонах). Цвета — готовые
+ * пары для светлой и тёмной темы, без color-mix: в старых Chrome запасной цвет сделал бы дорожку и заливку одинаковыми.
+ * Текст на дорожке и на самой густой части заливки — не ниже 4,5:1 (capsule.test.tsx считает).
+ */
+:root {
+  --cap-accent: #C9F1EB; --cap-accent-deep: #4FC4B7; --cap-accent-low: #82D7CC; --cap-accent-track: #FCFEFE; --cap-accent-track2: #E2F4F1; --cap-accent-ink: #083F3A;
+  --cap-behind: #FFE6C7; --cap-behind-deep: #F6B565; --cap-behind-low: #FACC92; --cap-behind-track: #FFFDFA; --cap-behind-track2: #FCEEDA; --cap-behind-ink: #5C3500;
+  --cap-done: #CBF2DA; --cap-done-deep: #5FCC92; --cap-done-low: #8FDDB2; --cap-done-track: #FBFEFC; --cap-done-track2: #E1F5E9; --cap-done-ink: #0B4529;
+  --cap-rim: rgba(255, 255, 255, .95); --cap-gloss: rgba(255, 255, 255, .72); --cap-edge: rgba(15, 42, 48, .07);
+  --plate-accent: linear-gradient(180deg, #E4F8F5 0%, #DDE1FB 100%);
+  --plate-behind: linear-gradient(180deg, #FFF1DE 0%, #FDDDCF 100%);
+  --plate-done: linear-gradient(180deg, #E5F9EB 0%, #CFF0EB 100%);
+}
+:root[data-accent=blue] {
+  --cap-accent: #D6E6FF; --cap-accent-deep: #74ACF9; --cap-accent-low: #9DC4FB; --cap-accent-track: #FBFDFF; --cap-accent-track2: #E5EFFE; --cap-accent-ink: #0F3573;
+  --plate-accent: linear-gradient(180deg, #E6F0FF 0%, #DEDFFB 100%);
+}
+:root[data-theme=dark] {
+  --cap-accent: #17504B; --cap-accent-deep: #1F7A70; --cap-accent-low: #1B655D; --cap-accent-track: #18302F; --cap-accent-track2: #10262A; --cap-accent-ink: #E9FAF7;
+  --cap-behind: #573F1B; --cap-behind-deep: #8A5C17; --cap-behind-low: #714D19; --cap-behind-track: #302B20; --cap-behind-track2: #242118; --cap-behind-ink: #FFF1DB;
+  --cap-done: #1A4B34; --cap-done-deep: #237349; --cap-done-low: #1F5F3E; --cap-done-track: #18302A; --cap-done-track2: #112622; --cap-done-ink: #E6F9EE;
+  --cap-rim: rgba(255, 255, 255, .13); --cap-gloss: rgba(255, 255, 255, .06); --cap-edge: rgba(0, 0, 0, .35);
+  --plate-accent: linear-gradient(180deg, #16312F 0%, #22254A 100%);
+  --plate-behind: linear-gradient(180deg, #342A1B 0%, #3C2822 100%);
+  --plate-done: linear-gradient(180deg, #16332A 0%, #11353A 100%);
+}
+:root[data-accent=blue][data-theme=dark] {
+  --cap-accent: #223F6B; --cap-accent-deep: #2D5FA8; --cap-accent-low: #284F8A; --cap-accent-track: #1A2B40; --cap-accent-track2: #122433; --cap-accent-ink: #E6EFFF;
+  --plate-accent: linear-gradient(180deg, #17294A 0%, #24224C 100%);
+}
+/* Страница без data-theme (сайт с theme: 'system') — по настройке телефона, как в tokens.css */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --cap-accent: #17504B; --cap-accent-deep: #1F7A70; --cap-accent-low: #1B655D; --cap-accent-track: #18302F; --cap-accent-track2: #10262A; --cap-accent-ink: #E9FAF7;
+    --cap-behind: #573F1B; --cap-behind-deep: #8A5C17; --cap-behind-low: #714D19; --cap-behind-track: #302B20; --cap-behind-track2: #242118; --cap-behind-ink: #FFF1DB;
+    --cap-done: #1A4B34; --cap-done-deep: #237349; --cap-done-low: #1F5F3E; --cap-done-track: #18302A; --cap-done-track2: #112622; --cap-done-ink: #E6F9EE;
+    --cap-rim: rgba(255, 255, 255, .13); --cap-gloss: rgba(255, 255, 255, .06); --cap-edge: rgba(0, 0, 0, .35);
+    --plate-accent: linear-gradient(180deg, #16312F 0%, #22254A 100%);
+    --plate-behind: linear-gradient(180deg, #342A1B 0%, #3C2822 100%);
+    --plate-done: linear-gradient(180deg, #16332A 0%, #11353A 100%);
+  }
+  :root[data-accent=blue]:not([data-theme]) {
+    --cap-accent: #223F6B; --cap-accent-deep: #2D5FA8; --cap-accent-low: #284F8A; --cap-accent-track: #1A2B40; --cap-accent-track2: #122433; --cap-accent-ink: #E6EFFF;
+    --plate-accent: linear-gradient(180deg, #17294A 0%, #24224C 100%);
+  }
+}
+
+.capsule, .goal-plate, .cap-drop { --c: var(--cap-accent); --c-deep: var(--cap-accent-deep); --c-low: var(--cap-accent-low);
+  --c-track: var(--cap-accent-track); --c-track2: var(--cap-accent-track2); --c-ink: var(--cap-accent-ink); }
+.capsule[data-tone=behind], .goal-plate[data-tone=behind], .cap-drop[data-tone=behind] { --c: var(--cap-behind); --c-deep: var(--cap-behind-deep);
+  --c-low: var(--cap-behind-low); --c-track: var(--cap-behind-track); --c-track2: var(--cap-behind-track2); --c-ink: var(--cap-behind-ink); }
+.capsule[data-tone=done], .goal-plate[data-tone=done], .cap-drop[data-tone=done] { --c: var(--cap-done); --c-deep: var(--cap-done-deep);
+  --c-low: var(--cap-done-low); --c-track: var(--cap-done-track); --c-track2: var(--cap-done-track2); --c-ink: var(--cap-done-ink); }
+
+/* Высоты: lg — итог месяца, md — цель с фразой внутри, sm — тонкая полоса без текста */
+.capsule { --h: 40px; position: relative; display: grid; align-items: center; min-height: var(--h); border-radius: calc(var(--h) / 2); }
+.capsule { --c-shore: radial-gradient(circle at calc(100% - var(--h)) 50%, #000 calc(var(--h) * .42), rgba(0, 0, 0, .9) calc(var(--h) * .55),
+  rgba(0, 0, 0, .5) calc(var(--h) * .72), rgba(0, 0, 0, .12) calc(var(--h) * .88), transparent var(--h)); }
+.capsule[data-size=lg] { --h: 60px; }
+.capsule[data-size=sm] { --h: 12px; }
+.capsule-track { position: absolute; inset: 0; display: block; overflow: hidden; isolation: isolate; border-radius: inherit;
+  background: linear-gradient(180deg, var(--c-track2), var(--c-track)); box-shadow: 0 0 0 1px var(--cap-edge), 0 10px 20px -16px var(--c-deep); }
+/* Стекло поверх заливки: светлый ободок, мягкий свет по краям (край заливки у стенок тоже выходит мягким) и блик сверху */
+.capsule-track::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: inset 0 0 0 1.5px var(--cap-rim), inset 0 0 calc(var(--h) * .22) calc(var(--h) * .05) var(--cap-gloss), inset 0 calc(var(--h) * .1) calc(var(--h) * .22) var(--cap-gloss); }
+/* Заливка — во всю дорожку и сдвинута влево на недостающее: анимируется только transform. Правый край — мягкая дуга (маска
+   --c-shore, прозрачность по плавной кривой — иначе видна полоса); .275h — поправка: середина края стоит точно на проценте */
+.capsule-fill { position: absolute; inset: 0; display: block; background: linear-gradient(180deg, var(--c) 0%, var(--c-deep) 70%, var(--c-low) 100%);
+  transform: translateX(calc(var(--p) - 100% + var(--h) * .275)); transition: transform .4s ease;
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - var(--h)), transparent calc(100% - var(--h) + .5px)), var(--c-shore);
+  mask-image: linear-gradient(90deg, #000 calc(100% - var(--h)), transparent calc(100% - var(--h) + .5px)), var(--c-shore); }
+.capsule-fill[data-full] { transform: none; -webkit-mask-image: none; mask-image: none; }
+.capsule-text { position: relative; padding: 6px 18px; text-align: center; font-weight: 600; line-height: 1.25; color: var(--c-ink); overflow-wrap: anywhere; }
+.capsule[data-size=md] .capsule-text { font-size: .92rem; }
+.capsule[data-size=lg] .capsule-text { font: 700 1.2rem / 1.2 var(--display); letter-spacing: -.01em; }
+/* Отметка «где надо быть»: короткие засечки сверху и снизу — фразу внутри не перечёркивают. У краёв — не дальше начала скругления,
+   иначе висели бы снаружи капсулы */
+.capsule-mark { position: absolute; top: 0; bottom: 0; left: clamp(var(--h) * .3, var(--at), 100% - var(--h) * .3); width: 2px; transform: translateX(-1px); border-radius: 1px; pointer-events: none; color: var(--c-ink);
+  background: linear-gradient(currentColor, currentColor) 0 4px / 100% 7px no-repeat, linear-gradient(currentColor, currentColor) 0 calc(100% - 4px) / 100% 7px no-repeat; }
+.capsule[data-size=sm] .capsule-mark { top: -3px; bottom: -3px; background: currentColor; box-shadow: 0 0 0 1.5px var(--card); }
+/* Те же засечки перед подписью — вместо отдельной легенды */
+.capsule-mark-sample { display: inline-block; width: 2px; height: 14px; margin-right: 7px; vertical-align: -2px;
+  background: linear-gradient(var(--text), var(--text)) 0 0 / 100% 5px no-repeat, linear-gradient(var(--text), var(--text)) 0 100% / 100% 5px no-repeat; }
+
+/* «Капля» — процент кружком: наполняется снизу */
+.cap-drop { --d: 60px; position: relative; flex: none; display: grid; place-items: center; width: var(--d); height: var(--d); border-radius: 50%; color: var(--c-ink); }
+.cap-drop-glass { position: absolute; inset: 0; display: block; overflow: hidden; isolation: isolate; border-radius: 50%;
+  background: linear-gradient(180deg, var(--c-track2), var(--c-track)); box-shadow: 0 0 0 1px var(--cap-edge), 0 10px 18px -14px var(--c-deep); }
+.cap-drop-glass::after { content: ''; position: absolute; inset: 0; border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--cap-rim), inset 0 0 10px 2px var(--cap-gloss); }
+.cap-drop-glass > span { position: absolute; inset: 0; display: block; background: linear-gradient(180deg, var(--c) 0%, var(--c-deep) 85%);
+  transform: translateY(calc(100% - var(--p) - 7px)); transition: transform .4s ease;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, rgba(0, 0, 0, .5) 7px, #000 16px); mask-image: linear-gradient(180deg, transparent 0, rgba(0, 0, 0, .5) 7px, #000 16px); }
+.cap-drop-glass > span[data-full] { transform: none; -webkit-mask-image: none; mask-image: none; }
+.cap-drop b { position: relative; font: 700 calc(var(--d) * .29) / 1 var(--display); letter-spacing: -.02em; }
+.cap-drop b small { font-size: .66em; margin-left: 1px; }
+
+/* Итог одной цели: число крупно, подпись, капсула с выводом, ниже — строки «что — сколько». Внутри карточки — без своей тени */
+.goal-plate { display: grid; gap: 16px; justify-items: center; padding: 24px 20px 20px; border-radius: 24px; color: var(--text); background: var(--plate-accent);
+  box-shadow: 0 1px 2px var(--cap-edge), 0 20px 38px -28px var(--c-deep); }
+.card-block .goal-plate { box-shadow: none; }
+.goal-plate[data-tone=behind] { background: var(--plate-behind); }
+.goal-plate[data-tone=done] { background: var(--plate-done); }
+.goal-plate-head { display: grid; justify-items: center; gap: 6px; text-align: center; min-width: 0; }
+.goal-plate-over { font-size: .9rem; color: var(--hint); }
+.goal-plate-num { font: 700 3.5rem / 1 var(--display); letter-spacing: -.03em; white-space: nowrap; }
+.goal-plate-num[data-long] { font-size: 2.5rem; }
+.goal-plate-num small { margin-left: .06em; font-size: .52em; font-weight: 600; letter-spacing: -.01em; }
+.goal-plate-caption { font-size: 1rem; color: var(--hint); }
+.goal-plate-body { display: grid; gap: 14px; justify-items: center; width: 100%; min-width: 0; }
+.goal-plate-body > .capsule { width: 100%; max-width: 520px; }
+.goal-plate-rows { display: grid; gap: 6px; width: 100%; max-width: 420px; margin: 0; }
+.goal-plate-rows > div { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+.goal-plate-rows dt { flex: none; color: var(--hint); }
+.goal-plate-rows dd { margin: 0; text-align: right; font-weight: 500; }
+@media (min-width: 761px) {
+  .goal-plate.wide { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 16px 40px; padding: 26px 32px; }
+  .goal-plate.wide .goal-plate-head { min-width: 200px; }
+  .goal-plate.wide .goal-plate-num:not([data-long]) { font-size: 4rem; }
+  /* Кнопка (foot) — в одной строке с числами, а не отдельным этажом */
+  .goal-plate.wide .goal-plate-body { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; }
+  .goal-plate.wide .goal-plate-body > .capsule { flex: 1 0 100%; max-width: none; }
+  .goal-plate.wide .goal-plate-rows { flex: 1 1 0; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 32px; min-width: 240px; max-width: none; padding-inline: 18px; }
+  .goal-plate.wide .goal-plate-rows > div { gap: 10px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .capsule-fill { animation: capsule-in 700ms cubic-bezier(.2, .75, .25, 1) backwards; }
+  .cap-drop-glass > span { animation: cap-drop-in 700ms cubic-bezier(.2, .75, .25, 1) backwards; }
+}
+@media (prefers-reduced-motion: reduce) { .capsule-fill, .cap-drop-glass > span { transition: none; } }
+@keyframes capsule-in { from { transform: translateX(-100%); } }
+@keyframes cap-drop-in { from { transform: translateY(100%); } }
+@media print { .capsule-fill, .cap-drop-glass > span { animation: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; } }

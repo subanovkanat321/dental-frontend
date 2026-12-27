@@ -9,15 +9,11 @@
 .stocktake .tone-bad { color: var(--bad-ink); }
 .stocktake .tone-wait { color: var(--wait-ink); }
 
-/* Полоса «посчитано N из M» — как прогресс дня на «Сегодня» */
-.stocktake-bar { height: 8px; border-radius: 999px; background: var(--sunken); overflow: hidden; }
-.stocktake-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width .2s; }
-
 /* Незавершённые: плитка с «Продолжить» */
 .stocktake-drafts { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .stocktake-draft { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; padding: 12px; border-radius: var(--r-md); background: var(--sunken); }
 .stocktake-draft-text { display: grid; gap: 2px; min-width: 0; }
-.stocktake-draft .stocktake-bar { grid-column: 1 / -1; background: var(--card); }
+.stocktake-draft > .capsule { grid-column: 1 / -1; }
 .stocktake-draft-count { grid-column: 1 / -1; }
 
 /* Новая инвентаризация */

@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useId, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 
 import { api, ApiError, unwrap, upload, type Schemas } from '../api/client'
+import { Capsule } from '../layout/Capsule'
 import { Loading, Spinner } from '../layout/Loading'
 import { SaveBar } from '../layout/SaveBar'
 import { AMENITIES, autoAbout, FAQ_TEMPLATES, nextVariant, siteAbout, siteColorClass, yearsSince, yearsWord, type Amenity } from '../lib/clinicSite'
@@ -619,10 +620,9 @@ export function MySite({ code }: { code: string }) {
       {d && <SampleNotice d={d} />}
       {d && (
         <div className="my-site-ready">
-          <p className="my-site-percent"><b>Сайт заполнен на {percent}%</b>{todo.length === 0 && (better.length ? ' — базово готово' : ' — всё готово 🎉')}</p>
-          <div className="my-site-bar" role="progressbar" aria-label="Сайт заполнен" aria-valuenow={percent} aria-valuemin={0} aria-valuemax={100}>
-            <span style={{ width: `${percent}%` }} />
-          </div>
+          <Capsule percent={percent} tone={todo.length ? 'accent' : 'done'} label="Сайт заполнен">
+            Сайт заполнен на {percent}%{todo.length === 0 && (better.length ? ' — базово готово' : ' — всё готово 🎉')}
+          </Capsule>
           {todo.length > 0 && (
             <>
               <p className="hint small">Добавьте:</p>

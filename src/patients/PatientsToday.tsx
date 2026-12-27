@@ -75,7 +75,7 @@ export function PatientsToday({ me, all, doctorId }: { me: Me; all: number | und
   const summary = stats.length > 0 && (
     <TodaySummary title={titleOf(me, doctorId)} stats={stats}>
       {coverage && coverage.inBot < coverage.total && (
-        <TodayBar label="Пациенты в боте" percent={coverage.percent}
+        <TodayBar label="Пациенты в боте" percent={coverage.percent} text={`В боте ${coverage.inBot} из ${coverage.total}`}
           note={<>Напоминания в бот — бесплатно.{visible.has('nobot') && <> <a href="#/patients/nobot">Без бота: {coverage.total - coverage.inBot} ›</a></>}</>} />
       )}
     </TodaySummary>

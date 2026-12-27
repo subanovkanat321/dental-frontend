@@ -1,5 +1,6 @@
 import { useState } from 'react'
 
+import { Capsule } from '../../layout/Capsule'
 import { ask } from '../../lib/confirm'
 import { whatsappUrl } from '../../lib/texts'
 import { dateOf, somText } from '../../lib/time'
@@ -90,7 +91,7 @@ export function OwnOrderPage({ id, edit }: { id: number; edit: boolean }) {
             {o.priceSom ? (
               <>
                 <div className="lab-pay"><span>{tr('total')}<strong className="num">{somText(o.priceSom)}</strong></span><span>{tr('received')}<strong className="num">{somText(o.paidSom)}</strong></span><span>{tr('left')}<strong className={rest(o) > 0 ? 'num is-owed' : 'num'}>{somText(rest(o))}</strong></span></div>
-                <span className="lab-bar" aria-hidden="true"><i style={{ width: `${Math.min(100, (o.paidSom / o.priceSom) * 100)}%` }} /></span>
+                <Capsule size="sm" percent={(o.paidSom / o.priceSom) * 100} now={o.paidSom} max={o.priceSom} tone={o.paidSom >= o.priceSom ? 'done' : 'accent'} label={tr('received')} />
                 {paying ? (
                   <LabOwnPay lang={lang} som={rest(o)} max={rest(o)} busy={busy} onCancel={() => setPaying(false)} onPay={(som) => void act(() => sendSite('POST', `${path}/paid`, { som })).then((ok) => { if (ok) setPaying(false) })} />
                 ) : (

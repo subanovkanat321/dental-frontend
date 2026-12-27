@@ -39,16 +39,12 @@
 .my-site-link { display: grid; gap: 8px; }
 .my-site-url { font: 600 1.15rem/1.3 var(--display); word-break: break-all; }
 .my-site-ready { display: grid; gap: 8px; }
-.my-site-percent { margin: 0; }
-.my-site-bar { height: 10px; border-radius: 999px; background: var(--sunken); overflow: hidden; }
-.my-site-bar span { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width .3s; }
 .my-site-todo { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; padding: 0; list-style: none; }
 .my-site-todo .link { text-align: left; }
 .my-site-samples { display: grid; gap: 6px; padding: 10px 12px; border-radius: var(--r-md); background: var(--wait-bg); color: var(--wait-ink); }
 .my-site-samples p { margin: 0; }
 .my-site-samples .link { font-weight: 600; text-decoration: underline; }
 .my-site-qr summary { cursor: pointer; color: var(--link); font-weight: 600; }
-@media (prefers-reduced-motion: reduce) { .my-site-bar span { transition: none; } }
 
 /* Стандартный текст сайта (ClinicSiteDefaults бэкенда): пометка под полем и «Вернуть стандартный» */
 .cs-std { justify-self: start; margin: 0; padding: 4px 10px; border-radius: var(--r-md); background: var(--accent-soft); color: var(--accent-ink);

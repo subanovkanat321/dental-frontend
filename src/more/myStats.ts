@@ -60,11 +60,11 @@ export function goalBasis(basis: string, average: number | null | undefined, kin
   return `на 20% больше вашего среднего${average != null ? ` (${average} ${per})` : ''}`
 }
 
-/** «осталось 45 — ~2 в день» / «цель достигнута 🎉». */
+/** Фраза в капсуле цели: «Осталось 45 · по 2 в день» / «Цель выполнена 🎉» — теми же словами, что у руководителя. */
 export function goalLeft(target: number, done: number, perDay: number | null | undefined): string {
   const left = target - done
-  if (left <= 0) return 'цель достигнута 🎉'
-  return `осталось ${left}${perDay ? ` — ~${perDay} в день` : ''}`
+  if (left <= 0) return 'Цель выполнена 🎉'
+  return `Осталось ${left}${perDay ? ` · по ${perDay} в день` : ''}`
 }
 
 /** «вы в тройке по новым пациентам этого месяца» — только хорошее. */
