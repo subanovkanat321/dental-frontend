@@ -7,6 +7,7 @@ import {
   alreadyMine, KIND_LABEL, ratingText, siteLinks, targetOf, useCityDirectory, useCopyFromDirectory, useDirectoryCities,
   type CityEntry, type CityKind, type CityTarget, type Copied,
 } from './api'
+import { TishLabs } from './TishLabs'
 import './citydir.css'
 
 const KINDS: CityKind[] = ['LAB', 'INSTRUMENTS', 'MATERIALS']
@@ -79,6 +80,7 @@ export function CityDirectory({ context, onClose, onManual }: {
         <input type="search" className="city-dir-search" placeholder="Поиск: название, район, что продают" aria-label="Поиск по справочнику"
           value={query} onChange={(ev) => setQuery(ev.target.value)} />
       </div>
+      {kind === 'LAB' && <TishLabs city={shownCity} words={words} />}
       {list.isPending && <Loading />}
       {list.error && <p className="error">{list.error.message}</p>}
       {list.isSuccess && shown.length === 0 && <p className="hint">Ничего не нашли — попробуйте другое слово или вид.</p>}

@@ -24,6 +24,13 @@
 .city-link:hover { color: var(--accent-hover, var(--link)); }
 .city-hint { margin: 0; color: var(--hint); }
 
+.tish-labs { display: grid; gap: 8px; }
+.tish-labs h3, .tish-labs > p { margin: 0; }
+.tish-lab { grid-template-columns: 84px minmax(0, 1fr); align-items: center; gap: 8px 12px; border-color: color-mix(in srgb, var(--accent) 35%, var(--separator)); }
+.tish-lab-photo { display: grid; place-items: center; width: 84px; height: 64px; border-radius: 10px; object-fit: cover; background: color-mix(in srgb, var(--accent) 12%, var(--card)); color: var(--accent-ink); font-size: 1.4rem; font-weight: 700; }
+.tish-lab-text { display: grid; gap: 2px; min-width: 0; }
+.tish-lab .city-actions { grid-column: 1 / -1; }
+
 @media (max-width: 640px) {
   .city-actions .btn { flex: 1 1 auto; }
   .city-actions .city-add, .city-mine { margin-left: 0; flex-basis: 100%; text-align: center; }

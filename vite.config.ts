@@ -285,6 +285,7 @@ export function sitePageFor(path: string): string | null {
   if (/^\/prices(\/[a-z0-9-]+){0,2}$/.test(clean)) return '/site/prices.html'
   if (/^\/articles(\/[a-z0-9-]+)?$/.test(clean)) return '/site/articles.html'
   if (/^\/learn\/[^/]+$/.test(clean)) return '/site/learn.html'
+  if (/^\/lab\/[a-z0-9-]+$/.test(clean)) return '/site/lab.html'
   if (/^\/r\/[^/]+$/.test(clean)) return '/site/review.html'
   if (/^\/pay\/[^/]+$/.test(clean)) return '/site/pay.html'
   return null
@@ -324,7 +325,7 @@ export default defineConfig({
       // CRM и Mini App — index.html; страницы сайта — свои HTML с og:-тегами и лёгкими скриптами
       input: {
         main: resolve(import.meta.dirname, 'index.html'),
-        ...Object.fromEntries(['clinic', 'clinics', 'doctor', 'prices', 'articles', 'join', 'go', 'ig', 'call', 'guide', 'plan', 'review', 'pay', 'learn', 'about', 'tour', 'crm', 'compare', 'x', 's', 'doc', 'o', 'l', 't', 'privacy', 'terms', 'account-delete', 'embed'].map((name) => [name, resolve(import.meta.dirname, `site/${name}.html`)])),
+        ...Object.fromEntries(['clinic', 'lab', 'clinics', 'doctor', 'prices', 'articles', 'join', 'go', 'ig', 'call', 'guide', 'plan', 'review', 'pay', 'learn', 'about', 'tour', 'crm', 'compare', 'x', 's', 'doc', 'o', 'l', 't', 'privacy', 'terms', 'account-delete', 'embed'].map((name) => [name, resolve(import.meta.dirname, `site/${name}.html`)])),
       },
     },
   },

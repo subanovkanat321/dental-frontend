@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { ConfirmHost } from '../../layout/Confirm'
+import { Loading } from '../../layout/Loading'
 import { ask } from '../../lib/confirm'
 import { formatPhone, todayIn } from '../../lib/time'
 import { whatsappUrl } from '../../lib/texts'
@@ -16,10 +17,12 @@ import { LabIcon } from './LabIcon'
 import { LabInstallNote } from './LabInstall'
 import { LabMoney } from './LabMoney'
 import { LabMore } from './LabMore'
+import { LabMyPage } from './LabMyPage'
 import { LabNav, LabTabs, type NavItem } from './LabNav'
 import { LabNewOrder, OwnOrderPage } from './LabOwnOrder'
 import { LabOrders } from './LabOrders'
 import { orderMessage, ownText, type OwnStatus } from './labOwnTexts'
+import { LabPrices } from './LabPrices'
 import { labRoute, type LabRoute } from './labRoute'
 import { LabSettings } from './LabSettings'
 import { LabEarned, LabTaskPage, LabTasks } from './LabTasks'
@@ -27,6 +30,9 @@ import { LabTeam, TechPage } from './LabTeam'
 import { TishOrderPage } from './LabTishOrder'
 
 const TOAST_MS = 7000
+
+// Сайт лаборатории — со своими стилями и шрифтом: в кабинете нужен, только когда открыли предпросмотр
+const LabPagePreview = lazy(() => import('./LabPagePreview').then((m) => ({ default: m.LabPagePreview })))
 
 /**
  * Кабинет лаборатории — приложение, а не страница (владелец, 2026-12-26: «у лаборатории должен быть сайт как у клиник»): меню
@@ -41,6 +47,7 @@ export function LabApp({ lang, onLang, data, offline, load, patch, onLogout }: {
   const [hash, setHash] = useState(window.location.hash)
   const [busy, setBusy] = useState(false)
   const [toast, setToast] = useState<Toast | null>(null)
+  const [kept] = useState(() => new Map<string, unknown>())
   const route = labRoute(hash)
   const today = todayIn()
   const lab = isLab(data.cabinet)
@@ -96,7 +103,7 @@ export function LabApp({ lang, onLang, data, offline, load, patch, onLogout }: {
     await load()
     return ok
   }
-  const value: LabContextValue = { lang, tr, data, works, lab, today, busy, reload: load, act, move, toast: setToast, go }
+  const value: LabContextValue = { lang, tr, data, works, lab, today, busy, reload: load, act, move, toast: setToast, go, kept }
 
   const logout = () => void ask(tr('logoutAsk'), { ok: tr('logout'), cancel: tr('cancel'), danger: false }).then(async (yes) => {
     if (yes && !await onLogout()) fail(0)
@@ -110,6 +117,8 @@ export function LabApp({ lang, onLang, data, offline, load, patch, onLogout }: {
       { page: 'clinics', tone: 'clinics', label: tr('clinics') },
       { page: 'team', tone: 'team', label: tr('team'), badge: data.techs.reduce((n, t) => n + t.proposed, 0) },
       { page: 'money', tone: 'money', label: tr('money') },
+      { page: 'prices', tone: 'prices', label: tr('prices') },
+      { page: 'page', tone: 'page', label: tr('myPage') },
     ] as const : []),
     ...(data.cabinet.technician ? [{ page: 'mine', tone: 'mine', label: tr('mine'), badge: fresh }, { page: 'earned', tone: 'money', label: tr('earned') }] as const : []),
     { page: 'settings', tone: 'settings', label: tr('settings') },
@@ -120,6 +129,9 @@ export function LabApp({ lang, onLang, data, offline, load, patch, onLogout }: {
   const about = tech?.labs.join(', ') || formatPhone(data.cabinet.labPhone)
   // Номер подтверждён, а работы ещё нет ни своей, ни чужой: всё равно показываем кабинет лаборатории с первыми шагами
   const page = !lab && (route.page === 'home' || !items.some((i) => i.page === route.page) && route.page !== 'more' && !(route.page === 'orders' && route.kind)) ? data.cabinet.technician ? 'mine' : 'home' : route.page
+  if (lab && route.page === 'page' && route.kind === 'preview') {
+    return <LabContext.Provider value={value}><Suspense fallback={<Loading className="site-message" />}><LabPagePreview /></Suspense></LabContext.Provider>
+  }
   return (
     <LabContext.Provider value={value}>
       <div className="lab-app">
@@ -154,6 +166,8 @@ function Screen({ route, items, name, about, onLogout, onLang }: { route: LabRou
     case 'clinics': return route.id != null && (route.kind === 'own' || route.kind === 'tish') ? <LabClinicPage kind={route.kind} id={route.id} /> : <LabClinics />
     case 'team': return route.id == null ? <LabTeam /> : <TechPage id={route.id} />
     case 'money': return <LabMoney />
+    case 'prices': return <LabPrices />
+    case 'page': return <LabMyPage />
     case 'mine': return route.id == null ? <LabTasks /> : <LabTaskPage id={route.id} />
     case 'earned': return <LabEarned />
     case 'settings': return <LabSettings install={route.query.has('install')} onLogout={onLogout} onLang={onLang} />

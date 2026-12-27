@@ -3,7 +3,7 @@ import { allWorks, isLab, narrowed, nextStage, shows, unpaid, weekLoad, whenOf, 
 
 const TODAY = '2026-11-11'
 const cabinet = (over: Partial<LabData['cabinet']> = {}): LabData['cabinet'] => ({ labPhone: '996700000971', notified: true, technician: false, team: false, clinics: [], ...over })
-const own = (over: Partial<LabData['own']> = {}): LabData['own'] => ({ labName: 'Проба-Лаб', clients: [labClient()], orders: [], money: { dueSom: 0, monthSom: 0, workingSom: 0 }, payments: [], ...over })
+const own = (over: Partial<LabData['own']> = {}): LabData['own'] => ({ labName: 'Проба-Лаб', clients: [labClient()], orders: [], money: { dueSom: 0, monthSom: 0, workingSom: 0 }, payments: [], prices: [], ...over })
 
 const clinics = [tishClinic(5, 'Клиника-А', [
   { number: 21, work: 'Мост', shade: 'A3', doctorName: 'Эрмек Лабов', dueOn: '2026-11-09', makers: 'Азамат ✓' },

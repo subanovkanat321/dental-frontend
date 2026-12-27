@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import { quoteClinic } from '../../lib/clinicName'
 import { ask } from '../../lib/confirm'
+import { labUrl } from '../../lib/labSite'
 import { whatsappUrl } from '../../lib/texts'
 import { dateOf, formatPhone, somText } from '../../lib/time'
 import { linkDayText } from '../linkPage'
@@ -12,6 +13,7 @@ import { LabGroup, LabSearch } from './LabList'
 import { matches, SEARCH_FROM } from './labListTexts'
 import { LabIcon } from './LabIcon'
 import { LabOwnPay } from './LabOwnPay'
+import { pageText } from './labPageTexts'
 import { billMessage, inviteMessage, ownText, type OwnClient } from './labOwnTexts'
 import { ownClinicHref, tishClinicHref } from './labRoute'
 import { LabCard, LabEmpty, LabPage } from './LabUi'
@@ -165,6 +167,7 @@ function ClientSide({ client: c }: { client: OwnClient }) {
           <div className="lab-task-actions">
             <a className="btn" href={`tel:+${c.phone}`}><LabIcon name="phone" size={18} />{own('call')}</a>
             <a className="btn" href={whatsappUrl(c.phone, own('hello', { lab }))} target="_blank" rel="noopener noreferrer"><LabIcon name="whatsapp" size={18} />{tr('write')}</a>
+            {data.own.page && <a className="btn" href={whatsappUrl(c.phone, pageText(lang)('shareText', { name: lab, url: labUrl(data.own.page) }))} target="_blank" rel="noopener noreferrer"><LabIcon name="prices" size={18} />{own('sendPrices')}</a>}
             <button type="button" className="btn" onClick={() => setEdit(true)}><LabIcon name="edit" size={18} />{own('edit')}</button>
           </div>
         )}

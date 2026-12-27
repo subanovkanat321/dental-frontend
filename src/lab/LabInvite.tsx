@@ -11,30 +11,32 @@ import { LAB } from './api'
  * вошёл. Сам список не меняем — вдруг на этом компьютере работает другая клиника.
  */
 export function LabInvite() {
-  const [token, setToken] = useState(() => labInvite())
+  const [from, setFrom] = useState(() => labInvite())
   const [lab, setLab] = useState<string | null>(null)
   const [done, setDone] = useState<string | null>(null)
   const [error, setError] = useState(false)
   const [busy, setBusy] = useState(false)
   const client = useQueryClient()
   useEffect(() => {
-    if (!token) return
-    void getJson<{ labName: string }>(`/web/l/client/${token}`).then(({ status, data }) => {
-      if (data) setLab(data.labName)
-      else if (status === 404) dropLabInvite()
+    if (!from) return
+    const name = from.code ? getJson<{ name: string }>(`/web/labs/${from.code}`).then((r) => ({ ...r, name: r.data?.name }))
+      : getJson<{ labName: string }>(`/web/l/client/${from.token}`).then((r) => ({ ...r, name: r.data?.labName }))
+    void name.then((r) => {
+      if (r.name) setLab(r.name)
+      else if (r.status === 404) dropLabInvite()
     })
-  }, [token])
+  }, [from])
   const close = () => {
     dropLabInvite()
-    setToken(null)
+    setFrom(null)
     setDone(null)
   }
-  if (!token || (!lab && !done)) return null
+  if (!from || (!lab && !done)) return null
   const add = async () => {
     setBusy(true)
     setError(false)
     try {
-      const joined = await unwrap(api.POST('/api/labs/invite', { body: { token } }))
+      const joined = await unwrap(api.POST('/api/labs/invite', { body: from }))
       dropLabInvite()
       setDone(joined.name)
       void client.invalidateQueries({ queryKey: LAB })

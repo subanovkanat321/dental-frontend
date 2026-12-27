@@ -112,11 +112,13 @@ function Hero({ works }: { works: Work[] }) {
   )
 }
 
-/** «С чего начать»: пока не сделаны все три шага. Сделанный шаг остаётся с галочкой — видно, что осталось. */
+/** «С чего начать»: пока не сделаны все шаги. Сделанный шаг остаётся с галочкой — видно, что осталось. */
 function Steps() {
   const { tr, data, works } = useLab()
   const steps: { done: boolean; href: string; icon: LabIconName; title: string; hint: string }[] = [
     { done: works.length > 0, href: '#/orders/new', icon: 'orders', title: tr('stepOrder'), hint: tr('stepOrderHint') },
+    { done: data.own.prices.length > 0, href: '#/prices', icon: 'prices', title: tr('stepPrices'), hint: tr('stepPricesHint') },
+    { done: data.own.page != null, href: '#/page', icon: 'page', title: tr('stepPage'), hint: tr('stepPageHint') },
     { done: data.techs.length > 0, href: '#/team', icon: 'team', title: tr('stepTeam'), hint: tr('stepTeamHint') },
     { done: data.cabinet.notified, href: '#/settings', icon: 'bell', title: tr('stepNews'), hint: tr('stepNewsHint') },
   ]

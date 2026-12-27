@@ -10,6 +10,222 @@
     "description" : "Generated server url"
   } ],
   "paths" : {
+    "/web/l/prices" : {
+      "put" : {
+        "tags" : [ "lab-page-controller" ],
+        "operationId" : "prices",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabPageViewsPriceList"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabPageViewsPriceList"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/l/page" : {
+      "get" : {
+        "tags" : [ "lab-page-controller" ],
+        "operationId" : "mine",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabPageViewsMine"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "lab-page-controller" ],
+        "operationId" : "save",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabPageViewsDraft"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabPageViewsMine"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/l/page/published" : {
+      "put" : {
+        "tags" : [ "lab-page-controller" ],
+        "operationId" : "publish",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabPageViewsPublished"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabPageViewsMine"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/l/page/photos/{id}" : {
+      "get" : {
+        "tags" : [ "lab-page-controller" ],
+        "operationId" : "ownImage",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "lab-page-controller" ],
+        "operationId" : "caption",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabPageViewsCaption"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabPageViewsMine"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "lab-page-controller" ],
+        "operationId" : "removePhoto",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabPageViewsMine"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/l/page/photos/order" : {
+      "put" : {
+        "tags" : [ "lab-page-controller" ],
+        "operationId" : "order",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabPageViewsOrder"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabPageViewsMine"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/waitlist/{id}" : {
       "put" : {
         "tags" : [ "waitlist-controller" ],
@@ -1267,7 +1483,7 @@
     "/api/platform/whatsapp/connection" : {
       "put" : {
         "tags" : [ "whats-app-controller" ],
-        "operationId" : "save",
+        "operationId" : "save_1",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -1640,6 +1856,45 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ClinicOutreachTemplate"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/platform/labs/{code}/blocked" : {
+      "put" : {
+        "tags" : [ "lab-page-controller" ],
+        "operationId" : "block",
+        "parameters" : [ {
+          "name" : "code",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabPageViewsBlocked"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/LabPageViewsModerated"
+                  }
                 }
               }
             }
@@ -2865,7 +3120,7 @@
       },
       "put" : {
         "tags" : [ "plan-installment-controller" ],
-        "operationId" : "save_1",
+        "operationId" : "save_2",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -3043,7 +3298,7 @@
       },
       "put" : {
         "tags" : [ "plan-explanation-controller" ],
-        "operationId" : "save_2",
+        "operationId" : "save_3",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -3160,7 +3415,7 @@
     "/api/patients/{patientId}/perio/{number}" : {
       "put" : {
         "tags" : [ "perio-controller" ],
-        "operationId" : "save_3",
+        "operationId" : "save_4",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -3267,7 +3522,7 @@
     "/api/patients/{patientId}/files/{fileId}/site" : {
       "put" : {
         "tags" : [ "before-after-works-controller" ],
-        "operationId" : "publish",
+        "operationId" : "publish_1",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -6507,7 +6762,7 @@
     "/api/clinic/photos/{id}" : {
       "put" : {
         "tags" : [ "clinic-photo-controller" ],
-        "operationId" : "caption",
+        "operationId" : "caption_1",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -6575,7 +6830,7 @@
     "/api/clinic/photos/order" : {
       "put" : {
         "tags" : [ "clinic-photo-controller" ],
-        "operationId" : "order",
+        "operationId" : "order_1",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -7138,7 +7393,7 @@
       },
       "put" : {
         "tags" : [ "cashback-controller" ],
-        "operationId" : "save_4",
+        "operationId" : "save_5",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -7586,7 +7841,7 @@
     "/api/clinic/awards/order" : {
       "put" : {
         "tags" : [ "clinic-award-controller" ],
-        "operationId" : "order_1",
+        "operationId" : "order_2",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -8253,7 +8508,7 @@
       },
       "put" : {
         "tags" : [ "visit-prescription-controller" ],
-        "operationId" : "save_5",
+        "operationId" : "save_6",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -8677,7 +8932,7 @@
       },
       "put" : {
         "tags" : [ "ad-spend-controller" ],
-        "operationId" : "save_6",
+        "operationId" : "save_7",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -9651,6 +9906,48 @@
         "responses" : {
           "200" : {
             "description" : "OK"
+          }
+        }
+      }
+    },
+    "/web/l/page/photos" : {
+      "post" : {
+        "tags" : [ "lab-page-controller" ],
+        "operationId" : "addPhoto",
+        "parameters" : [ {
+          "name" : "caption",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "photo" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "photo" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabPageViewsMine"
+                }
+              }
+            }
           }
         }
       }
@@ -11004,7 +11301,7 @@
     "/api/time-off/block" : {
       "post" : {
         "tags" : [ "time-off-controller" ],
-        "operationId" : "block",
+        "operationId" : "block_1",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -11697,7 +11994,7 @@
     "/api/supplies/invoice/save" : {
       "post" : {
         "tags" : [ "invoice-controller" ],
-        "operationId" : "save_7",
+        "operationId" : "save_8",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -14213,7 +14510,7 @@
     "/api/platform/agreements/{id}/publish" : {
       "post" : {
         "tags" : [ "agreement-controller" ],
-        "operationId" : "publish_1",
+        "operationId" : "publish_2",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -14570,7 +14867,7 @@
     "/api/patients/{patientId}/tooth-report/save" : {
       "post" : {
         "tags" : [ "tooth-report-controller" ],
-        "operationId" : "save_8",
+        "operationId" : "save_9",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -15254,7 +15551,7 @@
     "/api/patients/{patientId}/plan/prices" : {
       "get" : {
         "tags" : [ "chart-controller" ],
-        "operationId" : "prices",
+        "operationId" : "prices_1",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -16113,7 +16410,7 @@
     "/api/patients/{patientId}/documents/save" : {
       "post" : {
         "tags" : [ "document-pack-controller" ],
-        "operationId" : "save_9",
+        "operationId" : "save_10",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -17340,7 +17637,7 @@
     "/api/patient/opinions" : {
       "get" : {
         "tags" : [ "opinion-patient-controller" ],
-        "operationId" : "mine",
+        "operationId" : "mine_1",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -17526,7 +17823,7 @@
     "/api/patient/erasure" : {
       "get" : {
         "tags" : [ "erasure-controller" ],
-        "operationId" : "mine_1",
+        "operationId" : "mine_2",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -18440,7 +18737,7 @@
       },
       "post" : {
         "tags" : [ "news-controller" ],
-        "operationId" : "publish_2",
+        "operationId" : "publish_3",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -21255,7 +21552,7 @@
     "/api/clinic/import/price-photo/save" : {
       "post" : {
         "tags" : [ "price-photo-controller" ],
-        "operationId" : "save_10",
+        "operationId" : "save_11",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -24860,7 +25157,7 @@
     "/web/l/my/{lab}/{number}" : {
       "get" : {
         "tags" : [ "lab-cabinet-controller" ],
-        "operationId" : "order_2",
+        "operationId" : "order_3",
         "parameters" : [ {
           "name" : "lab",
           "in" : "path",
@@ -25768,10 +26065,64 @@
         }
       }
     },
+    "/web/labs/{code}" : {
+      "get" : {
+        "tags" : [ "lab-page-controller" ],
+        "operationId" : "site",
+        "parameters" : [ {
+          "name" : "code",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabSitesSite"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/lab-photos/{id}" : {
+      "get" : {
+        "tags" : [ "lab-page-controller" ],
+        "operationId" : "image_2",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/l/tasks" : {
       "get" : {
         "tags" : [ "lab-team-controller" ],
-        "operationId" : "mine_2",
+        "operationId" : "mine_3",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -25789,7 +26140,7 @@
     "/web/l/tasks/{id}" : {
       "get" : {
         "tags" : [ "lab-team-controller" ],
-        "operationId" : "mine_3",
+        "operationId" : "mine_4",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -26145,7 +26496,7 @@
     "/web/clinic-photos/{id}" : {
       "get" : {
         "tags" : [ "clinic-photo-controller" ],
-        "operationId" : "image_2",
+        "operationId" : "image_3",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -26173,7 +26524,7 @@
     "/web/clinic-logo/{id}" : {
       "get" : {
         "tags" : [ "clinic-logo-controller" ],
-        "operationId" : "image_3",
+        "operationId" : "image_4",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -26201,7 +26552,7 @@
     "/web/clinic-awards/{id}" : {
       "get" : {
         "tags" : [ "clinic-award-controller" ],
-        "operationId" : "image_4",
+        "operationId" : "image_5",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -26759,7 +27110,7 @@
     "/api/supplies/{id}/prices" : {
       "get" : {
         "tags" : [ "purchase-controller" ],
-        "operationId" : "prices_1",
+        "operationId" : "prices_2",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -27342,7 +27693,7 @@
     "/api/purchases/{id}" : {
       "get" : {
         "tags" : [ "purchase-controller" ],
-        "operationId" : "order_3",
+        "operationId" : "order_4",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -27634,7 +27985,7 @@
     "/api/platform/support/messages/{id}/image" : {
       "get" : {
         "tags" : [ "support-controller" ],
-        "operationId" : "image_5",
+        "operationId" : "image_6",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -27662,7 +28013,7 @@
     "/api/support/messages/{id}/image" : {
       "get" : {
         "tags" : [ "support-controller" ],
-        "operationId" : "image_6",
+        "operationId" : "image_7",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -27945,6 +28296,27 @@
                   "type" : "array",
                   "items" : {
                     "$ref" : "#/components/schemas/PlatformMembersManagerView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/platform/labs" : {
+      "get" : {
+        "tags" : [ "lab-page-controller" ],
+        "operationId" : "platformLabs",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/LabPageViewsModerated"
                   }
                 }
               }
@@ -30128,7 +30500,7 @@
     "/api/patient/documents/images/{id}" : {
       "get" : {
         "tags" : [ "patient-documents-controller" ],
-        "operationId" : "image_7",
+        "operationId" : "image_8",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -30395,7 +30767,7 @@
     "/api/patient/bonuses" : {
       "get" : {
         "tags" : [ "cashback-controller" ],
-        "operationId" : "mine_4",
+        "operationId" : "mine_5",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -30804,7 +31176,7 @@
     "/api/me/telegram" : {
       "get" : {
         "tags" : [ "telegram-change-controller" ],
-        "operationId" : "mine_5",
+        "operationId" : "mine_6",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -30894,7 +31266,7 @@
     "/api/me/net-month" : {
       "get" : {
         "tags" : [ "net-month-controller" ],
-        "operationId" : "mine_6",
+        "operationId" : "mine_7",
         "parameters" : [ {
           "name" : "doctorId",
           "in" : "query",
@@ -31045,6 +31417,35 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/LeadServiceConversion"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/labs/sites" : {
+      "get" : {
+        "tags" : [ "lab-page-controller" ],
+        "operationId" : "catalog_1",
+        "parameters" : [ {
+          "name" : "city",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/LabPageViewsCard"
+                  }
                 }
               }
             }
@@ -31989,7 +32390,7 @@
     "/api/clinic/whatsapp/mine" : {
       "get" : {
         "tags" : [ "whats-app-controller" ],
-        "operationId" : "mine_7",
+        "operationId" : "mine_8",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -34746,6 +35147,137 @@
   },
   "components" : {
     "schemas" : {
+      "LabPageViewsPriceList" : {
+        "properties" : {
+          "prices" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabSitesPrice"
+            }
+          }
+        },
+        "required" : [ "prices" ]
+      },
+      "LabSitesPrice" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "priceSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "days" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "name" ]
+      },
+      "LabPageViewsDraft" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "city" : {
+            "type" : "string"
+          },
+          "address" : {
+            "type" : "string"
+          },
+          "hours" : {
+            "type" : "string"
+          },
+          "about" : {
+            "type" : "string"
+          },
+          "instagram" : {
+            "type" : "string"
+          }
+        }
+      },
+      "LabPageViewsMine" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "code" : {
+            "type" : "string"
+          },
+          "published" : {
+            "type" : "boolean"
+          },
+          "blocked" : {
+            "type" : "boolean"
+          },
+          "city" : {
+            "type" : "string"
+          },
+          "address" : {
+            "type" : "string"
+          },
+          "hours" : {
+            "type" : "string"
+          },
+          "about" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          },
+          "instagram" : {
+            "type" : "string"
+          },
+          "photos" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabSitesPhoto"
+            }
+          }
+        },
+        "required" : [ "blocked", "phone", "photos", "published" ]
+      },
+      "LabSitesPhoto" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "url" : {
+            "type" : "string"
+          },
+          "caption" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "url" ]
+      },
+      "LabPageViewsPublished" : {
+        "properties" : {
+          "published" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "published" ]
+      },
+      "LabPageViewsCaption" : {
+        "properties" : {
+          "caption" : {
+            "type" : "string"
+          }
+        }
+      },
+      "LabPageViewsOrder" : {
+        "properties" : {
+          "ids" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int64"
+            }
+          }
+        }
+      },
       "WaitlistControllerUpdate" : {
         "properties" : {
           "doctorId" : {
@@ -37407,6 +37939,42 @@
           }
         },
         "required" : [ "custom", "remindAfterDays", "signupUrl" ]
+      },
+      "LabPageViewsBlocked" : {
+        "properties" : {
+          "blocked" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "blocked" ]
+      },
+      "LabPageViewsModerated" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "city" : {
+            "type" : "string"
+          },
+          "works" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "photos" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "published" : {
+            "type" : "boolean"
+          },
+          "blocked" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "blocked", "code", "name", "photos", "published", "works" ]
       },
       "PlatformInfoControllerRequest" : {
         "properties" : {
@@ -40538,6 +41106,9 @@
           },
           "notified" : {
             "type" : "boolean"
+          },
+          "page" : {
+            "type" : "string"
           }
         },
         "required" : [ "archived", "boardLink", "id", "name", "notified" ]
@@ -50276,9 +50847,11 @@
         "properties" : {
           "token" : {
             "type" : "string"
+          },
+          "code" : {
+            "type" : "string"
           }
-        },
-        "required" : [ "token" ]
+        }
       },
       "LabClientViewsJoined" : {
         "properties" : {
@@ -54108,6 +54681,47 @@
           }
         }
       },
+      "LabSitesSite" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "city" : {
+            "type" : "string"
+          },
+          "address" : {
+            "type" : "string"
+          },
+          "hours" : {
+            "type" : "string"
+          },
+          "about" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          },
+          "instagram" : {
+            "type" : "string"
+          },
+          "prices" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabSitesPrice"
+            }
+          },
+          "photos" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabSitesPhoto"
+            }
+          }
+        },
+        "required" : [ "code", "name", "phone", "photos", "prices" ]
+      },
       "LabTeamViewsTeam" : {
         "properties" : {
           "techs" : {
@@ -54161,9 +54775,18 @@
             "items" : {
               "$ref" : "#/components/schemas/LabClientViewsPayment"
             }
+          },
+          "prices" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabClientViewsPriceRow"
+            }
+          },
+          "page" : {
+            "type" : "string"
           }
         },
-        "required" : [ "clients", "money", "orders", "payments" ]
+        "required" : [ "clients", "money", "orders", "payments", "prices" ]
       },
       "LabClientViewsPayment" : {
         "properties" : {
@@ -54188,6 +54811,26 @@
           }
         },
         "required" : [ "clientId", "orders", "paidAt", "som" ]
+      },
+      "LabClientViewsPriceRow" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "priceSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "days" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "since" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "name", "since" ]
       },
       "LabLinkViewsBoard" : {
         "properties" : {
@@ -54411,6 +55054,9 @@
             "type" : "string"
           },
           "labPhone" : {
+            "type" : "string"
+          },
+          "labPage" : {
             "type" : "string"
           },
           "orders" : {
@@ -62359,6 +63005,40 @@
           }
         },
         "required" : [ "booked", "channels", "from", "refused", "to", "total" ]
+      },
+      "LabPageViewsCard" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "city" : {
+            "type" : "string"
+          },
+          "address" : {
+            "type" : "string"
+          },
+          "about" : {
+            "type" : "string"
+          },
+          "works" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "fromSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "photo" : {
+            "type" : "string"
+          },
+          "added" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "added", "code", "name", "works" ]
       },
       "LabControllerRecentLab" : {
         "properties" : {

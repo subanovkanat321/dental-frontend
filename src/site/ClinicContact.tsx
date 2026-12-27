@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 
 import { brandInitial, clinicWaLink, hoursLine, openState, openText } from '../lib/clinicSite'
+import { waLink } from '../lib/phone'
 import { formatPhone } from '../lib/time'
 import { UI as LEGAL_UI } from './legal/labels'
 
@@ -27,6 +28,8 @@ const TEXTS = {
 export type ContactInfo = {
   name: string
   whatsapp?: string | null
+  /** Готовый текст сообщения; нет — «хочу записаться на приём» (clinicWaLink) */
+  waText?: string
   telegramUrl?: string | null
   phones?: string[] | null
   hours?: { days: string[]; start: string; end: string } | null
@@ -35,6 +38,8 @@ export type ContactInfo = {
   /** карточка клиники в 2ГИС — иконка карты в подвале */
   mapUrl?: string | null
 }
+
+const writeLink = (info: ContactInfo, lang: Lang) => info.whatsapp && info.waText ? waLink(info.whatsapp, info.waText) : clinicWaLink(info.whatsapp, info.name, lang)
 
 export const WaIcon = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.4.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 2s.8 2.3 1 2.5c.1.2 1.6 2.5 4 3.5 1.5.6 2 .7 2.8.6.4-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2l-.1-.2Z" /></svg>
@@ -69,7 +74,7 @@ export function ContactWidget({ info, lang, online, showBook, onBook }: {
   const toggle = useRef<HTMLButtonElement>(null)
   const card = useRef<HTMLDivElement>(null)
   const titleId = useId()
-  const wa = clinicWaLink(info.whatsapp, info.name, lang)
+  const wa = writeLink(info, lang)
   const phone = info.phones?.[0] ?? null
   const hasContacts = Boolean(wa || info.telegramUrl || phone || info.instagram)
   useEffect(() => {
@@ -128,10 +133,11 @@ export function ContactWidget({ info, lang, online, showBook, onBook }: {
   )
 }
 
-/** Подвал клиники: название и слоган, адрес, телефон, часы, иконки связи; «Сайт работает на Tish» маленько. */
-export function ClinicFooter({ info, slogan, address, lang }: { info: ContactInfo; slogan?: string | null; address?: string | null; lang: Lang }) {
+/** Подвал клиники: название и слоган, адрес, телефон, часы, иконки связи; «Сайт работает на Tish» маленько. more — ссылка вместо каталога клиник. */
+export function ClinicFooter({ info, slogan, address, lang, more }: { info: ContactInfo; slogan?: string | null; address?: string | null; lang: Lang; more?: { href: string; label: string } }) {
   const t = TEXTS[lang]
-  const wa = clinicWaLink(info.whatsapp, info.name, lang)
+  const link = more ?? { href: '/clinics', label: t.catalog }
+  const wa = writeLink(info, lang)
   const phone = info.phones?.[0]
   const hours = hoursLine(info.hours, lang)
   return (
@@ -156,7 +162,7 @@ export function ClinicFooter({ info, slogan, address, lang }: { info: ContactInf
         </ul>
       </div>
       <div className="cs-wrap cs-footer-bottom">
-        <span>© {new Date().getFullYear()} {info.name} · <a href="/clinics">{t.catalog}</a></span>
+        <span>© {new Date().getFullYear()} {info.name} · <a href={link.href}>{link.label}</a></span>
         <span className="cs-powered">{t.poweredBy} <a href="https://tish.kg" target="_blank" rel="noopener">Tish</a> · <a href="/privacy">{LEGAL_UI[lang].privacy}</a></span>
       </div>
     </footer>
