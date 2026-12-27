@@ -457,6 +457,23 @@ const NTH = ['первый', 'второй', 'третий', 'четвёртый
 const TIMES_ALOUD = 8
 const CLOCK_LAST = /^(.*?)[\s,·]*(\d{1,2}:\d{2})\s*$/
 
+/** «Утром · 10:30», «Завтра днём · 14:00», «Дастан Т. · днём 14:00» — часть дня, а час уже выбрал помощник. */
+const PART_LABEL = /^(?:(.*?)\s+·\s+)?(.*?(?:утром|дн[её]м|вечером))[\s·]+\d{1,2}:\d{2}$/iu
+
+/**
+ * Кнопки «утром, днём, вечером»: варианты и часы свободны уже названы в самом ответе («На какое время завтра — утром, днём
+ * или вечером?»), второй раз не читаем (владелец 2026-12-26: «говорит 9:00 9:30 10:00 … давай это сократим»). null — кнопки не такие.
+ *
+ * @returns короткий вопрос — им переспрашиваем, если ответ не расслышали: «Утром, днём или вечером?»
+ */
+function partsAgain(labels: string[]): string | null {
+  const parts = labels.map((label) => PART_LABEL.exec(label.replace(EMOJI, ' ').trim()))
+  if (parts.length === 0 || parts.some((m) => !m)) return null
+  if (parts.some((m) => m![1])) return 'Назовите врача и время.'
+  const said = parts.map((m, i) => (i === 0 ? m![2]! : m![2]!.toLowerCase()))
+  return `${said.length > 1 ? `${said.slice(0, -1).join(', ')} или ${said[said.length - 1]}` : said[0]}?`
+}
+
 /**
  * Кнопки со временем («завтра 15:30», «пт 25 дек 09:00») — называем само время по дням: «Завтра: 14:30, 15:30 и 16:00.
  * Назовите время.» Раньше при шести кнопках звучало только «варианты на экране» — в разговоре голосом выбрать было не
@@ -479,10 +496,14 @@ function timesPhrase(labels: string[]): string | null {
 }
 
 /**
- * Варианты карточки вслух: время — по дням ({@link timesPhrase}); остальное до четырёх — перечисляем («первый — …;
- * второй — …»), больше — «на экране».
+ * Варианты карточки вслух: части дня — уже в самом ответе ({@link partsAgain}); время — по дням ({@link timesPhrase});
+ * остальное до четырёх — перечисляем («первый — …; второй — …»), больше — «на экране».
+ *
+ * @param again ответ уже звучал, переспрашиваем только выбор
  */
-export function choicesPhrase(labels: string[]): string {
+export function choicesPhrase(labels: string[], again = false): string {
+  const parts = partsAgain(labels)
+  if (parts) return again ? parts : ''
   const times = timesPhrase(labels)
   if (times) return times
   const names = labels.map((l) => speakable(l).replace(/[.!?]+$/, '')).filter(Boolean)
