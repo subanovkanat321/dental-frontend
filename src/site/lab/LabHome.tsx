@@ -1,0 +1,136 @@
+import { minutesOf, somText } from '../../lib/time'
+import { useLab } from './labContext'
+import { dayTitle, greeting, weekday } from './labAppTexts'
+import { making, weekLoad, whenOf, type Work } from './labData'
+import { LabDebtors } from './LabDebtors'
+import { LabIcon, type LabIconName } from './LabIcon'
+import { ordersHref, techHref } from './labRoute'
+import { LabCard, LabPage, LabTile } from './LabUi'
+import { WorkRow } from './LabWorks'
+
+/** Сколько строк списка видно на сводке: остальное — в разделе. */
+const SHOWN = 5
+
+/**
+ * «Сегодня»: первое, что видит лаборатория утром, — сколько сдавать и что горит; рядом — новые наряды, готовое, что пора отдать,
+ * кто должен и кто из техников загружен. Каждое число открывает список, из которого оно посчитано.
+ */
+export function LabHome() {
+  const { lang, tr, data, works, today, lab } = useLab()
+  const active = works.filter(making)
+  const urgent = active.filter((w) => ['late', 'today', 'tomorrow'].includes(whenOf(w.dueOn, today)) && w.stage !== 'NEW')
+  const fresh = works.filter((w) => w.stage === 'NEW')
+  const ready = works.filter((w) => w.stage === 'DONE')
+  const debtors = data.own.clients.filter((c) => c.dueSom > 0).sort((a, b) => b.dueSom - a.dueSom)
+  const busyTechs = [...data.techs].sort((a, b) => b.open - a.open)
+  const most = Math.max(1, ...busyTechs.map((t) => t.open))
+  const { money } = data.own
+  const empty = works.length === 0
+  const list = (items: Work[]) => <ul>{items.slice(0, SHOWN).map((w) => <WorkRow key={w.key} work={w} />)}</ul>
+  return (
+    <LabPage title={greeting(tr, minutesOf(new Date().toISOString()))} sub={dayTitle(lang, today)}>
+      <Steps />
+      {!empty && (
+        <>
+          <Hero works={active} />
+          <div className="lab-tilerow">
+            {data.cabinet.clinics.length > 0 && <LabTile href={ordersHref({ show: 'NEW' })} icon="inbox" tone="clinics" value={fresh.length} label={tr('tileNew')} />}
+            <LabTile href={ordersHref({ show: 'making' })} icon="clock" tone="orders" value={active.length} label={tr('tileWorking')} />
+            <LabTile href={ordersHref({ show: 'DONE' })} icon="box" tone="money" value={ready.length} label={tr('tileReady')} />
+            <LabTile href="#/money" icon="money" tone="home" value={somText(money.monthSom)} label={tr('tileGot')} />
+          </div>
+        </>
+      )}
+      <div className="lab-cols">
+        <div className="lab-col">
+          {urgent.length > 0 && <LabCard title={tr('urgent')} count={urgent.length} hint={tr('urgentHint')} more={{ href: '#/orders', label: tr('allOrders') }}>{list(urgent)}</LabCard>}
+          {fresh.length > 0 && <LabCard title={tr('freshTitle')} count={fresh.length} more={fresh.length > SHOWN ? { href: ordersHref({ show: 'NEW' }), label: tr('allOrders') } : undefined}>{list(fresh)}</LabCard>}
+          {ready.length > 0 && <LabCard title={tr('readyTitle')} count={ready.length} more={ready.length > SHOWN ? { href: ordersHref({ show: 'DONE' }), label: tr('allOrders') } : undefined}>{list(ready)}</LabCard>}
+          {!empty && urgent.length + fresh.length + ready.length === 0 && (
+            <LabCard title={tr('tileWorking')} count={active.length} more={{ href: '#/orders', label: tr('allOrders') }}>{active.length > 0 ? list(active) : <p className="hint">{tr('heroCalm')}</p>}</LabCard>
+          )}
+        </div>
+        {(money.dueSom > 0 || busyTechs.length > 0) && (
+          <div className="lab-col">
+            {money.dueSom > 0 && (
+              <LabCard title={tr('tileOwed')} more={{ href: '#/money', label: tr('allMoney') }}>
+                <p className="lab-big num">{somText(money.dueSom)}</p>
+                <LabDebtors clients={debtors.slice(0, SHOWN)} />
+              </LabCard>
+            )}
+            {busyTechs.length > 0 && (
+              <LabCard title={tr('loadTitle')} more={{ href: '#/team', label: tr('allTeam') }}>
+                <ul className="lab-loads">
+                  {busyTechs.slice(0, 6).map((t) => (
+                    <li key={t.id}>
+                      <a href={techHref(t.id)}>
+                        <span>{t.name}</span><span className="hint">{t.open > 0 ? tr('load', { n: t.open }) : tr('free')}{t.overdue > 0 && <b className="error"> · {tr('lateN', { n: t.overdue })}</b>}</span>
+                        <span className="lab-bar" aria-hidden="true"><i style={{ width: `${(t.open / most) * 100}%` }} /></span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </LabCard>
+            )}
+          </div>
+        )}
+      </div>
+      {!lab && data.cabinet.technician && <p className="hint">{tr('ownWorkHint')}</p>}
+    </LabPage>
+  )
+}
+
+/** Сколько сдать сегодня и неделя вперёд: столбик — день, нажали — заказы этого дня. */
+function Hero({ works }: { works: Work[] }) {
+  const { lang, tr, today } = useLab()
+  const n = (when: string) => works.filter((w) => whenOf(w.dueOn, today) === when).length
+  const week = weekLoad(works, today)
+  const most = Math.max(1, ...week.map((d) => d.n))
+  const late = n('late')
+  const chips = [n('tomorrow') > 0 && tr('heroTomorrow', { n: n('tomorrow') }), n('week') > 0 && tr('heroWeek', { n: n('week') })].filter(Boolean)
+  return (
+    <section className="lab-hero" aria-label={tr('heroToday')}>
+      <div className="lab-hero-text">
+        <a href={ordersHref({ day: today })}><span>{tr('heroToday')}</span><strong className="num">{week[0]!.n}</strong></a>
+        <p>
+          {late > 0 && <a className="lab-hero-late" href={ordersHref({ show: 'late' })}>{tr('heroLate', { n: late })}</a>}
+          {chips.map((c) => <span key={c as string}>{c}</span>)}
+          {late === 0 && week[0]!.n === 0 && chips.length === 0 && <span>{tr('heroCalm')}</span>}
+        </p>
+      </div>
+      <div className="lab-hero-week" role="group" aria-label={tr('weekChart')}>
+        {week.map((d) => {
+          const day = weekday(lang, d.day)
+          return (
+            <a key={d.day} href={ordersHref({ day: d.day })} aria-label={tr('dayN', { day: dayTitle(lang, d.day), n: d.n })} className={d.day === today ? 'is-today' : day.weekend ? 'is-weekend' : undefined}>
+              <b className="num">{d.n || ''}</b><span className="lab-hero-bar"><i style={{ height: d.n ? `${Math.max(12, (d.n / most) * 100)}%` : '3px' }} /></span><small>{day.name}</small><small className="num">{day.day}</small>
+            </a>
+          )
+        })}
+      </div>
+    </section>
+  )
+}
+
+/** «С чего начать»: пока не сделаны все три шага. Сделанный шаг остаётся с галочкой — видно, что осталось. */
+function Steps() {
+  const { tr, data, works } = useLab()
+  const steps: { done: boolean; href: string; icon: LabIconName; title: string; hint: string }[] = [
+    { done: works.length > 0, href: '#/orders/new', icon: 'orders', title: tr('stepOrder'), hint: tr('stepOrderHint') },
+    { done: data.techs.length > 0, href: '#/team', icon: 'team', title: tr('stepTeam'), hint: tr('stepTeamHint') },
+    { done: data.cabinet.notified, href: '#/settings', icon: 'bell', title: tr('stepNews'), hint: tr('stepNewsHint') },
+  ]
+  // Работаете один — техники не нужны: после первых заказов список шагов уходит
+  if (works.length > 3 || steps.every((s) => s.done)) return null
+  return (
+    <LabCard title={tr('start')} hint={tr('startHint')} className="lab-start">
+      <ol>
+        {steps.map((s) => (
+          <li key={s.href} className={s.done ? 'is-done' : undefined}>
+            <a href={s.href}><span className="lab-start-ico"><LabIcon name={s.done ? 'check' : s.icon} /></span><span><strong>{s.title}</strong><small>{s.done ? tr('stepDone') : s.hint}</small></span><LabIcon name="next" size={18} /></a>
+          </li>
+        ))}
+      </ol>
+    </LabCard>
+  )
+}

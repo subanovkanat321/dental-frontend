@@ -1,0 +1,121 @@
+import type { Schemas } from '../../api/client'
+import { addDays } from '../../lib/time'
+import { ownClinicHref, ownOrderHref, tishClinicHref, tishOrderHref } from './labRoute'
+import { matches } from './labListTexts'
+import { rest, STATUSES, workLine, type OwnOrder, type OwnStatus } from './labOwnTexts'
+
+export type Cabinet = Schemas['LabLinkViewsCabinet']
+export type Own = Schemas['LabClientViewsOwn']
+export type Tech = Schemas['LabTeamViewsTech']
+export type MyTasks = Schemas['LabTeamViewsMyTasks']
+export type LabData = { cabinet: Cabinet; own: Own; techs: Tech[]; mine: MyTasks | null }
+
+/** Где работа: NEW — клиника Tish прислала, а лаборатория ещё не приняла; дальше — общий путь. */
+export type Stage = 'NEW' | OwnStatus
+export const STAGES: readonly Stage[] = ['NEW', ...STATUSES]
+
+/**
+ * Работа лаборатории — одной строкой, откуда бы ни пришла: свой заказ (клиники ещё нет в Tish) или наряд клиники Tish. Списки,
+ * доска, сроки и счётчики считаются по ним вместе: технику всё равно, как клиника прислала работу.
+ */
+export type Work = {
+  key: string
+  number: number
+  clinicKey: string
+  clinic: string
+  clinicHref: string
+  href: string
+  work: string
+  doctor?: string
+  dueOn?: string
+  stage: Stage
+  rework: boolean
+  makers?: string
+  priceSom?: number
+  /** Свой заказ: оплата и сообщение клинике */
+  own?: OwnOrder
+  /** Наряд клиники Tish: номер лаборатории в той клинике */
+  labId?: number
+}
+
+/** Кабинет руководителя лаборатории, а не только техника: есть клиники Tish, свои клиники, техники или регистрация. */
+export const isLab = (c: Cabinet) => c.clinics.length > 0 || c.team
+
+export function allWorks(cabinet: Cabinet, own: Own): Work[] {
+  const names = new Map(own.clients.map((c) => [c.id, c.name]))
+  const mine = own.orders.filter((o) => names.has(o.clientId)).map((o): Work => ({
+    key: `own-${o.id}`, number: o.number, clinicKey: `own-${o.clientId}`, clinic: names.get(o.clientId)!, clinicHref: ownClinicHref(o.clientId), href: ownOrderHref(o.id),
+    work: workLine(o), dueOn: o.dueOn, stage: o.status, rework: o.rework, makers: o.makers, priceSom: o.priceSom, own: o,
+  }))
+  const tish = cabinet.clinics.flatMap(({ labId, board }) => board.orders.map((o): Work => ({
+    key: `tish-${labId}-${o.number}`, number: o.number, clinicKey: `tish-${labId}`, clinic: board.clinicName, clinicHref: tishClinicHref(labId), href: tishOrderHref(labId, o.number),
+    work: [o.work, o.shade].filter(Boolean).join(' · '), doctor: o.doctorName, dueOn: o.dueOn, rework: o.rework, makers: o.makers, priceSom: o.priceSom, labId,
+    // Клиника получила работу — для лаборатории она отдана, что бы ни стояло в отметке
+    stage: o.received ? 'SHIPPED' : STATUSES.find((s) => s === o.status) ?? 'NEW',
+  })))
+  return [...tish, ...mine].sort(byDue)
+}
+
+const byDue = (a: Work, b: Work) => (a.dueOn ?? '9999').localeCompare(b.dueOn ?? '9999') || a.number - b.number
+
+/** Ещё делаем: срок важен. Готовое и отданное просроченным не бывает. */
+export const making = (w: Pick<Work, 'stage'>) => w.stage !== 'DONE' && w.stage !== 'SHIPPED'
+
+export type When = 'late' | 'today' | 'tomorrow' | 'week' | 'later' | 'none'
+export const WHEN: readonly When[] = ['late', 'today', 'tomorrow', 'week', 'later', 'none']
+
+/** Когда сдавать; week — послезавтра и до конца семи дней, считая сегодня. */
+export function whenOf(dueOn: string | undefined, today: string): When {
+  if (!dueOn) return 'none'
+  if (dueOn < today) return 'late'
+  if (dueOn === today) return 'today'
+  if (dueOn === addDays(today, 1)) return 'tomorrow'
+  return dueOn <= addDays(today, 6) ? 'week' : 'later'
+}
+
+/** Сколько работ сдавать в каждый из семи дней, начиная с сегодня. */
+export function weekLoad(works: readonly Work[], today: string): { day: string; n: number }[] {
+  return Array.from({ length: 7 }, (_, i) => addDays(today, i)).map((day) => ({ day, n: works.filter((w) => making(w) && w.dueOn === day).length }))
+}
+
+/** Фильтр списка — он же строка адреса. show: open — всё, что не отдано; making — ещё делаем; late — просрочено; all — всё; состояние — только оно. */
+export type Filter = { show?: string; clinic?: string; tech?: string; day?: string; q?: string }
+
+export function filterOf(query: URLSearchParams): Filter {
+  const get = (k: string) => query.get(k) || undefined
+  return { show: get('show'), clinic: get('clinic'), tech: get('tech'), day: get('day'), q: get('q') }
+}
+
+/** Кто делает приходит строкой «Азамат ✓, Али» — сравниваем имена целиком: «Али» — не «Алия». */
+const madeBy = (w: Work, tech: string) => (w.makers ?? '').split(', ').some((m) => m.replace(/ ✓$/, '') === tech)
+
+/** Всё, кроме «show»: по этим работам считаются числа на самих кнопках состояния. */
+export function narrowed(works: readonly Work[], f: Filter): Work[] {
+  return works.filter((w) => (!f.clinic || w.clinicKey === f.clinic) && (!f.tech || madeBy(w, f.tech)) && (!f.day || (making(w) && w.dueOn === f.day))
+    && (!f.q?.trim() || matches(f.q, w.number, w.clinic, w.work, w.doctor, w.makers)))
+}
+
+export function shows(w: Work, show: string | undefined, today: string): boolean {
+  if (!show || show === 'open') return w.stage !== 'SHIPPED'
+  if (show === 'late') return making(w) && whenOf(w.dueOn, today) === 'late'
+  if (show === 'making') return making(w)
+  if (show === 'all') return true
+  return w.stage === show
+}
+
+/** Следующий шаг кнопкой в списке: новый наряд — принять, готовое — отдать, остальное — готово. */
+export function nextStage(w: Pick<Work, 'stage'>): OwnStatus | null {
+  if (w.stage === 'SHIPPED') return null
+  if (w.stage === 'DONE') return 'SHIPPED'
+  return w.stage === 'NEW' ? 'ACCEPTED' : 'DONE'
+}
+
+/** Сразу показать новое состояние, не дожидаясь ответа сервера: доска не «отпрыгивает» назад. */
+export function withStage(data: LabData, w: Work, stage: OwnStatus): LabData {
+  if (w.own) return { ...data, own: { ...data.own, orders: data.own.orders.map((o) => o.id === w.own!.id ? { ...o, status: stage } : o) } }
+  return { ...data, cabinet: { ...data.cabinet, clinics: data.cabinet.clinics.map((c) => c.labId !== w.labId ? c
+    : { ...c, board: { ...c.board, orders: c.board.orders.map((o) => o.number === w.number ? { ...o, status: stage } : o) } }) } }
+}
+
+/** Всё, что клиника ещё не заплатила, — и за то, что в работе: столько можно внести. */
+export const unpaid = (own: Own, clientId: number) => own.orders.filter((o) => o.clientId === clientId).reduce((sum, o) => sum + rest(o), 0)

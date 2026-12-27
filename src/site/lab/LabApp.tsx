@@ -1,0 +1,192 @@
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+
+import { ConfirmHost } from '../../layout/Confirm'
+import { ask } from '../../lib/confirm'
+import { formatPhone, todayIn } from '../../lib/time'
+import { whatsappUrl } from '../../lib/texts'
+import { LangSwitch } from '../LangSwitch'
+import type { LinkLang } from '../linkPage'
+import { patchJson, sendSite } from '../web'
+import { appText } from './labAppTexts'
+import { LabClinicPage, LabClinics } from './LabClinics'
+import { LabContext, type Act, type LabContextValue, type Toast } from './labContext'
+import { allWorks, isLab, making, whenOf, withStage, type LabData, type Work } from './labData'
+import { LabHome } from './LabHome'
+import { LabIcon } from './LabIcon'
+import { LabInstallNote } from './LabInstall'
+import { LabMoney } from './LabMoney'
+import { LabMore } from './LabMore'
+import { LabNav, LabTabs, type NavItem } from './LabNav'
+import { LabNewOrder, OwnOrderPage } from './LabOwnOrder'
+import { LabOrders } from './LabOrders'
+import { orderMessage, ownText, type OwnStatus } from './labOwnTexts'
+import { labRoute, type LabRoute } from './labRoute'
+import { LabSettings } from './LabSettings'
+import { LabEarned, LabTaskPage, LabTasks } from './LabTasks'
+import { LabTeam, TechPage } from './LabTeam'
+import { TishOrderPage } from './LabTishOrder'
+
+const TOAST_MS = 7000
+
+/**
+ * Кабинет лаборатории — приложение, а не страница (владелец, 2026-12-26: «у лаборатории должен быть сайт как у клиник»): меню
+ * слева на компьютере и снизу на телефоне, «Сегодня», «Заказы» списком, доской и по неделе, клиники, техники, деньги, настройки.
+ * Разделы — адресами «#/…» (labRoute), данные — одним снимком (useLabSession): экраны считают из него сами.
+ */
+export function LabApp({ lang, onLang, data, offline, load, patch, onLogout }: {
+  lang: LinkLang; onLang: (lang: LinkLang) => void; data: LabData; offline: boolean
+  load: () => Promise<void>; patch: (change: (data: LabData) => LabData) => void; onLogout: () => Promise<boolean>
+}) {
+  const tr = useMemo(() => appText(lang), [lang])
+  const [hash, setHash] = useState(window.location.hash)
+  const [busy, setBusy] = useState(false)
+  const [toast, setToast] = useState<Toast | null>(null)
+  const route = labRoute(hash)
+  const today = todayIn()
+  const lab = isLab(data.cabinet)
+  const works = useMemo(() => allWorks(data.cabinet, data.own), [data.cabinet, data.own])
+
+  useScroll(hash)
+  useEffect(() => {
+    const changed = () => setHash(window.location.hash)
+    window.addEventListener('hashchange', changed)
+    return () => window.removeEventListener('hashchange', changed)
+  }, [])
+  useEffect(() => {
+    if (!toast) return
+    const timer = setTimeout(() => setToast(null), TOAST_MS)
+    return () => clearTimeout(timer)
+  }, [toast])
+
+  const go = useCallback((to: string, replace = false) => {
+    if (replace) {
+      window.history.replaceState(window.history.state, '', to)
+      setHash(to)
+    } else window.location.hash = to
+  }, [])
+  const fail = (status: number, detail?: string) => setToast({ bad: true, text: status === 0 ? tr('noData') : detail ?? tr('failed') })
+  const act: Act = async (run) => {
+    setBusy(true)
+    // Прошлое «Написать клинике» — про состояние, которое сейчас меняют
+    setToast(null)
+    const { status, problem } = await run()
+    const ok = status >= 200 && status < 300
+    if (ok) await load()
+    setBusy(false)
+    if (!ok) fail(status, problem?.errors?.[0]?.message ?? problem?.detail)
+    return ok
+  }
+  /** Сразу показать новое состояние; сервер отказал — вернуть как было и сказать почему. */
+  const move = async (w: Work, stage: OwnStatus, told = false): Promise<boolean> => {
+    if (w.stage === stage && !told) return true
+    patch((d) => withStage(d, w, stage))
+    const { status, problem } = w.own ? await patchJson(`/web/l/own/orders/${w.own.id}/status`, { status: stage, told }) : await sendSite('POST', `/web/l/my/${w.labId}/${w.number}/status`, { status: stage })
+    const ok = status >= 200 && status < 300
+    const client = w.own && data.own.clients.find((c) => c.id === w.own!.clientId)
+    if (ok) {
+      setToast({
+        text: tr('moved', { n: w.number, status: ownText(lang)(stage) }),
+        // Состояние сменили без сообщения (доска, шаги) — предложить написать клинике
+        action: w.own && client && !told && stage !== 'IN_WORK' ? { label: tr('tell'), href: whatsappUrl(client.phone, orderMessage(lang, data.own.labName ?? '', w.own, stage, client.url)), told: () => void move({ ...w, stage }, stage, true) } : undefined,
+      })
+    } else {
+      if (w.stage !== 'NEW') patch((d) => withStage(d, w, w.stage as OwnStatus))
+      fail(status, problem?.errors?.[0]?.message ?? problem?.detail)
+    }
+    await load()
+    return ok
+  }
+  const value: LabContextValue = { lang, tr, data, works, lab, today, busy, reload: load, act, move, toast: setToast, go }
+
+  const logout = () => void ask(tr('logoutAsk'), { ok: tr('logout'), cancel: tr('cancel'), danger: false }).then(async (yes) => {
+    if (yes && !await onLogout()) fail(0)
+  })
+  const late = works.filter((w) => making(w) && whenOf(w.dueOn, today) === 'late').length
+  const fresh = data.mine?.tasks.filter((t) => t.live && t.status === 'NEW').length ?? 0
+  const items: NavItem[] = [
+    ...(lab ? [
+      { page: 'home', tone: 'home', label: tr('home') },
+      { page: 'orders', tone: 'orders', label: tr('orders'), badge: late, bad: true },
+      { page: 'clinics', tone: 'clinics', label: tr('clinics') },
+      { page: 'team', tone: 'team', label: tr('team'), badge: data.techs.reduce((n, t) => n + t.proposed, 0) },
+      { page: 'money', tone: 'money', label: tr('money') },
+    ] as const : []),
+    ...(data.cabinet.technician ? [{ page: 'mine', tone: 'mine', label: tr('mine'), badge: fresh }, { page: 'earned', tone: 'money', label: tr('earned') }] as const : []),
+    { page: 'settings', tone: 'settings', label: tr('settings') },
+  ]
+  // Кто вошёл: у лаборатории — её название, у техника — он сам и где работает
+  const tech = !lab && data.cabinet.technician ? data.mine : null
+  const name = tech?.name ?? data.own.labName ?? data.cabinet.clinics[0]?.board.labName ?? tr('title')
+  const about = tech?.labs.join(', ') || formatPhone(data.cabinet.labPhone)
+  // Номер подтверждён, а работы ещё нет ни своей, ни чужой: всё равно показываем кабинет лаборатории с первыми шагами
+  const page = !lab && (route.page === 'home' || !items.some((i) => i.page === route.page) && route.page !== 'more' && !(route.page === 'orders' && route.kind)) ? data.cabinet.technician ? 'mine' : 'home' : route.page
+  return (
+    <LabContext.Provider value={value}>
+      <div className="lab-app">
+        <LabNav items={items} page={page} name={name} about={about} add={lab || !data.cabinet.technician ? tr('add') : undefined} onLogout={logout}
+          lang={<LangSwitch lang={lang} onChange={(l) => onLang(l as LinkLang)} />} />
+        <main className="lab-main">
+          {offline && <p className="lab-offline" role="status">{tr('offline')}</p>}
+          {(page === 'home' || page === 'mine' && route.id == null) && <LabInstallNote />}
+          <Screen key={`${page}/${route.kind ?? ''}/${route.id ?? ''}/${route.number ?? ''}${route.edit ? '/edit' : ''}`} route={{ ...route, page }} items={items} name={name} about={about} onLogout={logout} onLang={onLang} />
+        </main>
+        <LabTabs items={items} page={page} add={lab || !data.cabinet.technician} badge={data.techs.reduce((n, t) => n + t.proposed, 0) > 0} />
+        {toast && (
+          <div className={toast.bad ? 'lab-toast is-bad' : 'lab-toast'} role={toast.bad ? 'alert' : 'status'}>
+            <span>{toast.text}</span>
+            {toast.action && <a className="btn small" href={toast.action.href} target="_blank" rel="noopener noreferrer" onClick={() => { toast.action?.told?.(); setToast(null) }}><LabIcon name="whatsapp" size={17} />{toast.action.label}</a>}
+            <button type="button" className="lab-toast-close" aria-label={tr('close')} onClick={() => setToast(null)}><LabIcon name="close" size={18} /></button>
+          </div>
+        )}
+        <ConfirmHost />
+      </div>
+    </LabContext.Provider>
+  )
+}
+
+function Screen({ route, items, name, about, onLogout, onLang }: { route: LabRoute; items: NavItem[]; name: string; about: string; onLogout: () => void; onLang: (lang: LinkLang) => void }) {
+  switch (route.page) {
+    case 'orders':
+      if (route.kind === 'new') return <LabNewOrder query={route.query} />
+      if (route.kind === 'own' && route.id != null) return <OwnOrderPage id={route.id} edit={route.edit ?? false} />
+      if (route.kind === 'tish' && route.id != null && route.number != null) return <TishOrderPage labId={route.id} number={route.number} />
+      return <LabOrders query={route.query} />
+    case 'clinics': return route.id != null && (route.kind === 'own' || route.kind === 'tish') ? <LabClinicPage kind={route.kind} id={route.id} /> : <LabClinics />
+    case 'team': return route.id == null ? <LabTeam /> : <TechPage id={route.id} />
+    case 'money': return <LabMoney />
+    case 'mine': return route.id == null ? <LabTasks /> : <LabTaskPage id={route.id} />
+    case 'earned': return <LabEarned />
+    case 'settings': return <LabSettings install={route.query.has('install')} onLogout={onLogout} onLang={onLang} />
+    case 'more': return <LabMore items={items} name={name} about={about} onLogout={onLogout} onLang={onLang} />
+    default: return <LabHome />
+  }
+}
+
+/** Новый экран — сверху; вернулись «Назад» — туда, где были в списке. Фильтр меняет адрес без перехода — место то же. */
+function useScroll(hash: string) {
+  const places = useRef(new Map<string, number>())
+  const forward = useRef(false)
+  const shown = useRef(hash)
+  useEffect(() => {
+    const was = window.history.scrollRestoration
+    window.history.scrollRestoration = 'manual'
+    const remember = () => { places.current.set(shown.current, window.scrollY) }
+    const clicked = (e: MouseEvent) => { if ((e.target as Element | null)?.closest?.('a[href^="#/"]')) forward.current = true }
+    window.addEventListener('scroll', remember, { passive: true })
+    document.addEventListener('click', clicked, true)
+    return () => {
+      window.history.scrollRestoration = was
+      window.removeEventListener('scroll', remember)
+      document.removeEventListener('click', clicked, true)
+    }
+  }, [])
+  useLayoutEffect(() => {
+    if (shown.current === hash) return
+    const path = (h: string) => h.split('?')[0]
+    const same = path(shown.current) === path(hash)
+    shown.current = hash
+    if (same) return
+    window.scrollTo(0, forward.current ? 0 : places.current.get(hash) ?? 0)
+    forward.current = false
+  }, [hash])
+}

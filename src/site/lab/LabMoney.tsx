@@ -1,0 +1,121 @@
+import { useEffect, useState } from 'react'
+
+import type { Schemas } from '../../api/client'
+import { dateOf, somNumber, somText } from '../../lib/time'
+import { linkDayText } from '../linkPage'
+import { getJson } from '../web'
+import type { AppKey } from './labAppTexts'
+import { useLab } from './labContext'
+import { LabDebtors } from './LabDebtors'
+import { LabIcon } from './LabIcon'
+import { ownClinicHref } from './labRoute'
+import { monthText } from './labTeamTexts'
+import { LabCard, LabPage, LabSwitch, LabTile } from './LabUi'
+
+type Money = Schemas['LabClientViewsMoneyPage']
+type Month = Schemas['LabClientViewsMoneyMonth']
+type Measure = 'got' | 'done' | 'paidOut'
+
+const som: Record<Measure, (m: Month) => number> = { got: (m) => m.gotSom, done: (m) => m.doneSom, paidOut: (m) => m.techsSom }
+const HINT: Record<Measure, AppKey> = { got: 'gotHint', done: 'doneHint', paidOut: 'paidOutHint' }
+
+/** Сколько оплат видно сразу: за год их набегает больше сотни. */
+const SHOWN = 8
+
+/** «Деньги»: кто должен, что получено и сдано по месяцам, сколько выплатить техникам и история оплат. */
+export function LabMoney() {
+  const { tr, data } = useLab()
+  const [all, setAll] = useState(false)
+  const [page, setPage] = useState<Money | null>(null)
+  const [error, setError] = useState(false)
+  // Приняли оплату или отдали работу — цифры пересчитываются вместе с остальным кабинетом
+  useEffect(() => {
+    void getJson<Money>('/web/l/money').then((r) => {
+      setError(!r.data)
+      if (r.data) setPage(r.data)
+    })
+  }, [data])
+  const { money, clients } = data.own
+  const debtors = clients.filter((c) => c.dueSom > 0).sort((a, b) => b.dueSom - a.dueSom)
+  const techs = data.techs.reduce((sum, t) => sum + t.dueSom, 0)
+  const now = page?.months.at(-1)
+  return (
+    <LabPage title={tr('money')}>
+      <div className="lab-tilerow">
+        <LabTile icon="receipt" tone="team" value={somText(money.dueSom)} label={tr('tileOwed')} />
+        <LabTile icon="money" tone="money" value={somText(money.monthSom)} label={tr('tileGot')} />
+        <LabTile href="#/orders?show=making" icon="clock" tone="orders" value={somText(money.workingSom)} label={tr('workingSom')} />
+        {data.techs.length > 0 && <LabTile href="#/team" icon="team" tone="clinics" value={somText(techs)} label={tr('techsOwed')} />}
+      </div>
+      {error && !page && <p className="error" role="alert">{tr('noData')}</p>}
+      <div className="lab-cols">
+        <div className="lab-col">
+          {page && <Months months={page.months} />}
+          {now != null && now.tishSom > 0 && <p className="hint small">{tr('tishMoney', { som: somText(now.tishSom) })}</p>}
+        </div>
+        <div className="lab-col">
+          <LabCard title={tr('debtorsTitle')} count={debtors.length || undefined}>
+            {debtors.length === 0 ? <p className="hint">{tr('noDebts')}</p> : <LabDebtors clients={debtors} />}
+          </LabCard>
+          <LabCard title={tr('history')}>
+            {!page?.receipts.length ? <p className="hint">{page ? tr('noHistory') : tr('loading')}</p> : (
+              <>
+                <ul className="lab-lines">
+                  {(all ? page.receipts : page.receipts.slice(0, SHOWN)).map((r) => (
+                    <li key={`${r.paidAt}-${r.clientId ?? r.clientName}`}>
+                      {r.clientId == null ? <span className="lab-line"><Receipt receipt={r} /></span> : <a href={ownClinicHref(r.clientId)}><Receipt receipt={r} /></a>}
+                    </li>
+                  ))}
+                </ul>
+                {!all && page.receipts.length > SHOWN && <button type="button" className="btn lab-start-btn" onClick={() => setAll(true)}>{tr('moreN', { n: page.receipts.length - SHOWN })}</button>}
+              </>
+            )}
+          </LabCard>
+        </div>
+      </div>
+    </LabPage>
+  )
+}
+
+function Receipt({ receipt: r }: { receipt: Schemas['LabClientViewsReceipt'] }) {
+  const { lang, tr } = useLab()
+  return <><span>{r.clientName}<small className="hint">{linkDayText(lang, dateOf(r.paidAt))} · {tr('forOrders', { list: r.orders.join(', ') })}</small></span><strong className="num">+{somText(r.som)}</strong></>
+}
+
+/** Двенадцать месяцев столбиками: одна величина за раз — деньги разного смысла на одном графике не сравнить. Все числа — таблицей. */
+function Months({ months }: { months: Month[] }) {
+  const { lang, tr } = useLab()
+  const [measure, setMeasure] = useState<Measure>('got')
+  const [picked, setPicked] = useState(months.length - 1)
+  const [table, setTable] = useState(false)
+  const value = som[measure]
+  const most = Math.max(...months.map(value))
+  const month = months[picked] ?? months.at(-1)!
+  const words = (m: Month) => `${monthText(lang, m.month)}: ${somText(value(m))}`
+  if (months.every((m) => m.doneSom + m.gotSom + m.techsSom === 0)) return <LabCard title={tr('byMonth')}><p className="hint">{tr('noMonths')}</p></LabCard>
+  return (
+    <LabCard title={tr('byMonth')}>
+      <LabSwitch label={tr('measure')} value={measure} onChange={setMeasure} options={(['got', 'done', 'paidOut'] as const).map((m) => ({ value: m, label: tr(m) }))} />
+      <p className="lab-monthline" aria-live="polite"><strong className="num">{somText(value(month))}</strong><span className="hint">{monthText(lang, month.month)} · {tr(HINT[measure])}</span></p>
+      {!table && (
+        <div className="lab-months is-money" role="group" aria-label={tr('byMonth')}>
+          {months.map((m, i) => (
+            <button key={m.month} type="button" aria-pressed={i === picked} aria-label={words(m)} title={words(m)} onClick={() => setPicked(i)} onMouseEnter={() => setPicked(i)}>
+              <span className="lab-month-track"><span className="lab-month-fill" style={{ height: most > 0 ? `${(value(m) / most) * 100}%` : 0 }} /></span>
+              <span className="lab-month-name">{monthText(lang, m.month).slice(0, 3).toLowerCase()}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      {table && (
+        <div className="lab-tablewrap">
+          <table className="lab-table">
+            <thead><tr><th scope="col">{tr('month')}</th><th scope="col">{tr('works')}</th><th scope="col">{tr('done')}</th><th scope="col">{tr('got')}</th><th scope="col">{tr('paidOut')}</th></tr></thead>
+            <tbody>{[...months].reverse().map((m) => <tr key={m.month}><th scope="row">{monthText(lang, m.month)} {m.month.slice(0, 4)}</th><td>{m.works}</td><td>{somNumber(m.doneSom)}</td><td>{somNumber(m.gotSom)}</td><td>{somNumber(m.techsSom)}</td></tr>)}</tbody>
+          </table>
+        </div>
+      )}
+      <button type="button" className="btn small lab-start-btn" aria-pressed={table} onClick={() => setTable(!table)}><LabIcon name="list" size={16} />{tr(table ? 'asChart' : 'asTable')}</button>
+    </LabCard>
+  )
+}

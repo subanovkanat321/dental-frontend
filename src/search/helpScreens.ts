@@ -158,6 +158,8 @@ export const HELP_SCREENS: Record<string, string> = {
   'sklad/zakaz-postavschiku': 's:stock/purchase',
   'sklad/inventarizaciya': 's:stock/stocktake',
   'sklad/laboratoriya-raboty-zubnogo-tehnika': 'p:lab',
+  // Кабинет — отдельная страница tish.kg/l, экрана в CRM у него нет
+  'sklad/kabinet-laboratorii-dlya-zubnyh': '',
   'sklad/laboratoriya-dengi-tehniku': 'p:lab',
   'sklad/materialy-uslugi-i-zapolnit': 's:clinic/services',
 

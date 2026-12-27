@@ -19,7 +19,8 @@ export function isStandalone(): boolean {
   return Boolean(window.matchMedia?.('(display-mode: standalone)').matches || nav.standalone) || isNativeApp()
 }
 
-const INSTALLED_KEY = 'tish.app.installed'
+// На одном адресе два приложения — CRM и кабинет лаборатории (/l): у каждого своя метка «установлено»
+let installedKey = 'tish.app.installed'
 
 /**
  * Приложение уже ставили в этом браузере: окно установленного приложения и вкладка браузера делят
@@ -28,7 +29,7 @@ const INSTALLED_KEY = 'tish.app.installed'
  */
 export function wasInstalled(): boolean {
   try {
-    return localStorage.getItem(INSTALLED_KEY) === '1'
+    return localStorage.getItem(installedKey) === '1'
   } catch {
     return false
   }
@@ -36,7 +37,7 @@ export function wasInstalled(): boolean {
 
 function rememberInstalled(): void {
   try {
-    localStorage.setItem(INSTALLED_KEY, '1')
+    localStorage.setItem(installedKey, '1')
   } catch {
     // приватный режим — без метки
   }
@@ -94,8 +95,10 @@ let listening = false
 /**
  * Ловим «можно установить» с самого старта (main.tsx): Chrome шлёт его один раз, обычно до того,
  * как сотрудник откроет «Настройки». Своё окно покажем по кнопке «Установить».
+ * @param key метка «установлено» — своя у страницы со своим манифестом (кабинет лаборатории)
  */
-export function listenInstallPrompt(): void {
+export function listenInstallPrompt(key = installedKey): void {
+  installedKey = key
   if (isStandalone()) rememberInstalled()
   if (listening) return
   listening = true
@@ -103,7 +106,7 @@ export function listenInstallPrompt(): void {
     event.preventDefault()
     // Браузер снова предлагает установку — значит, приложение удалили: метку снимаем
     try {
-      localStorage.removeItem(INSTALLED_KEY)
+      localStorage.removeItem(installedKey)
     } catch {
       // хранилище закрыто
     }
