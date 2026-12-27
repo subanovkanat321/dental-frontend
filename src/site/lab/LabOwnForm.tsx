@@ -85,7 +85,7 @@ export function LabOwnForm({ lang, own, was, like, client: given, busy, problem,
       </div>
       <div className="lab-draft-col">
         <div className="field"><span>{tr('dueLabel')}</span>
-          <div className="supplier-days">
+          <div className="lab-days">
             {([['tomorrow', 1], ['in3', 3], ['in7', 7]] as const).map(([key, n]) => (
               <button key={key} type="button" className="btn" aria-pressed={f.due === addDays(today, n)} onClick={() => set({ due: addDays(today, n) })}>{tr(key)}</button>
             ))}

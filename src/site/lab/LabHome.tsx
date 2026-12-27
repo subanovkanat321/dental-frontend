@@ -26,7 +26,7 @@ export function LabHome() {
   const most = Math.max(1, ...busyTechs.map((t) => t.open))
   const { money } = data.own
   const empty = works.length === 0
-  const list = (items: Work[]) => <ul className="lab-items">{items.slice(0, SHOWN).map((w) => <WorkRow key={w.key} work={w} />)}</ul>
+  const list = (items: Work[]) => <ul>{items.slice(0, SHOWN).map((w) => <WorkRow key={w.key} work={w} />)}</ul>
   return (
     <LabPage title={greeting(tr, minutesOf(new Date().toISOString()))} sub={dayTitle(lang, today)}>
       <Steps />

@@ -12,7 +12,7 @@ export function LabOwnRework({ lang, busy, onSave, onCancel }: { lang: LinkLang;
   return (
     <form className="lab-task-form" onSubmit={(e) => { e.preventDefault(); if (due) onSave(due) }}>
       <p className="hint">{tr('reworkHint')}</p>
-      <div className="supplier-days">
+      <div className="lab-days">
         {([['tomorrow', 1], ['in3', 3], ['in7', 7]] as const).map(([key, n]) => (
           <button key={key} type="button" className="btn" aria-pressed={due === addDays(today, n)} onClick={() => setDue(addDays(today, n))}>{tr(key)}</button>
         ))}

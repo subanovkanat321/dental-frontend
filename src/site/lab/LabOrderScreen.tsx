@@ -42,10 +42,10 @@ export function LabOrderScreen({ page, order, lang, back, clinicHref, onSaved, t
     <LabPage title={title} tab={`${title} — ${page.clinicName}`} back={back}
       sub={<>{clinicHref ? <a href={clinicHref}>{page.clinicName}</a> : <strong>{page.clinicName}</strong>}{page.sentOn && ` · ${ot('from', { date: linkDayText(lang, page.sentOn) })}`}{more && <><br />{more}</>}</>}
       actions={<>{page.clinicPhone && call(page.clinicPhone, ot('call'))}{page.doctorPhone && call(page.doctorPhone, ot('callDoctor'))}</>}>
-      {page.state === 'CANCELLED' ? <><LabCard title={ot('cancelled')} className="supplier-closed"><p>{ot('cancelledHint')}</p></LabCard>{children}</> : (
+      {page.state === 'CANCELLED' ? <><LabCard title={ot('cancelled')} className="is-bad"><p>{ot('cancelledHint')}</p></LabCard>{children}</> : (
         <div className="lab-cols is-even is-order">
           <div className="lab-col">
-            {page.state === 'FITTED' && <p className="lab-card supplier-done" role="status">{ot('fitted')}</p>}
+            {page.state === 'FITTED' && <p className="lab-card lab-ok" role="status">{ot('fitted')}</p>}
             {page.state === 'OPEN' && (
               <LabCard title={ot('status')} className="is-status">
                 {!now && <p className="hint">{ot('noStatus')}</p>}

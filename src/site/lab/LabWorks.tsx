@@ -42,7 +42,7 @@ function sumText(w: Work, lang: 'ru' | 'ky'): { text: string; tone: string } | n
 }
 
 /** Клиника: у нарядов из Tish — знак, что она пришлёт следующий сама. */
-export function ClinicName({ work: w }: { work: Work }) {
+function ClinicName({ work: w }: { work: Work }) {
   const { tr } = useLab()
   return <>{w.clinic}{!w.own && <span className="lab-tish" title={tr('tishHint')}>{tr('tishBadge')}</span>}</>
 }
@@ -80,7 +80,7 @@ export function DayCard({ work: w }: { work: Work }) {
     <li className={`lab-daycard is-${w.stage}`}>
       <a href={w.href}>
         <span className="lab-kcard-clinic">{w.clinic}</span>
-        <span className="lab-kcard-work">{w.work}</span>
+        <span>{w.work}</span>
         <span className="lab-daycard-foot"><span className="num">№ {w.number}</span><span className="lab-daycard-stage">{w.stage === 'NEW' ? tr('NEW') : ownText(lang)(w.stage)}</span></span>
       </a>
     </li>
@@ -95,7 +95,7 @@ export function WorkCard({ work: w, onDrag }: { work: Work; onDrag: (w: Work | n
       <a href={w.href} draggable={false}>
         <span className="lab-kcard-top"><strong className="num">№ {w.number}</strong><DueChip work={w} /></span>
         <span className="lab-kcard-clinic"><ClinicName work={w} /></span>
-        <span className="lab-kcard-work">{w.work}{w.rework && <em className="lab-rework">{ownText(lang)('reworked')}</em>}</span>
+        <span>{w.work}{w.rework && <em className="lab-rework">{ownText(lang)('reworked')}</em>}</span>
         {(w.makers || w.priceSom != null) && <span className="lab-kcard-meta">{w.makers && <span><LabIcon name="user" size={14} />{w.makers}</span>}{w.priceSom != null && <span className="num">{somText(w.priceSom)}</span>}</span>}
       </a>
       <NextStep work={w} />

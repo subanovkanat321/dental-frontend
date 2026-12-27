@@ -86,9 +86,12 @@ export function filterOf(query: URLSearchParams): Filter {
   return { show: get('show'), clinic: get('clinic'), tech: get('tech'), day: get('day'), q: get('q') }
 }
 
+/** Кто делает приходит строкой «Азамат ✓, Али» — сравниваем имена целиком: «Али» — не «Алия». */
+const madeBy = (w: Work, tech: string) => (w.makers ?? '').split(', ').some((m) => m.replace(/ ✓$/, '') === tech)
+
 /** Всё, кроме «show»: по этим работам считаются числа на самих кнопках состояния. */
 export function narrowed(works: readonly Work[], f: Filter): Work[] {
-  return works.filter((w) => (!f.clinic || w.clinicKey === f.clinic) && (!f.tech || (w.makers ?? '').includes(f.tech)) && (!f.day || (making(w) && w.dueOn === f.day))
+  return works.filter((w) => (!f.clinic || w.clinicKey === f.clinic) && (!f.tech || madeBy(w, f.tech)) && (!f.day || (making(w) && w.dueOn === f.day))
     && (!f.q?.trim() || matches(f.q, w.number, w.clinic, w.work, w.doctor, w.makers)))
 }
 

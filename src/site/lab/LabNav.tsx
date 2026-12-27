@@ -19,11 +19,11 @@ export function LabNav({ items, page, name, about, add, lang, onLogout }: { item
   return (
     <aside className="lab-side">
       <a className="lab-brand" href="#/"><img src={logo} alt="" width="40" height="40" /><span><strong>{name}</strong><small>{about}</small></span></a>
-      {add && <a className="btn primary lab-side-add" href="#/orders/new"><LabIcon name="plus" size={18} />{add}</a>}
+      {add && <a className="btn primary" href="#/orders/new"><LabIcon name="plus" size={18} />{add}</a>}
       <nav aria-label={tr('menu')}>
         {items.map((item) => (
           <a key={item.page} className={`lab-nav tone-${item.tone}`} href={HREF[item.page]} aria-current={item.page === page ? 'page' : undefined}>
-            <span className="lab-nav-ico"><LabIcon name={item.page} size={18} /></span><span className="lab-nav-name">{item.label}</span><Badge item={item} />
+            <span className="lab-nav-ico"><LabIcon name={item.page} size={18} /></span><span className="lab-nav-name">{item.label}</span>{' '}<Badge item={item} />
           </a>
         ))}
       </nav>
@@ -41,7 +41,7 @@ export function LabTabs({ items, page, add, badge }: { items: NavItem[]; page: L
   const main = lab ? ['home', 'orders', 'clinics'] : ['mine', 'earned']
   const shown = items.filter((i) => main.includes(i.page))
   const tab = (href: string, icon: LabIconName, label: string, on: boolean, mark?: ReactNode) => (
-    <a key={href} className="lab-tab" href={href} aria-current={on ? 'page' : undefined}><span className="lab-tab-ico"><LabIcon name={icon} size={24} />{mark}</span>{label}</a>
+    <a key={href} className="lab-tab" href={href} aria-current={on ? 'page' : undefined}><span className="lab-tab-ico"><LabIcon name={icon} size={24} />{mark}</span>{' '}{label}</a>
   )
   const cut = add ? 2 : shown.length
   const cell = (i: NavItem) => tab(HREF[i.page], i.page, i.label, i.page === page, <Badge item={i} />)
@@ -61,7 +61,7 @@ export function LabNavTiles({ items }: { items: NavItem[] }) {
   return (
     <nav className="lab-tiles">
       {items.map((i) => (
-        <a key={i.page} className={`lab-navtile tone-${i.tone}`} href={HREF[i.page]}><span className="lab-nav-ico"><LabIcon name={i.page} size={26} /></span>{i.label}<Badge item={i} /></a>
+        <a key={i.page} className={`lab-navtile tone-${i.tone}`} href={HREF[i.page]}><span className="lab-nav-ico"><LabIcon name={i.page} size={26} /></span>{i.label}{' '}<Badge item={i} /></a>
       ))}
     </nav>
   )

@@ -1,193 +1,202 @@
-import { render, screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import { screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
-import { beforeEach, expect, test, vi } from 'vitest'
 
 import type { Schemas } from '../../api/client'
-import { todayIn } from '../../lib/time'
+import { addDays, todayIn } from '../../lib/time'
+import { fakeLab, labClient, labMenu, labOrder, labReady, labStats, labTask, labTech, openLab, tishClinic, tishOrder, warmLab, workRow } from '../../test/lab'
 import { server } from '../../test/server'
 import { waitForSlow } from '../../test/wait'
-import { LabOrderPage } from './LabOrderPage'
 import { unitsOf } from './labUnits'
 
+/** Техники лаборатории (V554 бэкенда): что видит техник и что — руководитель. Имена и номера вымышленные. */
+beforeAll(warmLab, 60_000)
+beforeEach(() => localStorage.clear())
+afterEach(() => window.history.replaceState(null, '', '/'))
+
 type Task = Schemas['LabTeamViewsTask']
-type Tech = Schemas['LabTeamViewsTech']
+const technician = { technician: true, team: false }
+const nobody = { labName: undefined }
 
-const task = (over: Partial<Task> = {}): Task => ({
-  id: 1, techId: 7, techName: 'Азамат', labId: 5, number: 12, clinicName: 'Клиника-А', work: 'Коронка 36', operation: 'Каркас', units: 3,
-  rateSom: 400, amountSom: 1200, dueOn: '2099-02-10', status: 'NEW', urgent: false, proposed: false, live: true, ...over,
-})
-const tech = (over: Partial<Tech> = {}): Tech => ({ id: 7, name: 'Азамат', phone: '996700000982', notified: false, open: 1, overdue: 0, dueSom: 0, noRate: 0, proposed: 0, done: 0, inTime: 0, ...over })
-const order: Schemas['LabLinkViewsPage'] = {
-  state: 'OPEN', clinicName: 'Клиника-А', number: 12, sentOn: '2026-02-01', patientCode: 'П-0012', work: 'Коронка', teeth: '36, 37', fittings: [],
-  works: [], rework: false, expiresAt: '2099-01-01T00:00:00Z',
-}
-const stats = (units = 0): Schemas['LabTeamViewsStats'] => ({ done: units ? 15 : 0, inTime: units ? 14 : 0,
-  months: Array.from({ length: 12 }, (_, i) => ({ month: `2026-${String(i + 1).padStart(2, '0')}`, units: i === 10 ? units * 2 : i === 11 ? units : 0, som: i === 11 ? 5600 : 0 })) })
-const cabinet = (over: Partial<Schemas['LabLinkViewsCabinet']>) => server.use(
-  http.get('*/web/l/login', () => HttpResponse.json({ state: 'done' })),
-  http.get('*/web/l/my', () => HttpResponse.json({ labPhone: '996700000981', notified: true, technician: false, team: false, clinics: [], ...over } satisfies Schemas['LabLinkViewsCabinet'])),
-)
+/** Страница техника у руководителя. */
+const techPage = (over: Partial<Schemas['LabTeamViewsTechPage']> = {}): Schemas['LabTeamViewsTechPage'] => ({ tech: labTech(), tasks: [], payouts: [], stats: labStats(), rates: [], ...over })
 
-beforeEach(() => {
-  window.scrollTo = () => undefined
-  window.history.replaceState(null, '', '/l')
-})
-
-test('Техник: сразу «Мои задания», взял в работу и сдал; заработанное — сверху', async () => {
-  cabinet({ technician: true })
-  let mine = task()
+test('Техник: сразу «Мои задания», взял в работу и сдал; заработанное — сверху, статистика — в «Заработке»', async () => {
+  const lab = fakeLab({ cabinet: technician, own: nobody, mine: { name: 'Азамат', tasks: [labTask()] } })
+  let task = labTask()
   const sent: unknown[] = []
   server.use(
-    http.get('*/web/l/tasks', () => HttpResponse.json({ tasks: [mine], earnedSom: mine.status === 'DONE' ? 1200 : 0, payouts: [], stats: stats(mine.status === 'DONE' ? 14 : 0) } satisfies Schemas['LabTeamViewsMyTasks'])),
-    http.get('*/web/l/tasks/1', () => HttpResponse.json({ task: mine, order } satisfies Schemas['LabTeamViewsMyTask'])),
+    http.get('*/web/l/tasks/1', () => HttpResponse.json({ task, order: tishOrder() } satisfies Schemas['LabTeamViewsMyTask'])),
     http.post('*/web/l/tasks/1/status', async ({ request }) => {
       expect(request.headers.get('X-Dental-Web')).toBe('1')
       const body = await request.json() as { status: Task['status'] }
       sent.push(body)
-      mine = task({ status: body.status })
-      return HttpResponse.json({ task: mine, order })
+      task = labTask({ status: body.status })
+      lab.mine = { ...lab.mine!, tasks: [task], earnedSom: body.status === 'DONE' ? 1200 : 0, stats: labStats(body.status === 'DONE' ? 14 : 0) }
+      return HttpResponse.json({ task, order: tishOrder() })
     }),
   )
-  const user = userEvent.setup()
-  render(<LabOrderPage />)
-  await user.click(await screen.findByRole('button', { name: /№ 12 · Клиника-А/ }))
-  // Одна вкладка — кнопок вкладок нет
-  expect(screen.queryByRole('button', { name: 'Техники' })).toBeNull()
-  expect(await screen.findByRole('heading', { name: 'Ваша работа: Каркас' })).toBeInTheDocument()
-  expect(screen.getByText('36, 37')).toBeInTheDocument()
-  await user.click(screen.getByRole('button', { name: 'Взять в работу' }))
-  await waitForSlow(() => expect(screen.queryByRole('button', { name: 'Взять в работу' })).toBeNull())
-  await user.click(screen.getByRole('button', { name: 'Готово' }))
-  expect(await screen.findByRole('button', { name: 'Ещё не готово' })).toBeInTheDocument()
+  const { user } = openLab()
+  await user.click(await screen.findByRole('link', { name: /№ 12 · Клиника-А/ }))
+  expect(await screen.findByRole('heading', { level: 1, name: 'Наряд № 12' })).toBeInTheDocument()
+  const yours = within(screen.getByRole('region', { name: 'Ваша работа' }))
+  expect(yours.getByText('Каркас · Коронка 36')).toBeInTheDocument()
+  expect(yours.getByText(/3 × 400 сом = 1\s200 сом · срок 10 февраля/)).toBeInTheDocument()
+  expect(screen.getByRole('region', { name: 'Работа: Коронка' })).toHaveTextContent('Зубы (FDI): 36, 37')
+  await user.click(yours.getByRole('button', { name: 'Взять в работу' }))
+  await waitForSlow(() => expect(yours.queryByRole('button', { name: 'Взять в работу' })).toBeNull())
+  await user.click(yours.getByRole('button', { name: 'Готово' }))
+  expect(await yours.findByRole('button', { name: 'Ещё не готово' })).toBeInTheDocument()
   expect(sent).toEqual([{ status: 'IN_WORK' }, { status: 'DONE' }])
-  await user.click(screen.getByRole('button', { name: /Все задания/ }))
-  expect(await screen.findByText(/Заработано, ждёт выплаты: 1.200 сом/)).toBeInTheDocument()
-  // Статистика: процент «в срок», у выбранного месяца — число и сумма
-  const work = screen.getByRole('region', { name: 'Как идёт работа' })
-  expect(work).toHaveTextContent('93% в срок за 90 дней: 14 из 15')
-  expect(within(work).getByText(/^Декабрь: 14 ед. · 5.600 сом$/)).toBeInTheDocument()
-  await user.click(within(work).getByRole('button', { name: /Ноябрь/ }))
-  expect(within(work).getByText(/^Ноябрь: 28 ед./)).toBeInTheDocument()
+  await user.click(screen.getByRole('link', { name: 'Все задания' }))
+  expect(await screen.findByText('Заданий сейчас нет. Новое появится здесь.')).toBeInTheDocument()
+  expect(screen.getByRole('region', { name: /Готово, не оплачено/ })).toHaveTextContent('№ 12')
+  await user.click(screen.getByRole('link', { name: /Заработано, ждёт выплаты: 1\s200 сом/ }))
+  // Процент «в срок», у выбранного месяца — число и сумма
+  const work = within(await screen.findByRole('region', { name: 'Как идёт работа' }))
+  expect(work.getByText('93%').parentElement).toHaveTextContent('93% в срок за 90 дней: 14 из 15')
+  expect(work.getByText(/^Декабрь: 14 ед. · 5\s600 сом$/)).toBeInTheDocument()
+  await user.click(work.getByRole('button', { name: /Ноябрь/ }))
+  expect(work.getByText(/^Ноябрь: 28 ед./)).toBeInTheDocument()
+  expect(screen.getByRole('region', { name: 'К выплате' })).toHaveTextContent(/1\s200 сом/)
 })
 
-test('Клиника отменила наряд — техник видит, что делать не нужно, и кнопок нет', async () => {
-  cabinet({ technician: true })
-  server.use(
-    http.get('*/web/l/tasks', () => HttpResponse.json({ tasks: [task({ live: false })], earnedSom: 0, payouts: [], stats: stats() })),
-    http.get('*/web/l/tasks/1', () => HttpResponse.json({ task: task({ live: false }) })),
-  )
-  const user = userEvent.setup()
-  render(<LabOrderPage />)
-  const row = await screen.findByRole('button', { name: /№ 12/ })
-  expect(row).toHaveTextContent('Клиника отменила')
-  await user.click(row)
-  expect(await screen.findByText(/делать не нужно/)).toBeInTheDocument()
+test('Срочное и просроченное — первыми; отменённый клиникой наряд — делать не нужно, и кнопок нет', async () => {
+  const tasks = [labTask({ number: 11, dueOn: addDays(todayIn(), 9) }), labTask({ id: 2, number: 12, dueOn: addDays(todayIn(), -1) }), labTask({ id: 3, number: 13, urgent: true }), labTask({ id: 4, number: 14, live: false, status: 'IN_WORK' })]
+  fakeLab({ cabinet: technician, own: nobody, mine: { tasks } })
+  server.use(http.get('*/web/l/tasks/4', () => HttpResponse.json({ task: tasks[3]! } satisfies Schemas['LabTeamViewsMyTask'])))
+  const { user } = openLab()
+  const fresh = within(await screen.findByRole('region', { name: /^Новое/ }))
+  expect(fresh.getAllByRole('link').map((a) => a.textContent!.slice(0, 4))).toEqual(['№ 13', '№ 12', '№ 11'])
+  expect(fresh.getAllByRole('link')[1]).toHaveTextContent('просрочено')
+  const off = within(screen.getByRole('region', { name: /^В работе/ })).getByRole('link')
+  expect(off).toHaveTextContent('Клиника отменила')
+  await user.click(off)
+  expect(await screen.findByRole('status')).toHaveTextContent('делать не нужно')
   expect(screen.queryByRole('button', { name: 'Готово' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Добавить операцию' })).toBeNull()
 })
 
 test('Руководитель отдаёт работу: прошлая ставка и число зубов подставлены, сумма видна', async () => {
-  cabinet({ team: true, clinics: [{ labId: 5, board: { clinicName: 'Клиника-А', labName: 'Лаб', orders: [
-    { number: 12, work: 'Коронка 36', dueOn: '2099-02-10', received: false, rework: false, makers: 'Бакыт ✓' }] } }] })
-  const base = { techs: [{ id: 7, name: 'Азамат' }, { id: 8, name: 'Бакыт' }], rates: [{ techId: 8, operation: 'Каркас', rateSom: 400 }, { techId: 7, operation: 'Каркас', rateSom: 350 }] }
+  const techs = [{ id: 7, name: 'Азамат' }, { id: 8, name: 'Бакыт' }]
+  const rates = [{ techId: 8, operation: 'Каркас', rateSom: 400 }, { techId: 7, operation: 'Каркас', rateSom: 350 }]
+  fakeLab({ cabinet: { clinics: [tishClinic(5, 'Клиника-А', [{ number: 12, dueOn: '2099-02-10', status: 'ACCEPTED', makers: 'Бакыт ✓' }])] }, team: { techs, rates } })
   let body: unknown
   server.use(
-    http.get('*/web/l/my/5/12', () => HttpResponse.json(order)),
-    http.get('*/web/l/my/5/12/tasks', () => HttpResponse.json({ ...base, tasks: [] } satisfies Schemas['LabTeamViewsOrderTasks'])),
+    http.get('*/web/l/my/5/12', () => HttpResponse.json(tishOrder())),
     http.post('*/web/l/my/5/12/tasks', async ({ request }) => {
       body = await request.json()
-      return HttpResponse.json({ ...base, tasks: [task({ units: 2, rateSom: 400, amountSom: 800, techName: 'Бакыт' })] })
+      return HttpResponse.json({ techs, rates, tasks: [labTask({ units: 2, rateSom: 400, amountSom: 800, techName: 'Бакыт' })] } satisfies Schemas['LabTeamViewsOrderTasks'])
     }),
   )
-  const user = userEvent.setup()
-  render(<LabOrderPage />)
-  const row = await screen.findByRole('button', { name: /№ 12/ })
+  const { user } = openLab('#/orders')
+  const row = await workRow(12)
   expect(row).toHaveTextContent('Бакыт ✓')
   await user.click(row)
-  await user.click(await screen.findByRole('button', { name: /Отдать технику/ }))
-  await user.type(screen.getByLabelText('Что сделать'), 'каркас')
-  expect(screen.getByLabelText('Ставка за единицу, сом')).toHaveValue(350)
-  await user.selectOptions(screen.getByLabelText('Техник'), 'Бакыт')
-  expect(screen.getByLabelText('Ставка за единицу, сом')).toHaveValue(400)
-  expect(screen.getByLabelText('Количество')).toHaveValue(2)
-  expect(screen.getByText(/Технику: 800 сом/)).toBeInTheDocument()
-  await user.click(screen.getByLabelText(/Срочно/))
-  await user.click(screen.getByRole('button', { name: 'Отдать технику' }))
-  const who = await screen.findByRole('region', { name: 'Кто делает' })
-  await waitForSlow(() => expect(who).toHaveTextContent('2 × 400 сом = 800 сом'))
+  const who = within(await screen.findByRole('region', { name: 'Кто делает' }))
+  await user.click(who.getByRole('button', { name: 'Отдать технику' }))
+  await user.type(who.getByLabelText('Что сделать'), 'каркас')
+  expect(who.getByLabelText('Ставка за единицу, сом')).toHaveValue(350)
+  await user.selectOptions(who.getByLabelText('Техник'), 'Бакыт')
+  expect(who.getByLabelText('Ставка за единицу, сом')).toHaveValue(400)
+  expect(who.getByLabelText('Количество')).toHaveValue(2)
+  expect(who.getByText('Технику: 800 сом')).toBeInTheDocument()
+  await user.click(who.getByLabelText(/Срочно/))
+  await user.click(who.getByRole('button', { name: 'Отдать технику' }))
+  expect(await who.findByText(/2 × 400 сом = 800 сом/)).toBeInTheDocument()
   expect(body).toEqual({ techId: 8, operation: 'каркас', units: 2, rateSom: 400, urgent: true })
 })
 
-test('Выплата: отправляем увиденную сумму; изменилась — ошибка словами и свежая сумма', async () => {
-  cabinet({ team: true })
-  let due = 1200
+test('Техников ещё нет: из заказа — в раздел «Техники», завели — открыта карточка с приглашением', async () => {
+  const lab = fakeLab({ own: { clients: [labClient()], orders: [labOrder()] } })
   let sent: unknown
   server.use(
-    http.get('*/web/l/team', () => HttpResponse.json({ techs: [tech({ dueSom: due })] })),
-    http.get('*/web/l/team/7', () => HttpResponse.json({ tech: tech({ dueSom: due }), tasks: [task({ status: 'DONE' })], payouts: [], stats: stats(), rates: [] } satisfies Schemas['LabTeamViewsTechPage'])),
+    http.post('*/web/l/team', async ({ request }) => {
+      sent = await request.json()
+      lab.techs = [labTech({ open: 0 })]
+      return HttpResponse.json(lab.techs[0])
+    }),
+    http.get('*/web/l/team/7', () => HttpResponse.json(techPage({ tech: lab.techs[0]! }))),
+  )
+  const { user } = openLab('#/orders/own/9')
+  await user.click(await screen.findByRole('button', { name: 'Добавить техника' }))
+  expect(await screen.findByText('Техников пока нет')).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Добавить техника' }))
+  await user.type(screen.getByLabelText('Имя'), 'Азамат')
+  await user.type(screen.getByLabelText('Телефон'), '0700 000 982')
+  await user.click(screen.getByRole('button', { name: 'Сохранить' }))
+  expect(await screen.findByRole('heading', { level: 1, name: 'Азамат' })).toBeInTheDocument()
+  expect(sent).toEqual({ name: 'Азамат', phone: '0700 000 982' })
+  // Ещё не входил — приглашение в WhatsApp на его номер, без данных нарядов
+  const invite = decodeURIComponent((await screen.findByRole('link', { name: 'Пригласить в WhatsApp' })).getAttribute('href')!)
+  expect(invite).toContain('996700000982')
+  expect(invite).toContain('Войдите по этому номеру')
+  expect(screen.getByText('Сейчас без работы')).toBeInTheDocument()
+})
+
+test('Выплата: отправляем увиденную сумму; изменилась — ошибка словами и свежая сумма', async () => {
+  const lab = fakeLab({ techs: [labTech({ dueSom: 1200, done: 10, inTime: 9 })] })
+  let sent: unknown
+  server.use(
+    http.get('*/web/l/team/7', () => HttpResponse.json(techPage({ tech: lab.techs[0]!, tasks: [labTask({ status: 'DONE' })] }))),
     http.post('*/web/l/team/7/pay', async ({ request }) => {
       sent = await request.json()
-      due = 1500
+      lab.techs = [labTech({ dueSom: 1500 })]
       return HttpResponse.json({ code: 'sum-changed', detail: 'Сумма изменилась — проверьте ещё раз' }, { status: 409 })
     }),
   )
-  vi.spyOn(window, 'confirm').mockReturnValue(true)
-  const user = userEvent.setup()
-  render(<LabOrderPage />)
-  await user.click(await screen.findByRole('button', { name: 'Техники' }))
-  const row = await screen.findByRole('button', { name: /Азамат/ })
-  expect(row).toHaveTextContent('к выплате')
+  const { user } = openLab('#/team')
+  const row = await screen.findByRole('link', { name: /Азамат/ })
+  expect(row).toHaveTextContent(/90% в срок.*к выплате 1\s200 сом/)
   await user.click(row)
-  // Ещё не входил — приглашение в WhatsApp на его номер, без данных нарядов
-  expect((await screen.findByRole('link', { name: 'Пригласить в WhatsApp' })).getAttribute('href')).toContain('996700000982')
-  await user.click(screen.getByRole('button', { name: /^Выплатить/ }))
+  await user.click(await screen.findByRole('button', { name: /^Выплатить 1\s200 сом$/ }))
+  await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Выплатить' }))
   expect(await screen.findByRole('alert')).toHaveTextContent('Сумма изменилась')
   expect(sent).toEqual({ som: 1200 })
-  const earned = screen.getByRole('region', { name: 'Начислено' })
-  await waitForSlow(() => expect(within(earned).getByRole('heading')).toHaveTextContent(/1.500 сом/))
+  expect(await screen.findByRole('button', { name: /^Выплатить 1\s500 сом$/ })).toBeInTheDocument()
 })
 
-test('Техник добавил операцию: у него «Ждёт подтверждения», руководитель подтверждает со ставкой', async () => {
-  cabinet({ technician: true })
-  let tasks = [task({ urgent: true, dueOn: todayIn() })]
+test('Техник добавил операцию: у него «Ждёт подтверждения», руководитель подтверждает со ставкой — даже когда срок прошёл', async () => {
+  const late = addDays(todayIn(), -3)
+  const added = labTask({ id: 2, operation: 'Модель', units: 2, rateSom: undefined, amountSom: undefined, proposed: true, status: 'IN_WORK', dueOn: late })
+  const lab = fakeLab({ cabinet: technician, own: nobody, mine: { tasks: [labTask({ urgent: true, dueOn: todayIn() })] } })
   let sent: unknown
   server.use(
-    http.get('*/web/l/tasks', () => HttpResponse.json({ tasks, earnedSom: 0, payouts: [], stats: stats() })),
-    http.get('*/web/l/tasks/1', () => HttpResponse.json({ task: tasks[0], order })),
+    http.get('*/web/l/tasks/1', () => HttpResponse.json({ task: lab.mine!.tasks[0]!, order: tishOrder() } satisfies Schemas['LabTeamViewsMyTask'])),
     http.post('*/web/l/tasks/1/operation', async ({ request }) => {
       sent = await request.json()
-      tasks = [...tasks, task({ id: 2, operation: 'Модель', units: 2, rateSom: undefined, amountSom: undefined, proposed: true, status: 'IN_WORK' })]
-      return HttpResponse.json({ tasks, earnedSom: 0, payouts: [], stats: stats() })
+      lab.mine = { ...lab.mine!, tasks: [...lab.mine!.tasks, added] }
+      return HttpResponse.json(lab.mine)
     }),
   )
-  const user = userEvent.setup()
-  const view = render(<LabOrderPage />)
-  const row = await screen.findByRole('button', { name: /№ 12/ })
+  const first = openLab()
+  const row = await screen.findByRole('link', { name: /№ 12/ })
   expect(row).toHaveTextContent('СрочноСегодня')
-  await user.click(row)
-  await user.click(await screen.findByRole('button', { name: /Добавить операцию/ }))
-  await user.type(screen.getByLabelText('Что сделать'), 'Модель')
-  await user.clear(screen.getByLabelText('Количество'))
-  await user.type(screen.getByLabelText('Количество'), '2')
-  await user.click(screen.getByRole('button', { name: 'Добавить' }))
-  expect(await screen.findByRole('button', { name: /Модель/ })).toHaveTextContent('Ждёт подтверждения')
+  await first.user.click(row)
+  await first.user.click(await screen.findByRole('button', { name: 'Добавить операцию' }))
+  await first.user.type(screen.getByLabelText('Что сделать'), 'Модель')
+  await first.user.clear(screen.getByLabelText('Количество'))
+  await first.user.type(screen.getByLabelText('Количество'), '2')
+  await first.user.click(screen.getByRole('button', { name: 'Добавить' }))
+  expect(await screen.findByRole('link', { name: /Модель/ })).toHaveTextContent('Ждёт подтверждения')
   expect(sent).toEqual({ operation: 'Модель', units: 2 })
-  view.unmount()
+  first.view.unmount()
 
-  cabinet({ team: true })
+  fakeLab({ techs: [labTech({ proposed: 1 })] })
   let patch: unknown
   server.use(
-    http.get('*/web/l/team', () => HttpResponse.json({ techs: [tech({ proposed: 1 })] })),
-    http.get('*/web/l/team/7', () => HttpResponse.json({ tech: tech({ proposed: 1 }), tasks: [tasks[1]!], payouts: [], stats: stats(), rates: [{ techId: 7, operation: 'модель', rateSom: 300 }] } satisfies Schemas['LabTeamViewsTechPage'])),
+    http.get('*/web/l/team/7', () => HttpResponse.json(techPage({ tech: labTech({ proposed: 1 }), tasks: [added], rates: [{ techId: 7, operation: 'модель', rateSom: 300 }] }))),
     http.patch('*/web/l/task/2', async ({ request }) => { patch = await request.json(); return new HttpResponse(null, { status: 204 }) }),
   )
-  render(<LabOrderPage />)
-  await user.click(await screen.findByRole('button', { name: 'Техники' }))
-  await user.click(await screen.findByRole('button', { name: /ждёт подтверждения: 1/ }))
+  const { user } = openLab()
+  // Число у «Техников» в меню — сколько операций ждёт решения
+  await labReady()
+  await user.click(labMenu().getByRole('link', { name: 'Техники 1' }))
+  await user.click(await screen.findByRole('link', { name: /ждёт подтверждения: 1/ }))
   await user.click(await screen.findByRole('button', { name: 'Подтвердить…' }))
   expect(screen.getByLabelText('Ставка за единицу, сом')).toHaveValue(300)
+  expect(screen.getByLabelText('Срок')).toBeValid()
   await user.click(screen.getByRole('button', { name: 'Подтвердить' }))
-  await waitForSlow(() => expect(patch).toMatchObject({ operation: 'Модель', units: 2, rateSom: 300 }))
+  await waitForSlow(() => expect(patch).toEqual({ techId: 7, operation: 'Модель', units: 2, rateSom: 300, urgent: false }))
 })
 
 test('Количество по умолчанию: из наряда, по зубам, на всю челюсть — одна', () => {

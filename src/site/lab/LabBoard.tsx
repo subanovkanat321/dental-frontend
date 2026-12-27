@@ -69,7 +69,7 @@ export function LabBoard({ token, number }: { token: string; number: number | nu
       {o.priceSom != null && <span className="num">{somText(o.priceSom)}</span>}
     </LinkRow>
   )
-  const group = (label: string, list: Item[], fold = false) => <LabGroup lang={lang} label={label} list={list} row={row} fold={fold} className="lab-card lab-group" listClassName="lab-items" />
+  const group = (label: string, list: Item[], fold = false) => <LabGroup lang={lang} label={label} list={list} row={row} fold={fold} />
   return (
     <LabLink lang={lang} onLang={setLang} state={state} gone={tr('gone')} onRetry={() => void load()}>
       {board && (

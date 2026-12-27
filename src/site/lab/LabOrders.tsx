@@ -108,7 +108,7 @@ function List({ works, show, searching }: { works: Work[]; show?: string; search
   const own = ownText(lang)
   const row = (w: Work) => <WorkRow key={w.key} work={w} />
   const closed = works.filter((w) => w.stage === 'SHIPPED')
-  const group = (label: string, items: Work[], fold = false, tone = '') => <LabGroup key={label} lang={lang} label={label} list={items} row={row} fold={fold} className={`lab-card lab-group ${tone}`} listClassName="lab-items" />
+  const group = (label: string, items: Work[], fold = false, tone = '') => <LabGroup key={label} lang={lang} label={label} list={items} row={row} fold={fold} tone={tone} />
   if (list.length === 0) return <LabEmpty icon="search" title={tr('emptyFilter')}><button type="button" className="btn" onClick={() => go('#/orders', true)}>{tr('reset')}</button></LabEmpty>
   return (
     <>

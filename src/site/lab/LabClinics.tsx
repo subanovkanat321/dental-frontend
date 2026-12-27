@@ -82,7 +82,7 @@ export function LabClinicPage({ kind, id }: { kind: 'own' | 'tish'; id: number }
   const phone = client?.phone ?? board!.clinicPhone
   const mine = works.filter((w) => w.clinicKey === `${kind}-${id}`)
   const row = (w: Work) => <WorkRow key={w.key} work={w} clinic={false} />
-  const group = (label: string, list: Work[], fold = false) => <LabGroup lang={lang} label={label} list={list} row={row} fold={fold} className="lab-card lab-group" listClassName="lab-items" />
+  const group = (label: string, list: Work[], fold = false) => <LabGroup lang={lang} label={label} list={list} row={row} fold={fold} />
   return (
     <LabPage title={name} sub={<>{phone && <a className="num" href={`tel:+${phone}`}>{formatPhone(phone)}</a>}{board && <> · {tr('inTish')}</>}</>} back={back}
       actions={client && <a className="btn primary" href={`#/orders/new?client=${client.id}`}><LabIcon name="plus" size={18} />{tr('add')}</a>}>
@@ -153,7 +153,7 @@ function ClientSide({ client: c }: { client: OwnClient }) {
       )}
       <LabCard title={tr('contacts')}>
         {edit ? (
-          <form className="lab-task-form" onSubmit={(e) => { e.preventDefault(); void act(() => patchJson(path, { name, phone })) }}>
+          <form className="lab-task-form" onSubmit={(e) => { e.preventDefault(); void act(() => patchJson(path, { name, phone })).then((ok) => { if (ok) setEdit(false) }) }}>
             <label className="field"><span>{own('name')}</span><input value={name} maxLength={80} onChange={(e) => setName(e.target.value)} /></label>
             <label className="field"><span>{own('phone')}</span><input type="tel" inputMode="tel" value={phone} maxLength={20} onChange={(e) => setPhone(e.target.value)} /></label>
             <div className="lab-task-actions">

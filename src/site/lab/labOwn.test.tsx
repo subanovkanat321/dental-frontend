@@ -1,170 +1,290 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { beforeEach, expect, test } from 'vitest'
 
 import type { Schemas } from '../../api/client'
 import { LabInvite } from '../../lab/LabInvite'
 import { labInvite } from '../../lib/labInvite'
-import { ConfirmHost } from '../../layout/Confirm'
-import { server } from '../../test/server'
 import { addDays, todayIn } from '../../lib/time'
+import { fakeLab, LAB_TOKEN, labClient, labMenu, labOrder, openLab, plain, warmLab, workRow } from '../../test/lab'
+import { server } from '../../test/server'
 import { waitForSlow } from '../../test/wait'
-import { LabOrderPage } from './LabOrderPage'
-import { billMessage, orderMessage, type OwnClient, type OwnOrder } from './labOwnTexts'
 
-type Own = Schemas['LabClientViewsOwn']
+/** Свои заказы лаборатории: записать, написать клинике, принять оплату, переделать. Клиники и лаборатория вымышленные. */
+beforeAll(warmLab, 60_000)
+beforeEach(() => localStorage.clear())
+afterEach(() => window.history.replaceState(null, '', '/'))
 
-const TOKEN = 'a'.repeat(43)
-const URL_ = `https://tish.test/l#c.${TOKEN}`
-const client = (over: Partial<OwnClient> = {}): OwnClient => ({ id: 3, name: 'Улыбка', phone: '996700000973', url: URL_, open: 1, dueSom: 0, inTish: false, ...over })
-const order = (over: Partial<OwnOrder> = {}): OwnOrder => ({ id: 9, clientId: 3, number: 4, work: 'Коронка', teeth: '36', shade: 'A2', mark: 'К-12', dueOn: '2099-02-10', priceSom: 6000, status: 'ACCEPTED', paidSom: 0, rework: false, createdAt: '2026-12-25T05:00:00Z', ...over })
+const day = (n: number) => addDays(todayIn(), n)
+const toast = (text: string | RegExp) => screen.findByText(text, { selector: '.lab-toast span' })
 
-/** Фальшивый кабинет: вошли по номеру, ни одна клиника Tish его ещё не указала. */
-function cabinet(own: Pick<Own, 'labName' | 'clients' | 'orders'> & Partial<Own>) {
-  const state = { own: { payments: [], money: { dueSom: 0, monthSom: 0, workingSom: 0 }, ...own } satisfies Own }
-  server.use(
-    http.get('*/web/l/login', () => HttpResponse.json({ state: 'done' })),
-    http.get('*/web/l/my', () => HttpResponse.json({ labPhone: '996700000971', notified: true, technician: false, team: false, clinics: [] } satisfies Schemas['LabLinkViewsCabinet'])),
-    http.get('*/web/l/own/orders/:id/tasks', () => HttpResponse.json({ tasks: [], techs: [], rates: [] } satisfies Schemas['LabTeamViewsOrderTasks'])),
-    http.get('*/web/l/own', () => HttpResponse.json(state.own)),
-  )
-  return state
-}
-
-beforeEach(() => {
-  window.scrollTo = () => undefined
-  window.history.replaceState(null, '', '/l')
-  localStorage.clear()
-})
-
-test('Первый заказ: клиника, работа и название лаборатории одной формой; дальше — готовое сообщение', async () => {
-  const state = cabinet({ clients: [], orders: [] })
-  const sent: unknown[] = []
+test('Первый заказ: клиника, работа и название лаборатории одной формой; ошибка — под полем; дальше — карточка с готовым сообщением', async () => {
+  const lab = fakeLab({ own: { labName: undefined } })
+  const sent: { body: Schemas['LabClientViewsOrderDraft']; web: string | null }[] = []
   server.use(http.post('*/web/l/own/orders', async ({ request }) => {
-    expect(request.headers.get('X-Dental-Web')).toBe('1')
     const body = await request.json() as Schemas['LabClientViewsOrderDraft']
-    sent.push(body)
-    if (body.clientPhone === '12') return HttpResponse.json({ errors: [{ field: 'clientPhone', message: 'Проверьте номер' }] }, { status: 422 })
-    const o = order({ teeth: undefined, shade: undefined, mark: undefined, dueOn: undefined, priceSom: undefined })
-    state.own = { ...state.own, labName: 'Проба-Лаб', clients: [client()], orders: [o] }
+    sent.push({ body, web: request.headers.get('X-Dental-Web') })
+    if (body.clientPhone === '12') return HttpResponse.json({ status: 422, errors: [{ field: 'clientPhone', message: 'Проверьте номер' }] }, { status: 422 })
+    const o = labOrder({ teeth: undefined, shade: undefined, mark: undefined, dueOn: undefined, priceSom: undefined })
+    lab.own = { ...lab.own, labName: 'Проба-Лаб', clients: [labClient()], orders: [o] }
     return HttpResponse.json(o)
   }))
-  const user = userEvent.setup()
-  render(<LabOrderPage />)
-  expect(await screen.findByText('Ведите здесь и клиники, которых нет в Tish')).toBeInTheDocument()
-  await user.click(screen.getByRole('button', { name: /Новый заказ/ }))
+  const { user } = openLab()
+  await user.click(await screen.findByRole('link', { name: /Запишите первый заказ/ }))
+  expect(await screen.findByRole('heading', { level: 1, name: 'Новый заказ' })).toBeInTheDocument()
   await user.type(screen.getByLabelText('Клиника или врач'), 'Улыбка')
   await user.type(screen.getByLabelText('WhatsApp клиники'), '12')
   await user.click(screen.getByRole('button', { name: 'Коронка' }))
   expect(screen.getByRole('button', { name: 'Сохранить' })).toBeDisabled()
   await user.type(screen.getByLabelText('Название вашей лаборатории'), 'Проба-Лаб')
   await user.click(screen.getByRole('button', { name: 'Сохранить' }))
-  expect(await screen.findByText('Проверьте номер')).toBeInTheDocument()
+  expect(await screen.findByRole('alert')).toHaveTextContent('Проверьте номер')
   await user.clear(screen.getByLabelText(/WhatsApp клиники/))
   await user.type(screen.getByLabelText(/WhatsApp клиники/), '0700000973')
   await user.click(screen.getByRole('button', { name: 'Сохранить' }))
-  expect(await screen.findByRole('heading', { name: 'Заказ № 4 · Улыбка' })).toBeInTheDocument()
-  expect(sent.at(-1)).toEqual({ clientName: 'Улыбка', clientPhone: '0700000973', labName: 'Проба-Лаб', work: 'Коронка' })
-  expect(screen.getByText(/Приняли в работу/)).toBeInTheDocument()
-  expect(screen.getByText('Об этом клинике ещё не писали')).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { level: 1, name: 'Заказ № 4' })).toBeInTheDocument()
+  expect(sent.at(-1)).toEqual({ body: { clientName: 'Улыбка', clientPhone: '0700000973', labName: 'Проба-Лаб', work: 'Коронка' }, web: '1' })
+  expect(screen.getByRole('link', { name: 'Улыбка' })).toHaveAttribute('href', '#/clinics/own/3')
+  const message = within(screen.getByRole('region', { name: 'Сообщение клинике' }))
+  expect(message.getByText(/Приняли в работу/)).toBeInTheDocument()
+  expect(message.getByText('Об этом клинике ещё не писали')).toBeInTheDocument()
 })
 
 test('«Готово — написать» из списка: WhatsApp клиники с текстом и состояние — одним нажатием', async () => {
-  const state = cabinet({ labName: 'Проба-Лаб', clients: [client()], orders: [order()] })
+  const lab = fakeLab({ own: { clients: [labClient()], orders: [labOrder()] } })
   let body: unknown
   server.use(http.patch('*/web/l/own/orders/9/status', async ({ request }) => {
     body = await request.json()
-    const o = order({ status: 'DONE', told: 'DONE', toldAt: '2026-12-25T06:00:00Z' })
-    state.own = { ...state.own, clients: [client({ dueSom: 6000 })], orders: [o] }
+    const o = labOrder({ status: 'DONE', told: 'DONE', toldAt: '2026-11-11T06:00:00Z' })
+    lab.own = { ...lab.own, clients: [labClient({ dueSom: 6000 })], orders: [o] }
     return HttpResponse.json(o)
   }))
-  const user = userEvent.setup()
-  render(<LabOrderPage />)
-  const link = await screen.findByRole('link', { name: /Готово — написать/ })
+  const { user } = openLab('#/orders')
+  const link = await screen.findByRole('link', { name: '№ 4: Готово — написать' })
   const text = decodeURIComponent(link.getAttribute('href')!)
   expect(text).toContain('996700000973')
   expect(text).toContain('Работа готова')
-  expect(text).toContain(URL_)
+  expect(text).toContain(labClient().url!)
   link.addEventListener('click', (e) => e.preventDefault())
   await user.click(link)
-  await waitForSlow(() => expect(body).toEqual({ status: 'DONE', told: true }))
-  expect(await screen.findByRole('link', { name: /Отдано — написать/ })).toBeInTheDocument()
-  expect(screen.getByText('должны 6 000 сом', { normalizer: (s) => s.replace(/\s/g, ' ') })).toBeInTheDocument()
+  expect(await toast('№ 4 — Готово')).toBeInTheDocument()
+  expect(body).toEqual({ status: 'DONE', told: true })
+  // Клинике уже пишут — второй раз не предлагаем; следующий шаг — отдать
+  expect(screen.queryByRole('link', { name: 'Написать клинике' })).toBeNull()
+  expect(within(screen.getByRole('region', { name: 'Готово, не отдано' })).getByRole('link', { name: '№ 4: Отдано — написать' })).toBeInTheDocument()
 })
 
-test('Сообщения: срок — пока делают, сумма — когда готово и не оплачено; счёт — только по неоплаченным', () => {
-  const plain = (s: string) => s.replace(/[\u00a0\u202f]/g, ' ')
-  const accepted = plain(orderMessage('ru', 'Проба-Лаб', order(), 'ACCEPTED', URL_))
-  expect(accepted).toBe(`Здравствуйте! Это Проба-Лаб.\nЗаказ № 4: Коронка, 36, A2 (К-12). Приняли в работу.\nСрок — 10 февраля.\nВсе ваши работы у нас: ${URL_}`)
-  expect(plain(orderMessage('ru', 'Проба-Лаб', order(), 'DONE'))).toContain('Сумма — 6 000 сом.')
-  expect(orderMessage('ru', 'Проба-Лаб', order({ paidAt: '2026-12-25T05:00:00Z' }), 'SHIPPED')).not.toContain('Сумма')
-  const bill = plain(billMessage('ru', 'Проба-Лаб', [order({ status: 'DONE' }), order({ id: 10, number: 5 }), order({ id: 11, number: 6, clientId: 8, status: 'DONE' })], client({ dueSom: 6000 })))
-  expect(bill).toContain('№ 4 — Коронка')
-  expect(bill).not.toMatch(/№ [56]/)
+test('Состояние шагом в карточке: видно сразу и предлагает написать клинике; сервер отказал — вернули и сказали почему', async () => {
+  const lab = fakeLab({ own: { clients: [labClient()], orders: [labOrder()] } })
+  const sent: unknown[] = []
+  let refuse = false
+  server.use(http.patch('*/web/l/own/orders/9/status', async ({ request }) => {
+    const body = await request.json() as { status: Schemas['LabClientViewsOrder']['status'] }
+    sent.push(body)
+    if (refuse) return HttpResponse.json({ detail: 'Заказ уже удалён' }, { status: 409 })
+    lab.own.orders = [labOrder({ status: body.status })]
+    return HttpResponse.json(lab.own.orders[0])
+  }))
+  const { user } = openLab('#/orders/own/9')
+  const steps = within(await screen.findByRole('group', { name: 'Состояние' }))
+  expect(steps.getByRole('button', { name: /Принят/ })).toHaveAttribute('aria-pressed', 'true')
+  await user.click(steps.getByRole('button', { name: /Готово к примерке/ }))
+  expect(await toast('№ 4 — Готово к примерке')).toBeInTheDocument()
+  expect(decodeURIComponent(screen.getByRole('link', { name: 'Написать клинике' }).getAttribute('href')!)).toContain('Готово к примерке.')
+  expect(sent).toEqual([{ status: 'FITTING_READY', told: false }])
+  refuse = true
+  await user.click(within(screen.getByRole('group', { name: 'Состояние' })).getByRole('button', { name: /Отдано/ }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Заказ уже удалён')
+  expect(within(screen.getByRole('group', { name: 'Состояние' })).getByRole('button', { name: /Готово к примерке/ })).toHaveAttribute('aria-pressed', 'true')
 })
 
 test('Клиника заплатила частью: сумма уходит серверу, остаток виден, ошибочную оплату отменяют', async () => {
   const money = { dueSom: 6000, monthSom: 0, workingSom: 0 }
-  const state = cabinet({ labName: 'Проба-Лаб', clients: [client({ dueSom: 6000 })], orders: [order({ status: 'DONE', makers: 'Азамат ✓' })], money })
+  const lab = fakeLab({ own: { clients: [labClient({ dueSom: 6000 })], orders: [labOrder({ status: 'DONE', makers: 'Азамат ✓' })], money } })
   const calls: unknown[] = []
   server.use(
     http.post('*/web/l/own/clients/3/pay', async ({ request }) => {
       calls.push(await request.json())
-      state.own = { ...state.own, clients: [client({ dueSom: 2000 })], orders: [order({ status: 'DONE', paidSom: 4000 })], money: { ...money, dueSom: 2000, monthSom: 4000 },
-        payments: [{ clientId: 3, paidAt: '2026-12-25T07:00:00Z', som: 4000, orders: [4] }] }
-      return HttpResponse.json(client({ dueSom: 2000 }))
+      lab.own = { ...lab.own, clients: [labClient({ dueSom: 2000 })], orders: [labOrder({ status: 'DONE', paidSom: 4000 })], money: { ...money, dueSom: 2000, monthSom: 4000 },
+        payments: [{ clientId: 3, paidAt: '2026-11-11T05:00:00Z', som: 4000, orders: [4] }] }
+      return HttpResponse.json(lab.own.clients[0])
     }),
     http.post('*/web/l/own/clients/3/unpay', async ({ request }) => {
       calls.push(await request.json())
-      state.own = { ...state.own, payments: [], money }
-      return HttpResponse.json(client())
+      lab.own = { ...lab.own, clients: [labClient({ dueSom: 6000 })], orders: [labOrder({ status: 'DONE' })], payments: [], money }
+      return HttpResponse.json(lab.own.clients[0])
     }),
   )
-  const user = userEvent.setup()
-  render(<><LabOrderPage /><ConfirmHost /></>)
-  expect(await screen.findByRole('region', { name: 'Вам должны' })).toHaveTextContent(/6\s000/)
-  expect(screen.getByText('👤 Азамат ✓')).toBeInTheDocument()
-  await user.click(screen.getByText('Улыбка'))
+  const { user } = openLab()
+  // На сводке — сколько должны и кто; отсюда — на страницу клиники
+  const owed = within(await screen.findByRole('region', { name: 'Вам должны' }))
+  expect(owed.getAllByText(/^6\s000 сом$/)).toHaveLength(2)
+  expect(plain(decodeURIComponent(owed.getByRole('link', { name: 'Напомнить' }).getAttribute('href')!))).toContain('Всего — 6 000 сом.')
+  await user.click(owed.getByRole('link', { name: /Улыбка/ }))
+  expect(await screen.findByRole('heading', { level: 1, name: 'Улыбка' })).toBeInTheDocument()
+  expect(await workRow(4)).toHaveTextContent('Азамат ✓')
   await user.click(screen.getByRole('button', { name: 'Принять оплату' }))
   const sum = screen.getByLabelText('Сколько заплатили, сом')
   expect(sum).toHaveValue(6000)
+  // Больше долга не внести
   await user.clear(sum)
   await user.type(sum, '6001')
   expect(screen.getByRole('button', { name: 'Записать оплату' })).toBeDisabled()
   await user.clear(sum)
   await user.type(sum, '4000')
   await user.click(screen.getByRole('button', { name: 'Записать оплату' }))
-  expect(await screen.findByText(/внесено 4\s000 сом, осталось 2\s000 сом/)).toBeInTheDocument()
-  await user.click(await screen.findByRole('button', { name: 'Отменить' }))
+  const payments = within(await screen.findByRole('group', { name: 'Последние оплаты' }))
+  expect(await workRow(4)).toHaveTextContent(/осталось 2\s000 сом/)
+  await user.click(payments.getByRole('button', { name: 'Отменить' }))
   await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Отменить' }))
-  await waitForSlow(() => expect(calls).toEqual([{ som: 4000 }, { paidAt: '2026-12-25T07:00:00Z' }]))
+  await waitForSlow(() => expect(screen.queryByRole('group', { name: 'Последние оплаты' })).toBeNull())
+  expect(calls).toEqual([{ som: 4000 }, { paidAt: '2026-11-11T05:00:00Z' }])
 })
 
-test('Клиника по ссылке: работы, сумма, «Подключить клинику» запоминает лабораторию', async () => {
-  window.history.replaceState(null, '', `/l#c.${TOKEN}`)
-  server.use(http.get(`*/web/l/client/${TOKEN}`, () => HttpResponse.json({
-    clientName: 'Улыбка', labName: 'Проба-Лаб', labPhone: '996700000971', dueSom: 6000,
-    orders: [{ number: 4, work: 'Коронка', teeth: '36', priceSom: 6000, paidSom: 0, paid: false, status: 'DONE', statusAt: '2026-12-25T06:00:00Z' }],
-  } satisfies Schemas['LabClientViewsClientPage'])))
-  const user = userEvent.setup()
-  render(<LabOrderPage />)
-  expect(await screen.findByText('Лаборатория «Проба-Лаб» для «Улыбка»')).toBeInTheDocument()
-  expect(screen.getByRole('region', { name: 'Готово, не отдано' })).toHaveTextContent('Коронка, 36')
-  const join = screen.getByRole('link', { name: 'Подключить клинику' })
-  expect(join).toHaveAttribute('href', '/start?from=lab')
-  join.addEventListener('click', (e) => e.preventDefault())
-  await user.click(join)
-  expect(labInvite()).toBe(TOKEN)
+test('Оплата одного заказа: внесли остаток; отменили — снова не оплачен; удалить можно только неоплаченный', async () => {
+  const lab = fakeLab({ own: { clients: [labClient({ dueSom: 5000 })], orders: [labOrder({ status: 'SHIPPED', paidSom: 1000 })] } })
+  const calls: unknown[] = []
+  server.use(
+    http.post('*/web/l/own/orders/9/paid', async ({ request }) => {
+      calls.push(await request.json())
+      lab.own.orders = [labOrder({ status: 'SHIPPED', paidSom: 6000, paidAt: '2026-11-11T05:00:00Z' })]
+      return HttpResponse.json(lab.own.orders[0])
+    }),
+    http.delete('*/web/l/own/orders/9/paid', () => {
+      calls.push('unpaid')
+      lab.own.orders = [labOrder({ status: 'SHIPPED' })]
+      return HttpResponse.json(lab.own.orders[0])
+    }),
+    http.delete('*/web/l/own/orders/9', () => {
+      calls.push('removed')
+      lab.own.orders = []
+      return new HttpResponse(null, { status: 204 })
+    }),
+  )
+  const { user } = openLab('#/orders/own/9')
+  const pay = within(await screen.findByRole('region', { name: 'Оплата' }))
+  expect(pay.getByText('Осталось')).toHaveTextContent(/5\s000 сом/)
+  expect(screen.queryByRole('button', { name: 'Удалить' })).toBeNull()
+  await user.click(pay.getByRole('button', { name: 'Принять оплату' }))
+  expect(pay.getByLabelText('Сколько заплатили, сом')).toHaveValue(5000)
+  await user.click(pay.getByRole('button', { name: 'Записать оплату' }))
+  await waitForSlow(() => expect(pay.getByText('Осталось')).toHaveTextContent(/^Осталось0 сом/))
+  expect(pay.queryByRole('button', { name: 'Принять оплату' })).toBeNull()
+  await user.click(pay.getByRole('button', { name: 'Отменить оплату' }))
+  await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Отменить оплату' }))
+  await user.click(await screen.findByRole('button', { name: 'Удалить' }))
+  await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Удалить' }))
+  expect(await screen.findByText('Заказов пока нет')).toBeInTheDocument()
+  expect(calls).toEqual([{ som: 5000 }, 'unpaid', 'removed'])
+})
+
+test('Повторить заказ: клиника и работа те же, зубы — нажатием, сумма — по цене единицы', async () => {
+  fakeLab({ own: { clients: [labClient()], orders: [labOrder({ status: 'SHIPPED', teeth: '35, 36, 37', priceSom: 18000 })] } })
+  let sent: unknown
+  server.use(http.post('*/web/l/own/orders', async ({ request }) => {
+    sent = await request.json()
+    return HttpResponse.json(labOrder())
+  }))
+  const { user } = openLab('#/orders/own/9')
+  await user.click(await screen.findByRole('link', { name: 'Повторить' }))
+  expect(await screen.findByLabelText('Что сделать')).toHaveValue('Коронка')
+  expect(screen.getByLabelText('Зубы')).toHaveValue('')
+  await user.click(screen.getByRole('button', { name: 'Выбрать на схеме' }))
+  for (const tooth of ['12', '46', '11', '46']) await user.click(screen.getByRole('button', { name: `Зуб ${tooth}` }))
+  expect(screen.getByLabelText('Зубы')).toHaveValue('12, 11')
+  expect(screen.getByLabelText(/Сумма, сом/)).toHaveValue(12000)
+  expect(screen.getByText(/2 × 6\s000 сом — по прошлой цене/)).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Сохранить' }))
+  await waitForSlow(() => expect(sent).toEqual({ clientId: 3, work: 'Коронка', teeth: '12, 11', shade: 'A2', priceSom: 12000 }))
+})
+
+test('Правка заказа: поля заполнены, клиника не меняется, уходит только сам заказ', async () => {
+  const lab = fakeLab({ own: { clients: [labClient()], orders: [labOrder({ dueOn: day(-2) })] } })
+  let sent: unknown
+  server.use(http.patch('*/web/l/own/orders/9', async ({ request }) => {
+    sent = await request.json()
+    lab.own.orders = [labOrder({ dueOn: day(7), priceSom: 7000 })]
+    return HttpResponse.json(lab.own.orders[0])
+  }))
+  const { user } = openLab('#/orders/own/9')
+  await user.click(await screen.findByRole('link', { name: 'Изменить' }))
+  const price = await screen.findByLabelText('Сумма, сом')
+  expect(screen.queryByLabelText('Клиника')).toBeNull()
+  // Просроченный срок остаётся в поле: иначе браузер не дал бы сохранить ничего другого
+  expect(screen.getByLabelText('Срок')).toHaveValue(day(-2))
+  expect(screen.getByLabelText('Срок')).toHaveAttribute('min', day(-2))
+  await user.clear(price)
+  await user.type(price, '7000')
+  await user.click(screen.getByRole('button', { name: 'Через неделю' }))
+  await user.click(screen.getByRole('button', { name: 'Сохранить' }))
+  expect(await screen.findByRole('region', { name: 'Оплата' })).toHaveTextContent(/7\s000 сом/)
+  expect(sent).toEqual({ work: 'Коронка', teeth: '36', shade: 'A2', mark: 'К-12', dueOn: day(7), priceSom: 7000 })
+})
+
+test('Вернули на переделку: новый срок, снова в работе и готовое сообщение клинике', async () => {
+  const lab = fakeLab({ own: { clients: [labClient()], orders: [labOrder({ status: 'SHIPPED', told: 'SHIPPED', toldAt: '2026-11-10T06:00:00Z' })] } })
+  let sent: unknown
+  server.use(http.post('*/web/l/own/orders/9/rework', async ({ request }) => {
+    sent = await request.json()
+    lab.own.orders = [labOrder({ status: 'IN_WORK', rework: true, dueOn: day(3) })]
+    return HttpResponse.json(lab.own.orders[0])
+  }))
+  const { user } = openLab('#/orders/own/9')
+  await user.click(await screen.findByRole('button', { name: 'Вернули на переделку' }))
+  await user.click(screen.getByRole('button', { name: 'Через 3 дня' }))
+  await user.click(screen.getByRole('button', { name: 'В переделку' }))
+  expect(await screen.findByText(/Взяли на переделку/)).toBeInTheDocument()
+  expect(sent).toEqual({ dueOn: day(3) })
+  expect(screen.queryByRole('button', { name: 'Вернули на переделку' })).toBeNull()
+})
+
+test('Заказа из ссылки уже нет — так и сказано, а не пустой экран', async () => {
+  fakeLab({ own: { clients: [labClient()], orders: [labOrder()] } })
+  openLab('#/orders/own/404')
+  expect(await screen.findByRole('heading', { name: 'Этой записи больше нет.' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Все заказы' })).toHaveAttribute('href', '#/orders')
+})
+
+test('Своя клиника: контакты меняются, ссылку на страницу копируют и делают новую, пустую клинику убирают', async () => {
+  const lab = fakeLab({ own: { clients: [labClient({ open: 0 })] } })
+  const calls: string[] = []
+  server.use(
+    http.patch('*/web/l/own/clients/3', async ({ request }) => {
+      calls.push(JSON.stringify(await request.json()))
+      lab.own.clients = [labClient({ open: 0, name: 'Улыбка Плюс' })]
+      return HttpResponse.json(lab.own.clients[0])
+    }),
+    http.post('*/web/l/own/clients/3/link', () => { calls.push('link'); return HttpResponse.json(lab.own.clients[0]) }),
+    http.delete('*/web/l/own/clients/3', () => { calls.push('removed'); lab.own.clients = []; return new HttpResponse(null, { status: 204 }) }),
+  )
+  const { user } = openLab('#/clinics/own/3')
+  expect(await screen.findByText('Заказов этой клиники ещё нет.')).toBeInTheDocument()
+  // «Новый заказ» отсюда — сразу с этой клиникой
+  expect(within(screen.getByRole('main')).getByRole('link', { name: 'Новый заказ' })).toHaveAttribute('href', '#/orders/new?client=3')
+  await user.click(screen.getByRole('button', { name: 'Скопировать ссылку' }))
+  expect(await toast('Ссылка скопирована')).toBeInTheDocument()
+  expect(await navigator.clipboard.readText()).toBe(labClient().url)
+  await user.click(screen.getByRole('button', { name: 'Изменить' }))
+  await user.type(screen.getByLabelText('Клиника или врач'), ' Плюс')
+  await user.click(screen.getByRole('button', { name: 'Сохранить' }))
+  expect(await screen.findByRole('heading', { level: 1, name: 'Улыбка Плюс' })).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Новая ссылка' }))
+  await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Новая ссылка' }))
+  await waitForSlow(() => expect(calls).toContain('link'))
+  await user.click(screen.getByRole('button', { name: 'Убрать клинику' }))
+  await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Убрать клинику' }))
+  expect(await screen.findByText('Клиник пока нет')).toBeInTheDocument()
+  expect(calls).toEqual([JSON.stringify({ name: 'Улыбка Плюс', phone: '+996 700 000 973' }), 'link', 'removed'])
+  expect(labMenu().getByRole('link', { name: /Клиники/ })).toHaveAttribute('aria-current', 'page')
 })
 
 test('После входа в Tish: предложение добавить лабораторию; добавили — больше не спрашиваем', async () => {
-  localStorage.setItem('lab.invite', JSON.stringify({ token: TOKEN, at: Date.now() }))
+  localStorage.setItem('lab.invite', JSON.stringify({ token: LAB_TOKEN, at: Date.now() }))
   server.use(
-    http.get(`*/web/l/client/${TOKEN}`, () => HttpResponse.json({ clientName: 'Улыбка', labName: 'Проба-Лаб', labPhone: '996700000971', dueSom: 0, orders: [] } satisfies Schemas['LabClientViewsClientPage'])),
+    http.get(`*/web/l/client/${LAB_TOKEN}`, () => HttpResponse.json({ clientName: 'Улыбка', labName: 'Проба-Лаб', labPhone: '996700000971', dueSom: 0, orders: [] } satisfies Schemas['LabClientViewsClientPage'])),
     http.post('*/api/labs/invite', async ({ request }) => {
-      expect(await request.json()).toEqual({ token: TOKEN })
+      expect(await request.json()).toEqual({ token: LAB_TOKEN })
       return HttpResponse.json({ labId: 5, name: 'Проба-Лаб', added: true } satisfies Schemas['LabClientViewsJoined'])
     }),
   )
@@ -172,79 +292,5 @@ test('После входа в Tish: предложение добавить л�
   render(<QueryClientProvider client={new QueryClient()}><LabInvite /></QueryClientProvider>)
   await user.click(await screen.findByRole('button', { name: 'Добавить' }))
   expect(await screen.findByText(/Лаборатория «Проба-Лаб» добавлена/)).toBeInTheDocument()
-  expect(labInvite()).toBeNull()
-})
-
-const day = (n: number) => addDays(todayIn(), n)
-
-test('«Срочное»: наряды клиник Tish и свои заказы вместе, просроченное — первым; нажатие открывает свой заказ', async () => {
-  cabinet({ labName: 'Проба-Лаб', clients: [client()], orders: [order({ dueOn: day(1) }), order({ id: 10, number: 5, dueOn: day(6) })] })
-  server.use(http.get('*/web/l/my', () => HttpResponse.json({ labPhone: '996700000971', notified: true, technician: false, team: true, clinics: [{ labId: 1, board: { clinicName: 'Тиш Дент', labName: 'Проба-Лаб', labPhone: '996700000971',
-    orders: [{ number: 21, work: 'Мост', dueOn: day(-2), received: false, rework: false }, { number: 22, work: 'Винир', dueOn: day(-3), received: false, rework: false, status: 'DONE' }] } }] } as unknown as Schemas['LabLinkViewsCabinet'])))
-  const user = userEvent.setup()
-  render(<LabOrderPage />)
-  const urgent = within(await screen.findByRole('region', { name: 'Срочное' }))
-  expect(urgent.getByText('просрочено: 1 · завтра: 1')).toBeInTheDocument()
-  const rows = urgent.getAllByRole('button')
-  expect(rows.map((r) => r.textContent)).toEqual([expect.stringContaining('№ 21 · Тиш Дент'), expect.stringContaining('№ 4 · Улыбка')])
-  await user.click(rows[1]!)
-  expect(await screen.findByRole('heading', { name: 'Заказ № 4 · Улыбка' })).toBeInTheDocument()
-})
-
-test('Длинный список: поиск по номеру и клинике, отданное свёрнуто', async () => {
-  cabinet({ labName: 'Проба-Лаб', clients: [client(), client({ id: 4, name: 'Жемчуг' })],
-    orders: Array.from({ length: 9 }, (_, i) => order({ id: 20 + i, number: 20 + i, clientId: i === 8 ? 4 : 3, status: 'SHIPPED' })) })
-  const user = userEvent.setup()
-  render(<LabOrderPage />)
-  const closed = within(await screen.findByRole('region', { name: 'Отдано' }))
-  expect(closed.getAllByRole('listitem')).toHaveLength(3)
-  await user.type(screen.getByRole('searchbox'), 'жемчуг №28')
-  expect(within(screen.getByRole('region', { name: 'Отдано' })).getAllByRole('listitem')).toHaveLength(1)
-  await user.type(screen.getByRole('searchbox'), 'x')
-  expect(screen.getByText('Ничего не нашлось')).toBeInTheDocument()
-  await user.clear(screen.getByRole('searchbox'))
-  await user.click(screen.getByRole('button', { name: 'Показать ещё 6' }))
-  expect(within(screen.getByRole('region', { name: 'Отдано' })).getAllByRole('listitem')).toHaveLength(9)
-})
-
-test('Повторить заказ: клиника и работа те же, зубы — нажатием, сумма — по цене единицы', async () => {
-  cabinet({ labName: 'Проба-Лаб', clients: [client()], orders: [order({ status: 'SHIPPED', teeth: '35, 36, 37', priceSom: 18000 })] })
-  let sent: unknown
-  server.use(http.post('*/web/l/own/orders', async ({ request }) => {
-    sent = await request.json()
-    return HttpResponse.json(order())
-  }))
-  const user = userEvent.setup()
-  render(<LabOrderPage />)
-  await user.click(await screen.findByRole('button', { name: /№ 4 · Улыбка/ }))
-  await user.click(screen.getByRole('button', { name: 'Повторить заказ' }))
-  await user.click(screen.getByRole('button', { name: /Выбрать на схеме/ }))
-  await user.click(screen.getByRole('button', { name: 'Зуб 12' }))
-  await user.click(screen.getByRole('button', { name: 'Зуб 46' }))
-  await user.click(screen.getByRole('button', { name: 'Зуб 11' }))
-  await user.click(screen.getByRole('button', { name: 'Зуб 46' }))
-  expect(screen.getByLabelText('Зубы')).toHaveValue('12, 11')
-  expect(screen.getByLabelText(/Сумма, сом/)).toHaveValue(12000)
-  await user.click(screen.getByRole('button', { name: 'Сохранить' }))
-  await waitForSlow(() => expect(sent).toEqual({ clientId: 3, work: 'Коронка', teeth: '12, 11', shade: 'A2', priceSom: 12000 }))
-})
-
-test('Вернули на переделку: новый срок, снова в работе и готовое сообщение клинике', async () => {
-  const state = cabinet({ labName: 'Проба-Лаб', clients: [client()], orders: [order({ status: 'SHIPPED', told: 'SHIPPED', toldAt: '2026-12-25T06:00:00Z' })] })
-  let sent: unknown
-  server.use(http.post('*/web/l/own/orders/9/rework', async ({ request }) => {
-    sent = await request.json()
-    const o = order({ status: 'IN_WORK', rework: true, dueOn: day(3) })
-    state.own = { ...state.own, orders: [o] }
-    return HttpResponse.json(o)
-  }))
-  const user = userEvent.setup()
-  render(<LabOrderPage />)
-  await user.click(await screen.findByRole('button', { name: /№ 4 · Улыбка/ }))
-  await user.click(screen.getByRole('button', { name: 'Вернули на переделку' }))
-  await user.click(screen.getByRole('button', { name: 'Через 3 дня' }))
-  await user.click(screen.getByRole('button', { name: 'В переделку' }))
-  await waitForSlow(() => expect(sent).toEqual({ dueOn: day(3) }))
-  expect(await screen.findByText(/Взяли на переделку/)).toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: 'Вернули на переделку' })).toBeNull()
+  await waitFor(() => expect(labInvite()).toBeNull())
 })

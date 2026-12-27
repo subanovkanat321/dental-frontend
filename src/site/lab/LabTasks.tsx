@@ -28,7 +28,7 @@ export function TaskText({ task, lang, title }: { task: LabTask; lang: LinkLang;
     <>
       <span className="lab-board-top">
         <strong>{title}</strong>
-        <span className={`supplier-badge is-${off ? 'off' : task.status}`}>{tr(off ? 'cancelled' : task.status)}</span>
+        <span className={`lab-stage is-${off ? 'off' : task.status}`}>{tr(off ? 'cancelled' : task.status)}</span>
       </span>
       {((active && task.urgent) || soon || task.proposed) && (
         <span className="lab-flags">
@@ -79,7 +79,7 @@ export function LabTasks() {
   const rank = (t: LabTask) => t.urgent ? 0 : t.dueOn && t.dueOn <= today ? 1 : 2
   const group = (label: string, list: LabTask[]) => list.length > 0 && (
     <LabCard title={label} count={list.length}>
-      <ul className="lab-board is-tasks">
+      <ul className="lab-board">
         {list.map((t) => (
           <li key={t.id}><a className="lab-board-row" href={`#/mine/${t.id}`}><TaskText task={t} lang={lang} title={`№ ${t.number} · ${t.clinicName}`} /></a></li>
         ))}

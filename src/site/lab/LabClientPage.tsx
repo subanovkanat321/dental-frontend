@@ -60,7 +60,7 @@ export function LabClientPage({ token }: { token: string }) {
       {paid(o)}
     </LinkRow>
   )
-  const group = (label: string, list: Order[], fold = false) => <LabGroup lang={lang} label={label} list={list} row={row} fold={fold} className="lab-card lab-group" listClassName="lab-items" />
+  const group = (label: string, list: Order[], fold = false) => <LabGroup lang={lang} label={label} list={list} row={row} fold={fold} />
   return (
     <LabLink lang={lang} onLang={setLang} state={state} gone={tr('pageGone')} onRetry={() => void load()}>
       {page && (

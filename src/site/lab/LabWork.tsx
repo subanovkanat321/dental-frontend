@@ -1,8 +1,8 @@
 import type { Schemas } from '../../api/client'
 import { dateOf, timeOf } from '../../lib/time'
-import { LabIcon } from './LabIcon'
-import { orderText } from './labOrderTexts'
 import { linkDayText as dayText, type LinkLang } from '../linkPage'
+import { orderText } from './labOrderTexts'
+import { LabCard } from './LabUi'
 
 /** Что делать по наряду: переделка, работы, зубы, цвет, срок, примерка и комментарий клиники — лаборатории и её технику. */
 export function LabWork({ page, lang }: { page: Schemas['LabLinkViewsPage']; lang: LinkLang }) {
@@ -14,14 +14,10 @@ export function LabWork({ page, lang }: { page: Schemas['LabLinkViewsPage']; lan
   return (
     <>
       {page.rework && (
-        <section className="supplier-card supplier-closed" role="status">
-          <h2><LabIcon name="comeback" /> {tr('rework')}</h2>
-          {page.reworkReason && <p className="supplier-comment">{page.reworkReason}</p>}
-        </section>
+        <LabCard title={tr('rework')} className="is-bad">{page.reworkReason && <p className="lab-comment">{page.reworkReason}</p>}</LabCard>
       )}
-      <section className="supplier-card" aria-labelledby="lab-work">
-        {/* Несколько работ в наряде (V339) — списком: у каждой зубы, количество, материал, цвет */}
-        <h2 id="lab-work">{works.length > 1 ? `${tr('works')}: ${works.length}` : `${tr('work')}: ${page.work}`}</h2>
+      {/* Несколько работ в наряде (V339) — списком: у каждой зубы, количество, материал, цвет */}
+      <LabCard title={works.length > 1 ? `${tr('works')}: ${works.length}` : `${tr('work')}: ${page.work}`}>
         {row(tr('patient'), page.patientCode && `${page.patientCode}${page.patientHint ? ` · ${page.patientHint}` : ''}`)}
         {works.length > 1 ? (
           <ol className="lab-order-works">
@@ -48,14 +44,8 @@ export function LabWork({ page, lang }: { page: Schemas['LabLinkViewsPage']; lan
           <p key={f} className="lab-order-row"><span className="hint">{tr('fitting')}:</span> <strong>{dayText(lang, dateOf(f))}, {timeOf(f)}</strong></p>
         ))}
         <p className="hint small">{tr('privacy')}</p>
-      </section>
-
-      {page.note && (
-        <section className="supplier-card supplier-note" aria-label={tr('clinicNote')}>
-          <h2>{tr('clinicNote')}</h2>
-          <p>{page.note}</p>
-        </section>
-      )}
+      </LabCard>
+      {page.note && <LabCard title={tr('clinicNote')}><p className="lab-comment">{page.note}</p></LabCard>}
     </>
   )
 }

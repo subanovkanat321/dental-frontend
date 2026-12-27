@@ -1,3 +1,5 @@
+import { useEffect } from 'react'
+
 import './labApp.css'
 import { LabApp } from './LabApp'
 import { LabLogin } from './LabLogin'
@@ -8,7 +10,17 @@ import { useLabSession } from './useLabSession'
 export function LabCabinet() {
   const [lang, setLang] = useSiteLang()
   const { view, busy, login, logout, load, patch } = useLabSession()
+  const entered = view.kind === 'ok'
+  useEffect(() => { if (entered) forgetSignup() }, [entered])
   return view.kind === 'ok'
     ? <LabApp lang={lang} onLang={setLang} data={view.data} offline={view.offline} load={load} patch={patch} onLogout={logout} />
     : <LabLogin lang={lang} onLang={setLang} view={view} busy={busy} onLogin={(name) => void login(name)} onCancel={() => void logout()} />
+}
+
+/** Вошли — метка «?new=1» (ссылка «Регистрация лаборатории») больше не нужна: иначе после выхода снова открылась бы форма, а не вход. */
+function forgetSignup() {
+  const url = new URL(window.location.href)
+  if (!url.searchParams.has('new')) return
+  url.searchParams.delete('new')
+  window.history.replaceState(window.history.state, '', url)
 }

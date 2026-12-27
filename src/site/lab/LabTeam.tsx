@@ -240,7 +240,7 @@ export function OrderTeam({ path, lang, units, open, onTeam }: { path: string; l
           {data.tasks.map((t) => <OwnerTask key={t.id} task={t} lang={lang} title={t.techName} rates={data.rates} onChanged={load} />)}
         </ul>
       )}
-      {open && data.tasks.length > 0 && data.tasks.every((t) => t.status === 'DONE') && <p className="supplier-done">{tr('allDone')}</p>}
+      {open && data.tasks.length > 0 && data.tasks.every((t) => t.status === 'DONE') && <p className="lab-ok">{tr('allDone')}</p>}
       {open && (data.techs.length === 0
         ? <><p className="hint">{tr('teamEmpty')}</p><button type="button" className="btn lab-start-btn" onClick={onTeam}><LabIcon name="plus" size={18} />{tr('add')}</button></>
         : giving
