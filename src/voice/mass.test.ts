@@ -558,6 +558,29 @@ test('выбор варианта голосом: названный вариа�
     for (const said of REQUESTS) judge('выбор: новый вопрос', said, picked(said, labels), ['-1'], null, false, about)
   }
 
+  // Часть дня: «Утром · 10:30» — час выбрал сервер. Другую часть, другой час, «в любое время» тоже решает он
+  const partSets = [['Утром · 10:30', 'Днём · 14:00', 'Вечером · 18:00'], ['Днём · 13:30', 'Вечером · 17:30'], ['Утром · 09:00', 'Вечером · 19:00'], ['Вечером · 18:30']]
+  const saidPart: Record<string, string[]> = { утром: ['утром', 'утро', 'на утро'], днём: ['днём', 'днем'], вечером: ['вечером', 'вечер', 'на вечер'] }
+  for (const labels of partSets) {
+    const about = labels.join(' | ')
+    numbered('выбор: номер варианта', labels, true)
+    for (const [part, forms] of Object.entries(saidPart)) {
+      const i = labels.findIndex((l) => l.toLowerCase().startsWith(part))
+      for (const form of forms) {
+        for (const round of AROUND) {
+          const said = round.replace('{}', form)
+          judge('выбор: часть дня', said, picked(said, labels), [String(i)], '-1', false, about)
+        }
+        for (const said of [`${form} пораньше`, `не ${form}`, `${form} в 11`, `послезавтра ${form}`, `${form} к Садыковой`]) {
+          judge('выбор: часть дня с уточнением — серверу', said, picked(said, labels), ['-1'], null, false, about)
+        }
+      }
+    }
+    for (const said of [...REQUESTS, 'в любое время', 'без разницы', 'когда свободнее', 'с утра', 'после обеда', 'до обеда', 'пораньше', 'в 11', 'в 16:45', 'завтра']) {
+      judge('выбор: новый вопрос', said, picked(said, labels), ['-1'], null, false, about)
+    }
+  }
+
   // Пациенты: «Маматов Б., 1990 г.р., …45»
   const groups = [...Array.from({ length: 120 }, () => some(PEOPLE, 2 + int(4))), ...LOOK_ALIKE.map((pair) => pair.map(byName)),
     [byName('Асанов'), byName('Асанова')], [byName('Маматов'), { ...person('Маматов', 'Болот', '1985', '12') }]]

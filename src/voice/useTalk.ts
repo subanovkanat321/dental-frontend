@@ -415,7 +415,7 @@ export function useTalk(setup: TalkSetup) {
         // Согласие, сказанное поверх ответа, изменением не делаем: слова могли смешаться с голосом самого «Альтрона».
         // Переспрашиваем — и слушаем уже в тишине. Отказ принимаем сразу: он ничего не меняет
         if (interrupted && ((decision === 'yes' && card?.yes) || choice >= 0)) {
-          await answerAloud(card?.yes ? CONFIRM_SHORT : choicesPhrase(labels) || CONFIRM_SHORT)
+          await answerAloud(card?.yes ? CONFIRM_SHORT : choicesPhrase(labels, true) || CONFIRM_SHORT)
           continue
         }
         const get = decision === 'yes' && card?.yes ? card.yes
