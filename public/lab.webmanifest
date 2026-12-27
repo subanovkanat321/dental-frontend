@@ -1,0 +1,52 @@
+{
+  "id": "/l",
+  "name": "Tish — лаборатория",
+  "short_name": "Лаборатория",
+  "description": "Кабинет зуботехнической лаборатории: заказы клиник, сроки, техники и деньги",
+  "lang": "ru",
+  "dir": "ltr",
+  "start_url": "/l",
+  "scope": "/l",
+  "display": "standalone",
+  "theme_color": "#EEF3F2",
+  "background_color": "#EEF3F2",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "categories": [
+    "business",
+    "productivity"
+  ],
+  "prefer_related_applications": false,
+  "shortcuts": [
+    {
+      "name": "Новый заказ",
+      "url": "/l#/orders/new"
+    },
+    {
+      "name": "Заказы",
+      "url": "/l#/orders"
+    },
+    {
+      "name": "Деньги",
+      "url": "/l#/money"
+    }
+  ]
+}

@@ -7,6 +7,7 @@ import type { LinkLang } from '../linkPage'
 import { getJson, sendSite, type Links } from '../web'
 import { useLab } from './labContext'
 import { LabIcon } from './LabIcon'
+import { LabInstallCard } from './LabInstall'
 import { LabCard, LabPage } from './LabUi'
 
 /** «Настройки» — только то, что лаборатория решает сама: подпись, уведомления, язык и выход. */
@@ -35,6 +36,7 @@ export function LabSettings({ onLogout, onLang }: { onLogout: () => void; onLang
               <button type="button" className="btn" onClick={onLogout}><LabIcon name="out" size={18} />{tr('logout')}</button>
             </div>
           </LabCard>
+          <LabInstallCard />
           <LabCard title={tr('language')}><LangSwitch lang={lang} onChange={(l) => onLang(l as LinkLang)} /></LabCard>
           {support && (
             <LabCard title={tr('support')} hint={tr('supportHint')}>

@@ -13,6 +13,7 @@ import { LabContext, type Act, type LabContextValue, type Toast } from './labCon
 import { allWorks, isLab, making, whenOf, withStage, type LabData, type Work } from './labData'
 import { LabHome } from './LabHome'
 import { LabIcon } from './LabIcon'
+import { LabInstallNote } from './LabInstall'
 import { LabMoney } from './LabMoney'
 import { LabMore } from './LabMore'
 import { LabNav, LabTabs, type NavItem } from './LabNav'
@@ -126,6 +127,7 @@ export function LabApp({ lang, onLang, data, offline, load, patch, onLogout }: {
           lang={<LangSwitch lang={lang} onChange={(l) => onLang(l as LinkLang)} />} />
         <main className="lab-main">
           {offline && <p className="lab-offline" role="status">{tr('offline')}</p>}
+          {(page === 'home' || page === 'mine' && route.id == null) && <LabInstallNote />}
           <Screen key={`${page}/${route.kind ?? ''}/${route.id ?? ''}/${route.number ?? ''}${route.edit ? '/edit' : ''}`} route={{ ...route, page }} items={items} name={name} about={about} onLogout={logout} onLang={onLang} />
         </main>
         <LabTabs items={items} page={page} add={lab || !data.cabinet.technician} badge={data.techs.reduce((n, t) => n + t.proposed, 0) > 0} />

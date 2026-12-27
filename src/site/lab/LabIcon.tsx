@@ -15,6 +15,7 @@ const PATHS = {
   filter: <path d="M4 6h16M7 12h10M10 18h4" />, link: <><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" /></>,
   edit: <><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z" /><path d="M14.5 7.5l2 2" /></>, repeat: <><path d="M4 9.5V8a2 2 0 0 1 2-2h12l-3-3M20 14.5V16a2 2 0 0 1-2 2H6l3 3" /></>,
   user: <><circle cx="12" cy="8" r="4" /><path d="M4 21c.9-4 4-6 8-6s7.1 2 8 6" /></>, out: <><path d="M10 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4" /><path d="M15 8l4 4-4 4M19 12H9" /></>,
+  screen: <><rect x="6" y="2.5" width="12" height="19" rx="2.5" /><path d="M12 7.5v6.5M9 11.5l3 3 3-3" /></>,
   help: <><circle cx="12" cy="12" r="9" /><path d="M9.8 9.4a2.3 2.3 0 1 1 3 2.2c-.5.2-.8.6-.8 1.1v.5M12 16.5h.01" /></>, search: <><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4.2-4.2" /></>,
   refresh: <><path d="M20 12a8 8 0 1 1-2.4-5.7L20 8.5" /><path d="M20 4v4.5h-4.5" /></>, external: <><path d="M14 4h6v6M20 4l-9 9" /><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" /></>,
 } as const satisfies Record<string, ReactNode>
