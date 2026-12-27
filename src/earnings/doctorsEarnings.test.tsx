@@ -89,7 +89,7 @@ test('руководитель без приёма: отдельной вкла�
   expect(await screen.findByRole('region', { name: 'Чистыми за месяц' })).toHaveTextContent(/25\s000 сом/)
   // Цель видна, а менять её нельзя — и галочки «итог дня» нет
   const goal = screen.getByRole('region', { name: 'Цель на месяц' })
-  expect(within(goal).getByLabelText('До цели')).toHaveTextContent(/20\s000 сом/)
+  expect(goal).toHaveTextContent(/До цели 20\s000 сом/)
   expect(within(goal).queryByRole('button', { name: 'Изменить цель' })).not.toBeInTheDocument()
   expect(within(goal).queryByRole('checkbox')).not.toBeInTheDocument()
   expect(asked).toEqual(expect.arrayContaining(['earnings:2', 'net:2']))

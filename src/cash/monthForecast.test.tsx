@@ -43,7 +43,7 @@ test('не руководитель (403) — плиток нет', async () => 
   expect(screen.queryByRole('region', { name: 'Выручка месяца и прогноз' })).not.toBeInTheDocument()
 })
 
-test('цели нет — «Поставить цель» с подсказкой от прошлого месяца; сохранили — полоса и «отстаём» с суммой в день', async () => {
+test('цели нет — «Поставить цель» с подсказкой от прошлого месяца; сохранили — капсула и «отстаём» с суммой в день', async () => {
   let goal: Schemas['MonthGoalsGoal'] = {}
   const sent: unknown[] = []
   server.use(
@@ -67,15 +67,41 @@ test('цели нет — «Поставить цель» с подсказко�
   expect(sent).toEqual([{ revenueSom: 500000, newPatients: 10 }])
   const box = await screen.findByLabelText('Цель месяца')
   // 120 000 из 500 000 = 24%; прогноз 410 000 — не хватает 90 000; (500 000 − 120 000 − 80 000) / 18 дней = 16 667
-  expect(box).toHaveTextContent(/Цель 500\s000 сом/)
-  expect(within(box).getByRole('progressbar', { name: 'Получено от цели' })).toHaveTextContent(/24%получено$/)
-  expect(within(box).getByRole('status')).toHaveTextContent(/Отстаём: прогноз 410\s000 сом, не хватает 90\s000 сом — нужно ~16\s667 сом в рабочий день/)
-  expect(box).toHaveTextContent('Новых пациентов: 4 из 10')
+  expect(box).toHaveTextContent(/Цель месяца24%от цели 500\s000 сом/)
+  const bar = within(box).getByRole('progressbar', { name: 'Получено от цели' })
+  expect(bar).toHaveAttribute('aria-valuenow', '24')
+  expect(within(box).getByRole('status')).toHaveTextContent('Отстаём от цели')
+  // Засечки на капсуле — куда приведёт прогноз; те же засечки — перед строкой с прогнозом
+  expect(bar.parentElement).toHaveAttribute('title', 'Прогноз на конец месяца: 82% цели')
+  expect(within(box).getByLabelText('Цель месяца: числа')).toHaveTextContent(
+    /^Прогноз на конец месяца82%По прогнозу не хватит90\s000 сомНужно в рабочий день≈ 16\s667 сомНовых пациентов4 из 10$/)
+  expect(within(box).getByRole('button', { name: 'Изменить цель' })).toBeInTheDocument()
 })
 
 test('прогноз дотягивает до цели — «Идём к цели»', async () => {
-  server.use(http.get('*/api/appointments/month-forecast', () => HttpResponse.json({ ...forecast, goalSom: 400_000 })))
+  server.use(http.get('*/api/appointments/month-forecast', () => HttpResponse.json({ ...forecast, forecastSom: 412_000, goalSom: 400_000 })))
   render(<QueryClientProvider client={new QueryClient()}><MonthForecastTile /></QueryClientProvider>)
   const box = await screen.findByLabelText('Цель месяца')
-  expect(within(box).getByRole('status')).toHaveTextContent(/✅ Идём к цели: прогноз 410\s000 сом/)
+  expect(within(box).getByRole('status')).toHaveTextContent('Идём к цели')
+  expect(within(box).getByLabelText('Цель месяца: числа')).toHaveTextContent(/^Прогноз на конец месяца103%$/)
+  // Хватает с запасом — отмечать на шкале нечего
+  expect(box.querySelector('.capsule-mark')).toBeNull()
+})
+
+test('цель получена — «Цель выполнена» без прогноза; цель только по новым пациентам — крупно «4 из 10»', async () => {
+  let view: Schemas['MonthForecastView'] = { ...forecast, soFarSom: 420_000, goalSom: 400_000 }
+  server.use(http.get('*/api/appointments/month-forecast', () => HttpResponse.json(view)))
+  const { unmount } = render(<QueryClientProvider client={new QueryClient()}><MonthForecastTile /></QueryClientProvider>)
+  const box = await screen.findByLabelText('Цель месяца')
+  expect(box).toHaveTextContent(/105%от цели 400\s000 сом/)
+  expect(within(box).getByRole('status')).toHaveTextContent('Цель выполнена')
+  expect(within(box).queryByLabelText('Цель месяца: числа')).toBeNull()
+  unmount()
+
+  view = { ...forecast, newPatientsGoal: 10, newPatientsSoFar: 4 }
+  render(<QueryClientProvider client={new QueryClient()}><MonthForecastTile /></QueryClientProvider>)
+  const fresh = await screen.findByLabelText('Цель месяца')
+  expect(fresh).toHaveTextContent('Цель месяца4 из 10новых пациентов')
+  expect(within(fresh).getByRole('progressbar', { name: 'Новых пациентов: 4 из 10' })).toHaveAttribute('aria-valuenow', '40')
+  expect(within(fresh).getByRole('status')).toHaveTextContent('Осталось 6')
 })
