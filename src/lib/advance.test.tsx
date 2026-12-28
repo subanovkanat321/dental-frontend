@@ -19,11 +19,18 @@ test('новый пациент: «Далее» после имени — в т�
   const phone = screen.getByRole('textbox', { name: 'Телефон' })
   expect(phone).toHaveFocus()
   await userEvent.type(phone, '555123456')
-  await waitFor(() => expect(screen.getByRole('button', { name: 'Дата рождения' })).toHaveFocus())
+  await waitFor(() => expect(screen.getByRole('textbox', { name: 'Дата рождения' })).toHaveFocus())
 })
 
-test('выбрали дату рождения — фокус дальше, в место работы', async () => {
+test('набрали дату рождения целиком — фокус дальше, в место работы', async () => {
   form()
-  await pickDate(screen.getByRole('button', { name: 'Дата рождения' }), '1990-05-15')
+  await userEvent.type(screen.getByRole('textbox', { name: 'Дата рождения' }), '15051990')
+  await waitFor(() => expect(screen.getByPlaceholderText('Например: школа №5')).toHaveFocus())
+})
+
+test('выбрали дату рождения в календаре — тоже дальше', async () => {
+  form()
+  await pickDate(screen.getByRole('button', { name: 'Выбрать в календаре' }), '1990-05-15')
+  expect(screen.getByRole('textbox', { name: 'Дата рождения' })).toHaveValue('15.05.1990')
   await waitFor(() => expect(screen.getByPlaceholderText('Например: школа №5')).toHaveFocus())
 })

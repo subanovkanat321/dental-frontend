@@ -230,15 +230,20 @@
   .ui-v2 .pick-current { min-height: 52px; border: 0; border-radius: var(--v2-r-card); background: var(--v2-card); box-shadow: var(--v2-shadow); padding: 6px 14px 6px 8px; }
   .ui-v2 .pick-current[aria-expanded=true] { box-shadow: inset 0 0 0 2px var(--accent), var(--v2-shadow); }
   .ui-v2 .pick-text strong { color: var(--v2-ink); font-size: var(--v2-row-title); }
-  .ui-v2 .pick-calendar { width: 48px; height: 48px; border: 0; border-radius: 50%; background: var(--v2-card); box-shadow: var(--v2-shadow); }
   /* Список шире кнопки — на всю ширину экрана: в 246 px имена обрывались («Терапевтова …»), и однофамильцев было не различить
      (2026-12-25). Длинное имя переносится, а не обрывается */
   .ui-v2 .pick-list { right: auto; width: min(420px, calc(100vw - 32px)); border: 0; border-radius: var(--v2-r-card); box-shadow: var(--v2-shadow-float); }
   .ui-v2 .pick-list .pick-text strong { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
-  /* Кнопка с врачом — имя в две строки: «Директоров / Эрлан» вместо «Директор…» */
-  .ui-v2 .doctor-picker:not(.doctor-filter) .pick-current { gap: 9px; padding-right: 10px; }
+  /* Кнопка с врачом — имя в две строки: «Директоров / Эрлан» вместо «Директор…». Имя — главное в этой строке (владелец,
+     2026-12-28: «ФИО врача написан мелкими шрифтами»): до 21px, лишь бы вошло целиком (--name-two, lib/nameFit.ts). Не входит с
+     отчеством — 16px и «…», а длинная фамилия уменьшается, но не рвётся посередине (--name-word). --room — всё остальное в
+     строке: поля экрана, кружок, ▾ и три кнопки */
+  .ui-v2 .doctor-picker:not(.doctor-filter) .pick-current { --room: 282px; gap: 9px; padding-block: 2px; padding-right: 10px; }
+  .ui-v2 .doctor-picker:not(.doctor-filter) .pick-current.readonly { --room: 253px; }
   .ui-v2 .doctor-picker:not(.doctor-filter) .pick-current .pick-text strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-    font-size: .95rem; line-height: 1.15; white-space: normal; overflow-wrap: anywhere; }
+    --free: calc(100vw - var(--room));
+    font: 700 max(14px, min(21px, max(calc(var(--free) / var(--name-two, 7)), min(16px, calc(var(--free) / var(--name-word, 7)))))) / 1.14 var(--display); letter-spacing: -.01em;
+    white-space: normal; overflow-wrap: anywhere; }
 
   /* Дата: крупно по центру, без рамки; стрелки — круглые белые кнопки 48px */
   .ui-v2 .date-bar { gap: 6px; padding: 6px 0 2px; }
@@ -278,7 +283,7 @@
 
   /* Карточка на весь экран: шапка прилипает — полупрозрачный фон с размытием, круглые кнопки 44px */
   .ui-v2 .panel:is(.appt-card, .patient-card) { gap: 12px; padding: 14px 16px calc(20px + env(safe-area-inset-bottom)); border-radius: 0; box-shadow: none; }
-  .ui-v2 .panel:is(.appt-card, .patient-card) > .panel-head {
+  .ui-v2 .panel.appt-card > .panel-head, .ui-v2 .panel.patient-card .patient-head-top {
     margin: -14px -16px 0; padding: 12px 16px 12px; border-bottom: 0;
     background: color-mix(in srgb, var(--v2-page) 86%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
     box-shadow: 0 1px 0 color-mix(in srgb, var(--separator) 70%, transparent);
@@ -299,4 +304,22 @@
   .ui-v2 .appt-card .appt-bar-more { width: 52px; min-width: 52px; min-height: 52px; padding: 0; justify-content: center; border: 0; border-radius: 50%;
     background: var(--v2-card); box-shadow: var(--v2-shadow); color: var(--v2-ink); }
   .ui-v2 .appt-card:has(> .appt-bar) { padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
+}
+
+/* Имя врача сверху на узких телефонах: место вокруг него уже — --room из правила «Кнопка с врачом» выше */
+@media (max-width: 420px) {
+  .ui-v2 .phone-switch-row .pick-row { gap: 6px; }
+  .ui-v2 .doctor-picker:not(.doctor-filter) .pick-current { --room: 262px; }
+  .ui-v2 .doctor-picker:not(.doctor-filter) .pick-current.readonly { --room: 233px; }
+}
+@media (max-width: 374px) {
+  .ui-v2 .doctor-picker:not(.doctor-filter) .pick-current { --room: 255px; gap: 7px; padding-right: 8px; }
+  .ui-v2 .doctor-picker:not(.doctor-filter) .pick-current.readonly { --room: 227px; }
+  .ui-v2 .phone-switch-row .pick-current .pick-avatar { width: 33px; height: 33px; }
+}
+/* Самые узкие: кружок с инициалами уступает место имени */
+@media (max-width: 345px) {
+  .ui-v2 .doctor-picker:not(.doctor-filter) .pick-current { --room: 215px; }
+  .ui-v2 .doctor-picker:not(.doctor-filter) .pick-current.readonly { --room: 187px; }
+  .ui-v2 .phone-switch-row .pick-current .pick-avatar { display: none; }
 }

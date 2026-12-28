@@ -6,7 +6,7 @@ import { DateInput } from './DateInput'
 
 function Holder({ max }: { max?: string }) {
   const [v, setV] = useState('')
-  return <><DateInput birth min="1900-01-01" max={max} value={v} placeholder="Не указана" onChange={(e) => setV(e.target.value)} /><output>{v}</output></>
+  return <><DateInput min="1900-01-01" max={max} value={v} placeholder="Не указана" onChange={(e) => setV(e.target.value)} /><output>{v}</output></>
 }
 
 test('дату можно набрать вручную: точки ставятся сами, выбор года по окнам не нужен', async () => {

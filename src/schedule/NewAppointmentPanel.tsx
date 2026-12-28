@@ -22,6 +22,7 @@ import { TimePicker } from './TimePicker'
 import { NearestBySpecialty } from './NearestBySpecialty'
 import { refreshAppointmentData } from './useAppointmentAction'
 import { editableDoctors, isAssistant, seesAllMoney } from '../lib/roles'
+import { BirthInput } from '../layout/BirthInput'
 import { DateInput } from '../layout/DateInput'
 import { useFreeDays } from '../lib/freeDays'
 import { TimeInput } from '../layout/TimeInput'
@@ -781,7 +782,7 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
               <ContactPick onContact={applyContact} picker={false} />
               {/* Дата рождения — сразу на виду (владелец, 2026-12-25), необязательная */}
               <label className="field"><span>Дата рождения</span>
-                <DateInput birth min="1900-01-01" max={todayIn()} value={birthDate} placeholder="Не указана" onChange={(e) => setBirthDate(e.target.value)} /></label>
+                <BirthInput label="Дата рождения" value={birthDate} onChange={(e) => setBirthDate(e.target.value)} /></label>
               {fieldError('birthDate') && <p className="error">{fieldError('birthDate')}</p>}
               {/* Остальное о новом пациенте — свёрнуто (2026-11-30, владелец: «программа должна быть простой»). Что выбрано —
                   видно справа в строке */}

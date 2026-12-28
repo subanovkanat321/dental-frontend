@@ -1,11 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
-import { DateInput } from '../layout/DateInput'
+import { BirthInput, type BirthChange } from '../layout/BirthInput'
 import { EditButton } from '../layout/EditButton'
 import { ageYears, yearsText } from '../lib/age'
-import { shortDate, todayIn } from '../lib/time'
+import { shortDate } from '../lib/time'
 
 /**
  * Дата рождения — на виду у каждого пациента (владелец, 2026-12-25): в новой записи, в приёме и в карточке. Нет — «＋ Дата рождения»
@@ -17,7 +17,9 @@ export function BirthLine({ patient: p, canEdit, kidAge = false }: {
   kidAge?: boolean
 }) {
   const client = useQueryClient()
-  const [typed, setTyped] = useState<string | null>(null)
+  /** Правят дату: что в поле. null — просто показываем */
+  const [typed, setTyped] = useState<BirthChange | null>(null)
+  const saveButton = useRef<HTMLButtonElement>(null)
   const save = useMutation<Schemas['PatientView'], ApiError, string>({
     mutationFn: (birthDate) => unwrap(api.PUT('/api/patients/{id}/birth-date', { params: { path: { id: p.id } }, body: { birthDate: birthDate || undefined } })),
     onSuccess: async () => {
@@ -25,24 +27,33 @@ export function BirthLine({ patient: p, canEdit, kidAge = false }: {
       setTyped(null)
     },
   })
+  const edit = (value: string) => setTyped({ target: { value }, unfinished: false })
   if (typed != null) {
-    // Не <form>: в новой записи строка стоит внутри её формы, а вложенных форм не бывает
+    const birth = typed.target.value
+    const ready = !save.isPending && !typed.unfinished && birth !== (p.birthDate ?? '')
+    // Не <form>: в новой записи строка стоит внутри её формы, а вложенных форм не бывает. Поэтому и «Готово» на клавиатуре
+    // сохраняет здесь, а не отправляет запись целиком
     return (
-      <div className="birth-line is-edit" role="group" aria-label="Дата рождения">
+      <div className="birth-line is-edit" role="group" aria-label="Дата рождения" onKeyDown={(e) => {
+        if (e.key !== 'Enter' || !(e.target instanceof HTMLInputElement)) return
+        e.preventDefault()
+        e.stopPropagation()
+        if (ready) save.mutate(birth)
+      }}>
         <label className="field"><span>Дата рождения</span>
-          <DateInput birth min="1900-01-01" max={todayIn()} value={typed} placeholder="Не указана" onChange={(e) => setTyped(e.target.value)} /></label>
-        <button type="button" className="btn small primary" disabled={save.isPending || (!typed && !p.birthDate)} onClick={() => save.mutate(typed)}>Сохранить</button>
+          <BirthInput label="Дата рождения" autoFocus value={birth} onChange={setTyped} onDone={() => saveButton.current?.focus()} /></label>
+        <button ref={saveButton} type="button" className="btn small primary" disabled={!ready} onClick={() => save.mutate(birth)}>Сохранить</button>
         <button type="button" className="btn small ghost" onClick={() => { setTyped(null); save.reset() }}>Отмена</button>
         {save.error && <p className="error" role="alert">{save.error.fieldErrors.birthDate ?? save.error.message}</p>}
       </div>
     )
   }
-  if (!p.birthDate) return canEdit ? <button type="button" className="link birth-add" onClick={() => setTyped('')}>＋ Дата рождения</button> : null
+  if (!p.birthDate) return canEdit ? <button type="button" className="link birth-add" onClick={() => edit('')}>＋ Дата рождения</button> : null
   const age = ageYears(p.birthDate)
   return (
     <p className="birth-line">
       <span><span className="hint birth-label">Дата рождения:</span> <span className="nowrap num">{shortDate(`${p.birthDate}T12:00:00Z`)}</span>{age != null && (kidAge || age >= 18) && <span className="hint nowrap"> · {yearsText(age)}</span>}</span>
-      {canEdit && <EditButton label="Изменить дату рождения" onClick={() => setTyped(p.birthDate!)} />}
+      {canEdit && <EditButton label="Изменить дату рождения" onClick={() => edit(p.birthDate!)} />}
     </p>
   )
 }

@@ -181,7 +181,10 @@
     box-shadow: 0 0 0 1px var(--v3-line), var(--v3-shadow); }
 }
 @media (max-width: 760px) {
-  .ui-v3 .shell .patient-card > .panel-head { border-bottom-color: var(--v3-line); }
+  /* На телефоне держится только строка с именем (crm.css) — заливка у неё; она непрозрачная: под ней прокручивается карточка */
+  .ui-v3 .shell .patient-card .patient-head-top { padding-bottom: 10px; border-bottom: 1px solid var(--v3-line); box-shadow: none;
+    background: linear-gradient(150deg, color-mix(in srgb, var(--v2-card) 90%, var(--v3-a)), color-mix(in srgb, var(--v2-card) 86%, var(--v3-b))); }
+  .ui-v3 .shell .patient-card > .panel-head::after { content: none; }
 }
 
 /* Карта зубов: зуб под мышью приподнимается, выбранный — цветное кольцо в два цвета программы */

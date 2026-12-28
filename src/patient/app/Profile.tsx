@@ -3,11 +3,11 @@ import { useState } from 'react'
 
 import { api, unwrap, type ApiError } from '../../api/client'
 import { usePatientPlatformInfo } from '../../api/platform'
-import { DateInput } from '../../layout/DateInput'
+import { BirthInput } from '../../layout/BirthInput'
 import { LineIcon } from '../../layout/LineIcon'
 import { ask } from '../../lib/confirm'
 import { haptic, inTelegram } from '../../lib/telegram'
-import { formatPhone, todayIn } from '../../lib/time'
+import { formatPhone } from '../../lib/time'
 import { cabinetText } from '../cabinet/texts'
 import { DeleteMyData } from '../DeleteMyData'
 import type { T } from '../i18n'
@@ -120,8 +120,7 @@ function ProfileEdit({ ctx }: { ctx: Ctx }) {
       <label>{t('profileName')}
         <input value={name} maxLength={200} autoComplete="name" onChange={(e) => { setName(e.target.value); setSaved(false) }} /></label>
       <label>{t('profileBirth')}
-        <DateInput birth locale={ctx.lang} min="1900-01-01" max={todayIn()} value={birth}
-          onChange={(e) => { setBirth(e.target.value); setSaved(false) }} /></label>
+        <BirthInput label={t('profileBirth')} locale={ctx.lang} value={birth} onChange={(e) => { setBirth(e.target.value); setSaved(false) }} /></label>
       <button type="submit" className="btn primary" disabled={!changed || save.isPending || name.trim().length < 2}>{t('profileSave')}</button>
       {saved && !changed && <p className="hint" role="status">{t('profileSaved')}</p>}
       {save.error && <p className="error" role="alert">{errorText(t, save.error, me.clinicContact)}</p>}

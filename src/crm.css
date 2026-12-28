@@ -132,6 +132,9 @@
   .kb-open .sidebar, .kb-open .help-fab { visibility: hidden; }
   /* Как «Записать» выше: «Приём состоялся» внизу карточки приёма не нужен, пока вводят сумму или текст — место полям */
   .kb-open .appt-card .appt-bar { display: none; }
+  /* И шапка карточки сверху не держится: над клавиатурой остаётся полэкрана, оно — полю, которое заполняют (владелец,
+     2026-12-28). Клавиатуру убрали — имя и ✕ снова на месте. В чате с помощником шапка остаётся: он прокручивается сам */
+  .kb-open .panel:not(.help-chat) > .panel-head, .kb-open .patient-card .patient-head-top { position: static; }
 }
 /* «← назад к поиску» над полями нового пациента */
 .new-appt .back-to-search { justify-self: start; margin: -2px 0 2px; font-size: .85rem; }
@@ -173,6 +176,8 @@ span.visit-note { display: block; font-size: .88rem; color: var(--hint); }
 .grid-break span { display: inline-block; max-width: 100%; padding: 0 6px; border-radius: var(--r-sm); background: var(--card); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; vertical-align: top; }
 .appt-note { display: block; font-size: .85rem; opacity: .9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+/* «Дата рождения» и «Место работы» на телефоне — друг под другом: вдвоём в строке не помещались ни возраст, ни место */
+@media (max-width: 480px) { .birth-row { grid-template-columns: minmax(0, 1fr); gap: 10px; } }
 /* «Откуда узнают о клинике»: узкое поле эмодзи рядом с названием и подсказки под ними */
 .row:has(> .emoji-field) { grid-template-columns: 5.5rem 1fr; }
 .emoji-field input { text-align: center; font-size: 1.2rem; }
@@ -2623,16 +2628,24 @@ button.status-pill:focus-visible { outline: 2px solid var(--accent); outline-off
 .kid-info { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 4px 0 0; }
 /* Дата рождения — у каждого пациента: в записи, приёме и карточке */
 .birth-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 4px 0 0; }
-.birth-line.is-edit { align-items: flex-end; gap: 8px; }
-.birth-line.is-edit .field { flex: 1 1 180px; margin: 0; }
+.birth-line.is-edit { align-items: flex-start; gap: 8px; }
+.birth-line.is-edit .field { flex: 1 1 150px; max-width: 260px; margin: 0; }
+/* Кнопки — вровень с полем, а не с его подписью: появилась ошибка — не прыгают вниз */
+.birth-line.is-edit > .btn { margin-top: calc(1.3125rem + 6px); }
 .birth-line.is-edit .error { flex-basis: 100%; margin: 0; }
 .birth-add { justify-self: start; min-height: 32px; }
 /* Телефон: шапка карточки узкая — «1 мая 1990 · 36 лет ✎» одной строкой, подпись остаётся читалкам экрана */
 @media (max-width: 640px) {
-  .panel-head .birth-line { flex-wrap: nowrap; }
+  .panel-head .birth-line:not(.is-edit) { flex-wrap: nowrap; }
   .panel-head .birth-line .birth-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
-@media (max-width: 760px) { .birth-add, .birth-line.is-edit .btn { min-height: 44px; } }
+@media (max-width: 760px) {
+  .birth-add, .birth-line.is-edit .btn { min-height: 44px; }
+  /* Поле — своей строкой: рядом с кнопками не помещался ни год, ни возраст */
+  .birth-line.is-edit .field { flex: 1 0 100%; max-width: none; }
+  .birth-line.is-edit > .btn { margin-top: 0; }
+  .patient-head-about > .birth-line.is-edit { padding-bottom: 6px; }
+}
 .kid-badge { background: var(--sunken); color: var(--text); }
 .kid-notify { display: grid; gap: 6px; justify-items: start; margin: 6px 0; }
 .kid-notify .family-members { align-items: center; }
@@ -3947,7 +3960,26 @@ button.cash-entry:hover, button.cash-entry.active { background: var(--sunken); }
 .patient-money-line .patient-advance:hover { text-decoration: underline; }
 .patient-money-line .summary-bad { color: var(--bad-ink); }
 .patient-facts .patient-next { justify-self: start; padding: 0; text-align: left; font-size: inherit; }
-.patient-card .panel-head > div:first-child { min-width: 0; }
+/* Шапка карточки пациента: строка с именем и кнопками, под ней — сведения */
+.patient-card > .panel-head { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
+.patient-head-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.patient-head-top > h2 { flex: 1; min-width: 0; overflow-wrap: break-word; }
+.patient-head-about { min-width: 0; }
+@media (min-width: 761px) { .patient-head-about > .quick-allergy-add { margin-left: 8px; } }
+@media (max-width: 760px) {
+  /* Телефон: сверху держится только строка с именем. Шапка целиком (номер, аллергия, долг, следующий визит) занимала
+     полэкрана, а с клавиатурой закрывала поле, которое заполняют (владелец, 2026-12-28). display: contents — строки шапки
+     становятся строками самой карточки: иначе имя держалось бы только в пределах шапки */
+  .patient-card > .panel-head { display: contents; }
+  .patient-head-top { position: sticky; top: -14px; z-index: 3; margin: -14px -14px 0; padding: 12px 14px 10px; background: var(--card);
+    border-bottom: 1px solid var(--separator); }
+  /* Короткое — «＋ Аллергия», дата рождения, «＋ Метка» — рядом, пока помещается; остальное — своей строкой */
+  .patient-head-about { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 16px; }
+  .patient-head-about > * { margin: 0; }
+  .patient-head-about > :not(.link):not(.med-pill):not(.birth-line):not(.patient-tags), .patient-head-about > .birth-line.is-edit { flex: 1 0 100%; min-width: 0; }
+  .patient-head-about > :is(.link, .patient-tags) { min-height: 44px; display: inline-flex; align-items: center; }
+  .patient-head-top:has(.pop-menu.action-menu) { z-index: 40; }
+}
 .patient-card .panel-head .med-pill { display: flex; width: fit-content; max-width: 100%; }
 /* Аванс пациента (V243) во вкладке «Деньги»: остаток, кнопки, история списком кассы дня */
 .advance-box { margin: 0 0 16px; padding-bottom: 12px; border-bottom: 1px solid var(--separator); }
@@ -4088,10 +4120,11 @@ button.cash-entry:hover, button.cash-entry.active { background: var(--sunken); }
 .paint-switch { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .paint-switch.compact .segments button { min-height: 28px; padding: 0 10px; font-size: .82rem; }
 .paint-switch-label { font-size: .85rem; }
-/* Телефон: 📅 рядом с выбором врача — его мини-календарь */
+/* Рядом с выбором врача — его мини-календарь; на телефоне кнопка круглая, как поиск и 🔔 рядом (bell/bell.css) */
 .pick-row { display: flex; gap: 6px; align-items: stretch; }
 .pick-row .pick-current { flex: 1; min-width: 0; }
-.pick-calendar { flex: none; width: 52px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--card); font-size: 1.25rem; cursor: pointer; }
+.pick-calendar { flex: none; display: grid; place-items: center; width: 52px; padding: 0; border: 1px solid var(--line-strong); border-radius: var(--radius);
+  background: var(--card); color: var(--accent-ink); cursor: pointer; }
 .pick-calendar:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .doctor-day-name.link { font: inherit; font-weight: inherit; color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .patient-waitlist { display: grid; gap: 6px; }

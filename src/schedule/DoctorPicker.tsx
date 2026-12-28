@@ -3,6 +3,7 @@ import { useQueries } from '@tanstack/react-query'
 import { api, unwrap, type Schemas } from '../api/client'
 import { DoctorFilter } from '../layout/DoctorFilter'
 import { doctorOptions } from '../layout/doctorOptions'
+import { LineIcon } from '../layout/LineIcon'
 import { todayIn } from '../lib/time'
 
 type Me = Schemas['BookingViewsMe']
@@ -20,7 +21,7 @@ function appointmentsText(n: number): string {
 /**
  * Чьё расписание (телефон; компьютер — больше 6 врачей): общий выбор врача (layout/DoctorFilter.tsx) — кнопка
  * с выбранным врачом, список карточками: фото или инициалы, имя, «я», сколько записей в выбранный день, заявки
- * из бота; «Все врачи» — последним. Здесь — только своё для расписания: счётчики, «показано 4 из 10», 📅 и
+ * из бота; «Все врачи» — последним. Здесь — только своё для расписания: счётчики, «показано 4 из 10», календарь врача и
  * «Врачи в расписании…».
  */
 export function DoctorPicker({ me, doctors, view, date, onChange, colorDoctors = doctors, onOrder, shownCount, compact = false, onCalendar, readOnly = false }: {
@@ -38,7 +39,7 @@ export function DoctorPicker({ me, doctors, view, date, onChange, colorDoctors =
   shownCount?: number
   /** Компьютер, больше 6 врачей: кнопка в строке над сеткой вместо ряда чипов */
   compact?: boolean
-  /** 📅 рядом с выбранным врачом — его мини-календарь на месяц (DoctorCalendar); у «Все врачи» кнопки нет */
+  /** Значок календаря рядом с выбранным врачом — его месяц (DoctorCalendar); у «Все врачи» кнопки нет */
   onCalendar?: (doctorId: number) => void
   /** Врач один — переключать нечего: вид кнопки без ▾ и списка */
   readOnly?: boolean
@@ -72,7 +73,7 @@ export function DoctorPicker({ me, doctors, view, date, onChange, colorDoctors =
       }}
       side={onCalendar && index >= 0 ? (close) => (
         <button type="button" className="pick-calendar" aria-haspopup="dialog" aria-label={`Календарь врача: ${doctors[index]!.fullName ?? ''}`}
-          title="Рабочие дни и свободное время на месяц" onClick={() => { close(); onCalendar(doctors[index]!.id) }}>📅</button>
+          title="Рабочие дни и свободное время на месяц" onClick={() => { close(); onCalendar(doctors[index]!.id) }}><LineIcon name="calendar" size={24} /></button>
       ) : undefined}
       footer={onOrder ? (close) => (
         <button type="button" className="pick-order" onClick={() => { close(); onOrder() }}>

@@ -39,6 +39,7 @@ import { BirthLine } from './BirthLine'
 import { KidInfo } from './KidInfo'
 import { PatientExpenses } from './PatientExpenses'
 import { ContractBox } from '../contract/ContractBox'
+import { LineIcon } from '../layout/LineIcon'
 import { Loading } from '../layout/Loading'
 import { OpeningDebtsBox } from '../cash/OpeningDebts'
 import { EmptyState } from '../layout/EmptyState'
@@ -264,10 +265,34 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
   return (
     <>
     <aside className="panel panel-full patient-card" aria-label="Карточка пациента">
-      {/* Шапка: имя, телефон, возраст и как ему пишем */}
+      {/* Шапка: имя и кнопки — строкой, которая на телефоне держится сверху; телефон, возраст и как ему пишем — под ней и
+          прокручиваются с карточкой: закреплённые целиком, они занимали полэкрана (владелец, 2026-12-28) */}
       <header className="panel-head">
-        <div>
+        <div className="patient-head-top">
           <h2>{patient?.fullName}{patient?.vip && <span className="patient-vip" role="img" aria-label="ВИП — особое внимание" title="ВИП — особое внимание"> ⭐</span>}</h2>
+          <div className="panel-head-actions">
+            {/* Карандаш — данные пациента на виду (2026-11-25, владелец: «добавь возможность редактировать данные пациента» — ссылка
+                пряталась во вкладке «Прочее»): открывает ту же форму в «Прочем» */}
+            {mine && patient && (
+              <button type="button" className="btn ghost" aria-label="Изменить данные пациента" title="Изменить данные пациента"
+                onClick={() => { setTab('more'); setEditing(true) }}><LineIcon name="edit" size={20} /></button>
+            )}
+            {/* Редкие действия — в «⋯»: договор с пациентом (по желанию клиники, V209) */}
+            {patient && (
+              <MoreActions title={patient.fullName ?? 'Пациент'} onTask={() => setAdding('task')} onLab={labs ? () => setAdding('lab') : undefined}
+                onReferral={() => { setTab('more'); setReferralLink(true) }}
+                onContract={mine && !isAssistant(me) ? () => {
+                  setTab('more')
+                  setContractAsked((a) => ({ id: patient.id, n: a?.id === patient.id ? a.n + 1 : 1 }))
+                } : undefined}
+                onDocs={() => setDocsOpen(true)}
+                onMerge={me.admin && !patient.erased ? () => setMerging(true) : undefined}
+                onErase={me.admin && !patient.erased ? () => setErasing(true) : undefined} />
+            )}
+            <button type="button" className="btn ghost" aria-label="Закрыть" onClick={onClose}>✕</button>
+          </div>
+        </div>
+        <div className="patient-head-about">
           {/* «👨‍👩‍👧 Семья Маматовых · 4» и чипы родных — сразу под именем; не в семье — «＋ Семья» */}
           {!phone && familyLine}
           {/* «+996 … · 38 лет · в боте»; без телефона — без «·» в начале; у ребёнка возраст — в бейдже «Ребёнок, 7 лет» */}
@@ -333,27 +358,6 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
                 : <p className="hint patient-next">Следующий визит: <span className="num">{shortDate(next.startAt, true)}</span></p>)}
             </div>
           )}
-        </div>
-        <div className="panel-head-actions">
-          {/* ✏️ — данные пациента на виду (2026-11-25, владелец: «добавь возможность редактировать данные пациента» — ссылка
-              пряталась во вкладке «Прочее»): открывает ту же форму в «Прочем» */}
-          {mine && patient && (
-            <button type="button" className="btn ghost" aria-label="Изменить данные пациента" title="Изменить данные пациента"
-              onClick={() => { setTab('more'); setEditing(true) }}>✏️</button>
-          )}
-          {/* Редкие действия — в «⋯»: договор с пациентом (по желанию клиники, V209) */}
-          {patient && (
-            <MoreActions title={patient.fullName ?? 'Пациент'} onTask={() => setAdding('task')} onLab={labs ? () => setAdding('lab') : undefined}
-              onReferral={() => { setTab('more'); setReferralLink(true) }}
-              onContract={mine && !isAssistant(me) ? () => {
-                setTab('more')
-                setContractAsked((a) => ({ id: patient.id, n: a?.id === patient.id ? a.n + 1 : 1 }))
-              } : undefined}
-              onDocs={() => setDocsOpen(true)}
-              onMerge={me.admin && !patient.erased ? () => setMerging(true) : undefined}
-              onErase={me.admin && !patient.erased ? () => setErasing(true) : undefined} />
-          )}
-          <button type="button" className="btn ghost" aria-label="Закрыть" onClick={onClose}>✕</button>
         </div>
       </header>
       {phone && familyLine}

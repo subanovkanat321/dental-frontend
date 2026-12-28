@@ -1,9 +1,10 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react'
 
 import { initials } from '../lib/avatars'
 import { DoctorArt } from '../lib/DoctorArt'
 import type { ArtDoctor } from '../lib/doctorArt'
 import { useBack } from '../lib/back'
+import { nameFit } from '../lib/nameFit'
 import './doctorFilter.css'
 
 /** Пункт списка: врач (или любой «чей» выбор) — ключ, имя, фото или цвет кружка, мелкая строка под именем. */
@@ -111,6 +112,9 @@ export function DoctorFilter<K extends number | string>({
     }
   }
   const name = current ? current.name : allOpt?.buttonName ?? allLabel
+  // Телефон: размер букв — по ширине имени (ui-v2-schedule.css): крупно, но слово не рвётся посередине
+  const fit = nameFit(name)
+  const size = { '--name-word': fit.word.toFixed(2), '--name-two': fit.two.toFixed(2) } as CSSProperties
 
   return (
     <div ref={root} className={['doctor-picker', variant === 'pill' ? 'doctor-filter' : null, className].filter(Boolean).join(' ')}>
@@ -119,7 +123,7 @@ export function DoctorFilter<K extends number | string>({
           <div className="pick-current readonly" role="note" aria-label={buttonLabel ?? `${label}: ${current ? current.name : ''}`}>
             {current && <Avatar option={current} />}
             <span className="pick-text">
-              <strong>{name}</strong>
+              <strong style={size}>{name}</strong>
               {buttonSub && <span className="hint">{buttonSub}</span>}
             </span>
           </div>
@@ -136,7 +140,7 @@ export function DoctorFilter<K extends number | string>({
           }}>
           {current ? <Avatar option={current} /> : <span className="pick-avatar all" aria-hidden="true">{allIcon}</span>}
           <span className="pick-text">
-            <strong>{name}</strong>
+            <strong style={size}>{name}</strong>
             {buttonSub && <span className="hint">{buttonSub}</span>}
           </span>
           <span className="pick-caret" aria-hidden="true">{open ? '▴' : '▾'}</span>

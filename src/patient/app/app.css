@@ -122,6 +122,12 @@
 .pa .clinic-search-box input.clinic-search[type=search]:not(.x) { padding-left: 42px; }
 .pa .date-input:not(.icon-only), .pa .field .date-input:not(.icon-only):not([hidden]) { min-height: 48px; padding: 10px 14px; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--card); color: var(--text); font-size: 1rem; box-shadow: none; }
 .pa :is(input, textarea, select):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* Номер телефона и дата рождения — одно поле: рамка снаружи, внутри — без своей (рисовалось «поле в поле», 2026-12-28).
+   Повтор класса — тяжелее общих полей (ui-v2-forms.css): порядок стилей в сборке другой */
+.pa .phone.phone.phone.phone { min-height: 48px; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--card); }
+.pa .phone.phone.phone.phone:focus-within { border-color: var(--accent); outline: 2px solid var(--accent); outline-offset: 1px; }
+.pa .phone > input:not([type=checkbox]):not([type=radio]):not([type=file]) { min-height: 0; padding-block: 0; border: 0; border-radius: 0; outline: 0; background: none; }
+.pa .birth-input { --birth-pad: 14px; }
 .pa .link { min-height: 36px; }
 /* Дни, время и поля близкого — той же формы, что остальное приложение (на сайтах клиник остаются квадратнее) */
 .pa .days .day { height: 48px; border-radius: 16px; font-weight: 600; }

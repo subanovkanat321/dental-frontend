@@ -56,6 +56,8 @@ export function AskTime({ ctx, service, doctorId, date, onDone }: { ctx: Ctx } &
   const submit = () => {
     haptic('warning')
     if (who === 'new' && !relativeName) setErrors({ relName: t('relativeNameRequired') })
+    // Дата рождения набрана не вся: что не так, уже написано под полем
+    else if (who === 'new' && relative.birthUnfinished) return
     else if (askOwnName && !name.trim()) setErrors({ name: t('nameRequired') })
     else if (!phone) setErrors({ phone: t('phoneRequired') })
     else if (!consent) setErrors({ consent: t('consentRequired') })

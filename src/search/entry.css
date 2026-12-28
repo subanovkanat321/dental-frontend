@@ -14,7 +14,7 @@
 @media (max-width: 760px) {
   .sidebar .search-open { display: none; }
 }
-/* Телефон: лупа рядом с 🔔 на главном экране (как «📅»: круглая, schedule/PhoneBell) и справа в строке «Раздел · Подраздел ▾» */
+/* Телефон: лупа рядом с 🔔 на главном экране (круглая, bell/bell.css) и справа в строке «Раздел · Подраздел ▾» */
 .phone-search { flex: none; display: grid; place-items: center; padding: 0; border: 0; background: none; color: var(--text); cursor: pointer; }
 .phone-search .icon { width: 22px; height: 22px; }
 .phone-switch-row > .phone-search + .phone-bell { margin-left: 0; }

@@ -102,8 +102,8 @@ export function DateInput({ value, onChange, min, max, required, name, disabled,
   placeholder?: string
   locale?: Locale
   /**
-   * Дата рождения: пустое поле открывается сразу на выборе года (около 1990), дальше месяц и
-   * день — без листания десятилетий; «Сегодня» не нужна.
+   * Календарь даты рождения (значок в layout/BirthInput.tsx): пустой открывается сразу на выборе года (около 1990),
+   * дальше месяц и день — без листания десятилетий; «Сегодня» не нужна, набирают дату в самом поле.
    */
   birth?: boolean
   /** Отметки дней по дате ('2026-11-20'): где у врача есть свободное время (календарь «Новой записи») */
@@ -235,7 +235,8 @@ export function DateInput({ value, onChange, min, max, required, name, disabled,
     <div ref={pop} id={dialogId} role="dialog" aria-modal={sheet || undefined} aria-label={label ?? t.pick}
       className={`date-pop${sheet ? ' sheet' : ''}`} onKeyDown={onKey}
       style={sheet || !place ? undefined : { left: place.left, top: place.top, bottom: place.bottom }}>
-      <div className="date-typed">
+      {/* Дату рождения набирают в самом поле (layout/BirthInput.tsx) — здесь только выбор */}
+      {!birth && <div className="date-typed">
         <input inputMode="numeric" autoComplete="off" placeholder="ДД.ММ.ГГГГ" aria-label={t.typeIn} value={typed} maxLength={10}
           aria-invalid={typed.length === 10 && !typedValid ? true : undefined}
           onChange={(e) => {
@@ -248,7 +249,7 @@ export function DateInput({ value, onChange, min, max, required, name, disabled,
             if (e.key === 'Enter') e.preventDefault()
           }} />
         {typed.length === 10 && !typedValid && <span className="error small" role="alert">{t.badDate}</span>}
-      </div>
+      </div>}
       {mode === 'days' ? (
         <>
           <div className="date-pop-head">
@@ -321,7 +322,7 @@ export function DateInput({ value, onChange, min, max, required, name, disabled,
       <button ref={button} id={id} type="button" disabled={disabled} aria-haspopup="dialog" aria-expanded={open}
         aria-controls={open ? dialogId : undefined} data-value={value}
         aria-label={label ?? (iconOnly ? t.pick : undefined)} title={iconOnly ? t.pick : undefined}
-        className={['date-input', iconOnly ? 'icon-only' : '', value ? '' : 'empty', className].filter(Boolean).join(' ')}
+        className={['date-input', iconOnly ? 'icon-only' : '', className].filter(Boolean).join(' ')}
         onClick={() => (open ? close() : show())}
         onKeyDown={(e) => {
           if (open && e.key === 'Escape') {
