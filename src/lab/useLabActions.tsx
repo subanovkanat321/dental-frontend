@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react'
 import type { Schemas } from '../api/client'
 import { ask } from '../lib/confirm'
 import { useDeleteOrder, useOrderStatus, usePay, type LabOrder } from './api'
-import { PayDialog, ReworkDialog } from './LabDialogs'
+import { PayDialog, ReworkDialog, UnpayDialog } from './LabDialogs'
 import { LabOrderDialog } from './LabOrderDialog'
 import type { LabActions } from './LabRow'
 import { FittingPrompt, SendDialog } from './LabSend'
@@ -25,6 +25,7 @@ export function useLabActions(me: Me, onOpenPatient?: (patientId: number) => voi
   const [editing, setEditing] = useState<LabOrder | null>(null)
   const [rework, setRework] = useState<LabOrder | null>(null)
   const [paying, setPaying] = useState<{ order: LabOrder; fromLab: boolean } | null>(null)
+  const [unpaying, setUnpaying] = useState<LabOrder | null>(null)
   const [sending, setSending] = useState<{ order: LabOrder; mode: 'wa' | 'link' } | null>(null)
   const [arrived, setArrived] = useState<LabOrder | null>(null)
   const [fitted, setFitted] = useState<LabOrder | null>(null)
@@ -46,9 +47,8 @@ export function useLabActions(me: Me, onOpenPatient?: (patientId: number) => voi
     onPay: (o) => setPaying({ order: o, fromLab: false }),
     onRecord: (o) => setPaying({ order: o, fromLab: true }),
     onUnpay: async (o) => {
-      if (await ask(`Отменить оплату технику${o.expenseId ? ' и удалить расход' : ''}?`, { ok: 'Отменить оплату', danger: true })) {
-        pay.mutate({ id: o.id, paid: false })
-      }
+      if (o.expenseId != null) setUnpaying(o)
+      else if (await ask('Отменить оплату технику?', { ok: 'Отменить оплату', danger: true })) pay.mutate({ id: o.id, paid: false })
     },
     onOpenPatient,
     onDelete: async (o) => {
@@ -61,6 +61,7 @@ export function useLabActions(me: Me, onOpenPatient?: (patientId: number) => voi
       {editing && <LabOrderDialog key={editing.id} me={me} order={editing} onClose={() => setEditing(null)} />}
       {rework && <ReworkDialog order={rework} onClose={() => setRework(null)} />}
       {paying && <PayDialog order={paying.order} fromLab={paying.fromLab} onClose={() => setPaying(null)} />}
+      {unpaying && <UnpayDialog order={unpaying} onClose={() => setUnpaying(null)} />}
       {sending && <SendDialog order={sending.order} mode={sending.mode} me={me} onClose={() => setSending(null)} />}
       {arrived && <FittingPrompt order={arrived} onBook={onBook} onClose={() => setArrived(null)} />}
       {fitted && <BillPrompt key={fitted.id} order={fitted} onClose={closeBill} />}

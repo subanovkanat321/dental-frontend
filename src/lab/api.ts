@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api, fetchBlob, unwrap, type ApiError, type Schemas } from '../api/client'
+import { refreshExpenses } from '../cash/expenses'
 
 export type LabOrder = Schemas['LabOrderView']
 export type LabOrderDraft = Schemas['LabOrderDraft']
@@ -8,11 +9,12 @@ export type Lab = Schemas['LabView']
 export type LabDraft = Schemas['LabDraft']
 export type LabStatus = LabOrder['status']
 export type LabKind = LabOrder['kind']
+export type Expense = Schemas['ExpensesExpense']
 
 /** Все запросы «Лаборатории» — под одним ключом: изменили заказ — обновились раздел, карточки пациента и приёма и долги. */
 export const LAB = ['lab'] as const
 
-export type OrderFilter = { fitted?: boolean; labId?: number; doctorId?: number; patientId?: number; appointmentId?: number }
+export type OrderFilter = { fitted?: boolean; labId?: number; /** Только работы, у которых лаборатория не указана */ noLab?: boolean; doctorId?: number; patientId?: number; appointmentId?: number }
 
 export function useLabOrders(params: OrderFilter, enabled = true) {
   return useQuery({
@@ -60,6 +62,15 @@ export function useLabDebts(enabled: boolean) {
   })
 }
 
+/** Расходы на техника за последние месяцы, по которым работа в «Лаборатории» ещё не заведена. */
+export function useExpensesWithoutWork(enabled: boolean) {
+  return useQuery({
+    queryKey: [...LAB, 'expenses'],
+    queryFn: () => unwrap(api.GET('/api/lab-orders/expenses')),
+    enabled,
+  })
+}
+
 /** Будущие приёмы пациента — выбрать примерку. */
 export function useVisits(patientId: number | undefined) {
   return useQuery({
@@ -84,7 +95,7 @@ export function draftOf(o: LabOrder, patch: Partial<LabOrderDraft> = {}): LabOrd
   }
 }
 
-/** Лаборатория по умолчанию в новом наряде: последняя этого врача, иначе клиники (V339). */
+/** Лаборатория по умолчанию в новом наряде: labId — последняя этого врача, иначе клиники (V339); labIds — последние самого врача. */
 export function useRecentLab(doctorId: number | undefined, enabled = true) {
   return useQuery({
     queryKey: [...LAB, 'recent', doctorId],
@@ -99,14 +110,21 @@ function useInvalidate() {
   return () => client.invalidateQueries({ queryKey: LAB })
 }
 
-/** Создать (id нет) или изменить заказ. */
+/** Вместе с работой записался (или пропал) расход: перечитать и «Кассу», и «Зарплату» ({@link refreshExpenses} — и лабораторию). */
+function useRefreshMoney() {
+  const client = useQueryClient()
+  return () => refreshExpenses(client)
+}
+
+/** Создать (id нет) или изменить заказ. «Уже заплатили» — сразу и расход. */
 export function useSaveOrder() {
   const done = useInvalidate()
+  const withMoney = useRefreshMoney()
   return useMutation<LabOrder, ApiError, { id?: number; body: LabOrderDraft }>({
     mutationFn: ({ id, body }) => unwrap(id == null
       ? api.POST('/api/lab-orders', { body })
       : api.PUT('/api/lab-orders/{id}', { params: { path: { id } }, body })),
-    onSuccess: done,
+    onSuccess: (_, { body }) => (body.paid || body.expenseId != null ? withMoney() : done()),
   })
 }
 
@@ -119,20 +137,16 @@ export function useOrderStatus() {
 }
 
 /**
- * «Оплатить технику» / «Записать расход» (expense — записать расход; priceSom — сумма, которую подтвердил сотрудник: станет
- * ценой работы) и «Отменить оплату».
+ * «Оплатить технику» / «Записать расход» (expense — записать новый расход; expenseId — он уже записан, связать с ним; priceSom —
+ * сумма, которую подтвердил сотрудник: станет ценой работы) и «Отменить оплату» (keepExpense — расход остаётся).
  */
 export function usePay() {
-  const client = useQueryClient()
-  return useMutation<LabOrder, ApiError, { id: number; paid: boolean; expense?: boolean; priceSom?: number }>({
-    mutationFn: ({ id, paid, expense, priceSom }) => unwrap(paid
-      ? api.POST('/api/lab-orders/{id}/pay', { params: { path: { id } }, body: priceSom == null ? { expense } : { expense, priceSom } })
-      : api.DELETE('/api/lab-orders/{id}/pay', { params: { path: { id } } })),
-    onSettled: () => {
-      void client.invalidateQueries({ queryKey: LAB })
-      // Расход появился или пропал — «Расходы» в «Кассе»
-      void client.invalidateQueries({ queryKey: ['expenses'] })
-    },
+  const done = useRefreshMoney()
+  return useMutation<LabOrder, ApiError, { id: number; paid: boolean; expense?: boolean; expenseId?: number; priceSom?: number; keepExpense?: boolean }>({
+    mutationFn: ({ id, paid, keepExpense, ...body }) => unwrap(paid
+      ? api.POST('/api/lab-orders/{id}/pay', { params: { path: { id } }, body })
+      : api.DELETE('/api/lab-orders/{id}/pay', { params: { path: { id }, query: { keepExpense } } })),
+    onSettled: done,
   })
 }
 

@@ -12,7 +12,7 @@ import { useEffect, useRef, useState } from 'react'
 import { TaskDialog } from '../tasks/TaskDialog'
 import { AppointmentLabOrder } from '../lab/AppointmentLabOrder'
 import { DocumentPack } from '../print/DocumentPack'
-import { AppointmentLab } from '../lab/AppointmentLab'
+import { PatientTechnician } from '../lab/PatientTechnician'
 import { VisitPrescriptions } from './VisitPrescriptions'
 
 import { SourceLine } from '../patients/SourceLine'
@@ -52,7 +52,6 @@ import { seesDebts, seesPatientDebts, usePatientDebts } from '../lib/debt'
 import { mainActionKind, type MainKind } from './mainAction'
 import { shortName } from '../lab/text'
 import { useMedAlert } from '../lib/medAlerts'
-import { PatientExpensesFold } from '../patients/PatientExpenses'
 import type { Slot } from './NewAppointmentPanel'
 import { StatusPill } from './StatusPill'
 import { EditButton } from '../layout/EditButton'
@@ -94,8 +93,7 @@ type Status = NonNullable<Schemas['AppointmentRequestsChangeStatus']['status']>
  * действие состояния (mainAction.ts) → блок момента: до прихода — ответ пациента, после — оплата → услуга
  * и комментарий («О записи» свёрнуто после визита); после приёма под оплатой — «Отправить пациенту» (SendBundle) →
  * «Приём» для врача по приоритету: продолжение лечения → заметка и диктовка → «Зубы» → «План лечения» →
- * «Материалы» → «Расход (техник, лаборатория)» → лаборатория на этот приём (если есть работа) → «Снимки»
- * (раскрывашками).
+ * «Материалы» → «Техник и лаборатория» (работы пациента и деньги за них) → «Снимки» (раскрывашками).
  *
  * Только главное (2026-12-11, владелец о карточке на телефоне: «каша… лишние кнопки (задачи) не нужны, оставь только
  * основное»): пустые «＋ …» на карточке не стоят. Всё редкое — в одном «⋯» (`cardMenu`; телефон — внизу или в шапке,
@@ -524,6 +522,12 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
     </>
   )
   const patientId = a.patient.id
+  // «Техник и лаборатория»: суммы — врачу и руководителю; ассистенту, регистратуре и до приёма — только если работы есть
+  const seesExpenses = seesMoney && Boolean(me.admin || me.doctorId != null)
+  const technician = patientId != null && (
+    <PatientTechnician appointment={a} me={me} patient={a.patient} doctorId={a.doctorId} money={seesExpenses} canOrder={!desk}
+      quiet={!seesExpenses || !visitTools} />
+  )
   const teethReadOnly = lockedForMe(a, me) || !(seesAllMoney(me) || (a.doctorId != null && a.doctorId === me.doctorId))
   const stepSection = stepMode && (
     <VisitSteps appointment={a} prices={!isAssistant(me)} phone={phone}
@@ -544,8 +548,7 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
             {servicesBlock}
             <VisitPrescriptions appointment={a} />
             <Supplies appointment={a} me={me} />
-            {seesMoney && (me.admin || me.doctorId != null) && <PatientExpensesFold patient={a.patient} me={me} doctorId={a.doctorId} />}
-            <AppointmentLab appointment={a} me={me} />
+            {technician}
           </>
         ),
         summary: <VisitChecklist appointment={a} />,
@@ -583,13 +586,9 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
           )}
           {/* Материалы списывает врач или ассистент — регистратуре не показываем */}
           {canEdit && visitTools && !desk && <Supplies appointment={a} me={me} />}
-          {/* Расход по пациенту (техник, лаборатория) — врачу часто, поэтому не под «Ещё»; как «Материалы» — уже во время
-              приёма, не только после «состоялся». Регистратуре и ассистенту нет (у них нет своих расходов) */}
-          {canEdit && visitTools && seesMoney && a.patient.id != null && (me.admin || me.doctorId != null) && (
-            <PatientExpensesFold patient={a.patient} me={me} doctorId={a.doctorId} />
-          )}
-          {/* Заказы лаборатории на этот приём (примерка) — только если есть такая работа */}
-          {canEdit && visitTools && a.patient.id ? <AppointmentLab appointment={a} me={me} /> : null}
+          {/* Работа технику и деньги за неё — врачу часто, поэтому не под «Ещё»; как «Материалы» — уже во время приёма, не
+              только после «состоялся» */}
+          {canEdit && visitTools && technician}
     </>
   )
   // Руководитель на чужом приёме (не врач и не его ассистент) — клиническое одной строкой «Приём ›», раскрыть — нажатием
@@ -830,8 +829,8 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
         <p className="appt-chair-mark" role="note"><span aria-hidden="true">🪑 </span>{colleagueMarkText(colleague)}</p>
       )}
       {/* Примерка на этот приём: работа пришла? Нет — предупреждение и «WhatsApp технику». До приёма — здесь,
-          наверху (успеть позвонить технику); на приёме и после — в секции «Приём», после расхода */}
-      {a.patient.id && canEdit && !visitTools ? <AppointmentLab appointment={a} me={me} /> : null}
+          наверху (успеть позвонить технику); на приёме и после — в секции «Приём» */}
+      {canEdit && !visitTools ? technician : null}
       {!doctorView && patientExtras}
       {/* Оценка и отзыв пациента — всем, и врачу на приёме */}
       {a.rating != null && (

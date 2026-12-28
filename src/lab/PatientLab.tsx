@@ -32,7 +32,7 @@ export function PatientLab({ me, patient, adding, onAdding, onBook }: {
   const shown = [...all.filter((o) => o.status !== 'FITTED'), ...all.filter((o) => o.status === 'FITTED').slice(-3)]
   // Кнопка снаружи и работ нет — пустой секции нет, только окно заказа
   if (onAdding && !shown.length && !error) {
-    return creating ? <LabOrderDialog me={me} preset={{ patient }} onClose={close} /> : null
+    return creating ? <LabOrderDialog me={me} preset={{ patient, short: true }} onClose={close} /> : null
   }
   return (
     <section className="patient-lab" aria-label="Лаборатория пациента">
@@ -47,7 +47,7 @@ export function PatientLab({ me, patient, adding, onAdding, onBook }: {
         </ul>
       )}
       {error && <p className="error" role="alert">{error.message}</p>}
-      {creating && <LabOrderDialog me={me} preset={{ patient }} onClose={close} />}
+      {creating && <LabOrderDialog me={me} preset={{ patient, short: true }} onClose={close} />}
       {dialogs}
     </section>
   )

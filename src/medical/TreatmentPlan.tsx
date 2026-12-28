@@ -297,7 +297,7 @@ export function TreatmentPlan({ patient, prefill = null, readOnly, heading = tru
       {multi && sum && <p className="plan-variant-sum">Итого по варианту: <b className="num">{sum}</b></p>}
       {toLab && me && (
         <LabOrderDialog me={me} preset={{ patient: { id: patient.id, fullName: patient.fullName }, kind: labKindOf(toLab.title) ?? undefined,
-          teeth: toLab.tooth != null ? String(toLab.tooth) : undefined }} onClose={() => setToLab(null)} />
+          teeth: toLab.tooth != null ? String(toLab.tooth) : undefined, short: true }} onClose={() => setToLab(null)} />
       )}
       {discounting && (
         <PlanDiscountForm patientId={patientId} policy={policy.data}

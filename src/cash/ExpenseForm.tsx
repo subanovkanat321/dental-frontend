@@ -18,14 +18,16 @@ function errorText(e: ApiError | null): string | null {
  * Статья расхода: список готовых и своих + «Другое — своя статья». Одна для «Касса → Расходы», «＋ Расход»
  * в «Деньгах» и расходов по пациенту — статьи не расходятся на «лаборатория» и «Лаборатория».
  */
-export function CategoryPick({ value, other, onChange, onOther }: {
+export function CategoryPick({ value, other, without, onChange, onOther }: {
   value: string
   other: string
+  /** Статья, которой здесь не место */
+  without?: string
   onChange: (v: string) => void
   onOther: (v: string) => void
 }) {
   const categories = useCategories()
-  const cats = [...(categories.data?.standard ?? []), ...(categories.data?.own ?? [])]
+  const cats = [...(categories.data?.standard ?? []), ...(categories.data?.own ?? [])].filter((c) => c !== without)
   return (
     <>
       <Select aria-label="Статья" required value={value} onChange={(e) => onChange(e.target.value)}>

@@ -8,8 +8,8 @@ type Appointment = Schemas['AppointmentView']
 type Me = Schemas['BookingViewsMe']
 
 /**
- * «⋯ → Заказ в лабораторию» из карточки приёма (2026-12-17): тот же заказ-наряд, что в разделе «Лаборатория», но уже
- * заполненный по этому приёму — пациент, врач и работы по зубам приёма ({@link visitWorks}: этапы плана с коронкой, мостом,
+ * «＋ Работа технику» и «⋯ → Заказ в лабораторию» из карточки приёма (2026-12-17): тот же заказ-наряд, что в разделе «Лаборатория»,
+ * но сначала — главное (с 2026-12-28 вместе с деньгами технику), и уже заполненный по этому приёму — пациент, врач и работы по зубам приёма ({@link visitWorks}: этапы плана с коронкой, мостом,
  * виниром… на отмеченных зубах). Пока зубы и план грузятся — окна нет (доли секунды); не загрузились (нет прав на медкарту) —
  * окно с одной пустой работой, как раньше.
  */
@@ -30,6 +30,6 @@ export function AppointmentLabOrder({ me, appointment: a, onClose }: { me: Me; a
   return (
     <LabOrderDialog me={me} onClose={onClose}
       preset={{ patient: { id: patientId, fullName: a.patient.fullName }, doctorId: a.doctorId,
-        appointment: { id: a.id, startAt: a.startAt, status: a.status }, works }} />
+        appointment: { id: a.id, startAt: a.startAt, status: a.status }, works, short: true }} />
   )
 }

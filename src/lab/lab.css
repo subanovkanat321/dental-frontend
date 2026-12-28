@@ -27,6 +27,33 @@
 .patient-lab-head h3 { margin: 0; }
 .patient-lab-head .btn { margin-left: auto; }
 
+/* «Техник и лаборатория»: работы карточками, расходы строками; главное — «＋ Работа технику», прочее — тихими ссылками */
+.tech { display: grid; gap: 10px; }
+.tech p { margin: 0; }
+.tech-loose { display: grid; gap: 6px; }
+.tech-add { justify-self: start; }
+.tech-more { justify-self: start; min-height: 32px; }
+.tech-flat { display: grid; gap: 10px; }
+.tech-flat h3 { margin: 0; }
+.tech-flat h3 .hint { font-weight: 400; font-size: .9rem; }
+.lab-lines { display: grid; margin: 0; padding: 0; list-style: none; }
+.lab-lines li { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 6px 0; border-top: 1px solid var(--separator); }
+.lab-lines li:first-child { border-top: 0; }
+.lab-lines li > form { flex: 1; min-width: 0; }
+.lab-line-what { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.lab-lines .btn { flex: none; }
+
+/* «Работа технику»: расход, из которого её заводят, и деньги */
+.lab-from { display: grid; gap: 6px; padding: 10px 12px; border-radius: 12px; background: var(--sunken); }
+.lab-from p { margin: 0; overflow-wrap: anywhere; }
+.lab-from-match { display: grid; justify-items: start; gap: 8px; padding-top: 8px; border-top: 1px solid var(--line-strong); }
+.lab-money { display: grid; gap: 8px; }
+.lab-money p { margin: 0; }
+.lab-details { justify-self: start; min-height: 44px; text-align: left; }
+.lab-ways { display: grid; gap: 2px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.lab-ways legend { margin-bottom: 4px; padding: 0; color: var(--hint); font-size: .9rem; }
+.lab-ways .check { min-height: 44px; }
+
 /* Карточка приёма: работа на эту примерку */
 .appt-lab { display: grid; gap: 6px; }
 .appt-lab p { margin: 0; }
@@ -81,6 +108,7 @@
 .lab-card-title { color: var(--hint); overflow-wrap: anywhere; }
 .lab-card-title strong { color: var(--text); }
 .lab-card-title .nowrap { white-space: nowrap; }
+.lab-card-open strong { overflow-wrap: anywhere; }
 .lab-card-patient { font-weight: 600; overflow-wrap: anywhere; }
 .lab-badge { flex: none; display: inline-block; padding: 3px 10px; border-radius: 999px; background: var(--sunken); color: var(--text); font-size: .85rem;
   font-weight: 500; white-space: nowrap; }

@@ -11,16 +11,16 @@ import { quantityOf, type WorkDraft } from './workDraft'
 const kindOf = (p: LabPrice) => /ортодонт/i.test(p.section ?? '') ? 'ORTHO' : labKindOf(p.name)
 
 /** Работы прайса для выбранного вида; единицы моста лаборатории считают коронками — у моста видны и они. */
-export function pricesFor(kind: LabKind, prices: readonly LabPrice[]): LabPrice[] {
-  return prices.filter((p) => {
+export function pricesFor(kind: LabKind | null, prices: readonly LabPrice[]): LabPrice[] {
+  return kind == null ? [] : prices.filter((p) => {
     const own = kindOf(p)
     return kind === 'OTHER' ? own == null : own === kind || kind === 'BRIDGE' && own === 'CROWN'
   })
 }
 
 /** «Коронка циркониевая» → «циркониевая»: вид в наряде уже назван. Одно слово вида («Винир») — материала нет. */
-export function materialOf(kind: LabKind, name: string): string {
-  if (named(kind)) return name
+export function materialOf(kind: LabKind | null, name: string): string {
+  if (kind == null || named(kind)) return name
   const word = KINDS.map(([, label]) => label).find((label) => name.toLowerCase().startsWith(label.toLowerCase()))
   const rest = word ? name.slice(word.length).trim() : name
   // «E-max» остаётся как есть, «Съёмный протез» — с маленькой: внутри строки наряда
@@ -28,7 +28,7 @@ export function materialOf(kind: LabKind, name: string): string {
 }
 
 /** Сколько раз взять цену: «за зуб» — количество наряда, «за работу» и «за челюсть» — сколько их в «Зубах»; двум капам — две. */
-const times = (w: WorkDraft, per: LabPrice['per']) => per === 'UNIT' || (w.qty != null && !perTooth(w.kind)) ? quantityOf(w)
+const times = (w: WorkDraft, per: LabPrice['per']) => per === 'UNIT' || (w.qty != null && w.kind != null && !perTooth(w.kind)) ? quantityOf(w)
   : perUnits(per, w.teeth.trim() || (w.kind === 'ORTHO' ? orthoJaws(w.kindNote).join(', ') : ''))
 
 /** Наряд целиком по прайсу; хоть у одной работы цены нет — null: неполную сумму не подставляем. */

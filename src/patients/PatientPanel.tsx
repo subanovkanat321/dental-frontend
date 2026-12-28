@@ -33,11 +33,11 @@ import { AdvanceBox } from './AdvanceBox'
 import { advanceText, useAdvance } from './advance'
 import { PatientTasks } from '../tasks/PatientTasks'
 import { PatientLab } from '../lab/PatientLab'
+import { PatientTechnician } from '../lab/PatientTechnician'
 import { GuardianBox } from './GuardianBox'
 import { TelegramWaiting } from './TelegramWaiting'
 import { BirthLine } from './BirthLine'
 import { KidInfo } from './KidInfo'
-import { PatientExpenses } from './PatientExpenses'
 import { ContractBox } from '../contract/ContractBox'
 import { LineIcon } from '../layout/LineIcon'
 import { Loading } from '../layout/Loading'
@@ -431,7 +431,7 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
               ? <button key={d.appointmentId} type="button" className={`btn debt-line tone-${debt.tone}`} onClick={() => onOpenAppointment(d.appointmentId)}>{text}</button>
               : <p key={d.appointmentId} className={`tone-${debt.tone}`}>{text}</p>
           })}
-          {staff && patient && <PatientExpenses patient={patient} me={me} />}
+          {staff && patient && <PatientTechnician me={me} patient={patient} money flat />}
         </section>
       )}
 
