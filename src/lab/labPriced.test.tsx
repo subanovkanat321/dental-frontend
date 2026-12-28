@@ -34,7 +34,7 @@ function backend(labs = [lab(5, 'Дент-Арт Проба', 'dent-art')]) {
   }
   server.use(
     http.get('*/api/labs', () => HttpResponse.json(labs)),
-    http.get('*/api/labs/recent', () => HttpResponse.json({ labId: 5 } satisfies Schemas['LabControllerRecentLab'])),
+    http.get('*/api/labs/recent', () => HttpResponse.json({ labId: 5, labIds: [5] } satisfies Schemas['LabControllerRecentLab'])),
     http.get('*/web/labs/:code', () => HttpResponse.json(site)),
     http.get('*/api/appointments/by-patient/:id', () => HttpResponse.json([])),
     http.post('*/api/lab-orders', save),
@@ -48,7 +48,7 @@ function open(ui: React.ReactElement) {
   return userEvent.setup()
 }
 const openNew = () => open(<LabOrderDialog me={me} preset={{ patient: { id: 10, fullName: 'Бакыт Тестов' } }} onClose={() => {}} />)
-const priceField = () => screen.getByLabelText('Цена технику, сом')
+const priceField = () => screen.getByLabelText('Цена, сом')
 const prices = () => within(screen.getByRole('group', { name: 'По прайсу лаборатории' }))
 
 test('Работу выбрали из прайса — материал, сумма и срок сами; вписали свою цену — она и остаётся', async () => {
@@ -68,7 +68,7 @@ test('Работу выбрали из прайса — материал, сум
   expect(priceField()).toHaveValue('')
   const second = within(screen.getByRole('group', { name: 'Работа 2' }))
   await user.click(second.getByRole('button', { name: 'Винир' }))
-  await user.click(second.getByRole('button', { name: /^Винир E-max/ }))
+  // Винир в прайсе один — цена сама
   expect(priceField()).toHaveValue('30000')
   await user.clear(priceField())
   await user.type(priceField(), '28000')

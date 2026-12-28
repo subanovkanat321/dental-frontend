@@ -26,7 +26,7 @@ export function ToothLab({ patient, number, plan, appointment }: {
       <button type="button" className="btn small tooth-lab" onClick={() => setOpen(true)}>🧪 В лабораторию</button>
       {open && (
         <LabOrderDialog me={me} onClose={() => setOpen(false)}
-          preset={{ patient, works: [toothWork(number, plan ?? [])], doctorId: appointment?.doctorId,
+          preset={{ patient, works: [toothWork(number, plan ?? [])], doctorId: appointment?.doctorId, short: true,
             appointment: appointment ? { id: appointment.id, startAt: appointment.startAt, status: appointment.status } : undefined }} />
       )}
     </>

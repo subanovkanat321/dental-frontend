@@ -13812,6 +13812,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/lab-orders/expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["expenses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/lab-orders/debts": {
         parameters: {
             query?: never;
@@ -18391,7 +18407,7 @@ export interface components {
             /** Format: int64 */
             doctorId?: number;
             /** Format: int64 */
-            labId: number;
+            labId?: number;
             /** @enum {string} */
             kind: "CROWN" | "BRIDGE" | "VENEER" | "INLAY" | "DENTURE" | "SPLINT" | "ORTHO" | "OTHER";
             kindNote?: string;
@@ -18399,7 +18415,7 @@ export interface components {
             /** Format: date */
             sentOn?: string;
             /** Format: date */
-            dueOn: string;
+            dueOn?: string;
             /** Format: int64 */
             fittingAppointmentId?: number;
             /** Format: int32 */
@@ -18414,6 +18430,13 @@ export interface components {
             more?: components["schemas"]["LabWorkDraft"][];
             /** Format: time-local */
             dueAt?: string;
+            /** @enum {string} */
+            status?: "SENT" | "READY" | "FITTED" | "REWORK";
+            paid?: boolean;
+            /** Format: int64 */
+            expenseId?: number;
+            /** Format: int64 */
+            appointmentId?: number;
         };
         LabWorkDraft: {
             /** @enum {string} */
@@ -18434,8 +18457,8 @@ export interface components {
             doctorId: number;
             doctorName: string;
             /** Format: int64 */
-            labId: number;
-            labName: string;
+            labId?: number;
+            labName?: string;
             labPhone?: string;
             labWhatsapp?: string;
             /** @enum {string} */
@@ -18497,6 +18520,8 @@ export interface components {
             works: components["schemas"]["LabWorkView"][];
             /** Format: time-local */
             dueAt?: string;
+            /** Format: int64 */
+            appointmentId?: number;
         };
         LabWorkView: {
             /** @enum {string} */
@@ -22469,6 +22494,8 @@ export interface components {
             expense?: boolean;
             /** Format: int32 */
             priceSom?: number;
+            /** Format: int64 */
+            expenseId?: number;
         };
         LabControllerLabLink: {
             url: string;
@@ -27221,6 +27248,7 @@ export interface components {
         LabControllerRecentLab: {
             /** Format: int64 */
             labId?: number;
+            labIds: number[];
         };
         LabClientViewsIncoming: {
             /** Format: int64 */
@@ -27266,8 +27294,8 @@ export interface components {
         };
         LabControllerDebt: {
             /** Format: int64 */
-            labId: number;
-            name: string;
+            labId?: number;
+            name?: string;
             /** Format: int64 */
             som: number;
             /** Format: int32 */
@@ -27277,6 +27305,8 @@ export interface components {
             /** Format: int64 */
             totalSom: number;
             labs: components["schemas"]["LabControllerDebt"][];
+            /** Format: int64 */
+            comingSom: number;
         };
         ImplantsRegistry: {
             implants: components["schemas"]["ImplantsRegistryRow"][];
@@ -32998,7 +33028,9 @@ export interface operations {
     };
     delete_18: {
         parameters: {
-            query?: never;
+            query?: {
+                keepExpense?: boolean;
+            };
             header?: never;
             path: {
                 id: number;
@@ -45155,6 +45187,7 @@ export interface operations {
             query?: {
                 fitted?: boolean;
                 labId?: number;
+                noLab?: boolean;
                 doctorId?: number;
                 patientId?: number;
                 appointmentId?: number;
@@ -45254,7 +45287,9 @@ export interface operations {
     };
     unpay_1: {
         parameters: {
-            query?: never;
+            query?: {
+                keepExpense?: boolean;
+            };
             header?: never;
             path: {
                 id: number;
@@ -54723,6 +54758,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LabControllerVisit"][];
+                };
+            };
+        };
+    };
+    expenses: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExpensesExpense"][];
                 };
             };
         };

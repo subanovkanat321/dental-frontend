@@ -82,7 +82,7 @@ function open(ui: React.ReactElement, page?: string) {
   const lab: Schemas['LabView'] = { id: 5, name: 'Дент-Арт Проба', phone: '996555111222', archived: false, boardLink: false, notified: false, page }
   server.use(
     http.get('*/api/labs', () => HttpResponse.json([lab])),
-    http.get('*/api/labs/recent', () => HttpResponse.json({ labId: 5 } satisfies Schemas['LabControllerRecentLab'])),
+    http.get('*/api/labs/recent', () => HttpResponse.json({ labId: 5, labIds: [5] } satisfies Schemas['LabControllerRecentLab'])),
     http.get('*/web/labs/:code', () => HttpResponse.json({ code: 'dent-art', name: lab.name, phone: lab.phone!, photos: [], prices } satisfies Schemas['LabSitesSite'])),
     http.get('*/api/appointments/by-patient/:id', () => HttpResponse.json([])),
     http.post('*/api/lab-orders', save),
@@ -110,11 +110,11 @@ test('Заказ ортодонта: аппарат из прайса с цен�
   for (const d of ['кламмеры', 'верх', 'низ']) await user.click(group('Челюсть и детали').getByRole('button', { name: d }))
   expect(screen.getByLabelText('Что именно')).toHaveValue('Пластинка с винтом, верх, низ, кламмеры')
   expect(screen.getByRole('status', { name: 'Количество' })).toHaveTextContent('2')
-  expect(screen.getByLabelText('Цена технику, сом')).toHaveValue('9000')
+  expect(screen.getByLabelText('Цена, сом')).toHaveValue('9000')
   await user.click(screen.getByRole('button', { name: 'голубой' }))
   // Дописали руками — аппарат тот же, цена остаётся
   await user.type(screen.getByLabelText('Что именно'), ', тонкая')
-  expect(screen.getByLabelText('Цена технику, сом')).toHaveValue('9000')
+  expect(screen.getByLabelText('Цена, сом')).toHaveValue('9000')
   await user.type(screen.getByLabelText('Время готовности'), '15:00')
   await user.click(screen.getByRole('button', { name: 'Сохранить' }))
   await waitForSlow(() => expect(sent).toHaveLength(1))

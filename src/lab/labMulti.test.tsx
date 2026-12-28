@@ -40,7 +40,7 @@ function backend(labs: Schemas['LabView'][] = [lab], recent?: number) {
   const created: Schemas['LabOrderDraft'][] = []
   server.use(
     http.get('*/api/labs', () => HttpResponse.json(labs)),
-    http.get('*/api/labs/recent', () => HttpResponse.json({ labId: recent } satisfies Schemas['LabControllerRecentLab'])),
+    http.get('*/api/labs/recent', () => HttpResponse.json({ labId: recent, labIds: recent ? [recent] : [] } satisfies Schemas['LabControllerRecentLab'])),
     http.post('*/api/lab-orders', async ({ request }) => {
       const body = (await request.json()) as Schemas['LabOrderDraft']
       created.push(body)

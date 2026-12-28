@@ -38,7 +38,6 @@ import { GuardianBox } from './GuardianBox'
 import { TelegramWaiting } from './TelegramWaiting'
 import { BirthLine } from './BirthLine'
 import { KidInfo } from './KidInfo'
-import { PatientExpenses } from './PatientExpenses'
 import { ContractBox } from '../contract/ContractBox'
 import { LineIcon } from '../layout/LineIcon'
 import { Loading } from '../layout/Loading'
@@ -115,8 +114,8 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
   const [contractAsked, setContractAsked] = useState<{ id: number; n: number } | null>(null)
   // «Деньги»: открытая форма — напомнить о долге или «обещал оплатить» (напомнить можно и из «Связаться»)
   const [debtForm, setDebtForm] = useState<'remind' | 'promise' | null>(null)
-  // Окно «＋ Задача» или «＋ Заказ в лабораторию» из строки ссылок
-  const [adding, setAdding] = useState<'task' | 'lab' | null>(null)
+  // Окно «＋ Задача» из «⋯»
+  const [addingTask, setAddingTask] = useState(false)
   // «⋯ → Документы пациенту»: договор, план, акт, квитанция, рекомендации — одним PDF (2026-12-17)
   const [docsOpen, setDocsOpen] = useState(false)
   // «⋯ → Ссылка «Приведи друга»» — открыть «Прочее» со ссылкой для друзей (2026-11-24)
@@ -334,7 +333,7 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
             )}
             {/* Редкие действия — в «⋯»: договор с пациентом (по желанию клиники, V209) */}
             {patient && (
-              <MoreActions title={patient.fullName ?? 'Пациент'} onTask={() => setAdding('task')} onLab={labs ? () => setAdding('lab') : undefined}
+              <MoreActions title={patient.fullName ?? 'Пациент'} onTask={() => setAddingTask(true)}
                 onReferral={() => { setTab('more'); setReferralLink(true) }}
                 onContract={mine && !isAssistant(me) ? () => {
                   setTab('more')
@@ -431,10 +430,10 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
           всегда: появлялись бы только на широком — при повороте планшета форма внутри вкладки теряла бы набранное */}
       <div className="pc-side">
         {wide && <NextVisits visits={[...upcoming].sort((x, y) => Date.parse(x.startAt) - Date.parse(y.startAt))} doctorName={many ? doctorName : undefined} onOpen={onOpenAppointment} />}
-        {/* «＋ Задача» и «＋ Заказ в лабораторию» — в «⋯» шапки; здесь — открытые задачи и работы техника, если есть */}
+        {/* «＋ Задача» — в «⋯» шапки, здесь — открытые задачи; лаборатория — один блок на всю карточку: заказы, кнопка и прежние расходы */}
         {patient && <TelegramWaiting patientId={patient.id} canLink={Boolean(mine)} />}
-        {patient && <PatientTasks patient={{ id: patient.id, fullName: patient.fullName }} adding={adding === 'task'} onAdding={(on) => setAdding(on ? 'task' : null)} />}
-        {patient && <PatientLab me={me} patient={{ id: patient.id, fullName: patient.fullName }} adding={adding === 'lab'} onAdding={(on) => setAdding(on ? 'lab' : null)}
+        {patient && <PatientTasks patient={{ id: patient.id, fullName: patient.fullName }} adding={addingTask} onAdding={setAddingTask} />}
+        {patient && <PatientLab me={me} patient={{ id: patient.id, fullName: patient.fullName }} canOrder={labs} money={staff}
           onBook={(_, doctorId) => onBook(patient, { doctorId })} />}
         {wide && patient && clinical && medicalOk && <TeethOverview patient={patient} onOpen={(place) => onMedical(patient, place)} />}
         {/* Гарантии на работы: действующие — на виду, обращения и талон; нет гарантий — блока нет */}
@@ -498,7 +497,6 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
                 ? <button key={d.appointmentId} type="button" className={`btn debt-line tone-${debt.tone}`} onClick={() => onOpenAppointment(d.appointmentId)}>{text}</button>
                 : <p key={d.appointmentId} className={`tone-${debt.tone}`}>{text}</p>
             })}
-            {staff && patient && <PatientExpenses patient={patient} me={me} />}
           </section>
         )}
 
@@ -551,17 +549,16 @@ export function PatientPanel({ patientId, me, onClose, onBook, onMedical, onOpen
 }
 
 /**
- * «⋯» в шапке карточки, рядом с ✕: редкие действия с пациентом — «Новая задача», «Заказ в лабораторию» (не регистратуре)
+ * «⋯» в шапке карточки, рядом с ✕: редкие действия с пациентом — «Новая задача»
  * «Оформить договор» (договор по желанию: строки договора у каждого пациента нет; не ассистенту) и «Документы пациенту» (одним PDF). Сверху — имя пациента.
  * Закрывается нажатием мимо, Esc и «назад» телефона — карточка пациента при этом остаётся.
  */
-function MoreActions({ title, onTask, onLab, onReferral, onContract, onDocs, onMerge, onErase }: {
-  title: string; onTask: () => void; onLab?: () => void; onReferral: () => void; onContract?: () => void; onDocs: () => void; onMerge?: () => void; onErase?: () => void
+function MoreActions({ title, onTask, onReferral, onContract, onDocs, onMerge, onErase }: {
+  title: string; onTask: () => void; onReferral: () => void; onContract?: () => void; onDocs: () => void; onMerge?: () => void; onErase?: () => void
 }) {
   // Общее меню действий (layout/ActionMenu): компьютер — карточка у кнопки, телефон — лист; Esc закрывает только меню
   const items: ActionItem[] = [
     { label: 'Новая задача', hint: 'позвонить, напомнить', icon: 'task', onSelect: onTask },
-    ...(onLab ? [{ label: 'В лабораторию', hint: 'заказ-наряд технику', icon: 'lab' as const, onSelect: onLab }] : []),
     { label: 'Ссылка «Приведи друга»', hint: 'отправить пациенту в WhatsApp', icon: 'send' as const, onSelect: onReferral },
     ...(onContract ? [{ label: 'Оформить договор', hint: 'на подпись пациенту', icon: 'contract' as const, onSelect: onContract }] : []),
     { label: 'Документы пациенту', hint: 'договор, план, акт — одним PDF', icon: 'contract' as const, onSelect: onDocs },

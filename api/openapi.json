@@ -5493,6 +5493,14 @@
             "type" : "integer",
             "format" : "int64"
           }
+        }, {
+          "name" : "keepExpense",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
         } ],
         "responses" : {
           "204" : {
@@ -20449,6 +20457,14 @@
             "format" : "int64"
           }
         }, {
+          "name" : "noLab",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        }, {
           "name" : "doctorId",
           "in" : "query",
           "required" : false,
@@ -20598,6 +20614,14 @@
           "schema" : {
             "type" : "integer",
             "format" : "int64"
+          }
+        }, {
+          "name" : "keepExpense",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
           }
         } ],
         "responses" : {
@@ -32638,6 +32662,27 @@
         }
       }
     },
+    "/api/lab-orders/expenses" : {
+      "get" : {
+        "tags" : [ "lab-controller" ],
+        "operationId" : "expenses",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ExpensesExpense"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/lab-orders/debts" : {
       "get" : {
         "tags" : [ "lab-controller" ],
@@ -42733,9 +42778,24 @@
           "dueAt" : {
             "type" : "string",
             "format" : "time-local"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "SENT", "READY", "FITTED", "REWORK" ]
+          },
+          "paid" : {
+            "type" : "boolean"
+          },
+          "expenseId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "appointmentId" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         },
-        "required" : [ "dueOn", "kind", "labId", "patientId" ]
+        "required" : [ "kind", "patientId" ]
       },
       "LabWorkDraft" : {
         "properties" : {
@@ -42931,9 +42991,13 @@
           "dueAt" : {
             "type" : "string",
             "format" : "time-local"
+          },
+          "appointmentId" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         },
-        "required" : [ "canDelete", "canMoney", "createdAt", "doctorId", "doctorName", "dueOn", "id", "kind", "labId", "labName", "number", "overdue", "patientCode", "patientId", "patientName", "reworkCount", "sentOn", "status", "work", "works" ]
+        "required" : [ "canDelete", "canMoney", "createdAt", "doctorId", "doctorName", "dueOn", "id", "kind", "number", "overdue", "patientCode", "patientId", "patientName", "reworkCount", "sentOn", "status", "work", "works" ]
       },
       "LabWorkView" : {
         "properties" : {
@@ -52937,6 +53001,10 @@
           "priceSom" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "expenseId" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         }
       },
@@ -65222,8 +65290,16 @@
           "labId" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "labIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int64"
+            }
           }
-        }
+        },
+        "required" : [ "labIds" ]
       },
       "LabClientViewsIncoming" : {
         "properties" : {
@@ -65357,7 +65433,7 @@
             "format" : "int32"
           }
         },
-        "required" : [ "labId", "name", "orders", "som" ]
+        "required" : [ "orders", "som" ]
       },
       "LabControllerDebts" : {
         "properties" : {
@@ -65370,9 +65446,13 @@
             "items" : {
               "$ref" : "#/components/schemas/LabControllerDebt"
             }
+          },
+          "comingSom" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         },
-        "required" : [ "labs", "totalSom" ]
+        "required" : [ "comingSom", "labs", "totalSom" ]
       },
       "ImplantsRegistry" : {
         "properties" : {

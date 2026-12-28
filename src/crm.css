@@ -171,7 +171,6 @@ span.visit-note { display: block; font-size: .88rem; color: var(--hint); }
 .visit-docs-btn { min-width: 36px; min-height: 32px; padding: 2px 6px; }
 .visit-docs-btn[aria-expanded="true"] { background: var(--accent-soft); }
 .debt-line { justify-content: flex-start; text-align: left; }
-.patient-expenses { display: grid; gap: 6px; }
 .bars.months .bar { flex-direction: column; justify-content: flex-end; align-items: stretch; gap: 2px; text-align: center; }
 .bars.months { height: 110px; }
 .grid-off { position: absolute; left: 0; right: 0; background: var(--hatch), color-mix(in srgb, var(--sunken) 70%, transparent); pointer-events: none; display: flex; align-items: flex-start; justify-content: center; }
@@ -480,6 +479,10 @@ span.visit-note { display: block; font-size: .88rem; color: var(--hint); }
 .lesson-line .btn.lesson-close { width: 40px; padding: 0; justify-content: center; }
 .lesson-line .lesson-topic { flex: 1 1 0; min-width: 0; }
 .sub-form { padding: 12px; border-radius: var(--r-md); background: var(--sunken); }
+/* «Отмена» и главная кнопка — всегда рядом, в один ряд; удаление — тихо и отдельно, чтобы не нажать вместо них */
+.form-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 8px; max-width: 420px; }
+.form-pair .btn { min-height: 44px; }
+.form-remove { justify-self: center; min-height: 44px; color: var(--bad-ink); }
 .supplies-box { display: grid; gap: 6px; padding-top: 10px; border-top: 1px solid var(--separator); }
 .supplies-box .spent { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .add-supply { grid-template-columns: 1fr auto; }
@@ -2357,8 +2360,6 @@ html:has(.pwa-toast) .workspace { padding-bottom: 76px; }
 @media (max-width: 640px) {
   .remind-summary > .btn { width: 100%; }
 }
-.patient-expense-list { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 6px; }
-.patient-expense-list li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; }
 
 /* Снимки медкарты и «Для Instagram» — два разных блока */
 .insta-block { display: grid; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line-strong); }

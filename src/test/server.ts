@@ -339,11 +339,12 @@ export const server = setupServer(
   http.get('*/api/tasks/assignees', () => HttpResponse.json([] satisfies Schemas['TaskControllerAssignee'][])),
   http.get('*/api/tasks', () => HttpResponse.json([] satisfies Schemas['TaskView'][])),
   // Лаборатория (V221): по умолчанию ни работ, ни лабораторий, ни долгов
-  http.get('*/api/lab-orders/debts', () => HttpResponse.json({ totalSom: 0, labs: [] } satisfies Schemas['LabControllerDebts'])),
+  http.get('*/api/lab-orders/debts', () => HttpResponse.json({ totalSom: 0, labs: [], comingSom: 0 } satisfies Schemas['LabControllerDebts'])),
   http.get('*/api/lab-orders/visits', () => HttpResponse.json([] satisfies Schemas['LabControllerVisit'][])),
   // «Добавить в оплату» после «Установлено»: по умолчанию предлагать нечего — окно не появляется
   http.get('*/api/lab-orders/:id/bill', () => HttpResponse.json({ lines: [] } satisfies Schemas['LabBillingOffer'])),
-  http.get('*/api/labs/recent', () => HttpResponse.json({} satisfies Schemas['LabControllerRecentLab'])),
+  http.get('*/api/labs/recent', () => HttpResponse.json({ labIds: [] } satisfies Schemas['LabControllerRecentLab'])),
+  http.get('*/api/lab-orders/expenses', () => HttpResponse.json([] satisfies Schemas['ExpensesExpense'][])),
   http.get('*/api/lab-orders', () => HttpResponse.json([] satisfies Schemas['LabOrderView'][])),
   // «Гарантии на работы»: у пациента гарантий нет — блока в карточке и подсказки в приёме нет; в кабинете пациента — тоже пусто
   http.get('*/api/patients/:patientId/xrays', () => HttpResponse.json({ exams: [], yearUsv: 0, yearShots: 0, yearEstimated: false, presets: [] } satisfies Schemas['XrayLogPatientLog'])),
