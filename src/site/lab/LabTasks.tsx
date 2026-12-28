@@ -57,7 +57,7 @@ function Row({ task: t, today }: { task: LabTask; today: string }) {
   return (
     <li className={step ? 'lab-mytask has-step' : 'lab-mytask'}>
       <a href={`#/mine/${t.id}`}>
-        <span className="lab-mytask-top"><strong>{t.operation ?? t.work}</strong>{step && t.dueOn && <DueBadge lang={lang} today={today} dueOn={t.dueOn} />}</span>
+        <span className="lab-mytask-top"><strong>{t.operation ?? t.work}</strong>{step && t.dueOn && <DueBadge lang={lang} today={today} dueOn={t.dueOn} dueAt={t.dueAt} />}</span>
         {t.operation && <span>{t.work}</span>}
         {(t.urgent || t.proposed || !t.live) && (
           <span className="lab-flags">

@@ -46055,6 +46055,10 @@
           "spentMin" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "dueAt" : {
+            "type" : "string",
+            "format" : "time-local"
           }
         },
         "required" : [ "clinicName", "id", "kind", "line", "live", "number", "proposed", "running", "spentMin", "status", "units", "urgent", "waiting", "work" ]
@@ -46096,6 +46100,28 @@
           }
         },
         "required" : [ "som" ]
+      },
+      "LabClientViewsWork" : {
+        "properties" : {
+          "work" : {
+            "type" : "string"
+          },
+          "teeth" : {
+            "type" : "string"
+          },
+          "shade" : {
+            "type" : "string"
+          },
+          "units" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "unitSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "work" ]
       },
       "LabLinkViewsPage" : {
         "properties" : {
@@ -46279,9 +46305,22 @@
           },
           "rework" : {
             "type" : "boolean"
+          },
+          "dueAt" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "works" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabClientViewsWork"
+            }
           }
         },
-        "required" : [ "rework", "work" ]
+        "required" : [ "rework", "work", "works" ]
       },
       "LabTeamViewsTaskStatus" : {
         "properties" : {
@@ -46374,6 +46413,44 @@
           "priceSom" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "dueAt" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "works" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabClientViewsWorkDraft"
+            }
+          }
+        }
+      },
+      "LabClientViewsWorkDraft" : {
+        "properties" : {
+          "line" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "work" : {
+            "type" : "string"
+          },
+          "teeth" : {
+            "type" : "string"
+          },
+          "shade" : {
+            "type" : "string"
+          },
+          "units" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "unitSom" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },
@@ -46442,9 +46519,22 @@
           },
           "steps" : {
             "$ref" : "#/components/schemas/LabStepViewsSteps"
+          },
+          "dueAt" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "works" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabClientViewsWork"
+            }
           }
         },
-        "required" : [ "clientId", "createdAt", "id", "number", "paidSom", "rework", "status", "work" ]
+        "required" : [ "clientId", "createdAt", "id", "number", "paidSom", "rework", "status", "work", "works" ]
       },
       "LabStepViewsNow" : {
         "properties" : {
@@ -55719,9 +55809,19 @@
           "statusAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "dueAt" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
+          "works" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabClientViewsWork"
+            }
           }
         },
-        "required" : [ "number", "paid", "paidSom", "status", "statusAt", "work" ]
+        "required" : [ "number", "paid", "paidSom", "status", "statusAt", "work", "works" ]
       },
       "LabClientViewsClientPage" : {
         "properties" : {

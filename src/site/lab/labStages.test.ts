@@ -5,7 +5,7 @@ import { spentText, stagesCount } from './labStageTexts'
 import { perUnits } from './labUnits'
 
 /** Этапы работы (V566 бэкенда): что считается на фронте — цепочка, сколько уйдёт техникам, следующий шаг, время. */
-const work = (over: Partial<Work>): Work => ({ key: 'own-1', number: 1, clinicKey: 'own-3', clinic: 'Улыбка', clinicHref: '#', href: '#', work: 'Коронка', stage: 'IN_WORK', rework: false, ...over })
+const work = (over: Partial<Work>): Work => ({ key: 'own-1', number: 1, clinicKey: 'own-3', clinic: 'Улыбка', clinicHref: '#', href: '#', work: 'Коронка', brief: 'Коронка', stage: 'IN_WORK', rework: false, ...over })
 const steps = (done: number, total: number, ready?: 'FITTING' | 'DONE'): NonNullable<Work['steps']> => ({ done, total, now: [], ready })
 
 test('Цена и ставка — за зуб, за работу или за челюсть', () => {

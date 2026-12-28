@@ -97,7 +97,7 @@ function About({ task: t }: { task: LabTask }) {
       <p className="lab-flags">
         {active && t.urgent && <span className="lab-flag is-urgent">{tr('urgent')}</span>}
         {t.proposed && <span className="lab-flag">{tr('waiting')}</span>}
-        {active && t.dueOn && <DueBadge lang={lang} today={today} dueOn={t.dueOn} />}
+        {active && t.dueOn && <DueBadge lang={lang} today={today} dueOn={t.dueOn} dueAt={t.dueAt} />}
         {time && <span className="hint">{time}</span>}
         {t.waiting && t.waitsFor && <span className="lab-waits">{stageText(lang)('waitsFor', { name: t.waitsFor })}</span>}
       </p>

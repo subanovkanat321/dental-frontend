@@ -160,7 +160,7 @@ export function OrderTeam({ path, lang, units, open, stamp, onTeam }: { path: st
         const steps = staged.filter((t) => t.line === line)
         return (
           <section key={line} className="lab-path-work" aria-label={steps[0]!.work}>
-            {lines.length > 1 && <h3>{steps[0]!.work}</h3>}
+            {lines.length + data.unstaged.length > 1 && <h3>{steps[0]!.work}</h3>}
             <ol className="lab-path">{steps.map((t, i) => <StepTask key={t.id} {...task} task={t} n={i + 1} />)}</ol>
           </section>
         )

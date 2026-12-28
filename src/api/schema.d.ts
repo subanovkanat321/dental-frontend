@@ -19778,6 +19778,8 @@ export interface components {
             running: boolean;
             /** Format: int32 */
             spentMin: number;
+            /** Format: time-local */
+            dueAt?: string;
         };
         LabTeamViewsTechPage: {
             tech: components["schemas"]["LabTeamViewsTech"];
@@ -19789,6 +19791,15 @@ export interface components {
         LabTeamViewsPay: {
             /** Format: int64 */
             som: number;
+        };
+        LabClientViewsWork: {
+            work: string;
+            teeth?: string;
+            shade?: string;
+            /** Format: int32 */
+            units?: number;
+            /** Format: int32 */
+            unitSom?: number;
         };
         LabLinkViewsPage: {
             state: string;
@@ -19856,6 +19867,10 @@ export interface components {
             /** Format: date */
             dueOn?: string;
             rework: boolean;
+            /** Format: time-local */
+            dueAt?: string;
+            note?: string;
+            works: components["schemas"]["LabClientViewsWork"][];
         };
         LabTeamViewsTaskStatus: {
             status?: string;
@@ -19889,6 +19904,21 @@ export interface components {
             dueOn?: string;
             /** Format: int32 */
             priceSom?: number;
+            /** Format: time-local */
+            dueAt?: string;
+            note?: string;
+            works?: components["schemas"]["LabClientViewsWorkDraft"][];
+        };
+        LabClientViewsWorkDraft: {
+            /** Format: int32 */
+            line?: number;
+            work?: string;
+            teeth?: string;
+            shade?: string;
+            /** Format: int32 */
+            units?: number;
+            /** Format: int32 */
+            unitSom?: number;
         };
         LabClientViewsOrder: {
             /** Format: int64 */
@@ -19919,6 +19949,10 @@ export interface components {
             createdAt: string;
             rework: boolean;
             steps?: components["schemas"]["LabStepViewsSteps"];
+            /** Format: time-local */
+            dueAt?: string;
+            note?: string;
+            works: components["schemas"]["LabClientViewsWork"][];
         };
         LabStepViewsNow: {
             name: string;
@@ -23604,6 +23638,9 @@ export interface components {
             status: "ACCEPTED" | "IN_WORK" | "FITTING_READY" | "DONE" | "SHIPPED";
             /** Format: date-time */
             statusAt: string;
+            /** Format: time-local */
+            dueAt?: string;
+            works: components["schemas"]["LabClientViewsWork"][];
         };
         LabClientViewsClientPage: {
             clientName: string;
