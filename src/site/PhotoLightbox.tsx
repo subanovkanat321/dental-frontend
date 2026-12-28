@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 
 import { photoAlt, SAMPLE_TEXTS, type SitePhoto } from '../lib/samplePhotos'
+import './photoLightbox.css'
 
 type Lang = 'ru' | 'ky' | 'en'
 
@@ -14,15 +15,15 @@ const TEXTS = {
   en: { photo: (i: number, n: number) => `Photo ${i} of ${n}`, close: 'Close', prev: 'Previous', next: 'Next' },
 }
 
-/** Полноэкранный просмотр с листанием (стрелки, пальцем, Esc) — и для сертификатов и наград (ClinicAwards). */
-export function PhotoLightbox({ photos, index, onIndex, onClose, lang }: {
-  photos: SitePhoto[]; index: number; onIndex: (i: number) => void; onClose: () => void; lang: Lang
+/** Полноэкранный просмотр с листанием (стрелки, пальцем, Esc) — и для сертификатов и наград (ClinicAwards). actions — кнопки под фото. */
+export function PhotoLightbox({ photos, index, onIndex, onClose, lang, actions }: {
+  photos: SitePhoto[]; index: number; onIndex: (i: number) => void; onClose: () => void; lang: Lang; actions?: ReactNode
 }) {
-  return <Lightbox photos={photos} index={index} onIndex={onIndex} onClose={onClose} t={TEXTS[lang]} lang={lang} />
+  return <Lightbox photos={photos} index={index} onIndex={onIndex} onClose={onClose} t={TEXTS[lang]} lang={lang} actions={actions} />
 }
 
-function Lightbox({ photos, index, onIndex, onClose, t, lang }: {
-  photos: SitePhoto[]; index: number; onIndex: (i: number) => void; onClose: () => void; t: (typeof TEXTS)['ru']; lang: Lang
+function Lightbox({ photos, index, onIndex, onClose, t, lang, actions }: {
+  photos: SitePhoto[]; index: number; onIndex: (i: number) => void; onClose: () => void; t: (typeof TEXTS)['ru']; lang: Lang; actions?: ReactNode
 }) {
   const ref = useRef<HTMLDivElement>(null)
   const touch = useRef<number | null>(null)
@@ -58,6 +59,7 @@ function Lightbox({ photos, index, onIndex, onClose, t, lang }: {
       <figure>
         <img src={p.url} alt={photoAlt(p, lang, t.photo(index + 1, n))} />
         <figcaption>{p.sample ? `${SAMPLE_TEXTS[lang].badge} · ` : ''}{p.caption ? `${p.caption} · ` : ''}{index + 1} / {n}</figcaption>
+        {actions && <div className="cs-lightbox-actions">{actions}</div>}
       </figure>
       {n > 1 && <>
         <button type="button" className="cs-lightbox-nav prev" onClick={() => go(-1)} aria-label={t.prev}>‹</button>

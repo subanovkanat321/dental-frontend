@@ -455,16 +455,6 @@ button.cs-svc:focus-visible { outline: 3px solid var(--accent); outline-offset: 
   font-size: .82rem; font-weight: 600; text-align: left; backdrop-filter: blur(8px); }
 .cs-gallery-more { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; background: rgb(5 18 20 / .5); color: #fff; font-weight: 700; font-size: 1.8rem; }
 .cs-gallery-more span { font-size: .85rem; font-weight: 500; }
-.cs-lightbox { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 48px 12px; background: rgb(8 20 24 / .92); outline: none; }
-.cs-lightbox figure { display: grid; gap: 10px; margin: 0; max-width: min(1100px, 100%); }
-.cs-lightbox img { max-width: 100%; max-height: calc(100dvh - 140px); border-radius: 10px; object-fit: contain; }
-.cs-lightbox figcaption { color: #fff; text-align: center; font-size: .95rem; }
-.cs-lightbox button { border: 0; background: rgb(255 255 255 / .14); color: #fff; cursor: pointer; border-radius: 999px; }
-.cs-lightbox button:focus-visible { outline: 3px solid #fff; }
-.cs-lightbox-close { position: absolute; top: 10px; right: 12px; width: 44px; height: 44px; font-size: 1.8rem; line-height: 1; }
-.cs-lightbox-nav { position: absolute; top: 50%; width: 48px; height: 48px; font-size: 2rem; line-height: 1; transform: translateY(-50%); }
-.cs-lightbox-nav.prev { left: 8px; }
-.cs-lightbox-nav.next { right: 8px; }
 
 
 

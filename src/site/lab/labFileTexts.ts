@@ -1,0 +1,29 @@
+import { translator, type LinkLang } from '../linkPage'
+
+/** Столько же принимает сервер (LabFiles.MAX_BYTES бэкенда): большой файл не гоняем зря. */
+export const MAX_BYTES = 10 * 1024 * 1024
+
+/** «Фото и файлы» заказа (V568 бэкенда) — ru/ky. */
+const TEXTS = {
+  ru: {
+    files: 'Фото и файлы', rule: 'Видят только руководитель и техники этого заказа. Без лица и фамилии пациента.',
+    kinds: 'Файл — до 10 МБ: PDF, STL, PLY, OBJ или архив.', photo: 'Фото', file: 'Файл', uploading: 'Загружаем {n} из {all}…',
+    photoN: 'Фото {n}', tooBig: '«{name}» больше 10 МБ — такой файл не загрузить.', badPhoto: 'Не удалось прочитать фото — выберите другое.',
+    remove: 'Удалить', removeN: 'Удалить: {name}', removeAsk: 'Удалить файл «{name}»?', removePhoto: 'Удалить это фото?', cancel: 'Отмена',
+    owner: 'Руководитель', kb: '{n} КБ', mb: '{n} МБ',
+  },
+  ky: {
+    files: 'Сүрөттөр жана файлдар', rule: 'Жетекчи жана ушул заказдын техниктери гана көрөт. Бейтаптын жүзү жана фамилиясы болбосун.',
+    kinds: 'Файл — 10 МБга чейин: PDF, STL, PLY, OBJ же архив.', photo: 'Сүрөт', file: 'Файл', uploading: 'Жүктөлүүдө: {all} ичинен {n}…',
+    photoN: '{n}-сүрөт', tooBig: '«{name}» 10 МБдан чоң — мындай файл жүктөлбөйт.', badPhoto: 'Сүрөт окулган жок — башкасын тандаңыз.',
+    remove: 'Өчүрүү', removeN: 'Өчүрүү: {name}', removeAsk: '«{name}» файлы өчүрүлсүнбү?', removePhoto: 'Бул сүрөт өчүрүлсүнбү?', cancel: 'Жокко чыгаруу',
+    owner: 'Жетекчи', kb: '{n} КБ', mb: '{n} МБ',
+  },
+} satisfies Record<LinkLang, Record<string, string>>
+
+export const fileText = (lang: LinkLang) => translator<keyof typeof TEXTS.ru>(TEXTS, lang)
+
+/** «340 КБ», «2,4 МБ». */
+export const sizeText = (lang: LinkLang, bytes: number) => bytes < 1024 * 1024
+  ? fileText(lang)('kb', { n: Math.max(1, Math.round(bytes / 1024)) })
+  : fileText(lang)('mb', { n: (bytes / 1024 / 1024).toFixed(1).replace('.', ',').replace(',0', '') })

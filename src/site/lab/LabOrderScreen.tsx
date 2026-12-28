@@ -20,7 +20,7 @@ import type { OrderPage, useLabOrder } from './useLabOrder'
  * Пациента здесь нет — только код наряда. Статус сохраняется сразу, остальное — «Сохранить». Работу и сроки клиники лаборатория не
  * меняет; отменённый наряд — только слова об отмене, установленный — только чтение.
  */
-export function LabOrderScreen({ page, order, lang, back, clinicHref, blankHref, onSaved, steps, team, children }: {
+export function LabOrderScreen({ page, order, lang, back, clinicHref, blankHref, onSaved, steps, team, files, children }: {
   page: OrderPage; order: ReturnType<typeof useLabOrder>; lang: LinkLang; back?: { href: string; label: string }
   /** Кабинет: клиника — ссылкой на её страницу */
   clinicHref?: string
@@ -31,6 +31,8 @@ export function LabOrderScreen({ page, order, lang, back, clinicHref, blankHref,
   steps?: Work['steps']
   /** Кабинет: кто из техников делает */
   team?: ReactNode
+  /** Кабинет: фото и файлы наряда */
+  files?: ReactNode
   /** Страница по ссылке: что предложить внизу правой колонки */
   children?: ReactNode
 }) {
@@ -59,6 +61,7 @@ export function LabOrderScreen({ page, order, lang, back, clinicHref, blankHref,
             )}
             {team}
             <LabWork page={page} lang={lang} />
+            {files}
           </div>
           <div className="lab-col">
             <LabOrderForm order={{ ...order, save }} lang={lang} />

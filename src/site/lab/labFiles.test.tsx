@@ -1,0 +1,102 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import { http, HttpResponse } from 'msw'
+
+import { fakeLab, labClient, labFile, labOrder, labTask, openLab, tishClinic, tishOrder, warmLab } from '../../test/lab'
+import { server } from '../../test/server'
+import { MAX_BYTES, sizeText } from './labFileTexts'
+
+/** «Фото и файлы» заказа: снимок работы, скан, PDF — у своего заказа, у наряда клиники Tish и у задания техника. */
+beforeAll(warmLab, 60_000)
+beforeEach(() => localStorage.clear())
+afterEach(() => {
+  window.history.replaceState(null, '', '/')
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
+
+const card = async () => within((await screen.findByRole('heading', { name: /^Фото и файлы/ })).closest('section')!)
+const image = (name: string) => new File(['a'], name, { type: 'image/jpeg' })
+/** Фото ужимает браузер: в тестовом холста нет. */
+const camera = () => {
+  vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation((done) => done(new Blob(['jpg'], { type: 'image/jpeg' })))
+  vi.stubGlobal('createImageBitmap', vi.fn(async (file: File) => {
+    if (file.name.startsWith('битое')) throw new Error('decode')
+    return { width: 3000, height: 2000 }
+  }))
+}
+
+test('Размер файла — словами', () => {
+  expect([100, 348_160, 2_516_582, 3 * 1024 * 1024].map((n) => sizeText('ru', n))).toEqual(['1 КБ', '340 КБ', '2,4 МБ', '3 МБ'])
+})
+
+test('Руководитель: скан скачивается, фото добавляются по нескольку и открываются на весь экран, лишнее удаляется', async () => {
+  camera()
+  const lab = fakeLab({ own: { clients: [labClient()], orders: [labOrder()] }, files: [labFile(1, { name: 'каркас.stl', photo: false, bytes: 2_516_582, tech: 'Азамат', stage: 'Каркас' })] })
+  const { user } = openLab('#/orders/own/9')
+  const files = await card()
+  const scan = await files.findByRole('link', { name: /каркас\.stl/ })
+  expect(scan).toHaveAttribute('href', '/web/l/files/1')
+  expect(scan).toHaveAttribute('download', 'каркас.stl')
+  expect(scan).toHaveTextContent('2,4 МБ · Каркас · Азамат')
+
+  await user.upload(files.getByLabelText('Фото'), [image('IMG_1.jpg'), image('битое.jpg'), image('IMG_2.jpg')])
+  await waitFor(() => expect(files.getAllByRole('button', { name: /^Фото \d: Руководитель/ })).toHaveLength(2))
+  expect(await screen.findByText('Не удалось прочитать фото — выберите другое.')).toBeInTheDocument()
+  expect(lab.sent.map((s) => s.what)).toEqual(['POST /web/l/own/orders/9/files', 'POST /web/l/own/orders/9/files'])
+
+  await user.click(files.getByRole('button', { name: /^Фото 1/ }))
+  await user.click(within(screen.getByRole('dialog', { name: /Руководитель/ })).getByRole('button', { name: 'Следующее' }))
+  await user.click(within(screen.getByRole('dialog', { name: /Руководитель/ })).getByRole('button', { name: 'Удалить' }))
+  await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Удалить' }))
+  await waitFor(() => expect(files.getAllByRole('button', { name: /^Фото \d:/ })).toHaveLength(1))
+  expect(lab.sent.at(-1)!.what).toBe('DELETE file 3')
+})
+
+test('Большой файл не отправляем, а отказ сервера показываем его словами', async () => {
+  const lab = fakeLab({ own: { clients: [labClient()], orders: [labOrder()] } })
+  const { user } = openLab('#/orders/own/9')
+  const files = await card()
+  const big = new File(['x'], 'челюсть.stl')
+  Object.defineProperty(big, 'size', { value: MAX_BYTES + 1 })
+  await user.upload(files.getByLabelText('Файл'), big)
+  expect(await screen.findByText('«челюсть.stl» больше 10 МБ — такой файл не загрузить.')).toBeInTheDocument()
+  expect(lab.sent).toEqual([])
+
+  server.use(http.post('*/web/l/own/orders/:id/files', () => HttpResponse.json({ status: 422, errors: [{ field: 'file', message: 'Подойдут фото, PDF, STL, PLY, OBJ, ZIP, RAR и 7Z' }] }, { status: 422 })))
+  await user.upload(files.getByLabelText('Файл'), new File(['x'], 'смета.docx'))
+  expect(await screen.findByText('Подойдут фото, PDF, STL, PLY, OBJ, ZIP, RAR и 7Z')).toBeInTheDocument()
+})
+
+test('Наряд клиники Tish: те же фото и файлы, пока его не отменили', async () => {
+  fakeLab({ cabinet: { clinics: [tishClinic(5, 'Клиника-А', [{ number: 12 }])] }, files: [labFile(1, { tech: 'Азамат', stage: 'Каркас' })] })
+  let page = tishOrder()
+  server.use(http.get('*/web/l/my/5/12', () => HttpResponse.json(page)))
+  const { view } = openLab('#/orders/tish/5/12')
+  expect(await (await card()).findByRole('button', { name: /^Фото 1: Каркас · Азамат/ })).toBeInTheDocument()
+  view.unmount()
+  page = tishOrder({ state: 'CANCELLED' })
+  openLab('#/orders/tish/5/12')
+  expect(await screen.findByRole('heading', { name: 'Заказ отменён клиникой' })).toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: /^Фото и файлы/ })).toBeNull()
+})
+
+test('Техник: видит скан руководителя и добавляет снимок со своего этапа; чужое не удалит; у свободной работы файлов нет', async () => {
+  camera()
+  const task = labTask()
+  const lab = fakeLab({ cabinet: { technician: true, team: false }, mine: { tasks: [task] }, files: [labFile(1, { name: 'скан.stl', photo: false, removable: false })] })
+  let one = { task, order: tishOrder(), stages: [] }
+  server.use(http.get('*/web/l/tasks/1', () => HttpResponse.json(one)))
+  const { user, view } = openLab('#/mine/1')
+  const files = await card()
+  expect(await files.findByRole('link', { name: /скан\.stl/ })).toBeInTheDocument()
+  expect(files.queryByRole('button', { name: 'Удалить: скан.stl' })).toBeNull()
+  await user.upload(files.getByLabelText('Фото'), image('готово.jpg'))
+  expect(await files.findByRole('button', { name: /^Фото 1/ })).toBeInTheDocument()
+  expect(lab.sent.at(-1)!.what).toBe('POST /web/l/tasks/1/files')
+
+  view.unmount()
+  one = { ...one, task: labTask({ techId: undefined, techName: undefined, step: 0 }) }
+  openLab('#/mine/1')
+  expect(await screen.findByRole('button', { name: 'Взять себе' })).toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: /^Фото и файлы/ })).toBeNull()
+})

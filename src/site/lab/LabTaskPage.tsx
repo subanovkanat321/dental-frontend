@@ -6,6 +6,7 @@ import { somText } from '../../lib/time'
 import type { LinkLang } from '../linkPage'
 import { getJson, sendSite } from '../web'
 import { useLab } from './labContext'
+import { LabFiles } from './LabFiles'
 import { LabIcon } from './LabIcon'
 import { LabOwnWork } from './LabOwnWork'
 import { DueBadge } from './LabStage'
@@ -77,6 +78,7 @@ export function LabTaskPage({ id }: { id: number }) {
               {task.live && !free && task.step != null && task.status !== 'DONE' && <button type="button" className="btn lab-quiet" disabled={busy} onClick={() => void giveBack(st('giveBackAsk'), st('giveBackOk'))}>{st('giveBack')}</button>}
             </LabCard>
             {one.stages.length > 1 && <Path stages={one.stages} />}
+            {task.live && !free && <LabFiles path={`/web/l/tasks/${id}`} />}
             {task.live && !free && !task.waiting && <OwnOperation id={id} lang={lang} onDone={onBack} />}
           </div>
           {(one.order || one.own) && <div className="lab-col">{one.order && <LabWork page={one.order} lang={lang} mine={mine} />}{one.own && <LabOwnWork lang={lang} job={one.own} mine={mine} />}</div>}

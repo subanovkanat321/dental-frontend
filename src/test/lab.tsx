@@ -17,6 +17,7 @@ type Tech = Schemas['LabTeamViewsTech']
 type Item = Schemas['LabLinkViewsItem']
 type Page = Schemas['LabPageViewsMine']
 type PriceRow = Schemas['LabPriceViewsPriceRow']
+type LabFile = Schemas['LabFileViewsFile']
 
 /** Секрет ссылки: 43 символа, как у настоящей. */
 export const LAB_TOKEN = 'a'.repeat(43)
@@ -65,6 +66,10 @@ export const labStage = (name: string, over: Partial<PriceRow['stages'][number]>
 
 export const labPhoto = (id: number, caption?: string): Schemas['LabSitesPhoto'] => ({ id, url: `/web/l/page/photos/${id}`, caption })
 
+export const labFile = (id: number, over: Partial<LabFile> = {}): LabFile => ({
+  id, name: `Работа ${id}.jpg`, photo: true, bytes: 348_160, url: `/web/l/files/${id}`, at: '2026-11-11T05:00:00Z', removable: true, ...over,
+})
+
 /** Статистика техника: units — сдано в последнем месяце, в предпоследнем — вдвое больше. */
 export const labStats = (units = 0): Schemas['LabTeamViewsStats'] => ({
   done: units ? 15 : 0, inTime: units ? 14 : 0,
@@ -80,6 +85,8 @@ export type FakeLab = {
   money: Schemas['LabClientViewsMoneyPage']
   /** «Моя страница» */
   page: Page
+  /** «Фото и файлы» — у любого заказа и задания */
+  files: LabFile[]
   /** Что изменили на странице и в прайсе: «PUT /web/l/prices» и тело */
   sent: { what: string; body: unknown }[]
 }
@@ -89,7 +96,7 @@ export type FakeLab = {
  * и кабинет увидит новое, когда перечитает данные.
  */
 export function fakeLab(over: { cabinet?: Partial<Cabinet>; own?: Partial<Own>; techs?: Tech[]; mine?: Partial<Schemas['LabTeamViewsMyTasks']>
-  team?: Partial<Schemas['LabTeamViewsOrderTasks']>; money?: Schemas['LabClientViewsMoneyPage']; page?: Partial<Page> } = {}): FakeLab {
+  team?: Partial<Schemas['LabTeamViewsOrderTasks']>; money?: Schemas['LabClientViewsMoneyPage']; page?: Partial<Page>; files?: LabFile[] } = {}): FakeLab {
   const state: FakeLab = {
     cabinet: { labPhone: '996700000971', notified: true, technician: false, team: true, clinics: [], ...over.cabinet },
     own: { labName: 'Проба-Лаб', clients: [], orders: [], money: { dueSom: 0, monthSom: 0, workingSom: 0 }, payments: [], prices: [], ...over.own },
@@ -98,6 +105,7 @@ export function fakeLab(over: { cabinet?: Partial<Cabinet>; own?: Partial<Own>; 
     team: { tasks: [], techs: [], rates: [], unstaged: [], works: [], ...over.team },
     money: over.money ?? { months: [], receipts: [] },
     page: { name: 'Проба-Лаб', published: false, blocked: false, phone: '996700000971', photos: [], ...over.page },
+    files: over.files ?? [],
     sent: [],
   }
   server.use(
@@ -111,8 +119,27 @@ export function fakeLab(over: { cabinet?: Partial<Cabinet>; own?: Partial<Own>; 
     http.get('*/web/l/my/:lab/:number/tasks', () => HttpResponse.json(state.team)),
     http.get('*/web/l/page', () => HttpResponse.json(state.page)),
     ...pageHandlers(state),
+    ...fileHandlers(state),
   )
   return state
+}
+
+/** Фото и файлы: у заказа, наряда и задания — один список; добавленный получает номер по порядку. */
+function fileHandlers(state: FakeLab) {
+  const list = () => HttpResponse.json({ files: state.files, max: 20 } satisfies Schemas['LabFileViewsFiles'])
+  return ['own/orders/:id', 'my/:lab/:number', 'tasks/:id'].flatMap((place) => [
+    http.get(`*/web/l/${place}/files`, list),
+    http.post(`*/web/l/${place}/files`, ({ request }) => {
+      const id = Math.max(0, ...state.files.map((f) => f.id)) + 1
+      state.sent.push({ what: `POST ${new URL(request.url).pathname}`, body: null })
+      state.files = [...state.files, labFile(id)]
+      return list()
+    }),
+  ]).concat(http.delete('*/web/l/files/:id', ({ params }) => {
+    state.sent.push({ what: `DELETE file ${params.id}`, body: null })
+    state.files = state.files.filter((f) => f.id !== Number(params.id))
+    return new HttpResponse(null, { status: 204 })
+  }))
 }
 
 /** Изменения прайса и страницы — как у сервера: ответ — новое состояние, название видно и в самом кабинете. */

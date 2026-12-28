@@ -8,6 +8,7 @@ import { linkDayText } from '../linkPage'
 import { patchJson, sendSite, type SiteProblem } from '../web'
 import { blankText } from './labBlankTexts'
 import { useLab } from './labContext'
+import { LabFiles } from './LabFiles'
 import { LabIcon } from './LabIcon'
 import { LabOwnForm, type OrderDraft } from './LabOwnForm'
 import { OrderTeam } from './LabOrderTeam'
@@ -76,6 +77,7 @@ export function OwnOrderPage({ id, edit }: { id: number; edit: boolean }) {
           </LabCard>
           <OrderTeam path={path} lang={lang} units={ownUnits(o.works)} open={o.status !== 'SHIPPED'} stamp={`${o.status}/${w.steps?.done}/${workLine(o)}`} onTeam={() => go('#/team')} />
           <LabOwnWork lang={lang} job={o} more={[[tr('created'), linkDayText(lang, dateOf(o.createdAt))]]} />
+          <LabFiles path={path} />
         </div>
         <div className="lab-col">
           <LabCard title={own('message')} className="is-wa">

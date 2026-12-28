@@ -9988,6 +9988,74 @@
         }
       }
     },
+    "/web/l/tasks/{id}/files" : {
+      "get" : {
+        "tags" : [ "lab-file-controller" ],
+        "operationId" : "task",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabFileViewsFiles"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "lab-file-controller" ],
+        "operationId" : "addToTask",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "file" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "file" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabFileViewsFiles"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/l/task/{id}/status" : {
       "post" : {
         "tags" : [ "lab-team-controller" ],
@@ -10305,6 +10373,74 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/LabClientViewsOrder"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/l/own/orders/{id}/files" : {
+      "get" : {
+        "tags" : [ "lab-file-controller" ],
+        "operationId" : "own",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabFileViewsFiles"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "lab-file-controller" ],
+        "operationId" : "addToOwn",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "file" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "file" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabFileViewsFiles"
                 }
               }
             }
@@ -10678,6 +10814,90 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/LabTeamViewsOrderTasks"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/l/my/{lab}/{number}/files" : {
+      "get" : {
+        "tags" : [ "lab-file-controller" ],
+        "operationId" : "tish",
+        "parameters" : [ {
+          "name" : "lab",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "number",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabFileViewsFiles"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "lab-file-controller" ],
+        "operationId" : "addToTish",
+        "parameters" : [ {
+          "name" : "lab",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "number",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "type" : "object",
+                "properties" : {
+                  "file" : {
+                    "type" : "string",
+                    "format" : "binary"
+                  }
+                },
+                "required" : [ "file" ]
+              }
+            }
+          }
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabFileViewsFiles"
                 }
               }
             }
@@ -26500,7 +26720,7 @@
     "/web/l/own" : {
       "get" : {
         "tags" : [ "lab-client-controller" ],
-        "operationId" : "own",
+        "operationId" : "own_1",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -26547,6 +26767,52 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/web/l/files/{id}" : {
+      "get" : {
+        "tags" : [ "lab-file-controller" ],
+        "operationId" : "open",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "lab-file-controller" ],
+        "operationId" : "remove_6",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
           }
         }
       }
@@ -31545,7 +31811,7 @@
       },
       "delete" : {
         "tags" : [ "my-phone-controller" ],
-        "operationId" : "remove_6",
+        "operationId" : "remove_7",
         "responses" : {
           "204" : {
             "description" : "No Content"
@@ -35246,7 +35512,7 @@
     "/api/members/{telegramId}" : {
       "delete" : {
         "tags" : [ "staff-members-controller" ],
-        "operationId" : "remove_7",
+        "operationId" : "remove_8",
         "parameters" : [ {
           "name" : "telegramId",
           "in" : "path",
@@ -46382,6 +46648,56 @@
           }
         },
         "required" : [ "earnedSom", "free", "labs", "payouts", "stats", "tasks" ]
+      },
+      "LabFileViewsFile" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "photo" : {
+            "type" : "boolean"
+          },
+          "bytes" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "url" : {
+            "type" : "string"
+          },
+          "tech" : {
+            "type" : "string"
+          },
+          "stage" : {
+            "type" : "string"
+          },
+          "at" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "removable" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "at", "bytes", "id", "name", "photo", "removable", "url" ]
+      },
+      "LabFileViewsFiles" : {
+        "properties" : {
+          "files" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabFileViewsFile"
+            }
+          },
+          "max" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "files", "max" ]
       },
       "LabClientViewsOrderDraft" : {
         "properties" : {
