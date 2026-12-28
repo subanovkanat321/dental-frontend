@@ -1,14 +1,14 @@
 import { memo, useCallback, useId, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 
 import { hapticTick } from '../lib/telegram'
-import { layoutJaw, TOP_BOX, type ArchJaw, type ArchTooth } from './archLayout'
+import { layoutJaw, type ArchJaw, type ArchTooth } from './archLayout'
 import { isPrimaryTooth, LOWER_ROW, toothAt, UPPER_ROW, type Dentition } from './dentition'
 import { afterPlan, type PlanPart, type ToothWork } from './planKinds'
 import { useTeethView } from './teethView'
 import type { Implant, ProsthesisKind } from './implants'
 import './implants.css'
 import { hasCanals, hasSurfaces, type Surface, type ToothEndo, type ToothState } from './toothStates'
-import { isUpperJaw, spriteIndex, spriteShape, SPRITE_COUNT, TOP_CELL, TOP_URL, useSpritesOk } from './toothSprites'
+import { isUpperJaw, TOP, topBox, topCell, topShape, useTopOk } from './toothSprites'
 import './toothArch.css'
 
 /**
@@ -136,7 +136,7 @@ export function ToothArch({ dentition = 'PERMANENT', teeth, info, picked, active
   const layout = useMemo(() => ({ upper: layoutJaw(upperRow, true), lower: layoutJaw(lowerRow, false) }), [key])
   // Эталон — постоянные зубы: молочная дуга рисуется мельче в той же рамке, а не растянутой на всю ширину
   const reference = useMemo(() => ({ upper: layoutJaw(UPPER_ROW, true), lower: layoutJaw(LOWER_ROW, false) }), [])
-  const spritesOk = useSpritesOk()
+  const spritesOk = useTopOk()
   const photo = !schematic && spritesOk
 
   const shown: ('upper' | 'lower')[] = jaw === 'both' ? ['upper', 'lower'] : [jaw]
@@ -421,15 +421,14 @@ function ProsthesisBands({ jaw, info }: { jaw: ArchJaw; info: (n: number) => Arc
   )
 }
 
-/** Картинка формы из полосы вида сверху: зуб (его рамка TOP_BOX) — в прямоугольник w × d с центром в (0, 0). */
+/** Картинка формы из полосы вида сверху: зуб (его рамка в клетке — topBox) — в прямоугольник w × d с центром в (0, 0). */
 function TopSprite({ n, w }: { n: number; w: number }) {
-  const shape = spriteShape(n)
-  const [bx, by, bw, bh] = TOP_BOX[shape]
+  const [bx, by, bw, bh] = topBox(n)
   const k = w / bw
   return (
-    <svg x={-(bx + bw / 2) * k} y={-(by + bh / 2) * k} width={TOP_CELL * k} height={TOP_CELL * k}
-      viewBox={`${spriteIndex(shape) * TOP_CELL} 0 ${TOP_CELL} ${TOP_CELL}`} preserveAspectRatio="none" overflow="hidden">
-      <image href={TOP_URL} width={TOP_CELL * SPRITE_COUNT} height={TOP_CELL} />
+    <svg x={-(bx + bw / 2) * k} y={-(by + bh / 2) * k} width={TOP.cell * k} height={TOP.cell * k}
+      viewBox={topCell(n)} preserveAspectRatio="none" overflow="hidden">
+      <image href={TOP.url} width={TOP.width} height={TOP.cell} />
     </svg>
   )
 }
@@ -521,7 +520,7 @@ const ArchGlyph = memo(function ArchGlyph({ n, w, d, state, surfaces, endo, phot
   if (state === 'CROWN') marks.push(<rect key="k" className="arch-crown-tint" data-part="crown-cap" x={-hw - 2} y={-hd - 2} width={w + 4} height={d + 4} />)
   const missing = state === 'MISSING'
   return (
-    <g className="arch-glyph" data-state={state} data-plan={plan?.length ? plan.join(' ') : undefined} data-shape={spriteShape(n)} data-primary={isPrimaryTooth(n) || undefined}>
+    <g className="arch-glyph" data-state={state} data-plan={plan?.length ? plan.join(' ') : undefined} data-shape={topShape(n)} data-primary={isPrimaryTooth(n) || undefined}>
       {marks.length > 0 && (
         <defs>
           <mask id={`am${uid}`} maskUnits="userSpaceOnUse" x={-w} y={-d} width={2 * w} height={2 * d} style={{ maskType: 'alpha' }}>

@@ -1,20 +1,17 @@
 /**
- * Зубной ряд листа «План лечения» (PlanPanoChart): 16 настоящих зубов (BodyParts3D, models/jaw.glb) — 11–18 и 31–38 — с губной
- * или щёчной стороны, все в одном масштабе и одном свете. Страницу открывает scripts/tooth-row.mjs и забирает window.row.
+ * Зубы сбоку: 16 настоящих форм (BodyParts3D, models/jaw.glb) — 11–18 и 31–38 — с губной или щёчной стороны, с корнями. Все в
+ * одном масштабе и одном свете: из них собраны и карта зубов, и ряд на листе плана. Свет спереди и симметричный: зубы другой
+ * стороны — зеркало картинки, и тени у них не «с другой стороны».
  *
- * Чем отличается от картинок карты зубов (sprites.ts): там девять форм, повёрнутых «в три четверти», свет сбоку — каждый зуб
- * хорош сам по себе, но в ряду видно, что они из разных картинок (владелец 2026-12-27: «зубы красивые, но все вместе не так
- * смотрятся»). Здесь — у каждой позиции своя форма, вид прямо, свет спереди и симметричный: вторую половину ряда рисуем
- * зеркалом, и тени у неё не «с другой стороны».
- *
- * Корень на картинке полупрозрачный — ниже края десны: розовая десна листа видна сквозь него, коронка — плотная.
+ * У каждого места своя форма: раньше форм было девять, повёрнутых «в три четверти», и в ряду было видно, что зубы из разных
+ * картинок (владелец 2026-12-27: «зубы красивые, но все зубы не так смотрятся»).
  */
 import * as THREE from 'three'
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 
 import { loadRealJaw, realTooth, type RealMesh } from '../../src/atlas/geometry/realJaw'
 import { realToothFrame, realToothGeometry } from '../../src/atlas/engine/realParts'
 import type { RootRole } from '../../src/medical/canals'
+import { CEMENT, ENAMEL, lin, smooth, type Look } from './look'
 
 type Jaw = 'upper' | 'lower'
 /** Позиция 1–8: ширина коронки, её высота и длина корня, мм — средние у взрослого (Wheeler), модель к ним подтягиваем. */
@@ -26,12 +23,12 @@ const SIZE: Record<Jaw, [number, number, number][]> = {
 const [W, H, MM] = [40, 72, 29 / 72]
 /** Шейка на рисунке: у верхнего зуба корень вверх, у нижнего — вниз. */
 const NECK = { upper: 44, lower: 28 }
-/** Клетка, px (хватает печати 300 dpi), и во сколько раз крупнее рисуем (уменьшает скрипт). */
+/** Клетка, px: хватает печати 300 dpi. */
 const CELL = { w: 240, h: 432 }
-const SS = 3
-/** Край десны, мм от шейки к коронке: посередине зуба — и на сколько выше к соседям (там сосочки); у передних дуга круче. */
-const GUM = 0.5
-const GUM_ARC = [2.6, 2.4, 2.4, 1.7, 1.6, 1.2, 1, 0.9]
+/** Граница эмали и корня — дугой: посередине зуба эмаль спускается к корню, к соседям поднимается; на столько мм. У передних круче. */
+const ARC = [2.6, 2.4, 2.4, 1.2, 1.2, 0.8, 0.7, 0.6]
+/** Где на этой дуге шейка: доля её высоты от нижней точки. */
+const DIP = 0.45
 /** Поворот зуба к зрителю, градусы: вокруг своей оси, наклон к зрителю и в плоскости рисунка. Нет — как стоит во рту. */
 type Pose = [number, number, number]
 const POSE: Record<number, Pose> = {
@@ -39,11 +36,35 @@ const POSE: Record<number, Pose> = {
   33: [0, 0, -3], 34: [0, -10, -2], 35: [0, -10, 0], 36: [-20, -12, 3], 37: [-12, -10, 0], 38: [10, -10, 0],
 }
 
-type Pt = [number, number]
-type Tooth = { neck: number; tip: number; cx: number; hw: number; gum: Pt; roots: RootRole[]; canals: Pt[][]; outline: string }
+/** Сглаженные нормали: сетка модели упрощена, и на широких коронках видны её грани. Каждую усредняем с соседними, несколько раз. */
+function softNormals(at: Float32Array, normal: Float32Array, index: ArrayLike<number>, times = 6) {
+  // Точки шва повторяются с одним местом — считаем их одной
+  const same = new Map<string, number>(), id = new Uint32Array(at.length / 3)
+  for (let i = 0; i < id.length; i++) {
+    const key = [0, 1, 2].map((j) => Math.round(at[i * 3 + j]! * 500)).join()
+    if (!same.has(key)) same.set(key, i)
+    id[i] = same.get(key)!
+  }
+  const near = new Map<number, Set<number>>()
+  const link = (a: number, b: number) => { if (!near.has(a)) near.set(a, new Set()); near.get(a)!.add(b) }
+  for (let i = 0; i < index.length; i += 3) for (const [a, b] of [[0, 1], [1, 2], [2, 0]] as const) { const [p, q] = [id[index[i + a]!]!, id[index[i + b]!]!]; link(p, q); link(q, p) }
+  let now = normal.slice()
+  for (let t = 0; t < times; t++) {
+    const next = now.slice()
+    for (const [v, around] of near) {
+      const sum = [0, 1, 2].map((j) => now[v * 3 + j]!)
+      for (const u of around) for (let j = 0; j < 3; j++) sum[j]! += now[u * 3 + j]! * 0.6
+      const len = Math.hypot(...sum) || 1
+      for (let j = 0; j < 3; j++) next[v * 3 + j] = sum[j]! / len
+    }
+    now = next
+  }
+  for (let i = 0; i < id.length; i++) for (let j = 0; j < 3; j++) normal[i * 3 + j] = now[id[i]! * 3 + j]!
+}
 
-const lin = (c: number) => c ** 2.2
-const smooth = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
+type Pt = [number, number]
+type Tooth = { neck: number; tip: number; hw: number; edge: Pt; roots: RootRole[]; canals: Pt[][]; outline: string }
+
 const round = (k: number) => Math.round(k * 10) / 10
 
 /** Зуб в миллиметрах рисунка: x — вправо, y — вверх (0 — шейка), z — к зрителю; коронка верхнего — вниз. */
@@ -80,14 +101,16 @@ function toothGeometry(fdi: number, meshes: Map<string, RealMesh>, pose: Pose = 
     const X = (P[i]! - mid) * kx, Y = h * k
     at.set([X, sign * Y, P[i + 2]!], i)
     v.set(N[i]! / kx, (sign * N[i + 1]!) / k, N[i + 2]!).normalize().toArray(normal, i)
-    // Цвет: один тон эмали у всех зубов; у шейки теплее, режущий край чуть прозрачнее (без синевы)
-    const q = Math.min(1, Math.max(0, Y / crown))
-    const warm = 1 - smooth(0.05, 0.6, q), edge = smooth(0.78, 1, q) * (pos < 3 ? 0.5 : 0.25)
-    const enamel = [0.962, 0.945, 0.905].map((c, j) => c * (1 - warm * [0.02, 0.045, 0.1][j]!) + ([0.925, 0.93, 0.925][j]! - c) * edge)
-    const deep = smooth(0, -root, Y), crownM = smooth(-0.4, 0.4, Y)
-    const cement = [0.9 - 0.03 * deep, 0.84 - 0.04 * deep, 0.735 - 0.05 * deep]
+    // Цвет: белая эмаль, у шейки чуть теплее, режущий край чуть прозрачнее (без синевы); корень — слоновая кость, к верхушке темнее
+    const cej = ARC[pos]! * (Math.min(1, (X / (width / 2)) ** 2) - DIP)
+    const q = Math.min(1, Math.max(0, (Y - cej) / (crown - cej)))
+    const warm = 1 - smooth(0, 0.55, q), edge = smooth(0.78, 1, q) * (pos < 3 ? 0.5 : 0.25)
+    const enamel = ENAMEL.map((c, j) => c * (1 - warm * [0.03, 0.07, 0.15][j]!) + ([0.93, 0.93, 0.915][j]! - c) * edge)
+    const deep = smooth(0, -root, Y), crownM = smooth(cej - 0.35, cej + 0.35, Y)
+    const cement = CEMENT.map((c, j) => c - [0.05, 0.06, 0.07][j]! * deep)
     color.set(cement.map((c, j) => lin(c + (enamel[j]! - c) * crownM)), i)
   }
+  softNormals(at, normal, src.getIndex()!.array)
   const geo = new THREE.BufferGeometry()
   geo.setAttribute('position', new THREE.BufferAttribute(at, 3))
   geo.setAttribute('normal', new THREE.BufferAttribute(normal, 3))
@@ -97,10 +120,10 @@ function toothGeometry(fdi: number, meshes: Map<string, RealMesh>, pose: Pose = 
   const draw = (x: number, y: number): Pt => [round(W / 2 + x / MM), round(neck - y / MM)]
   const canals = findCanals(at, geo.getIndex()!.array, sign, jaw, crown, root)
   const tooth: Tooth = {
-    neck, tip: round(neck - (sign * crown) / MM), cx: W / 2, hw: round(width / 2 / MM), gum: [round(GUM / MM), round(GUM_ARC[pos]! / MM)],
+    neck, tip: round(neck - (sign * crown) / MM), hw: round(width / 2 / MM), edge: [round((-DIP * ARC[pos]!) / MM), round(ARC[pos]! / MM)],
     roots: canals.map((c) => c.role), canals: canals.map((c) => c.line.map(([x, y]) => draw(x, y))), outline: '',
   }
-  return { geo, tooth, jaw, half: width / 2, arc: GUM_ARC[pos]! }
+  return { geo, tooth, jaw }
 }
 
 type Slice = { x: number; z: number; area: number; loop: Pt[]; up: Slice | null; down: Slice[]; h: number }
@@ -173,41 +196,6 @@ function findCanals(at: Float32Array, index: ArrayLike<number>, sign: number, ja
   return [{ role: 'p', line: palatal!.line }, { role: 'db', line: buccal[0]!.line }, { role: 'mb', line: buccal[1]!.line }]
 }
 
-/** Эмаль — глянец, корень — матовый и полупрозрачный; к краям зуб темнее: объём виден и при прямом свете. */
-function material(): THREE.MeshPhysicalMaterial {
-  const m = new THREE.MeshPhysicalMaterial({
-    vertexColors: true, roughness: 0.34, clearcoat: 0.5, clearcoatRoughness: 0.22, sheen: 0.2, sheenColor: new THREE.Color('#fff1e0'), ior: 1.55,
-    // Прозрачность пишем в картинку как есть, без смешивания: виден ближний к зрителю слой, а не все сразу
-    transparent: true, blending: THREE.NoBlending, premultipliedAlpha: true,
-  })
-  m.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, m.userData.uniforms)
-    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMm;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMm = position;')
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vMm;\nuniform float uSign, uHalf, uArc, uRoot;')
-      .replace('#include <map_fragment>', `#include <map_fragment>
-float side = clamp(abs(vMm.x) / uHalf, 0.0, 1.0);
-float above = vMm.y * uSign - ${GUM.toFixed(2)} - uArc * side * side; // мм от края десны: больше нуля — коронка
-float crownM = smoothstep(-0.1, 0.1, above);
-float deep = clamp(-above / uRoot, 0.0, 1.0);`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(0.75, roughnessFactor, crownM);')
-      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat *= mix(0.04, 1.0, crownM);')
-      .replace('#include <opaque_fragment>', 'diffuseColor.a = mix(mix(0.36, 0.62, smoothstep(0.0, 0.45, deep)), 1.0, crownM);\n#include <opaque_fragment>')
-      .replace('#include <tonemapping_fragment>', `#include <tonemapping_fragment>
-{
-  float nv = clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0);
-  float rim = pow(1.0 - nv, 1.6);
-  gl_FragColor.rgb *= mix(vec3(1.0), mix(vec3(0.62, 0.45, 0.38), vec3(0.76, 0.68, 0.61), crownM), rim * 0.72);
-  // Десна обнимает шейку: тень от её края на эмали и светлый валик по самому краю
-  float shade = crownM * (1.0 - smoothstep(0.0, 0.9, above));
-  gl_FragColor.rgb *= mix(vec3(1.0), vec3(0.80, 0.62, 0.56), shade * 0.55);
-  float fold = (1.0 - crownM) * exp(-pow((above + 0.62) / 0.34, 2.0));
-  gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(1.0, 0.77, 0.72), fold * 0.8);
-}`)
-  }
-  return m
-}
-
 /** Контур зуба на рисунке (для подсветки и пунктира удалённого): обход края по прозрачности, затем упрощение. */
 function outlineOf(source: HTMLCanvasElement): string {
   const c = document.createElement('canvas'); c.width = CELL.w; c.height = CELL.h
@@ -246,47 +234,29 @@ function outlineOf(source: HTMLCanvasElement): string {
   return `M${points.map((q) => `${round(q[0])} ${round(q[1])}`).join('L')}Z`
 }
 
-async function main() {
+/** ?try=16:0,0,0;16:10,0,0 — примерка поворотов одного зуба вместо всего набора. */
+function asked(): { fdi: number; pose?: Pose }[] {
+  const tries = new URLSearchParams(location.search).get('try')
+  if (!tries) return [11, 12, 13, 14, 15, 16, 17, 18, 31, 32, 33, 34, 35, 36, 37, 38].map((fdi) => ({ fdi }))
+  return tries.split(';').map((q) => { const [n, a] = q.split(':'); return { fdi: Number(n), pose: a!.split(',').map(Number) as Pose } })
+}
+
+/** Все зубы сбоку: картинка (в `ss` раз крупнее клетки) и разметка каждого. */
+export async function drawSide({ renderer, scene, material, uSign }: Look, ss: number): Promise<{ cell: typeof CELL; teeth: { name: string; png: string; tooth: Tooth }[] }> {
   const meshes = await loadRealJaw()
-  const canvas = document.getElementById('gl') as HTMLCanvasElement
-  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true })
-  renderer.setPixelRatio(1); renderer.setSize(CELL.w * SS, CELL.h * SS, false); renderer.setClearColor(0x000000, 0)
-  renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1
-  const scene = new THREE.Scene()
-  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.05).texture
-  scene.environmentIntensity = 0.55
-  const key = new THREE.DirectionalLight('#fffaf3', 2.5); key.position.set(0, 5, 7)
-  const low = new THREE.DirectionalLight('#fff1e4', 0.7); low.position.set(0, -6, 6)
-  const left = new THREE.DirectionalLight('#fff8f0', 0.85); left.position.set(-7, 1, 2.5)
-  const right = left.clone(); right.position.x = 7
-  scene.add(key, low, left, right, new THREE.HemisphereLight('#ffffff', '#d9c7b8', 0.35))
-  const cam = new THREE.OrthographicCamera(-W / 2 * MM, W / 2 * MM, 1, -1, 0.1, 100)
-  cam.position.set(0, 0, 40)
-  const mat = material()
-  const uniforms = { uSign: { value: 1 }, uHalf: { value: 1 }, uArc: { value: 1 }, uRoot: { value: 1 } }
-  mat.userData.uniforms = uniforms
-  // ?try=16:0,0,0;16:10,0,0 — примерка поворотов одного зуба
-  const tries = new URLSearchParams(location.search).get('try')?.split(';').map((q) => { const [n, a] = q.split(':'); return { fdi: Number(n), pose: a!.split(',').map(Number) as Pose } })
-  const list: { fdi: number; pose?: Pose }[] = tries ?? [11, 12, 13, 14, 15, 16, 17, 18, 31, 32, 33, 34, 35, 36, 37, 38].map((fdi) => ({ fdi }))
-  const cells: string[] = [], teeth: Record<string, Tooth> = {}
-  for (const { fdi, pose } of list) {
-    const t = toothGeometry(fdi, meshes, pose)
-    const mesh = new THREE.Mesh(t.geo, mat); scene.add(mesh)
-    cam.top = t.tooth.neck * MM; cam.bottom = cam.top - H * MM; cam.updateProjectionMatrix()
-    uniforms.uSign.value = t.jaw === 'upper' ? -1 : 1; uniforms.uHalf.value = t.half; uniforms.uArc.value = t.arc; uniforms.uRoot.value = SIZE[t.jaw][fdi % 10 - 1]![2]
-    renderer.render(scene, cam)
-    cells.push(canvas.toDataURL('image/png'))
-    teeth[`${t.jaw === 'upper' ? 'u' : 'l'}${fdi % 10}`] = { ...t.tooth, outline: outlineOf(canvas) }
-    scene.remove(mesh); t.geo.dispose()
-  }
-  window.row = { cells, teeth, cell: CELL, ss: SS }
+  renderer.setSize(CELL.w * ss, CELL.h * ss, false)
+  const camera = new THREE.OrthographicCamera((-W / 2) * MM, (W / 2) * MM, 1, -1, 0.1, 100)
+  camera.position.set(0, 0, 40)
+  const teeth = asked().map(({ fdi, pose }) => {
+    const { geo, tooth, jaw } = toothGeometry(fdi, meshes, pose)
+    const mesh = new THREE.Mesh(geo, material)
+    scene.add(mesh)
+    camera.top = tooth.neck * MM; camera.bottom = camera.top - H * MM; camera.updateProjectionMatrix()
+    uSign.value = jaw === 'upper' ? -1 : 1
+    renderer.render(scene, camera)
+    const out = { name: `${jaw === 'upper' ? 'u' : 'l'}${fdi % 10}`, png: renderer.domElement.toDataURL('image/png'), tooth: { ...tooth, outline: outlineOf(renderer.domElement) } }
+    scene.remove(mesh); geo.dispose()
+    return out
+  })
+  return { cell: CELL, teeth }
 }
-
-declare global {
-  interface Window {
-    row?: { cells: string[]; teeth: Record<string, Tooth>; cell: { w: number; h: number }; ss: number }
-    rowError?: string
-  }
-}
-
-main().catch((e) => { window.rowError = String(e) })

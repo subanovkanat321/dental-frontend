@@ -1,7 +1,7 @@
 import { useId, type KeyboardEvent } from 'react'
 
 import { SURFACES, surfaceLayout, surfaceLetter, surfaceName, surfacesText, type Side, type Surface, type ToothState } from './toothStates'
-import { isMirrored, spriteIndex, spriteShape, SPRITE_COUNT, TOP_CELL, TOP_URL, useSpritesOk } from './toothSprites'
+import { isMirrored, TOP, topCell, useTopOk } from './toothSprites'
 import './toothChart.css'
 
 /**
@@ -61,7 +61,7 @@ export function SurfaceDiagram({ number, value, onChange, state, className, labe
     }
   }
   const interactive = Boolean(onChange)
-  const spritesOk = useSpritesOk()
+  const spritesOk = useTopOk()
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
   // В редакторе зуба под кружком — сам зуб сверху (жевательная поверхность из 3D-атласа), части кружка поверх него
   const photo = interactive && spritesOk
@@ -106,9 +106,8 @@ function Occlusal({ number, clip }: { number?: number; clip: string }) {
       <clipPath id={clip}><circle cx={C} cy={C} r={R} /></clipPath>
       <circle className="sd-bg" cx={C} cy={C} r={R} />
       <g clipPath={`url(#${clip})`} transform={flip ? `translate(${2 * C} 0) scale(-1 1)` : undefined}>
-        <svg x={C - R} y={C - R} width={2 * R} height={2 * R} viewBox={`${spriteIndex(spriteShape(n)) * TOP_CELL} 0 ${TOP_CELL} ${TOP_CELL}`}
-          preserveAspectRatio="none">
-          <image href={TOP_URL} width={TOP_CELL * SPRITE_COUNT} height={TOP_CELL} />
+        <svg x={C - R} y={C - R} width={2 * R} height={2 * R} viewBox={topCell(n)} preserveAspectRatio="none">
+          <image href={TOP.url} width={TOP.width} height={TOP.cell} />
         </svg>
       </g>
     </g>

@@ -1,5 +1,5 @@
 import { isPrimaryTooth } from './dentition'
-import { isMirrored, isUpperJaw, spriteShape, type SpriteShape } from './toothSprites'
+import { isMirrored, isUpperJaw, topBox } from './toothSprites'
 
 /**
  * Геометрия «Дуги» (вид зубов сверху, вдоль челюсти): где стоит каждый зуб, куда он повёрнут и какого он размера.
@@ -32,23 +32,6 @@ const MEAN = 7.6
 /** Ширина на экране: анатомия, сжатая к средней (корень) — резец не крошечный, моляр не огромный. */
 export function displayWidth(n: number): number {
   return MEAN * Math.pow(toothWidthMm(n) / MEAN, 0.5)
-}
-
-/**
- * Где на картинке вида сверху (top.webp, клетка 200 × 200 px) сам зуб: x, y, ширина, глубина. Мерили по
- * непрозрачности картинки; у верхнего моляра — без выступающих корней, у нижнего коронка шире клетки.
- * Перерисовали спрайты (scripts/tooth-sprites.mjs) — перемерить.
- */
-export const TOP_BOX: Record<SpriteShape, [number, number, number, number]> = {
-  incisorUpperCentral: [34, 49, 132, 101],
-  incisorUpperLateral: [42, 53, 116, 94],
-  canineUpper: [40, 42, 121, 114],
-  premolarUpper: [47, 35, 106, 128],
-  molarUpper: [12, 20, 178, 168],
-  incisorLower: [58, 52, 84, 95],
-  canineLower: [45, 45, 109, 111],
-  premolarLower: [47, 46, 106, 119],
-  molarLower: [0, 30, 200, 150],
 }
 
 export type ArchTooth = {
@@ -144,7 +127,7 @@ function paramAt(tab: { t: number[]; s: number[] }, s: number): number {
 
 /** Глубина зуба на экране по пропорциям его картинки сверху. */
 export function displayDepth(n: number): number {
-  const [, , bw, bh] = TOP_BOX[spriteShape(n)]
+  const [, , bw, bh] = topBox(n)
   return displayWidth(n) * (bh / bw)
 }
 
