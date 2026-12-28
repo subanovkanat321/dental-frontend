@@ -92,6 +92,7 @@ export const HELP_SCREENS: Record<string, string> = {
   'pacienty/plan-vrach-srok-shablony': 's:settings/visits/plan-templates|p:patients' + PLAN,
   'pacienty/plan-kanaly': PATIENTS + PLAN,
   'pacienty/periodontit-3d': PATIENTS + TEETH,
+  'pacienty/smeta-plana': PATIENTS + PLAN,
   'pacienty/plan-skidka': PATIENTS + PLAN,
   'pacienty/plan-srochnost': PATIENTS + PLAN,
   'pacienty/dogovor': PATIENTS + CARD,
