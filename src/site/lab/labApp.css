@@ -357,6 +357,7 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 .lab-shade-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 6px; }
 .lab-shade-row button { min-height: 44px; padding: 0; border: 1px solid rgba(90, 70, 30, .18); border-radius: 11px; background: linear-gradient(165deg, rgba(255, 255, 255, .55), transparent 55%), var(--shade); color: #4A3B1E; font: 600 .87rem var(--ui); cursor: pointer; }
 .lab-shade-row button[aria-pressed=true] { border-color: transparent; outline: 3px solid var(--accent); color: #0F2A30; font-weight: 700; }
+.lab-shade-row.is-plastic { display: flex; flex-wrap: wrap; } .lab-shade-row.is-plastic button { padding: 0 14px; color: #0F2A30; }
 
 /* Несколько работ в заказе (V567): открыта одна, остальные — строками; итог — под ними */
 .lab-workcard { scroll-margin-top: 84px; }
@@ -387,6 +388,8 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 .lab-price-row:first-child { border-top: 0; }
 .lab-price-row.is-head { display: none; }
 .lab-price-group .lab-card-top { min-height: 44px; margin-bottom: -6px; }
+.lab-more-works { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; color: inherit; font: inherit; text-align: start; cursor: pointer; } .lab-more-works .lab-ico { color: var(--accent-ink); }
+.lab-more-works > span { display: grid; gap: 2px; } .lab-more-works strong { font-weight: 600; } .lab-more-works small { color: var(--hint); font-size: .93rem; } @media (hover: hover) { .lab-more-works:hover { background: #F8FBFA; } }
 /* Этапы работы — ссылкой: на телефоне своей строкой под ценой, на компьютере столбцом */
 .lab-price-stages { order: 1; grid-column: 1 / -1; display: inline-flex; align-items: center; justify-self: start; gap: 7px; min-height: 40px; padding: 4px 14px 4px 11px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink) !important; font-weight: 600; font-size: .93rem; }
 .lab-price-stages.is-none { background: #F4F8F7; color: var(--hint) !important; } .lab-price-stages.is-new { min-height: 0; padding: 0; background: none; color: var(--hint) !important; }

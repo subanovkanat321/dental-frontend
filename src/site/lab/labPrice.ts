@@ -6,7 +6,7 @@ export type PriceRow = Own['prices'][number]
 /** Цена единицы работы — зуба, челюсти или работы целиком: price — из прайса, client — прошлая, этой же клинике. */
 export type UnitPrice = { from: 'price' | 'client'; each: number }
 
-const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
+export const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
 export const priceRow = (own: Own, work: string): PriceRow | undefined => own.prices.find((p) => same(p.name, work))
 

@@ -16,5 +16,5 @@ export function newWork(init: Partial<Omit<WorkDraft, 'key'>> = {}): WorkDraft {
 
 /** Количество, которое уйдёт в наряд: своё или по зубам. */
 export function quantityOf(w: WorkDraft): number {
-  return w.qty ?? defaultQuantity(w.kind, w.teeth)
+  return w.qty ?? defaultQuantity(w.kind, w.teeth, w.kindNote)
 }

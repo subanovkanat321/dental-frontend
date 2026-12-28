@@ -1,6 +1,7 @@
 import { labPrice, labStage } from '../../test/lab'
 import { nextStage, toTell, unfinished, type Work } from './labData'
-import { chainText, priceBody, priceDraft, readyChains, stageDraft, techsCost } from './labStages'
+import { orthoWorks } from './labOrtho'
+import { chainsFor, chainText, priceBody, priceDraft, readyChains, stageDraft, techsCost } from './labStages'
 import { spentText, stagesCount } from './labStageTexts'
 import { perUnits } from './labUnits'
 
@@ -22,6 +23,14 @@ test('Цепочка словами: по очереди — стрелкой, �
   expect(readyChains('ru').map((c) => c.stages.length)).toEqual([5, 4, 6])
   expect(readyChains('ky').flatMap((c) => c.stages).filter((s) => s.kind === 'FITTING').map((s) => s.name)).toEqual(['Ченөө', 'Ченөө'])
   expect([1, 3, 5].map((n) => stagesCount('ru', n))).toEqual(['1 этап', '3 этапа', '5 этапов'])
+})
+
+test('Готовые этапы: аппарату ортодонта — свои, как бы его ни назвали; остальным — общие', () => {
+  expect(chainsFor('ru', 'Пластинка с винтом').map((c) => [c.label, chainText(c.stages)])).toEqual([['Пластинка съёмная', 'Модель → Кламмеры и дуга → Пластмасса и винт → Полировка']])
+  expect(chainsFor('ky', 'Зым ретейнер')[0]!.stages.map((s) => s.name)).toEqual(['Модель', 'Зымды ийүү', 'Бекитүү ачкычы'])
+  expect(chainsFor('ru', 'Коронка циркониевая')).toEqual(readyChains('ru'))
+  // Кыргызское название из готового списка узнаётся так же
+  for (const [i, w] of orthoWorks('ky').entries()) expect(chainsFor('ru', w.name)[0]!.label).toBe(orthoWorks('ru')[i]!.name)
 })
 
 test('Черновик работы: у первого этапа нет «вместе с предыдущим», у примерки — ни ставки, ни техников', () => {

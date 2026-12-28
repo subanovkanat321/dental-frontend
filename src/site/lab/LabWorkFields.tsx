@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
+import { applianceOf } from '../../lab/ortho'
 import { SomInput } from '../../layout/SomInput'
 import { somText } from '../../lib/time'
 import type { LinkLang } from '../linkPage'
@@ -38,6 +39,7 @@ export function LabWorkFields({ lang, line: l, counted: c, own, clientId, title,
   useEffect(() => { if (fresh) card.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' }) }, [fresh])
   const errorLine = (field: Parameters<typeof error>[0]) => error(field) && <span className="error" role="alert">{error(field)}</span>
   const bad = (field: Parameters<typeof error>[0]) => error(field) ? true : undefined
+  const appliance = applianceOf(l.work)
   const other = c.prices.filter((p) => Math.round(p.each) !== c.each)
   return (
     <div ref={card} className="lab-workcard">
@@ -53,12 +55,13 @@ export function LabWorkFields({ lang, line: l, counted: c, own, clientId, title,
           {errorLine('teeth')}
         </label>
         <LabTeeth lang={lang} value={l.teeth} onChange={(teeth) => onChange({ teeth })} />
-        <LabShade label={tr('shadeScale')} value={l.shade} onChange={(shade) => onChange({ shade })}>
-          <label className="field"><span>{tr('shade')}</span>
-            <input value={l.shade} maxLength={20} placeholder="A2" autoCapitalize="characters" autoComplete="off" aria-invalid={bad('shade')} onChange={(e) => onChange({ shade: e.target.value })} />
+        {/* У аппарата цвет — пластмассы, у проволоки и прозрачной капы его нет вовсе */}
+        {(!appliance || appliance.plastic || l.shade) && <LabShade lang={lang} label={appliance ? tr('plastics') : tr('shadeScale')} plastic={appliance != null} value={l.shade} onChange={(shade) => onChange({ shade })}>
+          <label className="field"><span>{appliance ? tr('plastic') : tr('shade')}</span>
+            <input value={l.shade} maxLength={20} placeholder={appliance ? undefined : 'A2'} autoCapitalize={appliance ? 'none' : 'characters'} autoComplete="off" aria-invalid={bad('shade')} onChange={(e) => onChange({ shade: e.target.value })} />
             {errorLine('shade')}
           </label>
-        </LabShade>
+        </LabShade>}
         <div className="lab-sum">
           <div className="lab-task-pair">
             <label className="field"><span>{tr('qty')}</span>

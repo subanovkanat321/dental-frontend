@@ -10,6 +10,7 @@ import { phoneFromInput, phoneToInput } from '../clinic/phone'
 import { PhoneInput } from '../clinic/PhoneInput'
 import { DateInput } from '../layout/DateInput'
 import { Select } from '../layout/Select'
+import { TimeInput } from '../layout/TimeInput'
 import { SheetHead } from '../layout/SheetHead'
 import { useSwipeDown } from '../layout/useSwipeDown'
 import { PatientField, type TaskPatient } from '../tasks/TaskDialog'
@@ -19,7 +20,8 @@ import { whatsappUrl } from '../lib/texts'
 import { labPath, labUrl } from '../lib/labSite'
 import { daysOf, totalOf } from './labPriceList'
 import { useLabs, useLabSite, useRecentLab, useSaveLab, useSaveOrder, useVisits, type Lab, type LabKind, type LabOrder } from './api'
-import { LAB_MARK, clinicName, dayText, fittingText, orderText, seesLabMoney, technicianPhone, tishInvite, worksOf } from './text'
+import { orthoName } from './ortho'
+import { LAB_MARK, clinicName, dayText, fittingText, named, orderText, seesLabMoney, technicianPhone, tishInvite, worksOf } from './text'
 import type { PresetWork } from './fromVisit'
 import { WorkEditor } from './LabWorks'
 import { newWork, quantityOf, type WorkDraft } from './workDraft'
@@ -32,6 +34,8 @@ type Me = Schemas['BookingViewsMe']
 
 /** Работ в одном наряде — не больше (сервер — LabOrders.MAX_WORKS). */
 const MAX_WORKS = 10
+/** К какому часу ждут работу — рабочий день; другой час — «Другие часы». */
+const HOURS = { from: 8, to: 20 }
 
 /** Что подставить в новый заказ: из карточки приёма, пациента или этапа плана лечения. */
 export type OrderPreset = {
@@ -73,12 +77,13 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
   const [doctorPicked, setDoctorPicked] = useState(Boolean(order || preset?.doctorId != null))
   const [works, setWorks] = useState<WorkDraft[]>(() => order
     ? worksOf(order).map((w) => newWork({ kind: w.kind, kindNote: w.kindNote ?? '', teeth: w.teeth ?? '', shade: w.shade ?? '', qty: w.quantity ?? null }))
-    : preset?.works?.length ? preset.works.map((w) => newWork({ kind: w.kind, teeth: w.teeth }))
+    : preset?.works?.length ? preset.works.map((w) => newWork(w))
       : [newWork({ kind: preset?.kind ?? 'CROWN', teeth: preset?.teeth ?? '' })])
   const labs = useLabs(Boolean(order))
   const [labId, setLabId] = useState<number | ''>(order?.labId ?? '')
   const [sentOn, setSentOn] = useState(order?.sentOn ?? today)
   const [ownDue, setDueOn] = useState<string | null>(order?.dueOn ?? null)
+  const [dueAt, setDueAt] = useState(order?.dueAt?.slice(0, 5) ?? '')
   const planned = preset?.appointment?.status == null || preset.appointment.status === 'SCHEDULED' || preset.appointment.status === 'REQUESTED'
   const futureVisit = preset?.appointment && planned && preset.appointment.startAt > new Date().toISOString() ? preset.appointment.id : undefined
   const [fitting, setFitting] = useState<number | ''>(order?.fittingAppointmentId ?? futureVisit ?? '')
@@ -98,7 +103,7 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
   const price = ownPrice ?? String(priced ?? order?.priceSom ?? '')
   const pricedDays = daysOf(works)
   const dueOn = ownDue ?? (pricedDays == null ? addDays(today, 7) : addDays(sentOn, pricedDays))
-  const dirty = useChanged([patient?.id, works, sentOn, dueOn, price, note, labNote, patientHint, contactPhone])
+  const dirty = useChanged([patient?.id, works, sentOn, dueOn, dueAt, price, note, labNote, patientHint, contactPhone])
   const visits = useVisits(patient?.id)
   const card = usePatientCard(doctorPicked ? undefined : patient?.id)
   const suggested = card.data && (activeUpcoming(card.data)[0]?.doctorId ?? treatingDoctorId(card.data) ?? card.data.past?.[0]?.doctorId)
@@ -137,7 +142,7 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
       body: {
         patientId: patient.id, doctorId: doctorId === '' ? undefined : doctorId, labId: lab === '' ? 0 : lab, kind: first!.kind,
         kindNote: first!.kindNote.trim() || undefined, teeth: first!.teeth.trim() || undefined, shade: first!.shade.trim() || undefined,
-        quantity: quantityOf(first!), sentOn, dueOn, fittingAppointmentId: fitting === '' ? undefined : fitting,
+        quantity: quantityOf(first!), sentOn, dueOn, dueAt: dueAt || undefined, fittingAppointmentId: fitting === '' ? undefined : fitting,
         priceSom: money && price.trim() ? Number(price) : undefined, note: note.trim() || undefined,
         labNote: labNote.trim() || undefined, patientHint: patientHint.trim() || undefined, contactPhone: phoneFromInput(contactPhone) || undefined,
         more: rest.map((w) => ({ kind: w.kind, kindNote: w.kindNote.trim() || undefined, teeth: w.teeth.trim() || undefined,
@@ -173,8 +178,8 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
     send(chosenLab, then)
   }
   const noLab = chosenLab === '' && !labDraft
-  const unnamed = works.some((w) => w.kind === 'OTHER' && !w.kindNote.trim())
-  const blocked = save.isPending || saveLab.isPending || !patient || noLab || unnamed
+  const unnamed = works.find((w) => named(w.kind) && !(w.kind === 'ORTHO' ? orthoName(w.kindNote) : w.kindNote.trim()))
+  const blocked = save.isPending || saveLab.isPending || !patient || noLab || unnamed != null
   const setWork = (i: number) => (w: WorkDraft) => {
     const next = works.map((x, j) => (j === i ? w : x))
     // Выбрали строку прайса — сумма и срок снова по прайсу, даже если раньше вписали своё. У прежнего наряда срок не двигаем:
@@ -216,7 +221,7 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
       {/* Почему кнопки недоступны — сказать, а не оставлять серую кнопку без объяснения */}
       {!patient ? <p className="hint small">Выберите пациента</p>
         : noLab && !labs.isPending ? <p className="hint small">Выберите лабораторию или впишите название новой</p>
-          : unnamed ? <p className="hint small">Напишите, какая работа</p> : null}
+          : unnamed ? <p className="hint small">{unnamed.kind === 'ORTHO' ? 'Выберите аппарат или впишите свой' : 'Напишите, какая работа'}</p> : null}
       <div className="lab-bar-actions">
         {order ? (
           <>
@@ -263,14 +268,18 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
         <label className="field"><span>Срок готовности</span>
           <DateInput aria-label="Срок готовности" value={dueOn} min={sentOn} onChange={(e) => setDueOn(e.target.value)} /></label>
       </div>
-      <div className="chips-pick lab-quick" role="group" aria-label="Срок за">
-        {[5, 7, 10, 14].map((d) => (
-          <button key={d} type="button" className="chip" aria-pressed={dueOn === addDays(sentOn, d)} onClick={() => setDueOn(addDays(sentOn, d))}>
-            {d === 7 ? 'неделя' : d === 14 ? '2 недели' : `${d} дней`}
-          </button>
-        ))}
+      <div className="row lab-when">
+        <div className="chips-pick lab-quick" role="group" aria-label="Срок за">
+          {[5, 7, 10, 14].map((d) => (
+            <button key={d} type="button" className="chip" aria-pressed={dueOn === addDays(sentOn, d)} onClick={() => setDueOn(addDays(sentOn, d))}>
+              {d === 7 ? 'неделя' : d === 14 ? '2 недели' : `${d} дней`}
+            </button>
+          ))}
+        </div>
+        <div className="field lab-hour"><span>Время</span>
+          <TimeInput clearable hours={HOURS} aria-label="Время готовности" value={dueAt} onChange={setDueAt} /></div>
       </div>
-      {(err('sentOn') ?? err('dueOn')) && <p className="error">{err('sentOn') ?? err('dueOn')}</p>}
+      {(err('sentOn') ?? err('dueOn') ?? err('dueAt')) && <p className="error">{err('sentOn') ?? err('dueOn') ?? err('dueAt')}</p>}
 
       {/* Примерка — будущий приём пациента: его время уходит технику в заказ-наряд. Будущих записей нет — подсказка */}
       {patient && !visits.isPending && !order?.fittingAppointmentId && (visits.data ?? []).length === 0 && (

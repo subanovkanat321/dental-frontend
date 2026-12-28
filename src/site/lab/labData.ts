@@ -31,7 +31,7 @@ export type Work = {
   brief: string
   doctor?: string
   dueOn?: string
-  /** К какому часу — у своих заказов, если записали */
+  /** К какому часу — если записали */
   dueAt?: string
   stage: Stage
   rework: boolean
@@ -61,7 +61,7 @@ export function allWorks(cabinet: Cabinet, own: Own): Work[] {
   const tish = cabinet.clinics.flatMap(({ labId, board }) => board.orders.map((o): Work => ({
     brief: [o.work, o.shade].filter(Boolean).join(' · '),
     key: `tish-${labId}-${o.number}`, number: o.number, clinicKey: `tish-${labId}`, clinic: board.clinicName, clinicHref: tishClinicHref(labId), href: tishOrderHref(labId, o.number),
-    work: [o.work, o.shade].filter(Boolean).join(' · '), doctor: o.doctorName, dueOn: o.dueOn, rework: o.rework, makers: o.makers, steps: o.steps, priceSom: o.priceSom, labId,
+    work: [o.work, o.shade].filter(Boolean).join(' · '), doctor: o.doctorName, dueOn: o.dueOn, dueAt: o.dueAt, rework: o.rework, makers: o.makers, steps: o.steps, priceSom: o.priceSom, labId,
     // Клиника получила работу — для лаборатории она отдана, что бы ни стояло в отметке
     stage: o.received ? 'SHIPPED' : STATUSES.find((s) => s === o.status) ?? 'NEW',
   })))

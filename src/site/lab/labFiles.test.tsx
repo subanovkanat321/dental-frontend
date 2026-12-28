@@ -62,9 +62,21 @@ test('Большой файл не отправляем, а отказ серв�
   expect(await screen.findByText('«челюсть.stl» больше 10 МБ — такой файл не загрузить.')).toBeInTheDocument()
   expect(lab.sent).toEqual([])
 
-  server.use(http.post('*/web/l/own/orders/:id/files', () => HttpResponse.json({ status: 422, errors: [{ field: 'file', message: 'Подойдут фото, PDF, STL, PLY, OBJ, ZIP, RAR и 7Z' }] }, { status: 422 })))
+  server.use(http.post('*/web/l/own/orders/:id/files', () => HttpResponse.json({ status: 422, errors: [{ field: 'file', message: 'Место под файлы закончилось — удалите лишнее у старых заказов' }] }, { status: 422 })))
+  await user.upload(files.getByLabelText('Файл'), new File(['x'], 'скан.stl'))
+  expect(await screen.findByText(/^Место под файлы закончилось/)).toBeInTheDocument()
+})
+
+test('Не тот вид файла и двадцать первый файл — объясняем сразу и на языке кабинета', async () => {
+  const lab = fakeLab({ own: { clients: [labClient()], orders: [labOrder()] }, files: Array.from({ length: 19 }, (_, i) => labFile(i + 1, { name: `${i}.stl`, photo: false })) })
+  const { user } = openLab('#/orders/own/9', '?lang=ky')
+  const files = within((await screen.findByRole('heading', { name: /^Сүрөттөр жана файлдар/ })).closest('section')!)
   await user.upload(files.getByLabelText('Файл'), new File(['x'], 'смета.docx'))
-  expect(await screen.findByText('Подойдут фото, PDF, STL, PLY, OBJ, ZIP, RAR и 7Z')).toBeInTheDocument()
+  expect(await screen.findByText('«смета.docx» туура келбейт: сүрөт, PDF, STL, PLY, OBJ же архив керек.')).toBeInTheDocument()
+  expect(lab.sent).toEqual([])
+  await user.upload(files.getByLabelText('Файл'), [new File(['x'], 'СКАН.STL'), new File(['x'], 'лишний.stl')])
+  expect(await screen.findByText('Бул заказда 20 файл бар — ашыкчасын өчүрүңүз.')).toBeInTheDocument()
+  expect(lab.sent).toHaveLength(1)
 })
 
 test('Наряд клиники Tish: те же фото и файлы, пока его не отменили', async () => {

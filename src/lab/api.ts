@@ -76,7 +76,7 @@ export function useVisits(patientId: number | undefined) {
 export function draftOf(o: LabOrder, patch: Partial<LabOrderDraft> = {}): LabOrderDraft {
   return {
     patientId: o.patientId, doctorId: o.doctorId, labId: o.labId, kind: o.kind, kindNote: o.kindNote, teeth: o.teeth, sentOn: o.sentOn,
-    dueOn: o.dueOn, fittingAppointmentId: o.fittingAppointmentId, priceSom: o.canMoney ? o.priceSom : undefined, note: o.note,
+    dueOn: o.dueOn, dueAt: o.dueAt, fittingAppointmentId: o.fittingAppointmentId, priceSom: o.canMoney ? o.priceSom : undefined, note: o.note,
     shade: o.shade, labNote: o.labNote, patientHint: o.patientHint, contactPhone: o.contactPhone, quantity: o.quantity,
     // Остальные работы (V339) — как были: PUT шлёт наряд целиком
     more: o.works?.slice(1).map(({ kind, kindNote, teeth, shade, quantity }) => ({ kind, kindNote, teeth, shade, quantity })),

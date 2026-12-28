@@ -54,7 +54,7 @@ export function TishBlank({ labId, number }: { labId: number; number: number }) 
       w.quantity != null && `${ot('quantity')}: ${w.quantity}`].filter((x): x is string => Boolean(x)),
   }))
   return <Blank sheet={{ title: ot('order', { n: page.number }), number: page.number, href: tishOrderHref(labId, number), path, clinic: page.clinicName, doctor: page.doctorName,
-    patient: [page.patientCode, page.patientHint].filter(Boolean).join(' · '), taken: page.sentOn, dueOn: page.dueOn, works, note: page.note }} />
+    patient: [page.patientCode, page.patientHint].filter(Boolean).join(' · '), taken: page.sentOn, dueOn: page.dueOn, dueAt: page.dueAt, works, note: page.note }} />
 }
 
 function Gone({ text }: { text?: string }) {

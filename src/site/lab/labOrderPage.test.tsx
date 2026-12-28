@@ -17,7 +17,7 @@ type Page = Schemas['LabLinkViewsPage']
 
 const page = tishOrder({
   clinicName: 'Стоматология «Тест»', clinicAddress: 'ул. Тестовая, 1', clinicPhone: '996312000111', doctorName: 'Эрмек Лабов', sentOn: '2026-11-06',
-  teeth: '36', material: 'цирконий', shade: 'A2', dueOn: '2026-11-13', fittings: ['2026-11-12T04:00:00Z'], note: 'Прикус в воске',
+  teeth: '36', material: 'цирконий', shade: 'A2', dueOn: '2026-11-13', dueAt: '15:00:00', fittings: ['2026-11-12T04:00:00Z'], note: 'Прикус в воске',
   works: [{ work: 'Коронка', teeth: '36', material: 'цирконий', shade: 'A2' }],
 })
 
@@ -57,7 +57,8 @@ test('/l#<секрет>: наряд без входа — клиника, вра
   expect(work).toHaveTextContent('Пациент: П-0012')
   expect(work).toHaveTextContent('Зубы (FDI): 36')
   expect(work).toHaveTextContent('Материал: цирконий')
-  expect(work).toHaveTextContent('Цвет (VITA): A2')
+  expect(work).toHaveTextContent('Цвет: A2')
+  expect(work).toHaveTextContent('Срок клиники: 13 ноября, 15:00')
   expect(work).toHaveTextContent('Срок клиники: 13 ноября')
   expect(work).toHaveTextContent('Примерка: 12 ноября, 10:00')
   expect(work).toHaveTextContent('Данных пациента здесь нет')
@@ -74,7 +75,7 @@ test('несколько работ в наряде — списком: зубы
   const works = await screen.findByRole('region', { name: 'Работы: 3' })
   const items = within(works).getAllByRole('listitem')
   expect(items).toHaveLength(3)
-  expect(items[0]).toHaveTextContent('КоронкаЗубы (FDI): 36, 46Количество: 2 шт.Материал: цирконийЦвет (VITA): A2')
+  expect(items[0]).toHaveTextContent('КоронкаЗубы (FDI): 36, 46Количество: 2 шт.Материал: цирконийЦвет: A2')
   expect(items[1]).toHaveTextContent('Винир')
   expect(items[1]).toHaveTextContent('Количество: 2 шт.')
   expect(items[2]).toHaveTextContent('Зубы (FDI): на всю челюсть')

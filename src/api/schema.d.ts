@@ -15667,9 +15667,27 @@ export interface components {
             section?: string;
             /** Format: int32 */
             days?: number;
+            stages?: components["schemas"]["LabPriceViewsStage"][];
         };
         LabPriceViewsPriceList: {
             prices: components["schemas"]["LabPriceViewsLine"][];
+        };
+        LabPriceViewsStage: {
+            name: string;
+            /** @enum {string} */
+            kind: "WORK" | "FITTING";
+            /** Format: int32 */
+            rateSom?: number;
+            /** @enum {string} */
+            per: "UNIT" | "WORK" | "JAW";
+            withPrev: boolean;
+            techs: components["schemas"]["LabPriceViewsStageTech"][];
+        };
+        LabPriceViewsStageTech: {
+            /** Format: int64 */
+            techId: number;
+            /** Format: int32 */
+            rateSom?: number;
         };
         LabPriceViewsPriceRow: {
             /** Format: int64 */
@@ -15688,23 +15706,6 @@ export interface components {
         };
         LabPriceViewsPrices: {
             prices: components["schemas"]["LabPriceViewsPriceRow"][];
-        };
-        LabPriceViewsStage: {
-            name: string;
-            /** @enum {string} */
-            kind: "WORK" | "FITTING";
-            /** Format: int32 */
-            rateSom?: number;
-            /** @enum {string} */
-            per: "UNIT" | "WORK" | "JAW";
-            withPrev: boolean;
-            techs: components["schemas"]["LabPriceViewsStageTech"][];
-        };
-        LabPriceViewsStageTech: {
-            /** Format: int64 */
-            techId: number;
-            /** Format: int32 */
-            rateSom?: number;
         };
         LabPriceViewsDraft: {
             name?: string;
@@ -18140,7 +18141,7 @@ export interface components {
             /** Format: int64 */
             labId: number;
             /** @enum {string} */
-            kind: "CROWN" | "BRIDGE" | "VENEER" | "INLAY" | "DENTURE" | "SPLINT" | "OTHER";
+            kind: "CROWN" | "BRIDGE" | "VENEER" | "INLAY" | "DENTURE" | "SPLINT" | "ORTHO" | "OTHER";
             kindNote?: string;
             teeth?: string;
             /** Format: date */
@@ -18159,10 +18160,12 @@ export interface components {
             /** Format: int32 */
             quantity?: number;
             more?: components["schemas"]["LabWorkDraft"][];
+            /** Format: time-local */
+            dueAt?: string;
         };
         LabWorkDraft: {
             /** @enum {string} */
-            kind: "CROWN" | "BRIDGE" | "VENEER" | "INLAY" | "DENTURE" | "SPLINT" | "OTHER";
+            kind: "CROWN" | "BRIDGE" | "VENEER" | "INLAY" | "DENTURE" | "SPLINT" | "ORTHO" | "OTHER";
             kindNote?: string;
             teeth?: string;
             shade?: string;
@@ -18184,7 +18187,7 @@ export interface components {
             labPhone?: string;
             labWhatsapp?: string;
             /** @enum {string} */
-            kind: "CROWN" | "BRIDGE" | "VENEER" | "INLAY" | "DENTURE" | "SPLINT" | "OTHER";
+            kind: "CROWN" | "BRIDGE" | "VENEER" | "INLAY" | "DENTURE" | "SPLINT" | "ORTHO" | "OTHER";
             kindNote?: string;
             teeth?: string;
             work: string;
@@ -18240,10 +18243,12 @@ export interface components {
             /** Format: int32 */
             quantity?: number;
             works: components["schemas"]["LabWorkView"][];
+            /** Format: time-local */
+            dueAt?: string;
         };
         LabWorkView: {
             /** @enum {string} */
-            kind: "CROWN" | "BRIDGE" | "VENEER" | "INLAY" | "DENTURE" | "SPLINT" | "OTHER";
+            kind: "CROWN" | "BRIDGE" | "VENEER" | "INLAY" | "DENTURE" | "SPLINT" | "ORTHO" | "OTHER";
             kindNote?: string;
             teeth?: string;
             shade?: string;
@@ -19944,6 +19949,8 @@ export interface components {
             works: components["schemas"]["LabLinkViewsWork"][];
             rework: boolean;
             reworkReason?: string;
+            /** Format: time-local */
+            dueAt?: string;
         };
         LabLinkViewsWork: {
             work: string;
@@ -23731,6 +23738,8 @@ export interface components {
             priceSom?: number;
             makers?: string;
             steps?: components["schemas"]["LabStepViewsSteps"];
+            /** Format: time-local */
+            dueAt?: string;
         };
         LabClientViewsMoneyMonth: {
             month: string;

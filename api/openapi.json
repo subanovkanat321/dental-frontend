@@ -35837,6 +35837,12 @@
           "days" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "stages" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabPriceViewsStage"
+            }
           }
         }
       },
@@ -35850,6 +35856,48 @@
           }
         },
         "required" : [ "prices" ]
+      },
+      "LabPriceViewsStage" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "WORK", "FITTING" ]
+          },
+          "rateSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "per" : {
+            "type" : "string",
+            "enum" : [ "UNIT", "WORK", "JAW" ]
+          },
+          "withPrev" : {
+            "type" : "boolean"
+          },
+          "techs" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabPriceViewsStageTech"
+            }
+          }
+        },
+        "required" : [ "kind", "name", "per", "techs", "withPrev" ]
+      },
+      "LabPriceViewsStageTech" : {
+        "properties" : {
+          "techId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "rateSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "techId" ]
       },
       "LabPriceViewsPriceRow" : {
         "properties" : {
@@ -35898,48 +35946,6 @@
           }
         },
         "required" : [ "prices" ]
-      },
-      "LabPriceViewsStage" : {
-        "properties" : {
-          "name" : {
-            "type" : "string"
-          },
-          "kind" : {
-            "type" : "string",
-            "enum" : [ "WORK", "FITTING" ]
-          },
-          "rateSom" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "per" : {
-            "type" : "string",
-            "enum" : [ "UNIT", "WORK", "JAW" ]
-          },
-          "withPrev" : {
-            "type" : "boolean"
-          },
-          "techs" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/LabPriceViewsStageTech"
-            }
-          }
-        },
-        "required" : [ "kind", "name", "per", "techs", "withPrev" ]
-      },
-      "LabPriceViewsStageTech" : {
-        "properties" : {
-          "techId" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "rateSom" : {
-            "type" : "integer",
-            "format" : "int32"
-          }
-        },
-        "required" : [ "techId" ]
       },
       "LabPriceViewsDraft" : {
         "properties" : {
@@ -41991,7 +41997,7 @@
           },
           "kind" : {
             "type" : "string",
-            "enum" : [ "CROWN", "BRIDGE", "VENEER", "INLAY", "DENTURE", "SPLINT", "OTHER" ]
+            "enum" : [ "CROWN", "BRIDGE", "VENEER", "INLAY", "DENTURE", "SPLINT", "ORTHO", "OTHER" ]
           },
           "kindNote" : {
             "type" : "string"
@@ -42039,6 +42045,10 @@
             "items" : {
               "$ref" : "#/components/schemas/LabWorkDraft"
             }
+          },
+          "dueAt" : {
+            "type" : "string",
+            "format" : "time-local"
           }
         },
         "required" : [ "dueOn", "kind", "labId", "patientId" ]
@@ -42047,7 +42057,7 @@
         "properties" : {
           "kind" : {
             "type" : "string",
-            "enum" : [ "CROWN", "BRIDGE", "VENEER", "INLAY", "DENTURE", "SPLINT", "OTHER" ]
+            "enum" : [ "CROWN", "BRIDGE", "VENEER", "INLAY", "DENTURE", "SPLINT", "ORTHO", "OTHER" ]
           },
           "kindNote" : {
             "type" : "string"
@@ -42100,7 +42110,7 @@
           },
           "kind" : {
             "type" : "string",
-            "enum" : [ "CROWN", "BRIDGE", "VENEER", "INLAY", "DENTURE", "SPLINT", "OTHER" ]
+            "enum" : [ "CROWN", "BRIDGE", "VENEER", "INLAY", "DENTURE", "SPLINT", "ORTHO", "OTHER" ]
           },
           "kindNote" : {
             "type" : "string"
@@ -42233,6 +42243,10 @@
             "items" : {
               "$ref" : "#/components/schemas/LabWorkView"
             }
+          },
+          "dueAt" : {
+            "type" : "string",
+            "format" : "time-local"
           }
         },
         "required" : [ "canDelete", "canMoney", "createdAt", "doctorId", "doctorName", "dueOn", "id", "kind", "labId", "labName", "number", "overdue", "patientCode", "patientId", "patientName", "reworkCount", "sentOn", "status", "work", "works" ]
@@ -42241,7 +42255,7 @@
         "properties" : {
           "kind" : {
             "type" : "string",
-            "enum" : [ "CROWN", "BRIDGE", "VENEER", "INLAY", "DENTURE", "SPLINT", "OTHER" ]
+            "enum" : [ "CROWN", "BRIDGE", "VENEER", "INLAY", "DENTURE", "SPLINT", "ORTHO", "OTHER" ]
           },
           "kindNote" : {
             "type" : "string"
@@ -46620,6 +46634,10 @@
           },
           "reworkReason" : {
             "type" : "string"
+          },
+          "dueAt" : {
+            "type" : "string",
+            "format" : "time-local"
           }
         },
         "required" : [ "clinicName", "expiresAt", "fittings", "number", "rework", "state", "works" ]
@@ -56174,6 +56192,10 @@
           },
           "steps" : {
             "$ref" : "#/components/schemas/LabStepViewsSteps"
+          },
+          "dueAt" : {
+            "type" : "string",
+            "format" : "time-local"
           }
         },
         "required" : [ "number", "received", "rework", "work" ]

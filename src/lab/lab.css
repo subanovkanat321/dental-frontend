@@ -16,6 +16,9 @@
 .lab-sheet .chips-pick { margin: 0; }
 .lab-sheet .row { display: flex; gap: 8px; flex-wrap: wrap; }
 .lab-sheet .row > input, .lab-dates > .field { flex: 1 1 140px; min-width: 0; }
+/* Час — рядом с «неделя», «10 дней»: это один вопрос — когда готово */
+.lab-when { align-items: center; justify-content: space-between; row-gap: 10px; }
+.lab-sheet .lab-hour { display: flex; align-items: center; gap: 8px; } .lab-hour .time-input { width: 112px; }
 .lab-patient { margin: 0; }
 .lab-picker > :first-child { flex: 1 1 200px; min-width: 0; }
 /* Блок в карточке пациента */

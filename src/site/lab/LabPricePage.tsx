@@ -10,7 +10,7 @@ import { useKept, useLab } from './labContext'
 import { LabIcon } from './LabIcon'
 import type { PriceRow } from './labPrice'
 import { LabSaveBar } from './LabSaveBar'
-import { chainText, MAX_STAGES, priceBody, priceDraft, readyChains, stageDraft, techsCost, type PriceDraft, type Stage, type StageDraft } from './labStages'
+import { chainsFor, chainText, MAX_STAGES, priceBody, priceDraft, readyChains, stageDraft, techsCost, type PriceDraft, type Stage, type StageDraft } from './labStages'
 import { stageText, type StageText } from './labStageTexts'
 import { LabCard, LabPage, LabSwitch } from './LabUi'
 import type { Per } from './labUnits'
@@ -139,7 +139,7 @@ function Stages({ draft, own, problem, onChange }: { draft: PriceDraft; own: num
         <p className="lab-stages-lead">{t('none')}</p>
         <p className="hint">{t('noneHint')}</p>
         <div className="lab-chains" role="group" aria-label={t('take')}>
-          {readyChains(lang).map((c) => (
+          {chainsFor(lang, draft.name).map((c) => (
             <button key={c.label} type="button" className="lab-chain" onClick={() => take(c.stages)}><strong>{c.label}</strong><span>{chainText(c.stages)}</span></button>
           ))}
         </div>

@@ -4,6 +4,7 @@ import type { LabPrice } from '../lib/labSite'
 import { perText } from '../lib/labSite'
 import { somText } from '../lib/time'
 import { materialOf, pricesFor } from './labPriceList'
+import { OrthoFields } from './OrthoFields'
 import { KINDS, VITA_SHADES, defaultQuantity, perTooth, teethOf } from './text'
 import { quantityOf, type WorkDraft } from './workDraft'
 
@@ -54,7 +55,7 @@ export function Stepper({ value, onChange, label, min = 1, max = 99 }: {
 
 /**
  * Блок одной работы: «Работа 2» и «Убрать» (если работ больше одной), вид кнопками, зубы полем и на мини-формуле, количество
- * степпером, материал и цвет (кнопки VITA в одну строку с прокруткой, своё — полем).
+ * степпером, материал и цвет (кнопки VITA в одну строку с прокруткой, своё — полем). У ортодонтии вместо материала — аппарат.
  */
 export function WorkEditor({ index, total, work: w, prices = [], onChange, onRemove, error }: {
   index: number
@@ -72,6 +73,9 @@ export function WorkEditor({ index, total, work: w, prices = [], onChange, onRem
   const name = `Работа ${index + 1}`
   const kindId = `lab-kind-${w.key}`
   const fitting = pricesFor(w.kind, prices)
+  const ortho = w.kind === 'ORTHO'
+  // «Верх, винт» и «розовый» — об аппарате, «цирконий» и «A2» — о зубе: в другую работу они не переходят
+  const kindTo = (kind: WorkDraft['kind']) => set({ kind, priced: undefined, ...((kind === 'ORTHO') !== ortho && { kindNote: '', shade: '' }) })
   const problem = error('kind') ?? error('kindNote') ?? error('teeth') ?? error('quantity') ?? error('shade')
   return (
     <fieldset className="lab-work" aria-label={name}>
@@ -81,10 +85,11 @@ export function WorkEditor({ index, total, work: w, prices = [], onChange, onRem
       </div>
       <div className="chips-pick" role="group" aria-label="Вид работы">
         {KINDS.map(([k, label]) => (
-          <button key={k} type="button" className="chip" aria-pressed={w.kind === k} onClick={() => set({ kind: k, priced: undefined })}>{label}</button>
+          <button key={k} type="button" className="chip" aria-pressed={w.kind === k} onClick={() => kindTo(k)}>{label}</button>
         ))}
       </div>
-      {fitting.length > 0 && (
+      {ortho && <OrthoFields work={w} prices={fitting} onChange={set} />}
+      {!ortho && fitting.length > 0 && (
         <div className="field lab-priced">
           <span>По прайсу лаборатории</span>
           <div className="chips-pick" role="group" aria-label="По прайсу лаборатории">
@@ -100,7 +105,7 @@ export function WorkEditor({ index, total, work: w, prices = [], onChange, onRem
         </div>
       )}
       <div className="lab-work-teeth">
-        <label className="field"><span>Зубы <span className="hint">— пусто: вся челюсть</span></span>
+        <label className="field"><span>Зубы <span className="hint">— {ortho ? 'если нужны' : 'пусто: вся челюсть'}</span></span>
           <input aria-label="Зубы" placeholder="Например: 11, 21" value={w.teeth} inputMode="numeric" autoComplete="off"
             onChange={(e) => set({ teeth: e.target.value })} /></label>
         <div className="field"><span>Количество</span>
@@ -113,10 +118,10 @@ export function WorkEditor({ index, total, work: w, prices = [], onChange, onRem
       {w.qty != null && perTooth(w.kind) && w.qty !== defaultQuantity(w.kind, w.teeth) && (
         <p className="hint small">Зубов {teethOf(w.teeth).length}, количество — {w.qty}. <button type="button" className="link" onClick={() => set({ qty: null })}>По зубам</button></p>
       )}
-      <label className="field"><span>{w.kind === 'OTHER' ? 'Какая работа' : 'Материал'} {w.kind !== 'OTHER' && <span className="hint">— необязательно</span>}</span>
+      {!ortho && <label className="field"><span>{w.kind === 'OTHER' ? 'Какая работа' : 'Материал'} {w.kind !== 'OTHER' && <span className="hint">— необязательно</span>}</span>
         <input aria-label={w.kind === 'OTHER' ? 'Какая работа' : 'Материал'} placeholder={w.kind === 'OTHER' ? 'Временные коронки' : 'Цирконий, е-макс'}
-          value={w.kindNote} maxLength={80} required={w.kind === 'OTHER'} autoComplete="off" onChange={(e) => set({ kindNote: e.target.value, priced: undefined })} /></label>
-      <div className="field lab-shade">
+          value={w.kindNote} maxLength={80} required={w.kind === 'OTHER'} autoComplete="off" onChange={(e) => set({ kindNote: e.target.value, priced: undefined })} /></label>}
+      {!ortho && <div className="field lab-shade">
         <span id={`lab-shade-${w.key}`}>Цвет (шкала VITA) <span className="hint">— необязательно</span></span>
         <div className="chips-pick lab-shade-row" role="group" aria-labelledby={`lab-shade-${w.key}`}>
           {VITA_SHADES.map((s) => (
@@ -125,7 +130,7 @@ export function WorkEditor({ index, total, work: w, prices = [], onChange, onRem
         </div>
         <input aria-label="Цвет (шкала VITA)" placeholder="Или своё: A2/A3, 2M2" value={w.shade} maxLength={20} autoComplete="off"
           onChange={(e) => set({ shade: e.target.value })} />
-      </div>
+      </div>}
       {problem && <p className="error">{problem}</p>}
     </fieldset>
   )

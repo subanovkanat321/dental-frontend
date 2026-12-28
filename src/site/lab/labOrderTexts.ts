@@ -5,7 +5,7 @@ const TEXTS = {
   ru: {
     rework: 'Вернули на переделку',
     all: 'Все наряды', order: 'Наряд № {n}', from: 'от {date}', call: 'Позвонить в клинику', doctor: 'Врач', callDoctor: 'Позвонить врачу',
-    work: 'Работа', patient: 'Пациент', teeth: 'Зубы (FDI)', material: 'Материал', shade: 'Цвет (VITA)', due: 'Срок клиники',
+    work: 'Работа', patient: 'Пациент', teeth: 'Зубы (FDI)', material: 'Материал', shade: 'Цвет', due: 'Срок клиники',
     fitting: 'Примерка', clinicNote: 'Комментарий клиники', wholeJaw: 'на всю челюсть', works: 'Работы', quantity: 'Количество', pcs: 'шт.',
     status: 'Статус работы',
     noStatus: 'Отметьте, что наряд принят',
@@ -21,7 +21,7 @@ const TEXTS = {
   ky: {
     rework: 'Кайра жасоого кайтарылды',
     all: 'Бардык наряддар', order: '№ {n} наряд', from: '{date}', call: 'Клиникага чалуу', doctor: 'Дарыгер', callDoctor: 'Дарыгерге чалуу',
-    work: 'Иш', patient: 'Бейтап', teeth: 'Тиштер (FDI)', material: 'Материал', shade: 'Түсү (VITA)', due: 'Клиниканын мөөнөтү',
+    work: 'Иш', patient: 'Бейтап', teeth: 'Тиштер (FDI)', material: 'Материал', shade: 'Түсү', due: 'Клиниканын мөөнөтү',
     fitting: 'Ченөө', clinicNote: 'Клиниканын комментарийи', wholeJaw: 'бүт жаак', works: 'Иштер', quantity: 'Саны', pcs: 'даана',
     status: 'Иштин абалы',
     noStatus: 'Нарядды кабыл алганыңызды белгилеңиз',

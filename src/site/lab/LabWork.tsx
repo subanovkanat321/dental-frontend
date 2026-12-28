@@ -2,6 +2,7 @@ import type { Schemas } from '../../api/client'
 import { dateOf, timeOf } from '../../lib/time'
 import { linkDayText as dayText, type LinkLang } from '../linkPage'
 import { orderText } from './labOrderTexts'
+import { dueText } from './labOwnTexts'
 import { shownTeeth } from './labTeethCodes'
 import { LabToothMap } from './LabToothMap'
 import { LabCard } from './LabUi'
@@ -45,7 +46,7 @@ export function LabWork({ page, lang, mine }: { page: Schemas['LabLinkViewsPage'
             {row(tr('shade'), page.shade)}
           </>
         )}
-        {row(tr('due'), page.dueOn && dayText(lang, page.dueOn))}
+        {row(tr('due'), page.dueOn && dueText(lang, page.dueOn, page.dueAt))}
         {page.fittings.map((f) => (
           <p key={f} className="lab-order-row"><span className="hint">{tr('fitting')}:</span> <strong>{dayText(lang, dateOf(f))}, {timeOf(f)}</strong></p>
         ))}

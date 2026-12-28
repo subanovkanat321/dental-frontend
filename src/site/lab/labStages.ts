@@ -1,5 +1,6 @@
 import type { Schemas } from '../../api/client'
 import type { LinkLang } from '../linkPage'
+import { orthoChain } from './labOrtho'
 import type { PriceRow } from './labPrice'
 import type { Per } from './labUnits'
 
@@ -53,6 +54,14 @@ const CHAINS: Record<LinkLang, { label: string; stages: (string | null)[] }[]> =
   ],
 }
 
-export const readyChains = (lang: LinkLang): { label: string; stages: Stage[] }[] => CHAINS[lang].map((c) => ({
+type Chain = { label: string; stages: Stage[] }
+
+export const readyChains = (lang: LinkLang): Chain[] => CHAINS[lang].map((c) => ({
   label: c.label, stages: c.stages.map((name) => ({ name: name ?? FITTING[lang], kind: name ? 'WORK' : 'FITTING', per: 'UNIT', withPrev: false, techs: [] })),
 }))
+
+/** Какие готовые этапы предложить работе: узнали аппарат ортодонта — его, иначе общие. */
+export function chainsFor(lang: LinkLang, work: string): Chain[] {
+  const ortho = orthoChain(lang, work)
+  return ortho ? [ortho] : readyChains(lang)
+}

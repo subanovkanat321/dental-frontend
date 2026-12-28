@@ -9,7 +9,7 @@ import { linkDayText } from '../linkPage'
 import { PhotoLightbox } from '../PhotoLightbox'
 import { getJson, sendSite, type SiteProblem } from '../web'
 import { useLab } from './labContext'
-import { fileText, MAX_BYTES, sizeText } from './labFileTexts'
+import { fileText, MAX_BYTES, sizeText, suits } from './labFileTexts'
 import { LabIcon, type LabIconName } from './LabIcon'
 import { LabCard } from './LabUi'
 
@@ -23,13 +23,13 @@ type LabFile = Files['files'][number]
 export function LabFiles({ path }: { path: string }) {
   const { lang, tr, toast } = useLab()
   const t = fileText(lang)
-  const [files, setFiles] = useState<LabFile[]>([])
+  const [{ files, max }, setFiles] = useState<Files>({ files: [], max: Infinity })
   const [loading, setLoading] = useState<{ n: number; all: number } | null>(null)
   const [open, setOpen] = useState<number | null>(null)
   useBack(open == null ? null : () => setOpen(null))
   useEffect(() => {
     let here = true
-    void getJson<Files>(`${path}/files`).then(({ data }) => { if (here && data) setFiles(data.files) })
+    void getJson<Files>(`${path}/files`).then(({ data }) => { if (here && data) setFiles(data) })
     return () => { here = false }
   }, [path])
   const photos = files.filter((f) => f.photo)
@@ -39,11 +39,17 @@ export function LabFiles({ path }: { path: string }) {
   const add = async (e: ChangeEvent<HTMLInputElement>, photo: boolean) => {
     const picked = [...e.target.files ?? []]
     e.target.value = ''
+    const wrong = (text: string) => toast({ bad: true, text })
+    let count = files.length
     for (const [i, file] of picked.entries()) {
+      if (count >= max) {
+        wrong(t('tooMany', { max }))
+        break
+      }
       setLoading({ n: i + 1, all: picked.length })
       const body = photo ? await resizePhoto(file, 1600, 0.82).catch(() => null) : file
-      if (!body || body.size > MAX_BYTES) {
-        toast({ bad: true, text: body ? t('tooBig', { name: file.name }) : t('badPhoto') })
+      if (!body || body.size > MAX_BYTES || !photo && !suits(file)) {
+        wrong(!body ? t('badPhoto') : t(suits(file) ? 'tooBig' : 'badKind', { name: file.name }))
         continue
       }
       const form = new FormData()
@@ -53,7 +59,8 @@ export function LabFiles({ path }: { path: string }) {
         failed(status, problem)
         break
       }
-      setFiles(data.files)
+      count = data.files.length
+      setFiles(data)
     }
     setLoading(null)
   }
@@ -61,7 +68,7 @@ export function LabFiles({ path }: { path: string }) {
     setOpen(null)
     if (!await ask(f.photo ? t('removePhoto') : t('removeAsk', { name: f.name }), { ok: t('remove'), cancel: t('cancel'), danger: true })) return
     const { status, problem } = await sendSite('DELETE', f.url)
-    if (status === 204) setFiles((was) => was.filter((x) => x.id !== f.id))
+    if (status === 204) setFiles((was) => ({ ...was, files: was.files.filter((x) => x.id !== f.id) }))
     else failed(status, problem)
   }
   const pick = (icon: LabIconName, label: string, photo: boolean) => (

@@ -1,7 +1,7 @@
 import { RowMenu, type MenuItem } from '../patients/CalmList'
 import { somText, todayIn } from '../lib/time'
 import type { LabOrder } from './api'
-import { KINDS, LAB_MARK, STATUS, dayText, dueText, fittingText, waiting, worksOf, type LabWork } from './text'
+import { LAB_MARK, STATUS, dueDayText, dueText, fittingText, waiting, workDetail, workName, worksOf } from './text'
 
 /** Что можно сделать с заказом из карточки — общие для раздела и карточки пациента. */
 export type LabActions = {
@@ -18,12 +18,6 @@ export type LabActions = {
   onLink?: (o: LabOrder) => void
   /** «Записать расход» по сумме, которую указала лаборатория (PayDialog fromLab) */
   onRecord?: (o: LabOrder) => void
-}
-
-/** Вид работы словами: «Коронка», у «Другое» — что именно. */
-function kindName(w: LabWork): string {
-  if (w.kind === 'OTHER') return w.kindNote ?? 'Другое'
-  return KINDS.find(([k]) => k === w.kind)?.[1] ?? w.kind
 }
 
 /** Статус бейджем справа: просрочено — красным, срок сегодня — жёлтым, остальное — словом статуса. */
@@ -50,7 +44,7 @@ export function LabRow({ order: o, showPatient = true, showDoctor = true, busy, 
   const b = badge(o)
   const late = waiting(o) && o.overdue
   const today = waiting(o) && !o.overdue && o.dueOn === todayIn()
-  const when = waiting(o) ? `срок ${dayText(o.dueOn)}`
+  const when = waiting(o) ? `срок ${dueDayText(o)}`
     : o.status === 'READY' && o.fittingAt && o.fittingStatus !== 'CANCELLED' ? `примерка ${fittingText(o.fittingAt)}` : null
   const meta = [
     showDoctor ? o.doctorName : null,
@@ -84,8 +78,8 @@ export function LabRow({ order: o, showPatient = true, showDoctor = true, busy, 
       <ul className="lab-card-works" aria-label="Работы">
         {worksOf(o).map((w, i) => (
           <li key={i}>
-            <strong>{kindName(w)}{w.teeth ? ` ${w.teeth}` : ''}</strong>
-            {[w.quantity != null ? `${w.quantity} шт.` : null, w.kind !== 'OTHER' ? w.kindNote : null, w.shade ? `цвет ${w.shade}` : null]
+            <strong>{workName(w)}{w.teeth ? ` ${w.teeth}` : ''}</strong>
+            {[w.quantity != null ? `${w.quantity} шт.` : null, workDetail(w), w.shade ? `цвет ${w.shade}` : null]
               .filter(Boolean).map((t) => <span key={t} className="lab-card-detail"> · {t}</span>)}
           </li>
         ))}
