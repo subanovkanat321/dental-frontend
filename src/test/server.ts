@@ -374,6 +374,7 @@ export const server = setupServer(
   // «Персонал»: по умолчанию сотрудников без кресла и приглашений нет — только врачи
   http.get('*/api/members', () => HttpResponse.json([] satisfies Schemas['StaffMembersMemberView'][])),
   http.get('*/api/members/invites', () => HttpResponse.json([] satisfies Schemas['StaffMembersInviteView'][])),
+  http.get('*/api/slots/nearest', () => HttpResponse.json({ specialties: [], slots: [] })),
   http.get('*/api/slots', () => HttpResponse.json({ workingDay: true, starts: [], free: [], breaks: [] })),
   // Свободные дни врача за месяц: по умолчанию отметок нет — календарь как обычный
   http.get('*/api/slots/month', () => HttpResponse.json([] satisfies Schemas['SlotServiceFreeDay'][])),

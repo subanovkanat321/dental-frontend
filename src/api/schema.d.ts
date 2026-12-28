@@ -28222,6 +28222,8 @@ export interface components {
             date?: string;
             /** Format: int64 */
             totalSom: number;
+            /** Format: int64 */
+            debtSom?: number;
         };
         AppointmentControllerRequestCount: {
             /** Format: int32 */

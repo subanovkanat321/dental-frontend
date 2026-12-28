@@ -154,7 +154,7 @@ test('«Записать позже» в списке и «Записать» �
   expect(item).toHaveTextContent('Записать позже: Дастан Т. · Чистка · ~послезавтра, после 18:00')
   await userEvent.click(within(item).getByRole('button', { name: 'Записать' }))
   const form = await screen.findByRole('complementary', { name: 'Новая запись' })
-  await waitFor(() => expect(within(within(form).getByRole('group', { name: 'Врач' })).getByRole('button', { name: 'Дастан Т.' })).toHaveAttribute('aria-pressed', 'true'))
+  await waitFor(() => expect(within(within(form).getByRole('group', { name: 'Врач' })).getByRole('button', { name: /^Дастан Т\./ })).toHaveAttribute('aria-pressed', 'true'))
   await waitFor(() => expect(servicesChosen(form)).toHaveTextContent('Чистка'))
   await waitFor(() => expect(slotsAsked.some((q) => q.includes(`date=${day}`) && q.includes('doctorId=2'))).toBe(true))
   expect(laterText({ wantTime: 'утром' }, todayIn())).toBe('Записать позже: утром')

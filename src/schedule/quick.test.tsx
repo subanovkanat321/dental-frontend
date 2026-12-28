@@ -69,6 +69,10 @@ describe('компьютер: сетка «Дня»', () => {
       'Открыть карточку пациента', 'Открыть запись', 'Отменить запись'])
     await userEvent.click(within(menu).getByRole('menuitem', { name: 'Приём состоялся' }))
     await waitForSlow(() => expect(sent).toEqual([{ path: 'status', body: { version: 0, status: 'DONE' } }]))
+    // Ошиблись блоком — «Вернуть» прямо из сетки, без карточки
+    await userEvent.click(await screen.findByRole('button', { name: 'Вернуть' }))
+    await waitForSlow(() => expect(sent.at(-1)).toEqual({ path: 'undo', body: { version: 1, previousStatus: 'SCHEDULED' } }))
+    await waitForSlow(() => expect(screen.queryByRole('button', { name: 'Вернуть' })).toBeNull())
   })
 
   test('клиника отмечает приход — «⋯» у записи сегодня: следующий шаг «Пришёл» уходит на сервер, меню закрывается', async () => {

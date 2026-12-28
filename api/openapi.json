@@ -67653,6 +67653,10 @@
           "totalSom" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "debtSom" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         },
         "required" : [ "totalSom" ]

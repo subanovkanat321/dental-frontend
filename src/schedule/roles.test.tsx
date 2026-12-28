@@ -78,7 +78,7 @@ test('перенос: другой врач или длительность — 
   await userEvent.click(within(panel).getByRole('button', { name: 'Перенести или передать врачу' }))
   const form = within(panel).getByRole('form', { name: 'Перенос записи' })
   expect(within(form).getByText(/Приём: 23:30/)).toBeInTheDocument()
-  await userEvent.click(within(within(form).getByRole('group', { name: 'Врач' })).getByRole('button', { name: 'Дастан Т.' }))
+  await userEvent.click(within(within(form).getByRole('group', { name: 'Врач' })).getByRole('button', { name: /^Дастан Т\./ }))
   expect(within(form).queryByText(/Приём: 23:30/)).not.toBeInTheDocument()
 })
 

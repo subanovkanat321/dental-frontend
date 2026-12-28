@@ -5,6 +5,7 @@ import { ActionPopup, type ActionItem } from '../layout/ActionMenu'
 import { canEditDoctor, editableDoctors, mustSendToCashier, seesMoneyOf } from '../lib/roles'
 import { dateOf, timeOf, todayIn } from '../lib/time'
 import { contactActionItems } from './contactItems'
+import type { Marked } from './BookedToast'
 import type { Slot } from './NewAppointmentPanel'
 import { askPlanDone } from './planDoneStore'
 import { ReasonSheet } from './ReasonSheet'
@@ -74,12 +75,14 @@ function useQuickItems(a: Appointment, me: Me, h: QuickHandlers, act: {
  * нажатие на строку (нижний лист). Меню закрылось, а действие ещё идёт или не удалось — компонент остаётся и
  * показывает ошибку плашкой; удалось — закрывается сам.
  */
-export function QuickMenu({ appointment: a, me, at, onClose, ...h }: QuickHandlers & {
+export function QuickMenu({ appointment: a, me, at, onClose, onMarked, ...h }: QuickHandlers & {
   appointment: Appointment
   me: Me
   /** Где открыть (правая кнопка, «⋯»); null — нижний лист (долгое нажатие на телефоне) */
   at: { x: number; y: number } | null
   onClose: () => void
+  /** Состоялся, неявка, отмена — расписание покажет «Вернуть» (меню к этому времени закрыто) */
+  onMarked?: (marked: Marked) => void
 }) {
   const action = useAppointmentAction(a)
   const [menu, setMenu] = useState(true)
@@ -87,9 +90,9 @@ export function QuickMenu({ appointment: a, me, at, onClose, ...h }: QuickHandle
   // Действие отправлено: ждём ответа (своим флагом — статус мутации обновляется не в том же рендере)
   const [busy, setBusy] = useState(false)
   type Action = Parameters<typeof action.mutate>[0]
-  const send = (body: Action, after?: () => void) => {
+  const send = (body: Action, after?: (updated: Appointment) => void) => {
     setBusy(true)
-    action.mutate(body, { onSuccess: () => { after?.(); onClose() }, onError: () => setBusy(false) })
+    action.mutate(body, { onSuccess: (updated) => { after?.(updated); onClose() }, onError: () => setBusy(false) })
   }
   const canEdit = canEditDoctor(me, a.doctorId)
   const date = a.startAt ? dateOf(a.startAt) : todayIn()
@@ -100,7 +103,10 @@ export function QuickMenu({ appointment: a, me, at, onClose, ...h }: QuickHandle
     if (step.kind === 'arrive') send({ kind: 'arrived', body: { version: a.version, arrived: true } })
     if (step.kind === 'seat') send({ kind: 'inChair', body: { version: a.version, inChair: true } })
     // «Состоялся» — как в карточке: блок «Что сделали сегодня?» ждёт в карточке приёма
-    if (step.kind === 'done') send({ kind: 'status', body: { version: a.version, status: 'DONE' } }, () => askPlanDone(a.id))
+    if (step.kind === 'done') send({ kind: 'status', body: { version: a.version, status: 'DONE' } }, (updated) => {
+      askPlanDone(a.id)
+      onMarked?.({ appointment: updated, text: 'Приём состоялся', previous: a.status })
+    })
   }
   const items = useQuickItems(a, me, h, { step: runStep, reason: setReason })
   // Пункт выбран: меню закрывается. Ни действия, ни окна причины — закрываем всё (открыли карточку, позвонили…)
@@ -122,7 +128,10 @@ export function QuickMenu({ appointment: a, me, at, onClose, ...h }: QuickHandle
           onPick={(r, note, next, notifyPatient) => {
             const kind = reason
             setReason(null)
-            send({ kind: 'status', body: { version: a.version, status: kind, reason: r ?? undefined, reasonNote: note ?? undefined, next: next === 'NONE' ? undefined : next, notifyPatient: notifyPatient || undefined } })
+            send({ kind: 'status', body: { version: a.version, status: kind, reason: r ?? undefined, reasonNote: note ?? undefined, next: next === 'NONE' ? undefined : next, notifyPatient: notifyPatient || undefined } }, (updated) => {
+              // Отклонённую заявку возвращают из карточки: пациенту уже ушёл отказ
+              if (a.status === 'SCHEDULED') onMarked?.({ appointment: updated, text: kind === 'NO_SHOW' ? 'Отмечена неявка' : 'Запись отменена', previous: a.status })
+            })
           }} />
       )}
       {action.error && (
