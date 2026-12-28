@@ -28,7 +28,7 @@ export function NextStep({ work: w }: { work: Work }) {
   const client = o && data.own.clients.find((c) => c.id === o.clientId)
   if (o && client) {
     return (
-      <a className="btn small lab-next" href={whatsappUrl(client.phone, orderMessage(lang, data.own.labName ?? '', o, next, client.url))} target="_blank" rel="noopener noreferrer"
+      <a className="btn small lab-next" href={whatsappUrl(client.phone, orderMessage(lang, data.own.labName ?? '', o, next, client.url, !client.inTish))} target="_blank" rel="noopener noreferrer"
         aria-label={`№ ${w.number}: ${own(`write${next}`)}`} title={own(`write${next}`)} onClick={() => void move(w, next, true)}><LabIcon name="whatsapp" size={17} />{text}</a>
     )
   }

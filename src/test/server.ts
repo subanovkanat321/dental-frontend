@@ -60,6 +60,8 @@ export const server = setupServer(
   http.get('*/web/links', () => HttpResponse.json({} satisfies Schemas['LinksControllerLinks'])),
   http.get('*/web/prices/clinic/:code', () => HttpResponse.json([] satisfies Schemas['TreatmentEstimate'][])),
   // «Сертификаты и награды» (V471): по умолчанию пусто
+  http.get('*/api/labs/incoming', () => HttpResponse.json([] satisfies Schemas['LabClientViewsIncoming'][])),
+  http.get('*/web/l/clinics', () => HttpResponse.json([] satisfies Schemas['LabClientViewsTishClinic'][])),
   http.get('*/api/labs/sites', () => HttpResponse.json([] satisfies Schemas['LabPageViewsCard'][])),
   http.get('*/api/clinic/awards', () => HttpResponse.json([] satisfies Schemas['ClinicAwardsAward'][])),
   // Склад не пустой: на пустом «Расходы на склад» и «Заказ» спрятаны (layout/nav.ts); пустой склад тест задаёт сам

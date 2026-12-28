@@ -58,7 +58,7 @@ export function OwnOrderPage({ id, edit }: { id: number; edit: boolean }) {
   if (edit) return <LabNewOrder was={o} />
   const path = `/web/l/own/orders/${o.id}`
   const told = o.told === o.status
-  const message = orderMessage(lang, data.own.labName ?? '', o, o.status, client.url)
+  const message = orderMessage(lang, data.own.labName ?? '', o, o.status, client.url, !client.inTish)
   return (
     <LabPage title={own('order', { n: o.number })} sub={<a href={ownClinicHref(client.id)}>{client.name}</a>} back={{ href: '#/orders', label: tr('allOrders') }}
       actions={<>

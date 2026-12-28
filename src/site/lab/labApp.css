@@ -595,3 +595,11 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
   .lab-app .lab-main { display: block; margin: 0; padding: 0; } .lab-sheet { max-width: none; padding: 0 1px; border-radius: 0; box-shadow: none; font-size: 11pt; break-inside: avoid; }
   .lab-sheet-works.has-map { grid-template-columns: minmax(0, 1fr) 58mm; } .lab-sheet .lab-toothmap { max-width: 58mm; } .lab-sheet figure, .lab-sheet figure svg { width: 32mm; } .lab-sheet figure svg { height: 32mm; } .lab-sheet tr { break-inside: avoid; }
 }
+
+/* Подсказка клиник Tish под «Клиника или врач» и выбранная клиника (LabClinicPick) */
+.lab-pick { display: grid; gap: 8px; }
+.lab-pick-list { display: grid; gap: 6px; } .lab-pick-list > p { margin: 0; }
+.lab-pick-row, .lab-picked-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 52px; padding: 8px 14px; border: 1px solid var(--separator); border-radius: 14px; background: var(--card); color: var(--text); font: 400 1rem/1.35 var(--ui); text-align: left; }
+.lab-pick-row { cursor: pointer; } .lab-pick-row:hover { border-color: var(--accent); background: var(--accent-soft); } .lab-pick-row svg { flex: none; color: var(--accent-ink); }
+.lab-pick-row > span, .lab-picked-row > span { min-width: 0; overflow-wrap: anywhere; } .lab-pick-row small, .lab-picked-row small { display: block; color: var(--hint); font-size: .88rem; }
+.lab-picked { display: grid; gap: 10px; } .lab-picked-row .lab-tish { margin: 0; } .lab-picked > p { margin: 0; } .lab-picked-row { border-color: var(--accent); background: var(--accent-soft); } .lab-picked-row .btn { flex: none; }

@@ -36,6 +36,11 @@ const TEXTS = {
     msgInvite: 'Мы ведём ваши заказы в Tish. Подключите клинику — и сможете отправлять наряды нам прямо из карточки пациента и видеть, что готово. Там же запись пациентов и касса, это бесплатно. Откройте страницу и нажмите «Подключить клинику»: {url}',
     pageTitle: 'Ваши работы', pageFrom: 'Лаборатория {lab} · {client}', pageCall: 'Позвонить', pageEmpty: 'Работ сейчас нет', pageDue: 'К оплате', pageReady: 'Готово — можно забрать', msgClient: 'Здравствуйте! Это {client}. ', pageGone: 'Попросите лабораторию прислать новую.', sendPrices: 'Отправить прайс', moreWorks: 'Ещё {n}', labSite: 'Прайс и фото работ',
     pageKeep: 'Сохраните ссылку: состояние работ здесь обновляется само.', promoTitle: 'Отправляйте наряды из карточки пациента', promo: 'В Tish врач выбирает зуб и цвет — наряд сразу у лаборатории {lab}, а вы видите, что готово к приёму. Там же запись пациентов, карта зубов и касса. Бесплатно.',
+    otherClinic: 'Другая клиника', doctor: 'Врач', anyDoctor: 'Не важно', pickPlace: 'Название или фамилия врача', inTishList: 'Есть в Tish — нажмите, номер вписывать не нужно',
+    pickedHint: 'Клиника увидит заказ у себя в Tish и подтвердит, что вы работаете вместе.',
+    linkTitle: 'Связь в Tish', linkMatch: 'Клиника {name} с этим номером есть в Tish. Свяжите — она увидит ваши заказы у себя.', linkIt: 'Связать', linkCancel: 'Не та клиника — отменить',
+    linkASKED: 'Ждём ответа клиники {name}. Она видит ваши заказы и ответит, её ли они.', linkJOINED: 'Клиника {name} видит ваши заказы у себя в Tish.', linkDECLINED: 'Клиника {name} ответила, что это не её заказы. Она их не видит — проверьте, ту ли клинику выбрали.',
+    msgTishFree: 'Клиника ещё не в Tish? Это бесплатно: запись пациентов, карта зубов, касса, и наши заказы уже там. Зарегистрироваться — по ссылке выше.',
     promoJoin: 'Подключить клинику', promoHave: 'Уже в Tish — добавить лабораторию',
   },
   ky: {
@@ -62,6 +67,11 @@ const TEXTS = {
     msgInvite: 'Заказдарыңызды Tishте жүргүзөбүз. Клиниканы кошуңуз — наряддарды бейтаптын картасынан түз жөнөтүп, эмне даяр экенин көрүп турасыз. Бейтаптарды жазуу жана касса да ошол жерде, акысыз. Баракчаны ачып, «Клиниканы кошуу» басыңыз: {url}',
     pageTitle: 'Сиздин жумуштар', pageFrom: '{lab} лабораториясы · {client}', pageCall: 'Чалуу', pageEmpty: 'Азыр жумуш жок', pageDue: 'Төлөнө турган', pageReady: 'Даяр — алып кетсе болот', msgClient: 'Саламатсызбы! Бул {client}. ', pageGone: 'Лабораториядан жаңысын сураныңыз.', sendPrices: 'Бааларды жөнөтүү', moreWorks: 'Дагы {n}', labSite: 'Баалар жана иштердин сүрөттөрү',
     pageKeep: 'Шилтемени сактап коюңуз: жумуштардын абалы өзү жаңырат.', promoTitle: 'Наряддарды бейтаптын картасынан жөнөтүңүз', promo: 'Tishте дарыгер тишти жана түсүн тандайт — наряд дароо {lab} лабораториясында болот, сиз эмне даяр экенин көрөсүз. Бейтаптарды жазуу, тиш картасы жана касса да ошол жерде. Акысыз.',
+    otherClinic: 'Башка клиника', doctor: 'Дарыгер', anyDoctor: 'Баары бир', pickPlace: 'Аталышы же дарыгердин фамилиясы', inTishList: 'Tishте бар — басыңыз, номер жазуунун кереги жок',
+    pickedHint: 'Клиника заказды Tishте көрүп, чогуу иштей турганыңарды ырастайт.',
+    linkTitle: 'Tishтеги байланыш', linkMatch: 'Бул номери бар {name} клиникасы Tishте бар. Байланыштырыңыз — ал заказдарыңызды өзүндө көрөт.', linkIt: 'Байланыштыруу', linkCancel: 'Башка клиника — жокко чыгаруу',
+    linkASKED: '{name} клиникасынын жообун күтүп жатабыз. Ал заказдарыңызды көрүп, өзүнүкүбү же жокпу айтат.', linkJOINED: '{name} клиникасы заказдарыңызды Tishте көрүп турат.', linkDECLINED: '{name} клиникасы бул заказдар өзүнүкү эмес деп жооп берди. Ал аларды көрбөйт — клиниканы туура тандадыңызбы, текшериңиз.',
+    msgTishFree: 'Клиникаңыз Tishте жокпу? Бул акысыз: бейтаптарды жазуу, тиш картасы, касса, биздин заказдар да ошол жерде. Катталуу — жогорудагы шилтеме менен.',
     promoJoin: 'Клиниканы кошуу', promoHave: 'Tishте бар — лабораторияны кошуу',
   },
 } as const
@@ -95,8 +105,8 @@ export const dueText = (lang: LinkLang, dueOn: string, dueAt?: string) => linkDa
 /** Сколько ещё должны за заказ. */
 export const rest = (o: Pick<OwnOrder, 'priceSom' | 'paidSom' | 'paidAt'>) => o.paidAt ? 0 : (o.priceSom ?? 0) - o.paidSom
 
-/** Готовое сообщение клинике о заказе. Срок — пока делаем, сумма — когда готово: раньше времени о деньгах не пишем. */
-export function orderMessage(lang: LinkLang, lab: string, o: OwnOrder, status: OwnStatus, url?: string | null): string {
+/** Готовое сообщение клинике о заказе; invite — клиники ещё нет в Tish: внизу строка, что это бесплатно. Срок — пока делаем, сумма — когда готово: раньше времени о деньгах не пишем. */
+export function orderMessage(lang: LinkLang, lab: string, o: OwnOrder, status: OwnStatus, url?: string | null, invite = false): string {
   const tr = ownText(lang)
   const done = status === 'DONE' || status === 'SHIPPED'
   const bill = done && o.priceSom && !o.paidAt
@@ -111,6 +121,7 @@ export function orderMessage(lang: LinkLang, lab: string, o: OwnOrder, status: O
     bill && (detailed || !o.paidSom) ? tr('msgPrice', { som: detailed && !several ? workSum(o.works[0]!)! : somText(o.priceSom!) }) : '',
     bill && o.paidSom ? tr('msgRest', { som: somText(rest(o)) }) : '',
     url ? tr('msgLink', { url }) : '',
+    url && invite ? tr('msgTishFree') : '',
   ].filter(Boolean).join('\n')
 }
 
@@ -121,7 +132,7 @@ export function billMessage(lang: LinkLang, lab: string, orders: OwnOrder[], cli
   const tr = ownText(lang)
   const list = orders.filter((o) => o.clientId === client.id && owed(o))
   return [`${tr('hello', { lab })} ${tr('msgBill')}`, ...list.map((o) => `№ ${o.number} — ${workLine(o)}: ${o.paidSom ? tr('billRest', { price: somText(o.priceSom!), rest: somText(rest(o)) }) : somText(o.priceSom!)}`),
-    tr('msgTotal', { som: somText(client.dueSom) }), client.url ? tr('msgLink', { url: client.url }) : ''].filter(Boolean).join('\n')
+    tr('msgTotal', { som: somText(client.dueSom) }), client.url ? tr('msgLink', { url: client.url }) : '', client.url && !client.inTish ? tr('msgTishFree') : ''].filter(Boolean).join('\n')
 }
 
 export const inviteMessage = (lang: LinkLang, lab: string, url: string) => {

@@ -3972,6 +3972,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/web/l/own/clients/{id}/clinic": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["link_1"];
+        delete: operations["unlink"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/web/l/notify": {
         parameters: {
             query?: never;
@@ -5053,7 +5069,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["link_1"];
+        post: operations["link_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5965,7 +5981,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["link_2"];
+        post: operations["link_3"];
         delete: operations["revoke"];
         options?: never;
         head?: never;
@@ -6445,7 +6461,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["link_3"];
+        post: operations["link_4"];
         delete: operations["revoke_1"];
         options?: never;
         head?: never;
@@ -7924,6 +7940,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/labs/incoming/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["answer_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/lab-orders": {
         parameters: {
             query?: never;
@@ -7981,7 +8013,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["link_4"];
+        post: operations["link_5"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9805,7 +9837,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["link_5"];
+        post: operations["link_6"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10783,6 +10815,22 @@ export interface paths {
         put?: never;
         post?: never;
         delete: operations["remove_6"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/web/l/clinics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["tishClinics"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -12699,7 +12747,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["link_6"];
+        get: operations["link_7"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13708,6 +13756,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["recentLab"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/labs/incoming": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["incoming"];
         put?: never;
         post?: never;
         delete?: never;
@@ -20231,6 +20295,7 @@ export interface components {
             dueAt?: string;
             note?: string;
             works?: components["schemas"]["LabClientViewsWorkDraft"][];
+            clinicCode?: string;
         };
         LabClientViewsWorkDraft: {
             /** Format: int32 */
@@ -20343,6 +20408,7 @@ export interface components {
             name?: string;
             phone?: string;
             labName?: string;
+            clinicCode?: string;
         };
         LabClientViewsClient: {
             /** Format: int64 */
@@ -20357,10 +20423,24 @@ export interface components {
             /** Format: date-time */
             seenAt?: string;
             inTish: boolean;
+            /** @enum {string} */
+            link?: "ASKED" | "JOINED" | "DECLINED";
+            clinicName?: string;
+            match?: components["schemas"]["LabClientViewsTishClinic"];
+        };
+        LabClientViewsTishClinic: {
+            code: string;
+            name: string;
+            city?: string;
+            address?: string;
+            doctors: string[];
         };
         LabClientViewsUnpay: {
             /** Format: date-time */
             paidAt?: string;
+        };
+        LabClientViewsClinicCode: {
+            code?: string;
         };
         LabLinkViewsStatusOnly: {
             /** @enum {string} */
@@ -22374,6 +22454,9 @@ export interface components {
             labId: number;
             name: string;
             added: boolean;
+        };
+        LabClientViewsAnswer: {
+            ours?: boolean;
         };
         LabControllerStatusChange: {
             /** @enum {string} */
@@ -27138,6 +27221,17 @@ export interface components {
         LabControllerRecentLab: {
             /** Format: int64 */
             labId?: number;
+        };
+        LabClientViewsIncoming: {
+            /** Format: int64 */
+            id: number;
+            labName: string;
+            labPage?: string;
+            clientName: string;
+            joined: boolean;
+            /** Format: date-time */
+            at: string;
+            orders: components["schemas"]["LabClientViewsClientOrder"][];
         };
         LabBillingLine: {
             work: string;
@@ -37345,6 +37439,54 @@ export interface operations {
             };
         };
     };
+    link_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabClientViewsClinicCode"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabClientViewsClient"];
+                };
+            };
+        };
+    };
+    unlink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabClientViewsClient"];
+                };
+            };
+        };
+    };
     notifyOn: {
         parameters: {
             query?: never;
@@ -39605,7 +39747,7 @@ export interface operations {
             };
         };
     };
-    link_1: {
+    link_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -41314,7 +41456,7 @@ export interface operations {
             };
         };
     };
-    link_2: {
+    link_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -42261,7 +42403,7 @@ export interface operations {
             };
         };
     };
-    link_3: {
+    link_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -44982,6 +45124,32 @@ export interface operations {
             };
         };
     };
+    answer_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabClientViewsAnswer"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabClientViewsJoined"];
+                };
+            };
+        };
+    };
     list_14: {
         parameters: {
             query?: {
@@ -45106,7 +45274,7 @@ export interface operations {
             };
         };
     };
-    link_4: {
+    link_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -48592,7 +48760,7 @@ export interface operations {
             };
         };
     };
-    link_5: {
+    link_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -50356,6 +50524,26 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    tishClinics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabClientViewsTishClinic"][];
+                };
             };
         };
     };
@@ -53087,7 +53275,7 @@ export interface operations {
             };
         };
     };
-    link_6: {
+    link_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -54471,6 +54659,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LabControllerRecentLab"];
+                };
+            };
+        };
+    };
+    incoming: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabClientViewsIncoming"][];
                 };
             };
         };

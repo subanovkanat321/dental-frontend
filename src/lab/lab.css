@@ -154,3 +154,11 @@
 /* «Добавить в оплату» после «Установлено» (2026-12-09): строки работ без маркеров списка */
 .lab-bill-lines { display: grid; gap: 8px; margin: 8px 0; padding: 0; list-style: none; }
 .lab-bill-lines li { display: grid; gap: 4px; }
+
+/* «Это ваша лаборатория?» — просьба лаборатории над списком работ (LabIncoming) */
+.lab-ask { display: grid; gap: 8px; padding: 16px 18px; border: 1px solid var(--accent); border-radius: 16px; background: var(--accent-soft); }
+.lab-ask h3, .lab-ask p { margin: 0; } .lab-ask h3 { font: 700 1.15rem/1.3 var(--display); overflow-wrap: anywhere; }
+.lab-ask ul { margin: 0; padding-left: 18px; overflow-wrap: anywhere; }
+.lab-ask-actions { display: flex; flex-wrap: wrap; gap: 8px; } .lab-ask-actions .btn { min-height: 44px; }
+.lab-card span.lab-card-open { cursor: default; }
+.tish-lab-picks { display: grid; gap: 6px; margin-bottom: 12px; } .tish-lab-picks p { margin: 0; } .tish-lab-picks .chip.chip { min-height: 44px; border-radius: 999px; }

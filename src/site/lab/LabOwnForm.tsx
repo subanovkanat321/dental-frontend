@@ -11,6 +11,8 @@ import { daysText } from '../../lib/labSite'
 import { addDays, somText, todayIn } from '../../lib/time'
 import type { LinkLang } from '../linkPage'
 import type { SiteProblem } from '../web'
+import { LabClinicPick } from './LabClinicPick'
+import { pickedName, type Picked } from './labClinicPick'
 import { LabIcon } from './LabIcon'
 import { counted, emptyLine, likeLines, MAX_WORKS, totalOf, wasLines, workDraft, type Line } from './labLines'
 import { hourOf, ownText, type OwnOrder } from './labOwnTexts'
@@ -38,6 +40,7 @@ export function LabOwnForm({ lang, own, was, like, client: given, busy, problem,
   const latest = own.orders.reduce<OwnOrder | null>((a, o) => !a || o.id > a.id ? o : a, null)
   const [client, setClient] = useState(String((was ?? like)?.clientId ?? given ?? latest?.clientId ?? own.clients[0]?.id ?? ''))
   const [f, setF] = useState({ clientName: '', clientPhone: '', labName: '', mark: was?.mark ?? '', note: was?.note ?? '' })
+  const [clinic, setClinic] = useState<Picked | null>(null)
   const [picked, setPicked] = useState<string | null>(was ? was.dueOn ?? '' : null)
   const [hour, setHour] = useState(was?.dueAt ? hourOf(was.dueAt) : '')
   const [lines, setLines] = useState<Line[]>(() => was ? wasLines(own, was) : like ? likeLines(like) : [emptyLine(0)])
@@ -57,7 +60,7 @@ export function LabOwnForm({ lang, own, was, like, client: given, busy, problem,
 
   // Чего не хватает — говорим под полем, когда нажали «Сохранить»: серая кнопка без объяснения ни о чём не говорит
   const missing: Partial<Record<keyof typeof f, string>> = {
-    ...(isNew && !f.clientName.trim() ? { clientName: tr('needName') } : {}), ...(isNew && !f.clientPhone.trim() ? { clientPhone: tr('needPhone') } : {}),
+    ...(isNew && !clinic && !f.clientName.trim() ? { clientName: tr('needName') } : {}), ...(isNew && !clinic && !f.clientPhone.trim() ? { clientPhone: tr('needPhone') } : {}),
     ...(askLab && !f.labName.trim() ? { labName: tr('needName') } : {}),
   }
   const unnamed = lines.find((l) => !l.work.trim())
@@ -107,7 +110,8 @@ export function LabOwnForm({ lang, own, was, like, client: given, busy, problem,
     }
     if (!allNamed()) return
     onSave({
-      ...(was ? {} : isNew ? { clientName: f.clientName.trim(), clientPhone: phoneFromInput(f.clientPhone) } : { clientId: Number(client) }),
+      ...(was ? {} : isNew ? clinic ? { clinicCode: clinic.clinic.code, clientName: pickedName(clinic), ...(f.clientPhone.trim() ? { clientPhone: phoneFromInput(f.clientPhone) } : {}) }
+        : { clientName: f.clientName.trim(), clientPhone: phoneFromInput(f.clientPhone) } : { clientId: Number(client) }),
       ...(askLab ? { labName: f.labName.trim() } : {}),
       mark: f.mark.trim() || undefined, dueOn: due || undefined, dueAt: due && hour ? hour : undefined, note: f.note.trim() || undefined,
       works: lines.map((l, i) => workDraft(l, works[i]!)),
@@ -126,8 +130,9 @@ export function LabOwnForm({ lang, own, was, like, client: given, busy, problem,
               </Select>
             </div>
           )}
-          {isNew && text('clientName', tr('name'), 80, undefined, { autoComplete: 'off' })}
-          {isNew && (
+          {isNew && <LabClinicPick lang={lang} name={f.clientName} picked={clinic} error={error('clientName')} onName={(clientName) => set({ clientName })} onPick={setClinic} />}
+          {/* У клиники Tish номер уже есть; не указан — сервер попросит, тогда поле и появится */}
+          {isNew && (!clinic || error('clientPhone')) && (
             <div className="field"><span>{tr('phone')}</span>
               <PhoneInput label={tr('phone')} locale={lang} value={f.clientPhone} invalid={Boolean(error('clientPhone'))} onChange={(clientPhone) => set({ clientPhone })} />
               {errorLine('clientPhone')}

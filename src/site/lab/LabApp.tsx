@@ -105,7 +105,7 @@ export function LabApp({ lang, onLang, data, offline, load, patch, onLogout }: {
       setToast({
         text: tr('moved', { n: w.number, status: ownText(lang)(stage) }),
         // Состояние сменили без сообщения (доска, шаги) — предложить написать клинике
-        action: w.own && client && !told && stage !== 'IN_WORK' ? { label: tr('tell'), href: whatsappUrl(client.phone, orderMessage(lang, data.own.labName ?? '', w.own, stage, client.url)), told: () => void move({ ...w, stage }, stage, true) } : undefined,
+        action: w.own && client && !told && stage !== 'IN_WORK' ? { label: tr('tell'), href: whatsappUrl(client.phone, orderMessage(lang, data.own.labName ?? '', w.own, stage, client.url, !client.inTish)), told: () => void move({ ...w, stage }, stage, true) } : undefined,
       })
     } else {
       if (w.stage !== 'NEW') patch((d) => withStage(d, w, w.stage as OwnStatus))

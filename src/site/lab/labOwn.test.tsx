@@ -310,3 +310,56 @@ test('После входа в Tish: предложение добавить л�
   expect(await screen.findByText(/Лаборатория «Проба-Лаб» добавлена/)).toBeInTheDocument()
   await waitFor(() => expect(labInvite()).toBeNull())
 })
+
+test('Клиника из Tish: подсказка по фамилии врача, номер вписывать не нужно; клиника — в заказе кодом', async () => {
+  const lab = fakeLab()
+  const sent: Schemas['LabClientViewsOrderDraft'][] = []
+  server.use(
+    http.get('*/web/l/clinics', () => HttpResponse.json([
+      { code: 'aa11', name: 'Белый Клык', city: 'Ош', address: 'ул. Пробная, 1', doctors: ['Пробный Азамат Тестович', 'Образцова Жылдыз'] },
+      { code: 'bb22', name: 'Улыбка', city: 'Бишкек', doctors: ['Вымышленный Тимур'] },
+    ] satisfies Schemas['LabClientViewsTishClinic'][])),
+    http.post('*/web/l/own/orders', async ({ request }) => {
+      sent.push(await request.json() as Schemas['LabClientViewsOrderDraft'])
+      const o = labOrder({ id: 77, number: 9 })
+      lab.own = { ...lab.own, orders: [o, ...lab.own.orders] }
+      return HttpResponse.json(o)
+    }),
+  )
+  const { user } = openLab('#/orders/new')
+  const list = within(await screen.findByRole('group', { name: /Есть в Tish/ }))
+  expect(list.getAllByRole('button')).toHaveLength(2)
+  await user.type(screen.getByLabelText('Клиника или врач'), 'азамат')
+  await user.click(list.getByRole('button', { name: /Пробный Азамат.*Белый Клык/ }))
+  expect(screen.queryByLabelText('WhatsApp клиники')).toBeNull()
+  expect(screen.getByText(/подтвердит, что вы работаете вместе/)).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Коронка' }))
+  await user.click(screen.getByRole('button', { name: 'Сохранить' }))
+  await waitFor(() => expect(sent).toHaveLength(1))
+  expect(sent[0]).toMatchObject({ clinicCode: 'aa11', clientName: 'Белый Клык · Пробный Азамат' })
+  expect(sent[0]).not.toHaveProperty('clientPhone')
+})
+
+test('Клиника ещё не ответила — видно в её карточке, просьбу можно забрать; номер есть в Tish — «Связать»', async () => {
+  const lab = fakeLab()
+  const calls: string[] = []
+  lab.own.clients = [labClient({ link: 'ASKED', inTish: true, clinicName: 'Белый Клык' })]
+  server.use(
+    http.delete('*/web/l/own/clients/3/clinic', () => {
+      calls.push('unlink')
+      lab.own.clients = [labClient({ match: { code: 'aa11', name: 'Белый Клык', doctors: [] } })]
+      return HttpResponse.json(lab.own.clients[0])
+    }),
+    http.post('*/web/l/own/clients/3/clinic', async ({ request }) => {
+      calls.push(((await request.json()) as { code: string }).code)
+      lab.own.clients = [labClient({ link: 'JOINED', inTish: true, clinicName: 'Белый Клык' })]
+      return HttpResponse.json(lab.own.clients[0])
+    }),
+  )
+  const { user } = openLab('#/clinics/own/3')
+  expect(await screen.findByText(/Ждём ответа клиники «Белый Клык»/)).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: /Не та клиника/ }))
+  await user.click(await screen.findByRole('button', { name: 'Связать' }))
+  expect(await screen.findByText(/видит ваши заказы у себя в Tish/)).toBeInTheDocument()
+  expect(calls).toEqual(['unlink', 'aa11'])
+})

@@ -27,6 +27,7 @@ import { WorkEditor } from './LabWorks'
 import { newWork, quantityOf, type WorkDraft } from './workDraft'
 import { SendDialog, SendToTechnician } from './LabSend'
 import { PayDialog } from './LabDialogs'
+import { TishLabPicks } from './TishLabPicks'
 import './lab.css'
 import { useAskLeave, useChanged } from '../lib/unsaved'
 
@@ -446,8 +447,12 @@ export function LabForm({ lab, onSaved, onCancel, primary = true, save: shared, 
   onDraft?: (draft: DirectoryEntryBody | null) => void
 }) {
   const own = useSaveLab()
-  return <DirectoryEntryForm entry={lab} words={LAB_WORDS} save={shared ?? own} onSaved={onSaved} onCancel={onCancel} primary={primary}
-    onDraft={onDraft} />
+  return (
+    <>
+      {!lab && <TishLabPicks onAdded={onSaved} />}
+      <DirectoryEntryForm entry={lab} words={LAB_WORDS} save={shared ?? own} onSaved={onSaved} onCancel={onCancel} primary={primary} onDraft={onDraft} />
+    </>
+  )
 }
 
 /** Окно по центру (компьютер) или лист снизу (телефон), как «Новая задача». */

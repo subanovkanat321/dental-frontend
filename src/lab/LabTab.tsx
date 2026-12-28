@@ -18,6 +18,7 @@ import { Select } from '../layout/Select'
 import { useArchiveLab, useLabDebts, useLabOrder, useLabOrders, useLabs, type Lab } from './api'
 import { BoardLinkDialog } from './BoardLinkDialog'
 import { LabForm, LabOrderDialog } from './LabOrderDialog'
+import { LabIncoming } from './LabIncoming'
 import { LabRow } from './LabRow'
 import { groupOrders, seesLabMoney, type LabGroups } from './text'
 import { useLabActions } from './useLabActions'
@@ -101,6 +102,7 @@ export function LabTab({ me, initialOrder, onOpenPatient, onBook }: {
         <p className="city-hint">Лабораторий в списке пока нет. <button type="button" className="city-link" onClick={() => setCity(true)}>Возьмите из справочника города</button></p>
       )}
       {error && <p className="error" role="alert">{error.message}</p>}
+      <LabIncoming />
       {open.isPending && <Loading />}
       {open.error && <p className="error">{open.error.message}</p>}
       {open.isSuccess && groups.waiting.length === 0 && groups.ready.length === 0 && (
