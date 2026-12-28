@@ -27,6 +27,7 @@ import { startDevLogin, startTelegram, telegram } from './lib/telegram'
 import { startButtonIcons } from './lib/buttonIcons'
 import { startEdgeSwipe } from './lib/edgeSwipe'
 import { startErrorReports } from './lib/clientErrors'
+import { startOutLinks } from './lib/outLinks'
 import { startTableLabels } from './lib/tableLabels'
 import { startVisualViewport } from './lib/visualViewport'
 import { applyLook } from './lib/theme'
@@ -42,6 +43,8 @@ const queryClient = createQueryClient({ queries: { staleTime: 30_000, refetchOnW
 // Ошибки с устройств врачей — владельцу в бот (без данных пациентов); первым делом, до отрисовки
 startErrorReports()
 startTelegram()
+// «Позвонить», WhatsApp, Telegram — открываются и внутри Telegram (lib/outLinks)
+startOutLinks()
 // Приложение из Google Play / App Store (Capacitor, ADR 0010): отступы, «Назад», ссылки, уведомления — src/native
 startNative()
 // «Можно установить» (PWA) браузер присылает один раз и рано — ловим до первой отрисовки

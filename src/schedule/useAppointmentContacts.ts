@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 
 import { api, unwrap, type Schemas } from '../api/client'
 import { contactPhone } from '../lib/guardian'
-import { openLink, telegram } from '../lib/telegram'
+import { openLink } from '../lib/telegram'
 import { agoText, smsUrl } from '../lib/texts'
 import { somText, timeOf } from '../lib/time'
 import { isMobile } from '../pwa/pwa'
@@ -48,11 +48,8 @@ export function useAppointmentContacts(a: Appointment, { canEdit, debtSom, onDeb
     ? `уже напоминали ${remindedText(lastReminded)}${a.soonRemindedAt && !a.reminderOpenedAt ? ' (бот, за 2 часа)' : ''}${a.reply === 'CONFIRMED' ? ', ответил «Приду»' : ''}`
     : a.reply === 'CONFIRMED' ? 'пациент уже ответил «Приду»' : undefined
   const sms = (to: string) => {
-    const body = remind.text ?? ''
     remind.opened.mutate()
-    // В Telegram ссылка sms: молчит — своя страница в браузере телефона откроет «Сообщения»
-    if (telegram()) openLink(`${window.location.origin}/call.html#${new URLSearchParams({ sms: to, body })}`)
-    else window.location.href = smsUrl(to, body)
+    openLink(smsUrl(to, remind.text ?? ''))
   }
   const items: ContactItem[] = [...talkItems(a.patient, { whatsapp: canEdit && a.status !== 'REQUESTED' })]
   if (canRemind && a.patient.telegram) {
@@ -75,9 +72,6 @@ export function useAppointmentContacts(a: Appointment, { canEdit, debtSom, onDeb
             return
           }
           remind.opened.mutate()
-          if (!telegram()) return
-          e?.preventDefault()
-          openLink(`${window.location.origin}/call.html#${new URLSearchParams({ sms: phone, body: remind.text ?? '' })}`)
         } })
     }
   }

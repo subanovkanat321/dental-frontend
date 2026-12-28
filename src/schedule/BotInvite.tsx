@@ -3,7 +3,7 @@ import { useState } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { contactPhone } from '../lib/guardian'
-import { openLink, telegram } from '../lib/telegram'
+import { openLink } from '../lib/telegram'
 import { smsUrl, whatsappUrl } from '../lib/texts'
 import { Sheet } from '../layout/Sheet'
 import { Segments } from '../layout/Segments'
@@ -80,14 +80,9 @@ export function BotInviteSheet({ patient, onClose }: { patient: InvitePatient; o
                     sent.mutate('WHATSAPP')
                   }}>💬 WhatsApp</button>
                 )}
-                {/* Ссылкой sms:, а не из скрипта: «Сообщения» так открываются надёжнее; в Telegram — своя страница call.html */}
+                {/* Ссылкой sms:, а не из скрипта: «Сообщения» так открываются надёжнее */}
                 {sms && phone && (
-                  <a className="btn" href={sms} onClick={(e) => {
-                    sent.mutate('SMS')
-                    if (!telegram()) return
-                    e.preventDefault()
-                    openLink(`${window.location.origin}/call.html#${new URLSearchParams({ sms: phone, body: text })}`)
-                  }}>📱 SMS</a>
+                  <a className="btn" href={sms} onClick={() => sent.mutate('SMS')}>📱 SMS</a>
                 )}
                 <button type="button" className={phone ? 'btn' : 'btn primary'} disabled={sent.isPending} onClick={() => void copy()}>📋 Скопировать ссылку</button>
               </div>

@@ -3,7 +3,6 @@ import { useState } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { CALENDAR_OVERVIEW_KEY } from '../lib/calendarFeed'
-import { openLink, telegram } from '../lib/telegram'
 import { shortDate } from '../lib/time'
 import { SubHeader } from './SubHeader'
 import './calendar.css'
@@ -124,8 +123,8 @@ function FeedLink({ https, webcal, clinicWide }: { https: string; webcal: string
         её никому; утекла — «Сменить ссылку».</p>
       <span className="invite-link" aria-label="Ссылка календаря">{https}</span>
       <div className="actions">
-        {/* Ссылкой, а не window.open: webcal:// браузер отдаёт календарю системы. В Telegram — его openLink */}
-        <a className="btn primary" href={webcal} onClick={(e) => { if (telegram()) { e.preventDefault(); openLink(webcal) } }}>Открыть в календаре</a>
+        {/* Ссылкой, а не window.open: webcal:// браузер отдаёт календарю системы. В Telegram — lib/outLinks */}
+        <a className="btn primary" href={webcal}>Открыть в календаре</a>
         <button type="button" className="btn" onClick={() => void copy()}>Скопировать</button>
       </div>
       {copied && <p className="tone-ok" role="status">{copied}</p>}

@@ -45,6 +45,7 @@ export const HELP_SCREENS: Record<string, string> = {
   'raspisanie/zayavki-s-sayta-bez': 's:patients/booked|p:schedule',
   'raspisanie/napominaniya-i-otvety-pacientov': 's:settings/messages/reminder|p:schedule',
   'raspisanie/priglasit-v-bot': 's:patients/nobot|p:schedule',
+  'raspisanie/pacient-smenil-telegram-ili': PATIENTS + CARD,
   'raspisanie/statusy-priema': 'p:schedule' + VISIT,
   'raspisanie/chitat-raspisanie': 'p:schedule',
   'raspisanie/kalendar-vracha': 'p:schedule',

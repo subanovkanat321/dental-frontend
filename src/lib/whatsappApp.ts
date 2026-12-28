@@ -30,19 +30,45 @@ export function setWaApp(app: WaApp): void {
   } catch { /* приватный режим — выбор не запомнится */ }
 }
 
+/** Наша ссылка в выбранный WhatsApp (её собирает preferredWhatsApp). Чужие intent:// открывают что угодно — их не берём. */
+export function isWhatsAppIntent(url: string): boolean {
+  return /^intent:\/\/send\/\?[^#]*#Intent;scheme=whatsapp;package=com\.whatsapp(\.w4b)?;/.test(url)
+}
+
+/** Обычный адрес той же ссылки: у intent-ссылки он лежит внутри, про запас; у остальных — они сами. */
+export function plainWhatsApp(url: string): string {
+  const spare = isWhatsAppIntent(url) ? /;S\.browser_fallback_url=([^;]+);/.exec(url)?.[1] : undefined
+  return spare ? decodeURIComponent(spare) : url
+}
+
+/** Номер и текст из ссылки WhatsApp. Ссылка без номера («поделиться») — пустой номер; не WhatsApp или wa.me/message/… — null. */
+export function whatsappParts(url: string): { phone: string; text: string } | null {
+  let u: URL
+  try { u = new URL(plainWhatsApp(url)) } catch { return null }
+  const text = u.searchParams.get('text') ?? ''
+  if (u.hostname === 'wa.me') {
+    const path = u.pathname.replace(/^\/|\/$/g, '')
+    return /^\+?\d*$/.test(path) ? { phone: path.replace(/\D/g, ''), text } : null
+  }
+  if (u.hostname === 'api.whatsapp.com' && u.pathname.startsWith('/send')) return { phone: (u.searchParams.get('phone') ?? '').replace(/\D/g, ''), text }
+  return null
+}
+
+const query = ({ phone, text }: { phone: string; text: string }) => [phone && `phone=${phone}`, text && `text=${encodeURIComponent(text)}`].filter(Boolean).join('&')
+
 /**
  * Ссылка WhatsApp (wa.me или api.whatsapp.com/send) — в выбранное приложение на Android. Другие ссылки, другие системы
  * и «как в системе» — без изменений.
  */
 export function preferredWhatsApp(url: string, app: WaApp = getWaApp(), android: boolean = isAndroid()): string {
   if (!android || app === 'any') return url
-  let u: URL
-  try { u = new URL(url) } catch { return url }
-  let phone: string | null
-  if (u.hostname === 'wa.me') phone = u.pathname.replace(/\D/g, '')
-  else if (u.hostname === 'api.whatsapp.com' && u.pathname.startsWith('/send')) phone = u.searchParams.get('phone')
-  else return url
-  const text = u.searchParams.get('text')
-  const query = [phone ? `phone=${phone}` : null, text != null ? `text=${encodeURIComponent(text)}` : null].filter(Boolean).join('&')
-  return `intent://send/?${query}#Intent;scheme=whatsapp;package=${PACKAGE[app]};S.browser_fallback_url=${encodeURIComponent(url)};end`
+  const parts = whatsappParts(url)
+  if (!parts) return url
+  return `intent://send/?${query(parts)}#Intent;scheme=whatsapp;package=${PACKAGE[app]};S.browser_fallback_url=${encodeURIComponent(plainWhatsApp(url))};end`
+}
+
+/** Прямая ссылка в приложение WhatsApp, мимо страницы wa.me. Открыть нечего (нет ни номера, ни текста) — null. */
+export function whatsappScheme(url: string): string | null {
+  const parts = whatsappParts(url)
+  return parts && (parts.phone || parts.text) ? `whatsapp://send?${query(parts)}` : null
 }

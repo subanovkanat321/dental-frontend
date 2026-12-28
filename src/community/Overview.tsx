@@ -5,6 +5,7 @@ import { api, ApiError, unwrap } from '../api/client'
 import { copyText } from '../lib/clipboard'
 import { ask } from '../lib/confirm'
 import { plural } from '../lib/plural'
+import { openLink } from '../lib/telegram'
 import { useClosePoll, useCreatePoll, useOverview, useVote, type Channel, type Poll } from './api'
 import { markReadyPollSent, READY_POLLS, sentReadyPolls, type ReadyPoll } from './readyPolls'
 
@@ -236,7 +237,7 @@ export function InviteColleague({ admin }: { admin: boolean }) {
     if (typeof navigator.share === 'function') {
       navigator.share({ title: 'Tish', text }).catch(() => {})
     } else {
-      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noopener')
+      openLink(`https://wa.me/?text=${encodeURIComponent(text)}`)
     }
   }
   return (

@@ -1,4 +1,3 @@
-import { preferredWhatsApp } from './whatsappApp'
 /**
  * CRM внутри Telegram (ADR 0002 бэкенда): та же CRM открывается из бота как Mini App. Тогда вход —
  * подписанная Telegram строка initData (заголовок `Authorization: tma …`, как у старого Mini App),
@@ -7,7 +6,9 @@ import { preferredWhatsApp } from './whatsappApp'
 
 import type { MouseEvent } from 'react'
 
+import { nav, openOut, outKind } from './outLinks'
 import { isLoginPath } from './route'
+
 type BackButton = { show(): void; hide(): void; onClick(cb: () => void): void; offClick(cb: () => void): void }
 
 type MainButton = {
@@ -157,27 +158,28 @@ export function holdVerticalSwipes(): () => void {
   }
 }
 
-/** Внешняя ссылка: в Telegram — его браузером (Mini App не уходит со страницы), иначе — новая вкладка. */
+/**
+ * Внешняя ссылка: в Telegram — его браузером (Mini App не уходит со страницы), иначе — новая вкладка. Звонок, SMS, почта,
+ * WhatsApp и Telegram — по общему правилу lib/outLinks: у каждого места, где открыта страница, свой способ их открыть.
+ */
 export function openLink(rawUrl: string): void {
-  // Ссылки приходят и из данных клиник: открываем только обычные (javascript:, data: и прочее — нет)
-  if (!/^(https?:|tel:|mailto:)/i.test(rawUrl.trim())) return
-  // wa.me — в выбранный на этом телефоне WhatsApp (обычный или Business, whatsappApp.ts)
-  const url = preferredWhatsApp(rawUrl)
+  const url = rawUrl.trim()
+  const kind = outKind(url)
+  // Ссылки приходят и из данных клиник: открываем только обычные (javascript:, data:, чужие intent: и прочее — нет)
+  if (!kind && !/^https?:/i.test(url)) return
+  if (kind && openOut({ kind, url })) return
   const app = telegram()
   if (app?.openLink) app.openLink(url)
+  else if (kind && kind !== 'whatsapp' && kind !== 'telegram') nav.go(url)
   else window.open(url, '_blank', 'noopener')
 }
 
-/**
- * Нажатие на ссылку в Telegram (Mini App, CRM в боте): tel: там не открывает звонилку, а wa.me
- * открывается внутри Telegram — уводим в браузер телефона. Звонок — через свою страницу call.html,
- * номер во фрагменте # (на сервер он не уходит). Вне Telegram — обычная ссылка.
- */
+/** Нажатие на ссылку в Telegram (окно бота): открываем её сами (openLink). Вне Telegram — обычная ссылка. */
 export function inTelegram(url: string): (e: MouseEvent) => void {
   return (e: MouseEvent) => {
     if (!telegram()) return
     e.preventDefault()
-    openLink(url.startsWith('tel:+') ? `${window.location.origin}/call.html#${url.slice(5)}` : url)
+    openLink(url)
   }
 }
 

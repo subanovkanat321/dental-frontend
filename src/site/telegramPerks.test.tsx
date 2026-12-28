@@ -21,7 +21,7 @@ test('полный блок: настоящие выгоды бота, кноп�
   expect(block).toHaveTextContent('если клиника их даёт')
   expect(within(block).getByRole('link', { name: 'Подключить Telegram' })).toHaveAttribute('href', 'https://t.me/tish_bot?start=c_abc123')
   expect(block).toHaveTextContent('Бесплатно · без пароля и SMS · новости клиники — только если захотите')
-  // Как подключить — правда: бот после /start предлагает «Поделиться номером — подтянуть записи с сайта» (PatientPhoneLink)
+  // Как подключить — правда: бот после /start предлагает «Поделиться номером — найти мои записи» (PatientPhoneLink)
   expect(block).toHaveTextContent('Откройте бота и нажмите «📱 Поделиться номером» — запись с сайта появится в Telegram, напоминания придут туда.')
 })
 

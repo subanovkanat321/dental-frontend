@@ -21,7 +21,7 @@ import { EmptyState } from '../layout/EmptyState'
 import { HelpHint } from '../help/HelpHint'
 import { CalmRow, RowMenu, type MenuItem } from '../patients/CalmList'
 import { clearPlatformClinic, platformClinicInHash } from '../lib/route'
-import { openLink, telegram } from '../lib/telegram'
+import { openLink } from '../lib/telegram'
 import { waLink } from '../lib/phone'
 import { PLATFORM_ATTENTION, refreshPlatformAttention } from './attention'
 
@@ -237,12 +237,6 @@ function Inbox({ title, label, count, children }: { title: string; label: string
   )
 }
 
-/** Позвонить с компьютера или телефона; в Telegram tel: молчит — своя страница звонка (номер во фрагменте #). */
-function dial(phone: string): void {
-  if (telegram()) openLink(`${window.location.origin}/call.html#${phone}`)
-  else window.location.href = `tel:+${phone}`
-}
-
 /** Клиника сообщила об оплате: сверить с банком, подтвердить (срок продлится) или отклонить с причиной. */
 function PayRequest({ r }: { r: Schemas['PayRequestsRequest'] }) {
   const client = useQueryClient()
@@ -319,7 +313,7 @@ function Application({ a, onApproved }: { a: Schemas['ClinicApplicationsApplicat
     a.phone ? formatPhone(a.phone) : null, a.createdAt ? shortDate(a.createdAt, true) : null].filter(Boolean).join(' · ')
   const items: MenuItem[] = [
     ...(a.phone ? [
-      { label: 'Позвонить', onSelect: () => dial(a.phone!) },
+      { label: 'Позвонить', onSelect: () => openLink(`tel:+${a.phone}`) },
       { label: 'Написать в WhatsApp', onSelect: () => openLink(waLink(a.phone!)) },
     ] : []),
     ...(a.telegram ? [{ label: `Telegram @${a.telegram}`, onSelect: () => openLink(`https://t.me/${a.telegram}`) }] : []),

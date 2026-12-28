@@ -13,6 +13,8 @@ import '@fontsource/golos-text/latin-500.css'
 import '@fontsource/golos-text/cyrillic-600.css'
 import '@fontsource/golos-text/latin-600.css'
 import { startErrorReports } from '../lib/clientErrors'
+import { startOutLinks } from '../lib/outLinks'
+import { OutLinkHint } from '../lib/OutLinkHint'
 import '../tokens.css'
 import './site.css'
 import { SiteBg } from './SiteBg'
@@ -36,6 +38,8 @@ export function mount(page: ReactNode, { theme = 'light', background = true, fes
   if (theme === 'light') document.documentElement.dataset.theme = 'light'
   // Ошибки страницы — владельцу в бот, как у CRM (lib/clientErrors)
   startErrorReports()
+  // «Позвонить», WhatsApp, Telegram: страницу часто открывают из чата, внутри Telegram (lib/outLinks)
+  startOutLinks()
   // Общий мягкий фон tish.kg (владелец 2026-12-02: «добавь фон к сайту») — тот же язык, что у сайтов клиник (.cs-bg):
   // пятна бирюзы и тёплого, зерно. У страницы клиники свой фон в её цвете — там этот слой скрыт (site.css, :has(.cs-bg))
   createRoot(document.getElementById('root')!).render(
@@ -43,6 +47,7 @@ export function mount(page: ReactNode, { theme = 'light', background = true, fes
       {background && <SiteBg />}
       {festive && <Festive />}
       {page}
+      <OutLinkHint />
     </StrictMode>,
   )
 }

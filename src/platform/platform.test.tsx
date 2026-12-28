@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../api/client'
+import { startOutLinks } from '../lib/outLinks'
 import { me, renderApp, findSub, querySub, openPlatform } from '../test/fixtures'
 import { server } from '../test/server'
 import { byHealth, extendPaid, noShowShare } from './health'
@@ -125,11 +126,13 @@ test('заявка с /join: одобрить — новая клиника с �
   const sms = within(panel).getByRole('link', { name: 'Отправить SMS' }).getAttribute('href')!
   expect(sms).toMatch(/^sms:\+996700111222\?&body=/)
   expect(decodeURIComponent(sms)).toContain(`${window.location.origin}/invite#staff_adm9`)
-  // В Telegram ссылка sms: молчит — открывается своя страница браузером телефона, номер и текст — во фрагменте
+  // В Telegram ссылка sms: молчит — открывается своя страница браузером телефона, номер и текст — во фрагменте (правило — main.tsx)
+  const stop = startOutLinks()
   window.Telegram = { WebApp: { initData: 'query_id=1&hash=abc', openLink: vi.fn() } } as unknown as typeof window.Telegram
   await user.click(within(panel).getByRole('link', { name: 'Отправить SMS' }))
   const opened = String(vi.mocked(window.Telegram!.WebApp!.openLink!).mock.calls[0]?.[0])
   expect(opened).toMatch(/\/call\.html#sms=996700111222&body=/)
+  stop()
   delete window.Telegram
   open.mockRestore()
 })
