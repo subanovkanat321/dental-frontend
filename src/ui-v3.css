@@ -234,7 +234,8 @@
 .ui-v3 .shell .empty-state:not(.compact):not(.fill) { min-height: 440px; }
 /* На компьютере пустой день — до низа экрана, зуб крупно (владелец, 2026-12-18) */
 @media (min-width: 761px) {
-  .ui-v3 .shell .empty-state:not(.compact):not(.fill) { min-height: max(440px, calc(100dvh - 270px)); }
+  /* И `fill` тоже: общие 260px выше перебивали его «до низа окна», и в «Лаборатории» зуб был мелким (владелец, 2026-12-28) */
+  .ui-v3 .shell .empty-state:not(.compact) { min-height: max(440px, calc(100dvh - 270px)); }
 }
 /* зуб не нужен: зуб за фразой и так говорит «здесь пока пусто» (владелец, 2026-12-16) */
 .ui-v3 .shell .empty-state:not(.compact) .empty-mark { display: none; }
