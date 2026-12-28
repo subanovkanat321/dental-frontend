@@ -21,8 +21,7 @@ export function LabSettings({ install, onLogout, onLang }: { install: boolean; o
       <div className="lab-cols is-even">
         <div className="lab-col">
           {install && <LabInstallCard />}
-          {lab ? <LabCard title={tr('profile')}><LabName key={own.labName ?? ''} name={own.labName ?? ''} /></LabCard>
-            : <LabCard title={tr('ownWork')} hint={tr('ownWorkHint')}><a className="btn lab-start-btn" href="#/orders/new"><LabIcon name="plus" size={18} />{tr('add')}</a></LabCard>}
+          {lab && <LabCard title={tr('profile')}><LabName key={own.labName ?? ''} name={own.labName ?? ''} /></LabCard>}
           <LabCard title={tr('news')} hint={tr(lab ? 'newsLab' : 'newsTech')}>
             <div className="lab-setrow">
               <span className={cabinet.notified ? 'lab-stage is-DONE' : 'lab-stage is-SHIPPED'}>{tr(cabinet.notified ? 'on' : 'off')}</span>
@@ -44,6 +43,7 @@ export function LabSettings({ install, onLogout, onLang }: { install: boolean; o
               <a className="btn lab-start-btn" href={whatsappUrl(support, tr('supportText'))} target="_blank" rel="noopener noreferrer"><LabIcon name="whatsapp" size={18} />{tr('supportWrite')}</a>
             </LabCard>
           )}
+          {!lab && <LabCard title={tr('ownWork')} hint={tr('ownWorkHint')}><a className="btn lab-start-btn" href="#/orders/new"><LabIcon name="plus" size={18} />{tr('add')}</a></LabCard>}
         </div>
       </div>
       <p className="hint small">{tr('privacy')}</p>

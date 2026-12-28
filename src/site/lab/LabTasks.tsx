@@ -4,9 +4,9 @@ import { dayTitle } from './labAppTexts'
 import { useLab } from './labContext'
 import { LabIcon } from './LabIcon'
 import { DueBadge } from './LabStage'
-import { stageText } from './labStageTexts'
+import { stageText, taskTime } from './labStageTexts'
 import { useTaskDone } from './labTaskDone'
-import { TaskTime, type LabTask } from './LabTaskText'
+import type { LabTask } from './LabTaskText'
 import { teamText } from './labTeamTexts'
 import { LabCard, LabEmpty, LabPage } from './LabUi'
 
@@ -53,6 +53,7 @@ function Row({ task: t, today }: { task: LabTask; today: string }) {
   const { lang } = useLab()
   const tr = teamText(lang)
   const step = t.live && !t.waiting
+  const time = t.live ? taskTime(lang, t) : null
   return (
     <li className={step ? 'lab-mytask has-step' : 'lab-mytask'}>
       <a href={`#/mine/${t.id}`}>
@@ -67,7 +68,7 @@ function Row({ task: t, today }: { task: LabTask; today: string }) {
         )}
         <span className="lab-mytask-foot hint">
           <span>№ {t.number} · {t.clinicName}</span>
-          <span>{t.amountSom != null && <b className="num">{somText(t.amountSom)}</b>}{t.live && t.startedAt && <> <TaskTime task={t} lang={lang} /></>}</span>
+          <span>{t.amountSom != null && <b className="num">{somText(t.amountSom)}</b>}{time && ` ${time}`}</span>
           {t.waiting && t.waitsFor && <span className="lab-waits">{stageText(lang)('waitsFor', { name: t.waitsFor })}</span>}
         </span>
       </a>

@@ -38,7 +38,7 @@ export function techsCost(stages: StageDraft[]): number | null {
 /** «Каркас → Примерка → Керамика»; делают одновременно — через «+». */
 export const chainText = (stages: readonly Pick<Stage, 'name' | 'withPrev'>[]) => stages.map((s, i) => (i === 0 ? '' : s.withPrev ? ' + ' : ' → ') + s.name).join('')
 
-const FITTING = { ru: 'Примерка', ky: 'Кийип көрүү' }
+const FITTING = { ru: 'Примерка', ky: 'Ченөө' }
 /** Готовые цепочки: ставки и исполнителей у каждой лаборатории свои — их не подсказываем. null — примерка. */
 const CHAINS: Record<LinkLang, { label: string; stages: (string | null)[] }[]> = {
   ru: [

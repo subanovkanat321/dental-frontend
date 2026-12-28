@@ -69,7 +69,7 @@ export function LabHome() {
                   {busyTechs.slice(0, 6).map((t) => (
                     <li key={t.id}>
                       <a href={techHref(t.id)}>
-                        <span>{t.name}</span><span className="hint">{t.open > 0 ? tr('load', { n: t.open }) : tr('free')}{t.overdue > 0 && <b className="error"> · {tr('lateN', { n: t.overdue })}</b>}</span>
+                        <span>{t.name}</span>{t.overdue > 0 ? <b className="error">{tr('lateOf', { n: t.overdue, all: t.open })}</b> : <span className="hint">{t.open > 0 ? tr('load', { n: t.open }) : tr('free')}</span>}
                         <span className="lab-bar" aria-hidden="true"><i style={{ width: `${(t.open / most) * 100}%` }} /></span>
                       </a>
                     </li>

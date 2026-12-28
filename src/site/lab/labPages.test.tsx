@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 
-import { fakeLab, labClient, labMenu, labPhoto, labPrice, labReady, openLab, plain, warmLab } from '../../test/lab'
+import { choose, fakeLab, labClient, labMenu, labPhoto, labPrice, labReady, openLab, plain, warmLab } from '../../test/lab'
 import { server } from '../../test/server'
 import { waitForSlow } from '../../test/wait'
 
@@ -88,7 +88,7 @@ test('Моя страница: чего не хватает — кнопками
   expect(screen.getByRole('alert')).toHaveTextContent('Сначала впишите название лаборатории.')
   expect(screen.getByLabelText(/^Название/)).toHaveFocus()
   await user.keyboard('Дент-Арт Проба')
-  await user.selectOptions(screen.getByLabelText('Город'), 'Ош')
+  await choose(user, 'Город', 'Ош')
   await user.click(screen.getByRole('button', { name: 'Взять готовый текст' }))
   expect(screen.getByLabelText('Рассказ о себе')).toHaveValue('Зуботехническая лаборатория в Оше. Клиника в любой момент видит по ссылке, что с её работой.')
   // Правки не сохранены — «Открыть страницу» сначала сохранит их

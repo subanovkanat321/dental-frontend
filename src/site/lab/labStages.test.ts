@@ -20,7 +20,7 @@ test('Цена и ставка — за зуб, за работу или за ч
 test('Цепочка словами: по очереди — стрелкой, одновременно — плюсом', () => {
   expect(chainText([labStage('Модель'), labStage('Каркас', { withPrev: true }), labStage('Керамика')])).toBe('Модель + Каркас → Керамика')
   expect(readyChains('ru').map((c) => c.stages.length)).toEqual([5, 4, 6])
-  expect(readyChains('ky').flatMap((c) => c.stages).filter((s) => s.kind === 'FITTING').map((s) => s.name)).toEqual(['Кийип көрүү', 'Кийип көрүү'])
+  expect(readyChains('ky').flatMap((c) => c.stages).filter((s) => s.kind === 'FITTING').map((s) => s.name)).toEqual(['Ченөө', 'Ченөө'])
   expect([1, 3, 5].map((n) => stagesCount('ru', n))).toEqual(['1 этап', '3 этапа', '5 этапов'])
 })
 

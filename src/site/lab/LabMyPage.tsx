@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 
 import { Capsule } from '../../layout/Capsule'
+import { Select } from '../../layout/Select'
 import { labCalled } from '../../lib/clinicName'
 import { CITIES, cityName } from '../../lib/clinicSearch'
 import { ask } from '../../lib/confirm'
@@ -92,12 +93,12 @@ export function LabMyPage() {
           <LabCard title={t('about')}>
             <form className="lab-task-form" onSubmit={(e) => void submit(e)} noValidate>
               {input('name', 80, { autoComplete: 'organization' })}
-              <label className="field"><span>{t('city')}</span>
-                <select id="lab-page-city" value={form.city} onChange={(e) => set({ city: e.target.value })}>
+              <div className="field"><span>{t('city')}</span>
+                <Select id="lab-page-city" aria-label={t('city')} locale={lang} value={form.city} onChange={(e) => set({ city: e.target.value })}>
                   <option value="">{t('noCity')}</option>
                   {CITIES.map((c) => <option key={c} value={c}>{cityName(c, lang)}</option>)}
-                </select>
-              </label>
+                </Select>
+              </div>
               {input('address', 200, { autoComplete: 'street-address' })}
               {input('hours', 80, { placeholder: t('hoursPh') })}
               <label className="field"><span>{t('story')}</span>

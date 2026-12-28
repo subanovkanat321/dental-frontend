@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../../api/client'
+import { QR_SCREEN } from '../../lib/qrScreen'
 import { fakeLab, labClient, labMenu, labOrder, labTask, menuItem, openLab, tishClinic, tishOrder, warmLab, workRow } from '../../test/lab'
 import { server } from '../../test/server'
 
@@ -72,8 +73,13 @@ test('/l?new=1: регистрация — название уходит с на
   // По ссылке «Регистрация лаборатории» форма открыта сразу; без названия дальше не пускаем
   expect(await screen.findByRole('heading', { name: 'Регистрация лаборатории' })).toBeInTheDocument()
   const go = screen.getByRole('button', { name: 'Продолжить — подтвердить номер' })
-  expect(go).toBeDisabled()
-  await user.type(screen.getByLabelText('Название лаборатории'), '  Дент Лаб Ош ')
+  const name = screen.getByLabelText('Название лаборатории')
+  await user.click(go)
+  expect(screen.getByRole('alert')).toHaveTextContent('Напишите название')
+  expect(name).toHaveFocus()
+  expect(login.sent).toEqual([])
+  await user.type(name, '  Дент Лаб Ош ')
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   await user.click(go)
   expect(await screen.findByRole('link', { name: 'Открыть Telegram' })).toHaveAttribute('href', BOT)
   expect(login.sent).toEqual([{ body: { labName: 'Дент Лаб Ош' }, web: '1' }])
@@ -109,6 +115,14 @@ test('Регистрация рядом со входом: ошибка серв
   await user.click(screen.getByRole('button', { name: 'Кыргызча' }))
   expect(await screen.findByRole('button', { name: 'Лабораторияны каттоо' })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Номер менен кирүү' })).toBeInTheDocument()
+})
+
+test('На компьютере рядом с кнопкой — QR-код той же ссылки: Telegram бывает только в телефоне', async () => {
+  telegram()
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === QR_SCREEN, addEventListener() {}, removeEventListener() {} }))
+  const { user } = openLab()
+  await user.click(await screen.findByRole('button', { name: 'Войти по номеру' }))
+  expect(await screen.findByRole('img', { name: /Наведите на код камеру/ })).toHaveAttribute('data-link', BOT)
 })
 
 test('Не нажали кнопку в Telegram вовремя — говорим, что время вышло; нет связи — так и пишем', async () => {

@@ -9,9 +9,9 @@ import { useLab } from './labContext'
 import { LabIcon } from './LabIcon'
 import { LabOwnWork } from './LabOwnWork'
 import { DueBadge } from './LabStage'
-import { stageText } from './labStageTexts'
+import { stageText, taskTime } from './labStageTexts'
 import { useTaskDone } from './labTaskDone'
-import { TaskTime, type LabTask } from './LabTaskText'
+import type { LabTask } from './LabTaskText'
 import { teamError, teamText } from './labTeamTexts'
 import { LabCard, LabPage } from './LabUi'
 import { LabWork } from './LabWork'
@@ -87,6 +87,7 @@ function About({ task: t }: { task: LabTask }) {
   const { lang, today } = useLab()
   const tr = teamText(lang)
   const active = t.live && t.status !== 'DONE'
+  const time = taskTime(lang, t)
   return (
     <>
       <p className="lab-mine-sum">
@@ -97,7 +98,7 @@ function About({ task: t }: { task: LabTask }) {
         {active && t.urgent && <span className="lab-flag is-urgent">{tr('urgent')}</span>}
         {t.proposed && <span className="lab-flag">{tr('waiting')}</span>}
         {active && t.dueOn && <DueBadge lang={lang} today={today} dueOn={t.dueOn} />}
-        {t.startedAt && <span className="hint"><TaskTime task={t} lang={lang} /></span>}
+        {time && <span className="hint">{time}</span>}
         {t.waiting && t.waitsFor && <span className="lab-waits">{stageText(lang)('waitsFor', { name: t.waitsFor })}</span>}
       </p>
       {t.proposed && <p className="hint">{tr('proposedMine')}</p>}

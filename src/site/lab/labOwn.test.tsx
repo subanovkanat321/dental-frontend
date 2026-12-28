@@ -6,7 +6,7 @@ import { http, HttpResponse } from 'msw'
 import type { Schemas } from '../../api/client'
 import { LabInvite } from '../../lab/LabInvite'
 import { labInvite } from '../../lib/labInvite'
-import { addDays, todayIn } from '../../lib/time'
+import { addDays, somNumber, todayIn } from '../../lib/time'
 import { fakeLab, LAB_TOKEN, labClient, labMenu, labOrder, openLab, plain, warmLab, workRow } from '../../test/lab'
 import { server } from '../../test/server'
 import { waitForSlow } from '../../test/wait'
@@ -132,7 +132,7 @@ test('Клиника заплатила частью: сумма уходит с
   expect(await workRow(4)).toHaveTextContent('Азамат ✓')
   await user.click(screen.getByRole('button', { name: 'Принять оплату' }))
   const sum = screen.getByLabelText('Сколько заплатили, сом')
-  expect(sum).toHaveValue(6000)
+  expect(sum).toHaveValue(somNumber(6000))
   // Больше долга не внести
   await user.clear(sum)
   await user.type(sum, '6001')
@@ -173,7 +173,7 @@ test('Оплата одного заказа: внесли остаток; от�
   expect(pay.getByText('Осталось')).toHaveTextContent(/5\s000 сом/)
   expect(screen.queryByRole('button', { name: 'Удалить' })).toBeNull()
   await user.click(pay.getByRole('button', { name: 'Принять оплату' }))
-  expect(pay.getByLabelText('Сколько заплатили, сом')).toHaveValue(5000)
+  expect(pay.getByLabelText('Сколько заплатили, сом')).toHaveValue(somNumber(5000))
   await user.click(pay.getByRole('button', { name: 'Записать оплату' }))
   await waitForSlow(() => expect(pay.getByText('Осталось')).toHaveTextContent(/^Осталось0 сом/))
   expect(pay.queryByRole('button', { name: 'Принять оплату' })).toBeNull()
@@ -206,7 +206,7 @@ test('Повторить заказ: клиника и работа те же, �
   await tap(11)
   // Сколько единиц набралось — рядом с подписью поля
   expect(screen.getByLabelText(/^Зубы/)).toHaveValue('12, 11')
-  expect(screen.getByLabelText(/Сумма, сом/)).toHaveValue(12000)
+  expect(screen.getByLabelText(/Сумма, сом/)).toHaveValue(somNumber(12000))
   expect(screen.getByText(/^Как этой клинике в прошлый раз · 2 × 6\s000 сом$/)).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Сохранить' }))
   await waitForSlow(() => expect(sent).toEqual({ clientId: 3, work: 'Коронка', teeth: '12, 11', shade: 'A2', priceSom: 12000 }))
@@ -274,7 +274,7 @@ test('Своя клиника: контакты меняются, ссылку �
   expect(await screen.findByText('Заказов этой клиники ещё нет.')).toBeInTheDocument()
   // «Новый заказ» отсюда — сразу с этой клиникой
   expect(within(screen.getByRole('main')).getByRole('link', { name: 'Новый заказ' })).toHaveAttribute('href', '#/orders/new?client=3')
-  await user.click(screen.getByRole('button', { name: 'Скопировать ссылку' }))
+  await user.click(screen.getByRole('button', { name: 'Скопировать' }))
   expect(await toast('Ссылка скопирована')).toBeInTheDocument()
   expect(await navigator.clipboard.readText()).toBe(labClient().url)
   await user.click(screen.getByRole('button', { name: 'Изменить' }))

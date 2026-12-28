@@ -144,6 +144,8 @@ test('по-кыргызски; отменённый — «Заказ отмен�
   server.use(http.get(`*/web/l/${LAB_TOKEN}`, () => HttpResponse.json({ status: 404 }, { status: 404 })))
   openLab(`#${LAB_TOKEN}`)
   expect(await screen.findByRole('alert')).toHaveTextContent('Ссылка устарелаПопросите клинику прислать наряд снова.')
+  // Не тупик: наряды есть и в кабинете лаборатории
+  expect(screen.getByRole('link', { name: 'Открыть кабинет' })).toHaveAttribute('href', '/l')
 })
 
 test('Нет связи — не «ссылка устарела»: «Повторить» открывает наряд; обрезанная ссылка — сразу «устарела»', async () => {
@@ -188,11 +190,12 @@ test('/l#all.<секрет>: все наряды лаборатории — в �
     ],
   } satisfies Schemas['LabLinkViewsBoard'])))
   const { user } = openLab(`#all.${LAB_TOKEN}`)
-  expect(await screen.findByRole('heading', { level: 1, name: 'Наряды для лаборатории «Дент-Лаб»' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { level: 1, name: 'Наряды от клиники' })).toBeInTheDocument()
+  expect(screen.getByText(/для лаборатории «Дент-Лаб»/)).toBeInTheDocument()
   const active = within(screen.getByRole('region', { name: 'В работе' }))
   expect(active.getByText('Новый')).toBeInTheDocument()
   expect(active.getByText('10 ноя')).toHaveTextContent('Просрочено · 10 ноя')
-  expect(within(screen.getByRole('region', { name: 'Сдано' })).getByText('Винир 11')).toBeInTheDocument()
+  expect(within(screen.getByRole('region', { name: 'Отдано' })).getByText('Винир 11')).toBeInTheDocument()
   await user.click(active.getByRole('link', { name: /№ 12/ }))
   await screen.findByRole('heading', { level: 1, name: 'Наряд № 12' })
   await user.click(steps().getByRole('button', { name: /В работе/ }))

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import { DateInput } from '../../layout/DateInput'
+import { SomInput } from '../../layout/SomInput'
 import { addDays, somText, todayIn } from '../../lib/time'
 import { linkDayText, type LinkLang } from '../linkPage'
 import { LabIcon } from './LabIcon'
@@ -11,7 +12,7 @@ import type { useLabOrder } from './useLabOrder'
 /** Свой срок, сумма и комментарий лаборатории: видны строками, правят по кнопке; наряд закрыт — только чтение. */
 export function LabOrderForm({ order, lang }: { order: ReturnType<typeof useLabOrder>; lang: LinkLang }) {
   const tr = orderText(lang)
-  const { page, due, setDue, price, setPrice, comment, setComment, busy, valid, saved, error, save } = order
+  const { page, due, setDue, price, setPrice, comment, setComment, busy, saved, error, save } = order
   const [editing, setEditing] = useState(false)
   const today = todayIn()
   if (!page) return null
@@ -43,7 +44,7 @@ export function LabOrderForm({ order, lang }: { order: ReturnType<typeof useLabO
   }
   return (
     <LabCard title={tr('answer')} className="lab-orderform">
-      <form className="lab-task-form" onSubmit={(e) => { e.preventDefault(); if (!busy && valid) void save().then((ok) => { if (ok) setEditing(false) }) }}>
+      <form className="lab-task-form" onSubmit={(e) => { e.preventDefault(); if (!busy) void save().then((ok) => { if (ok) setEditing(false) }) }}>
         <div className="field"><span>{tr('labDue')}</span>
           <div className="lab-days is-two">
             <button type="button" className="btn" aria-pressed={due === addDays(today, 1)} onClick={() => setDue(addDays(today, 1))}>{tr('tomorrow')}</button>
@@ -53,7 +54,7 @@ export function LabOrderForm({ order, lang }: { order: ReturnType<typeof useLabO
         </div>
         <label className="field">
           <span>{tr('price')}</span>
-          <input type="number" min={0} step={1} inputMode="numeric" value={price} placeholder={tr('optional')} onChange={(e) => setPrice(e.target.value)} />
+          <SomInput value={price} placeholder={tr('optional')} onChange={setPrice} />
         </label>
         <label className="field">
           <span>{tr('comment')}</span>
@@ -61,7 +62,7 @@ export function LabOrderForm({ order, lang }: { order: ReturnType<typeof useLabO
         </label>
         {error && <p className="error" role="alert">{error}</p>}
         <div className="lab-task-actions">
-          <button type="submit" className="btn primary" disabled={busy || !valid}>{tr('save')}</button>
+          <button type="submit" className="btn primary" disabled={busy}>{tr('save')}</button>
           <button type="button" className="btn" onClick={cancel}>{tr('cancel')}</button>
         </div>
       </form>

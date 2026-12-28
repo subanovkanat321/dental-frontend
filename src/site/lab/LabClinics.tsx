@@ -174,10 +174,10 @@ function ClientSide({ client: c }: { client: OwnClient }) {
           <div className="lab-btns">
             <button type="button" className="btn" onClick={copy}><LabIcon name="link" size={18} />{tr('copy')}</button>
             <a className="btn" href={c.url} target="_blank" rel="noopener noreferrer"><LabIcon name="external" size={18} />{tr('openPage')}</a>
-            <button type="button" className="btn" disabled={busy} onClick={() => void sure(own('newLinkAsk'), own('newLink'), () => sendSite('POST', `${path}/link`))}><LabIcon name="refresh" size={18} />{own('newLink')}</button>
-            {!c.inTish && <a className="btn" target="_blank" rel="noopener noreferrer" href={whatsappUrl(c.phone, inviteMessage(lang, lab, c.url))}><LabIcon name="whatsapp" size={18} />{own('invite')}</a>}
+            {!c.inTish && <a className="btn is-wide" target="_blank" rel="noopener noreferrer" href={whatsappUrl(c.phone, inviteMessage(lang, lab, c.url))}><LabIcon name="whatsapp" size={18} />{own('invite')}</a>}
           </div>
           {c.inTish && <p className="hint">{own('inTish')}</p>}
+          <button type="button" className="lab-more" disabled={busy} onClick={() => void sure(own('newLinkAsk'), own('newLink'), () => sendSite('POST', `${path}/link`))}><LabIcon name="refresh" size={16} />{own('newLink')}</button>
         </LabCard>
       )}
       <LabCard title={tr('contacts')}>
@@ -191,12 +191,14 @@ function ClientSide({ client: c }: { client: OwnClient }) {
             </div>
           </form>
         ) : (
-          <div className="lab-btns">
-            <a className="btn" href={`tel:+${c.phone}`}><LabIcon name="phone" size={18} />{own('call')}</a>
-            <a className="btn" href={whatsappUrl(c.phone, own('hello', { lab }))} target="_blank" rel="noopener noreferrer"><LabIcon name="whatsapp" size={18} />{tr('write')}</a>
-            {data.own.page && <a className="btn" href={whatsappUrl(c.phone, pageText(lang)('shareText', { name: labCalled(lab), url: labUrl(data.own.page) }))} target="_blank" rel="noopener noreferrer"><LabIcon name="prices" size={18} />{own('sendPrices')}</a>}
-            <button type="button" className="btn" onClick={() => setEdit(true)}><LabIcon name="edit" size={18} />{own('edit')}</button>
-          </div>
+          <>
+            <div className="lab-btns">
+              <a className="btn" href={`tel:+${c.phone}`}><LabIcon name="phone" size={18} />{own('call')}</a>
+              <a className="btn" href={whatsappUrl(c.phone, own('hello', { lab }))} target="_blank" rel="noopener noreferrer"><LabIcon name="whatsapp" size={18} />{tr('write')}</a>
+              {data.own.page && <a className="btn is-wide" href={whatsappUrl(c.phone, pageText(lang)('shareText', { name: labCalled(lab), url: labUrl(data.own.page) }))} target="_blank" rel="noopener noreferrer"><LabIcon name="prices" size={18} />{own('sendPrices')}</a>}
+            </div>
+            <button type="button" className="lab-more" onClick={() => setEdit(true)}><LabIcon name="edit" size={16} />{own('edit')}</button>
+          </>
         )}
       </LabCard>
       {c.open === 0 && c.dueSom === 0 && <button type="button" className="btn lab-quiet" disabled={busy}

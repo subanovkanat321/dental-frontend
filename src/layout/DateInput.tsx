@@ -268,7 +268,7 @@ export function DateInput({ value, onChange, min, max, required, name, disabled,
                 <button key={d} type="button" data-date={d} tabIndex={d === focus ? 0 : -1} disabled={!ok}
                   aria-label={mark?.hint ? `${dateText(d, true, locale)}, ${mark.hint}` : dateText(d, true, locale)} aria-pressed={d === value}
                   title={mark?.hint} data-mark={mark?.kind} data-load={mark?.load != null ? loadStep(mark.load) : undefined}
-                  className={['date-day', d === value ? 'chosen' : '', d === now ? 'today' : '', mark?.kind ? `mark-${mark.kind}` : ''].filter(Boolean).join(' ')}
+                  className={['date-day', d === value ? 'is-picked' : '', d === now ? 'today' : '', mark?.kind ? `mark-${mark.kind}` : ''].filter(Boolean).join(' ')}
                   onClick={() => pick(d)}>{i + 1}</button>
               )
             })}

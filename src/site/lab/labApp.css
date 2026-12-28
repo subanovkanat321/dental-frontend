@@ -301,7 +301,7 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 /* Телефон и планшет: пальцем — не меньше 44; колонки сливаются в одну, и первым идёт то, что решают, — сообщение и деньги, а не подробности */
 @media (max-width: 999px) {
   .lab-app .btn.small, .lab-app .source-chip, .lab-app .arch-quick .source-chip, .lab-more { min-height: 44px; } .lab-switch button, .lab-app .lang-switch button { min-height: 42px; } .li-meta { height: 44px; line-height: 44px; }
-  .lab-cols:is(.is-order, .is-clinic, .is-tech, .is-task) > .lab-col { display: contents; }
+  .lab-cols:is(.is-order, .is-clinic, .is-tech, .is-task, .is-money) > .lab-col { display: contents; } .lab-cols.is-money .is-history { order: 1; }
   .lab-cols.is-task > .lab-col > * { order: 5; } .lab-cols.is-task > .lab-col:last-child:not(:first-child) > * { order: 2; } .lab-cols.is-task > .lab-col > .is-status { order: 1; }
   .lab-cols.is-order > .lab-col > * { order: 5; } .lab-cols.is-order > .lab-col > :is(.is-status, .is-going) { order: 1; } .lab-cols.is-order > .lab-col > .is-wa { order: 2; } .lab-cols.is-order > .lab-col > .is-pay { order: 3; } .lab-cols.is-order > .lab-col > .lab-quiet { order: 9; }
   .lab-cols:is(.is-clinic, .is-tech) > .lab-col > .is-pay { order: -1; } .lab-cols.is-tech > .lab-col > .is-first { order: -2; }
@@ -313,9 +313,10 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 .lab-note-close { display: grid; place-items: center; width: 40px; height: 44px; border: 0; background: none; color: var(--hint); cursor: pointer; }
 .lab-app .lab-steps-list { display: grid; gap: 6px; padding-left: 20px; list-style: decimal; }
 
-/* Нижнее меню телефона */
-.lab-tabbar { position: fixed; z-index: 30; left: 10px; right: 10px; bottom: max(8px, calc(env(safe-area-inset-bottom) - 12px)); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: center; padding: 6px; border-radius: 32px; background: #fff; box-shadow: var(--lab-float); }
-.lab-tab { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 56px; border-radius: 26px; color: var(--hint) !important; font-size: .83rem; font-weight: 600; }
+/* Нижнее меню телефона. min-content: длинное слово («Клиникалар») раздвигает свою кнопку, а не вылезает из неё */
+.lab-tabbar { position: fixed; z-index: 30; left: 10px; right: 10px; bottom: max(8px, calc(env(safe-area-inset-bottom) - 12px)); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(min-content, 1fr); align-items: center; padding: 6px; border-radius: 32px; background: #fff; box-shadow: var(--lab-float); }
+.lab-tab { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 56px; padding: 0 6px; border-radius: 26px; text-align: center; color: var(--hint) !important; font-size: .83rem; font-weight: 600; }
+@media (max-width: 374px) { .lab-tab { padding: 0 1px; font-size: .78rem; } }
 .lab-tab[aria-current] { background: var(--accent-soft); color: var(--accent-ink) !important; }
 .lab-tab-ico { position: relative; display: grid; } .lab-tab-ico .lab-badge { position: absolute; top: -7px; left: 14px; }
 .lab-dot { position: absolute; top: -2px; right: -4px; width: 9px; height: 9px; border-radius: 50%; background: #C62F2F; }
@@ -333,7 +334,7 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 .lab-urgent { display: flex; align-items: center; gap: 10px; min-height: 44px; } .lab-urgent input { flex: none; width: 22px; height: 22px; accent-color: var(--accent); }
 .lab-days { display: grid; grid-template-columns: repeat(3, auto); gap: 8px; } .lab-days.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .lab-app .lab-days .btn { min-height: 46px; padding: 4px 8px; font-size: .92rem; line-height: 1.2; } .lab-days + .date-input { margin-top: 8px; }
-.lab-btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .lab-app .lab-btns .btn { padding: 6px 10px; line-height: 1.2; } .lab-btns .btn:last-child:nth-child(odd) { grid-column: 1 / -1; } .lab-btns.is-stack { grid-template-columns: minmax(0, 1fr); }
+.lab-btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .lab-app .lab-btns .btn { padding: 6px 10px; line-height: 1.2; } .lab-btns .btn:last-child:nth-child(odd), .lab-btns .btn.is-wide { grid-column: 1 / -1; } .lab-card > button.lab-more { justify-self: start; gap: 6px; } .lab-btns.is-stack { grid-template-columns: minmax(0, 1fr); }
 .lab-draft, .lab-draft-col { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 16px; } .lab-draft .lab-card { gap: 14px; }
 .lab-app .lab-chip { min-height: 42px; background: #F4F8F7; border-color: transparent; }
 /* Зубы — дугой врача: своя у каждой челюсти (компьютер) или с переключателем (телефон) */
@@ -457,6 +458,9 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 .lab-hero-sum { display: grid; gap: 2px; font-weight: 600; } .lab-hero-sum strong { font: 700 2.4rem/1.15 var(--display); }
 .lab-hero-chips { display: flex; flex-wrap: wrap; gap: 8px; } .lab-hero-chips span { padding: 4px 12px; border-radius: 999px; background: rgba(255, 255, 255, .18); font-weight: 600; font-size: .93rem; }
 .lab-promo .btn { justify-self: start; text-align: left; }
+/* Работа строкой: номер и состояние сверху, под ними — что и срок; шире телефона — состояние справа, как в кабинете */
+.lab-link .lab-item-link { grid-template: "n stage" auto "work work" auto "meta meta" auto / minmax(0, 1fr) auto; align-items: center; gap: 3px 12px; }
+.lab-link .li-n { grid-area: n; } .lab-link .li-clinic { grid-area: work; } .lab-link .li-meta { grid-area: meta; } .lab-link .lab-item .lab-stage { grid-area: stage; }
 .lab-link .lab-item:first-child > .lab-item-link { padding-top: 4px; } .lab-link .lab-item:last-child > .lab-item-link { padding-bottom: 2px; }
 .li-meta b { font-weight: 600; }
 
@@ -469,8 +473,11 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 .lab-entry-main { display: grid; align-content: start; gap: 14px; margin-top: -78px; padding: 0 16px 40px; }
 .lab-entry-main > .lang-switch { background: #fff; box-shadow: var(--lab-shadow); }
 .lab-entry-card { display: grid; gap: 14px; padding: 22px 18px; border-radius: 24px; background: #fff; box-shadow: var(--lab-float); } .lab-entry-card .btn { min-height: 52px; } .lab-entry-card hr { width: 100%; margin: 4px 0; border: 0; border-top: 1px solid var(--separator); }
+.lab-entry-about { display: inline-flex; align-items: center; justify-self: start; gap: 4px; min-height: 44px; margin: -8px 0; color: #fff !important; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.lab-entry-qr { display: grid; grid-template-columns: 148px minmax(0, 1fr); align-items: center; gap: 16px; padding-top: 16px; border-top: 1px solid var(--separator); } .lab-entry-qr svg { width: 148px; height: 148px; border: 1px solid var(--line-strong); border-radius: 14px; }
 .lab-entry-free { display: flex; align-items: center; gap: 6px; color: var(--s-done); font-weight: 600; }
 
+@media (min-width: 560px) { .lab-link .lab-item-link { grid-template: "n work stage" auto "n meta stage" auto / 58px minmax(0, 1fr) auto; } .lab-link .li-n { align-self: start; line-height: 1.35; } }
 @media (max-width: 699px) { .lab-tile:last-child:nth-child(odd) { grid-column: 1 / -1; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; } }
 @media (min-width: 700px) {
   .lab-kcol { flex-basis: 300px; }
@@ -482,7 +489,7 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
   .confirm-backdrop { align-items: center; }
   .lab-toast { left: auto; right: 24px; max-width: 460px; }
   .lab-photos { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
-  .lab-price-row { grid-template-columns: minmax(0, 1fr) 150px 104px auto auto; padding: 10px 0; } .lab-price-name { grid-column: auto; } .lab-price-row.is-head { display: grid; padding: 0 0 4px; border: 0; color: var(--hint); font-size: .92rem; font-weight: 600; } .lab-price-row.is-head::after { content: ''; width: 94px; grid-column: 4 / -1; }
+  .lab-price-row { grid-template-columns: minmax(0, 1fr) 150px 104px auto auto; padding: 10px 0; } .lab-price-name { grid-column: auto; } .lab-price-row.is-head { display: grid; margin-bottom: -10px; padding: 0; border: 0; color: var(--hint); font-size: .92rem; font-weight: 600; } .lab-price-row.is-head::after { content: ''; width: 94px; grid-column: 4 / -1; }
 }
 /* Этапы работы — в той же строке, где на неё хватает места */
 @media (min-width: 1120px) {

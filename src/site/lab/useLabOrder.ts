@@ -33,12 +33,11 @@ export function useLabOrder(path: string | null, lang: LinkLang) {
   }), [take])
   useEffect(() => { if (path) void load(path) }, [path, load])
 
-  const priceValue = price.trim() === '' ? null : Number(price)
-  const valid = priceValue == null || (Number.isInteger(priceValue) && priceValue >= 0)
+  const priceValue = price === '' ? null : Number(price)
 
   /** Все отметки разом: сервер хранит их вместе. Без status — только срок, сумма и комментарий. */
   const save = async (status?: OwnStatus): Promise<boolean> => {
-    if (!page || !path || !valid) return false
+    if (!page || !path) return false
     setBusy(true)
     setError(null)
     setSaved(false)
@@ -59,5 +58,5 @@ export function useLabOrder(path: string | null, lang: LinkLang) {
     return false
   }
 
-  return { page, state, due, setDue, price, setPrice, comment, setComment, busy, error, saved, valid, retry: () => { if (path) void load(path) }, save }
+  return { page, state, due, setDue, price, setPrice, comment, setComment, busy, error, saved, retry: () => { if (path) void load(path) }, save }
 }

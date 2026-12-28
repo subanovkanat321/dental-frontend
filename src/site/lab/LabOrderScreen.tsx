@@ -49,8 +49,8 @@ export function LabOrderScreen({ page, order, lang, back, clinicHref, onSaved, s
             {page.state === 'OPEN' && (
               <LabCard title={ot('status')} className="is-status">
                 {!now && <p className="hint">{ot('noStatus')}</p>}
-                <Stepper lang={lang} today={todayIn()} busy={order.busy || !order.valid} stage={now ?? 'NEW'} dueOn={page.dueOn} onPick={(s) => void save(s)} />
-                {next && <button type="button" className="btn primary lab-start-btn" disabled={order.busy || !order.valid} onClick={() => void save(next)}><LabIcon name="check" size={18} />{next === 'ACCEPTED' ? appText(lang)('accept') : next === 'IN_WORK' ? stageText(lang)('fitted') : ownText(lang)(next)}</button>}
+                <Stepper lang={lang} today={todayIn()} busy={order.busy} stage={now ?? 'NEW'} dueOn={page.dueOn} onPick={(s) => void save(s)} />
+                {next && <button type="button" className="btn primary lab-start-btn" disabled={order.busy} onClick={() => void save(next)}><LabIcon name="check" size={18} />{next === 'ACCEPTED' ? appText(lang)('accept') : next === 'IN_WORK' ? stageText(lang)('fitted') : ownText(lang)(next)}</button>}
               </LabCard>
             )}
             {team}

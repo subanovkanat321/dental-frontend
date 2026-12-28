@@ -1,5 +1,6 @@
 import { useState, type FormEvent, type KeyboardEvent } from 'react'
 
+import { SomInput } from '../../layout/SomInput'
 import { sendSite } from '../web'
 import { useKept, useLab } from './labContext'
 import type { Own } from './labData'
@@ -83,7 +84,6 @@ export function LabPrices() {
     e.currentTarget.querySelector<HTMLInputElement>(`[data-cell="${i + 1}-${column}"]`)?.focus()
   }
   const start = () => update(workList(lang).map((w, i) => ({ id: -1 - i, name: w.name, price: '', days: '', per: w.per, section: w.section })))
-  const digits = (s: string, max: number) => s.replace(/\D/g, '').slice(0, max)
   const line = (r: Row, first: boolean) => {
     const i = rows.indexOf(r)
     const name = r.name.trim() || t('row', { n: i + 1 })
@@ -92,8 +92,8 @@ export function LabPrices() {
     return (
       <li key={r.id} className="lab-price-row">
         <input className="lab-price-name" data-cell={`${i}-0`} value={r.name} maxLength={80} placeholder={t('newWork')} aria-label={`${t('work')} ${i + 1}`} aria-invalid={bad} autoFocus={r.id === added} onChange={(e) => change(r.id, { name: e.target.value })} />
-        <span className="lab-unit"><input data-cell={`${i}-1`} value={r.price} inputMode="numeric" placeholder={t('byDeal')} aria-label={`${t('price')}: ${name}`} onChange={(e) => change(r.id, { price: digits(e.target.value, 8) })} />{r.price && <span aria-hidden="true">{t('som')}</span>}</span>
-        <span className="lab-unit"><input data-cell={`${i}-2`} value={r.days} inputMode="numeric" placeholder="—" aria-label={`${t('days')}: ${name}`} onChange={(e) => change(r.id, { days: digits(e.target.value, 2) })} />{r.days && <span aria-hidden="true">{t('dayShort')}</span>}</span>
+        <span className="lab-unit"><SomInput data-cell={`${i}-1`} value={r.price} placeholder={t('byDeal')} aria-label={`${t('price')}: ${name}`} onChange={(price) => change(r.id, { price })} />{r.price && <span aria-hidden="true">{t('som')}</span>}</span>
+        <span className="lab-unit"><input data-cell={`${i}-2`} value={r.days} inputMode="numeric" placeholder="—" aria-label={`${t('days')}: ${name}`} onChange={(e) => change(r.id, { days: e.target.value.replace(/\D/g, '').slice(0, 2) })} />{r.days && <span aria-hidden="true">{t('dayShort')}</span>}</span>
         {/* Этапы и «за что цена» — на странице работы; новую строку сначала сохраняют */}
         {r.id > 0 ? (
           <a className={stages.length > 0 ? 'lab-price-stages' : 'lab-price-stages is-none'} href={priceHref(r.id)} aria-label={st('stagesOf', { name })} title={chainText(stages) || undefined}>
@@ -129,7 +129,7 @@ export function LabPrices() {
                       {n > 0 && section && <button type="button" className="lab-iconbtn" aria-label={st('sectionUp', { name: section })} title={st('sectionUp', { name: section })} onClick={() => sectionUp(n)}><LabIcon name="up" /></button>}
                     </div>
                   ) : null}
-                  <div className="lab-price-row is-head" aria-hidden="true"><span>{t('work')}</span><span>{t('price')}</span><span>{t('days')}</span></div>
+                  {n === 0 && <div className="lab-price-row is-head" aria-hidden="true"><span>{t('work')}</span><span>{t('price')}</span><span>{t('days')}</span></div>}
                   <ol className="lab-price-list">{list.map((r, i) => line(r, i === 0))}</ol>
                   {rows.length < MAX && <button type="button" className="btn lab-start-btn" aria-label={section ? st('addTo', { name: section }) : undefined} onClick={() => add(section)}><LabIcon name="plus" size={18} />{t('addRow')}</button>}
                 </section>

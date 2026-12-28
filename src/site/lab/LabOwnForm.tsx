@@ -5,6 +5,7 @@ import { phoneFromInput } from '../../clinic/phone'
 import { PhoneInput } from '../../clinic/PhoneInput'
 import { DateInput } from '../../layout/DateInput'
 import { Select } from '../../layout/Select'
+import { SomInput } from '../../layout/SomInput'
 import { daysText } from '../../lib/labSite'
 import { addDays, somText, todayIn } from '../../lib/time'
 import type { LinkLang } from '../linkPage'
@@ -61,7 +62,7 @@ export function LabOwnForm({ lang, own, was, like, client: given, busy, problem,
   const price = typed ?? (chosen ? String(total(chosen)) : '')
   const days = row?.days
   const due = picked ?? (days ? addDays(today, days) : '')
-  const som = price.trim() === '' ? undefined : Number(price)
+  const som = price === '' ? undefined : Number(price)
   const isNew = !was && client === ''
   const askLab = !was && !own.labName
   // Чего не хватает — говорим под полем, когда нажали «Сохранить»: серая кнопка без объяснения ни о чём не говорит
@@ -69,7 +70,6 @@ export function LabOwnForm({ lang, own, was, like, client: given, busy, problem,
     ...(isNew && !f.clientName.trim() ? { clientName: tr('needName') } : {}), ...(isNew && !f.clientPhone.trim() ? { clientPhone: tr('needPhone') } : {}),
     ...(!f.work.trim() ? { work: tr('needWork') } : {}), ...(askLab && !f.labName.trim() ? { labName: tr('needName') } : {}),
   }
-  const badSum = som !== undefined && !(Number.isInteger(som) && som >= 0)
   const [tried, setTried] = useState(false)
   const form = useRef<HTMLFormElement>(null)
   const error = (field: string) => (tried ? missing[field as keyof typeof f] : undefined) ?? problem?.errors?.find((e) => e.field === field)?.message
@@ -88,7 +88,7 @@ export function LabOwnForm({ lang, own, was, like, client: given, busy, problem,
   const works = allWorks ? fitting : fitting.slice(0, CHIPS)
   const save = () => {
     if (busy) return
-    if (Object.keys(missing).length > 0 || badSum) {
+    if (Object.keys(missing).length > 0) {
       setTried(true)
       requestAnimationFrame(() => form.current?.querySelector<HTMLElement>('[aria-invalid=true]')?.focus())
       return
@@ -155,9 +155,8 @@ export function LabOwnForm({ lang, own, was, like, client: given, busy, problem,
           </div>
           <div className="lab-sum">
             <label className="field"><span>{tr('price')}</span>
-              <input type="number" inputMode="numeric" min={0} value={price} placeholder={tr('optional')} aria-invalid={(tried && badSum) || error('priceSom') ? true : undefined} onChange={(e) => setTyped(e.target.value)} />
+              <SomInput value={price} placeholder={tr('optional')} aria-invalid={error('priceSom') ? true : undefined} onChange={setTyped} />
               {typed == null && chosen && <span className="hint small">{tr(chosen.from === 'price' ? 'byPrice' : 'byClient')}{per !== 'UNIT' && ` ${st(per)}`}{units > 1 && ` · ${tr('unitPrice', { n: units, som: somText(Math.round(chosen.each)) })}`}</span>}
-              {tried && badSum && <span className="error" role="alert">{tr('badSum')}</span>}
               {errorLine('priceSom')}
             </label>
             {/* Другая известная цена — одним нажатием: прайс, когда подставили прошлую, и наоборот */}

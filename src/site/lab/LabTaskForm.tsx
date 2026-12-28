@@ -3,6 +3,7 @@ import { useId, useState } from 'react'
 import type { Schemas } from '../../api/client'
 import { DateInput } from '../../layout/DateInput'
 import { Select } from '../../layout/Select'
+import { SomInput } from '../../layout/SomInput'
 import { somText, todayIn } from '../../lib/time'
 import { stageText } from './labStageTexts'
 import { teamText } from './labTeamTexts'
@@ -39,10 +40,10 @@ export function LabTaskForm({ lang, techs, rates, units: teeth, was, busy, onSav
   const [due, setDue] = useState(was?.dueOn ?? '')
   const rate = typed ?? lastRate(rates, techId, operation)
   const n = Number(units)
-  const som = rate.trim() === '' ? null : Number(rate)
+  const som = rate === '' ? null : Number(rate)
   // Этап, который возьмёт любой техник: исполнителя можно и не назначать
   const free = was != null && was.techId == null
-  const valid = (techId != null || free) && Number.isInteger(n) && n >= 1 && n <= 99 && (som == null || (Number.isInteger(som) && som >= 0))
+  const valid = (techId != null || free) && Number.isInteger(n) && n >= 1 && n <= 99
   const today = todayIn()
   const operations = [...new Set(rates.map((r) => r.operation).filter((o): o is string => Boolean(o)))]
   return (
@@ -67,7 +68,7 @@ export function LabTaskForm({ lang, techs, rates, units: teeth, was, busy, onSav
           <input type="number" inputMode="numeric" min={1} max={99} value={units} onChange={(e) => setUnits(e.target.value)} />
         </label>
         <label className="field"><span>{tr('rate')}</span>
-          <input type="number" inputMode="numeric" min={0} value={rate} onChange={(e) => setTyped(e.target.value)} />
+          <SomInput value={rate} max={7} onChange={setTyped} />
         </label>
       </div>
       {was?.status !== 'DONE' && (

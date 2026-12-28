@@ -692,7 +692,7 @@ input[type=date], input[type=month] { min-width: 0; max-width: 100%; }
 .date-day:hover:not(:disabled) { background: var(--sunken); }
 .date-day:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .date-day.today { box-shadow: inset 0 0 0 1.5px var(--accent); font-weight: 600; }
-.date-day.chosen { background: var(--accent); color: #fff; font-weight: 700; }
+.date-day.is-picked { background: var(--accent); color: #fff; font-weight: 700; }
 .date-day:disabled { color: var(--faint, var(--hint)); opacity: .45; cursor: default; }
 .date-pop.sheet .date-day { min-height: 44px; font-size: 1.05rem; }
 /* Свободные дни врача (календарь «Новой записи», «Перенести», расписание одного врача): зелёная точка под числом —
@@ -700,13 +700,13 @@ input[type=date], input[type=month] { min-width: 0; max-width: 100%; }
 .date-day[data-mark] { position: relative; }
 .date-day.mark-free::after, .date-mark-dot { content: ''; display: block; width: 5px; height: 5px; border-radius: 50%; background: var(--ok-ink); }
 .date-day.mark-free::after { position: absolute; left: 50%; bottom: 5px; transform: translateX(-50%); }
-.date-day.mark-free.chosen::after { background: #fff; }
-.date-day.mark-full:not(.chosen) { color: var(--faint); }
-.date-day.mark-off:not(.chosen) { color: var(--faint); opacity: .5; }
+.date-day.mark-free.is-picked::after { background: #fff; }
+.date-day.mark-full:not(.is-picked) { color: var(--faint); }
+.date-day.mark-off:not(.is-picked) { color: var(--faint); opacity: .5; }
 .date-marks-hint { display: flex; align-items: center; gap: 6px; margin: 6px 2px 0; }
 .date-mark-dot { display: inline-block; flex: none; }
 /* Мини-календарь «Расписания» по загрузке: день залит тем темнее, чем больше занято рабочего времени (4 ступени) */
-.date-day[data-load]:not(.chosen), .date-load-scale > span { background: color-mix(in srgb, var(--accent) var(--load-mix), transparent); }
+.date-day[data-load]:not(.is-picked), .date-load-scale > span { background: color-mix(in srgb, var(--accent) var(--load-mix), transparent); }
 .date-pop [data-load="1"] { --load-mix: 8%; }
 .date-pop [data-load="2"] { --load-mix: 20%; }
 .date-pop [data-load="3"] { --load-mix: 34%; }

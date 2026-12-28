@@ -20,7 +20,7 @@ const TEXTS = {
   },
   ky: {
     rework: 'Кайра жасоого кайтарылды',
-    all: 'Бардык наряддар', order: 'Наряд № {n}', from: '{date}', call: 'Клиникага чалуу', doctor: 'Дарыгер', callDoctor: 'Дарыгерге чалуу',
+    all: 'Бардык наряддар', order: '№ {n} наряд', from: '{date}', call: 'Клиникага чалуу', doctor: 'Дарыгер', callDoctor: 'Дарыгерге чалуу',
     work: 'Иш', patient: 'Бейтап', teeth: 'Тиштер (FDI)', material: 'Материал', shade: 'Түсү (VITA)', due: 'Клиниканын мөөнөтү',
     fitting: 'Ченөө', clinicNote: 'Клиниканын комментарийи', wholeJaw: 'бүт жаак', works: 'Иштер', quantity: 'Саны', pcs: 'даана',
     status: 'Иштин абалы',

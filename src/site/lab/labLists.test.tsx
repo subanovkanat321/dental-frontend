@@ -38,7 +38,7 @@ test('Сводка: сколько сдать сегодня и неделя в�
   expect(screen.getByRole('link', { name: '1Новые наряды' })).toHaveAttribute('href', '#/orders?show=NEW')
   expect(screen.getByRole('link', { name: '5В работе' })).toHaveAttribute('href', '#/orders?show=making')
   const load = region('Загрузка техников')
-  expect(load.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Азаматв работе: 2 · просрочено: 1', 'Бакытсвободен'])
+  expect(load.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Азаматпросрочено: 1 из 2', 'Бакытсвободен'])
   await user.click(hero.getByRole('link', { name: 'Сдать сегодня2' }))
   expect(await screen.findByText(/11 ноября/)).toBeInTheDocument()
   expect(numbers(region('Сегодня'))).toEqual(['6', '23'])

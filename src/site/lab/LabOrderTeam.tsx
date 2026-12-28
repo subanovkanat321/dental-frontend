@@ -7,9 +7,9 @@ import { somText } from '../../lib/time'
 import type { LinkLang } from '../linkPage'
 import { getJson, patchJson, sendSite, type SiteProblem } from '../web'
 import { LabIcon } from './LabIcon'
-import { stageText } from './labStageTexts'
+import { stageText, taskTime } from './labStageTexts'
 import { LabTaskForm, type TaskDraft } from './LabTaskForm'
-import { TaskBadge, TaskText, TaskTime, type LabTask } from './LabTaskText'
+import { TaskBadge, TaskText, type LabTask } from './LabTaskText'
 import { teamError, teamText } from './labTeamTexts'
 import { LabCard } from './LabUi'
 
@@ -84,13 +84,14 @@ function StepTask({ n, ...props }: TaskProps & { n: number }) {
   const done = t.status === 'DONE'
   const fitting = t.kind === 'FITTING'
   const name = t.operation ?? t.work
+  const time = taskTime(lang, t)
   return (
     <li className={`lab-path-step is-${done ? 'done' : t.waiting ? 'wait' : 'now'}`}>
       <span className="lab-step-dot" role="img" aria-label={done ? tr('DONE') : String(n)}>{done ? <LabIcon name="check" size={16} /> : n}</span>
       <div className="lab-path-body">
         <div className="lab-path-head">
           <span className="lab-stage-text"><strong>{name}</strong><small>{fitting ? st('atClinic') : <>{t.techName ?? st('free')} · <span>{t.amountSom == null ? tr('noSum') : somText(t.amountSom)}</span></>}
-            {t.startedAt && <> · <span><TaskTime task={t} lang={lang} /></span></>}</small></span>
+            {time && <> · <span>{time}</span></>}</small></span>
           {!t.waiting && !fitting && !done && <TaskBadge task={t} lang={lang} />}
           {!t.paidAt && <button type="button" className="lab-iconbtn" aria-expanded={more} aria-label={st('details', { name })} title={st('details', { name })} onClick={() => setMore(!more)}><LabIcon name="more" /></button>}
         </div>
