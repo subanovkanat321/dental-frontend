@@ -31,6 +31,8 @@ export type Work = {
   stage: Stage
   rework: boolean
   makers?: string
+  /** Этапы работы (V566 бэкенда): где она сейчас и сколько уже готово; нет — раздают руками */
+  steps?: Schemas['LabStepViewsSteps']
   priceSom?: number
   /** Свой заказ: оплата и сообщение клинике */
   own?: OwnOrder
@@ -45,11 +47,11 @@ export function allWorks(cabinet: Cabinet, own: Own): Work[] {
   const names = new Map(own.clients.map((c) => [c.id, c.name]))
   const mine = own.orders.filter((o) => names.has(o.clientId)).map((o): Work => ({
     key: `own-${o.id}`, number: o.number, clinicKey: `own-${o.clientId}`, clinic: names.get(o.clientId)!, clinicHref: ownClinicHref(o.clientId), href: ownOrderHref(o.id),
-    work: workLine(o), dueOn: o.dueOn, stage: o.status, rework: o.rework, makers: o.makers, priceSom: o.priceSom, own: o,
+    work: workLine(o), dueOn: o.dueOn, stage: o.status, rework: o.rework, makers: o.makers, steps: o.steps, priceSom: o.priceSom, own: o,
   }))
   const tish = cabinet.clinics.flatMap(({ labId, board }) => board.orders.map((o): Work => ({
     key: `tish-${labId}-${o.number}`, number: o.number, clinicKey: `tish-${labId}`, clinic: board.clinicName, clinicHref: tishClinicHref(labId), href: tishOrderHref(labId, o.number),
-    work: [o.work, o.shade].filter(Boolean).join(' · '), doctor: o.doctorName, dueOn: o.dueOn, rework: o.rework, makers: o.makers, priceSom: o.priceSom, labId,
+    work: [o.work, o.shade].filter(Boolean).join(' · '), doctor: o.doctorName, dueOn: o.dueOn, rework: o.rework, makers: o.makers, steps: o.steps, priceSom: o.priceSom, labId,
     // Клиника получила работу — для лаборатории она отдана, что бы ни стояло в отметке
     stage: o.received ? 'SHIPPED' : STATUSES.find((s) => s === o.status) ?? 'NEW',
   })))
@@ -103,12 +105,27 @@ export function shows(w: Work, show: string | undefined, today: string): boolean
   return w.stage === show
 }
 
-/** Следующий шаг кнопкой в списке: новый наряд — принять, готовое — отдать, остальное — готово. */
-export function nextStage(w: Pick<Work, 'stage'>): OwnStatus | null {
+/**
+ * Следующий шаг кнопкой в списке: новый наряд — принять, готовое — отдать, остальное — готово. Работа идёт по этапам — шаг подсказывают
+ * они: дошла до примерки — сообщить клинике, примерка прошла — снова в работу; этапы ещё делают — нажимать нечего.
+ */
+export function nextStage(w: Pick<Work, 'stage' | 'steps'>): OwnStatus | null {
   if (w.stage === 'SHIPPED') return null
   if (w.stage === 'DONE') return 'SHIPPED'
-  return w.stage === 'NEW' ? 'ACCEPTED' : 'DONE'
+  if (w.stage === 'NEW') return 'ACCEPTED'
+  if (!w.steps || w.steps.ready === 'DONE') return 'DONE'
+  if (w.steps.ready !== 'FITTING') return null
+  return w.stage === 'FITTING_READY' ? 'IN_WORK' : 'FITTING_READY'
 }
+
+/** Адрес заказа на сервере — свой или наряд клиники Tish. */
+export const orderPath = (w: Work) => w.own ? `/web/l/own/orders/${w.own.id}` : `/web/l/my/${w.labId}/${w.number}`
+
+/** Этапы дошли до точки, о которой пора сказать клинике: примерка или всё готово. */
+export const toTell = (w: Work) => making(w) && w.stage !== 'NEW' && (w.steps?.ready === 'DONE' || (w.steps?.ready === 'FITTING' && w.stage !== 'FITTING_READY'))
+
+/** Заказ закрывают, а этапы отмечены не все — спросить, отметить ли и их: иначе техникам не начислится. */
+export const unfinished = (w: Pick<Work, 'steps'>, to: OwnStatus) => (to === 'DONE' || to === 'SHIPPED') && w.steps != null && w.steps.ready !== 'DONE'
 
 /** Сразу показать новое состояние, не дожидаясь ответа сервера: доска не «отпрыгивает» назад. */
 export function withStage(data: LabData, w: Work, stage: OwnStatus): LabData {

@@ -1,0 +1,62 @@
+import type { Schemas } from '../../api/client'
+import { dateOf, somText } from '../../lib/time'
+import type { LinkLang } from '../linkPage'
+import { useLab } from './labContext'
+import { LabStats } from './LabStats'
+import type { LabTask } from './LabTaskText'
+import { dayText, tasksCount, teamText } from './labTeamTexts'
+import { LabCard, LabPage } from './LabUi'
+
+/** Выплаты списком: когда и за сколько заданий, сумма — ровным столбцом справа; onUndo — только руководителю. */
+export function Payouts({ lang, payouts, onUndo }: { lang: LinkLang; payouts: Schemas['LabTeamViewsPayout'][]; onUndo?: (p: Schemas['LabTeamViewsPayout']) => void }) {
+  const tr = teamText(lang)
+  if (payouts.length === 0) return null
+  return (
+    <LabCard title={tr('payouts')}>
+      <ul className="lab-board">
+        {payouts.map((p) => (
+          <li key={p.paidAt} className="lab-payout">
+            <span><strong>{dayText(lang, dateOf(p.paidAt))}</strong> <small className="hint">{tasksCount(lang, p.tasks)}</small></span>
+            <strong className="num">{somText(p.som)}</strong>
+            {onUndo && <button type="button" className="btn small" onClick={() => onUndo(p)}>{tr('undo')}</button>}
+          </li>
+        ))}
+      </ul>
+    </LabCard>
+  )
+}
+
+/** «Заработок» техника: сколько ждёт выплаты и за что, что уже выплатили и как идёт работа. */
+export function LabEarned() {
+  const { lang, tr: at, data } = useLab()
+  const tr = teamText(lang)
+  const mine = data.mine
+  if (!mine) return <LabPage title={at('earned')}><p className="hint">{at('loading')}</p></LabPage>
+  const done = mine.tasks.filter((t) => t.status === 'DONE').sort((a, b) => (b.doneAt ?? '').localeCompare(a.doneAt ?? ''))
+  return (
+    <LabPage title={at('earned')}>
+      <div className="lab-cols is-even">
+        <div className="lab-col">
+          <LabCard title={at('toPay')}><p className="lab-big num">{somText(mine.earnedSom)}</p>{done.length === 0 && <p className="hint">{tr('nothing')}</p>}</LabCard>
+          {done.length > 0 && <LabCard title={tr('done')} count={done.length}><ul className="lab-board">{done.map((t) => <Done key={t.id} task={t} />)}</ul></LabCard>}
+          <Payouts lang={lang} payouts={mine.payouts} />
+        </div>
+        <div className="lab-col"><LabStats stats={mine.stats} lang={lang} /></div>
+      </div>
+    </LabPage>
+  )
+}
+
+/** Сданное задание: за что начислено. Нажали — задание целиком, там же «Ещё не готово». */
+function Done({ task: t }: { task: LabTask }) {
+  const { lang } = useLab()
+  const tr = teamText(lang)
+  return (
+    <li>
+      <a className="lab-payout" href={`#/mine/${t.id}`}>
+        <span><strong>{t.operation ?? t.work}</strong> <small className="hint">{[t.operation && t.work, `№ ${t.number}`, t.clinicName, t.doneAt && dayText(lang, dateOf(t.doneAt))].filter(Boolean).join(' · ')}</small></span>
+        {t.amountSom == null ? <small className="hint">{t.proposed ? tr('waiting') : tr('noSum')}</small> : <strong className="num">{somText(t.amountSom)}</strong>}
+      </a>
+    </li>
+  )
+}

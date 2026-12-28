@@ -4,7 +4,7 @@ import { signupLink } from '../../lib/brand'
 import { cityName } from '../../lib/clinicSearch'
 import { nameSize } from '../../lib/clinicSite'
 import { keepLabInvite } from '../../lib/labInvite'
-import { daysText, fromDays, fromSom, labAbout, labFastest, labFrom, type LabPrice, type LabSiteData } from '../../lib/labSite'
+import { daysText, fromDays, fromSom, labAbout, labFastest, labFrom, labMakes, labSections, perText, type LabPrice, type LabSiteData } from '../../lib/labSite'
 import { waLink } from '../../lib/phone'
 import { plural } from '../../lib/plural'
 import { formatPhone, somText } from '../../lib/time'
@@ -25,6 +25,8 @@ import './labSite.css'
 
 /** Сколько работ прайса видно сразу; остальные — по кнопке. */
 const SHOWN = 12
+/** Сколько работ назвать в «О лаборатории»: весь список — в прайсе ниже. */
+const MAKES = 8
 /** Мозаика фото; больше — «+N» на последнем. */
 const MOSAIC = 8
 
@@ -53,9 +55,12 @@ export function LabSiteView({ site, lang, header }: { site: LabSiteData; lang: L
   const t = siteText(lang)
   const page = useRef<HTMLElement>(null)
   const hero = useRef<HTMLElement>(null)
-  const heroVisible = useVisible(hero, true)
+  const contacts = useRef<HTMLElement>(null)
+  const heroVisible = useVisible(hero, true, true)
+  const contactsVisible = useVisible(contacts, true)
   useReveal(page, true)
   const { prices, photos } = site
+  const makes = labMakes(prices)
   const sections = ([
     [true, 'o-laboratorii', t('about')], [prices.length > 0, 'ceny', t('prices')], [photos.length > 0, 'foto', t('photos')], [true, 'kak', t('how')], [true, 'kontakty', t('contacts')],
   ] as [boolean, string, string][]).filter(([on]) => on).map(([, id, text]): [string, string] => [id, text])
@@ -104,7 +109,15 @@ export function LabSiteView({ site, lang, header }: { site: LabSiteData; lang: L
       </section>
       <Band id="o-laboratorii" labelledBy="ls-about">
         <SectionHead id="ls-about" title={t('about')} />
-        <p className="cs-about-text">{site.about ?? labAbout(site, lang)}</p>
+        <div className="ls-about cs-glass">
+          <p className="cs-about-text">{site.about ?? labAbout({ city: site.city, prices: [] }, lang)}</p>
+          {makes.length > 0 && (
+            <div className="ls-makes">
+              <h3>{t('make')}</h3>
+              <ul>{makes.slice(0, MAKES).map((name) => <li key={name}>{name}</li>)}{makes.length > MAKES && <li><a href="#ceny">+{makes.length - MAKES}</a></li>}</ul>
+            </div>
+          )}
+        </div>
       </Band>
       {prices.length > 0 && <Prices prices={prices} lang={lang} actions={<a className="btn primary cs-pill" href={wa} target="_blank" rel="noopener noreferrer">{t('write')}</a>} />}
       {photos.length > 0 && <Photos photos={photos} lang={lang} />}
@@ -116,7 +129,7 @@ export function LabSiteView({ site, lang, header }: { site: LabSiteData; lang: L
           ))}
         </ol>
       </Band>
-      <Band id="kontakty" labelledBy="ls-contacts">
+      <Band id="kontakty" labelledBy="ls-contacts" bandRef={contacts}>
         <div className="cs-contacts">
           <div className="cs-contacts-card cs-glass">
             <h2 id="ls-contacts">{t('contacts')}</h2>
@@ -141,13 +154,19 @@ export function LabSiteView({ site, lang, header }: { site: LabSiteData; lang: L
         </div>
       </Band>
       <ClinicFooter info={contact} address={site.address} lang={lang} more={{ href: '/l', label: t('forLabs') }} />
-      <ContactWidget info={contact} lang={lang} online={false} showBook={false} onBook={() => undefined} />
+      {/* В первом экране и в «Контактах» кнопки связи свои — плавающая там только загораживает */}
+      {!heroVisible && !contactsVisible && <ContactWidget info={contact} lang={lang} online={false} showBook={false} onBook={() => undefined} />}
     </main>
   )
 }
 
-function PriceList({ prices, lang }: { prices: LabPrice[]; lang: LinkLang }) {
+/** Работы с ценами; titled — под заголовками разделов прайса, если лаборатория их завела. */
+function PriceList({ prices, lang, titled = false }: { prices: LabPrice[]; lang: LinkLang; titled?: boolean }) {
   const t = siteText(lang)
+  const sections = titled ? labSections(prices) : []
+  if (sections.length > 1 || sections[0]?.name) {
+    return sections.map(({ name, items }) => <div key={name ?? ''} className="cs-service-group"><h3>{name ?? t('otherWorks')}</h3><PriceList prices={items} lang={lang} /></div>)
+  }
   return (
     <ul className="site-list site-services">
       {prices.map((p) => (
@@ -155,7 +174,7 @@ function PriceList({ prices, lang }: { prices: LabPrice[]; lang: LinkLang }) {
           <strong className="cs-svc-name">{p.name}</strong>
           <span className="cs-svc-meta">
             {p.days != null && <span className="cs-dur num">{daysText(p.days, lang)}</span>}
-            <span className={p.priceSom == null ? 'cs-price none' : 'cs-price num'}>{p.priceSom == null ? t('byDeal') : somText(p.priceSom)}</span>
+            <span className={p.priceSom == null ? 'cs-price none' : 'cs-price num'}>{p.priceSom == null ? t('byDeal') : somText(p.priceSom)}{p.priceSom != null && perText(p.per, lang) && <small className="price-unit hint">{perText(p.per, lang)}</small>}</span>
           </span>
         </div></li>
       ))}
@@ -166,12 +185,14 @@ function PriceList({ prices, lang }: { prices: LabPrice[]; lang: LinkLang }) {
 function Prices({ prices, lang, actions }: { prices: LabPrice[]; lang: LinkLang; actions: ReactNode }) {
   const t = siteText(lang)
   const [all, setAll] = useState(false)
+  // Прайс — как его составила лаборатория: раздел за разделом
+  const list = labSections(prices).flatMap((s) => s.items)
   return (
     <Band id="ceny" labelledBy="ls-prices" className="clinic-prices">
       <SectionHead id="ls-prices" title={t('prices')} />
       <div className="cs-prices-layout">
         <div className="cs-prices-main">
-          <div className="cs-service-groups cs-glass"><PriceList prices={all ? prices : prices.slice(0, SHOWN)} lang={lang} /></div>
+          <div className="cs-service-groups cs-glass"><PriceList prices={all ? list : list.slice(0, SHOWN)} lang={lang} titled /></div>
           {prices.length > SHOWN && <button type="button" className="btn cs-show-all" aria-expanded={all} onClick={() => setAll(!all)}>{all ? t('fold') : t('allWorks', { n: prices.length })}</button>}
         </div>
         <div className="cs-price-note cs-glass"><p>{t('priceNote')}</p>{actions}</div>
@@ -193,9 +214,9 @@ function Photos({ photos, lang }: { photos: LabSiteData['photos']; lang: LinkLan
           <li key={p.id}>
             <button type="button" onClick={() => setOpen(i)} aria-label={`${p.caption ?? t('photoN', { n: i + 1 })} — ${t('openPhoto')}`}>
               <img src={p.url} alt="" loading="lazy" decoding="async" />
-              {p.caption && <span className="cs-gallery-caption">{p.caption}</span>}
               {rest > 0 && i === shown.length - 1 && <span className="cs-gallery-more">+{rest}<span>{t('moreN')}</span></span>}
             </button>
+            {p.caption && <span className="ls-caption" aria-hidden="true">{p.caption}</span>}
           </li>
         ))}
       </ul>

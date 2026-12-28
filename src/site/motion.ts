@@ -129,9 +129,12 @@ export function useTilt<T extends HTMLElement>() {
   return ref
 }
 
-/** Виден ли элемент на экране (IntersectionObserver; нет его — «не виден»): прятать «Записаться» внизу у первого экрана и блока записи. */
-export function useVisible(ref: RefObject<HTMLElement | null>, ready: boolean): boolean {
-  const [visible, setVisible] = useState(false)
+/**
+ * Виден ли элемент на экране (IntersectionObserver; нет его — «не виден»): прятать «Записаться» внизу у первого экрана и блока записи.
+ * atOnce — считать видимым, пока наблюдатель не ответил: то, что от этого прячется, не мелькнёт при загрузке.
+ */
+export function useVisible(ref: RefObject<HTMLElement | null>, ready: boolean, atOnce = false): boolean {
+  const [visible, setVisible] = useState(() => atOnce && canObserve())
   useEffect(() => {
     const el = ref.current
     if (!el || typeof IntersectionObserver === 'undefined') return

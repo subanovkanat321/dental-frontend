@@ -24,6 +24,18 @@ export function labTitle(name: string, city: string | null | undefined, lang: 'r
 /** «коронка, мост и капа». */
 const listed = (items: string[]) => items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} и ${items.at(-1)}`
 
+/** Что делает лаборатория — для списка «Делаем»: разделы прайса, а без них — сами работы. */
+export function labMakes(prices: readonly LabPrice[]): string[] {
+  const sections = [...new Set(prices.flatMap((p) => (p.section ? [p.section] : [])))]
+  return sections.length > 1 ? sections : prices.map((p) => p.name)
+}
+
+/** Прайс по разделам, как его составила лаборатория: порядок — первого появления, работы без раздела — в конце. */
+export function labSections(prices: readonly LabPrice[]): { name: string | null; items: LabPrice[] }[] {
+  const names = [...new Set(prices.map((p) => p.section ?? null))].sort((a, b) => Number(a === null) - Number(b === null))
+  return names.map((name) => ({ name, items: prices.filter((p) => (p.section ?? null) === name) }))
+}
+
 /**
  * «О лаборатории», пока свой текст не написали: только то, что лаборатория уже указала сама — город и работы прайса — и как она
  * принимает работу в Tish. Ничего за неё не обещаем.
@@ -50,6 +62,10 @@ export function labFastest(prices: readonly LabPrice[]): number | null {
   const known = prices.flatMap((p) => (p.days ? [p.days] : []))
   return known.length > 0 ? Math.min(...known) : null
 }
+
+/** За что цена: «за работу», «за челюсть»; за зуб — обычное дело, не пишем. */
+export const perText = (per: LabPrice['per'], lang: 'ru' | 'ky'): string | null =>
+  per === 'UNIT' ? null : lang === 'ky' ? (per === 'JAW' ? 'бир жаакка' : 'бүт ишке') : per === 'JAW' ? 'за челюсть' : 'за работу'
 
 /** «от 800 сом», «800 сомдон баштап». */
 export const fromSom = (som: number, lang: 'ru' | 'ky') => lang === 'ky' ? `${somText(som)}дон баштап` : `от ${somText(som)}`

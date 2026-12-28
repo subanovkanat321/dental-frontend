@@ -17,7 +17,7 @@ type Order = Schemas['LabOrderView']
 /** Прайс лаборатории в наряде клиники (V563 бэкенда): работа кнопкой, сумма и срок сами. Люди и лаборатории вымышлены. */
 const site: Schemas['LabSitesSite'] = {
   code: 'dent-art', name: 'Дент-Арт Проба', phone: '996555111222', photos: [],
-  prices: [{ name: 'Коронка циркониевая', priceSom: 9000, days: 5 }, { name: 'Коронка E-max', priceSom: 11000, days: 6 }, { name: 'Винир E-max', priceSom: 12000, days: 7 }, { name: 'Капа ночная' }],
+  prices: [{ name: 'Коронка циркониевая', priceSom: 9000, days: 5, per: 'UNIT' }, { name: 'Коронка E-max', priceSom: 11000, days: 6, per: 'UNIT' }, { name: 'Винир E-max', priceSom: 12000, days: 7, per: 'UNIT' }, { name: 'Капа ночная', per: 'WORK' }],
 }
 const lab = (id: number, name: string, page?: string): Schemas['LabView'] => ({ id, name, phone: '996555111222', archived: false, boardLink: false, notified: false, page })
 const order: Order = {

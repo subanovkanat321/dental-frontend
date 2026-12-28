@@ -20,37 +20,40 @@ const nobody = { labName: undefined }
 /** Страница техника у руководителя. */
 const techPage = (over: Partial<Schemas['LabTeamViewsTechPage']> = {}): Schemas['LabTeamViewsTechPage'] => ({ tech: labTech(), tasks: [], payouts: [], stats: labStats(), rates: [], ...over })
 
-test('Техник: сразу «Мои задания», взял в работу и сдал; заработанное — сверху, статистика — в «Заработке»', async () => {
+test('Техник: сразу «Мои задания», начал прямо в списке, сдал — и снова список; за что начислено — в «Заработке»', async () => {
   const lab = fakeLab({ cabinet: technician, own: nobody, mine: { name: 'Азамат', tasks: [labTask()] } })
   let task = labTask()
   const sent: unknown[] = []
   server.use(
-    http.get('*/web/l/tasks/1', () => HttpResponse.json({ task, order: tishOrder() } satisfies Schemas['LabTeamViewsMyTask'])),
+    http.get('*/web/l/tasks/1', () => HttpResponse.json({ task, order: tishOrder(), stages: [] } satisfies Schemas['LabTeamViewsMyTask'])),
     http.post('*/web/l/tasks/1/status', async ({ request }) => {
       expect(request.headers.get('X-Dental-Web')).toBe('1')
       const body = await request.json() as { status: Task['status'] }
       sent.push(body)
       task = labTask({ status: body.status })
       lab.mine = { ...lab.mine!, tasks: [task], earnedSom: body.status === 'DONE' ? 1200 : 0, stats: labStats(body.status === 'DONE' ? 14 : 0) }
-      return HttpResponse.json({ task, order: tishOrder() })
+      return HttpResponse.json({ task, order: tishOrder(), stages: [] })
     }),
   )
   const { user } = openLab()
-  await user.click(await screen.findByRole('link', { name: /№ 12 · Клиника-А/ }))
-  expect(await screen.findByRole('heading', { level: 1, name: 'Наряд № 12' })).toBeInTheDocument()
-  const yours = within(screen.getByRole('region', { name: 'Ваша работа' }))
-  expect(yours.getByText('Каркас · Коронка 36')).toBeInTheDocument()
-  expect(yours.getByText(/3 × 400 сом = 1\s200 сом · срок 10 февраля/)).toBeInTheDocument()
+  await user.click(await screen.findByRole('button', { name: '№ 12: Начать' }))
+  await user.click(within(await screen.findByRole('region', { name: /^В работе/ })).getByRole('link', { name: /Каркас.*Коронка 36.*№ 12 · Клиника-А.*1\s200 сом/ }))
+  expect(await screen.findByRole('heading', { level: 1, name: 'Каркас' })).toBeInTheDocument()
+  expect(screen.getByText('№ 12 · Клиника-А')).toBeInTheDocument()
+  const yours = within(await screen.findByRole('region', { name: 'Ваша работа' }))
+  expect(yours.getByText(/^1\s200 сом$/).parentElement).toHaveTextContent('3 × 400 сом')
+  expect(yours.getByText(/10\sфев$/)).toBeInTheDocument()
   expect(screen.getByRole('region', { name: 'Работа: Коронка' })).toHaveTextContent('Зубы (FDI): 36, 37')
-  await user.click(yours.getByRole('button', { name: 'Взять в работу' }))
-  await waitForSlow(() => expect(yours.queryByRole('button', { name: 'Взять в работу' })).toBeNull())
+  // Сдал — сразу к следующему; промахнулся — «Вернуть»
   await user.click(yours.getByRole('button', { name: 'Готово' }))
-  expect(await yours.findByRole('button', { name: 'Ещё не готово' })).toBeInTheDocument()
-  expect(sent).toEqual([{ status: 'IN_WORK' }, { status: 'DONE' }])
-  await user.click(screen.getByRole('link', { name: 'Все задания' }))
   expect(await screen.findByText('Заданий сейчас нет. Новое появится здесь.')).toBeInTheDocument()
-  expect(screen.getByRole('region', { name: /Готово, не оплачено/ })).toHaveTextContent('№ 12')
-  await user.click(screen.getByRole('link', { name: /Заработано, ждёт выплаты: 1\s200 сом/ }))
+  expect(screen.getByRole('status')).toHaveTextContent('Каркас — готово')
+  await user.click(screen.getByRole('button', { name: 'Вернуть' }))
+  await user.click(await screen.findByRole('button', { name: '№ 12: Готово' }))
+  expect(await screen.findByText('Заданий сейчас нет. Новое появится здесь.')).toBeInTheDocument()
+  expect(sent).toEqual([{ status: 'IN_WORK' }, { status: 'DONE' }, { status: 'IN_WORK' }, { status: 'DONE' }])
+  await user.click(screen.getByRole('link', { name: /К выплате1\s200 сом/ }))
+  expect(await screen.findByRole('region', { name: /^Готово, не оплачено/ })).toHaveTextContent(/№ 12 · Клиника-А.*1\s200 сом/)
   // Процент «в срок», у выбранного месяца — число и сумма
   const work = within(await screen.findByRole('region', { name: 'Как идёт работа' }))
   expect(work.getByText('93%').parentElement).toHaveTextContent('93% в срок за 90 дней: 14 из 15')
@@ -63,11 +66,11 @@ test('Техник: сразу «Мои задания», взял в работ
 test('Срочное и просроченное — первыми; отменённый клиникой наряд — делать не нужно, и кнопок нет', async () => {
   const tasks = [labTask({ number: 11, dueOn: addDays(todayIn(), 9) }), labTask({ id: 2, number: 12, dueOn: addDays(todayIn(), -1) }), labTask({ id: 3, number: 13, urgent: true }), labTask({ id: 4, number: 14, live: false, status: 'IN_WORK' })]
   fakeLab({ cabinet: technician, own: nobody, mine: { tasks } })
-  server.use(http.get('*/web/l/tasks/4', () => HttpResponse.json({ task: tasks[3]! } satisfies Schemas['LabTeamViewsMyTask'])))
+  server.use(http.get('*/web/l/tasks/4', () => HttpResponse.json({ task: tasks[3]!, stages: [] } satisfies Schemas['LabTeamViewsMyTask'])))
   const { user } = openLab()
   const fresh = within(await screen.findByRole('region', { name: /^Новое/ }))
-  expect(fresh.getAllByRole('link').map((a) => a.textContent!.slice(0, 4))).toEqual(['№ 13', '№ 12', '№ 11'])
-  expect(fresh.getAllByRole('link')[1]).toHaveTextContent('просрочено')
+  expect(fresh.getAllByRole('link').map((a) => /№ \d+/.exec(a.textContent!)![0])).toEqual(['№ 13', '№ 12', '№ 11'])
+  expect(fresh.getAllByRole('link')[1]).toHaveTextContent('Просрочено')
   const off = within(screen.getByRole('region', { name: /^В работе/ })).getByRole('link')
   expect(off).toHaveTextContent('Клиника отменила')
   await user.click(off)
@@ -85,7 +88,7 @@ test('Руководитель отдаёт работу: прошлая ста�
     http.get('*/web/l/my/5/12', () => HttpResponse.json(tishOrder())),
     http.post('*/web/l/my/5/12/tasks', async ({ request }) => {
       body = await request.json()
-      return HttpResponse.json({ techs, rates, tasks: [labTask({ units: 2, rateSom: 400, amountSom: 800, techName: 'Бакыт' })] } satisfies Schemas['LabTeamViewsOrderTasks'])
+      return HttpResponse.json({ techs, rates, unstaged: [], works: [], tasks: [labTask({ units: 2, rateSom: 400, amountSom: 800, techName: 'Бакыт' })] } satisfies Schemas['LabTeamViewsOrderTasks'])
     }),
   )
   const { user } = openLab('#/orders')
@@ -161,7 +164,7 @@ test('Техник добавил операцию: у него «Ждёт по�
   const lab = fakeLab({ cabinet: technician, own: nobody, mine: { tasks: [labTask({ urgent: true, dueOn: todayIn() })] } })
   let sent: unknown
   server.use(
-    http.get('*/web/l/tasks/1', () => HttpResponse.json({ task: lab.mine!.tasks[0]!, order: tishOrder() } satisfies Schemas['LabTeamViewsMyTask'])),
+    http.get('*/web/l/tasks/1', () => HttpResponse.json({ task: lab.mine!.tasks[0]!, order: tishOrder(), stages: [] } satisfies Schemas['LabTeamViewsMyTask'])),
     http.post('*/web/l/tasks/1/operation', async ({ request }) => {
       sent = await request.json()
       lab.mine = { ...lab.mine!, tasks: [...lab.mine!.tasks, added] }
@@ -170,7 +173,8 @@ test('Техник добавил операцию: у него «Ждёт по�
   )
   const first = openLab()
   const row = await screen.findByRole('link', { name: /№ 12/ })
-  expect(row).toHaveTextContent('СрочноСегодня')
+  expect(row).toHaveTextContent('КаркасСегодня')
+  expect(within(row).getByText('Срочно')).toBeInTheDocument()
   await first.user.click(row)
   await first.user.click(await screen.findByRole('button', { name: 'Добавить операцию' }))
   await first.user.type(screen.getByLabelText('Что сделать'), 'Модель')

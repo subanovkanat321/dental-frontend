@@ -1,6 +1,7 @@
 import type { LabPrice } from '../lib/labSite'
+import { perUnits } from '../site/lab/labUnits'
 import type { LabKind } from './api'
-import { KINDS, labKindOf } from './text'
+import { KINDS, labKindOf, perTooth } from './text'
 import { quantityOf, type WorkDraft } from './workDraft'
 
 /** Прайс лаборатории в наряде клиники (V563 бэкенда): что из него подходит к виду работы и во сколько выйдет весь наряд. */
@@ -22,12 +23,15 @@ export function materialOf(kind: LabKind, name: string): string {
   return /^[А-ЯЁ][а-яё]/.test(rest) ? rest.charAt(0).toLowerCase() + rest.slice(1) : rest
 }
 
+/** Сколько раз взять цену: «за зуб» — количество наряда, «за работу» и «за челюсть» — сколько их в «Зубах»; двум капам — две. */
+const times = (w: WorkDraft, per: LabPrice['per']) => per === 'UNIT' || (w.qty != null && !perTooth(w.kind)) ? quantityOf(w) : perUnits(per, w.teeth)
+
 /** Наряд целиком по прайсу; хоть у одной работы цены нет — null: неполную сумму не подставляем. */
 export function totalOf(works: readonly WorkDraft[]): number | null {
   let sum = 0
   for (const w of works) {
     if (w.priced?.priceSom == null) return null
-    sum += w.priced.priceSom * quantityOf(w)
+    sum += w.priced.priceSom * times(w, w.priced.per)
   }
   return sum
 }

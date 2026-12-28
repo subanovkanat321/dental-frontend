@@ -4,6 +4,14 @@ export function initials(name: string): string {
   return ((words[0]?.[0] ?? '') + (words.length > 1 ? words.at(-1)![0]! : '')).toUpperCase()
 }
 
+const COMMON = /^(?:стоматологическ(?:ая клиника|ий центр|ий кабинет)|стоматология|клиника|медицинский центр|медцентр)\s+/i
+
+/** «Стоматология «Улыбка»» → «Улыбка» — в тесной строке: клинику узнают по имени, а общее слово съедает место. Одна буква после него — как есть. */
+export function shortClinic(name: string): string {
+  const rest = name.trim().replace(COMMON, '').replace(/^[«"“](.+)[»"”]$/, '$1')
+  return rest.length > 2 ? rest : name
+}
+
 const TONES = 5
 
 /** Цвет плитки — от имени: у одной клиники он всегда один, глаз находит её в списке быстрее, чем по буквам. */

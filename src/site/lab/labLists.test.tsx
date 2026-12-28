@@ -26,7 +26,7 @@ test('Сводка: сколько сдать сегодня и неделя в�
   expect(await screen.findByRole('heading', { level: 1, name: 'Добрый день' })).toBeInTheDocument()
   // Просроченное — первым, новый наряд — в своей карточке, готовый срочным не считается
   expect(numbers(region(/^Срочное/))).toEqual(['21', '6', '4'])
-  expect(region(/^Срочное/).getByText('Просрочено · 9 ноя')).toBeInTheDocument()
+  expect(region(/^Срочное/).getByText('9 ноя')).toHaveTextContent('Просрочено · 9 ноя')
   expect(numbers(region(/^Новые наряды клиник/))).toEqual(['23'])
   expect(numbers(region(/^Готово — пора отдать/))).toEqual(['22'])
   const hero = region('Сдать сегодня')

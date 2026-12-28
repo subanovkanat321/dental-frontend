@@ -10,7 +10,8 @@ import { patchJson, sendSite } from '../web'
 import { appText } from './labAppTexts'
 import { LabClinicPage, LabClinics } from './LabClinics'
 import { LabContext, type Act, type LabContextValue, type Toast } from './labContext'
-import { allWorks, isLab, making, whenOf, withStage, type LabData, type Work } from './labData'
+import { allWorks, isLab, making, orderPath, unfinished, whenOf, withStage, type LabData, type Work } from './labData'
+import { finishStages } from './labFinish'
 import { LabHome } from './LabHome'
 import { LabIcon } from './LabIcon'
 import { LabInstallNote } from './LabInstall'
@@ -21,10 +22,13 @@ import { LabNav, LabTabs, type NavItem } from './LabNav'
 import { LabNewOrder, OwnOrderPage } from './LabOwnOrder'
 import { LabOrders } from './LabOrders'
 import { orderMessage, ownText, type OwnStatus } from './labOwnTexts'
+import { LabPricePage } from './LabPricePage'
 import { LabPrices } from './LabPrices'
 import { labRoute, type LabRoute } from './labRoute'
 import { LabSettings } from './LabSettings'
-import { LabEarned, LabTaskPage, LabTasks } from './LabTasks'
+import { LabEarned } from './LabEarned'
+import { LabTaskPage } from './LabTaskPage'
+import { LabTasks } from './LabTasks'
 import { LabTeam, TechPage } from './LabTeam'
 import { TishOrderPage } from './LabTishOrder'
 
@@ -90,6 +94,7 @@ export function LabApp({ lang, onLang, data, offline, load, patch, onLogout }: {
     const ok = status >= 200 && status < 300
     const client = w.own && data.own.clients.find((c) => c.id === w.own!.clientId)
     if (ok) {
+      if (unfinished(w, stage)) await finishStages(lang, orderPath(w))
       setToast({
         text: tr('moved', { n: w.number, status: ownText(lang)(stage) }),
         // Состояние сменили без сообщения (доска, шаги) — предложить написать клинике
@@ -108,7 +113,7 @@ export function LabApp({ lang, onLang, data, offline, load, patch, onLogout }: {
     if (yes && !await onLogout()) fail(0)
   })
   const late = works.filter((w) => making(w) && whenOf(w.dueOn, today) === 'late').length
-  const fresh = data.mine?.tasks.filter((t) => t.live && t.status === 'NEW').length ?? 0
+  const fresh = data.mine?.tasks.filter((t) => t.live && t.status === 'NEW' && !t.waiting).length ?? 0
   const items: NavItem[] = [
     ...(lab ? [
       { page: 'home', tone: 'home', label: tr('home') },
@@ -145,6 +150,7 @@ export function LabApp({ lang, onLang, data, offline, load, patch, onLogout }: {
           <div className={toast.bad ? 'lab-toast is-bad' : 'lab-toast'} role={toast.bad ? 'alert' : 'status'}>
             <span>{toast.text}</span>
             {toast.action && <a className="btn small" href={toast.action.href} target="_blank" rel="noopener noreferrer" onClick={() => { toast.action?.told?.(); setToast(null) }}><LabIcon name="whatsapp" size={17} />{toast.action.label}</a>}
+            {toast.undo && <button type="button" className="btn small" onClick={() => { toast.undo?.run(); setToast(null) }}>{toast.undo.label}</button>}
             <button type="button" className="lab-toast-close" aria-label={tr('close')} onClick={() => setToast(null)}><LabIcon name="close" size={18} /></button>
           </div>
         )}
@@ -164,7 +170,7 @@ function Screen({ route, items, name, about, onLogout, onLang }: { route: LabRou
     case 'clinics': return route.id != null && (route.kind === 'own' || route.kind === 'tish') ? <LabClinicPage kind={route.kind} id={route.id} /> : <LabClinics />
     case 'team': return route.id == null ? <LabTeam /> : <TechPage id={route.id} />
     case 'money': return <LabMoney />
-    case 'prices': return <LabPrices />
+    case 'prices': return route.id == null ? <LabPrices /> : <LabPricePage id={route.id} />
     case 'page': return <LabMyPage />
     case 'mine': return route.id == null ? <LabTasks /> : <LabTaskPage id={route.id} />
     case 'earned': return <LabEarned />

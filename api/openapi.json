@@ -18,7 +18,7 @@
           "content" : {
             "application/json" : {
               "schema" : {
-                "$ref" : "#/components/schemas/LabPageViewsPriceList"
+                "$ref" : "#/components/schemas/LabPriceViewsPriceList"
               }
             }
           },
@@ -30,10 +30,91 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/LabPageViewsPriceList"
+                  "$ref" : "#/components/schemas/LabPriceViewsPrices"
                 }
               }
             }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "lab-page-controller" ],
+        "operationId" : "addPrice",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabPriceViewsDraft"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabPriceViewsPriceRow"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/l/prices/{id}" : {
+      "put" : {
+        "tags" : [ "lab-page-controller" ],
+        "operationId" : "savePrice",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabPriceViewsDraft"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabPriceViewsPriceRow"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "lab-page-controller" ],
+        "operationId" : "removePrice",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
           }
         }
       }
@@ -9806,6 +9887,33 @@
         }
       }
     },
+    "/web/l/tasks/{id}/take" : {
+      "post" : {
+        "tags" : [ "lab-team-controller" ],
+        "operationId" : "take",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabTeamViewsMyTask"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/l/tasks/{id}/status" : {
       "post" : {
         "tags" : [ "lab-team-controller" ],
@@ -10023,6 +10131,70 @@
             "application/json" : {
               "schema" : {
                 "$ref" : "#/components/schemas/LabTeamViewsTaskDraft"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabTeamViewsOrderTasks"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/l/own/orders/{id}/tasks/finish" : {
+      "post" : {
+        "tags" : [ "lab-client-controller" ],
+        "operationId" : "finish",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabTeamViewsOrderTasks"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/l/own/orders/{id}/stages" : {
+      "post" : {
+        "tags" : [ "lab-client-controller" ],
+        "operationId" : "stages",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabStepViewsStart"
               }
             }
           },
@@ -10388,6 +10560,41 @@
         }
       }
     },
+    "/web/l/my/{lab}/{number}/tasks/finish" : {
+      "post" : {
+        "tags" : [ "lab-team-controller" ],
+        "operationId" : "finish_1",
+        "parameters" : [ {
+          "name" : "lab",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "number",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabTeamViewsOrderTasks"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/l/my/{lab}/{number}/status" : {
       "post" : {
         "tags" : [ "lab-cabinet-controller" ],
@@ -10426,6 +10633,51 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/LabLinkViewsPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/l/my/{lab}/{number}/stages" : {
+      "post" : {
+        "tags" : [ "lab-team-controller" ],
+        "operationId" : "stages_1",
+        "parameters" : [ {
+          "name" : "lab",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "number",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabStepViewsStart"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabTeamViewsOrderTasks"
                 }
               }
             }
@@ -35230,18 +35482,134 @@
   },
   "components" : {
     "schemas" : {
-      "LabPageViewsPriceList" : {
+      "LabPriceViewsLine" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "priceSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "per" : {
+            "type" : "string",
+            "enum" : [ "UNIT", "WORK", "JAW" ]
+          },
+          "section" : {
+            "type" : "string"
+          },
+          "days" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "LabPriceViewsPriceList" : {
         "properties" : {
           "prices" : {
             "type" : "array",
             "items" : {
-              "$ref" : "#/components/schemas/LabSitesPrice"
+              "$ref" : "#/components/schemas/LabPriceViewsLine"
             }
           }
         },
         "required" : [ "prices" ]
       },
-      "LabSitesPrice" : {
+      "LabPriceViewsPriceRow" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "priceSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "per" : {
+            "type" : "string",
+            "enum" : [ "UNIT", "WORK", "JAW" ]
+          },
+          "section" : {
+            "type" : "string"
+          },
+          "days" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "since" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "stages" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabPriceViewsStage"
+            }
+          }
+        },
+        "required" : [ "id", "name", "per", "since", "stages" ]
+      },
+      "LabPriceViewsPrices" : {
+        "properties" : {
+          "prices" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabPriceViewsPriceRow"
+            }
+          }
+        },
+        "required" : [ "prices" ]
+      },
+      "LabPriceViewsStage" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "WORK", "FITTING" ]
+          },
+          "rateSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "per" : {
+            "type" : "string",
+            "enum" : [ "UNIT", "WORK", "JAW" ]
+          },
+          "withPrev" : {
+            "type" : "boolean"
+          },
+          "techs" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabPriceViewsStageTech"
+            }
+          }
+        },
+        "required" : [ "kind", "name", "per", "techs", "withPrev" ]
+      },
+      "LabPriceViewsStageTech" : {
+        "properties" : {
+          "techId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "rateSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "techId" ]
+      },
+      "LabPriceViewsDraft" : {
         "properties" : {
           "name" : {
             "type" : "string"
@@ -35250,12 +35618,23 @@
             "type" : "integer",
             "format" : "int32"
           },
+          "per" : {
+            "type" : "string"
+          },
+          "section" : {
+            "type" : "string"
+          },
           "days" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "stages" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabPriceViewsStage"
+            }
           }
-        },
-        "required" : [ "name" ]
+        }
       },
       "LabPageViewsDraft" : {
         "properties" : {
@@ -45647,9 +46026,38 @@
           "paidAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "WORK", "FITTING" ]
+          },
+          "line" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "step" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "waiting" : {
+            "type" : "boolean"
+          },
+          "waitsFor" : {
+            "type" : "string"
+          },
+          "startedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "running" : {
+            "type" : "boolean"
+          },
+          "spentMin" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         },
-        "required" : [ "clinicName", "id", "live", "number", "proposed", "status", "techId", "techName", "units", "urgent", "work" ]
+        "required" : [ "clinicName", "id", "kind", "line", "live", "number", "proposed", "running", "spentMin", "status", "units", "urgent", "waiting", "work" ]
       },
       "LabTeamViewsTechPage" : {
         "properties" : {
@@ -45688,13 +46096,6 @@
           }
         },
         "required" : [ "som" ]
-      },
-      "LabTeamViewsTaskStatus" : {
-        "properties" : {
-          "status" : {
-            "type" : "string"
-          }
-        }
       },
       "LabLinkViewsPage" : {
         "properties" : {
@@ -45814,6 +46215,30 @@
         },
         "required" : [ "work" ]
       },
+      "LabStepViewsMate" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "tech" : {
+            "type" : "string"
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "NEW", "IN_WORK", "DONE" ]
+          },
+          "mine" : {
+            "type" : "boolean"
+          },
+          "open" : {
+            "type" : "boolean"
+          },
+          "current" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "current", "mine", "name", "open", "status" ]
+      },
       "LabTeamViewsMyTask" : {
         "properties" : {
           "task" : {
@@ -45821,9 +46246,49 @@
           },
           "order" : {
             "$ref" : "#/components/schemas/LabLinkViewsPage"
+          },
+          "own" : {
+            "$ref" : "#/components/schemas/LabTeamViewsOwnWork"
+          },
+          "stages" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabStepViewsMate"
+            }
           }
         },
-        "required" : [ "task" ]
+        "required" : [ "stages", "task" ]
+      },
+      "LabTeamViewsOwnWork" : {
+        "properties" : {
+          "work" : {
+            "type" : "string"
+          },
+          "teeth" : {
+            "type" : "string"
+          },
+          "shade" : {
+            "type" : "string"
+          },
+          "mark" : {
+            "type" : "string"
+          },
+          "dueOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "rework" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "rework", "work" ]
+      },
+      "LabTeamViewsTaskStatus" : {
+        "properties" : {
+          "status" : {
+            "type" : "string"
+          }
+        }
       },
       "LabTeamViewsProposal" : {
         "properties" : {
@@ -45853,6 +46318,12 @@
               "$ref" : "#/components/schemas/LabTeamViewsTask"
             }
           },
+          "free" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabTeamViewsTask"
+            }
+          },
           "earnedSom" : {
             "type" : "integer",
             "format" : "int64"
@@ -45867,7 +46338,7 @@
             "$ref" : "#/components/schemas/LabTeamViewsStats"
           }
         },
-        "required" : [ "earnedSom", "labs", "payouts", "stats", "tasks" ]
+        "required" : [ "earnedSom", "free", "labs", "payouts", "stats", "tasks" ]
       },
       "LabClientViewsOrderDraft" : {
         "properties" : {
@@ -45968,9 +46439,49 @@
           },
           "rework" : {
             "type" : "boolean"
+          },
+          "steps" : {
+            "$ref" : "#/components/schemas/LabStepViewsSteps"
           }
         },
         "required" : [ "clientId", "createdAt", "id", "number", "paidSom", "rework", "status", "work" ]
+      },
+      "LabStepViewsNow" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "tech" : {
+            "type" : "string"
+          },
+          "working" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "name", "working" ]
+      },
+      "LabStepViewsSteps" : {
+        "properties" : {
+          "done" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "now" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabStepViewsNow"
+            }
+          },
+          "ready" : {
+            "type" : "string",
+            "enum" : [ "FITTING", "DONE" ]
+          }
+        },
+        "required" : [ "done", "now", "total" ]
       },
       "LabTeamViewsTaskDraft" : {
         "properties" : {
@@ -45997,6 +46508,22 @@
             "type" : "boolean"
           }
         }
+      },
+      "LabStepViewsUnstaged" : {
+        "properties" : {
+          "line" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "work" : {
+            "type" : "string"
+          },
+          "priceId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "line", "work" ]
       },
       "LabTeamViewsChoice" : {
         "properties" : {
@@ -46029,9 +46556,34 @@
             "items" : {
               "$ref" : "#/components/schemas/LabTeamViewsRate"
             }
+          },
+          "unstaged" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabStepViewsUnstaged"
+            }
+          },
+          "works" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabTeamViewsChoice"
+            }
           }
         },
-        "required" : [ "rates", "tasks", "techs" ]
+        "required" : [ "rates", "tasks", "techs", "unstaged", "works" ]
+      },
+      "LabStepViewsStart" : {
+        "properties" : {
+          "line" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "priceId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "line", "priceId" ]
       },
       "LabClientViewsRework" : {
         "properties" : {
@@ -54801,6 +55353,29 @@
           }
         }
       },
+      "LabSitesPrice" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "priceSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "days" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "per" : {
+            "type" : "string",
+            "enum" : [ "UNIT", "WORK", "JAW" ]
+          },
+          "section" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "name", "per" ]
+      },
       "LabSitesSite" : {
         "properties" : {
           "code" : {
@@ -54899,7 +55474,7 @@
           "prices" : {
             "type" : "array",
             "items" : {
-              "$ref" : "#/components/schemas/LabClientViewsPriceRow"
+              "$ref" : "#/components/schemas/LabPriceViewsPriceRow"
             }
           },
           "page" : {
@@ -54931,26 +55506,6 @@
           }
         },
         "required" : [ "clientId", "orders", "paidAt", "som" ]
-      },
-      "LabClientViewsPriceRow" : {
-        "properties" : {
-          "name" : {
-            "type" : "string"
-          },
-          "priceSom" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "days" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "since" : {
-            "type" : "string",
-            "format" : "date-time"
-          }
-        },
-        "required" : [ "name", "since" ]
       },
       "LabLinkViewsBoard" : {
         "properties" : {
@@ -55045,6 +55600,9 @@
           },
           "makers" : {
             "type" : "string"
+          },
+          "steps" : {
+            "$ref" : "#/components/schemas/LabStepViewsSteps"
           }
         },
         "required" : [ "number", "received", "rework", "work" ]

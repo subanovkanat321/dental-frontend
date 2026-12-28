@@ -1,20 +1,43 @@
 /* Сайт лаборатории (/lab/<код>): вид — сайта клиники (clinicSite.css), здесь — только то, чего у клиники нет. */
 .lab-site .btn svg { flex: none; width: 20px; height: 20px; }
-.lab-site .cs-about-text { max-width: 72ch; font-size: 1.1rem; }
+.lab-site .cs-about-text { max-width: 72ch; margin: 0; font-size: 1.1rem; }
+/* О лаборатории: её слова и что она делает — разделами прайса */
+.ls-about { display: grid; gap: 22px; padding: 22px; border-radius: 28px; }
+.ls-makes { display: grid; align-content: start; gap: 12px; }
+.site-page.clinic-site .ls-makes h3 { margin: 0; font-size: 1.05rem; }
+.ls-makes ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.ls-makes li { padding: 8px 14px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; font-size: .95rem; line-height: 1.35; }
+.ls-makes li a { color: inherit; text-decoration: none; }
+@media (min-width: 900px) { .ls-about { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 40px; padding: 30px 32px; } }
+/* Прайс на телефоне: цена — у правого края напротив названия, срок — под ним */
+@media (max-width: 639px) {
+  .lab-site .cs-svc { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 14px; }
+  .lab-site .cs-svc-meta { display: contents; }
+  .lab-site .cs-dur { grid-area: 2 / 1; justify-self: start; }
+  .lab-site .cs-price { grid-area: 1 / 2 / span 2; }
+}
 /* Фото нет — в первом экране начало прайса: настоящие работы вместо чужой картинки */
 .ls-hero-prices { display: block; aspect-ratio: auto; padding: 14px; }
 .lab-site .ls-hero-prices .site-services li, .lab-site .cs-service-groups .site-services li { padding: 0; border: 0 !important; }
 .ls-hero-prices .cs-svc { padding: 14px; font-size: 1.05rem; }
 .ls-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .ls-steps .cs-step-n { width: 44px; height: 44px; font-size: 1.15rem; }
-/* Работы снимают «лёжа»: 4:3. Ряд всегда полный — лишнее место занимает первое фото */
-.lab-site .cs-gallery li { aspect-ratio: 4 / 3; }
+/* Прайс разделами — обычными словами, не заглавными */
+.site-page.clinic-site.lab-site .cs-service-group h3 { margin: 12px 12px 8px; font-size: 1.05rem; letter-spacing: 0; text-transform: none; color: var(--cs-ink); }
+/* «800 сомдон баштап» длиннее русского — в две строки, а не за край плитки */
+.lab-site .cs-facts b { white-space: normal; overflow-wrap: anywhere; }
+/* Работы снимают «лёжа»: 4:3, подпись — под фото, чтобы не закрывала саму работу. Ряд всегда полный — лишнее место занимает первое фото */
+.lab-site .cs-gallery { gap: 16px 12px; }
+.lab-site .cs-gallery li { display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 7px; aspect-ratio: auto; }
+.lab-site .cs-gallery button { height: auto; min-height: 100%; aspect-ratio: 4 / 3; }
+.ls-caption { padding: 0 6px; color: var(--cs-ink); font-size: .95rem; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
 .lab-site .cs-gallery li:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
 @media (min-width: 640px) {
   .lab-site .cs-gallery.n6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .lab-site .cs-gallery:not(.n1) li:first-child:nth-last-child(odd) { grid-column: auto; }
-  .lab-site .cs-gallery.n5 li:first-child { grid-area: span 2 / span 2; aspect-ratio: auto; }
-  .lab-site .cs-gallery.n7 li:first-child { grid-column: span 2; aspect-ratio: auto; }
+  .lab-site .cs-gallery.n5 li:first-child:nth-last-child(odd) { grid-area: span 2 / span 2; }
+  .lab-site .cs-gallery.n7 li:first-child:nth-last-child(odd) { grid-column: span 2; }
+  .lab-site .cs-gallery:is(.n5, .n7) li:first-child button { min-height: 0; aspect-ratio: auto; }
 }
 @media (max-width: 760px) { .ls-steps { grid-template-columns: 1fr; gap: 12px; } }
 .ls-join { align-content: center; justify-items: start; border-radius: 28px; background: linear-gradient(125deg, #0A7A70, #2E63B0 62%, #4F46D8); color: #fff; }

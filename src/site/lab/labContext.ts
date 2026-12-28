@@ -6,8 +6,8 @@ import type { AppText } from './labAppTexts'
 import type { LabData, Work } from './labData'
 import type { OwnStatus } from './labOwnTexts'
 
-/** Всплывающее сообщение: что сделано и, если есть, следующий шаг («Написать клинике»). */
-export type Toast = { text: string; bad?: boolean; action?: { label: string; href: string; told?: () => void } }
+/** Всплывающее сообщение: что сделано и, если есть, следующий шаг («Написать клинике») или отмена промаха. */
+export type Toast = { text: string; bad?: boolean; action?: { label: string; href: string; told?: () => void }; undo?: { label: string; run: () => void } }
 
 type Answer = { status: number; problem: SiteProblem | null }
 /** Действие, потом свежие данные; не вышло — почему, всплывающим сообщением. */

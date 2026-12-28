@@ -4,9 +4,10 @@ import { appText, stageName } from './labAppTexts'
 import { useLab } from './labContext'
 import { making, nextStage, type Work } from './labData'
 import { LabIcon } from './LabIcon'
-import { shortNames } from './labName'
+import { shortClinic, shortNames } from './labName'
 import { orderMessage, ownText } from './labOwnTexts'
 import { DueBadge, StageBadge } from './LabStage'
+import { stageText } from './labStageTexts'
 
 /** Срок строки. Готовой работе он уже не важен. */
 function DueChip({ work: w }: { work: Work }) {
@@ -18,9 +19,11 @@ function DueChip({ work: w }: { work: Work }) {
 export function NextStep({ work: w }: { work: Work }) {
   const { lang, tr, data, move } = useLab()
   const next = nextStage(w)
-  if (!next) return null
+  if (!next) return w.steps && making(w) ? <StepsDone steps={w.steps} /> : null
   const own = ownText(lang)
-  const text = next === 'ACCEPTED' ? tr('accept') : own(next)
+  // Примерка прошла — работа идёт дальше по этапам: писать клинике не о чем
+  if (next === 'IN_WORK') return <button type="button" className="btn small lab-next" aria-label={`№ ${w.number}: ${stageText(lang)('fitted')}`} onClick={() => void move(w, next)}><LabIcon name="check" size={17} />{stageText(lang)('fitted')}</button>
+  const text = next === 'ACCEPTED' ? tr('accept') : stageName(lang, next, true)
   const o = w.own
   const client = o && data.own.clients.find((c) => c.id === o.clientId)
   if (o && client) {
@@ -30,6 +33,30 @@ export function NextStep({ work: w }: { work: Work }) {
     )
   }
   return <button type="button" className="btn small lab-next" aria-label={`№ ${w.number}: ${text}`} onClick={() => void move(w, next)}><LabIcon name="check" size={17} />{text}</button>
+}
+
+/** Сколько этапов готово — полосками на месте кнопки: пока работу делают, нажимать в списке нечего. */
+function StepsDone({ steps }: { steps: NonNullable<Work['steps']> }) {
+  const { lang } = useLab()
+  return (
+    <span className="lab-next lab-stepsdone">
+      <span aria-hidden="true">{Array.from({ length: steps.total }, (_, i) => <i key={i} className={i < steps.done ? 'is-done' : i < steps.done + steps.now.length ? 'is-now' : undefined} />)}</span>
+      {stageText(lang)('stepOf', { done: steps.done, total: steps.total })}
+    </span>
+  )
+}
+
+/** Кто делает: этап и техник — «Каркас — Бакыт», а без этапов — просто техники. */
+function Maker({ work: w }: { work: Work }) {
+  const { lang, tr, data } = useLab()
+  const names = data.techs.map((t) => t.name)
+  const now = making(w) ? w.steps?.now ?? [] : []
+  if (now.length > 0) {
+    const text = now.map((n) => n.tech ? `${n.name} — ${shortNames(n.tech, names)}` : w.steps!.ready === 'FITTING' ? n.name : `${n.name} — ${stageText(lang)('nobody')}`).join(', ')
+    return <><LabIcon name={now.some((n) => n.tech) ? 'user' : 'layers'} size={14} /><span className="li-cut" title={text}>{text}</span></>
+  }
+  if (w.makers) return <><LabIcon name="user" size={14} /><span className="li-cut" title={w.makers}>{shortNames(w.makers, names)}</span></>
+  return making(w) && data.techs.length > 0 ? tr('noMaker') : null
 }
 
 /** Деньги строкой: сумма, а если внесли часть — сколько осталось. */
@@ -45,7 +72,7 @@ function sumText(w: Work, lang: 'ru' | 'ky'): { text: string; tone: string } | n
 /** Клиника: у нарядов из Tish — знак, что она пришлёт следующий сама. */
 function ClinicName({ work: w }: { work: Work }) {
   const { tr } = useLab()
-  return <><span className="li-cut">{w.clinic}</span>{!w.own && <span className="lab-tish" title={tr('tishHint')}>{tr('tishBadge')}</span>}</>
+  return <><span className="li-cut" title={w.clinic}>{shortClinic(w.clinic)}</span>{!w.own && <span className="lab-tish" title={tr('tishHint')}>{tr('tishBadge')}</span>}</>
 }
 
 /**
@@ -54,11 +81,11 @@ function ClinicName({ work: w }: { work: Work }) {
  * клиники: её название в каждой строке лишнее.
  */
 export function WorkRow({ work: w, clinic = true }: { work: Work; clinic?: boolean }) {
-  const { lang, tr, data } = useLab()
+  const { lang } = useLab()
   const sum = sumText(w, lang)
   const what = <><span className="li-cut">{w.work}</span>{w.rework && <em className="lab-rework">{ownText(lang)('reworked')}</em>}</>
   return (
-    <li className={nextStage(w) ? 'lab-item' : 'lab-item is-closed'}>
+    <li className={nextStage(w) || (w.steps && making(w)) ? 'lab-item' : 'lab-item is-closed'}>
       <a className="lab-item-link" href={w.href}>
         <span className="li-top">
           <span className="li-n num">№ {w.number}</span>
@@ -71,7 +98,7 @@ export function WorkRow({ work: w, clinic = true }: { work: Work; clinic?: boole
         </span>
         <span className="li-meta">
           <span className="li-due"><DueChip work={w} /></span>
-          <span className="li-maker">{w.makers ? <><LabIcon name="user" size={14} /><span className="li-cut" title={w.makers}>{shortNames(w.makers, data.techs.map((t) => t.name))}</span></> : making(w) && data.techs.length > 0 ? tr('noMaker') : null}</span>
+          <span className="li-maker"><Maker work={w} /></span>
         </span>
       </a>
       <NextStep work={w} />
@@ -94,15 +121,15 @@ export function DayCard({ work: w }: { work: Work }) {
 }
 
 /** Карточка на доске. Перетащили в другой столбец или нажали кнопку — состояние сохранилось. */
-export function WorkCard({ work: w, onDrag }: { work: Work; onDrag: (w: Work | null) => void }) {
-  const { lang, data } = useLab()
+export function WorkCard({ work: w, dragged, onDrag }: { work: Work; dragged: boolean; onDrag: (w: Work | null) => void }) {
+  const { lang } = useLab()
   return (
-    <li className="lab-kcard" draggable onDragStart={(e) => { e.dataTransfer.setData('text/plain', w.key); e.dataTransfer.effectAllowed = 'move'; onDrag(w) }} onDragEnd={() => onDrag(null)}>
+    <li className={dragged ? 'lab-kcard is-dragged' : 'lab-kcard'} draggable onDragStart={(e) => { e.dataTransfer.setData('text/plain', w.key); e.dataTransfer.effectAllowed = 'move'; onDrag(w) }} onDragEnd={() => onDrag(null)}>
       <a href={w.href} draggable={false}>
-        <span className="lab-kcard-top"><strong className="num">№ {w.number}</strong><DueChip work={w} /></span>
+        <span className="lab-kcard-top"><strong className="num"><LabIcon name="grip" size={16} />№ {w.number}</strong><DueChip work={w} /></span>
         <span className="lab-kcard-clinic"><ClinicName work={w} /></span>
         <span>{w.work}{w.rework && <em className="lab-rework">{ownText(lang)('reworked')}</em>}</span>
-        {(w.makers || w.priceSom != null) && <span className="lab-kcard-meta">{w.makers && <span title={w.makers}><LabIcon name="user" size={14} />{shortNames(w.makers, data.techs.map((t) => t.name))}</span>}{w.priceSom != null && <span className="num">{somText(w.priceSom)}</span>}</span>}
+        {(w.makers || w.steps || w.priceSom != null) && <span className="lab-kcard-meta">{(w.makers || w.steps) && <span><Maker work={w} /></span>}{w.priceSom != null && <span className="num">{somText(w.priceSom)}</span>}</span>}
       </a>
       <NextStep work={w} />
     </li>

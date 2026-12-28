@@ -1,9 +1,17 @@
-import { initials, nameTone, shortNames } from './labName'
+import { initials, nameTone, shortClinic, shortNames } from './labName'
 
 test('Буквы на плитке — первая и последняя, кавычки и дефисы не мешают', () => {
   expect(initials('Дент-Арт «Проба»')).toBe('ДП')
   expect(initials('улыбка')).toBe('У')
   expect(initials('')).toBe('')
+})
+
+test('Клиника в тесной строке — по имени, без общего слова', () => {
+  expect(shortClinic('Стоматология «Улыбка Проба»')).toBe('Улыбка Проба')
+  expect(shortClinic('Стоматологическая клиника Жемчуг')).toBe('Жемчуг')
+  expect(shortClinic('Доктор Примеров')).toBe('Доктор Примеров')
+  expect(shortClinic('Клиника А')).toBe('Клиника А')
+  expect(shortClinic('Клиника-А')).toBe('Клиника-А')
 })
 
 test('Цвет плитки у одного имени всегда один', () => {

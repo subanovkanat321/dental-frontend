@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import type { LabPrice } from '../lib/labSite'
+import { perText } from '../lib/labSite'
 import { somText } from '../lib/time'
 import { materialOf, pricesFor } from './labPriceList'
 import { KINDS, VITA_SHADES, defaultQuantity, perTooth, teethOf } from './text'
@@ -91,7 +92,7 @@ export function WorkEditor({ index, total, work: w, prices = [], onChange, onRem
               const on = w.priced?.name === p.name
               return (
                 <button key={p.name} type="button" className="chip" aria-pressed={on} onClick={() => set(on ? { priced: undefined } : { priced: p, kindNote: materialOf(w.kind, p.name) })}>
-                  {p.name}{p.priceSom != null && <span className="num hint">{somText(p.priceSom)}</span>}
+                  {p.name}{p.priceSom != null && <span className="num hint">{somText(p.priceSom)}{perText(p.per, 'ru') && ` ${perText(p.per, 'ru')}`}</span>}
                 </button>
               )
             })}

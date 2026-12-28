@@ -15,7 +15,9 @@ export function DueBadge({ lang, today, dueOn }: { lang: LinkLang; today: string
   const when = whenOf(dueOn, today)
   if (when === 'none') return <span className="lab-due is-none">{tr('none')}</span>
   const day = shortDay(lang, dueOn!)
-  const text = when === 'late' ? `${tr('late')} · ${day}` : when === 'today' || when === 'tomorrow' ? tr(when) : `${weekday(lang, dueOn!).name}, ${day}`
+  // На самом узком экране слово «Просрочено» прячет labApp.css: рядом кнопка, а красное число и так понятно
+  const text = when === 'late' ? <span><span className="lab-late-word">{tr('late')} · </span>{day}</span>
+    : when === 'today' || when === 'tomorrow' ? tr(when) : `${weekday(lang, dueOn!).name}, ${day}`
   return <span className={`lab-due is-${when}`}><LabIcon name="clock" size={14} />{text}</span>
 }
 

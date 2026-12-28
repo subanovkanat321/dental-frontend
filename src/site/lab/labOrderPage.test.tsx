@@ -191,7 +191,7 @@ test('/l#all.<секрет>: все наряды лаборатории — в �
   expect(await screen.findByRole('heading', { level: 1, name: 'Наряды для «Дент-Лаб»' })).toBeInTheDocument()
   const active = within(screen.getByRole('region', { name: 'В работе' }))
   expect(active.getByText('Новый')).toBeInTheDocument()
-  expect(active.getByText('Просрочено · 10 ноя')).toBeInTheDocument()
+  expect(active.getByText('10 ноя')).toHaveTextContent('Просрочено · 10 ноя')
   expect(within(screen.getByRole('region', { name: 'Сдано' })).getByText('Винир 11')).toBeInTheDocument()
   await user.click(active.getByRole('link', { name: /№ 12/ }))
   await screen.findByRole('heading', { level: 1, name: 'Наряд № 12' })

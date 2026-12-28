@@ -25,9 +25,9 @@ test('Прайс с нуля: готовый список, цена и срок,
   // Готовый список ещё не сохранён — сохранить предлагает полоса внизу
   expect(screen.getByText('Правки не сохранены')).toBeInTheDocument()
   while (names().length > 2) await user.click(screen.getAllByRole('button', { name: /— удалить$/ })[2]!)
-  await user.type(screen.getByRole('textbox', { name: 'Цена за единицу: Коронка металлокерамическая' }), '5 500 сом{Enter}')
+  await user.type(screen.getByRole('textbox', { name: 'Цена: Коронка металлокерамическая' }), '5 500 сом{Enter}')
   // Enter — та же колонка следующей строки
-  expect(screen.getByRole('textbox', { name: 'Цена за единицу: Коронка циркониевая' })).toHaveFocus()
+  expect(screen.getByRole('textbox', { name: 'Цена: Коронка циркониевая' })).toHaveFocus()
   await user.keyboard('9000')
   await user.type(screen.getByRole('textbox', { name: 'Срок: Коронка циркониевая' }), '5{Enter}')
   // Последняя строка — появилась новая и ждёт название
@@ -36,7 +36,9 @@ test('Прайс с нуля: готовый список, цена и срок,
   expect(names()).toEqual(['Коронка циркониевая', 'Коронка металлокерамическая', ''])
   await user.click(screen.getByRole('button', { name: 'Сохранить' }))
   expect(await toast('Прайс сохранён')).toBeInTheDocument()
-  expect(lab.sent).toEqual([{ what: 'PUT prices', body: [{ name: 'Коронка циркониевая', priceSom: 9000, days: 5 }, { name: 'Коронка металлокерамическая', priceSom: 5500 }] }])
+  expect(lab.sent).toEqual([{ what: 'PUT prices', body: [
+    { name: 'Коронка циркониевая', priceSom: 9000, per: 'UNIT', section: 'Коронки, виниры, вкладки', days: 5 }, { name: 'Коронка металлокерамическая', priceSom: 5500, per: 'UNIT', section: 'Коронки, виниры, вкладки' },
+  ] }])
   // Сохранено: полосы больше нет, пустая строка ушла
   await waitForSlow(() => expect(screen.queryByText('Правки не сохранены')).toBeNull())
   expect(names()).toEqual(['Коронка циркониевая', 'Коронка металлокерамическая'])
@@ -61,7 +63,7 @@ test('Ошибка сервера в прайсе — под своей стро
   const { user } = openLab('#/prices')
   // Первую строку стёрли целиком: на сервер она не уйдёт, и номера строк сдвинутся
   await user.clear(await screen.findByRole('textbox', { name: 'Работа 1' }))
-  await user.clear(screen.getByRole('textbox', { name: 'Цена за единицу: работа 1' }))
+  await user.clear(screen.getByRole('textbox', { name: 'Цена: работа 1' }))
   await user.click(screen.getByRole('button', { name: 'Добавить работу' }))
   await user.keyboard('мост')
   await user.click(screen.getByRole('button', { name: 'Сохранить' }))

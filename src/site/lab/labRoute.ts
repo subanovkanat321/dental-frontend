@@ -38,6 +38,7 @@ export const tishOrderHref = (labId: number, number: number) => `#/orders/tish/$
 export const ownClinicHref = (id: number) => `#/clinics/own/${id}`
 export const tishClinicHref = (labId: number) => `#/clinics/tish/${labId}`
 export const techHref = (id: number) => `#/team/${id}`
+export const priceHref = (id: number) => `#/prices/${id}`
 
 /** «Заказы» с фильтром: пустые значения в адрес не попадают. */
 export function ordersHref(filter: Record<string, string | undefined> = {}): string {

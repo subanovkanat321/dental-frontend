@@ -9,14 +9,13 @@ import { patchJson, sendSite, type SiteProblem } from '../web'
 import { useLab } from './labContext'
 import { LabIcon } from './LabIcon'
 import { LabOwnForm, type OrderDraft } from './LabOwnForm'
+import { OrderTeam } from './LabOrderTeam'
 import { LabOwnPay } from './LabOwnPay'
 import { LabOwnRework } from './LabOwnRework'
+import { LabOwnWork } from './LabOwnWork'
 import { orderMessage, ownText, rest, type OwnOrder, type OwnStatus } from './labOwnTexts'
 import { ownClinicHref, ownOrderHref } from './labRoute'
 import { Stepper } from './LabStage'
-import { OrderTeam } from './LabTeam'
-import { LabToothMap } from './LabToothMap'
-import { shownTeeth } from './labTeethCodes'
 import { LabCard, LabEmpty, LabPage } from './LabUi'
 import { unitsOf } from './labUnits'
 
@@ -44,7 +43,7 @@ export function LabNewOrder({ query, was }: { query?: URLSearchParams; was?: Own
   )
 }
 
-/** Карточка своего заказа: слева — состояние, работа и кто делает; справа — сообщение клинике, деньги и редкие действия. */
+/** Карточка своего заказа: слева — состояние, кто делает и сама работа; справа — сообщение клинике, деньги и редкие действия. */
 export function OwnOrderPage({ id, edit }: { id: number; edit: boolean }) {
   const { lang, tr, data, works, act, move, busy, today, go } = useLab()
   const own = ownText(lang)
@@ -56,9 +55,7 @@ export function OwnOrderPage({ id, edit }: { id: number; edit: boolean }) {
   if (!w || !o || !client) return <LabPage title={tr('orders')} back={{ href: '#/orders', label: tr('allOrders') }}><LabEmpty icon="orders" title={tr('gone')} /></LabPage>
   if (edit) return <LabNewOrder was={o} />
   const path = `/web/l/own/orders/${o.id}`
-  const facts: [string, string | null | undefined][] = [[own('teeth'), o.teeth], [own('shade'), o.shade], [own('mark'), o.mark], [own('dueLabel'), o.dueOn && linkDayText(lang, o.dueOn)], [tr('created'), linkDayText(lang, dateOf(o.createdAt))]]
   const told = o.told === o.status
-  const teeth = shownTeeth(o.teeth ?? '')
   const message = orderMessage(lang, data.own.labName ?? '', o, o.status, client.url)
   return (
     <LabPage title={own('order', { n: o.number })} sub={<a href={ownClinicHref(client.id)}>{client.name}</a>} back={{ href: '#/orders', label: tr('allOrders') }}
@@ -75,12 +72,8 @@ export function OwnOrderPage({ id, edit }: { id: number; edit: boolean }) {
               ? <LabOwnRework lang={lang} busy={busy} onCancel={() => setReturning(false)} onSave={(dueOn) => void act(() => sendSite('POST', `${path}/rework`, { dueOn })).then((ok) => { if (ok) setReturning(false) })} />
               : <button type="button" className="btn lab-start-btn" onClick={() => setReturning(true)}><LabIcon name="comeback" size={18} />{own('rework')}</button>)}
           </LabCard>
-          <LabCard title={tr('details')}>
-            <p className="lab-worktitle">{o.work}{o.rework && <em className="lab-rework">{own('reworked')}</em>}</p>
-            <dl className="lab-facts">{facts.filter((x) => x[1]).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
-            {teeth.length > 0 && <LabToothMap lang={lang} teeth={teeth} />}
-          </LabCard>
-          <OrderTeam path={path} lang={lang} units={unitsOf(o)} open={o.status !== 'SHIPPED'} onTeam={() => go('#/team')} />
+          <OrderTeam path={path} lang={lang} units={unitsOf(o)} open={o.status !== 'SHIPPED'} stamp={`${o.status}/${w.steps?.done}/${o.work}`} onTeam={() => go('#/team')} />
+          <LabOwnWork lang={lang} job={o} more={[[tr('created'), linkDayText(lang, dateOf(o.createdAt))]]} />
         </div>
         <div className="lab-col">
           <LabCard title={own('message')} className="is-wa">

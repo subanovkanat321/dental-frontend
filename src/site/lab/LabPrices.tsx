@@ -4,48 +4,60 @@ import { sendSite } from '../web'
 import { useKept, useLab } from './labContext'
 import type { Own } from './labData'
 import { LabIcon } from './LabIcon'
-import { pageText, WORK_LIST } from './labPageTexts'
+import { pageText, workList } from './labPageTexts'
+import { chainText } from './labStages'
+import { stagesCount, stageText } from './labStageTexts'
+import { priceHref } from './labRoute'
 import { LabSaveBar } from './LabSaveBar'
 import { LabEmpty, LabPage } from './LabUi'
+import type { Per } from './labUnits'
 
 /** Больше сервер не примет (LabPrices.MAX). */
 const MAX = 100
 
-type Row = { id: number; name: string; price: string; days: string }
+/** id — с сервера: по нему этапы остаются при работе, даже если её переименовали. У новой строки он отрицательный. */
+type Row = { id: number; name: string; price: string; days: string; per: Per; section: string }
 
 const text = (n?: number) => n == null ? '' : String(n)
-const saved = (own: Own): Row[] => own.prices.map((p, i) => ({ id: i, name: p.name, price: text(p.priceSom), days: text(p.days) }))
+const saved = (own: Own): Row[] => own.prices.map((p) => ({ id: p.id, name: p.name, price: text(p.priceSom), days: text(p.days), per: p.per, section: p.section ?? '' }))
 const number = (s: string) => s === '' ? undefined : Number(s)
+/** Разделы — в порядке первого появления, работы без раздела — в конце. */
+const sectionsOf = (rows: Row[]): string[] => [...new Set(rows.map((r) => r.section))].sort((a, b) => Number(a === '') - Number(b === ''))
+const inOrder = (rows: Row[]) => sectionsOf(rows).flatMap((s) => rows.filter((r) => r.section === s))
 /** То, что уйдёт на сервер: пустые строки не считаются. */
-const filled = (rows: Row[]) => rows.filter((r) => r.name.trim() !== '' || r.price !== '' || r.days !== '')
-const body = (rows: Row[]) => filled(rows).map((r) => ({ name: r.name.trim(), priceSom: number(r.price), days: number(r.days) }))
+const filled = (rows: Row[]) => inOrder(rows).filter((r) => r.name.trim() !== '' || r.price !== '' || r.days !== '')
+const body = (rows: Row[]) => filled(rows).map((r) => ({ id: r.id > 0 ? r.id : undefined, name: r.name.trim(), priceSom: number(r.price), per: r.per, section: r.section || undefined, days: number(r.days) }))
 
 /**
- * «Прайс» (V563 бэкенда): весь список сразу, как в тетради, — работа, цена единицы, срок. Enter ведёт на следующую строку, в последней —
- * добавляет новую. Порядок важен: первые работы — кнопками в новом заказе.
+ * «Прайс» (V563 бэкенда): весь список сразу, как в тетради, — работа, цена, срок; по разделам, если они есть. Enter ведёт на следующую
+ * строку, в последней — добавляет новую. Порядок важен: первые работы — кнопками в новом заказе. Этапы, раздел и «за что цена» — на
+ * странице работы (LabPricePage).
  */
 export function LabPrices() {
   const { lang, tr, data, reload, toast } = useLab()
   const t = pageText(lang)
+  const st = stageText(lang)
   const [draft, setDraft] = useKept<Row[]>('prices')
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<{ id?: number; text: string } | null>(null)
   // Новая строка сразу ждёт название
   const [added, setAdded] = useState<number | null>(null)
-  const rows = draft ?? saved(data.own)
+  const rows = inOrder(draft ?? saved(data.own))
+  const sections = sectionsOf(rows)
   const changed = draft !== undefined && JSON.stringify(body(draft)) !== JSON.stringify(body(saved(data.own)))
   const update = (next: Row[] | undefined) => {
     setDraft(next)
     setProblem(null)
   }
   const change = (id: number, part: Partial<Row>) => update(rows.map((r) => r.id === id ? { ...r, ...part } : r))
-  const add = () => {
+  const add = (section = '') => {
     if (rows.length >= MAX) return
-    const id = Math.max(-1, ...rows.map((r) => r.id)) + 1
-    update([...rows, { id, name: '', price: '', days: '' }])
+    const id = Math.min(0, ...rows.map((r) => r.id)) - 1
+    update([...rows, { id, name: '', price: '', days: '', per: 'UNIT', section }])
     setAdded(id)
   }
   const up = (i: number) => update(rows.map((r, n) => n === i - 1 ? rows[i]! : n === i ? rows[i - 1]! : r))
+  const sectionUp = (i: number) => update(sections.map((s, n) => n === i - 1 ? sections[i]! : n === i ? sections[i - 1]! : s).flatMap((s) => rows.filter((r) => r.section === s)))
   const save = async (e: FormEvent) => {
     e.preventDefault()
     if (busy) return
@@ -67,41 +79,63 @@ export function LabPrices() {
     if (e.key !== 'Enter' || !cell) return
     e.preventDefault()
     const [i = 0, column] = cell.split('-').map(Number)
-    if (i + 1 >= rows.length) return add()
+    if (i + 1 >= rows.length) return add(rows[i]!.section)
     e.currentTarget.querySelector<HTMLInputElement>(`[data-cell="${i + 1}-${column}"]`)?.focus()
   }
-  const start = (names: readonly string[]) => update(names.map((name, id) => ({ id, name, price: '', days: '' })))
+  const start = () => update(workList(lang).map((w, i) => ({ id: -1 - i, name: w.name, price: '', days: '', per: w.per, section: w.section })))
   const digits = (s: string, max: number) => s.replace(/\D/g, '').slice(0, max)
+  const line = (r: Row, first: boolean) => {
+    const i = rows.indexOf(r)
+    const name = r.name.trim() || t('row', { n: i + 1 })
+    const bad = problem?.id === r.id ? true : undefined
+    const stages = data.own.prices.find((p) => p.id === r.id)?.stages ?? []
+    return (
+      <li key={r.id} className="lab-price-row">
+        <input className="lab-price-name" data-cell={`${i}-0`} value={r.name} maxLength={80} placeholder={t('newWork')} aria-label={`${t('work')} ${i + 1}`} aria-invalid={bad} autoFocus={r.id === added} onChange={(e) => change(r.id, { name: e.target.value })} />
+        <span className="lab-unit"><input data-cell={`${i}-1`} value={r.price} inputMode="numeric" placeholder={t('byDeal')} aria-label={`${t('price')}: ${name}`} onChange={(e) => change(r.id, { price: digits(e.target.value, 8) })} />{r.price && <span aria-hidden="true">{t('som')}</span>}</span>
+        <span className="lab-unit"><input data-cell={`${i}-2`} value={r.days} inputMode="numeric" placeholder="—" aria-label={`${t('days')}: ${name}`} onChange={(e) => change(r.id, { days: digits(e.target.value, 2) })} />{r.days && <span aria-hidden="true">{t('dayShort')}</span>}</span>
+        {/* Этапы и «за что цена» — на странице работы; новую строку сначала сохраняют */}
+        {r.id > 0 ? (
+          <a className={stages.length > 0 ? 'lab-price-stages' : 'lab-price-stages is-none'} href={priceHref(r.id)} aria-label={st('stagesOf', { name })} title={chainText(stages) || undefined}>
+            <LabIcon name={stages.length > 0 ? 'layers' : 'plus'} size={17} />
+            <span>{stages.length > 0 ? stagesCount(lang, stages.length) : st('addStages')}{r.per !== 'UNIT' && <small> · {st(r.per)}</small>}</span>
+          </a>
+        ) : <span className="lab-price-stages is-new">{r.per !== 'UNIT' && st(r.per)}</span>}
+        <button type="button" className="lab-iconbtn" aria-label={t('up', { name })} title={t('up', { name })} disabled={first} onClick={() => up(i)}><LabIcon name="up" /></button>
+        <button type="button" className="lab-iconbtn" aria-label={t('remove', { name })} title={t('remove', { name })} onClick={() => update(rows.filter((x) => x.id !== r.id))}><LabIcon name="trash" /></button>
+        {bad && <p className="error" role="alert">{problem!.text}</p>}
+      </li>
+    )
+  }
   return (
     <LabPage title={tr('prices')} sub={t('pricesSub')}>
       <form className="lab-prices" onSubmit={(e) => void save(e)} onKeyDown={enter} noValidate>
         {rows.length === 0 ? (
           <LabEmpty icon="prices" title={t('pricesEmpty')} hint={t('pricesEmptyHint')}>
-            <button type="button" className="btn primary" onClick={() => start(WORK_LIST[lang])}>{t('takeList')}</button>
-            <button type="button" className="btn" onClick={add}>{t('byHand')}</button>
+            <button type="button" className="btn primary" onClick={start}>{t('takeList')}</button>
+            <button type="button" className="btn" onClick={() => add()}>{t('byHand')}</button>
           </LabEmpty>
         ) : (
-          <div className="lab-card">
+          <>
             <p className="hint">{t(data.own.prices.length === 0 ? 'taken' : 'priceHint')}</p>
-            <div className="lab-price-row is-head" aria-hidden="true"><span>{t('work')}</span><span>{t('price')}</span><span>{t('days')}</span></div>
-            <ol className="lab-price-list">
-              {rows.map((r, i) => {
-                const name = r.name.trim() || t('row', { n: i + 1 })
-                const bad = problem?.id === r.id ? true : undefined
-                return (
-                  <li key={r.id} className="lab-price-row">
-                    <input className="lab-price-name" data-cell={`${i}-0`} value={r.name} maxLength={80} placeholder={t('newWork')} aria-label={`${t('work')} ${i + 1}`} aria-invalid={bad} autoFocus={r.id === added} onChange={(e) => change(r.id, { name: e.target.value })} />
-                    <span className="lab-unit"><input data-cell={`${i}-1`} value={r.price} inputMode="numeric" placeholder={t('byDeal')} aria-label={`${t('price')}: ${name}`} onChange={(e) => change(r.id, { price: digits(e.target.value, 8) })} />{r.price && <span aria-hidden="true">{t('som')}</span>}</span>
-                    <span className="lab-unit"><input data-cell={`${i}-2`} value={r.days} inputMode="numeric" placeholder="—" aria-label={`${t('days')}: ${name}`} onChange={(e) => change(r.id, { days: digits(e.target.value, 2) })} />{r.days && <span aria-hidden="true">{t('dayShort')}</span>}</span>
-                    <button type="button" className="lab-iconbtn" aria-label={t('up', { name })} title={t('up', { name })} disabled={i === 0} onClick={() => up(i)}><LabIcon name="up" /></button>
-                    <button type="button" className="lab-iconbtn" aria-label={t('remove', { name })} title={t('remove', { name })} onClick={() => update(rows.filter((x) => x.id !== r.id))}><LabIcon name="trash" /></button>
-                    {bad && <p className="error" role="alert">{problem!.text}</p>}
-                  </li>
-                )
-              })}
-            </ol>
-            {rows.length < MAX && <button type="button" className="btn lab-start-btn" onClick={add}><LabIcon name="plus" size={18} />{t('addRow')}</button>}
-          </div>
+            {sections.map((section, n) => {
+              const list = rows.filter((r) => r.section === section)
+              const title = section || st('noSection')
+              return (
+                <section key={section} className="lab-card lab-price-group" aria-label={title}>
+                  {sections.length > 1 || section ? (
+                    <div className="lab-card-top">
+                      <h2>{title}</h2>
+                      {n > 0 && section && <button type="button" className="lab-iconbtn" aria-label={st('sectionUp', { name: section })} title={st('sectionUp', { name: section })} onClick={() => sectionUp(n)}><LabIcon name="up" /></button>}
+                    </div>
+                  ) : null}
+                  <div className="lab-price-row is-head" aria-hidden="true"><span>{t('work')}</span><span>{t('price')}</span><span>{t('days')}</span></div>
+                  <ol className="lab-price-list">{list.map((r, i) => line(r, i === 0))}</ol>
+                  {rows.length < MAX && <button type="button" className="btn lab-start-btn" aria-label={section ? st('addTo', { name: section }) : undefined} onClick={() => add(section)}><LabIcon name="plus" size={18} />{t('addRow')}</button>}
+                </section>
+              )
+            })}
+          </>
         )}
         {problem && problem.id === undefined && <p className="error" role="alert">{problem.text}</p>}
         {changed && <LabSaveBar busy={busy} onUndo={() => update(undefined)} />}

@@ -16,6 +16,7 @@ type Task = Schemas['LabTeamViewsTask']
 type Tech = Schemas['LabTeamViewsTech']
 type Item = Schemas['LabLinkViewsItem']
 type Page = Schemas['LabPageViewsMine']
+type PriceRow = Schemas['LabPriceViewsPriceRow']
 
 /** Секрет ссылки: 43 символа, как у настоящей. */
 export const LAB_TOKEN = 'a'.repeat(43)
@@ -44,10 +45,19 @@ export const labTech = (over: Partial<Tech> = {}): Tech => ({ id: 7, name: 'Аз
 
 export const labTask = (over: Partial<Task> = {}): Task => ({
   id: 1, techId: 7, techName: 'Азамат', labId: 5, number: 12, clinicName: 'Клиника-А', work: 'Коронка 36', operation: 'Каркас', units: 3,
-  rateSom: 400, amountSom: 1200, dueOn: '2099-02-10', status: 'NEW', urgent: false, proposed: false, live: true, ...over,
+  rateSom: 400, amountSom: 1200, dueOn: '2099-02-10', status: 'NEW', urgent: false, proposed: false, live: true, kind: 'WORK', line: 0, waiting: false,
+  running: false, spentMin: 0, ...over,
 })
 
-export const labPrice = (name: string, priceSom?: number, days?: number, since = '2026-10-01T06:00:00Z'): Own['prices'][number] => ({ name, priceSom, days, since })
+/** Этап работы в заказе: step — место в пути; ждёт предыдущий — waiting. */
+export const labStep = (step: number, name: string, over: Partial<Task> = {}): Task =>
+  labTask({ id: 100 + step, step, operation: name, units: 1, rateSom: 500, amountSom: 500, dueOn: undefined, ...over })
+
+/** Строка прайса; номер — из названия: одно и то же название — одна и та же работа. */
+export const labPrice = (name: string, priceSom?: number, days?: number, since = '2026-10-01T06:00:00Z', over: Partial<PriceRow> = {}): PriceRow =>
+  ({ id: [...name].reduce((sum, c) => sum * 31 % 9973 + c.charCodeAt(0), 1), name, priceSom, days, since, per: 'UNIT', stages: [], ...over })
+
+export const labStage = (name: string, over: Partial<PriceRow['stages'][number]> = {}): PriceRow['stages'][number] => ({ name, kind: 'WORK', per: 'UNIT', withPrev: false, techs: [], ...over })
 
 export const labPhoto = (id: number, caption?: string): Schemas['LabSitesPhoto'] => ({ id, url: `/web/l/page/photos/${id}`, caption })
 
@@ -80,8 +90,8 @@ export function fakeLab(over: { cabinet?: Partial<Cabinet>; own?: Partial<Own>; 
     cabinet: { labPhone: '996700000971', notified: true, technician: false, team: true, clinics: [], ...over.cabinet },
     own: { labName: 'Проба-Лаб', clients: [], orders: [], money: { dueSom: 0, monthSom: 0, workingSom: 0 }, payments: [], prices: [], ...over.own },
     techs: over.techs ?? [],
-    mine: over.mine ? { labs: ['Проба-Лаб'], tasks: [], earnedSom: 0, payouts: [], stats: labStats(), ...over.mine } : null,
-    team: { tasks: [], techs: [], rates: [], ...over.team },
+    mine: over.mine ? { labs: ['Проба-Лаб'], tasks: [], free: [], earnedSom: 0, payouts: [], stats: labStats(), ...over.mine } : null,
+    team: { tasks: [], techs: [], rates: [], unstaged: [], works: [], ...over.team },
     money: over.money ?? { months: [], receipts: [] },
     page: { name: 'Проба-Лаб', published: false, blocked: false, phone: '996700000971', photos: [], ...over.page },
     sent: [],
@@ -111,10 +121,24 @@ function pageHandlers(state: FakeLab) {
   }
   return [
     http.put('*/web/l/prices', async ({ request }) => {
-      const { prices } = await request.json() as Schemas['LabPageViewsPriceList']
+      const { prices } = await request.json() as Schemas['LabPriceViewsPriceList']
       state.sent.push({ what: 'PUT prices', body: prices })
-      state.own = { ...state.own, prices: prices!.map((p) => labPrice(p.name, p.priceSom, p.days)) }
-      return HttpResponse.json({ prices } satisfies Schemas['LabPageViewsPriceList'])
+      const kept = (id?: number) => state.own.prices.find((p) => p.id === id)
+      const rows = prices!.map((p) => ({ ...labPrice(p.name!, p.priceSom, p.days), id: p.id ?? labPrice(p.name!).id, per: (p.per ?? 'UNIT') as PriceRow['per'], section: p.section || undefined, stages: kept(p.id)?.stages ?? [] }))
+      state.own = { ...state.own, prices: rows }
+      return HttpResponse.json({ prices: rows } satisfies Schemas['LabPriceViewsPrices'])
+    }),
+    http.put('*/web/l/prices/:id', async ({ request, params }) => {
+      const draft = await request.json() as Schemas['LabPriceViewsDraft']
+      state.sent.push({ what: `PUT price ${params.id}`, body: draft })
+      const row = { ...labPrice(draft.name!, draft.priceSom, draft.days), id: Number(params.id), per: (draft.per ?? 'UNIT') as PriceRow['per'], section: draft.section, stages: draft.stages?.map((x) => labStage(x.name, { ...x, withPrev: x.withPrev ?? false })) ?? [] }
+      state.own = { ...state.own, prices: state.own.prices.map((p) => p.id === row.id ? row : p) }
+      return HttpResponse.json(row satisfies PriceRow)
+    }),
+    http.delete('*/web/l/prices/:id', ({ params }) => {
+      state.sent.push({ what: `DELETE price ${params.id}`, body: null })
+      state.own = { ...state.own, prices: state.own.prices.filter((p) => p.id !== Number(params.id)) }
+      return new HttpResponse(null, { status: 204 })
     }),
     http.put('*/web/l/page', async ({ request }) => {
       const draft = await request.json() as Schemas['LabPageViewsDraft']

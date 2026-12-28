@@ -8,13 +8,16 @@ import { Select } from '../../layout/Select'
 import { daysText } from '../../lib/labSite'
 import { addDays, somText, todayIn } from '../../lib/time'
 import type { LinkLang } from '../linkPage'
+import { LabIcon } from './LabIcon'
 import { ownText, type OwnOrder } from './labOwnTexts'
 import { priceRow, unitPrices, type UnitPrice } from './labPrice'
 import { LabShade } from './LabShade'
+import { chainText } from './labStages'
+import { stageText } from './labStageTexts'
 import { LabTeeth } from './LabTeeth'
 import { shownTeeth } from './labTeethCodes'
 import { LabCard } from './LabUi'
-import { unitsOf } from './labUnits'
+import { perUnits, unitsOf } from './labUnits'
 import type { SiteProblem } from '../web'
 
 type Own = Schemas['LabClientViewsOwn']
@@ -35,6 +38,7 @@ export function LabOwnForm({ lang, own, was, like, client: given, busy, problem,
   onSave: (draft: OrderDraft) => void; onCancel: () => void
 }) {
   const tr = ownText(lang)
+  const st = stageText(lang)
   const id = useId()
   const latest = own.orders.reduce<OwnOrder | null>((a, o) => !a || o.id > a.id ? o : a, null)
   const [client, setClient] = useState(String(like?.clientId ?? given ?? latest?.clientId ?? own.clients[0]?.id ?? ''))
@@ -45,7 +49,9 @@ export function LabOwnForm({ lang, own, was, like, client: given, busy, problem,
   const set = (part: Partial<typeof f>) => setF((x) => ({ ...x, ...part }))
   const today = todayIn()
   // Прошлый мост был из трёх единиц, этот из двух — подставляем цену за две, а не прошлую сумму
-  const units = unitsOf({ teeth: f.teeth })
+  const row = priceRow(own, f.work)
+  const per = row?.per ?? 'UNIT'
+  const units = perUnits(per, f.teeth)
   const total = (p: UnitPrice) => Math.round(p.each * units)
   const prices = unitPrices(own, client === '' ? null : Number(client), f.work)
   // Взяли вторую из двух цен — для этой клиники и этой работы; сменили их — снова первая
@@ -53,7 +59,7 @@ export function LabOwnForm({ lang, own, was, like, client: given, busy, problem,
   const about = `${client}/${f.work}`
   const chosen = (second === about ? prices[1] : undefined) ?? prices[0]
   const price = typed ?? (chosen ? String(total(chosen)) : '')
-  const days = priceRow(own, f.work)?.days
+  const days = row?.days
   const due = picked ?? (days ? addDays(today, days) : '')
   const som = price.trim() === '' ? undefined : Number(price)
   const isNew = !was && client === ''
@@ -126,7 +132,8 @@ export function LabOwnForm({ lang, own, was, like, client: given, busy, problem,
               {fitting.length > works.length && <button type="button" className="btn small lab-chip is-more" onClick={() => setAllWorks(true)}>{tr('moreWorks', { n: fitting.length - works.length })}</button>}
             </div>
           )}
-          <label className="field"><span className="lab-label">{tr('teeth')}{shownTeeth(f.teeth).length > 0 && <b>{tr('units', { n: units })}</b>}</span>
+          {!was && row && row.stages.length > 0 && <p className="lab-chainline"><LabIcon name="layers" size={17} /><span>{st('chain', { list: chainText(row.stages) })}</span></p>}
+          <label className="field"><span className="lab-label">{tr('teeth')}{shownTeeth(f.teeth).length > 0 && <b>{tr('units', { n: unitsOf({ teeth: f.teeth }) })}</b>}</span>
             <input value={f.teeth} maxLength={160} placeholder={tr('teethHint')} aria-invalid={error('teeth') ? true : undefined} onChange={(e) => set({ teeth: e.target.value })} />
             {errorLine('teeth')}
           </label>
@@ -149,7 +156,7 @@ export function LabOwnForm({ lang, own, was, like, client: given, busy, problem,
           <div className="lab-sum">
             <label className="field"><span>{tr('price')}</span>
               <input type="number" inputMode="numeric" min={0} value={price} placeholder={tr('optional')} aria-invalid={(tried && badSum) || error('priceSom') ? true : undefined} onChange={(e) => setTyped(e.target.value)} />
-              {typed == null && chosen && <span className="hint small">{tr(chosen.from === 'price' ? 'byPrice' : 'byClient')}{units > 1 && ` · ${tr('unitPrice', { n: units, som: somText(Math.round(chosen.each)) })}`}</span>}
+              {typed == null && chosen && <span className="hint small">{tr(chosen.from === 'price' ? 'byPrice' : 'byClient')}{per !== 'UNIT' && ` ${st(per)}`}{units > 1 && ` · ${tr('unitPrice', { n: units, som: somText(Math.round(chosen.each)) })}`}</span>}
               {tried && badSum && <span className="error" role="alert">{tr('badSum')}</span>}
               {errorLine('priceSom')}
             </label>

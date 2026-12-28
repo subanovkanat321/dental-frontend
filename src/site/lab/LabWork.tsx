@@ -2,12 +2,15 @@ import type { Schemas } from '../../api/client'
 import { dateOf, timeOf } from '../../lib/time'
 import { linkDayText as dayText, type LinkLang } from '../linkPage'
 import { orderText } from './labOrderTexts'
+import { shownTeeth } from './labTeethCodes'
+import { LabToothMap } from './LabToothMap'
 import { LabCard } from './LabUi'
 
 /** Что делать по наряду: переделка, работы, зубы, цвет, срок, примерка и комментарий клиники — лаборатории и её технику. */
 export function LabWork({ page, lang }: { page: Schemas['LabLinkViewsPage']; lang: LinkLang }) {
   const tr = orderText(lang)
   const works = page.works ?? []
+  const teeth = shownTeeth([page.teeth, ...works.map((w) => w.teeth)].filter(Boolean).join(', '))
   const row = (label: string, value: string | null | undefined) => value
     ? <p className="lab-order-row"><span className="hint">{label}:</span> <strong>{value}</strong></p>
     : null
@@ -43,6 +46,7 @@ export function LabWork({ page, lang }: { page: Schemas['LabLinkViewsPage']; lan
         {page.fittings.map((f) => (
           <p key={f} className="lab-order-row"><span className="hint">{tr('fitting')}:</span> <strong>{dayText(lang, dateOf(f))}, {timeOf(f)}</strong></p>
         ))}
+        {teeth.length > 0 && <LabToothMap lang={lang} teeth={teeth} />}
         <p className="hint small">{tr('privacy')}</p>
       </LabCard>
       {page.note && <LabCard title={tr('clinicNote')}><p className="lab-comment">{page.note}</p></LabCard>}

@@ -4,6 +4,7 @@ import type { Schemas } from '../../api/client'
 import { DateInput } from '../../layout/DateInput'
 import { Select } from '../../layout/Select'
 import { somText, todayIn } from '../../lib/time'
+import { stageText } from './labStageTexts'
 import { teamText } from './labTeamTexts'
 import type { LinkLang } from '../linkPage'
 
@@ -24,12 +25,12 @@ function lastRate(rates: Rate[], techId: number | undefined, operation: string):
  * трогали руками, она меняется вместе с техником и операцией.
  */
 export function LabTaskForm({ lang, techs, rates, units: teeth, was, busy, onSave, onCancel }: {
-  lang: LinkLang; techs?: Schemas['LabTeamViewsChoice'][]; rates: Rate[]; units: number; was?: Schemas['LabTeamViewsTask']; busy: boolean
+  lang: LinkLang; techs: Pick<Schemas['LabTeamViewsChoice'], 'id' | 'name'>[]; rates: Rate[]; units: number; was?: Schemas['LabTeamViewsTask']; busy: boolean
   onSave: (draft: TaskDraft) => void; onCancel: () => void
 }) {
   const tr = teamText(lang)
   const list = useId()
-  const [techId, setTechId] = useState(was?.techId ?? techs?.[0]?.id)
+  const [techId, setTechId] = useState(was ? was.techId : techs[0]?.id)
   const [operation, setOperation] = useState(was?.operation ?? '')
   const [units, setUnits] = useState(String(was?.units ?? teeth))
   const [typed, setTyped] = useState<string | null>(was && !was.proposed ? String(was.rateSom ?? '') : null)
@@ -39,7 +40,9 @@ export function LabTaskForm({ lang, techs, rates, units: teeth, was, busy, onSav
   const rate = typed ?? lastRate(rates, techId, operation)
   const n = Number(units)
   const som = rate.trim() === '' ? null : Number(rate)
-  const valid = techId != null && Number.isInteger(n) && n >= 1 && n <= 99 && (som == null || (Number.isInteger(som) && som >= 0))
+  // Этап, который возьмёт любой техник: исполнителя можно и не назначать
+  const free = was != null && was.techId == null
+  const valid = (techId != null || free) && Number.isInteger(n) && n >= 1 && n <= 99 && (som == null || (Number.isInteger(som) && som >= 0))
   const today = todayIn()
   const operations = [...new Set(rates.map((r) => r.operation).filter((o): o is string => Boolean(o)))]
   return (
@@ -47,9 +50,10 @@ export function LabTaskForm({ lang, techs, rates, units: teeth, was, busy, onSav
       e.preventDefault()
       if (valid) onSave({ techId, operation: operation.trim() || undefined, units: n, rateSom: som ?? undefined, dueOn: due && due !== was?.dueOn ? due : undefined, urgent })
     }}>
-      {techs && (
+      {was?.status !== 'DONE' && !was?.proposed && techs.length > 0 && (
         <div className="field"><span>{tr('tech')}</span>
-          <Select aria-label={tr('tech')} locale={lang} value={techId} onChange={(e) => setTechId(Number(e.target.value))}>
+          <Select aria-label={tr('tech')} locale={lang} value={techId ?? ''} onChange={(e) => setTechId(e.target.value === '' ? undefined : Number(e.target.value))}>
+            {free && <option value="">{stageText(lang)('anyone')}</option>}
             {techs.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </Select>
         </div>

@@ -54,7 +54,7 @@ export function LabOrders({ query }: { query: URLSearchParams }) {
   }
   const dirty = Boolean(f.clinic || f.tech || f.q || f.day || f.show)
   return (
-    <LabPage title={tr('orders')}>
+    <LabPage title={tr('orders')} fill={view === 'board' && found.length > 0}>
       <div className="lab-tools">
         <LabSearch lang={lang} value={f.q ?? ''} onChange={(q) => set({ q })} />
         <LabSwitch label={tr('view')} value={view} onChange={pick} options={[{ value: 'list', label: tr('list'), icon: 'list' }, { value: 'board', label: tr('board'), icon: 'board' }, { value: 'week', label: tr('calendar'), icon: 'week' }]} />
@@ -145,10 +145,10 @@ function Board({ works }: { works: Work[] }) {
           // В «Новый» вернуть нельзя: клиника уже видит, что наряд приняли
           const can = drag != null && stage !== 'NEW' && drag.stage !== stage
           return (
-            <section key={stage} className={`lab-kcol is-${stage}${can && over === stage ? ' is-over' : ''}${can ? ' is-target' : ''}`} aria-label={label}
+            <section key={stage} className={`lab-kcol is-${stage}${shown.length === 0 ? ' is-empty' : ''}${can && over === stage ? ' is-over' : ''}${can ? ' is-target' : ''}`} aria-label={label}
               onDragOver={(e) => { if (can) { e.preventDefault(); if (over !== stage) setOver(stage) } }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(null) }} onDrop={(e) => { e.preventDefault(); drop(stage) }}>
               <h2>{label}<span className="lab-count">{all.length}</span></h2>
-              {shown.length === 0 ? <p className="hint small">{tr('columnEmpty')}</p> : <ul>{shown.map((w) => <WorkCard key={w.key} work={w} onDrag={setDrag} />)}</ul>}
+              {shown.length === 0 ? <p className="hint small">{tr('columnEmpty')}</p> : <ul>{shown.map((w) => <WorkCard key={w.key} work={w} dragged={drag?.key === w.key} onDrag={setDrag} />)}</ul>}
               {stage === 'SHIPPED' && all.length > 0 && <a className="lab-more" href={ordersHref({ show: 'SHIPPED', view: 'list' })}>{tr('closedAll')}<LabIcon name="next" size={16} /></a>}
             </section>
           )

@@ -1,9 +1,9 @@
-import { unitsOf } from './labUnits'
+import { perUnits } from './labUnits'
 import type { Own } from './labData'
 import type { OwnOrder } from './labOwnTexts'
 
 export type PriceRow = Own['prices'][number]
-/** Цена единицы работы: price — из прайса, client — прошлая, этой же клинике. */
+/** Цена единицы работы — зуба, челюсти или работы целиком: price — из прайса, client — прошлая, этой же клинике. */
 export type UnitPrice = { from: 'price' | 'client'; each: number }
 
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
@@ -18,7 +18,7 @@ export function unitPrices(own: Own, clientId: number | null, work: string): Uni
   const row = priceRow(own, work)
   const last = own.orders.reduce<OwnOrder | null>((a, o) => o.priceSom != null && o.clientId === clientId && same(o.work, work) && (!a || o.id > a.id) ? o : a, null)
   const price: UnitPrice | null = row?.priceSom != null ? { from: 'price', each: row.priceSom } : null
-  const client: UnitPrice | null = last ? { from: 'client', each: last.priceSom! / unitsOf(last) } : null
+  const client: UnitPrice | null = last ? { from: 'client', each: last.priceSom! / perUnits(row?.per ?? 'UNIT', last.teeth) } : null
   if (!price || !client) return [price ?? client].filter((p) => p !== null)
   if (Math.round(client.each) === price.each) return [price]
   return Date.parse(last!.createdAt) > Date.parse(row!.since) ? [client, price] : [price, client]
