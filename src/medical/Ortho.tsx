@@ -14,6 +14,7 @@ import { OrthoCephSection } from './OrthoCeph'
 import { OrthoExpanderSection } from './OrthoExpander'
 import { OrthoModelsSection } from './OrthoModels'
 import { OrthoPlanSection } from './OrthoPlan'
+import { PhotoProtocolSection } from './PhotoProtocol'
 import './ortho.css'
 
 /**
@@ -67,6 +68,7 @@ export function OrthoBlock({ patientId, readOnly, hint, appointmentId, offered =
       <OrthoPlanSection patientId={patientId} readOnly={readOnly} />
       <div className="ortho-calc">
         <OrthoExpanderSection patientId={patientId} readOnly={readOnly} />
+        <PhotoProtocolSection patientId={patientId} readOnly={readOnly} />
         <OrthoModelsSection patientId={patientId} readOnly={readOnly} />
         <OrthoCephSection patientId={patientId} readOnly={readOnly} />
       </div>

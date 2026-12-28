@@ -1,0 +1,27 @@
+/* Фотопротокол ортодонта: сетка ракурсов и пары «было — стало» */
+.protocol { display: grid; gap: 14px; }
+.protocol p, .protocol h4 { margin: 0; }
+.protocol-day { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 8px 16px; }
+.protocol-days { display: flex; flex-wrap: wrap; gap: 8px; }
+.protocol-days .chip.chip { min-height: 44px; }
+.protocol-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 12px; }
+.protocol-grid li { display: grid; gap: 6px; align-content: start; justify-items: start; min-width: 0; }
+.protocol-pick, .protocol-photo { position: relative; display: grid; place-items: center; width: 100%; height: 150px; padding: 0; border-radius: 12px; overflow: hidden; color: var(--hint); }
+.protocol-pick { gap: 4px; align-content: center; background: var(--sunken); border: 1px dashed var(--separator); cursor: pointer; }
+.protocol-pick:hover, .protocol-pick:focus-within { border-color: var(--accent); }
+.protocol-pick.is-empty { cursor: default; }
+.protocol-pick svg { width: 100px; height: 62px; }
+.protocol-add { color: var(--accent-ink); font-weight: 600; }
+.protocol-photo { background: var(--sunken); border: 0; cursor: zoom-in; }
+.protocol-photo img { width: 100%; height: 100%; object-fit: cover; }
+.protocol-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.protocol-row { display: grid; gap: 6px; }
+.protocol-row .protocol-photo { height: 320px; }
+.protocol-row .protocol-photo img { object-fit: contain; }
+.protocol-large { display: grid; place-items: center; min-height: 40vh; }
+.protocol-large img { max-width: 100%; max-height: 74vh; border-radius: 12px; }
+@media (max-width: 760px) {
+  .protocol-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .protocol-pick, .protocol-photo { height: 130px; }
+  .protocol-row .protocol-photo { height: 190px; }
+}
