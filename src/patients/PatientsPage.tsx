@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState } from 'react'
 
 import { api, unwrap, type Schemas } from '../api/client'
 import { MedicalRecord } from '../medical/MedicalRecord'
+import type { MedicalPlace } from '../medical/place'
 import { NewPatientPanel } from './PatientForm'
 import { PatientPanel } from './PatientPanel'
 import { BookedTab, type BookedFilter } from './BookedTab'
@@ -89,7 +90,7 @@ export function PatientsPage({ me, onBook, onBookLead, initialPatient, initialQu
   useSearchIntent('new-patient', () => setSelected('new'))
   useSearchIntent('patient-query', (q) => setQuery(q ?? ''))
   // Медкарта — на месте таблицы, во всю ширину: карте зубов нужно место
-  const [medical, setMedical] = useState<Patient | null>(null)
+  const [medical, setMedical] = useState<{ patient: Patient; place?: MedicalPlace } | null>(null)
   // Подраздел (бывшие вкладки): все пациенты, записаны, лист ожидания, «позвать снова» (с 2026-11-24 — и бывшие «Бросили
   // лечение» и «Группы»), вопросы —
   // в меню слева (на телефоне — лист из заголовка), адрес #/patients/<подраздел>
@@ -169,7 +170,8 @@ export function PatientsPage({ me, onBook, onBookLead, initialPatient, initialQu
   if (medical) {
     return (
       <div className="schedule">
-        <MedicalRecord patient={medical} readOnly={isAssistant(me)} onBack={() => { setSelected(medical.id); setMedical(null) }} />
+        <MedicalRecord patient={medical.patient} tab={medical.place?.tab} tooth={medical.place?.tooth} readOnly={isAssistant(me)}
+          onBack={() => { setSelected(medical.patient.id); setMedical(null) }} />
       </div>
     )
   }
@@ -269,7 +271,7 @@ export function PatientsPage({ me, onBook, onBookLead, initialPatient, initialQu
       )}
       {selected === 'new' && <NewPatientPanel onClose={close} onCreated={setSelected} />}
       {typeof selected === 'number' && <PatientPanel key={selected} patientId={selected} me={me} onClose={close} onBook={onBook} onOpenAppointment={onOpenAppointment}
-        onOpenPatient={setSelected} onMedical={(p) => { setSelected(null); setMedical(p) }} />}
+        onOpenPatient={setSelected} onMedical={(patient, place) => { setSelected(null); setMedical({ patient, place }) }} />}
     </div>
   )
 }

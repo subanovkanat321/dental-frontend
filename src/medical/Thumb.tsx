@@ -18,5 +18,6 @@ export function Thumb({ path, alt }: { path: string; alt: string }) {
       if (url) URL.revokeObjectURL(url)
     }
   }, [path])
-  return src ? <img src={src} alt={alt} /> : <span className="thumb-wait" aria-hidden="true">🩻</span>
+  // Не картинка (битый файл) — тот же значок, что и пока грузится, а не «сломанная картинка» браузера
+  return src ? <img src={src} alt={alt} onError={() => setSrc(undefined)} /> : <span className="thumb-wait" aria-hidden="true">🩻</span>
 }

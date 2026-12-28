@@ -367,9 +367,9 @@ dd[aria-label="Чистыми"]:not(.tone-bad) { color: var(--accent-ink); }
 .ui-v2 .doctor-day-head { background: var(--v2-page); color: var(--v2-ink); }
 .ui-v2 .doctor-day-count { font-weight: 700; }
 .ui-v2 .appt-card > :is(section, .fold, .danger-zone, .rare, .appt-move),
-.ui-v2 .patient-card > section {
+.ui-v2 .patient-card > :is(.pc-side, .pc-main) > section {
   margin: 0; padding: 14px 16px; border: 0; border-radius: var(--v2-r-card); background: var(--v2-card); box-shadow: var(--v2-shadow); }
-.ui-v2 .patient-card > section > h3:first-child { margin-top: 0; }
+.ui-v2 .patient-card > :is(.pc-side, .pc-main) > section > h3:first-child { margin-top: 0; }
 .ui-v2 .patient-card .visits { gap: 0; }
 .ui-v2 .patient-card .visits > li { padding: 8px 0; }
 .ui-v2 .patient-card .visits > li + li { border-top: 1px solid var(--separator); }
@@ -378,7 +378,7 @@ dd[aria-label="Чистыми"]:not(.tone-bad) { color: var(--accent-ink); }
 .ui-v2 .month { gap: 12px; }
 }
 @media (max-width: 760px) {
-.ui-v2 .appt-card > :is(section, .fold, .danger-zone, .rare, .appt-move), .ui-v2 .patient-card > section { padding: 16px; }
+.ui-v2 .appt-card > :is(section, .fold, .danger-zone, .rare, .appt-move), .ui-v2 .patient-card > :is(.pc-side, .pc-main) > section { padding: 16px; }
 }
 
 /* ── из ui-v2-lists.css ── */
