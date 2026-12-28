@@ -93,6 +93,11 @@
 .panel { position: sticky; top: 16px; z-index: 14; align-self: start; display: grid; gap: 12px; padding: 18px; border: 1px solid var(--separator); border-radius: var(--radius); background: var(--card); box-shadow: var(--panel-shadow); }
 .panel-head { display: flex; justify-content: space-between; align-items: start; gap: 8px; }
 .panel section { display: grid; gap: 2px; }
+/* Содержимое не распирает карточку: широкое (год по дням, таблица) крутится у себя, а текст и ✕ не уезжают за край. :where — чтобы
+   карточки со своими колонками остались как есть */
+:where(.panel, .panel section) { grid-template-columns: minmax(0, 1fr); }
+/* Карточки «Платформы»: между пояснением и кнопками — воздух, а не 2px, как у строк сведений */
+.panel.platform-card section.form { gap: 8px; }
 .patient-name { font-size: 1.1rem; }
 .panel p { margin: 0; }
 

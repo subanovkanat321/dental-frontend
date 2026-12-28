@@ -98,7 +98,7 @@ export type FakeLab = {
 export function fakeLab(over: { cabinet?: Partial<Cabinet>; own?: Partial<Own>; techs?: Tech[]; mine?: Partial<Schemas['LabTeamViewsMyTasks']>
   team?: Partial<Schemas['LabTeamViewsOrderTasks']>; money?: Schemas['LabClientViewsMoneyPage']; page?: Partial<Page>; files?: LabFile[] } = {}): FakeLab {
   const state: FakeLab = {
-    cabinet: { labPhone: '996700000971', notified: true, technician: false, team: true, clinics: [], ...over.cabinet },
+    cabinet: { labPhone: '996700000971', notified: true, technician: false, team: true, support: false, clinics: [], ...over.cabinet },
     own: { labName: 'Проба-Лаб', clients: [], orders: [], money: { dueSom: 0, monthSom: 0, workingSom: 0 }, payments: [], prices: [], ...over.own },
     techs: over.techs ?? [],
     mine: over.mine ? { labs: ['Проба-Лаб'], tasks: [], free: [], earnedSom: 0, payouts: [], stats: labStats(), ...over.mine } : null,

@@ -5380,6 +5380,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/platform/labs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["labs"];
+        put?: never;
+        post: operations["create_8"];
+        delete: operations["delete_24"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/labs/enter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["enter_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/platform/funnel": {
         parameters: {
             query?: never;
@@ -5421,7 +5453,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["create_8"];
+        post: operations["create_9"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5485,7 +5517,7 @@ export interface paths {
         };
         get: operations["clinics"];
         put?: never;
-        post: operations["create_9"];
+        post: operations["create_10"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5565,7 +5597,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["enter_1"];
+        post: operations["enter_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5693,7 +5725,7 @@ export interface paths {
         };
         get: operations["versions"];
         put?: never;
-        post: operations["create_10"];
+        post: operations["create_11"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5757,7 +5789,7 @@ export interface paths {
         };
         get: operations["list_8"];
         put?: never;
-        post: operations["create_11"];
+        post: operations["create_12"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5789,7 +5821,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["create_12"];
+        post: operations["create_13"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5933,7 +5965,7 @@ export interface paths {
         };
         get: operations["list_9"];
         put?: never;
-        post: operations["create_13"];
+        post: operations["create_14"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5997,7 +6029,7 @@ export interface paths {
         };
         get: operations["list_10"];
         put?: never;
-        post: operations["create_14"];
+        post: operations["create_15"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6301,7 +6333,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["create_15"];
+        post: operations["create_16"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6909,7 +6941,7 @@ export interface paths {
         };
         get: operations["mine_1"];
         put?: never;
-        post: operations["create_16"];
+        post: operations["create_17"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7325,7 +7357,7 @@ export interface paths {
         };
         get: operations["groups"];
         put?: never;
-        post: operations["create_17"];
+        post: operations["create_18"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7741,7 +7773,7 @@ export interface paths {
         };
         get: operations["preview_6"];
         put?: never;
-        post: operations["delete_24"];
+        post: operations["delete_25"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7757,7 +7789,7 @@ export interface paths {
         };
         get: operations["list_12"];
         put?: never;
-        post: operations["create_18"];
+        post: operations["create_19"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7803,7 +7835,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["labs"];
+        get: operations["labs_1"];
         put?: never;
         post: operations["addLab"];
         delete?: never;
@@ -7853,7 +7885,7 @@ export interface paths {
         };
         get: operations["list_13"];
         put?: never;
-        post: operations["create_19"];
+        post: operations["create_20"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8093,7 +8125,7 @@ export interface paths {
         };
         get: operations["all_6"];
         put?: never;
-        post: operations["create_20"];
+        post: operations["create_21"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8557,7 +8589,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["create_21"];
+        post: operations["create_22"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8606,7 +8638,7 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["upload_3"];
-        delete: operations["delete_25"];
+        delete: operations["delete_26"];
         options?: never;
         head?: never;
         patch?: never;
@@ -8861,7 +8893,7 @@ export interface paths {
         };
         get: operations["list_19"];
         put?: never;
-        post: operations["create_22"];
+        post: operations["create_23"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8957,7 +8989,7 @@ export interface paths {
         };
         get: operations["list_20"];
         put?: never;
-        post: operations["create_23"];
+        post: operations["create_24"];
         delete?: never;
         options?: never;
         head?: never;
@@ -9006,7 +9038,7 @@ export interface paths {
         get: operations["get_12"];
         put?: never;
         post: operations["rotate"];
-        delete: operations["delete_26"];
+        delete: operations["delete_27"];
         options?: never;
         head?: never;
         patch?: never;
@@ -9181,7 +9213,7 @@ export interface paths {
         };
         get: operations["day_1"];
         put?: never;
-        post: operations["create_24"];
+        post: operations["create_25"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11812,22 +11844,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/platform/labs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["platformLabs"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/platform/health": {
         parameters: {
             query?: never;
@@ -12462,7 +12478,7 @@ export interface paths {
         get: operations["content"];
         put?: never;
         post?: never;
-        delete: operations["delete_27"];
+        delete: operations["delete_28"];
         options?: never;
         head?: never;
         patch?: never;
@@ -14590,7 +14606,7 @@ export interface paths {
         get: operations["get_23"];
         put?: never;
         post?: never;
-        delete: operations["delete_28"];
+        delete: operations["delete_29"];
         options?: never;
         head?: never;
         patch?: never;
@@ -15294,7 +15310,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["delete_29"];
+        delete: operations["delete_30"];
         options?: never;
         head?: never;
         patch?: never;
@@ -15326,7 +15342,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["delete_30"];
+        delete: operations["delete_31"];
         options?: never;
         head?: never;
         patch?: never;
@@ -15358,7 +15374,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["delete_31"];
+        delete: operations["delete_32"];
         options?: never;
         head?: never;
         patch?: never;
@@ -15390,7 +15406,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["delete_32"];
+        delete: operations["delete_33"];
         options?: never;
         head?: never;
         patch?: never;
@@ -15438,7 +15454,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["delete_33"];
+        delete: operations["delete_34"];
         options?: never;
         head?: never;
         patch?: never;
@@ -15454,7 +15470,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["delete_34"];
+        delete: operations["delete_35"];
         options?: never;
         head?: never;
         patch?: never;
@@ -15550,7 +15566,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["delete_35"];
+        delete: operations["delete_36"];
         options?: never;
         head?: never;
         patch?: never;
@@ -15614,7 +15630,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["delete_36"];
+        delete: operations["delete_37"];
         options?: never;
         head?: never;
         patch?: never;
@@ -16797,19 +16813,45 @@ export interface components {
             instagramVideoText?: string;
             signupUrl: string;
         };
-        LabPageViewsBlocked: {
+        LabPlatformViewsBlocked: {
             blocked: boolean;
         };
-        LabPageViewsModerated: {
-            code: string;
-            name: string;
+        LabPlatformViewsLab: {
+            phone: string;
+            name?: string;
             city?: string;
+            test: boolean;
+            visited: boolean;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            seenAt?: string;
+            notified: boolean;
+            /** Format: int32 */
+            clinics: number;
+            /** Format: int32 */
+            clients: number;
+            /** Format: int32 */
+            orders: number;
+            techs: components["schemas"]["LabPlatformViewsTech"][];
+            page?: components["schemas"]["LabPlatformViewsPage"];
+        };
+        LabPlatformViewsPage: {
+            code: string;
+            published: boolean;
+            blocked: boolean;
             /** Format: int32 */
             works: number;
             /** Format: int32 */
             photos: number;
-            published: boolean;
-            blocked: boolean;
+        };
+        LabPlatformViewsTech: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            enters: boolean;
+            /** Format: date-time */
+            seenAt?: string;
         };
         PlatformInfoControllerRequest: {
             legalName?: string;
@@ -20915,6 +20957,16 @@ export interface components {
             /** Format: date-time */
             expiresAt?: string;
         };
+        LabPlatformViewsNewLab: {
+            name?: string;
+            phone?: string;
+            sample?: boolean;
+        };
+        LabPlatformViewsEnter: {
+            phone?: string;
+            /** Format: int64 */
+            techId?: number;
+        };
         SalesFunnelNewLead: {
             clinicName?: string;
             contactName?: string;
@@ -23654,6 +23706,7 @@ export interface components {
             notified: boolean;
             technician: boolean;
             team: boolean;
+            support: boolean;
         };
         LabLinkViewsCabinetClinic: {
             /** Format: int64 */
@@ -28315,6 +28368,9 @@ export interface components {
         ServiceTypeControllerDeleted: {
             deleted: boolean;
         };
+        LabPlatformViewsPhone: {
+            phone?: string;
+        };
         PlatformControllerConfirm: {
             confirm?: string;
         };
@@ -29884,7 +29940,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["LabPageViewsBlocked"];
+                "application/json": components["schemas"]["LabPlatformViewsBlocked"];
             };
         };
         responses: {
@@ -29894,7 +29950,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["LabPageViewsModerated"][];
+                    "application/json": components["schemas"]["LabPlatformViewsLab"][];
                 };
             };
         };
@@ -39835,6 +39891,94 @@ export interface operations {
             };
         };
     };
+    labs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabPlatformViewsLab"][];
+                };
+            };
+        };
+    };
+    create_8: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabPlatformViewsNewLab"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabPlatformViewsLab"];
+                };
+            };
+        };
+    };
+    delete_24: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabPlatformViewsPhone"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    enter_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabPlatformViewsEnter"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     funnel: {
         parameters: {
             query?: {
@@ -39925,7 +40069,7 @@ export interface operations {
             };
         };
     };
-    create_8: {
+    create_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -40073,7 +40217,7 @@ export interface operations {
             };
         };
     };
-    create_9: {
+    create_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -40213,7 +40357,7 @@ export interface operations {
             };
         };
     };
-    enter_1: {
+    enter_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -40432,7 +40576,7 @@ export interface operations {
             };
         };
     };
-    create_10: {
+    create_11: {
         parameters: {
             query?: never;
             header?: never;
@@ -40542,7 +40686,7 @@ export interface operations {
             };
         };
     };
-    create_11: {
+    create_12: {
         parameters: {
             query?: never;
             header?: never;
@@ -40586,7 +40730,7 @@ export interface operations {
             };
         };
     };
-    create_12: {
+    create_13: {
         parameters: {
             query?: never;
             header?: never;
@@ -40879,7 +41023,7 @@ export interface operations {
             };
         };
     };
-    create_13: {
+    create_14: {
         parameters: {
             query?: never;
             header?: never;
@@ -41036,7 +41180,7 @@ export interface operations {
             };
         };
     };
-    create_14: {
+    create_15: {
         parameters: {
             query?: never;
             header?: never;
@@ -41554,7 +41698,7 @@ export interface operations {
             };
         };
     };
-    create_15: {
+    create_16: {
         parameters: {
             query?: never;
             header?: never;
@@ -42809,7 +42953,7 @@ export interface operations {
             };
         };
     };
-    create_16: {
+    create_17: {
         parameters: {
             query?: {
                 kind?: "IMPLANT" | "CROWN" | "BRACES" | "ROOT_CANAL" | "EXTRACTION" | "OTHER";
@@ -43530,7 +43674,7 @@ export interface operations {
             };
         };
     };
-    create_17: {
+    create_18: {
         parameters: {
             query?: never;
             header?: never;
@@ -44199,7 +44343,7 @@ export interface operations {
             };
         };
     };
-    delete_24: {
+    delete_25: {
         parameters: {
             query?: never;
             header?: never;
@@ -44241,7 +44385,7 @@ export interface operations {
             };
         };
     };
-    create_18: {
+    create_19: {
         parameters: {
             query?: never;
             header?: never;
@@ -44315,7 +44459,7 @@ export interface operations {
             };
         };
     };
-    labs: {
+    labs_1: {
         parameters: {
             query?: {
                 all?: boolean;
@@ -44433,7 +44577,7 @@ export interface operations {
             };
         };
     };
-    create_19: {
+    create_20: {
         parameters: {
             query?: never;
             header?: never;
@@ -44939,7 +45083,7 @@ export interface operations {
             };
         };
     };
-    create_20: {
+    create_21: {
         parameters: {
             query?: never;
             header?: never;
@@ -45809,7 +45953,7 @@ export interface operations {
             };
         };
     };
-    create_21: {
+    create_22: {
         parameters: {
             query?: {
                 months?: number;
@@ -45911,7 +46055,7 @@ export interface operations {
             };
         };
     };
-    delete_25: {
+    delete_26: {
         parameters: {
             query?: never;
             header?: never;
@@ -46439,7 +46583,7 @@ export interface operations {
             };
         };
     };
-    create_22: {
+    create_23: {
         parameters: {
             query?: never;
             header?: never;
@@ -46613,7 +46757,7 @@ export interface operations {
             };
         };
     };
-    create_23: {
+    create_24: {
         parameters: {
             query?: never;
             header?: never;
@@ -46741,7 +46885,7 @@ export interface operations {
             };
         };
     };
-    delete_26: {
+    delete_27: {
         parameters: {
             query?: never;
             header?: never;
@@ -47103,7 +47247,7 @@ export interface operations {
             };
         };
     };
-    create_24: {
+    create_25: {
         parameters: {
             query?: never;
             header?: never;
@@ -51332,26 +51476,6 @@ export interface operations {
             };
         };
     };
-    platformLabs: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LabPageViewsModerated"][];
-                };
-            };
-        };
-    };
     get_17: {
         parameters: {
             query?: never;
@@ -52263,7 +52387,7 @@ export interface operations {
             };
         };
     };
-    delete_27: {
+    delete_28: {
         parameters: {
             query?: never;
             header?: never;
@@ -55184,7 +55308,7 @@ export interface operations {
             };
         };
     };
-    delete_28: {
+    delete_29: {
         parameters: {
             query?: {
                 force?: boolean;
@@ -56172,7 +56296,7 @@ export interface operations {
             };
         };
     };
-    delete_29: {
+    delete_30: {
         parameters: {
             query?: never;
             header?: never;
@@ -56212,7 +56336,7 @@ export interface operations {
             };
         };
     };
-    delete_30: {
+    delete_31: {
         parameters: {
             query?: never;
             header?: never;
@@ -56252,7 +56376,7 @@ export interface operations {
             };
         };
     };
-    delete_31: {
+    delete_32: {
         parameters: {
             query?: never;
             header?: never;
@@ -56298,7 +56422,7 @@ export interface operations {
             };
         };
     };
-    delete_32: {
+    delete_33: {
         parameters: {
             query?: never;
             header?: never;
@@ -56366,7 +56490,7 @@ export interface operations {
             };
         };
     };
-    delete_33: {
+    delete_34: {
         parameters: {
             query?: never;
             header?: never;
@@ -56389,7 +56513,7 @@ export interface operations {
             };
         };
     };
-    delete_34: {
+    delete_35: {
         parameters: {
             query?: never;
             header?: never;
@@ -56511,7 +56635,7 @@ export interface operations {
             };
         };
     };
-    delete_35: {
+    delete_36: {
         parameters: {
             query?: never;
             header?: never;
@@ -56591,7 +56715,7 @@ export interface operations {
             };
         };
     };
-    delete_36: {
+    delete_37: {
         parameters: {
             query?: never;
             header?: never;

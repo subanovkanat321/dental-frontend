@@ -51,6 +51,10 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 .lab-head-actions .btn:not(.primary) { gap: 6px; min-height: 42px; padding: 6px 13px; font-size: .94rem; }
 .lab-only-pc { display: none !important; }
 .lab-offline { padding: 10px 14px; border-radius: 14px; background: var(--s-work-bg); color: var(--s-work); font-weight: 600; }
+/* Кабинет открыла команда Tish: полоса на каждом экране, с дорогой назад */
+.lab-asteam { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; padding: 8px 8px 8px 16px; border-radius: 14px; background: var(--s-new-bg); color: var(--s-new); font-weight: 600; }
+.lab-asteam p { margin: 0; }
+.lab-asteam .btn { gap: 6px; }
 
 /* Карточки */
 .lab-card { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 12px; padding: 18px; border: 0; border-radius: 20px; background: #fff; box-shadow: var(--lab-shadow); }

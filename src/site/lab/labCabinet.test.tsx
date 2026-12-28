@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../../api/client'
+import { nav } from '../../lib/outLinks'
 import { QR_SCREEN } from '../../lib/qrScreen'
 import { fakeLab, labClient, labMenu, labOrder, labTask, menuItem, openLab, tishClinic, tishOrder, warmLab, workRow } from '../../test/lab'
 import { server } from '../../test/server'
@@ -214,4 +215,21 @@ test('Настройки: название лаборатории меняетс
   // И в меню — сразу новое
   await waitFor(() => expect(screen.getAllByText('Новая Проба')).toHaveLength(2))
   expect((await screen.findByRole('link', { name: 'Написать в WhatsApp' })).getAttribute('href')).toContain('996700000001')
+})
+
+test('Зашла команда Tish: полоса на каждом экране, «Вернуться» — в «Платформу» без вопроса, сообщения не переключить', async () => {
+  const go = vi.spyOn(nav, 'go').mockImplementation(() => {})
+  const lab = fakeLab({ cabinet: { support: true } })
+  const login = telegram('done')
+  const { user } = openLab('#/settings')
+  expect(await screen.findByText('Вы зашли в этот кабинет как команда Tish.')).toBeInTheDocument()
+  // Сообщения идут в Telegram самой лаборатории: видно, включены ли, но переключает их только она
+  expect(within(screen.getByRole('region', { name: 'Уведомления в Telegram' })).queryByRole('button')).toBeNull()
+  await user.click(menuItem('Заказы'))
+  expect(await screen.findByText('Вы зашли в этот кабинет как команда Tish.')).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Вернуться в «Платформу»' }))
+  await waitFor(() => expect(go).toHaveBeenCalledWith('/#/platform/labs'))
+  expect(login.state).toBe('none')
+  expect(lab.sent).toEqual([])
+  go.mockRestore()
 })

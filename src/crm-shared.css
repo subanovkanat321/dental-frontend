@@ -11,6 +11,7 @@
 .icon { width: 18px; height: 18px; flex: none; }
 .schedule { display: grid; grid-template-columns: 1fr; gap: 16px; }
 .grid { display: grid; column-gap: 0; overflow-x: auto; border: 1px solid var(--separator); border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow); }
+:where(.panel, .panel section) { grid-template-columns: minmax(0, 1fr); }
 .btn.danger { color: var(--destructive); }
 .chosen { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--accent-soft); }
 .found { list-style: none; margin: 0; padding: 0; max-height: 220px; overflow: auto; border: 1px solid var(--separator); border-radius: 10px; }

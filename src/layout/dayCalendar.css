@@ -1,5 +1,7 @@
 /* Календарь по дням «Месяц / Год»: один цвет, темнее — больше; пустой день — серая клетка */
 .daycal-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 8px; }
+/* Пункты по своей ширине: поровну «Месяц» не помещался и налезал на «Год» */
+.daycal-head .segments > button { flex: 1 0 auto; }
 .daycal-nav { display: inline-flex; align-items: center; gap: 8px; }
 .daycal-nav b { min-width: 8.5em; text-align: center; }
 .daycal-nav button { min-width: 44px; min-height: 40px; padding: 0; font-size: 1.2rem; }

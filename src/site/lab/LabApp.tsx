@@ -3,6 +3,7 @@ import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRe
 import { ConfirmHost } from '../../layout/Confirm'
 import { Loading } from '../../layout/Loading'
 import { ask } from '../../lib/confirm'
+import { nav } from '../../lib/outLinks'
 import { formatPhone, todayIn } from '../../lib/time'
 import { whatsappUrl } from '../../lib/texts'
 import type { LinkLang } from '../linkPage'
@@ -28,6 +29,7 @@ import { LabPrices } from './LabPrices'
 import { labRoute, type LabRoute } from './labRoute'
 import { LabScanned } from './LabScanned'
 import { LabSettings } from './LabSettings'
+import { LabSupportBar } from './LabSupportBar'
 import { LabEarned } from './LabEarned'
 import { LabTaskPage } from './LabTaskPage'
 import { LabTasks } from './LabTasks'
@@ -35,6 +37,9 @@ import { LabTeam, TechPage } from './LabTeam'
 import { TishOrderPage } from './LabTishOrder'
 
 const TOAST_MS = 7000
+
+/** Откуда команда Tish заходит в кабинеты — туда и возвращается. */
+const PLATFORM_LABS = '/#/platform/labs'
 
 // Сайт лаборатории — со своими стилями и шрифтом: в кабинете нужен, только когда открыли предпросмотр
 const LabPagePreview = lazy(() => import('./LabPagePreview').then((m) => ({ default: m.LabPagePreview })))
@@ -111,7 +116,16 @@ export function LabApp({ lang, onLang, data, offline, load, patch, onLogout }: {
   }
   const value: LabContextValue = { lang, tr, data, works, lab, today, busy, reload: load, act, move, toast: setToast, go, kept }
 
-  const logout = () => void ask(tr('logoutAsk'), { ok: tr('logout'), cancel: tr('cancel'), danger: false }).then(async (yes) => {
+  const { support } = data.cabinet
+  /** Команда Tish уходит из чужого кабинета: вход самой лаборатории в этом браузере не трогаем, поэтому и не спрашиваем. */
+  const leave = async () => {
+    setBusy(true)
+    const { status, problem } = await sendSite('DELETE', '/web/l/login')
+    if (status === 204) return nav.go(PLATFORM_LABS)
+    setBusy(false)
+    fail(status, problem?.detail)
+  }
+  const logout = () => support ? void leave() : void ask(tr('logoutAsk'), { ok: tr('logout'), cancel: tr('cancel'), danger: false }).then(async (yes) => {
     if (yes && !await onLogout()) fail(0)
   })
   const late = works.filter((w) => making(w) && whenOf(w.dueOn, today) === 'late').length
@@ -143,8 +157,9 @@ export function LabApp({ lang, onLang, data, offline, load, patch, onLogout }: {
       <div className="lab-app">
         <LabNav items={items} page={page} name={name} about={about} add={lab || !data.cabinet.technician ? tr('add') : undefined} />
         <main className="lab-main">
+          {support && <LabSupportBar onLeave={logout} />}
           {offline && <p className="lab-offline" role="status">{tr('offline')}</p>}
-          {(page === 'home' || page === 'mine' && route.id == null) && <LabInstallNote />}
+          {!support && (page === 'home' || page === 'mine' && route.id == null) && <LabInstallNote />}
           <Screen key={`${page}/${route.kind ?? ''}/${route.id ?? ''}/${route.number ?? ''}${route.edit ? '/edit' : route.blank ? '/blank' : ''}`} route={{ ...route, page }} items={items} name={name} about={about} onLogout={logout} onLang={onLang} />
         </main>
         <LabTabs items={items} page={page} add={lab || !data.cabinet.technician} badge={data.techs.reduce((n, t) => n + t.proposed, 0) > 0} />
