@@ -31,7 +31,7 @@ type Me = Schemas['BookingViewsMe']
  * Раздел «Лаборатория» (LabPage; до 2026-12-03 — вкладка «Склада»): заказ-наряды технику спокойным списком — «Ждём» (по сроку, просроченные — красным),
  * «Готово — ждёт установки» (по примерке), свёрнуто «Установлено». Фильтры — лаборатория и врач (тем, кто видит
  * всех); сверху — «Должны лабораториям: N сом» (кто видит расходы). «Лаборатории» — справочник, «＋ Заказ» — новый.
- * Расход технику записали, а работы нет (2026-12-28) — «Расходы на техника без работы» внизу: завести работу или связать с ней.
+ * Расход технику записали, а работы нет (2026-12-28) — под долгом строка «Расходы на техника без работы»: завести работу или связать.
  */
 export function LabTab({ me, initialOrder, onOpenPatient, onBook }: {
   me: Me
@@ -105,6 +105,13 @@ export function LabTab({ me, initialOrder, onOpenPatient, onBook }: {
           )}
         </p>
       )}
+      {(loose.data?.length ?? 0) > 0 && (
+        <Fold title="Расходы на техника без работы" meta={loose.data!.length} sub="записаны в расходы, а работы здесь нет">
+          <ul className="lab-lines">
+            {loose.data!.map((x) => <li key={x.id}><ExpenseLine expense={x} showPatient onWork={() => setMaking(x)} /></li>)}
+          </ul>
+        </Fold>
+      )}
       {labs.data?.length === 0 && (
         <p className="city-hint">Лабораторий в списке пока нет. <button type="button" className="city-link" onClick={() => setCity(true)}>Возьмите из справочника города</button></p>
       )}
@@ -132,13 +139,6 @@ export function LabTab({ me, initialOrder, onOpenPatient, onBook }: {
         <Fold title="Установлено пациентам" meta={fitted.data!.length} label="Установленные работы"
           defaultOpen={showFitted} onToggle={setShowFitted}>
           <ul className="lab-cards">{fitted.data!.map(row)}</ul>
-        </Fold>
-      )}
-      {(loose.data?.length ?? 0) > 0 && (
-        <Fold title="Расходы на техника без работы" meta={loose.data!.length} sub="записаны в расходы, а работы здесь нет">
-          <ul className="lab-lines">
-            {loose.data!.map((x) => <li key={x.id}><ExpenseLine expense={x} showPatient onWork={() => setMaking(x)} /></li>)}
-          </ul>
         </Fold>
       )}
 

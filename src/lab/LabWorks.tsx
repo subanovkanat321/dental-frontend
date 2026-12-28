@@ -96,7 +96,7 @@ export function WorkEditor({ index, total, work: w, short = false, prices = [], 
       {!ortho && fitting.length > 0 && (
         <div className="field lab-priced">
           <span>По прайсу лаборатории</span>
-          <div className="chips-pick" role="group" aria-label="По прайсу лаборатории">
+          <div className={short ? 'chips-pick lab-shade-row' : 'chips-pick'} role="group" aria-label="По прайсу лаборатории">
             {fitting.map((p) => {
               const on = w.priced?.name === p.name
               return (

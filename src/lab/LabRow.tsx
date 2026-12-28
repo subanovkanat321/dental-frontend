@@ -61,12 +61,14 @@ export function LabRow({ order: o, showPatient = true, showDoctor = true, compac
   const record = onRecord && o.canMoney && !o.paid && o.labPriceSom != null
   const owed = compact && onPay && o.canMoney && !o.paid && !record
 
+  const status = <span className={`lab-badge ${b.tone}`}>{b.text}</span>
+
   const items: MenuItem[] = []
   if (onStatus && o.status === 'READY') items.push({ label: 'Ещё не пришла', onSelect: () => onStatus(o, 'SENT') })
   if (onStatus && o.status === 'FITTED') items.push({ label: 'Не установлена — вернуть в «Готово»', onSelect: () => onStatus(o, 'READY') })
   if (onSend && !noLab && (compact ? o.status !== 'FITTED' : o.status === 'READY')) items.push({ label: 'Отправить технику в WhatsApp', onSelect: () => onSend(o) })
   if (onLink && !noLab && compact && o.status !== 'FITTED') items.push({ label: 'Ссылка лаборатории', onSelect: () => onLink(o) })
-  if (onEdit && noLab && !waiting(o)) items.push({ label: 'Указать лабораторию', onSelect: () => onEdit(o) })
+  if (onEdit && noLab && (compact || !waiting(o))) items.push({ label: 'Указать лабораторию', onSelect: () => onEdit(o) })
   if (onRework && !waiting(o)) items.push({ label: 'Переделка…', onSelect: () => onRework(o) })
   if (onEdit) items.push({ label: 'Изменить', onSelect: () => onEdit(o) })
   // Цены нет — окно оплаты сначала спросит её
@@ -80,12 +82,15 @@ export function LabRow({ order: o, showPatient = true, showDoctor = true, compac
       <div className="lab-card-head">
         <button type="button" className="lab-card-open" disabled={!onEdit} onClick={() => onEdit?.(o)} aria-label={`Открыть заказ: ${o.work}`}>
           {compact && worksOf(o).map((w, i) => (
-            <span key={i}><strong>{workName(w)}{w.teeth ? ` ${w.teeth}` : ''}</strong>{workDetail(w) && <span className="lab-card-detail"> · {workDetail(w)}</span>}</span>
+            <span key={i}><strong>{workName(w)}{w.teeth ? ` ${w.teeth}` : ''}</strong>{workDetail(w) && <span className="lab-card-detail">, {workDetail(w)}</span>}</span>
           ))}
-          <span className="lab-card-title">{!compact && <><strong className="num">{o.patientCode}</strong> · </>}{lab}{when && <> · <span className="nowrap">{when}</span></>}</span>
+          <span className="lab-card-title">
+            {compact ? <>{status} </> : <><strong className="num">{o.patientCode}</strong> · </>}
+            {lab}{when && <> · <span className="nowrap">{when}</span></>}
+          </span>
           {showPatient && <span className="lab-card-patient">{o.patientName}</span>}
         </button>
-        <span className={`lab-badge ${b.tone}`}>{b.text}</span>
+        {!compact && status}
       </div>
       {!compact && (
         <ul className="lab-card-works" aria-label="Работы">
@@ -112,7 +117,7 @@ export function LabRow({ order: o, showPatient = true, showDoctor = true, compac
         {onStatus && o.status === 'READY' && (
           <button type="button" className="btn small" disabled={busy} onClick={() => onStatus(o, 'FITTED')} aria-label={`Установлено: ${o.work}`}>Установлено</button>
         )}
-        {onEdit && noLab && waiting(o) && (
+        {onEdit && noLab && !compact && waiting(o) && (
           <button type="button" className="btn small" onClick={() => onEdit(o)} aria-label={`Указать лабораторию: ${o.work}`}>Указать лабораторию</button>
         )}
         {onSend && !noLab && !compact && waiting(o) && (

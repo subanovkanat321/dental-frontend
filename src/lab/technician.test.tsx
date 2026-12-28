@@ -29,7 +29,7 @@ const crown: Order = {
   createdAt: '2026-11-04T05:00:00Z', number: 9, patientCode: 'П-0009', works: [{ kind: 'CROWN', teeth: '36', quantity: 1, work: 'Коронка 36' }],
 }
 const spent = (id: number, extra: Partial<Expense> = {}): Expense => ({
-  id, spentOn: '2026-11-10', amountSom: 1300, category: 'Зуботехническая лаборатория', comment: '16 зуба м.к', doctorId: 1, patientId: 10,
+  id, spentOn: '2026-11-10', amountSom: 2700, category: 'Зуботехническая лаборатория', comment: '24 зуба м.к', doctorId: 1, patientId: 10,
   patient: 'Бакыт Тестов', repeatMonthly: false, fromCash: false, ...extra,
 })
 
@@ -102,7 +102,7 @@ test('«＋ Работа технику»: зуб приёма подставл�
   expect(within(dialog).queryByLabelText('Врач')).toBeNull()
   // Суммы нет — об оплате не спрашиваем; вписали — «Уже заплатили»
   expect(within(dialog).queryByRole('group', { name: 'Оплата технику' })).toBeNull()
-  await userEvent.type(within(dialog).getByLabelText('Цена технику, сом'), '1300')
+  await userEvent.type(within(dialog).getByLabelText('Цена технику, сом'), '2700')
   expect(pressed('Оплата технику')).toEqual(['Уже заплатили'])
   expect(dialog).toHaveTextContent('Расход запишется сам, сегодняшним днём.')
   // Отправлять некому — «Сохранить» и «Отмена» рядом
@@ -111,11 +111,11 @@ test('«＋ Работа технику»: зуб приёма подставл�
   await waitForSlow(() => expect(screen.queryByRole('dialog')).toBeNull())
   expect(calls).toEqual([{ path: 'create', body: {
     patientId: 10, doctorId: 1, kind: 'CROWN', teeth: '16', quantity: 1, sentOn: todayIn(), dueOn: addDays(todayIn(), 7), status: 'SENT',
-    paid: true, priceSom: 1300, more: [],
+    paid: true, priceSom: 2700, more: [],
   } }])
   const row = await within(fold).findByRole('button', { name: 'Открыть заказ: Коронка 16' })
   expect(row).toHaveTextContent('лаборатория не указана')
-  expect(row.closest('li')).toHaveTextContent(/1 300 сом/)
+  expect(row.closest('li')).toHaveTextContent(/2 700 сом/)
   expect(within(fold).getByRole('button', { name: 'Указать лабораторию: Коронка 16' })).toBeInTheDocument()
 })
 
@@ -153,13 +153,13 @@ test('расход без работы → «Завести работу»: зу
   section()
   const fold = await open()
   const loose = await within(fold).findByRole('list', { name: 'Расходы на техника без работы' })
-  expect(loose).toHaveTextContent('1 300 сом 10 нояб · «16 зуба м.к»')
-  expect(within(fold).getByRole('button', { name: /^Техник и лаборатория/ })).toHaveTextContent('1 300 сом')
+  expect(loose).toHaveTextContent('2 700 сом 10 нояб · «24 зуба м.к»')
+  expect(within(fold).getByRole('button', { name: /^Техник и лаборатория/ })).toHaveTextContent('2 700 сом')
   await userEvent.click(within(loose).getByRole('button', { name: /^Завести работу/ }))
   const dialog = await screen.findByRole('dialog', { name: 'Работа технику' })
-  expect(within(dialog).getByRole('region', { name: 'Расход на техника' })).toHaveTextContent('1 300 сом — расход 10 нояб, «16 зуба м.к»')
+  expect(within(dialog).getByRole('region', { name: 'Расход на техника' })).toHaveTextContent('2 700 сом — расход 10 нояб, «24 зуба м.к»')
   expect(pressed('Вид работы')).toEqual(['Коронка'])
-  expect(within(dialog).getByLabelText('Зубы')).toHaveValue('16')
+  expect(within(dialog).getByLabelText('Зубы')).toHaveValue('24')
   expect(within(dialog).getByLabelText('Материал')).toHaveValue('металлокерамика')
   // Сумма уже есть — ни поля, ни вопроса об оплате
   expect(within(dialog).queryByLabelText('Цена технику, сом')).toBeNull()
@@ -167,12 +167,12 @@ test('расход без работы → «Завести работу»: зу
   await userEvent.click(within(dialog).getByRole('button', { name: 'Сохранить' }))
   await waitForSlow(() => expect(screen.queryByRole('dialog')).toBeNull())
   expect(calls).toEqual([{ path: 'create', body: {
-    patientId: 10, doctorId: 1, kind: 'CROWN', kindNote: 'металлокерамика', teeth: '16', quantity: 1, sentOn: '2026-11-10', dueOn: '2026-11-18',
-    status: 'SENT', expenseId: 7, note: '16 зуба м.к', more: [],
+    patientId: 10, doctorId: 1, kind: 'CROWN', kindNote: 'металлокерамика', teeth: '24', quantity: 1, sentOn: '2026-11-10', dueOn: '2026-11-18',
+    status: 'SENT', expenseId: 7, note: '24 зуба м.к', more: [],
   } }])
   // Работа есть — расход больше не «без работы»
   await waitForSlow(() => expect(within(fold).queryByRole('list', { name: 'Расходы на техника без работы' })).toBeNull())
-  expect(within(fold).getByRole('button', { name: 'Открыть заказ: Коронка 16' })).toBeInTheDocument()
+  expect(within(fold).getByRole('button', { name: 'Открыть заказ: Коронка 24' })).toBeInTheDocument()
 })
 
 test('комментарий не поняли — вид не выбран, и сказано почему нельзя сохранить; давний расход — работа уже стоит', async () => {
@@ -192,7 +192,7 @@ test('комментарий не поняли — вид не выбран, и 
 })
 
 test('работа по этому расходу уже записана без оплаты — предложить связать, а не заводить вторую', async () => {
-  const calls = backend({ orders: [{ ...crown, priceSom: 1300 }], expenses: [spent(7)] })
+  const calls = backend({ orders: [{ ...crown, priceSom: 2700 }], expenses: [spent(7)] })
   section()
   const fold = await open()
   await userEvent.click(await within(fold).findByRole('button', { name: /^Завести работу/ }))
@@ -248,13 +248,13 @@ test('раздел «Лаборатория»: работа без лабора�
 
   const loose = await screen.findByRole('region', { name: 'Расходы на техника без работы' })
   await userEvent.click(within(loose).getByRole('button', { name: /^Расходы на техника без работы/ }))
-  expect(loose).toHaveTextContent('1 300 сом Нурлан Тестов · 10 нояб · «16 зуба м.к»')
+  expect(loose).toHaveTextContent('2 700 сом Нурлан Тестов · 10 нояб · «24 зуба м.к»')
   await userEvent.click(within(loose).getByRole('button', { name: /^Завести работу/ }))
   const dialog = await screen.findByRole('dialog', { name: 'Работа технику' })
   expect(dialog).toHaveTextContent('Пациент: Нурлан Тестов')
   await userEvent.click(within(dialog).getByRole('button', { name: 'Сохранить' }))
   await waitForSlow(() => expect(calls).toHaveLength(1))
-  expect(calls[0]!.body).toMatchObject({ patientId: 11, expenseId: 7, kind: 'CROWN', teeth: '16' })
+  expect(calls[0]!.body).toMatchObject({ patientId: 11, expenseId: 7, kind: 'CROWN', teeth: '24' })
 })
 
 test('лабораторию указали потом — наряд можно сразу отправить технику', async () => {

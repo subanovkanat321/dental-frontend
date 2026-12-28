@@ -61,8 +61,10 @@ export function OtherExpenses({ patient, me, doctorId, items }: {
               <li key={x.id}>
                 {editing === x.id ? <ExpenseEdit expense={x} onDone={() => setEditing(null)} /> : (
                   <>
-                    <span className="lab-line-what">{x.category} · <b className="num">{somText(x.amountSom)}</b>
-                      <span className="hint"> · {x.spentOn ? shortDate(`${x.spentOn}T12:00:00Z`) : ''}{x.comment ? ` · ${x.comment}` : ''}</span></span>
+                    <span className="lab-line-what">
+                      <span>{x.category} · <b className="num">{somText(x.amountSom)}</b>{x.spentOn && <span className="hint"> · {shortDate(`${x.spentOn}T12:00:00Z`)}</span>}</span>
+                      {x.comment && <span className="hint">{x.comment}</span>}
+                    </span>
                     <EditButton label={`Изменить расход: ${x.category}`} onClick={() => setEditing(x.id)} />
                   </>
                 )}

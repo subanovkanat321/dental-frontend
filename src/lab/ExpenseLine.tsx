@@ -12,10 +12,13 @@ export function ExpenseLine({ expense: x, showPatient = false, onWork, children 
   /** Ещё действия строки: карандаш */
   children?: ReactNode
 }) {
-  const about = [showPatient && x.patient ? x.patient : null, x.spentOn ? dayText(x.spentOn) : null, x.comment ? `«${x.comment}»` : null].filter(Boolean).join(' · ')
+  const about = [showPatient && x.patient ? x.patient : null, x.comment ? `«${x.comment}»` : null].filter(Boolean).join(' · ')
   return (
     <>
-      <span className="lab-line-what"><strong className="num">{somText(x.amountSom)}</strong> <span className="hint">{about}</span></span>
+      <span className="lab-line-what">
+        <span><strong className="num">{somText(x.amountSom)}</strong>{x.spentOn && <span className="hint"> · {dayText(x.spentOn)}</span>}</span>
+        {about && <span className="hint">{about}</span>}
+      </span>
       <button type="button" className="btn small" onClick={onWork} aria-label={`Завести работу: ${somText(x.amountSom)}${x.comment ? `, ${x.comment}` : ''}`}>Завести работу</button>
       {children}
     </>

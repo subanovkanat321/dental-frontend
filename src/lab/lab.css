@@ -40,7 +40,7 @@
 .lab-lines li { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 6px 0; border-top: 1px solid var(--separator); }
 .lab-lines li:first-child { border-top: 0; }
 .lab-lines li > form { flex: 1; min-width: 0; }
-.lab-line-what { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.lab-line-what { display: grid; flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .lab-lines .btn { flex: none; }
 
 /* «Работа технику»: расход, из которого её заводят, и деньги */
@@ -109,6 +109,7 @@
 .lab-card-title strong { color: var(--text); }
 .lab-card-title .nowrap { white-space: nowrap; }
 .lab-card-open strong { overflow-wrap: anywhere; }
+.lab-card-title .lab-badge { display: inline-block; margin-right: 4px; }
 .lab-card-patient { font-weight: 600; overflow-wrap: anywhere; }
 .lab-badge { flex: none; display: inline-block; padding: 3px 10px; border-radius: 999px; background: var(--sunken); color: var(--text); font-size: .85rem;
   font-weight: 500; white-space: nowrap; }

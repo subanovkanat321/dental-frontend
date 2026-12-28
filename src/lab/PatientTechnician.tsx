@@ -14,7 +14,7 @@ import type { TaskPatient } from '../tasks/TaskDialog'
 import { draftOf, useLabOrders, useOrderStatus, useSaveOrder, type Expense, type LabOrder } from './api'
 import { AppointmentLabOrder } from './AppointmentLabOrder'
 import { ExpenseLine } from './ExpenseLine'
-import { forTechnician, orderFrom, withoutWork } from './fromExpense'
+import { forTechnician, matchOf, orderFrom, withoutWork } from './fromExpense'
 import { LabOrderDialog } from './LabOrderDialog'
 import { LabRow } from './LabRow'
 import { STATUS, dueDayText, technicianPhone, technicianText, waiting } from './text'
@@ -86,7 +86,8 @@ export function PatientTechnician({ me, patient, appointment: a, doctorId, money
   const open = (o: LabOrder) => (
     <button type="button" className="link appt-lab-open" onClick={() => actions.onEdit?.(o)} aria-label={`Открыть заказ: ${o.work}`}>{o.work}</button>
   )
-  const total = sumOf(orders.map((o) => o.priceSom ?? 0)) + sumOf(loose.map((x) => x.amountSom))
+  // Расход, похожий на уже записанную работу с ценой, — те же деньги: второй раз в сумму не идёт
+  const total = sumOf(orders.map((o) => o.priceSom ?? 0)) + sumOf(loose.map((x) => (matchOf(x, orders)?.priceSom != null ? 0 : x.amountSom)))
   const owed = sumOf(orders.map((o) => (o.paid ? 0 : o.priceSom ?? 0)))
   const meta = total ? somText(total) : orders.length ? `${orders.length} ${plural(orders.length, 'работа', 'работы', 'работ')}` : list.data && (!money || spent.data) ? 'нет' : undefined
   const sub = [now(orders), owed ? `не оплачено ${somText(owed)}` : null].filter(Boolean).join(' · ')
@@ -127,7 +128,7 @@ export function PatientTechnician({ me, patient, appointment: a, doctorId, money
       {shown.length > 0 && (
         <ul className="lab-cards" aria-label="Работы у техника">
           {shown.map((o) => (
-            <LabRow key={o.id} order={o} compact busy={busyId === o.id || (status.isPending && status.variables?.id === o.id)} actions={{
+            <LabRow key={o.id} order={o} compact showPatient={false} busy={busyId === o.id || (status.isPending && status.variables?.id === o.id)} actions={{
               ...actions,
               // Работа к этому приёму пришла — примерка уже назначена, спрашивать о ней незачем
               onStatus: (x, to) => (to === 'READY' && x.fittingAppointmentId === a?.id ? arrive(x) : actions.onStatus?.(x, to)),
