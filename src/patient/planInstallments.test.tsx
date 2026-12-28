@@ -33,7 +33,7 @@ test('план по ссылке: «График платежей» — даты
   const section = await screen.findByRole('region', { name: 'График платежей' })
   const rows = within(section).getAllByRole('listitem')
   expect(rows).toHaveLength(3)
-  expect(rows[0]).toHaveTextContent(/01\.12\.2026 · ✅ оплачено100[\s ]000 сом/)
+  expect(rows[0]).toHaveTextContent(/01\.12\.2026 · оплачено100[\s ]000 сом/)
   expect(rows[1]).toHaveTextContent(/оплачено 40[\s ]000 сом/)
   expect(rows[2]).toHaveTextContent('к оплате')
   await userEvent.click(screen.getByRole('button', { name: 'Кыргызча' }))

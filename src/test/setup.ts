@@ -35,6 +35,8 @@ afterEach(() => {
   resetTeethViewForTest('rows')
   // Открытые главы «О клинике» (clinic/aboutChapters) — в sessionStorage: следующий тест начинает с одного «Основного»
   try { sessionStorage.removeItem('crm.aboutChapters') } catch { /* нет хранилища */ }
+  // Приложение пациента держит экран в адресе (#/visits, patient/app/useScreens) — следующий тест начинает с первого экрана
+  if ((window.history.state as { pa?: number } | null)?.pa != null) window.history.replaceState(null, '', window.location.pathname + window.location.search)
 })
 afterAll(() => server.close())
 

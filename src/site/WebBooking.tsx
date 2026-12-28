@@ -14,6 +14,7 @@ import { CommentField } from '../patient/TimeAsk'
 import '../patient/patient.css'
 import { doctorFromUrl, groupFromUrl, presetFromUrl } from './bookingPreset'
 import { channelSlug, getJson, postJson, referralCode, waTokenFromUrl, withChannel, type SiteProblem, type WebBooked, type WebBookingInfo } from './web'
+import { LineIcon } from '../layout/LineIcon'
 import { Loading } from '../layout/Loading'
 import { TimeRequestSent, WebTimeRequest, type TimeRequested } from './TimeRequest'
 import { TelegramPerks } from './TelegramPerks'
@@ -179,7 +180,7 @@ export default function WebBooking({ code, lang, onClose, embedded = false, grou
             <p className="notice tone-ok" role="note">{t('webReferral', { bonus: (lang === 'ky' ? info.referralBonusKy ?? info.referralBonus : info.referralBonus) ?? '' })}</p>
           )}
           {/* WhatsApp клиники подключён через Tish: «Записаться» в чате пришлёт ссылку с подтверждённым номером */}
-          {info.whatsappBookingUrl && !isWa(wa) ? <p className="hint"><a className="btn small wa-book-link" href={info.whatsappBookingUrl} target="_blank" rel="noopener noreferrer">💬 {t('webWaBook')}</a></p>
+          {info.whatsappBookingUrl && !isWa(wa) ? <p className="hint"><a className="btn small wa-book-link" href={info.whatsappBookingUrl} target="_blank" rel="noopener noreferrer"><LineIcon name="whatsapp" size={18} />{t('webWaBook')}</a></p>
             : info.whatsapp && !isWa(wa) && <p className="hint">{t('webWaPrefer')} <a href={waLink(info.whatsapp, t('webWaAsk'))} target="_blank" rel="noopener noreferrer">{t('webWaPreferLink')}</a></p>}</div>}
         loadShortDays={async (doctorId, serviceTypeId) => {
           const { data } = await getJson<Schemas['BookingServiceShortDay'][]>(url('/web/booking/short-days', code, query(doctorId, { serviceTypeId })))

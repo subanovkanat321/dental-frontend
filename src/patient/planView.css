@@ -1,27 +1,75 @@
-/* План лечения для пациента (PlanView): Mini App и страница по ссылке /plan */
-.plan-view { display: grid; gap: 10px; }
-.plan-view h1, .plan-view h2, .plan-view p { margin: 0; }
-.plan-view h2 { font-size: 1.05rem; margin-top: 6px; }
+/*
+ * План лечения для пациента (PlanView): приложение и страница по ссылке /plan. Сверху — чей план и на сколько, дальше зубы
+ * рисунком и этапы карточками (на компьютере рядом), внизу — итог и «Согласен»: пока план не согласован, они всегда на виду.
+ */
+.plan-view { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px;
+  --plan-card: 0 0 0 1px var(--separator), 0 1px 2px rgba(11, 34, 41, .04), 0 4px 16px rgba(11, 34, 41, .06); }
+.plan-view :is(h1, h2, h3, p) { margin: 0; }
 .plan-view ul { list-style: none; margin: 0; padding: 0; display: grid; }
-.plan-view li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--separator); }
-.plan-view-sub { text-align: right; }
+.plan-view-head { display: grid; gap: 4px; justify-items: start; }
+.plan-view .plan-view-head h1 { width: fit-content; max-width: 100%; font: 700 1.75rem/1.2 var(--display); overflow-wrap: anywhere;
+  background: var(--v3-grad, linear-gradient(120deg, #0C8379, #4F46D8)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.plan-view-facts { gap: 6px; margin-top: 8px !important; }
+.plan-view .plan-view-facts li, .plan-view-line { display: flex; align-items: center; justify-content: flex-start; gap: 8px; padding: 0; border: 0; line-height: 1.4; }
+.plan-view-facts svg { flex: none; color: var(--accent-ink); }
+.plan-view-line > svg { flex: none; }
+
+.plan-view-body, .plan-view-side, .plan-view-steps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; min-width: 0; }
+.plan-view-side:empty { display: none; }
+
+/* Этап или группа срочности — карточкой: процедура слева, цена справа, итог этапа под чертой */
+.plan-view-stage { display: grid; grid-template-columns: minmax(0, 1fr); padding: 16px 18px; border-radius: 20px; background: var(--card); box-shadow: var(--plan-card); }
+.plan-view-stage h2 { font: 700 1.12rem/1.3 var(--display); }
+.plan-view-stage li { display: flex; justify-content: space-between; gap: 14px; padding: 11px 0; border-bottom: 1px solid var(--separator); line-height: 1.4; }
+.plan-view-stage li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.plan-view-stage li:last-child { border-bottom: 0; }
+.plan-view-stage ul:last-child > li:last-child { padding-bottom: 0; }
+.plan-view-stage li.selected { margin: 0 -10px; padding: 11px 10px; border-radius: 14px; background: var(--accent-soft); border-bottom-color: transparent; }
+/* «Как это делают — в 3D» — своей строкой под процедурой, а не хвостом названия */
+.plan-view :is(.plan-view-stage, .plan-view-tooth) li .link { display: flex; align-items: center; gap: 6px; min-height: 36px; }
+.plan-view-stage h3 { margin-top: 12px; }
+.plan-view-stage h3 + .plan-view-memos { margin-top: 6px; }
+/* «Ваше лечение» — той же карточкой и на странице по ссылке, где нет стилей приложения */
+.plan-view .care-progress { display: grid; gap: 10px; padding: 16px 18px; border: 0; border-radius: 20px; background: var(--card); box-shadow: var(--plan-card); }
+.plan-view-sub { padding-top: 12px; border-top: 1px solid var(--separator); text-align: right; }
+.plan-view-stage > .hint { margin-top: 8px; }
 /* Срочность (V267): группа — заголовок с цветной полоской и суммой справа */
-.plan-view-prio h2 { display: flex; justify-content: space-between; gap: 12px; padding: 6px 10px; border-radius: var(--r-md, 8px);
-  background: var(--prio-bg); box-shadow: inset 3px 0 0 var(--prio-ink); }
-.plan-view-prio > .hint { margin-top: 4px; }
+.plan-view-prio h2 { display: flex; justify-content: space-between; gap: 12px; padding: 8px 12px; border-radius: 12px;
+  background: var(--prio-bg); color: var(--prio-ink); box-shadow: inset 3px 0 0 var(--prio-ink); }
 .plan-view-prio.prio-urgent { --prio-bg: var(--bad-bg, #FFDCDC); --prio-ink: var(--bad-ink, #A11F1F); }
 .plan-view-prio.prio-desired { --prio-bg: var(--wait-bg, #FFEAC0); --prio-ink: var(--wait-ink, #7A4600); }
 .plan-view-prio.prio-later { --prio-bg: var(--ok-bg, #D3F0DE); --prio-ink: var(--ok-ink, #11683A); }
-.plan-view-total { font-size: 1.15rem; padding: 10px 12px; border-radius: var(--r-md); background: var(--accent-soft); }
-.plan-view-actions { display: grid; gap: 8px; }
-.plan-view li.selected { margin: 0 -8px; padding: 8px; border-radius: var(--r-md); background: var(--accent-soft); border-bottom-color: transparent; }
+
+.plan-view-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; }
+.plan-view .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.plan-view .btn > svg { flex: none; }
+.plan-view-actions .btn { padding-inline: 14px; }
+
+/* Итог и главное действие. is-sticky — план ещё не согласован: плавающая панель внизу экрана */
+.plan-view-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 18px; padding: 14px 18px; border-radius: 24px; background: var(--card); box-shadow: var(--plan-card); }
+.plan-view-foot > .error { flex: 1 0 100%; }
+.plan-view-foot > .btn { flex: 1 1 190px; }
+.plan-view-foot.is-sticky { position: sticky; bottom: max(10px, env(safe-area-inset-bottom)); z-index: 3; box-shadow: 0 0 0 1px var(--separator), 0 10px 30px rgba(11, 34, 41, .18), 0 2px 6px rgba(11, 34, 41, .08); }
+.plan-view-total { flex: none; display: grid; gap: 1px; color: var(--hint); font-size: .9rem; line-height: 1.35; }
+.plan-view-total b { font: 700 1.4rem/1.15 var(--display); color: var(--text); white-space: nowrap; }
+.plan-view-discount { display: flex; flex: 1 1 200px; flex-wrap: wrap; gap: 0 12px; }
+.plan-view-discount p:last-child { flex: 1 0 100%; }
+.plan-view-discount p:last-child { color: var(--text); font-weight: 600; }
+
+/* Компьютер: зубы слева и не уезжают, этапы справа */
+@media (min-width: 1100px) {
+  .plan-view-body.has-teeth { grid-template-columns: minmax(340px, 5fr) minmax(0, 6fr); gap: 18px; align-items: start; }
+  .plan-view .plan-view-head h1 { font-size: 2.1rem; }
+  .plan-view-foot { padding: 16px 22px; }
+  .plan-view-foot > .btn { flex: 0 1 auto; min-width: 280px; max-width: 60%; }
+}
 
 /*
  * Зубы плана рисунком (PlanFormula — общая с печатным листом). На странице /plan нет crm.css, поэтому раскладка
  * челюстей — здесь целиком: по 16 зубов в ряд, как во рту, на телефоне 390 — без прокрутки (зуб ~20 px).
  */
-.plan-view-teeth { display: grid; gap: 6px; }
-.plan-view .plan-chart { display: grid; gap: 8px; padding: 10px 8px 8px; border: 1px solid var(--separator); border-radius: var(--r-md); background: var(--card, transparent); }
+.plan-view-teeth { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.plan-view .plan-chart { display: grid; gap: 8px; padding: 14px 10px 12px; border: 0; border-radius: 20px; background: var(--card, transparent); box-shadow: var(--plan-card); }
 .plan-view .plan-chart-formula { display: grid; gap: 4px; }
 .plan-view .plan-chart .jaw { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin: 0; padding: 0; border: 0; }
 .plan-view .plan-chart .jaw + .jaw { padding-top: 6px; border-top: 1px dashed var(--separator); }
@@ -57,36 +105,38 @@
 .plan-view-intro { font-weight: 600; }
 .plan-view-variants { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
 .plan-view-variants button {
-  display: grid; gap: 2px; justify-items: start; min-height: 56px; padding: 8px 12px; border: 1.5px solid var(--line-strong, var(--separator));
-  border-radius: var(--r-md); background: var(--card, transparent); color: var(--text); font: inherit; text-align: left; cursor: pointer;
+  display: grid; gap: 2px; justify-items: start; min-height: 60px; padding: 10px 14px; border: 1.5px solid var(--line-strong, var(--separator));
+  border-radius: 16px; background: var(--card, transparent); color: var(--text); font: inherit; text-align: left; cursor: pointer;
 }
 .plan-view-variants button b { font-size: 1.05rem; }
 .plan-view-variants button[aria-selected=true] { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent); }
 .plan-view-chosen { font-weight: 600; }
-.plan-view-discount p { margin: 0; }
-.plan-view-discount p + p { margin-top: 4px; }
-.plan-view-discount p:not(:last-child) { font-size: .95rem; }
 .plan-view-variants button .hint { display: block; }
 
 /* «Дуга» у пациента (PatientArch): рамка как у рядов, шапка «Зубы в плане» + «Дуга / Ряды», карточка зуба под рисунком */
 .plan-view-teeth-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
-.plan-view-teeth-head h2 { margin: 0; }
+.plan-view-teeth-head h2 { font: 700 1.12rem/1.3 var(--display); }
 .plan-view-teeth-head .teeth-view { min-width: 150px; }
 .plan-view .plan-arch { padding: 4px 8px 10px; }
 .plan-view .plan-arch .tooth-arch { margin: 0; }
 .plan-view .plan-arch-dot { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: var(--tooth-plan);
   color: #FFFFFF; font-size: .66rem; font-weight: 700; }
-.plan-view-tooth { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--accent); border-radius: var(--r-md); background: var(--accent-soft); }
+.plan-view-tooth { display: grid; gap: 4px; padding: 14px 16px; border: 1px solid var(--accent); border-radius: 18px; background: var(--accent-soft); }
 .plan-view-tooth-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .plan-view-tooth h3 { margin: 0; font-size: 1rem; }
 .plan-view-tooth .link { min-height: 44px; }
+.plan-view-tooth li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--separator); }
 .plan-view-tooth li:last-child { border-bottom: 0; }
 
-/* Памятки пациенту по этапам (PlanMemos бэкенда): свёрнутые «📝 Памятка: …» под этапом */
-.plan-view-memos { display: grid; gap: 6px; margin-top: 8px; }
-.plan-view-memo { border: 1px solid var(--separator); border-radius: var(--r-md); padding: 8px 10px; }
-.plan-view-memo summary { cursor: pointer; font-weight: 600; }
-.plan-view-memo p { margin: 6px 0 0; line-height: 1.45; }
+/* Памятки пациенту по этапам (PlanMemos бэкенда): свёрнутые «Памятка: …» под этапом */
+.plan-view-memos { display: grid; gap: 8px; margin-top: 12px; }
+.plan-view-memo { border-radius: 14px; background: var(--sunken); }
+.plan-view-memo summary { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 6px 14px; box-sizing: border-box; font-weight: 600; line-height: 1.35; cursor: pointer; list-style: none; }
+.plan-view-memo summary::-webkit-details-marker { display: none; }
+.plan-view-memo summary > svg { flex: none; color: var(--accent-ink); }
+.plan-view-memo summary::after { content: ''; flex: none; width: 8px; height: 8px; margin: -4px 2px 0 auto; border: solid var(--hint); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.plan-view-memo[open] summary::after { margin-top: 4px; transform: rotate(-135deg); }
+.plan-view-memo p { padding: 0 14px 14px; line-height: 1.5; }
 /* PDF планировщика к этапам (V389): значок, этап и название, «Открыть PDF» справа */
 .plan-view-files li { align-items: center; justify-content: flex-start; }
 .plan-view-file-icon { flex: none; padding: 4px 8px; border-radius: var(--r-sm); background: var(--bad-bg); color: var(--bad-ink); font-weight: 700; font-size: .8rem; letter-spacing: .04em; }
@@ -94,13 +144,13 @@
 .plan-view-files .btn { flex: none; text-decoration: none; }
 
 /* «Что это за лечение» (V390): текст врача простыми словами — первым, спокойной плашкой */
-.plan-view-explain { padding: 12px; border-radius: var(--r-md); background: var(--accent-soft); }
-.plan-view-explain h2 { margin: 0 0 6px; font-size: 1rem; }
-.plan-view-explain p { margin: 0; white-space: pre-line; line-height: 1.45; }
+.plan-view-explain { padding: 16px 18px; border-radius: 20px; background: var(--accent-soft); }
+.plan-view-explain h2 { margin-bottom: 6px; font: 700 1.05rem/1.3 var(--display); }
+.plan-view-explain p { white-space: pre-line; line-height: 1.5; }
 
 /* «3D: как будем лечить» (2026-12-17): кнопка в карточке зуба и тёмная сцена под ней */
 .plan-view-3d-open {
-  justify-self: start; min-height: 44px; margin-top: 4px; padding: 0 16px; border: 0; border-radius: 999px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 8px; justify-self: start; min-height: 44px; margin-top: 4px; padding: 0 18px; border: 0; border-radius: 999px; cursor: pointer;
   color: #fff; font: inherit; font-weight: 600; background: linear-gradient(135deg, #2B3D8F, #4F6FD8);
 }
 .plan-view-3d-open:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

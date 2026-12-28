@@ -509,12 +509,12 @@ input[type=date], input[type=month] { min-width: 0; max-width: 100%; }
 .clinic-filters { display: grid; gap: 12px; padding: 14px; border: 1px solid var(--separator); border-radius: 18px; background: var(--card);
   box-shadow: 0 1px 2px rgba(16, 40, 44, .04); }
 .clinic-search-box { position: relative; display: block; }
-.clinic-search-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 1rem; opacity: .55; pointer-events: none; }
+.clinic-search-icon { position: absolute; left: 14px; top: 50%; display: grid; transform: translateY(-50%); color: var(--hint); pointer-events: none; }
 .clinic-search { width: 100%; height: 48px; padding: 0 14px 0 42px; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--page);
   color: var(--text); font: inherit; font-size: 16px; transition: border-color .15s, box-shadow .15s, background .15s; }
 .clinic-search:focus { outline: none; border-color: var(--accent); background: var(--card); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
 .city-filter { display: grid; gap: 8px; }
-.city-filter-label { font-size: .82rem; font-weight: 600; color: var(--hint); letter-spacing: .02em; }
+.city-filter-label { display: inline-flex; align-items: center; gap: 6px; font-size: .82rem; font-weight: 600; color: var(--hint); letter-spacing: .02em; }
 .city-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .city-chips button { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 12px 0 14px; border: 1px solid var(--line-strong);
   border-radius: 999px; background: var(--card); color: var(--text); font: inherit; font-size: .92rem; font-weight: 500; cursor: pointer;

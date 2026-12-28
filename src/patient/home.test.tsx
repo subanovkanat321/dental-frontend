@@ -36,42 +36,26 @@ const patient = (extra: Partial<Me> = {}): Me => ({
   ...extra,
 })
 
-test('главная: ближайший приём (врач, когда, услуга, клиника) и «Подробнее»; быстрые действия — врачи и клиника', async () => {
+test('главная: ближайший приём (врач, когда, услуга, клиника), «Подробнее» и «Назад»', async () => {
   fakeTelegram()
-  server.use(http.get('*/api/patient/me', () => HttpResponse.json(patient())), http.get('*/api/patient/plans', () => HttpResponse.json([])))
+  server.use(http.get('*/api/patient/me', () => HttpResponse.json(patient())))
   const user = userEvent.setup()
   renderApp()
-  expect(await screen.findByRole('heading', { name: 'Здравствуйте, Айгуль!' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { level: 1, name: 'Здравствуйте, Айгуль!' })).toBeInTheDocument()
   const card = screen.getByRole('region', { name: 'Ваш ближайший приём' })
   expect(within(card).getByText('Айгерим Садыкова')).toBeInTheDocument()
-  expect(within(card).getByText('Терапевт')).toBeInTheDocument()
-  expect(within(card).getByText(`📅 ${whenAt('ru', at)}`)).toBeInTheDocument()
-  expect(within(card).getByText(/Лечение кариеса/)).toBeInTheDocument()
-  expect(within(card).getByText(/Стоматология «Тест»/)).toBeInTheDocument()
-  expect(within(card).getByText('✅ Подтверждена')).toBeInTheDocument()
-
-  const quick = screen.getByRole('navigation', { name: 'Быстрые действия' })
-  expect(within(quick).getAllByRole('button').map((b) => b.textContent)).toEqual(['📅Записаться', '🧑‍⚕️Врачи', '🗂️Мои визиты', '🏥Клиника'])
-  await user.click(within(quick).getByRole('button', { name: 'Врачи' }))
-  expect(await screen.findByRole('heading', { name: 'Врачи клиники' })).toBeInTheDocument()
-  expect(screen.getByText('Лечу бережно')).toBeInTheDocument()
-  expect(screen.getByText('🗣 русский, кыргызский')).toBeInTheDocument()
-  // «Записаться» у врача — запись сразу к нему: шаг врача пропущен
-  await user.click(screen.getByRole('button', { name: 'Записаться: Дастан Токтогулов' }))
-  expect(await screen.findByRole('heading', { name: /Выберите дату|Выберите день/ })).toBeInTheDocument()
-
-  await user.click(screen.getByRole('button', { name: 'Главная' }))
-  await user.click(within(screen.getByRole('navigation', { name: 'Быстрые действия' })).getByRole('button', { name: 'Клиника' }))
-  expect(await screen.findByRole('heading', { name: 'О клинике' })).toBeInTheDocument()
-  expect(screen.getByText('Бишкек, Шевченко 6')).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: /Позвонить/ })).toHaveAttribute('href', 'tel:+996555000111')
-
-  await user.click(screen.getByRole('button', { name: 'Главная' }))
-  await user.click(await screen.findByRole('button', { name: 'Подробнее' }))
-  expect(await screen.findByRole('heading', { name: 'Ваша запись' })).toBeInTheDocument()
+  expect(within(card).getByText('Терапевт · Стоматология «Тест»')).toBeInTheDocument()
+  expect(within(card).getByText('Бишкек, Шевченко 6')).toBeInTheDocument()
+  expect(within(card).getByText(whenAt('ru', at))).toBeInTheDocument()
+  expect(within(card).getByText('Лечение кариеса')).toBeInTheDocument()
+  expect(within(card).getByText('Подтверждена')).toBeInTheDocument()
+  await user.click(within(card).getByRole('button', { name: 'Подробнее' }))
+  expect(await screen.findByRole('heading', { level: 1, name: 'Ваша запись' })).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Назад' }))
+  expect(await screen.findByRole('heading', { level: 1, name: 'Здравствуйте, Айгуль!' })).toBeInTheDocument()
 })
 
-test('главная по-кыргызски: отмена вторым нажатием по id записи; записей не осталось — запись', async () => {
+test('главная по-кыргызски: отмена — в карточке приёма вторым нажатием, по его id; записей не осталось — «Жазылуу»', async () => {
   fakeTelegram()
   let me = patient({ lang: 'ky' })
   const cancelled: (string | null)[] = []
@@ -87,25 +71,56 @@ test('главная по-кыргызски: отмена вторым нажа
   renderApp()
   const card = await screen.findByRole('region', { name: 'Жакынкы кабыл алууңуз' })
   expect(within(card).getByRole('button', { name: 'Жылдыруу' })).toBeInTheDocument()
-  await user.click(within(card).getByRole('button', { name: 'Жазылууну жокко чыгаруу' }))
+  await user.click(within(card).getByRole('button', { name: 'Толугураак' }))
+  await user.click(await screen.findByRole('button', { name: 'Жазылууну жокко чыгаруу' }))
   expect(cancelled).toEqual([])
-  await user.click(within(card).getByRole('button', { name: /Чын эле жокко чыгарасызбы/ }))
-  expect(await screen.findByRole('heading', { name: 'Тиш дарыгерине жазылуу' })).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: /Чын эле жокко чыгарасызбы/ }))
+  const empty = await screen.findByRole('region', { name: 'Азырынча жазылуу жок' })
+  expect(within(empty).getByRole('button', { name: 'Жазылуу' })).toBeInTheDocument()
   expect(screen.getByRole('status')).toHaveTextContent('Жазылуу жокко чыгарылды')
   expect(cancelled).toEqual(['9'])
 })
 
-test('главная без записей (вкладка): «Записей пока нет» и «Записаться»', async () => {
+test('записей нет: первый экран — сама запись; на главной — «Записей пока нет» и «Записаться»', async () => {
   fakeTelegram()
   server.use(http.get('*/api/patient/me', () => HttpResponse.json(patient({ booking: undefined, bookings: [] }))))
   const user = userEvent.setup()
   renderApp()
-  // Без записи первым остаётся сама запись
   expect(await screen.findByRole('heading', { name: 'Запись к стоматологу' })).toBeInTheDocument()
-  await user.click(screen.getByRole('button', { name: 'Главная' }))
+  await user.click(screen.getByRole('link', { name: 'Главная' }))
   const empty = await screen.findByRole('region', { name: 'Записей пока нет' })
   await user.click(within(empty).getByRole('button', { name: 'Записаться' }))
   expect(await screen.findByRole('heading', { name: 'Запись к стоматологу' })).toBeInTheDocument()
+})
+
+test('без повторов: ближайший приём — наверху, приём и осмотр ребёнка — в «Семье», а не ещё раз в «Важно» или списком', async () => {
+  fakeTelegram()
+  const child: Booking = { ...booking, id: 10, startAt: slotInstant(addDays(todayIn(), 5), 660), patientId: 2, patientName: 'Айсулуу Асанова', self: false }
+  const other: Booking = { ...booking, id: 11, startAt: slotInstant(addDays(todayIn(), 6), 660), serviceName: 'Чистка' }
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(patient({ bookings: [booking, child, other],
+      relatives: [{ id: 2, fullName: 'Айсулуу Асанова', relation: 'CHILD' }, { id: 3, fullName: 'Бекзат Асанов', relation: 'CHILD' }] }))),
+    http.get('*/api/patient/smile', () => HttpResponse.json({ reminders: false, clinics: [], checkups: [
+      { self: true, state: 'DUE', canBook: true, current: true, lastVisit: '2026-04-01T06:00:00Z', dueOn: '2026-10-01', months: 6, clinicId: 1 },
+      { self: false, name: 'Бекзат Асанов', state: 'DUE', canBook: true, current: true, lastVisit: '2026-04-01T06:00:00Z', dueOn: '2026-10-01', months: 6, clinicId: 1 },
+    ] } satisfies Schemas['MySmileView'])),
+  )
+  renderApp()
+  // «Важно» — только свой осмотр: осмотр Бекзата виден в «Семье»
+  const important = await screen.findByRole('region', { name: 'Важно' })
+  expect(within(important).getAllByRole('listitem')).toHaveLength(1)
+  expect(important).toHaveTextContent('Пора на профилактический осмотр')
+  expect(important).not.toHaveTextContent('Бекзат')
+  const family = screen.getByRole('region', { name: 'Семья' })
+  // Себя здесь нет: свой приём уже крупно наверху
+  const rows = within(family).getAllByRole('listitem')
+  expect(rows).toHaveLength(2)
+  expect(rows[0]).toHaveTextContent(/Айсулуу.*в 11:00/)
+  expect(rows[1]).toHaveTextContent(/Бекзат.*Пора на профосмотр/)
+  // Второй свой приём — в «Ещё приёмы», приёма ребёнка там нет
+  const more = screen.getByRole('region', { name: 'Ещё приёмы' })
+  expect(within(more).getAllByRole('listitem')).toHaveLength(1)
+  expect(more).toHaveTextContent('Чистка')
 })
 
 test('«О клинике»: часы, о нас, рейтинг, врачи и цены с сайта клиники; запись к врачу — из списка', async () => {
@@ -127,7 +142,11 @@ test('«О клинике»: часы, о нас, рейтинг, врачи и 
   )
   const user = userEvent.setup()
   renderApp()
-  await user.click(within(await screen.findByRole('navigation', { name: 'Быстрые действия' })).getByRole('button', { name: 'Клиника' }))
+  await screen.findByRole('region', { name: 'Ваш ближайший приём' })
+  window.location.hash = '#/clinics'
+  expect(await screen.findByRole('heading', { level: 1, name: 'Клиники и врачи' })).toBeInTheDocument()
+  // Здесь ещё не лечились, но записаны сюда — карточка клиники всё равно есть
+  await user.click(within(await screen.findByRole('region', { name: 'О клинике' })).getByRole('button', { name: 'Подробнее' }))
   expect(await screen.findByText('пн–сб 09:00–18:00')).toBeInTheDocument()
   expect(screen.getByText('Лечим без боли')).toBeInTheDocument()
   expect(screen.getByText('Работаем с 2015 года')).toBeInTheDocument()
@@ -141,5 +160,20 @@ test('«О клинике»: часы, о нас, рейтинг, врачи и 
   expect(within(prices).getByText('Лечение кариеса')).toBeInTheDocument()
   expect(within(prices).queryByText('Консультация')).not.toBeInTheDocument()
   await user.click(within(screen.getByRole('region', { name: 'Врачи' })).getByRole('button', { name: 'Записаться' }))
+  expect(await screen.findByRole('heading', { name: /Выберите дату|Выберите день/ })).toBeInTheDocument()
+})
+
+test('«Врачи клиники»: языки приёма и пара слов о себе; «Записаться» у врача — запись сразу к нему', async () => {
+  fakeTelegram()
+  server.use(http.get('*/api/patient/me', () => HttpResponse.json(patient())))
+  const user = userEvent.setup()
+  renderApp()
+  await screen.findByRole('region', { name: 'Ваш ближайший приём' })
+  window.location.hash = '#/clinics'
+  await user.click(await screen.findByRole('button', { name: /Врачи клиники/ }))
+  expect(await screen.findByRole('heading', { level: 1, name: 'Врачи клиники' })).toBeInTheDocument()
+  expect(screen.getByText('Лечу бережно')).toBeInTheDocument()
+  expect(screen.getByText('русский, кыргызский')).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Записаться: Дастан Токтогулов' }))
   expect(await screen.findByRole('heading', { name: /Выберите дату|Выберите день/ })).toBeInTheDocument()
 })

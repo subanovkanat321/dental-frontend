@@ -350,7 +350,7 @@ test('«Нет удобного времени? Подберите мне»: з�
   // День, который смотрел, — уже выбран; часть дня — «вечером»
   expect(screen.getByRole('button', { name: dayLong('ru', tomorrow) })).toHaveAttribute('aria-pressed', 'true')
   await user.click(screen.getByRole('button', { name: 'вечером (16–20)' }))
-  await user.click(screen.getByRole('button', { name: /^＋ Комментарий/ }))
+  await user.click(screen.getByRole('button', { name: 'Комментарий врачу' }))
   await user.type(screen.getByRole('textbox', { name: /Комментарий/ }), 'Болит зуб слева')
   await user.click(screen.getByRole('checkbox', { name: /Согласен/ }))
   await user.click(screen.getByRole('button', { name: 'Отправить заявку' }))
@@ -404,7 +404,7 @@ test('«Подберите мне время» за родственника: т
   await waitForSlow(() => expect(cancelUrl).toContain('patientId=7'))
 })
 
-test('«＋ Комментарий врачу» при записи: подсказка «например: болит зуб слева», до 300 символов, уходит с заявкой', async () => {
+test('«Комментарий врачу» при записи: подсказка «например: болит зуб слева», до 300 символов, уходит с заявкой', async () => {
   fakeTelegram()
   let booked: Book | null = null
   backend(me({ doctors: [{ id: 1, fullName: 'Айгерим Садыкова', active: true, telegramLinked: false }] }), (body) => {
@@ -415,7 +415,7 @@ test('«＋ Комментарий врачу» при записи: подск�
   renderApp()
   await pickService(user, 'Хирургия', /Удаление зуба/)
   await pickSlot(user, tomorrow, '10:00')
-  await user.click(await screen.findByRole('button', { name: '＋ Комментарий врачу' }))
+  await user.click(await screen.findByRole('button', { name: 'Комментарий врачу' }))
   const box = screen.getByRole('textbox', { name: /^Комментарий врачу/ })
   expect(box).toHaveAttribute('placeholder', 'Например: болит зуб слева')
   expect(box).toHaveAttribute('maxlength', '300')

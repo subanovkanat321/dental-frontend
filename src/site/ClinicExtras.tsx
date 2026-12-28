@@ -1,4 +1,5 @@
 import { groupServices } from '../clinic/services'
+import { LineIcon } from '../layout/LineIcon'
 import { AMENITIES, audienceOf, starCounts } from '../lib/clinicSite'
 import { Band, SectionHead } from './ClinicSections'
 import { averageText, reviewDate } from './reviewText'
@@ -139,7 +140,7 @@ export function ClinicWhy({ d, lang, onBook }: { d: ClinicPage; lang: Lang; onBo
       </div>
       {banner && (
         <div className="cs-weekend cs-glass" role="note">
-          <span className="cs-weekend-icon" aria-hidden="true">🗓</span>
+          <span className="cs-weekend-icon" aria-hidden="true"><LineIcon name="calendar" size={22} /></span>
           <p><strong>{banner.title}</strong> {banner.text}</p>
           {onBook && <button type="button" className="btn primary cs-pill" onClick={onBook}>{t.book} →</button>}
         </div>

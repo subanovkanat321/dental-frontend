@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 
+import { LineIcon } from '../layout/LineIcon'
 import { ApiError } from '../api/client'
 import { nativePushOn } from '../native/push'
 import { telegram } from '../lib/telegram'
@@ -35,7 +36,7 @@ export function PatientPushCard({ t, patientLogin }: { t: T; patientLogin?: bool
   if (support === 'ios-install') {
     return (
       <section className="booking-card push-card" aria-label={t('pushTitle')}>
-        <p><strong>🔔 {t('pushTitle')}</strong></p>
+        <p className="pa-with-ico"><LineIcon name="bell" size={18} /><strong>{t('pushTitle')}</strong></p>
         <p className="hint">{t('pushIos')}</p>
       </section>
     )
@@ -62,7 +63,7 @@ export function PatientPushCard({ t, patientLogin }: { t: T; patientLogin?: bool
   if (view.here) {
     return (
       <section className="booking-card push-card on" aria-label={t('pushTitle')}>
-        <p role="status">🔔 {t('pushOn')}</p>
+        <p role="status" className="pa-with-ico"><LineIcon name="bell" size={18} />{t('pushOn')}</p>
         {error && <p className="error" role="alert">{error}</p>}
         <button type="button" className="link" disabled={busy} onClick={() => void run(disablePush)}>{t('pushOff')}</button>
       </section>
@@ -73,7 +74,7 @@ export function PatientPushCard({ t, patientLogin }: { t: T; patientLogin?: bool
       <p className="hint">{t('pushHint')}</p>
       {denied && <p className="error" role="alert">{t('pushDenied')}</p>}
       {error && <p className="error" role="alert">{error}</p>}
-      <button type="button" className="btn" disabled={busy} onClick={() => void run(() => enablePush(view))}>🔔 {t('pushEnable')}</button>
+      <button type="button" className="btn" disabled={busy} onClick={() => void run(() => enablePush(view))}>{t('pushEnable')}</button>
     </section>
   )
 }

@@ -6,6 +6,7 @@ import { Festive } from '../lib/Festive'
 import { languagesText, speaksMore } from '../lib/doctorLanguages'
 import { clinicCode, getJson, initials, channelSlug, promoCode, useSiteLang, withChannel, withPromo, type ClinicPage, type SiteDoctor, type SiteLang } from './web'
 import { cityName } from '../lib/clinicSearch'
+import { LineIcon } from '../layout/LineIcon'
 import { Loading } from '../layout/Loading'
 import { RatingBadge } from './Reviews'
 import { VERIFIED_TEXTS } from '../lib/verified'
@@ -299,7 +300,7 @@ export function ClinicSite() {
               <HeroVisual d={d} t={t} lang={lang} onTeam={toForm} onDoctor={bookWith} />
               <div className="cs-form cs-glass" id="forma" tabIndex={-1}>
                 <button type="button" className="cs-form-head" onClick={toForm}>
-                  <span className="cs-form-icon" aria-hidden="true">🗓</span>
+                  <span className="cs-form-icon" aria-hidden="true"><LineIcon name="calendar" size={22} /></span>
                   <span className="cs-form-head-text"><strong>{t.formTitle}</strong><span>{t.formSub}</span></span>
                   <span className="cs-go" aria-hidden="true">›</span>
                 </button>
@@ -315,13 +316,13 @@ export function ClinicSite() {
             <ClinicStats d={d} lang={lang} />
             <div className="cs-hero-facts">
               {open && <p className={`cs-open ${isOpen ? 'is-open' : 'is-closed'}`}><span className="cs-open-dot" aria-hidden="true" />{open}</p>}
-              {d.address && <p className="cs-hero-address">📍 {d.address}</p>}
+              {d.address && <p className="cs-hero-address cs-place"><LineIcon name="pin" size={16} />{d.address}</p>}
               <KidsFromNote d={d} lang={lang} />
             </div>
             {slot && <NearestSlot slot={slot} t={t} />}
             {!webBooking && (
               <div className="cs-hero-actions">
-                {online && <button type="button" className="btn primary" onClick={book}>🗓 {t.book}</button>}
+                {online && <button type="button" className="btn primary" onClick={book}><LineIcon name="calendar" size={18} />{t.book}</button>}
                 {wa && <a className="btn" data-tone="wa" href={wa} target="_blank" rel="noopener noreferrer">WhatsApp</a>}
               </div>
             )}
@@ -330,7 +331,7 @@ export function ClinicSite() {
       </section>
       {promo && (
         <div className="cs-wrap"><div className="cs-promo cs-glass" role="note" aria-label={t.promoTitle}>
-          <span className="cs-promo-icon" aria-hidden="true">🎁</span><p><strong>{t.promoTitle}.</strong> {t.promo(promo)}</p>
+          <span className="cs-promo-icon" aria-hidden="true"><LineIcon name="gift" size={24} /></span><p><strong>{t.promoTitle}.</strong> {t.promo(promo)}</p>
         </div></div>
       )}
       {(hasAbout || hasAmenities) && <ClinicAbout d={d} lang={lang} id="o-klinike" onBook={online ? book : null} />}

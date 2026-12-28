@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 
+import { LineIcon } from '../layout/LineIcon'
 import { brandInitial, clinicWaLink, hoursLine, openState, openText } from '../lib/clinicSite'
 import { waLink } from '../lib/phone'
 import { formatPhone } from '../lib/time'
@@ -104,7 +105,7 @@ export function ContactWidget({ info, lang, online, showBook, onBook }: {
     <div className={`cs-dock${showBook && online ? ' with-book' : ''}${online ? '' : ' no-book'}`}>
       {online && (
         <button type="button" className={`btn primary cs-dock-book${showBook ? '' : ' hidden'}`} tabIndex={showBook ? 0 : -1}
-          aria-hidden={!showBook} onClick={onBook}>🗓 {t.bookShort}</button>
+          aria-hidden={!showBook} onClick={onBook}><LineIcon name="calendar" size={18} />{t.bookShort}</button>
       )}
       {hasContacts && <>
         {open && (
@@ -120,7 +121,7 @@ export function ContactWidget({ info, lang, online, showBook, onBook }: {
               {info.instagram && <a className="cs-way ig" href={info.instagram} target="_blank" rel="noopener noreferrer"><IgIcon />{t.instagram}</a>}
               {phone && <a className="cs-way call" href={`tel:+${phone}`}><PhoneIcon />{t.call} <span className="num nowrap">{formatPhone(phone)}</span></a>}
             </div>
-            {online && <button type="button" className="btn primary cs-contact-book" onClick={() => { setOpen(false); onBook() }}>🗓 {t.book}</button>}
+            {online && <button type="button" className="btn primary cs-contact-book" onClick={() => { setOpen(false); onBook() }}><LineIcon name="calendar" size={18} />{t.book}</button>}
           </div>
         )}
         <button type="button" className="cs-contact-toggle" ref={toggle} aria-expanded={open} aria-haspopup="dialog"
@@ -156,9 +157,9 @@ export function ClinicFooter({ info, slogan, address, lang, more }: { info: Cont
           )}
         </div>
         <ul className="cs-footer-facts">
-          {address && <li><span aria-hidden="true">📍</span> {address}</li>}
-          {phone && <li><span aria-hidden="true">📞</span> <a href={`tel:+${phone}`} className="num">{formatPhone(phone)}</a></li>}
-          {hours && <li><span aria-hidden="true">🕘</span> {hours}</li>}
+          {address && <li className="cs-place"><LineIcon name="pin" size={16} />{address}</li>}
+          {phone && <li className="cs-place"><LineIcon name="phone" size={16} /><a href={`tel:+${phone}`} className="num">{formatPhone(phone)}</a></li>}
+          {hours && <li className="cs-place"><LineIcon name="clock" size={16} />{hours}</li>}
         </ul>
       </div>
       <div className="cs-wrap cs-footer-bottom">

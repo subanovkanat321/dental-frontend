@@ -120,30 +120,32 @@ test('поиск по услуге: цена «от», дешевле — выш
   expect(screen.getByText('Айгерим Садыкова, Нурлан Т. + ещё 1')).toBeInTheDocument()
   // Текущая клиника — отмечена
   await user.click(within(screen.getByRole('group', { name: 'Фильтры' })).getByRole('button', { name: 'Детский врач' }))
-  expect(screen.getByText('✓ вы записываетесь сюда')).toBeInTheDocument()
+  expect(screen.getByText('вы записываетесь сюда')).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Записаться: Улыбка' }))
   await waitForSlow(() => expect(chosen).toEqual([{ clinicId: 3 }]))
   // Запись с нуля — первый шаг «Что вас беспокоит?» (консультация и чистка есть в прайсе)
   expect(await screen.findByRole('heading', { name: 'Что вас беспокоит?' })).toBeInTheDocument()
 })
 
-test('пришёл в бот без ссылки клиники — сразу поиск; вкладка «Мои визиты» без записей зовёт в поиск', async () => {
+test('пришёл в бот без ссылки клиники — сразу поиск; «Главная», «Приёмы» и «＋» тоже ведут искать, а не записывают куда попало', async () => {
   fakeTelegram()
   backend(me({ clinicChoices: CHOICES }), [])
   const user = userEvent.setup()
   renderApp()
   expect(await screen.findByRole('heading', { level: 1, name: 'Найти стоматолога' })).toBeInTheDocument()
   const tabs = screen.getByRole('navigation', { name: 'Разделы' })
-  expect(within(tabs).getAllByRole('button').map((b) => b.textContent)).toEqual(['🏠Главная', '🔎Найти врача', '📅Мои визиты', '🌐Кабинет'])
-  expect(within(tabs).getByRole('button', { name: 'Найти врача' })).toHaveAttribute('aria-current', 'page')
-  await user.click(within(tabs).getByRole('button', { name: 'Мои визиты' }))
-  expect(await screen.findByText('Записей пока нет')).toBeInTheDocument()
-  expect(within(tabs).getByRole('button', { name: 'Мои визиты' })).toHaveAttribute('aria-current', 'page')
-  await user.click(screen.getByRole('button', { name: /Найти стоматолога/ }))
+  await user.click(within(tabs).getByRole('link', { name: 'Главная' }))
+  await user.click(within(await screen.findByRole('region', { name: 'Записей пока нет' })).getByRole('button', { name: 'Найти стоматолога' }))
+  expect(await screen.findByRole('heading', { level: 1, name: 'Найти стоматолога' })).toBeInTheDocument()
+  await user.click(within(tabs).getByRole('link', { name: 'Приёмы' }))
+  await user.click(await screen.findByRole('button', { name: 'Найти стоматолога' }))
+  expect(await screen.findByRole('heading', { level: 1, name: 'Найти стоматолога' })).toBeInTheDocument()
+  await user.click(within(tabs).getByRole('link', { name: 'Главная' }))
+  await user.click(within(tabs).getByRole('link', { name: 'Записаться' }))
   expect(await screen.findByRole('heading', { level: 1, name: 'Найти стоматолога' })).toBeInTheDocument()
 })
 
-test('вкладки: «Главная» с записью, «Мои визиты» — запись, «Найти врача» — поиск; без лишних кнопок «Кабинет» внизу экрана', async () => {
+test('поиск из «Клиник и врачей»: «Назад» — туда же; раздел подсвечен', async () => {
   fakeTelegram()
   const booking = { id: 9, startAt: AT, status: 'SCHEDULED', doctorId: 1, serviceName: 'Чистка', patientId: 0, self: true, waiting: false } satisfies Schemas['BookingViewsBooking']
   backend(me({ booking, bookings: [booking] }), [])
@@ -151,15 +153,13 @@ test('вкладки: «Главная» с записью, «Мои визит�
   renderApp()
   expect(await screen.findByRole('heading', { name: 'Ваш ближайший приём' })).toBeInTheDocument()
   const tabs = screen.getByRole('navigation', { name: 'Разделы' })
-  expect(within(tabs).getByRole('button', { name: 'Главная' })).toHaveAttribute('aria-current', 'page')
-  await user.click(within(tabs).getByRole('button', { name: 'Мои визиты' }))
-  expect(await screen.findByRole('heading', { name: 'Ваша запись' })).toBeInTheDocument()
-  expect(within(tabs).getByRole('button', { name: 'Мои визиты' })).toHaveAttribute('aria-current', 'page')
-  expect(screen.getAllByRole('button', { name: /Кабинет/ })).toHaveLength(1)
-  await user.click(within(tabs).getByRole('button', { name: 'Найти врача' }))
+  await user.click(within(tabs).getByRole('link', { name: 'Ещё' }))
+  await user.click(await screen.findByRole('link', { name: /^Клиники и врачи/ }))
+  await user.click(await screen.findByRole('button', { name: /^Найти врача/ }))
   expect(await screen.findByRole('heading', { level: 1, name: 'Найти стоматолога' })).toBeInTheDocument()
-  await user.click(within(tabs).getByRole('button', { name: 'Мои визиты' }))
-  expect(await screen.findByRole('heading', { name: 'Ваша запись' })).toBeInTheDocument()
+  expect(within(tabs).getByRole('link', { name: 'Ещё' })).toHaveAttribute('aria-current', 'page')
+  await user.click(screen.getByRole('button', { name: 'Назад' }))
+  expect(await screen.findByRole('heading', { level: 1, name: 'Клиники и врачи' })).toBeInTheDocument()
 })
 
 test('кыргызча: вкладки, «Свободно сегодня» и поиск', async () => {
@@ -169,7 +169,7 @@ test('кыргызча: вкладки, «Свободно сегодня» и �
   renderApp()
   expect(await screen.findByRole('heading', { level: 1, name: 'Тиш дарыгерин табуу' })).toBeInTheDocument()
   const tabs = screen.getByRole('navigation', { name: 'Бөлүмдөр' })
-  expect(within(tabs).getAllByRole('button').map((b) => b.textContent)).toEqual(['🏠Башкы бет', '🔎Дарыгер табуу', '📅Визиттерим', '🌐Кабинет'])
+  expect(within(tabs).getAllByRole('link').map((a) => a.getAttribute('aria-label') ?? a.textContent)).toEqual(['Башкы бет', 'Кабылдоо', 'Жазылуу', 'Үй-бүлө', 'Дагы'])
   const free = await screen.findByRole('region', { name: /Тиш ооруйбу\? Бүгүн бош убакыт/ })
   expect(within(free).getByText('Эртең')).toBeInTheDocument()
   expect(within(free).getByText(/500 сомдон баштап/)).toBeInTheDocument()
@@ -177,7 +177,7 @@ test('кыргызча: вкладки, «Свободно сегодня» и �
   expect(screen.getByRole('button', { name: 'Жазылуу: Улыбка' })).toBeInTheDocument()
 })
 
-test('этап 3а: акция клиники — бейдж и строка, фильтр «🎁 Акции»', async () => {
+test('этап 3а: акция клиники — бейдж и строка, фильтр «Акции»', async () => {
   fakeTelegram()
   window.history.replaceState(null, '', '/?screen=find')
   backend(me(), [])
@@ -188,11 +188,11 @@ test('этап 3а: акция клиники — бейдж и строка, ф
   await screen.findByRole('heading', { name: 'Ак-Тиш' })
   expect(screen.getByText('Детский осмотр перед школой −20%', { exact: false })).toBeInTheDocument()
   expect(screen.getByText('до 31.12 · промокод SCHOOL')).toBeInTheDocument()
-  await user.click(within(screen.getByRole('group', { name: 'Фильтры' })).getByRole('button', { name: '🎁 Акции' }))
+  await user.click(within(screen.getByRole('group', { name: 'Фильтры' })).getByRole('button', { name: 'Акции' }))
   expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Ак-Тиш'])
 })
 
-test('этап 3а: «📍 Рядом со мной» — геопозиция Telegram, ближе — выше; чип «Рассрочка»', async () => {
+test('этап 3а: «Рядом со мной» — геопозиция Telegram, ближе — выше; чип «Рассрочка»', async () => {
   fakeTelegram()
   const lm = { isInited: false, init: (cb?: () => void) => { lm.isInited = true; cb?.() },
     getLocation: (cb: (d: { latitude: number; longitude: number } | null) => void) => cb({ latitude: 40.53, longitude: 72.8 }) }
@@ -204,7 +204,7 @@ test('этап 3а: «📍 Рядом со мной» — геопозиция T
   const user = userEvent.setup()
   renderApp()
   await screen.findByRole('heading', { name: 'Ак-Тиш' })
-  await user.click(within(screen.getByRole('group', { name: 'Фильтры' })).getByRole('button', { name: '📍 Рядом со мной' }))
+  await user.click(within(screen.getByRole('group', { name: 'Фильтры' })).getByRole('button', { name: 'Рядом со мной' }))
   await waitForSlow(() => expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Улыбка', 'Стоматология «Тест»', 'Ак-Тиш']))
   expect(screen.getByText('300 м от вас')).toBeInTheDocument()
   expect(screen.getAllByText('Рассрочка')).toHaveLength(2)

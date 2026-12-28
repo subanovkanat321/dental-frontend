@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 
 import type { Schemas } from '../api/client'
+import { LineIcon, type LineIconName } from '../layout/LineIcon'
 import { cityName } from '../lib/clinicSearch'
 import { CONCERN_EXAMPLES, matchConcern, type ConcernMatch } from '../lib/concern'
 import { useNearMe } from '../lib/nearMe'
@@ -292,7 +293,7 @@ export function ClinicPicker({ clinics, topics, lang, city, cities, onCity, host
     }
   })(relaxed)
   // Что выбрано — строкой над подборкой: после прокрутки видно, под что она
-  const chosen = [topicLabel, preset && `${PRESET_ICON[preset]} ${presetName}`].filter(Boolean).join(' · ')
+  const chosen = [topicLabel, preset && presetName].filter(Boolean).join(' · ')
   const bookUrl = (c: DirectoryClinic, slot: FreeSlot | null) => (preset === 'today' && slot?.bookingUrl) || c.bookingUrl || c.ownBookingUrl || `${c.pageUrl}#book`
 
   // Подборка — странице со своим списком: только когда что-то поменялось (ключ); последняя версия — в ref (пишем в эффекте)
@@ -329,7 +330,7 @@ export function ClinicPicker({ clinics, topics, lang, city, cities, onCity, host
           </div>
         ) : cities.length === 1 && (
           // Город в каталоге один — выбирать нечего, просто видно, где ищем
-          <p className="finder-one-city"><span aria-hidden="true">📍</span> {cityName(cities[0]!.city, lang)}</p>
+          <p className="finder-one-city"><LineIcon name="pin" size={18} />{cityName(cities[0]!.city, lang)}</p>
         )}
 
         <form className="finder-concern" onSubmit={submit} role="search" aria-label={t.concern}>
@@ -388,7 +389,7 @@ export function ClinicPicker({ clinics, topics, lang, city, cities, onCity, host
           <div className="finder-presets" role="group" aria-labelledby="finder-presets">
             {available.map((k) => (
               <button key={k} type="button" aria-pressed={preset === k} aria-busy={k === 'near' && near.state.status === 'asking'} onClick={() => { if (preset !== k) nudge(barRef); choose(k) }}>
-                <span aria-hidden="true">{PRESET_ICON[k]}</span> {k === 'near' && near.state.status === 'asking' ? t.nearAsking : p.presets[k]}
+                <LineIcon name={PRESET_ICON[k]} size={18} />{k === 'near' && near.state.status === 'asking' ? t.nearAsking : p.presets[k]}
               </button>
             ))}
             {busy && <button type="button" className="finder-reset" onClick={reset}>{t.reset}</button>}
@@ -454,7 +455,7 @@ export function ClinicPicker({ clinics, topics, lang, city, cities, onCity, host
   )
 }
 
-/** Значок у кнопки — узнать с одного взгляда (правило эмодзи DESIGN.md: у кнопок действий можно). */
-const PRESET_ICON: Record<PresetKey, string> = {
-  cheap: '💸', rating: '⭐', near: '📍', today: '🕐', evening: '🌙', weekend: '📅', installments: '💳', kids: '🧒', ky: '🗣', en: '🗣',
+/** Значок у кнопки — узнать с одного взгляда; линейные, как в приложении пациента (2026-12-27). */
+const PRESET_ICON: Record<PresetKey, LineIconName> = {
+  cheap: 'tag', rating: 'star', near: 'pin', today: 'clock', evening: 'moon', weekend: 'calendar', installments: 'wallet', kids: 'family', ky: 'globe', en: 'globe',
 }

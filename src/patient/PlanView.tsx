@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 
+import { LineIcon } from '../layout/LineIcon'
 import type { Schemas } from '../api/client'
 import { ContactLinks } from '../lib/ContactLinks'
 import { PlanFormula } from '../medical/PlanFormula'
@@ -32,7 +33,7 @@ const dayOf = (instant: string) => day(dateOf(instant))
 /**
  * План лечения глазами пациента (V140): этапы, процедуры и цены, итоги, срок и «цены действительны
  * до», кнопки «Согласен» / «Есть вопрос» / «Записаться на 1-й этап». Врач отметил срочность этапов (V267) — процедуры
- * группами «🔴 Срочно / 🟡 Желательно / 🟢 Можно позже» с суммой группы (с сервера), у процедуры — «этап 2», если этапов несколько. Один и тот же вид в Mini App
+ * группами «Срочно / Желательно / Можно позже» с суммой группы (с сервера), у процедуры — «этап 2», если этапов несколько. Один и тот же вид в Mini App
  * (PatientApp) и на странице по ссылке из WhatsApp (site/PlanPage) — запросы делает тот, кто вставил.
  *
  * @param onBook нет — кнопки записи нет (на странице по ссылке записываются в боте или по телефону)
@@ -65,7 +66,7 @@ export function PlanView({ plan, t, lang = 'ru', onAgree, onAsk, onBook, onBookN
   // Скидка этапов (V257): итог — к оплате; цена до скидки — итог + скидка
   const discount = (variant ? variant.discountSom : plan.discountSom) ?? 0
   const chart = variant ? variant.chart : plan.chart
-  // Срочность (V267): сервер прислал суммы групп — процедуры группами «🔴 Срочно · 12 000 сом»; нет — по этапам, как раньше
+  // Срочность (V267): сервер прислал суммы групп — процедуры группами «Срочно · 12 000 сом»; нет — по этапам, как раньше
   const priorities = variant ? variant.priorities : plan.priorities
   const agreed = Boolean(plan.agreedAt)
   const [tooth, setTooth] = useState<number | null>(null)
@@ -86,16 +87,17 @@ export function PlanView({ plan, t, lang = 'ru', onAgree, onAsk, onBook, onBookN
   const label = (n: number, name?: string | null) => `${t('planVariant', { n })}${name ? ` — ${name}` : ''}`
   return (
     <div className="plan-view">
-      <h1>{t('planTitle')}</h1>
-      {plan.forName && <p className="hint">{t('planFor', { name: plan.forName })}</p>}
-      <p className="hint">{[plan.clinicName, plan.doctorName ? t('planDoctor', { name: plan.doctorName }) : null].filter(Boolean).join(' · ')}</p>
-      {/* «Что это за лечение» (V390): объяснение простыми словами — врач проверил и сохранил его с «показать пациенту» */}
-      {plan.explanation && (
-        <section className="plan-view-explain" aria-label={t('planExplain')}>
-          <h2>💬 {t('planExplain')}</h2>
-          <p>{plan.explanation}</p>
-        </section>
-      )}
+      <header className="plan-view-head">
+        <h1>{t('planTitle')}</h1>
+        {plan.forName && <p className="hint">{t('planFor', { name: plan.forName })}</p>}
+        <p className="hint">{[plan.clinicName, plan.doctorName ? t('planDoctor', { name: plan.doctorName }) : null].filter(Boolean).join(' · ')}</p>
+        {(plan.duration || plan.validUntil) && (
+          <ul className="plan-view-facts">
+            {plan.duration && <li><LineIcon name="clock" size={18} /><span>{t('planDuration', { d: plan.duration })}</span></li>}
+            {plan.validUntil && <li><LineIcon name="calendar" size={18} /><span>{t('planValid', { date: day(plan.validUntil) })}</span></li>}
+          </ul>
+        )}
+      </header>
       {choosing && (
         <>
           <p className="plan-view-intro">{t('planVariants')}</p>
@@ -110,39 +112,55 @@ export function PlanView({ plan, t, lang = 'ru', onAgree, onAsk, onBook, onBookN
           </div>
         </>
       )}
-      {plan.chosenNumber != null && <p className="tone-ok plan-view-chosen">✅ {t('planChosen', { v: label(plan.chosenNumber, plan.chosenName) })}</p>}
-      <PlanProgress plan={plan} t={t} onBook={onBookNext} busy={busy} />
-      {chart && <PlanTeeth key={variant?.id ?? 0} chart={chart} stages={stages} t={t} lang={lang} selected={tooth} onSelect={(n) => { setAuto3d(null); setTooth((cur) => (cur === n ? null : n)) }} auto3d={auto3d} />}
-      {priorities?.length ? <PriorityGroups stages={stages} groups={priorities} t={t} tooth={tooth} lang={lang} onTooth={showTooth3d} canTooth={toothHas3d} />
-        : <Stages stages={stages} t={t} tooth={tooth} lang={lang} onTooth={showTooth3d} canTooth={toothHas3d} />}
-      {/* Группы срочности — не по этапам: памятки этапов отдельным блоком */}
-      {priorities?.length ? <MemosByStage stages={stages} t={t} /> : null}
-      {total > 0 && discount > 0 && (
-        <div className="plan-view-total plan-view-discount">
-          <p>{variant ? t('planVariantTotal') : t('planTotal')}: <s className="num">{somText(total + discount)}</s></p>
-          <p>{t('planDiscount')}: <span className="num">−{somText(discount)}</span></p>
-          <p>{t('planWithDiscount')}: <b className="num">{somText(total)}</b></p>
+      {plan.chosenNumber != null && <p className="tone-ok plan-view-chosen plan-view-line"><LineIcon name="check" size={18} />{t('planChosen', { v: label(plan.chosenNumber, plan.chosenName) })}</p>}
+      <div className={chart?.teeth?.length ? 'plan-view-body has-teeth' : 'plan-view-body'}>
+        <div className="plan-view-side">
+          {/* «Что это за лечение» (V390): объяснение простыми словами — врач проверил и сохранил его с «показать пациенту» */}
+          {plan.explanation && (
+            <section className="plan-view-explain" aria-label={t('planExplain')}>
+              <h2>{t('planExplain')}</h2>
+              <p>{plan.explanation}</p>
+            </section>
+          )}
+          <PlanProgress plan={plan} t={t} onBook={onBookNext} busy={busy} />
+          {chart && <PlanTeeth key={variant?.id ?? 0} chart={chart} stages={stages} t={t} lang={lang} selected={tooth} onSelect={(n) => { setAuto3d(null); setTooth((cur) => (cur === n ? null : n)) }} auto3d={auto3d} />}
         </div>
-      )}
-      {total > 0 && discount === 0 && <p className="plan-view-total">{variant ? t('planVariantTotal') : t('planTotal')}: <b className="num">{somText(total)}</b></p>}
-      {plan.installments?.length ? <Installments list={plan.installments} t={t} /> : null}
-      {plan.files?.length && (fileUrl || onFile) ? <PlanFiles files={plan.files} t={t} many={stages.length > 1} fileUrl={fileUrl} onFile={onFile} /> : null}
-      {plan.duration && <p>{t('planDuration', { d: plan.duration })}</p>}
-      {plan.validUntil && <p>{t('planValid', { date: day(plan.validUntil) })}</p>}
-      <p className="hint small">{t('planNote')}</p>
-      {agreed && <p className="tone-ok" role="status">✅ {t('planAgreed', { date: dayOf(plan.agreedAt!) })}</p>}
-      {!agreed && plan.questionAt && <p className="hint" role="status">{t('planAsked')}</p>}
-      <div className="plan-view-actions">
+        <div className="plan-view-steps">
+          {priorities?.length ? <PriorityGroups stages={stages} groups={priorities} t={t} tooth={tooth} lang={lang} onTooth={showTooth3d} canTooth={toothHas3d} />
+            : <Stages stages={stages} t={t} tooth={tooth} lang={lang} onTooth={showTooth3d} canTooth={toothHas3d} />}
+          {/* Группы срочности — не по этапам: памятки этапов отдельным блоком */}
+          {priorities?.length ? <MemosByStage stages={stages} t={t} /> : null}
+          {stages.some((st) => st.memos?.length) && <p className="hint small">{t('planMemoNote')}</p>}
+          {plan.installments?.length ? <Installments list={plan.installments} t={t} /> : null}
+          {plan.files?.length && (fileUrl || onFile) ? <PlanFiles files={plan.files} t={t} many={stages.length > 1} fileUrl={fileUrl} onFile={onFile} /> : null}
+          <p className="hint small">{t('planNote')}</p>
+          {!agreed && plan.questionAt && <p className="hint plan-view-line" role="status"><LineIcon name="check" size={18} />{t('planAsked')}</p>}
+          <div className="plan-view-actions">
+            {!agreed && onBook && !nextInProgress && <button type="button" className="btn" onClick={onBook}><LineIcon name="calendar" size={18} />{t('planBook')}</button>}
+            {!agreed && !plan.questionAt && <button type="button" className="btn" disabled={busy} onClick={onAsk}><LineIcon name="chat" size={18} />{t('planAsk')}</button>}
+            <ContactLinks className={null} phones={plan.phones} whatsapp={plan.whatsappPhone} texts={{ call: t('call'), whatsapp: t('writeWhatsapp') }} />
+          </div>
+        </div>
+      </div>
+      {/* Итог и главное действие вместе; пока план не согласован — всегда на виду внизу экрана (planView.css) */}
+      <div className={agreed ? 'plan-view-foot' : 'plan-view-foot is-sticky'}>
+        {error && <p className="error" role="alert">{error}</p>}
+        {total > 0 && discount > 0 && (
+          <div className="plan-view-total plan-view-discount">
+            <p>{variant ? t('planVariantTotal') : t('planTotal')}: <s className="num">{somText(total + discount)}</s></p>
+            <p>{t('planDiscount')}: <span className="num">−{somText(discount)}</span></p>
+            <p>{t('planWithDiscount')}: <b className="num">{somText(total)}</b></p>
+          </div>
+        )}
+        {total > 0 && discount === 0 && <p className="plan-view-total">{variant ? t('planVariantTotal') : t('planTotal')}: <b className="num">{somText(total)}</b></p>}
+        {agreed && <p className="tone-ok plan-view-line" role="status"><LineIcon name="check" size={18} />{t('planAgreed', { date: dayOf(plan.agreedAt!) })}</p>}
         {!agreed && (
           <button type="button" className="btn primary" disabled={busy} onClick={() => onAgree(variant?.id)}>
             {variant ? `${t('planChoose')}: ${label(variant.number, variant.name)}` : t('planAgree')}
           </button>
         )}
-        {onBook && !nextInProgress && <button type="button" className={agreed ? 'btn primary' : 'btn'} onClick={onBook}>{t('planBook')}</button>}
-        {!agreed && !plan.questionAt && <button type="button" className="btn" disabled={busy} onClick={onAsk}>{t('planAsk')}</button>}
+        {agreed && onBook && !nextInProgress && <button type="button" className="btn primary" onClick={onBook}><LineIcon name="calendar" size={18} />{t('planBook')}</button>}
       </div>
-      {error && <p className="error" role="alert">{error}</p>}
-      <ContactLinks phones={plan.phones} whatsapp={plan.whatsappPhone} texts={{ call: t('call'), whatsapp: t('writeWhatsapp') }} />
     </div>
   )
 }
@@ -159,11 +177,10 @@ function StageMemos({ memos, t }: { memos?: Memo[] | null; t: T }) {
     <div className="plan-view-memos">
       {memos.map((m) => (
         <details key={m} className="plan-view-memo">
-          <summary>📝 {t('planMemo')}: {t(`planMemo${m}`)}</summary>
+          <summary><LineIcon name="note" size={18} />{t('planMemo')}: {t(`planMemo${m}`)}</summary>
           <p>{t(`planMemo${m}Text`)}</p>
         </details>
       ))}
-      <p className="hint small">{t('planMemoNote')}</p>
     </div>
   )
 }
@@ -233,7 +250,7 @@ function Installments({ list, t }: { list: Installment[]; t: T }) {
         {list.map((i) => (
           <li key={i.number} className={i.paid ? 'paid' : i.overdue ? 'overdue' : undefined}>
             <span><span className="num">{day(i.dueOn)}</span> · <span className={i.paid ? 'tone-ok' : 'hint'}>
-              {i.paid ? `✅ ${t('planInstallmentPaid')}` : i.paidSom > 0 ? t('planInstallmentPartly', { som: somText(i.paidSom) })
+              {i.paid ? t('planInstallmentPaid') : i.paidSom > 0 ? t('planInstallmentPartly', { som: somText(i.paidSom) })
                 : i.overdue ? t('planInstallmentOverdue') : t('planInstallmentDue')}</span></span>
             <b className="num nowrap">{somText(i.amountSom)}</b>
           </li>
@@ -290,8 +307,7 @@ function PriorityGroups({ stages, groups, t, tooth, lang, onTooth, canTooth }: {
             <ul>
               {mine.map((item, i) => (
                 <li key={i} className={item.tooth != null && item.tooth === tooth ? 'selected' : undefined}>
-                  <span>{item.tooth ? <b>{t('planTooth', { n: item.tooth })} · </b> : null}{item.title}<Canals item={item} t={t} /><PlanItemStory title={item.title} lang={lang} tooth={item.tooth} onTooth={canTooth?.(item.tooth ?? 0) ? onTooth : undefined} />
-                    {many && <span className="hint small"> · {t('planChartStages', { n: item.stage })}</span>}</span>
+                  <span>{item.tooth ? <b>{t('planTooth', { n: item.tooth })} · </b> : null}{item.title}<Canals item={item} t={t} />{many && <span className="hint small nowrap"> · {t('planChartStages', { n: item.stage })}</span>}<PlanItemStory title={item.title} lang={lang} tooth={item.tooth} onTooth={canTooth?.(item.tooth ?? 0) ? onTooth : undefined} /></span>
                   <Price item={item} t={t} />
                 </li>
               ))}
@@ -419,7 +435,7 @@ function ToothSteps({ n, now, stages, t, lang, onClose, autoK }: {
       <ul>
         {items.map((item, i) => (
           <li key={i}>
-            <span>{item.title}<Canals item={item} t={t} />{many && <span className="hint small"> · {t('planChartStages', { n: item.stage })}</span>}</span>
+            <span>{item.title}<Canals item={item} t={t} />{many && <span className="hint small nowrap"> · {t('planChartStages', { n: item.stage })}</span>}</span>
             <Price item={item} t={t} />
           </li>
         ))}

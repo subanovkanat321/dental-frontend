@@ -75,7 +75,7 @@ afterEach(() => {
   window.history.replaceState(null, '', '/')
 })
 
-test('выключено: подсказка и «🔔 Включить уведомления» — разрешение, подписка ключом сервера, «включены»; «Выключить» — только на сервере', async () => {
+test('выключено: подсказка и «Включить уведомления» — разрешение, подписка ключом сервера, «включены»; «Выключить» — только на сервере', async () => {
   const browser = pushBrowser()
   const calls = backend()
   renderCard()
@@ -84,7 +84,7 @@ test('выключено: подсказка и «🔔 Включить увед
   // Состояние спрашивается POST-ом: адрес подписки — не в URL
   expect(calls[0]).toEqual({ path: 'status', body: {} })
 
-  await userEvent.click(within(card).getByRole('button', { name: '🔔 Включить уведомления' }))
+  await userEvent.click(within(card).getByRole('button', { name: 'Включить уведомления' }))
   expect(browser.requestPermission).toHaveBeenCalled()
   expect(browser.subscribe).toHaveBeenCalledWith(expect.objectContaining({ userVisibleOnly: true }))
   expect(await screen.findByRole('status')).toHaveTextContent('Уведомления о записи включены на этом устройстве')
@@ -92,7 +92,7 @@ test('выключено: подсказка и «🔔 Включить увед
 
   const live = browser.current()
   await userEvent.click(screen.getByRole('button', { name: 'Выключить уведомления' }))
-  expect(await screen.findByRole('button', { name: '🔔 Включить уведомления' })).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: 'Включить уведомления' })).toBeInTheDocument()
   expect(calls.at(-1)).toEqual({ path: 'unsubscribe', body: { endpoint: ENDPOINT } })
   // Подписку у браузера не трогаем: в этом же браузере её может держать CRM сотрудника
   expect(live?.unsubscribe).not.toHaveBeenCalled()
@@ -110,7 +110,7 @@ test('разрешение запрещено — как разрешить; н�
   const browser = pushBrowser({ answer: 'denied' })
   const calls = backend()
   renderCard()
-  await userEvent.click(await screen.findByRole('button', { name: '🔔 Включить уведомления' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Включить уведомления' }))
   expect(await screen.findByRole('alert')).toHaveTextContent('Разрешите их для tish.kg')
   expect(browser.subscribe).not.toHaveBeenCalled()
   expect(calls.map((c) => c.path)).toEqual(['status'])
@@ -151,7 +151,7 @@ test('по-кыргызски', async () => {
   pushBrowser()
   backend()
   renderCard('ky')
-  expect(await screen.findByRole('button', { name: '🔔 Билдирмелерди күйгүзүү' })).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: 'Билдирмелерди күйгүзүү' })).toBeInTheDocument()
 })
 
 const patient = (extra: Partial<Me> = {}): Me => ({
@@ -176,6 +176,7 @@ test('«Выйти» на сайте сначала отключает увед�
   window.history.replaceState(null, '', '/my')
   const user = userEvent.setup()
   renderApp()
+  await user.click(await screen.findByRole('link', { name: 'Профиль' }))
   await user.click(await screen.findByRole('button', { name: 'Выйти' }))
   await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Выйти' }))
   await waitForSlow(() => expect(assign).toHaveBeenCalledWith('/my'))

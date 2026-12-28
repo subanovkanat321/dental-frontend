@@ -442,6 +442,11 @@ export const server = setupServer(
   http.get('*/api/patient/plans', () => HttpResponse.json([] satisfies Schemas['PlanOffersPatientPlan'][])),
   // «Моя улыбка» и «Для вас» на главной: по умолчанию визитов нет; вечернее напоминание о чистке выключено
   http.get('*/api/patient/smile', () => HttpResponse.json({ reminders: false, clinics: [], checkups: [] } satisfies Schemas['MySmileView'])),
+  http.get('*/api/patient/documents', () => HttpResponse.json({ payments: [], contracts: [], prescriptions: [], works: [], images: [] } satisfies Schemas['PatientDocumentsView'])),
+  http.get('*/api/patient/health', () => HttpResponse.json({ cards: [] } satisfies Schemas['MyHealthView'])),
+  http.get('*/api/patient/braces', () => HttpResponse.json({ cards: [] } satisfies Schemas['MyBracesView'])),
+  http.get('*/api/patient/news', () => HttpResponse.json({ news: [], subscribed: false } satisfies Schemas['NewsControllerPatientNews'])),
+  http.get('*/api/patient/platform-info', () => HttpResponse.json({ accessLog: false, accessNotify: false, accessRequiresGrant: false } satisfies Schemas['PlatformInfoInfo'])),
   http.get('*/api/patient/brush-reminder', () => HttpResponse.json({ enabled: false, hour: 21 } satisfies Schemas['BrushReminderView'])),
   // PDF плана (собирает сервер) — «%PDF-» хватает: окна «Отправить листом» и «Отправить план пациенту» грузят его заранее
   http.post('*/api/patients/:id/plan/pdf', () => new HttpResponse(new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d]), {

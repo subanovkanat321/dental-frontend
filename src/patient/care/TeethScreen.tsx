@@ -3,7 +3,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 
 import { api, unwrap } from '../../api/client'
 import { dateOf } from '../../lib/time'
-import { BackButton } from '../../lib/MainButton'
+import { LineIcon } from '../../layout/LineIcon'
 import { Loading } from '../../layout/Loading'
 import { EmptyState } from '../../layout/EmptyState'
 import { PlanFormula } from '../../medical/PlanFormula'
@@ -16,7 +16,9 @@ import { treatmentStory } from '../../medical/bigToothText'
 import { planKind } from '../../medical/planKinds'
 import { WhyTreat } from '../../medical/WhyTreat'
 import { whyKinds } from '../../medical/whyText'
-import { dateYear, serviceEmoji, type Lang, type T } from '../i18n'
+import { callName } from '../app/names'
+import { PaHead } from '../app/ui'
+import { dateYear, type Lang, type T } from '../i18n'
 import { PlanWorkLegend } from '../../medical/PlanWorkLegend'
 import { PatientArch, PatientProstheses, PatientViewSwitch } from '../PlanArch'
 import { prosthesisName, prosthesisOf, type ArchProsthesisData } from '../planProsthesis'
@@ -25,27 +27,25 @@ import { jawSlots } from '../../jaw3d/model'
 import { patientWork, planWorkTexts } from '../planWork'
 import { asState, hasTeeth, mouthsOf, stateNow, type Mouth, type PlanTooth } from './mouths'
 import '../planView.css'
+import './care.css'
 
 // three.js и модель зуба — своим чанком, только когда открыли «3D: как это было»
 const PlanTooth3d = lazy(() => import('../PlanTooth3d'))
-import './care.css'
 
 function toothName(n: number, lang: Lang, t: T): string {
   if (n >= 51) return t('teethPrimary', { n })
   return toothTitle(n, lang)
 }
 
-/**
- * «🦷 Мои зубы» (2026-12-02): зубная формула пациента — что сделано (по визитам во всех клиниках) и что в плане (зубы в
- * рамке), нажал на зуб — его история: когда, что стало, услуга, врач, клиника — и этапы плана с этим зубом. Свои и семьи
- * (чипы). Рисунок — как в плане лечения: «Дуга» (PatientArch) по умолчанию или «Ряды» (PlanFormula); чанк CRM не тянет.
- */
 /** Человек без записей по зубам: пустая история, здоровая формула. */
 const EMPTY_MOUTH: Mouth = { key: 'empty', name: null, history: new Map() }
 
-export function TeethScreen({ t, lang, back, onPlan, onBook }: {
-  t: T; lang: Lang; back: (() => void) | null; onPlan: (id: number) => void; onBook: () => void
-}) {
+/**
+ * «Мои зубы» (2026-12-02): зубная формула пациента — что сделано (по визитам во всех клиниках) и что в плане (зубы в
+ * рамке), нажал на зуб — его история: когда, что стало, услуга, врач, клиника — и этапы плана с этим зубом. Свои и семьи
+ * (чипы). Рисунок — как в плане лечения: «Дуга» (PatientArch) по умолчанию или «Ряды» (PlanFormula); чанк CRM не тянет.
+ */
+export function TeethScreen({ t, lang, onPlan, onBook }: { t: T; lang: Lang; onPlan: (id: number) => void; onBook: () => void }) {
   const smile = useQuery({ queryKey: ['patient-smile'], queryFn: () => unwrap(api.GET('/api/patient/smile')) })
   const plans = useQuery({ queryKey: ['patient-plans'], queryFn: () => unwrap(api.GET('/api/patient/plans')) })
   const mouths = mouthsOf(smile.data, plans.data).filter(hasTeeth)
@@ -55,15 +55,8 @@ export function TeethScreen({ t, lang, back, onPlan, onBook }: {
   // Записей ещё нет — всё равно показываем зубы: здоровая формула и «Все зубы в 3D» (владелец, 2026-12-19: «будет полезно»)
   const shown = m ?? (smile.isSuccess && !plans.isPending ? EMPTY_MOUTH : undefined)
   return (
-    <section className="screen care-teeth">
-      <BackButton onBack={back} />
-      <div className="hero">
-        <span className="care-hero-mark" aria-hidden="true">🦷</span>
-        <div>
-          <h1>{t('teethTitle')}</h1>
-          <p>{t('teethSub')}</p>
-        </div>
-      </div>
+    <section className="screen pa-page care-teeth">
+      <PaHead title={t('teethTitle')} sub={t('teethSub')} />
       {smile.isPending && <Loading text={t('loading')} offlineText={t('offlineWait')} />}
       {(smile.error || plans.error) && <p className="error" role="alert">{t('noConnection')}</p>}
       {smile.isSuccess && !m && (
@@ -75,12 +68,12 @@ export function TeethScreen({ t, lang, back, onPlan, onBook }: {
         <div className="source-chips" role="group" aria-label={t('teethWho')}>
           {mouths.map((x) => (
             <button key={x.key} type="button" className="source-chip" aria-pressed={x === m}
-              onClick={() => { setWho(x.key); setTooth(null) }}>{x.name ?? t('smileYou')}</button>
+              onClick={() => { setWho(x.key); setTooth(null) }}>{x.name ? callName(x.name) : t('smileYou')}</button>
           ))}
         </div>
       )}
       {shown && <Mouth key={shown.key} m={shown} t={t} lang={lang} tooth={tooth} onTooth={setTooth} onPlan={onPlan} />}
-      {m && <p className="hint smile-only">🔒 {t('teethOnly')}</p>}
+      {m && <p className="pa-hint pa-only"><LineIcon name="shield" size={16} />{t('teethOnly')}</p>}
     </section>
   )
 }
@@ -131,51 +124,55 @@ function Mouth({ m, t, lang, tooth, onTooth, onPlan }: {
             )
           }} />
       )}
-      <div className="plan-view care-teeth-chart">
-        <div className="plan-view-teeth-head">
-          <h2>{t('teethChart')}</h2>
-          <PatientViewSwitch t={t} />
-        </div>
-        {view === 'arch' ? (
-          <section className="plan-chart plan-arch" aria-label={t('teethChart')}>
-            <PatientArch dentition={dentition} teeth={charted} t={t} selected={tooth} onSelect={(n) => onTooth(tooth === n ? null : n)}
-              focus={numbers} hint={t('teethArchHint')} prostheses={chart?.prostheses}
-              info={(n) => {
-                const inPlan = planned.has(n)
-                const st = planTeeth.get(n)?.stages ?? []
-                const state = teeth.find((x) => x.number === n)?.state
-                const label = [toothName(n, lang, t), state && state !== 'HEALTHY' ? t(`tooth${state}`) : null, inPlan ? t('planChartPlanned') : null,
-                  inPlan && st.length ? st.map((x) => t('planChartStages', { n: x })).join(', ') : null].filter(Boolean).join(' · ')
-                return { label, planned: inPlan, stage: inPlan && manyStages && st.length ? Math.min(...st) : null, records: m.history.has(n),
-                  tappable: inPlan || m.history.has(n), work: inPlan ? work.get(n) : null }
+      <div className="care-teeth-cols">
+        <div className="plan-view care-teeth-chart">
+          <div className="plan-view-teeth-head">
+            <h2>{t('teethChart')}</h2>
+            <PatientViewSwitch t={t} />
+          </div>
+          {view === 'arch' ? (
+            <section className="plan-chart plan-arch" aria-label={t('teethChart')}>
+              <PatientArch dentition={dentition} teeth={charted} t={t} selected={tooth} onSelect={(n) => onTooth(tooth === n ? null : n)}
+                focus={numbers} hint={t('teethArchHint')} prostheses={chart?.prostheses}
+                info={(n) => {
+                  const inPlan = planned.has(n)
+                  const st = planTeeth.get(n)?.stages ?? []
+                  const state = teeth.find((x) => x.number === n)?.state
+                  const label = [toothName(n, lang, t), state && state !== 'HEALTHY' ? t(`tooth${state}`) : null, inPlan ? t('planChartPlanned') : null,
+                    inPlan && st.length ? st.map((x) => t('planChartStages', { n: x })).join(', ') : null].filter(Boolean).join(' · ')
+                  return { label, planned: inPlan, stage: inPlan && manyStages && st.length ? Math.min(...st) : null, records: m.history.has(n),
+                    tappable: inPlan || m.history.has(n), work: inPlan ? work.get(n) : null }
+                }} />
+              <PlanWorkLegend work={work} texts={planWorkTexts(t)} />
+            </section>
+          ) : (
+            <PlanFormula dentition={dentition} teeth={teeth} chartTeeth={charted} planned={planned} selectable={new Set(m.history.keys())} work={work}
+              selected={tooth} onSelect={(n) => onTooth(tooth === n ? null : n)}
+              texts={{
+                title: t('teethChart'),
+                planned: t('planChartPlanned'),
+                state: (s) => t(`tooth${s}`),
+                endo: (e) => t(`tooth${e}`),
+                jaws: [t('planChartUpper'), t('planChartLower')],
+                work: planWorkTexts(t),
               }} />
-            <PlanWorkLegend work={work} texts={planWorkTexts(t)} />
-          </section>
-        ) : (
-          <PlanFormula dentition={dentition} teeth={teeth} chartTeeth={charted} planned={planned} selectable={new Set(m.history.keys())} work={work}
-            selected={tooth} onSelect={(n) => onTooth(tooth === n ? null : n)}
-            texts={{
-              title: t('teethChart'),
-              planned: t('planChartPlanned'),
-              state: (s) => t(`tooth${s}`),
-              endo: (e) => t(`tooth${e}`),
-              jaws: [t('planChartUpper'), t('planChartLower')],
-              work: planWorkTexts(t),
-            }} />
-        )}
+          )}
+        </div>
+        {/* Рядом с рисунком (на телефоне — под ним): протез на всю дугу, челюсть в 3D, сколько чего и карточка зуба */}
+        <div className="care-teeth-side">
+          <PatientProstheses list={chart?.prostheses} t={t} />
+          {can3d && <button type="button" className="plan-view-3d-open care-jaw3d-open" onClick={() => setJaw3d(true)}><LineIcon name="tooth" size={18} />{t('jaw3dOpen')}</button>}
+          {(counts.size > 0 || planned.size > 0) && (
+            <ul className="care-counts" aria-label={t('teethDone')}>
+              {[...counts].map(([s, n]) => <li key={s} data-state={s}>{t(`stateMany_${s}`, { n })}</li>)}
+              {planned.size > 0 && <li className="planned">{t('teethPlanned', { n: planned.size })}</li>}
+            </ul>
+          )}
+          {tooth == null ? <p className="care-teeth-hint"><LineIcon name="tooth" size={20} />{t('teethHint')}</p>
+            : <ToothCard n={tooth} m={m} t={t} lang={lang} planTooth={planTeeth.get(tooth)} prosthesis={prosthesisOf(chart?.prostheses, tooth)}
+              onClose={() => onTooth(null)} onPlan={onPlan} />}
+        </div>
       </div>
-      {/* Протез на всю дугу (All-on-4/6) — строкой под рисунком, и на «Дуге», и на «Рядах» */}
-      <PatientProstheses list={chart?.prostheses} t={t} />
-      {can3d && <button type="button" className="plan-view-3d-open care-jaw3d-open" onClick={() => setJaw3d(true)}>{t('jaw3dOpen')}</button>}
-      {(counts.size > 0 || planned.size > 0) && (
-        <ul className="care-counts" aria-label={t('teethDone')}>
-          {[...counts].map(([s, n]) => <li key={s} data-state={s}>{t(`stateMany_${s}`, { n })}</li>)}
-          {planned.size > 0 && <li className="planned">{t('teethPlanned', { n: planned.size })}</li>}
-        </ul>
-      )}
-      {tooth == null ? <p className="hint small">{t('teethHint')}</p>
-        : <ToothCard n={tooth} m={m} t={t} lang={lang} planTooth={planTeeth.get(tooth)} prosthesis={prosthesisOf(chart?.prostheses, tooth)}
-          onClose={() => onTooth(null)} onPlan={onPlan} />}
     </>
   )
 }
@@ -238,7 +235,7 @@ function ToothCard({ n, m, t, lang, planTooth, prosthesis, onClose, onPlan }: {
             <li key={k}>
               <span className="num">{dateYear(lang, dateOf(e.at))}</span>
               <strong>{t(`stateWord_${e.state}`)}</strong>
-              <span className="hint">{[e.service ? `${serviceEmoji(e.service)} ${e.service}` : null, e.doctor, e.clinic].filter(Boolean).join(' · ')}</span>
+              <span className="hint">{[e.service, e.doctor, e.clinic].filter(Boolean).join(' · ')}</span>
             </li>
           ))}
         </ol>

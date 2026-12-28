@@ -9,7 +9,7 @@ type View = Schemas['BrushReminderView']
 const HOURS = [19, 20, 21, 22]
 
 /**
- * Вечернее напоминание ботом «🪥 пора почистить зубы» (V303): по умолчанию выключено, включает только сам пациент, час —
+ * Вечернее напоминание ботом «пора почистить зубы» (V303): по умолчанию выключено, включает только сам пациент, час —
  * 19–22 по Бишкеку. Не загрузилось (нет сети) — блока нет: таймер работает и без него.
  */
 export function BrushReminder({ t, errorText }: { t: T; errorText: (e: unknown) => string }) {
@@ -26,10 +26,10 @@ export function BrushReminder({ t, errorText }: { t: T; errorText: (e: unknown) 
   const v = view.data
   if (!v) return null
   return (
-    <div className="deposit-card brush-remind">
-      <label className="consent">
-        <input type="checkbox" checked={v.enabled} disabled={save.isPending} onChange={(e) => save.mutate({ enabled: e.target.checked, hour: v.hour })} />
-        {' '}<span><strong>{t('brushRemind')}</strong><br /><span className="hint">{t('brushRemindHint')}</span></span>
+    <div className="pa-card brush-remind">
+      <label className="pa-toggle">
+        <span><strong>{t('brushRemind')}</strong><span className="pa-hint">{t('brushRemindHint')}</span></span>
+        <input type="checkbox" role="switch" checked={v.enabled} disabled={save.isPending} onChange={(e) => save.mutate({ enabled: e.target.checked, hour: v.hour })} />
       </label>
       {v.enabled && (
         <div className="source-chips" role="group" aria-label={t('brushRemindAt')}>
@@ -39,7 +39,7 @@ export function BrushReminder({ t, errorText }: { t: T; errorText: (e: unknown) 
           ))}
         </div>
       )}
-      <span className={v.enabled ? 'status tone-ok' : 'hint'} role="status">{v.enabled ? t('brushRemindOn', { h: v.hour }) : t('brushRemindOff')}</span>
+      <p role="status">{v.enabled && <span className="status tone-ok">{t('brushRemindOn', { h: v.hour })}</span>}</p>
       {save.error && <p className="error" role="alert">{errorText(save.error)}</p>}
     </div>
   )

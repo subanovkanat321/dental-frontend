@@ -6,19 +6,19 @@ import { Loading } from '../layout/Loading'
 import { EmptyState } from '../layout/EmptyState'
 import { amenityFlags, CATALOG_FLAGS, catalogRows, doctorLanguages, hasFlag, kmText, LANG_LABELS, ONE_IS_ENOUGH, PRICE_CHIPS, useCatalogFlags, type CatalogEntry, type CatalogFlag } from '../lib/catalogFilter'
 import { promoDetails } from '../lib/catalogPromo'
-import { LOGO_TOOTH } from '../lib/logo'
 import { useNearMe } from '../lib/nearMe'
 import { VERIFIED_TEXTS } from '../lib/verified'
 import { VerifiedBadge } from '../lib/VerifiedBadge'
 import { ClinicFilters } from '../lib/ClinicFilters'
 import { SEARCH_FROM, useClinicFilter, withCity } from '../lib/clinicSearch'
 import { searchClinic } from '../lib/serviceSearch'
-import { BackButton } from '../lib/MainButton'
+import { LineIcon } from '../layout/LineIcon'
 import { haptic, openLink } from '../lib/telegram'
 import { addDays, dateOf, somNumber, timeOf, todayIn } from '../lib/time'
 import { initials, priceText, type Lang, type T } from './i18n'
 import { ToothacheTips } from '../lib/ToothacheTips'
 import { nearestPerClinic } from '../lib/freeToday'
+import { PaHead, PaRow } from './app/ui'
 import { ClinicAbout } from './ClinicAbout'
 
 type Choice = Schemas['ClinicLinksChoice']
@@ -32,8 +32,6 @@ export type FindPreset = { serviceId: number; doctorId: number; date: string; ti
 type Found = Choice & { catalog?: Catalog }
 
 export type FindActions = {
-  /** «Назад» Telegram; null — назад некуда (вкладка) */
-  back: (() => void) | null
   /** выбрать клинику на сервере и открыть запись в ней — с готовым временем или с первого шага */
   open: (clinicId: number, preset?: FindPreset) => Promise<void>
   /** «💬 Второе мнение / сравнить цены» (п. 8); нет — кнопки нет */
@@ -100,19 +98,12 @@ export function FindScreen({ t, lang, me, actions }: { t: T; lang: Lang; me: Sch
   const withPoints = entries.some((e) => e.point)
   const loading = (list.isFetching && !choices.length) || catalog.isPending
   return (
-    <section className="screen find">
-      <BackButton onBack={actions.back} />
-      <div className="hero">
-        <img src={LOGO_TOOTH} alt="" width={72} height={72} />
-        <div><h1>{t('findTitle')}</h1><p>{t('findSub')}</p></div>
-      </div>
+    <section className="screen pa-page find">
+      <PaHead title={t('findTitle')} sub={t('findSub')} />
       <FreeToday t={t} lang={lang} city={filter.city} clinics={clinics} busy={open.isPending}
         onBook={(clinicId, preset) => open.mutate({ clinicId, preset })} />
       {actions.opinion && (
-        <button type="button" className="opinion-entry" onClick={actions.opinion}>
-          <strong>{t('opEntry')}</strong>
-          <span className="hint">{t('opEntryHint')}</span>
-        </button>
+        <PaRow icon="chat" tone="care" title={t('opEntry')} hint={t('opEntryHint')} onClick={actions.opinion} />
       )}
       {open.error && <p className="error" role="alert">{actions.errorText(open.error)}</p>}
       {list.error && <p className="error">{actions.errorText(list.error)}</p>}
@@ -161,7 +152,7 @@ export function FindScreen({ t, lang, me, actions }: { t: T; lang: Lang; me: Sch
               return (
                 <li key={c.id} className={current ? 'find-card current' : 'find-card'}>
                   <h2>{c.name}</h2>
-                  {current && <p className="hint find-here">✓ {t('findHere')}</p>}
+                  {current && <p className="hint find-here"><LineIcon name="check" size={16} />{t('findHere')}</p>}
                   {(c.catalog?.openNow || c.catalog?.kids || c.catalog?.promos?.length || c.catalog?.verified || c.catalog?.installments) && (
                     <p className="find-badges">
                       {c.catalog.verified && <VerifiedBadge lang={lang} className="find-badge verified" />}
@@ -172,7 +163,7 @@ export function FindScreen({ t, lang, me, actions }: { t: T; lang: Lang; me: Sch
                     </p>
                   )}
                   {c.catalog?.promos?.slice(0, 1).map((p) => (
-                    <p key={p.code} className="find-promo"><strong>🎁 {p.title}</strong><span>{promoDetails(p, lang)}</span></p>
+                    <p key={p.code} className="find-promo"><strong><LineIcon name="gift" size={16} />{p.title}</strong><span>{promoDetails(p, lang)}</span></p>
                   ))}
                   {hits.length > 0 && (
                     <ul className="find-hits">
@@ -182,7 +173,7 @@ export function FindScreen({ t, lang, me, actions }: { t: T; lang: Lang; me: Sch
                       ))}
                     </ul>
                   )}
-                  {(c.address || c.city || km != null) && <p className="hint">📍 {withCity(c.address, c.city)}
+                  {(c.address || c.city || km != null) && <p className="hint find-where"><LineIcon name="pin" size={16} />{withCity(c.address, c.city)}
                     {km != null && <>{c.address || c.city ? ' · ' : ''}<strong className="num find-km">{t('away', { km: kmText(km) })}</strong></>}</p>}
                   {doctors.length > 0 && (
                     <p className="find-doctors">
@@ -194,21 +185,21 @@ export function FindScreen({ t, lang, me, actions }: { t: T; lang: Lang; me: Sch
                       <span className="hint">{doctors.slice(0, 2).map((d) => d.fullName).join(', ')}{doctors.length > 2 ? ` ${t('doctorsMore', { n: doctors.length - 2 })}` : ''}</span>
                     </p>
                   )}
-                  {c.code && (
-                    <button type="button" className="btn ghost find-about" aria-expanded={aboutId === c.id}
-                      onClick={() => setAboutId(aboutId === c.id ? null : c.id)}>
-                      {aboutId === c.id ? t('findAboutHide') : t('findAbout')}
-                    </button>
-                  )}
-                  {c.code && aboutId === c.id && (
-                    <ClinicAbout code={c.code} lang={lang} t={t} onBook={() => open.mutate({ clinicId: c.id })} />
-                  )}
-                  {/* Запись на своём сайте клиники (V439): «Записаться» открывает её сайт, в Tish не записываем */}
-                  {c.catalog?.ownBookingUrl && !current
-                    ? <button type="button" className="btn primary" aria-label={`${t('findBookSite')}: ${c.name}`}
-                        onClick={() => openLink(c.catalog!.ownBookingUrl!)}>🌐 {t('findBookSite')}</button>
-                    : <button type="button" className={current ? 'btn' : 'btn primary'} disabled={open.isPending}
-                        aria-label={`${t('findBook')}: ${c.name}`} onClick={() => open.mutate({ clinicId: c.id })}>{t('findBook')}</button>}
+                  <div className="find-actions">
+                    {/* Запись на своём сайте клиники (V439): «Записаться» открывает её сайт, в Tish не записываем */}
+                    {c.catalog?.ownBookingUrl && !current
+                      ? <button type="button" className="btn primary" aria-label={`${t('findBookSite')}: ${c.name}`}
+                          onClick={() => openLink(c.catalog!.ownBookingUrl!)}><LineIcon name="external" size={18} />{t('findBookSite')}</button>
+                      : <button type="button" className="btn primary" disabled={open.isPending}
+                          aria-label={`${t('findBook')}: ${c.name}`} onClick={() => open.mutate({ clinicId: c.id })}>{t('findBook')}</button>}
+                    {c.code && (
+                      <button type="button" className="btn find-about" aria-expanded={aboutId === c.id}
+                        onClick={() => setAboutId(aboutId === c.id ? null : c.id)}>
+                        {aboutId === c.id ? t('findAboutHide') : t('findAbout')}
+                      </button>
+                    )}
+                  </div>
+                  {c.code && aboutId === c.id && <ClinicAbout code={c.code} lang={lang} t={t} />}
                 </li>
               )
             })}
@@ -243,7 +234,7 @@ function FreeToday({ t, lang, city, clinics, busy, onBook }: {
   return (
     <section className="free-today" aria-labelledby="free-today-title">
       <div className="free-today-head">
-        <h2 id="free-today-title"><span aria-hidden="true">🦷</span> {t('freeTitle')}</h2>
+        <h2 id="free-today-title">{t('freeTitle')}</h2>
         <p className="hint">{t('freeSub')}</p>
       </div>
       <ul className="free-today-list" aria-label={t('freeList')}>
@@ -251,10 +242,10 @@ function FreeToday({ t, lang, city, clinics, busy, onBook }: {
           <li key={w.bookingUrl} className="free-slot">
             <p className="free-slot-when"><span>{dayWord(w.startAt)}</span> <strong className="num">{timeOf(w.startAt)}</strong></p>
             <p className="free-slot-clinic">{w.clinicName}</p>
-            <p className="free-slot-meta">🧑‍⚕️ {w.doctorName}</p>
+            <p className="free-slot-meta">{w.doctorName}</p>
             <p className="free-slot-meta">{w.serviceName} · <span className="num">{w.durationMinutes} {t('minutes')}</span>
               {w.priceSom != null && <> · <span className="num">{priceText(lang, w.priceSom)}</span></>}</p>
-            {(w.address || w.city) && <p className="free-slot-meta">📍 {withCity(w.address, w.city)}</p>}
+            {(w.address || w.city) && <p className="free-slot-meta">{withCity(w.address, w.city)}</p>}
             <button type="button" className="btn primary" disabled={busy}
               aria-label={`${t('freeBook')}: ${dayWord(w.startAt)} ${timeOf(w.startAt)}, ${w.clinicName}`}
               onClick={() => onBook(idOf.get(w.clinicCode)!, { serviceId: w.serviceTypeId, doctorId: w.doctorId, date: dateOf(w.startAt), time: timeOf(w.startAt) })}>

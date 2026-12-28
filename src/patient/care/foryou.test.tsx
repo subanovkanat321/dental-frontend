@@ -7,7 +7,7 @@ import { addDays, slotInstant, todayIn } from '../../lib/time'
 import { renderApp } from '../../test/fixtures'
 import { server } from '../../test/server'
 
-/** «Для вас» на главной: прогресс плана, профосмотр ребёнка, тема после лечения, таймер. Всё вымышленное. */
+/** Главная: прогресс плана, профосмотр ребёнка в «Семье», «Для вас» — тема после лечения и «Мои зубы», таймер. Всё вымышленное. */
 type Me = Schemas['BookingViewsMe']
 type Smile = Schemas['MySmileView']
 type Plan = Schemas['PlanOffersPatientPlan']
@@ -45,7 +45,7 @@ afterEach(() => {
   delete window.Telegram
 })
 
-test('главная: «Для вас» — прогресс плана, осмотр ребёнка, тема после лечения каналов, таймер и «Мои зубы»', async () => {
+test('главная: прогресс плана, осмотр ребёнка — по разу; «Для вас» — тема после лечения каналов и «Мои зубы»; таймер', async () => {
   const openLink = fakeTelegram()
   server.use(
     http.get('*/api/patient/me', () => HttpResponse.json(me)),
@@ -55,8 +55,10 @@ test('главная: «Для вас» — прогресс плана, осм�
   const user = userEvent.setup()
   renderApp()
   const block = await screen.findByRole('region', { name: 'Для вас' })
-  expect(await within(block).findByText('Пройдено 1 из 2')).toBeInTheDocument()
-  expect(within(block).getByText('🦷 Айсулуу Тестова: пора на профосмотр')).toBeInTheDocument()
+  expect(within(await screen.findByRole('region', { name: 'Ваше лечение' })).getByText('Пройдено 1 из 2')).toBeInTheDocument()
+  // Осмотр ребёнка — в «Семье», без второй строки в «Важно»
+  expect(screen.getAllByText(/Пора на профосмотр/)).toHaveLength(1)
+  expect(within(screen.getByRole('region', { name: 'Семья' })).getByText(/Пора на профосмотр/)).toBeInTheDocument()
   // Чистка зубов — отдельная карточка на главной (BrushHome), не в «Для вас»
   expect(within(block).queryByRole('button', { name: /Чистка зубов/ })).not.toBeInTheDocument()
   expect(screen.getByRole('region', { name: 'Чистка зубов' })).toBeInTheDocument()

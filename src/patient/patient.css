@@ -1,9 +1,9 @@
 /*
- * Экраны пациента в Telegram — один столбец под телефон. Цвета — токены CRM (DESIGN.md), вид —
- * как у прежнего Mini App: бирюзовая шапка с зубом или фото врача, карточки, крупные кнопки.
+ * Экраны записи пациента: мастер, календарь и время, «Найти врача», «Второе мнение», талон. Оболочка, главная, приёмы, семья,
+ * лечение и документы — app/app.css; «лицо» v3 — patientV3.css. Этот файл берёт и форма записи на сайте (site/WebBooking.tsx).
+ * Цвета — токены CRM (DESIGN.md).
  */
-.patient { max-width: 560px; margin: 0 auto; padding: 12px 16px 96px; color: var(--text); }
-.patient.center { display: grid; place-items: center; min-height: 60vh; text-align: center; }
+.patient { color: var(--text); }
 .patient .screen { display: grid; gap: 12px; }
 .patient h1 { margin: 0; font: 700 1.35rem var(--display); }
 .patient h2 { margin: 6px 0 0; font: 700 1.05rem var(--display); }
@@ -17,22 +17,9 @@
 .lang-switch button { min-height: 36px; padding: 4px 14px; border: 1px solid var(--separator); border-radius: 999px; background: var(--card); color: var(--hint); font: inherit; font-size: .82rem; cursor: pointer; }
 .lang-switch button[aria-pressed=true] { border-color: var(--accent); color: var(--link); font-weight: 700; }
 
-.hero { display: flex; align-items: center; gap: 14px; padding: 16px; border-radius: 18px; background: var(--accent-soft); }
-.hero img { flex: none; width: 72px; height: 72px; object-fit: contain; }
-.hero img.hero-photo { border-radius: 50%; object-fit: cover; box-shadow: 0 0 0 3px var(--card); }
-.hero p { margin: 4px 0 0; color: var(--hint); font-size: .92rem; white-space: pre-line; }
-.hero-doctor { color: var(--link); font-weight: 700; }
+.doctor-initials { flex: none; width: 64px; height: 64px; border-radius: 50%; object-fit: cover; display: grid; place-items: center; background: var(--accent-soft); color: var(--link); font: 700 1.3rem var(--display); }
 
-.doctor-card { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; border: 1px solid var(--separator); border-radius: 16px; background: var(--card); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
-.doctor-card.current { border-color: var(--accent); }
-.doctor-card > img, .doctor-initials { flex: none; width: 64px; height: 64px; border-radius: 50%; object-fit: cover; display: grid; place-items: center; background: var(--accent-soft); color: var(--link); font: 700 1.3rem var(--display); }
-.doctor-card-text { flex: 1; display: grid; gap: 4px; }
-.doctor-card-text .hint { font-size: .88rem; }
 .chevron { color: var(--hint); font-size: 1.5rem; }
-
-.clinic-card { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px; border-radius: 14px; background: var(--card); border: 1px solid var(--separator); }
-.clinic-card .clinic-address { flex: 1; }
-.clinic-card .map-btn { flex: 1 1 100%; }
 
 .days { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 8px; scrollbar-width: none; }
 .days::-webkit-scrollbar { display: none; }
@@ -56,7 +43,7 @@
 .part-switch button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 /* «Откуда вы о нас узнали?» — чипсы в одно нажатие; повторное нажатие снимает выбор */
 .source-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.source-chip { min-height: 40px; padding: 6px 12px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--card); color: var(--text); font: inherit; font-size: .92rem; cursor: pointer; }
+.source-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 12px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--card); color: var(--text); font: inherit; font-size: .92rem; cursor: pointer; }
 .source-chip[aria-pressed=true] { border-color: var(--accent); background: var(--accent-soft); color: var(--link); font-weight: 600; }
 .break-note { grid-column: 1 / -1; }
 .slot { height: 42px; padding: 0; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--card); color: var(--text); font: 600 .95rem var(--mono); cursor: pointer; }
@@ -73,13 +60,11 @@
 .booking-card .big { margin: 0; font: 700 1.2rem var(--display); }
 .booking-card p { margin: 0; }
 .status { font-weight: 600; }
-.deposit-card { display: grid; gap: 8px; padding: 14px; border-radius: 16px; background: var(--card); border: 1px solid var(--separator); }
-.deposit-card.tone-ok { background: var(--ok-bg); color: var(--ok-ink); }
-.deposit-card.tone-wait { background: var(--wait-bg); color: var(--wait-ink); }
+
 .deposit-details { white-space: pre-wrap; margin: 0; padding: 8px 10px; border-radius: 10px; background: var(--sunken); }
 .waitlist-on { display: grid; gap: 4px; padding: 12px; border-radius: 14px; background: var(--req-bg); }
 .waitlist-on p { margin: 0; }
-.support-footer { margin: 8px 0 0; text-align: center; color: var(--hint); font-size: .88rem; }
+
 .privacy p { margin: 0; }
 
 /* Своя главная кнопка — вне Telegram (в Telegram — его MainButton) */
@@ -88,7 +73,7 @@
 .empty-filter { display: grid; gap: 8px; text-align: center; }
 
 /* Промокод из рекламы: поле и «Проверить» в строку, на узком экране кнопки переносятся */
-.promo-open { justify-self: start; }
+.promo-open { display: inline-flex; align-items: center; gap: 6px; justify-self: start; min-height: 44px; }
 .promo-row { display: flex; flex-wrap: wrap; gap: 8px; }
 .promo-row input { flex: 1 1 140px; min-width: 0; text-transform: uppercase; }
 
@@ -97,8 +82,7 @@
 .who-chip small { font-weight: 400; color: var(--hint); }
 .relative-fields { display: grid; gap: 10px; padding: 12px; border: 1px dashed var(--line-strong); border-radius: 16px; }
 .relative-fields input[type=date] { min-height: 44px; }
-.my-bookings { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.my-booking .doctor-initials { width: 48px; height: 48px; font-size: 1.05rem; }
+
 .who-line { font-weight: 600; margin: 0; }
 
 /* Своя «Записаться» в конце формы (в Telegram — вдобавок к его MainButton, который не везде виден) */
@@ -143,7 +127,8 @@
 .wiz-card-text { flex: 1; min-width: 0; display: grid; gap: 2px; overflow-wrap: break-word; hyphens: auto; }
 .wiz-card-text strong { font-weight: 600; }
 .wiz-card-text .hint { font-size: .85rem; }
-.wiz-card .svc-emoji { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 10px; background: var(--sunken); font-size: 1.3rem; }
+/* Значок услуги или причины: на сайте клиники — её цветом, в приложении пациента — тоном (app/app.css) */
+.svc-mark { flex: none; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 13px; background: var(--accent-soft); color: var(--accent-ink, var(--link)); }
 .wiz-card-meta { display: flex; flex-wrap: wrap; gap: 2px 10px; }
 .wiz-card-group { color: var(--hint); }
 /* «Осмотр и консультация» — первым, с подсказкой «Начните с осмотра» и рамкой цветом действия */
@@ -164,7 +149,7 @@
 .wiz-summary h3 { margin: 2px 0 4px; font: 600 .95rem var(--display); }
 .wiz-row { display: flex; align-items: center; gap: 10px; min-height: 44px; border-top: 1px solid var(--separator); }
 .wiz-row:first-of-type { border-top: 0; }
-.wiz-row-icon { flex: none; width: 24px; text-align: center; }
+.wiz-row-icon { flex: none; display: grid; place-items: center; width: 24px; color: var(--accent-ink, var(--link)); }
 .wiz-row-text { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; padding: 6px 0; }
 .wiz-row-label { flex-basis: 100%; color: var(--hint); font-size: .78rem; }
 .wiz-row-value { font-weight: 600; }
@@ -209,50 +194,7 @@
 /* «Нет интернета» (layout/OfflineNotice) — красной плашкой, как в CRM, а не зелёной «готово» */
 .patient .notice.tone-bad { display: flex; align-items: center; gap: 10px; background: var(--bad-bg); color: var(--bad-ink); }
 
-/* «🏥 Клиника · другая клиника ›» — вверху экрана (внизу её не замечали), тихая строка-кнопка */
-.clinic-switch { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--separator); border-radius: 14px; background: var(--card); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
-.clinic-switch-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-.clinic-switch-other { flex: none; color: var(--link); font-size: .92rem; }
-
-/* «Моя улыбка» (SmileScreen) */
-.smile .smile-mark, .opinion .smile-mark { flex: none; width: 72px; height: 72px; display: grid; place-items: center; border-radius: 50%; background: var(--card); font-size: 2.4rem; }
 .smile-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.smile-card { cursor: default; align-items: flex-start; }
-.smile-card .doctor-card-text { display: grid; gap: 4px; min-width: 0; }
-.smile-card .doctor-initials { width: 48px; height: 48px; font-size: 1.05rem; }
-.smile-card .btn { margin-top: 4px; }
-.smile-remind .consent { align-items: flex-start; }
-.smile-clinic h3 { margin: 6px 0 0; font-size: .9rem; color: var(--hint); }
-.smile-clinic .big small { font: 500 .8rem var(--body, inherit); }
-.smile-upcoming .doctor-card-text { display: grid; gap: 2px; }
-.smile-visits { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.smile-visits li { display: grid; gap: 2px; padding-top: 8px; border-top: 1px solid var(--separator); }
-.smile-visits li:first-child { padding-top: 0; border-top: 0; }
-.smile-visits summary { color: var(--link); cursor: pointer; font-size: .9rem; }
-.smile-report { margin: 6px 0 0; padding: 8px 10px; border-radius: 10px; background: var(--sunken); white-space: pre-wrap; font-size: .92rem; }
-.smile-only { text-align: center; font-size: .85rem; }
-
-/*
- * Нижние вкладки Mini App (этап 2а, п. 6): «Найти врача», «Мои записи», «Моя улыбка» — как в приложениях Telegram:
- * 60px + безопасная зона iPhone, иконка над подписью, открытая — цветом ссылки и полоской сверху. Пока на экране своя
- * главная кнопка (.main-button-bar) — вкладки прячутся (две полосы внизу путают); старый WebView без :has — главная
- * кнопка просто ложится поверх (z-index выше).
- */
-.patient.with-tabs { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
-.tab-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; display: flex; justify-content: center;
-  padding: 0 max(8px, env(safe-area-inset-left)) env(safe-area-inset-bottom) max(8px, env(safe-area-inset-right));
-  background: var(--card); border-top: 1px solid var(--separator); }
-.patient:has(.main-button-bar) .tab-bar { display: none; }
-.tab-bar .tab { position: relative; flex: 1 1 0; max-width: 186px; min-width: 0; height: 60px; display: flex; flex-direction: column;
-  align-items: center; justify-content: center; gap: 2px; padding: 4px 2px 6px; border: 0; background: none; color: var(--hint);
-  font: 500 12px/1.15 var(--body, inherit); cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.tab-bar .tab:active { background: var(--sunken); }
-.tab-bar .tab-icon { font-size: 1.35rem; line-height: 1; filter: grayscale(.6); opacity: .75; }
-/* Подпись — 12px, как у вкладок Telegram (база экрана на телефоне — 17px: «Дарыгер табуу» не влезало); вдруг не влезет — «…» */
-.patient .tab-bar .tab .tab-label { font-size: 12px; line-height: 1.15; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tab-bar .tab[aria-current=page] { color: var(--accent-ink); font-weight: 600; }
-.tab-bar .tab[aria-current=page] .tab-icon { filter: none; opacity: 1; }
-.tab-bar .tab[aria-current=page]::before { content: ''; position: absolute; top: 0; left: 28%; right: 28%; height: 3px; border-radius: 0 0 3px 3px; background: var(--accent); }
 
 /* «Найти врача»: «Свободно сегодня» листается вбок (видно, что есть ещё), карточки клиник с ценой «от» по услуге */
 .patient .free-today { display: grid; gap: 10px; min-width: 0; padding: 14px; border-radius: 16px; background: var(--card);
@@ -272,12 +214,16 @@
 .patient .free-slot-meta:last-of-type { margin-bottom: 6px; }
 .find-chips { display: grid; gap: 10px; }
 .find-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.find-card { display: grid; gap: 8px; padding: 14px; border: 1px solid var(--separator); border-radius: 16px; background: var(--card); }
+.find-card { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 10px; padding: 16px 18px; border: 1px solid var(--separator); border-radius: 20px; background: var(--card); box-shadow: 0 1px 2px rgba(11, 34, 41, .04), 0 4px 16px rgba(11, 34, 41, .06); }
+.find-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+.find-actions .btn { flex: 1 1 130px; }
 .find-card.current { border-color: var(--accent); }
 .find-card h2 { margin: 0; }
 .find-card p { margin: 0; }
 .find-card .hint { font-size: .88rem; }
 .find-here { color: var(--accent-ink) !important; font-weight: 600; }
+.find-here, .find-where { display: flex; align-items: flex-start; gap: 7px; }
+:is(.find-here, .find-where) > svg { flex: none; margin-top: .15em; }
 .find-badges { display: flex; flex-wrap: wrap; gap: 6px; }
 .find-badge { padding: 2px 10px; border-radius: 999px; background: var(--sunken); color: var(--hint); font-size: .82rem; font-weight: 600; }
 .find-badge.ok { background: var(--ok-bg); color: var(--ok-ink); }
@@ -298,9 +244,7 @@
 .find-faces > :first-child { margin-left: 0; }
 
 /* «💬 Второе мнение / сравнить цены» (бэклог 2026-11-30, п. 8): вход из «Найти врача», форма запроса, предложения */
-.opinion-entry { display: grid; gap: 2px; width: 100%; text-align: left; padding: 12px 14px; border: 1px solid var(--line-strong);
-  border-radius: 14px; background: var(--card); color: var(--text); font: inherit; cursor: pointer; }
-.opinion-entry strong { font-size: 1rem; }
+
 .opinion-form { display: grid; gap: 14px; }
 .opinion-form fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 .opinion-form legend { margin-bottom: 6px; font-weight: 600; font-size: .92rem; }
@@ -322,7 +266,7 @@
 .opinion-offer p { margin: 0; }
 .opinion-offer-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .opinion .btn.danger { color: var(--bad-ink); background: var(--bad-bg); }
-.smile-bonus { display: grid; gap: 4px; padding: 12px 14px; border-radius: 14px; background: var(--card); }
+
 /* «Что уточнить, когда сравниваете цены» под предложениями «Второго мнения» (lib/PriceChecklist) */
 .opinion-checklist { margin: 4px 0 8px; padding: 10px 12px; border-radius: 12px; border: 1px dashed var(--separator); }
 .opinion-checklist summary { cursor: pointer; }
@@ -338,75 +282,12 @@
 .time-ask-fields .field { margin: 0; }
 .comment-count { display: block; margin-top: -6px; text-align: right; font-size: .8rem; }
 
-/* Главная (2026-12-02, идеи с zenova-med.com): карточка ближайшего приёма и четыре быстрых действия плитками */
-.patient .home-next-title { margin: 0; font-size: .95rem; color: var(--hint); }
-.patient .home-doctor { display: flex; align-items: center; gap: 12px; }
-.patient .home-doctor > img, .patient .home-doctor .doctor-initials { flex: none; width: 56px; height: 56px; border-radius: 50%; object-fit: cover; font-size: 1.1rem; }
-.patient .home-next-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
-.patient .home-cancel { justify-self: start; color: var(--hint); }
-.patient .quick-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.patient .quick-action { display: grid; justify-items: center; gap: 6px; min-height: 84px; padding: 10px 2px; border: 1px solid var(--separator);
-  border-radius: 16px; background: var(--card); color: var(--text); font: 500 .85rem/1.2 var(--body, inherit); text-align: center; cursor: pointer; }
-.patient .quick-action:active { background: var(--sunken); }
-/* Подпись — 13px, как у вкладок (база телефона 17px: «Записаться» не влезало в четверть ширины) */
-.patient .quick-action > span:last-child { max-width: 100%; font-size: 13px; line-height: 1.2; overflow-wrap: anywhere; }
-.patient .quick-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--accent-soft); font-size: 1.35rem; }
-.patient .doctor-row { cursor: default; align-items: flex-start; }
-.patient .doctor-row .btn { justify-self: start; margin-top: 4px; }
-.patient .clinic-name { margin: 0; font: 700 1.1rem var(--display); }
-
-/* Шапка: язык и «Выйти» (только вход на сайте/в приложении; в Telegram кнопки нет) */
-.patient-top { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-bottom: 4px; }
-.patient-top .lang-switch { margin-bottom: 0; }
-.patient-logout { min-height: 36px; padding: 4px 14px; border: 1px solid var(--separator); border-radius: 999px; background: var(--card);
-  color: var(--text); font: inherit; font-size: .82rem; cursor: pointer; }
-.patient-logout:hover { border-color: var(--line-strong, var(--separator)); }
-/* «👤 Профиль» в шапке: на телефоне — только значок (подпись в aria-label), рядом с языком и «Выйти» помещается и на 360 px */
-.patient-profile { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; min-width: 36px; padding: 4px 12px;
-  border: 1px solid var(--separator); border-radius: 999px; background: var(--card); color: var(--text); font: inherit; font-size: .82rem; cursor: pointer; }
-.patient-profile:hover { border-color: var(--line-strong, var(--separator)); }
-@media (max-width: 480px) { .patient-profile { padding: 4px 9px; } .patient-profile-label { display: none; } }
-.patient .profile-card { display: grid; gap: 10px; }
-.patient .profile-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
-.patient .profile-row .lang-switch { margin: 0; }
-.patient .profile-family { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.patient .profile-family li { display: flex; align-items: center; gap: 10px; }
-.patient .profile-family .doctor-initials { width: 40px; height: 40px; font-size: .95rem; }
-.patient .profile-family .family-who { flex: 1; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
-.patient .profile-family .btn { flex: none; width: auto; min-height: 44px; padding-inline: 14px; }
 .patient .profile-exit { display: grid; gap: 8px; margin-top: 8px; }
-.patient .smile-again { justify-self: start; margin-top: 4px; }
 
-/*
- * Ноутбук (от 900px): не узкая «телефонная» колонка, а страница — шире контейнер, вкладки сверху (как у сайта),
- * длинные списки — в две колонки. Пошаговые формы (запись, перенос) остаются в колонке 640px: длинные строки
- * формы на всю ширину читаются хуже. Телефон и Telegram — как были.
- */
-@media (min-width: 900px) {
-  .patient.with-tabs { display: flex; flex-direction: column; max-width: 1080px; padding: 0 40px 48px; }
-  .patient.with-tabs > .patient-top { order: -2; padding-top: 16px; }
-  .patient.with-tabs > .tab-bar { order: -1; position: sticky; top: 0; left: auto; right: auto; bottom: auto; margin: 8px 0 20px;
-    justify-content: flex-start; gap: 4px; padding: 6px; border: 1px solid var(--separator); border-radius: 14px;
-    box-shadow: 0 1px 2px rgba(15, 42, 48, .05); }
-  /* Сверху вкладки главной кнопке не мешают — не прячем */
-  .patient.with-tabs:has(.main-button-bar) > .tab-bar { display: flex; }
-  /* v3 — «таблетка» до 560px внизу телефона; сверху на ноутбуке подписи вкладок не режем (было «Глав…») */
-  .ui-v3 .patient.with-tabs > .tab-bar { max-width: none; margin-inline: 0; align-self: flex-start; }
-  .patient.with-tabs > .tab-bar .tab { flex: 0 0 auto; max-width: none; height: 44px; flex-direction: row; gap: 8px; padding: 0 18px; border-radius: 10px; }
-  .patient.with-tabs > .tab-bar .tab:hover { background: var(--sunken); }
-  .patient .tab-bar .tab .tab-label { font-size: .95rem; }
-  .patient.with-tabs > .tab-bar .tab-icon { font-size: 1.1rem; }
-  .patient.with-tabs > .tab-bar .tab[aria-current=page] { background: var(--accent-soft); }
-  .patient.with-tabs > .tab-bar .tab[aria-current=page]::before { display: none; }
-  .patient .my-bookings, .patient .find-list, .patient .smile-list, .patient .news-list { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
-  .patient .my-bookings > li > .doctor-card { height: 100%; }
-  .patient .my-bookings > li:has(.booking-links) > .doctor-card { height: auto; }
-  /* Главная: ближайшая запись и быстрые действия слева, «Для вас» справа (бэклог 2026-12-14, п. 10) */
-  .patient .screen.home .home-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+/* Планшет и компьютер: клиники, заявки и новости — в несколько колонок, «Свободно сегодня» — карточками помельче */
+@media (min-width: 620px) {
+  .patient :is(.find-list, .smile-list) { grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); align-items: start; }
   .patient .free-today-list { grid-auto-columns: minmax(240px, 32%); }
-  /* Экраны одного дела (запись, перенос, план, новости) — колонкой; обзорные (главная, поиск, улыбка, список записей) — во всю ширину */
-  .patient.with-tabs > .screen:not(.home, .find, .smile, .bonuses, .my-bookings-screen) { width: 100%; max-width: 720px; margin-inline: auto; }
-  .main-button-bar .btn { max-width: 640px; }
 }
 
 /* «🔔 Включить уведомления» (PatientPushCard): заметно, но не громче ближайшей записи — обычная кнопка, не главная */
@@ -415,21 +296,6 @@
 .patient .push-card.on { padding: 12px 18px; grid-template-columns: 1fr auto; align-items: center; }
 .patient .push-card.on .link { min-height: 44px; }
 @media (max-width: 400px) { .patient .push-card.on { grid-template-columns: 1fr; } }
-
-/* «📅 В календарь» и «🗺 Как добраться» на карточке записи (BookingLinks, бэклог 2026-12-14, п. 9): вторичные, в строку, переносятся на 360 px */
-.patient .booking-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
-.patient .booking-links .btn { min-height: 44px; padding: 8px 14px; font-size: .92rem; flex: 0 1 auto; }
-.patient .booking-links .error { flex-basis: 100%; margin: 0; }
-.patient .my-bookings > li { display: grid; align-content: start; }
-.patient .my-bookings > li > .booking-links { margin: 6px 0 0; padding-left: 4px; }
-
-/* «🕘 Прошедшие визиты ›» под списком записей (бэклог 2026-12-14, п. 6): строка-переход в «Мою улыбку» */
-.patient .past-visits { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border: 1px solid var(--separator);
-  border-radius: 16px; background: var(--card); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
-.patient .past-visits > [aria-hidden] { font-size: 1.3rem; }
-.patient .past-visits-text { flex: 1; display: grid; gap: 2px; }
-.patient .past-visits-text .hint { font-size: .88rem; }
-.patient .home-columns, .patient .home-main, .patient .home-side { display: grid; gap: 12px; align-content: start; min-width: 0; }
 
 /* Профиль: имя и дата рождения — подпись над полем, поле на всю ширину (обход 2026-12-19: input был крошечным, подписи в одну строку) */
 .patient .profile-edit { display: grid; gap: 12px; }
@@ -444,5 +310,4 @@
 .ticket-rule { border: 0; border-top: 2px dotted #9aa9ad; margin: 10px 0; }
 .ticket-title { text-align: center; font-size: 16px; margin: 6px 0 10px; }
 .ticket-when { font-size: 16px; font-weight: 700; margin: 8px 0; }
-.ticket-screen .btn { width: 100%; max-width: 300px; margin: 8px auto 0; display: block; }
-.ticket-screen a.btn { display: flex; align-items: center; justify-content: center; }
+.ticket-screen .btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; max-width: 300px; margin: 8px auto 0; }

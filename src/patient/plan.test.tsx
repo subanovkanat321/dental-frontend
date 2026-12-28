@@ -55,8 +55,8 @@ test('Mini App: кнопка бота «Открыть план» — этапы
   )
   renderApp()
   expect(await screen.findByRole('heading', { name: 'План лечения' })).toBeInTheDocument()
-  // Нижняя вкладка — «Кабинет» (рядом «Мои зубы»), а не «Главная» (находка обхода 2026-12-20)
-  expect(screen.getByRole('button', { name: /Кабинет/ })).toHaveAttribute('aria-current', 'page')
+  // Подсвечено «Ещё» — там «Лечение» с планами и зубами, а не «Главная» (находка обхода 2026-12-20)
+  expect(screen.getByRole('link', { name: 'Ещё' })).toHaveAttribute('aria-current', 'page')
   expect(screen.getByRole('region', { name: 'Этап 1' })).toHaveTextContent(/Зуб 36 · Лечение каналов.*8\s000 сом/)
   expect(screen.getByRole('region', { name: 'Этап 1' })).toHaveTextContent(/Итого за этап: 10\s500 сом/)
   expect(screen.getByText(/Всего:/)).toHaveTextContent(/25\s500 сом/)
@@ -71,7 +71,7 @@ test('Mini App: кнопка бота «Открыть план» — этапы
   expect(await screen.findByRole('heading', { name: 'Запись к стоматологу' })).toBeInTheDocument()
 })
 
-test('Mini App на кыргызском: «Есть вопрос» — клиника перезвонит; кнопка «Мой план» внизу записи', async () => {
+test('Mini App на кыргызском: план ждёт решения — открыть с главной; «Есть вопрос» — клиника перезвонит', async () => {
   fakeTelegram()
   server.use(
     http.get('*/api/patient/me', () => HttpResponse.json(patient({ lang: 'ky' }))),
@@ -80,7 +80,8 @@ test('Mini App на кыргызском: «Есть вопрос» — клин
     http.post('*/api/patient/plans/5/question', () => HttpResponse.json({ ...PLAN, questionAt: '2026-11-04T05:00:00Z' })),
   )
   renderApp()
-  await userEvent.click(await screen.findByRole('button', { name: /Менин дарылоо планым/ }))
+  await userEvent.click(await screen.findByRole('link', { name: 'Башкы бет' }))
+  await userEvent.click(await screen.findByRole('button', { name: /Дарылоо планы/ }))
   expect(await screen.findByRole('heading', { name: 'Дарылоо планы' })).toBeInTheDocument()
   expect(screen.getByRole('region', { name: '2-этап' })).toHaveTextContent('36-тиш · Коронка')
   expect(screen.getByText('Баалар 03.12.2026 чейин жарактуу')).toBeInTheDocument()

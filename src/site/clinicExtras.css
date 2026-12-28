@@ -15,7 +15,7 @@
 .cs-weekend { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px 14px; align-items: center; padding: 16px 18px; }
 .cs-weekend p { margin: 0; line-height: 1.5; }
 .cs-weekend .btn { grid-column: 1 / -1; justify-self: start; margin: 0; }
-.cs-weekend-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: var(--accent-soft); font-size: 1.3rem; }
+.cs-weekend-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: var(--accent-soft); color: var(--accent-ink); }
 
 /* «Телефон» с отзывами: рамка на CSS, вырез, статус-бар; лента отзывов медленно едет вверх по кругу */
 .cs-phone { justify-self: center; width: 280px; margin: 0; padding: 10px; border-radius: 46px; background: #10161A;

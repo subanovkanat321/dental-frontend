@@ -58,7 +58,7 @@ test('план: «Пройдено 2 из 3», остаток, дальше — 
   // «на 1-й этап» больше не предлагаем — лечение уже идёт
   expect(screen.queryByRole('button', { name: 'Записаться на 1-й этап' })).not.toBeInTheDocument()
 
-  await user.click(within(card).getByRole('button', { name: '📅 Записаться на следующий шаг' }))
+  await user.click(within(card).getByRole('button', { name: 'Записаться на следующий шаг' }))
   expect(await screen.findByRole('heading', { name: 'Выберите дату' })).toBeInTheDocument()
   expect(screen.getByText('Коронка')).toBeInTheDocument()
   expect(screen.getByText('Бакыт Тестов')).toBeInTheDocument()
@@ -86,5 +86,5 @@ test('всё сделано — «Лечение по плану заверше�
   )
   renderApp()
   expect(await screen.findByRole('heading', { name: '🎉 Лечение по плану завершено' })).toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: '📅 Записаться на следующий шаг' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Записаться на следующий шаг' })).not.toBeInTheDocument()
 })

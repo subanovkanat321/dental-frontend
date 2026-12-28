@@ -178,7 +178,11 @@ function iconOf(label: string): string | undefined {
   return ICONS[text]
 }
 
+/** Экраны со своими линейными значками (приложение пациента): ни эмодзи, ни цвета по подписи. */
+const OWN_ICONS = '[data-own-icons]'
+
 function decorate(el: Element): void {
+  if (el.closest(OWN_ICONS)) return
   const text = (el.textContent ?? '').replace(/\s+/g, ' ').trim()
   const tone = TONES[text.replace(/^[^\p{L}]+/u, '')]
   if (tone) {

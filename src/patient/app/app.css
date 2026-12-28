@@ -1,0 +1,473 @@
+/*
+ * Приложение пациента: телефон (шапка и «таблетка» внизу), планшет и компьютер (меню слева, содержимое во всю ширину).
+ * Цвета — только токены CRM (tokens.css, ui-v3-tokens.css): светлая и тёмная темы, «цвет программы». Образец вида — кабинет
+ * лаборатории. Шаги записи, план и поиск — в patient.css и planView.css, «лицо» v3 — в patientV3.css.
+ */
+.pa {
+  --pa-grad: var(--v3-grad, linear-gradient(120deg, #0C8379, #4F46D8));
+  --pa-shadow: 0 1px 2px rgba(11, 34, 41, .04), 0 4px 16px rgba(11, 34, 41, .06);
+  --pa-float: 0 10px 30px rgba(11, 34, 41, .16), 0 2px 6px rgba(11, 34, 41, .08);
+  --pa-round: 20px;
+  position: relative; isolation: isolate; min-height: 100vh; color: var(--text);
+}
+@supports (min-height: 100dvh) { .pa { min-height: 100dvh; } }
+/* Фон с мягкими отсветами — один неподвижный слой: при прокрутке не перерисовывается */
+.pa::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: radial-gradient(60vw 50vh at 100% 0, var(--v3-aura-b, transparent), transparent 70%),
+    radial-gradient(50vw 60vh at 0 100%, var(--v3-aura-a, transparent), transparent 70%), var(--page); }
+
+/* Тон раздела: плитка значка и открытый пункт меню */
+.tone-home { --tone: var(--ico-schedule); }
+.tone-visits { --tone: var(--ico-patients); }
+.tone-family { --tone: var(--ico-help); }
+.tone-treatment { --tone: var(--ico-learn); }
+.tone-papers { --tone: var(--ico-cash); }
+.tone-bonuses { --tone: var(--ico-stock); }
+.tone-care { --tone: var(--ico-appearance); }
+.tone-clinics { --tone: var(--ico-clinic); }
+.tone-profile { --tone: var(--ico-settings); }
+.tone-wait { --tone: var(--ico-stock); }
+.tone-muted { --tone: var(--faint, #75898E); }
+.tone-pain { --tone: var(--destructive); }
+
+.pa-ico, .pa-nav-ico, .pa .svc-mark { flex: none; display: grid; place-items: center; color: #fff; background: linear-gradient(150deg, transparent 30%, rgba(0, 0, 0, .2)), var(--tone, var(--accent));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22); }
+.pa-ico { width: 40px; height: 40px; border-radius: 13px; }
+.pa-ico.is-sm { width: 30px; height: 30px; border-radius: 9px; }
+.pa-ico.is-lg { width: 48px; height: 48px; border-radius: 15px; }
+/* В тёмной теме тона светлые — белый значок на них не виден: плитка тоном на пятую часть, значок самим тоном */
+:root[data-theme=dark] :is(.pa-ico, .pa-nav-ico, .pa .svc-mark) { color: var(--tone, var(--accent)); background: var(--sunken); background: color-mix(in srgb, var(--tone, var(--accent)) 20%, transparent); box-shadow: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) :is(.pa-ico, .pa-nav-ico, .pa .svc-mark) { color: var(--tone, var(--accent)); background: var(--sunken); background: color-mix(in srgb, var(--tone, var(--accent)) 20%, transparent); box-shadow: none; }
+}
+
+/* ——— Оболочка: телефон ——— */
+.pa .pa-main.patient { display: block; max-width: none; margin: 0; padding: 6px 16px calc(112px + env(safe-area-inset-bottom)); }
+/* Внизу своя «Записаться» — «таблетка» уходит: две полосы внизу путают */
+.pa:has(.main-button-bar) .pa-tabs, .pa:has(.plan-view-foot.is-sticky) .pa-tabs { display: none; }
+.pa:not(.is-wide):has(.plan-view-foot.is-sticky) .pa-main.patient { padding-bottom: 16px; }
+.pa-top { display: flex; align-items: center; gap: 10px; padding: max(10px, env(safe-area-inset-top)) 16px 6px; }
+.pa-brand { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; min-height: 44px; color: var(--text); text-decoration: none; }
+.pa-brand img { flex: none; }
+.pa-brand strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 1.05rem/1.25 var(--display); }
+.pa-brand small { display: block; color: var(--hint); font-size: .8rem; }
+.pa-top-me { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; text-decoration: none; }
+.pa-top-me[aria-current=page] .pa-avatar { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--accent); }
+
+.pa-tabs { position: fixed; z-index: 4; left: 12px; right: 12px; bottom: max(10px, env(safe-area-inset-bottom)); max-width: 520px; margin-inline: auto;
+  display: grid; grid-template-columns: 1fr 1fr 60px 1fr 1fr; align-items: center; gap: 2px; padding: 6px; border-radius: 32px;
+  background: var(--card); box-shadow: 0 0 0 1px var(--separator), var(--pa-float); }
+.pa-tab { position: relative; display: grid; justify-items: center; align-content: center; gap: 2px; min-width: 0; min-height: 52px; padding: 4px 2px; border-radius: 26px;
+  color: var(--hint); font-size: 12px; font-weight: 500; line-height: 1.15; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.pa-tab > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pa-tab[aria-current=page] { background: var(--accent-soft); color: var(--accent-ink); font-weight: 700; }
+.pa-tab:active { background: var(--sunken); }
+@media (max-width: 400px) { .pa-tab { padding-inline: 0; font-size: 11px; letter-spacing: -.01em; } }
+.pa-tab-add { justify-self: center; display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: var(--pa-grad); color: var(--accent-text);
+  box-shadow: 0 8px 20px -6px var(--v3-glow, rgba(12, 131, 121, .5)); text-decoration: none; }
+.pa-tab-add:active { transform: scale(.95); }
+.pa-tab .pa-badge { position: absolute; top: 2px; left: calc(50% + 6px); }
+.pa-dot { position: absolute; top: 6px; left: calc(50% + 10px); width: 9px; height: 9px; border-radius: 50%; background: var(--count-new, #C62F2F); box-shadow: 0 0 0 2px var(--card); }
+.pa-badge { flex: none; display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-ink);
+  font: 700 .75rem/1 var(--ui); font-variant-numeric: tabular-nums; }
+.pa-badge.is-bad { background: var(--count-new, #C62F2F); color: #fff; }
+
+/* ——— Оболочка: компьютер ——— */
+.pa.is-wide { display: grid; grid-template-columns: 288px minmax(0, 1fr); align-items: start; }
+.pa.is-wide .pa-main.patient { padding: 28px clamp(24px, 3vw, 56px) 56px; }
+.pa.is-wide .main-button-bar { position: static; padding: 4px 0 0; border: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+.pa.is-wide .main-button-bar .btn { max-width: none; margin: 0; }
+.pa-side { position: sticky; top: 0; display: flex; flex-direction: column; gap: 14px; height: 100vh; padding: 20px 14px 18px; overflow-y: auto; background: var(--card);
+  box-shadow: 1px 0 0 var(--separator); scrollbar-width: thin; }
+.pa-side .pa-brand { flex: none; padding: 0 8px; }
+.pa-side .pa-brand strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; }
+.pa-side .pa-side-book { width: 100%; }
+.pa-side nav { display: grid; gap: 2px; }
+.pa-nav { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 6px 10px 6px 8px; border-radius: 14px; color: var(--text); font-weight: 500; text-decoration: none; }
+.pa-nav-ico { width: 32px; height: 32px; border-radius: 10px; }
+.pa-nav-name { flex: 1; min-width: 0; }
+.pa-nav:hover { background: var(--sunken); }
+.pa-nav[aria-current=page] { background: var(--accent-soft); color: var(--accent-ink); font-weight: 700; }
+.pa-side-foot { display: grid; gap: 10px; margin-top: auto; padding-top: 14px; }
+.pa-out { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 12px; border: 0; border-radius: 14px; background: none; color: var(--hint); font: inherit; cursor: pointer; }
+.pa-out:hover { background: var(--sunken); color: var(--text); }
+.pa :is(a, button):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ——— Страница: «Назад», заголовок, колонки ——— */
+.pa-back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin: 0 0 2px -6px; padding: 4px 10px 4px 6px; border: 0; border-radius: 999px; background: none;
+  color: var(--accent-ink); font: 600 1rem var(--ui); cursor: pointer; }
+.pa-back:hover { background: var(--accent-soft); }
+.patient .pa-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; }
+.pa-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 20px; padding: 4px 0; }
+.pa-head-text { min-width: 0; flex: 1 1 240px; }
+.patient .pa-head h1 { width: fit-content; max-width: 100%; margin: 0; font: 700 1.75rem/1.2 var(--display); overflow-wrap: anywhere;
+  background: var(--pa-grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.pa-sub { margin: 4px 0 0; color: var(--hint); line-height: 1.45; }
+.pa-head-actions { flex: none; max-width: 100%; }
+.pa-cols, .pa-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; min-width: 0; }
+.pa-list, .pa-strip, .pa-visits, .pa-alerts, .pa-family, .pa-doctors, .pa-teeth, .pa-dots { list-style: none; margin: 0; padding: 0; }
+.pa-list, .pa-family, .pa-doctors { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.pa :is(.pa-page, .pa-card) > .error, .pa-col > .error { margin: 0; }
+
+/* Кнопки и поля приложения: таблетка, крупно под палец */
+.pa .btn { min-height: 46px; padding: 10px 20px; border-radius: 999px; font-weight: 600; gap: 8px; }
+.pa .btn.small { min-height: 40px; padding: 8px 16px; font-size: .92rem; }
+.pa .btn.danger { border-color: transparent; background: var(--bad-bg); color: var(--bad-ink); }
+.pa :is(input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea, select) { min-height: 48px; box-sizing: border-box; padding: 10px 14px; border: 1px solid var(--line-strong);
+  border-radius: 14px; background: var(--card); color: var(--text); font-family: inherit; font-size: 1rem; }
+/* Поиск клиники: слева место под значок */
+.pa .clinic-search-box input.clinic-search[type=search]:not(.x) { padding-left: 42px; }
+.pa .date-input:not(.icon-only), .pa .field .date-input:not(.icon-only):not([hidden]) { min-height: 48px; padding: 10px 14px; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--card); color: var(--text); font-size: 1rem; box-shadow: none; }
+.pa :is(input, textarea, select):focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.pa .link { min-height: 36px; }
+/* Дни, время и поля близкого — той же формы, что остальное приложение (на сайтах клиник остаются квадратнее) */
+.pa .days .day { height: 48px; border-radius: 16px; font-weight: 600; }
+.pa .slot { height: 46px; border-radius: 14px; }
+.pa .part-switch { border-radius: 999px; }
+.pa .part-switch button { border-radius: 999px; }
+.pa .relative-fields { padding: 0; border: 0; gap: 14px; }
+
+/* ——— Карточка ——— */
+.pa-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 18px; border-radius: var(--pa-round); background: var(--card); box-shadow: 0 0 0 1px var(--separator), var(--pa-shadow); }
+.pa-card p { margin: 0; }
+.pa-card-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.patient .pa-card h2, .pa-foryou h2 { margin: 0; font: 700 1.12rem/1.3 var(--display); overflow-wrap: anywhere; }
+.pa-card h3 { margin: 0; font: 700 1rem/1.35 var(--ui); }
+.pa-card-head h2 { flex: 1; min-width: 0; }
+.pa-card-more { flex: none; }
+.pa-hint { color: var(--hint); font-size: .9rem; line-height: 1.45; }
+.pa-hint.is-due { color: var(--wait-ink); font-weight: 600; }
+p.pa-hint { margin: 0; }
+.pa-only { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.pa-link { color: var(--link); font-weight: 600; }
+/* Строка со значком впереди: значок стоит у первой строки текста и не сжимается */
+.pa-with-ico { display: flex; align-items: flex-start; gap: 8px; line-height: 1.45; }
+.pa-with-ico > svg { flex: none; margin-top: .12em; color: var(--accent-ink); }
+.pa .link:has(> svg) { display: inline-flex; align-items: center; gap: 6px; }
+.pa-inset { display: grid; gap: 10px; justify-items: start; padding: 14px; border-radius: 16px; background: var(--sunken); }
+
+/* Строка-переход */
+.pa-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 12px 14px; border: 0; border-radius: 18px; background: var(--card); color: var(--text); font: inherit; text-align: left;
+  text-decoration: none; cursor: pointer; box-shadow: 0 0 0 1px var(--separator), var(--pa-shadow); transition: transform .15s ease-out, box-shadow .15s; }
+.pa-row-text { flex: 1; min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
+.pa-chevron { flex: none; color: var(--hint); }
+@media (hover: hover) { .pa-row:hover, .pa-tile:hover, button.pa-card:hover, .pa-visit:hover { box-shadow: 0 0 0 1px var(--accent), var(--pa-shadow); } }
+.pa-row:active, .pa-tile:active, .pa-visit:active { transform: scale(.985); }
+
+/* Небольшие действия: «Позвонить», «Талон», «В календарь» */
+.pa-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pa-action { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; padding: 8px 14px; border: 0; border-radius: 999px; background: var(--sunken); color: var(--text); font: 600 .92rem/1.2 var(--ui);
+  text-align: left; text-decoration: none; cursor: pointer; }
+.pa-action > svg { flex: none; color: var(--accent-ink); }
+.pa-action:hover { background: var(--accent-soft); }
+
+/* Переключатель, чипы людей */
+.pa-switch { display: flex; gap: 4px; min-width: 0; padding: 4px; border-radius: 999px; background: var(--card); box-shadow: 0 0 0 1px var(--separator); overflow-x: auto; scrollbar-width: none; }
+.pa-switch::-webkit-scrollbar { display: none; }
+.pa-switch button { flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 6px 16px; border: 0; border-radius: 999px; background: none; color: var(--hint);
+  font: 600 .95rem/1.2 var(--ui); white-space: nowrap; cursor: pointer; }
+.pa-switch button[aria-pressed=true] { background: var(--pa-grad); color: var(--accent-text); }
+.pa-count { min-width: 20px; padding: 2px 6px; border-radius: 10px; background: rgba(127, 140, 145, .22); font-size: .78rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.pa-switch button[aria-pressed=true] .pa-count { background: rgba(255, 255, 255, .24); }
+@media (max-width: 619px) {
+  .pa-switch.has-icons { border-radius: 22px; }
+  .pa-switch.has-icons button { position: relative; flex: 1 1 0; flex-direction: column; gap: 4px; min-width: 0; min-height: 58px; padding: 8px 2px; border-radius: 18px; font-size: .8rem; }
+  .pa-switch.has-icons .pa-count { position: absolute; top: 5px; left: calc(50% + 8px); min-width: 17px; box-sizing: border-box; padding: 2px 4px; font-size: .7rem; line-height: 1.1; }
+}
+.pa-lang button { min-height: 36px; padding: 4px 12px; font-size: .88rem; }
+.pa-top .pa-lang { flex: none; }
+.pa-top .pa-lang button { padding: 4px 10px; }
+.pa-people { display: flex; gap: 8px; min-width: 0; margin: 0 -16px; padding: 2px 16px 6px; overflow-x: auto; scrollbar-width: none; }
+.pa-people::-webkit-scrollbar { display: none; }
+.pa-people button { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 5px 16px 5px 6px; border: 0; border-radius: 999px; background: var(--card); color: var(--text); font: 600 .95rem var(--ui);
+  box-shadow: 0 0 0 1px var(--separator); cursor: pointer; }
+.pa-people button:first-child { padding-left: 16px; }
+.pa-people button[aria-pressed=true] { background: var(--accent-soft); color: var(--accent-ink); box-shadow: 0 0 0 2px var(--accent); }
+
+/* Кружок человека: у каждого в семье свой тон */
+.pa-avatar { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; object-fit: cover; font: 700 1rem/1 var(--display); background: var(--accent-soft); color: var(--accent-ink); }
+.pa-avatar.is-sm { width: 34px; height: 34px; font-size: .82rem; }
+.pa-avatar.is-lg { width: 60px; height: 60px; font-size: 1.25rem; }
+.who-0 { --who: var(--ico-schedule); }
+.who-1 { --who: var(--ico-help); }
+.who-2 { --who: var(--ico-patients); }
+.who-3 { --who: var(--ico-appearance); }
+.who-4 { --who: var(--ico-cash); }
+.who-5 { --who: var(--ico-clinic); }
+.pa-avatar[class*=who-] { background: var(--sunken); background: color-mix(in srgb, var(--who) 16%, var(--card)); color: var(--who); }
+
+/* Листок календаря */
+.pa-day { flex: none; display: grid; justify-items: center; align-content: center; gap: 1px; width: 56px; min-height: 64px; padding: 6px 2px; border-radius: 16px; background: var(--accent-soft); color: var(--accent-ink); line-height: 1.1; text-align: center; }
+.pa-day b { font: 700 1.4rem/1.05 var(--display); }
+.pa-day-month, .pa-day-week { font-size: .75rem; font-weight: 600; }
+.pa-day.is-past { background: var(--sunken); color: var(--hint); }
+.pa-day.is-past b { color: var(--text); }
+.pa-day.is-hero { width: 76px; min-height: 84px; border-radius: 20px; background: #fff; color: #0B6E66; }
+.pa-day.is-hero b { font-size: 2rem; color: #0F2A30; }
+.pa-day.is-hero .pa-day-week { color: #4C6268; }
+
+/* Статус и пометки — всегда словом */
+.pa-status, .pa-tag { display: inline-flex; align-items: center; gap: 5px; width: fit-content; max-width: 100%; min-height: 24px; padding: 3px 10px; border-radius: 999px; background: var(--sunken); color: var(--hint); font-size: .84rem; font-weight: 600; line-height: 1.3; }
+.pa-status > svg, .pa-tag > svg { flex: none; }
+.pa-status.is-ok, .pa-tag.is-ok { background: var(--ok-bg); color: var(--ok-ink); }
+.pa-status.is-wait, .pa-tag.is-wait { background: var(--wait-bg); color: var(--wait-ink); }
+.pa-visit-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+/* Сообщение на экране: «✓ Вы записаны», «Предоплата получена» */
+.pa-banner { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 12px 14px; border-radius: 16px; background: var(--sunken); font-weight: 600; line-height: 1.4; }
+.pa-banner > svg { flex: none; margin-top: 2px; }
+.pa-banner.is-ok { background: var(--ok-bg); color: var(--ok-ink); }
+.pa-banner.is-wait { background: var(--wait-bg); color: var(--wait-ink); }
+.pa-main > .pa-banner { margin-bottom: 14px; }
+
+/* «＋ Записаться ещё», «Добавить близкого» */
+.pa-add { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 56px; padding: 12px 16px; border: 1.5px dashed var(--line-strong, var(--separator)); border-radius: 18px; background: none; color: var(--accent-ink);
+  font: 600 1rem/1.3 var(--ui); text-align: left; cursor: pointer; }
+.pa-add:hover { border-color: var(--accent); background: var(--accent-soft); }
+.pa-add > svg { flex: none; }
+.pa-add.is-tall { justify-content: flex-start; min-height: 84px; }
+.pa-add.is-tall > span { display: grid; gap: 2px; }
+.pa-more-btn { justify-self: center; }
+
+/* ——— Главная ——— */
+/* Ближайший приём — цвета одни в обеих темах: белый текст читается и там, и там */
+.pa-next { position: relative; display: grid; gap: 14px; overflow: hidden; padding: 20px; border-radius: 24px; color: #fff; background: linear-gradient(125deg, #0A7A70, #2E63B0 62%, #4F46D8); box-shadow: 0 14px 34px rgba(31, 84, 160, .26); }
+.pa-next::after { content: ''; position: absolute; right: -40px; bottom: -70px; width: 220px; aspect-ratio: 640 / 560; background: url('/about/hero-tooth.svg') center / contain no-repeat; opacity: .13; pointer-events: none; }
+.pa-next > * { position: relative; z-index: 1; }
+.patient .pa-next h2 { margin: 0; font: 700 1.05rem/1.3 var(--display); color: #fff; }
+.pa-next-top { display: flex; align-items: center; gap: 14px; }
+.pa-next-when { display: grid; gap: 2px; min-width: 0; }
+.pa-next-when strong { font: 700 1.35rem/1.2 var(--display); overflow-wrap: anywhere; }
+.pa-next-who { display: flex; align-items: center; gap: 12px; }
+.pa-next-who > div { display: grid; gap: 1px; min-width: 0; overflow-wrap: anywhere; }
+.pa-next-who > div span { font-size: .92rem; opacity: .92; }
+.pa-next .pa-avatar { background: rgba(255, 255, 255, .92); color: #0B6E66; }
+.pa-next-status { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+.pa-next-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.pa-next-actions .btn { flex: 1 1 130px; }
+.pa .btn.pa-on-dark { border: 0; background: #fff; color: #0B5F58; }
+.pa .btn.pa-glass { border: 0; background: rgba(255, 255, 255, .18); color: #fff; }
+.pa .btn.pa-glass:hover { background: rgba(255, 255, 255, .28); }
+.pa-next .pa-action { background: rgba(255, 255, 255, .16); color: #fff; }
+.pa-next .pa-action > svg { color: #fff; }
+.pa-next .pa-action:hover { background: rgba(255, 255, 255, .26); }
+.pa-next .error { color: #FFE1E1; }
+.pa-next.is-empty { justify-items: start; }
+.pa-next.is-empty p { margin: 0; line-height: 1.45; }
+.patient .pa-next.is-empty h2 { font-size: 1.35rem; }
+.pa-next.is-empty .pa-next-actions, .pa-next.is-empty .pa-next-actions .btn { width: 100%; }
+.pa-next-ico { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 18px; background: rgba(255, 255, 255, .18); }
+
+.pa-alerts, .pa-strip { display: grid; }
+.pa-alert, .pa-strip > li { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 0; }
+.pa-alert + .pa-alert, .pa-strip > li + li { border-top: 1px solid var(--separator); }
+.pa-alert:first-child, .pa-strip > li:first-child { padding-top: 0; }
+.pa-alert:last-child, .pa-strip > li:last-child { padding-bottom: 0; }
+.pa :is(.pa-alert, .pa-strip) .btn.small { flex: none; }
+.pa-strip .pa-row-text > .btn { justify-self: start; margin-top: 6px; }
+/* Телефон: кнопка — под текстом, иначе строка «План лечения ждёт вашего решения» рвётся на три */
+@media (max-width: 559px) {
+  .pa-alert { display: grid; grid-template-columns: auto minmax(0, 1fr); row-gap: 8px; align-items: start; }
+  .pa-alert > .btn.small { grid-column: 2; justify-self: start; border-color: transparent; background: var(--accent-soft); color: var(--accent-ink); }
+}
+.pa-warn { box-shadow: 0 0 0 1.5px var(--wait-ink), var(--pa-shadow); box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--wait-ink) 38%, transparent), var(--pa-shadow); }
+
+.pa-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.pa-tile { position: relative; display: grid; gap: 12px; align-content: start; min-height: 128px; padding: 16px; border-radius: var(--pa-round); background: var(--card); color: var(--text); text-decoration: none; box-shadow: 0 0 0 1px var(--separator), var(--pa-shadow);
+  transition: transform .15s ease-out, box-shadow .15s; }
+/* Плиток нечётное число — последняя во всю ширину, без пустого места рядом */
+@media (max-width: 619px) {
+  .pa-tile:last-child:nth-child(odd) { grid-column: 1 / -1; grid-template-columns: auto minmax(0, 1fr); align-items: center; min-height: 0; }
+}
+.pa-tile-text { display: grid; gap: 3px; min-width: 0; overflow-wrap: break-word; }
+.pa-tile-text strong { font: 700 1.05rem/1.25 var(--display); }
+.pa-tile-text small { color: var(--hint); font-size: .86rem; line-height: 1.35; }
+.pa-tile .pa-badge { position: absolute; top: 14px; right: 14px; }
+.pa-foryou { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.pa.is-wide .pa-foryou { grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); }
+.pa.is-wide .pa-foryou h2 { grid-column: 1 / -1; }
+
+/* ——— Приёмы ——— */
+.pa-visits { display: grid; gap: 10px; }
+.pa-visits.pa-list { align-items: stretch; }
+.pa-visits.pa-list > li { display: grid; align-content: stretch; }
+.pa-visit { display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px; border: 0; border-radius: 18px; background: var(--card); color: var(--text); font: inherit; text-align: left; cursor: pointer; box-shadow: 0 0 0 1px var(--separator), var(--pa-shadow);
+  transition: transform .15s ease-out, box-shadow .15s; }
+.pa-card .pa-visit { padding: 10px; background: var(--sunken); box-shadow: none; }
+.pa-visit-text { flex: 1; display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.pa-toolbar { display: grid; gap: 12px; min-width: 0; }
+.pa-year { display: grid; gap: 10px; }
+.patient .pa-year > h2 { margin: 4px 0 0; font: 700 1.1rem var(--display); color: var(--hint); }
+/* История: листок даты и что делали — в одной карточке, ниже зубы и действия во всю ширину */
+.pa-past { align-content: start; }
+.pa-past > header { display: flex; align-items: flex-start; gap: 14px; }
+.pa-past .pa-row-text { display: grid; gap: 4px; }
+/* Действия прошедшего приёма на телефоне — парами, а не столбиком во всю высоту экрана */
+@media (max-width: 619px) {
+  .pa-past .pa-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+  .pa-past .pa-action { padding: 8px 12px; border-radius: 16px; font-size: .88rem; text-align: left; }
+  .pa-past .pa-action:only-child { grid-column: 1 / -1; justify-self: start; }
+}
+.pa-teeth { display: flex; flex-wrap: wrap; gap: 8px; }
+.pa-teeth li { display: flex; align-items: center; gap: 8px; padding: 5px 12px 5px 6px; border-radius: 14px; background: var(--sunken); font-size: .88rem; }
+.pa-tooth { width: 28px; height: 40px; }
+.pa-report, .pa-receipt-text { margin: 0; padding: 12px 14px; border-radius: 14px; background: var(--sunken); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pa-receipt { display: grid; gap: 8px; justify-items: start; }
+.pa-receipt-text { width: 100%; box-sizing: border-box; font: .84rem/1.5 var(--mono, monospace); overflow-x: auto; }
+.pa-rate { display: grid; gap: 10px; justify-items: start; padding: 14px; border-radius: 16px; background: var(--accent-soft); }
+.pa-rate .field { width: 100%; margin: 0; }
+.pa-stars { display: flex; gap: 2px; margin-left: -8px; }
+.pa-stars button { display: grid; place-items: center; width: 46px; height: 46px; border: 0; border-radius: 50%; background: none; color: var(--hint); cursor: pointer; }
+.pa-stars button[aria-pressed=true] { color: #E0A100; }
+.pa-stars button[aria-pressed=true] svg { fill: currentColor; }
+
+/* Один приём */
+.pa-visit-main .pa-next-top { align-items: flex-start; }
+.pa-visit-main .pa-status { margin-top: 6px; }
+.pa-visit-main .pa-next-who > div span { color: var(--hint); opacity: 1; }
+.pa-quote { display: flex; gap: 8px; padding: 10px 12px; border-radius: 14px; background: var(--sunken); line-height: 1.45; overflow-wrap: anywhere; }
+.pa-quote > svg { flex: none; margin-top: 3px; color: var(--hint); }
+.pa-row-flat { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; }
+.pa .waitlist-on { background: var(--req-bg); box-shadow: none; }
+.pa-danger { display: grid; gap: 8px; justify-items: start; }
+.pa-prep { padding: 4px 18px; }
+.pa-file { justify-self: start; overflow-wrap: anywhere; }
+.pa-deposit .btn { justify-self: start; }
+.pa-deposit .pay-qr { justify-self: center; max-width: min(260px, 100%); border-radius: 14px; }
+
+/* ——— Семья ——— */
+.pa-person { align-content: start; height: 100%; box-sizing: border-box; }
+.pa-person header { display: flex; align-items: center; gap: 14px; }
+.pa-person header > div { min-width: 0; }
+.pa-person-next { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; width: 100%; padding: 12px 14px; border: 0; border-radius: 16px; background: var(--accent-soft); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.pa-person-next > svg { flex: none; color: var(--accent-ink); }
+.pa-person-next > span:not(.pa-status) { flex: 1 1 160px; display: grid; gap: 2px; min-width: 0; }
+.pa-person-none { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 16px; background: var(--sunken); color: var(--hint); }
+.pa-facts { display: flex; flex-wrap: wrap; gap: 10px 28px; margin: 0; }
+.pa-facts:empty { display: none; }
+.pa-facts dt { color: var(--hint); font-size: .84rem; }
+.pa-facts dd { margin: 2px 0 0; font-weight: 600; }
+.pa-facts .is-due dd { color: var(--wait-ink); }
+.pa-person-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: auto; }
+.pa-person-actions .btn { flex: 1 1 130px; }
+
+/* ——— Лечение и документы ——— */
+button.pa-plan { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; width: 100%; border: 0; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.pa-plan .pa-row-text { flex: 1 1 200px; gap: 6px; }
+.pa-toggle { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 48px; cursor: pointer; }
+.pa-strip + .pa-toggle { padding-top: 12px; border-top: 1px solid var(--separator); }
+.pa-toggle > span { display: grid; gap: 2px; min-width: 0; }
+/* Тумблер: нативный флажок (клавиатура и чтение с экрана — как были), нарисован переключателем */
+.pa-toggle input[type=checkbox] { position: relative; flex: none; width: 48px; height: 28px; margin: 0; border-radius: 999px; background: var(--line-strong); -webkit-appearance: none; appearance: none; cursor: pointer; transition: background .15s; }
+.pa-toggle input[type=checkbox]::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(11, 34, 41, .3); transition: transform .15s; }
+.pa-toggle input[type=checkbox]:checked { background: var(--accent); }
+.pa-toggle input[type=checkbox]:checked::after { transform: translateX(20px); }
+.pa-toggle input[type=checkbox]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pa-toggle input[type=checkbox]:disabled { opacity: .6; }
+.pa-dots { display: grid; gap: 8px; width: 100%; }
+.pa-dots li { position: relative; padding-left: 18px; line-height: 1.45; }
+.pa-dots li::before { content: ''; position: absolute; left: 2px; top: .55em; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+.pa-dots li .pa-hint { display: block; }
+.pa-braces { width: 100%; box-sizing: border-box; }
+.pa-tray { display: grid; gap: 8px; justify-items: start; }
+.pa-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 0; }
+.pa-totals > div { display: grid; align-content: start; gap: 2px; padding: 16px 18px; border-radius: var(--pa-round); background: var(--card); box-shadow: 0 0 0 1px var(--separator), var(--pa-shadow); }
+.pa-totals dt { color: var(--hint); font-size: .9rem; }
+.pa-totals dd { margin: 0; font: 700 1.5rem/1.2 var(--display); }
+.pa-totals .is-ok dd { color: var(--ok-ink); }
+.pa-totals .is-debt { background: var(--wait-bg); box-shadow: none; }
+.pa-totals .is-debt :is(dt, dd) { color: var(--wait-ink); }
+.pa-totals + .pa-hint { margin-top: -6px; }
+.pa-paper { grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: start; height: 100%; box-sizing: border-box; }
+.pa-paper-body { display: grid; gap: 8px; min-width: 0; }
+.pa-paper-body .pa-actions { margin-top: 4px; }
+.pa-thumb { width: 72px; height: 72px; border-radius: 14px; object-fit: cover; background: var(--sunken); }
+.pa-rx { display: grid; gap: 8px; margin: 0; padding: 0 0 0 20px; line-height: 1.45; }
+.pa-rx .pa-hint { display: block; }
+.pa-extract .btn { justify-self: start; }
+
+/* ——— Клиники и врачи ——— */
+.pa-clinic-head { display: flex; align-items: center; gap: 12px; }
+.pa-address { display: flex; gap: 8px; line-height: 1.45; }
+.pa-address > svg { flex: none; margin-top: 2px; color: var(--accent-ink); }
+.pa-doctor { grid-template-columns: auto minmax(0, 1fr); align-items: start; align-content: start; height: 100%; box-sizing: border-box; }
+.pa-doctor .btn { grid-column: 2; justify-self: start; align-self: end; }
+.pa-doctor.is-line { align-items: center; height: auto; }
+.pa-doctor-job { color: var(--accent-ink); font-weight: 600; }
+.pa-clinic-switch { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; min-height: 44px; padding: 6px 14px; border: 0; border-radius: 999px; background: var(--card); color: var(--text); font: 600 .92rem var(--ui); box-shadow: 0 0 0 1px var(--separator); cursor: pointer; }
+.pa-clinic-switch strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pa-clinic-switch span { flex: none; color: var(--link); }
+.pa-clinic-switch svg { flex: none; color: var(--hint); }
+.pa-support { margin: 4px 0 0; color: var(--hint); font-size: .92rem; }
+.pa-support .link { margin-left: 4px; }
+.pa-news-text { white-space: pre-line; line-height: 1.5; }
+
+/* ——— Запись ——— */
+/* На телефоне сам мастер — без рамки: шаги и карточки и так занимают весь экран */
+.pa-book .wizard { min-width: 0; }
+
+/* ——— Профиль ——— */
+.pa-me { display: flex; align-items: center; gap: 14px; }
+.pa-me > div { display: grid; gap: 2px; min-width: 0; }
+.pa-me strong { font: 700 1.15rem/1.25 var(--display); }
+.pa-fact { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 14px; padding: 8px 0; border-top: 1px solid var(--separator); }
+.pa-fact > span { color: var(--hint); }
+.pa-setting { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.pa-setting .pa-switch { flex: 0 1 auto; flex-wrap: wrap; max-width: 100%; border-radius: 24px; background: var(--sunken); box-shadow: none; }
+.pa-small-links { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; }
+.pa-small-links .delete-my-data-link { margin: 0; }
+.pa-small-links .link { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--hint); }
+
+/* Вход в кабинет по ссылке из бота: «входим…», «ссылка устарела» */
+.pa-gate { display: grid; place-items: center; padding: 24px 16px; }
+.pa-gate-card { width: 100%; max-width: 420px; box-sizing: border-box; justify-items: center; padding: 28px 22px; text-align: center; }
+.pa-gate-card h1 { margin: 0; font: 700 1.5rem/1.25 var(--display); }
+.pa-gate-actions { display: grid; gap: 10px; width: 100%; margin-top: 4px; }
+.pa-gate .btn { width: 100%; box-sizing: border-box; justify-content: center; }
+
+/* ——— Планшет: те же экраны, списки в несколько колонок ——— */
+@media (min-width: 620px) {
+  .pa-list, .pa-family, .pa-doctors { grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); align-items: start; }
+  .pa-family, .pa-doctors, .pa-paper-list { align-items: stretch; }
+  .pa-year .pa-list { grid-template-columns: minmax(0, 1fr); }
+  .pa-tiles { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+  .pa:not(.is-wide) .pa-main.patient { padding-inline: 24px; }
+  .pa:not(.is-wide) .pa-top { padding-inline: 24px; }
+  .pa:not(.is-wide) :is(.pa-narrow, .pa-plan-page) { width: 100%; max-width: 640px; margin-inline: auto; }
+  /* «Назад» — над колонкой, а не у края планшета */
+  .pa:not(.is-wide):has(:is(.pa-narrow, .pa-plan-page)) .pa-back { margin-left: max(-6px, calc(50% - 326px)); }
+}
+
+/* Запись на планшете и компьютере: услуги и врачи — в две колонки, месяцы календаря — рядом, дни не на пол-экрана */
+@media (min-width: 620px) {
+  .pa .wiz-list { grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 12px; }
+  .pa .wiz-calendar { grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); align-items: start; }
+  .pa .wiz-calendar > .wiz-nearest { grid-column: 1 / -1; }
+  .pa .cal-day { aspect-ratio: auto; min-height: 46px; }
+}
+
+/* ——— Компьютер: две колонки, читаемые формы не растягиваем ——— */
+.pa.is-wide .pa-page { gap: 18px; }
+.pa.is-wide .pa-head h1 { font-size: 2.1rem; }
+.pa.is-wide .pa-cols { grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr); gap: 18px; align-items: start; }
+.pa.is-wide .pa-col { gap: 16px; }
+.pa.is-wide .pa-card { padding: 20px 22px; }
+.pa.is-wide .pa-prep { padding-block: 6px; }
+.pa.is-wide .pa-switch, .pa.is-wide .pa-toolbar .pa-switch { justify-self: start; max-width: 100%; }
+.pa.is-wide .pa-side-foot .pa-switch { justify-self: stretch; }
+.pa.is-wide .pa-toolbar { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 16px; }
+.pa.is-wide .pa-people { margin: 0; padding: 2px; }
+.pa.is-wide .pa-narrow { max-width: 860px; }
+.pa.is-wide .pa-next { padding: 26px; }
+.pa.is-wide .pa-next-actions .btn { flex: 0 1 200px; }
+.pa.is-wide .pa-next.is-empty :is(.pa-next-actions, .pa-next-actions .btn) { width: auto; }
+.pa.is-wide .pa-col > .pa-list { grid-template-columns: minmax(0, 1fr); }
+/* Плитки раздела «Ещё» на компьютере не нужны (всё в меню), но адрес открывается */
+.pa.is-wide .pa-tiles { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+/* Большой монитор: история приёмов и карточки — шире, чтобы экран не пустовал */
+@media (min-width: 1500px) {
+  .pa.is-wide { grid-template-columns: 300px minmax(0, 1fr); }
+  .pa.is-wide .pa-year .pa-list { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+}
+
+@media (prefers-reduced-motion: reduce) { .pa-row, .pa-tile, .pa-visit, .pa-tab-add { transition: none; } .pa :is(.pa-row, .pa-tile, .pa-visit, .pa-tab-add):active { transform: none; } }

@@ -129,7 +129,7 @@ test('«Спросить в WhatsApp» у услуги и полной цены 
   const { unmount } = render(<ClinicPrices page={page} code="wa1" lang="ru" />)
   const ask = await screen.findByRole('link', { name: 'Спросить в WhatsApp: Лечение кариеса' })
   expect(ask).toHaveAttribute('href', `https://wa.me/996700000111?text=${encodeURIComponent('Здравствуйте! Хочу записаться: Лечение кариеса')}`)
-  expect(await screen.findByRole('link', { name: 'Спросить в WhatsApp: Имплант под ключ' })).toHaveTextContent('💬 Спросить в WhatsApp')
+  expect(await screen.findByRole('link', { name: 'Спросить в WhatsApp: Имплант под ключ' })).toHaveTextContent('Спросить в WhatsApp')
   expect(screen.getByText(/Нашли неточность или устаревшую цену\? Напишите нам — исправим/)).toBeInTheDocument()
   await waitFor(() => expect(screen.getByRole('link', { name: 'WhatsApp' }).getAttribute('href')).toContain('https://wa.me/996700000999?text='))
   expect(decodeURIComponent(screen.getByRole('link', { name: 'WhatsApp' }).getAttribute('href')!)).toContain(window.location.origin)

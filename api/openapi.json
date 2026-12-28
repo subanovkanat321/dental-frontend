@@ -17452,6 +17452,34 @@
         }
       }
     },
+    "/api/patient/relatives" : {
+      "post" : {
+        "tags" : [ "patient-booking-controller" ],
+        "operationId" : "addRelative",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PatientBookingControllerNewFamilyMember"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RelativesRelative"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patient/push/unsubscribe" : {
       "post" : {
         "tags" : [ "patient-push-controller" ],
@@ -49806,6 +49834,37 @@
         },
         "required" : [ "id", "part", "patientId" ]
       },
+      "PatientBookingControllerNewFamilyMember" : {
+        "properties" : {
+          "consent" : {
+            "type" : "boolean"
+          },
+          "relative" : {
+            "$ref" : "#/components/schemas/RelativesNewRelative"
+          }
+        },
+        "required" : [ "consent" ]
+      },
+      "RelativesRelative" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "fullName" : {
+            "type" : "string"
+          },
+          "birthDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "relation" : {
+            "type" : "string",
+            "enum" : [ "CHILD", "SPOUSE", "PARENT", "SIBLING", "OTHER" ]
+          }
+        },
+        "required" : [ "id" ]
+      },
       "PatientPushControllerDeviceForm" : {
         "properties" : {
           "endpoint" : {
@@ -49999,6 +50058,9 @@
           },
           "progress" : {
             "$ref" : "#/components/schemas/PatientBracesProgress"
+          },
+          "patientName" : {
+            "type" : "string"
           }
         },
         "required" : [ "active", "clinicId", "clinicName", "patientId", "wires" ]
@@ -61313,6 +61375,9 @@
             "items" : {
               "$ref" : "#/components/schemas/MyWarrantiesItem"
             }
+          },
+          "patientName" : {
+            "type" : "string"
           }
         },
         "required" : [ "clinicId", "clinicName", "items", "patientId" ]
@@ -61846,26 +61911,6 @@
           },
           "code" : {
             "type" : "string"
-          }
-        },
-        "required" : [ "id" ]
-      },
-      "RelativesRelative" : {
-        "properties" : {
-          "id" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "fullName" : {
-            "type" : "string"
-          },
-          "birthDate" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "relation" : {
-            "type" : "string",
-            "enum" : [ "CHILD", "SPOUSE", "PARENT", "SIBLING", "OTHER" ]
           }
         },
         "required" : [ "id" ]

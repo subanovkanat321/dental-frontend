@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import type { Schemas } from '../api/client'
+import { LineIcon } from '../layout/LineIcon'
 import { withCity } from '../lib/clinicSearch'
 import { nearestPerClinic } from '../lib/freeToday'
 import { addDays, dateOf, timeOf, todayIn } from '../lib/time'
@@ -50,7 +51,7 @@ export function FreeToday({ lang, city }: { lang: 'ru' | 'ky' | 'en'; city: stri
   return (
     <section className="free-today" aria-labelledby="free-today-title">
       <div className="free-today-head">
-        <h2 id="free-today-title"><span aria-hidden="true">🦷</span> {t.title}</h2>
+        <h2 id="free-today-title"><LineIcon name="tooth" size={22} />{t.title}</h2>
         <p>{t.sub}</p>
       </div>
       <ul className="free-today-list" aria-label={t.list}>
@@ -58,10 +59,10 @@ export function FreeToday({ lang, city }: { lang: 'ru' | 'ky' | 'en'; city: stri
           <li key={w.bookingUrl} className="free-slot">
             <p className="free-slot-when"><span>{dayWord(w.startAt)}</span> <strong className="num">{timeOf(w.startAt)}</strong></p>
             <p className="free-slot-clinic"><a href={`/c/${encodeURIComponent(w.clinicCode)}`}>{w.clinicName}</a></p>
-            <p className="free-slot-meta">🧑‍⚕️ {shortName(w.doctorName)}</p>
+            <p className="free-slot-meta has-icon"><LineIcon name="user" size={16} />{shortName(w.doctorName)}</p>
             <p className="free-slot-meta">{w.serviceName} · <span className="num">{w.durationMinutes} {t.min}</span>
               {w.priceSom != null && <> · <span className="num">{t.from(new Intl.NumberFormat('ru-RU').format(w.priceSom))}</span></>}</p>
-            {(w.address || w.city) && <p className="free-slot-meta">📍 {withCity(w.address, w.city)}</p>}
+            {(w.address || w.city) && <p className="free-slot-meta has-icon"><LineIcon name="pin" size={16} />{withCity(w.address, w.city)}</p>}
             <a className="btn primary" href={w.bookingUrl}
               aria-label={`${t.book}: ${dayWord(w.startAt)} ${timeOf(w.startAt)}, ${w.clinicName}`}>{t.book}</a>
           </li>

@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState, type MouseEvent, type RefObject } from 'react'
 
 import type { Schemas } from '../api/client'
+import { LineIcon } from '../layout/LineIcon'
 import { DoctorArt } from '../lib/DoctorArt'
 import { Loading } from '../layout/Loading'
 import { formatPhone, waLink } from '../lib/phone'
@@ -205,7 +206,7 @@ export function DoctorSite() {
             )}
             {/* Пусто — стандартный текст «О враче» из его профиля (как «О клинике»), 2026-12-08 */}
             <p className="ds-about">{doctorAbout(d.about, d, lang)}</p>
-            {where && <p className="ds-where">📍 {where}</p>}
+            {where && <p className="ds-where cs-place"><LineIcon name="pin" size={16} />{where}</p>}
           </div>
         </section>
 
@@ -215,8 +216,8 @@ export function DoctorSite() {
           <section className="ds-clinic cs-glass" aria-label={t.clinic}>
             <p className="ds-eyebrow">{t.clinic}</p>
             <p className="ds-clinic-name">{d.clinicName}</p>
-            {where && <p className="ds-muted">📍 {where}</p>}
-            {openText(openState(clinic?.hours), lang) && <p className="ds-muted">🕘 {openText(openState(clinic?.hours), lang)}</p>}
+            {where && <p className="ds-muted cs-place"><LineIcon name="pin" size={16} />{where}</p>}
+            {openText(openState(clinic?.hours), lang) && <p className="ds-muted cs-place"><LineIcon name="clock" size={16} />{openText(openState(clinic?.hours), lang)}</p>}
             <a className="ds-clinic-small" href={d.clinicUrl}>{t.clinicSite} <span aria-hidden="true">›</span></a>
           </section>
         </aside>
@@ -297,7 +298,7 @@ export function DoctorSite() {
       {bookHref && (
         <div className={`ds-dock${dockShown ? '' : ' hidden'}`} aria-hidden={!dockShown || undefined}>
           <a className="btn primary" href={bookHref} tabIndex={dockShown ? undefined : -1}
-            {...(webHref ? { onClick: openBooking } : { target: '_blank', rel: 'noopener noreferrer' })}>🗓 {t.bookShort}</a>
+            {...(webHref ? { onClick: openBooking } : { target: '_blank', rel: 'noopener noreferrer' })}><LineIcon name="calendar" size={18} />{t.bookShort}</a>
         </div>
       )}
     </main>
@@ -335,9 +336,9 @@ function BookCard({ d, t, slots, clinic, boxRef, webHref, telegramUrl, onBook }:
         </div>
       )}
       <div className="ds-book-actions">
-        {webHref && <a className="btn primary" href={webHref} onClick={onBook}>🗓 {t.book}</a>}
-        {telegramUrl && <a className={webHref ? 'btn' : 'btn primary'} href={telegramUrl} target="_blank" rel="noopener noreferrer">📲 {t.bookTg}</a>}
-        {!webHref && !telegramUrl && d.ownBookingUrl && <a className="btn primary" href={d.ownBookingUrl} target="_blank" rel="noopener">🌐 {t.bookSite}</a>}
+        {webHref && <a className="btn primary" href={webHref} onClick={onBook}><LineIcon name="calendar" size={18} />{t.book}</a>}
+        {telegramUrl && <a className={webHref ? 'btn' : 'btn primary'} href={telegramUrl} target="_blank" rel="noopener noreferrer"><LineIcon name="send" size={18} />{t.bookTg}</a>}
+        {!webHref && !telegramUrl && d.ownBookingUrl && <a className="btn primary" href={d.ownBookingUrl} target="_blank" rel="noopener"><LineIcon name="globe" size={18} />{t.bookSite}</a>}
         {wa && <a className="btn" data-tone="wa" href={wa} target="_blank" rel="noopener noreferrer">{t.whatsapp}</a>}
         {phone && <a className="btn" href={`tel:+${phone}`}>{t.call} <span className="num nowrap">{formatPhone(phone)}</span></a>}
       </div>

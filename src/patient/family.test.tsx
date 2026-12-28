@@ -11,8 +11,8 @@ import { pickSlot } from '../test/wizard'
 import { waitForSlow } from '../test/wait'
 
 /**
- * Мама записывает детей из своего Telegram: «Кого записываем?», новый ребёнок, «Мои визиты» с
- * именами. Люди вымышленные.
+ * Мама записывает детей из своего Telegram: «Кого записываем?», новый ребёнок, приёмы с именами, «Семья».
+ * Люди вымышленные.
  */
 type Me = Schemas['BookingViewsMe']
 type Booking = Schemas['BookingViewsBooking']
@@ -70,7 +70,7 @@ test('у мамы своя запись: «Записать ещё» → «Ко�
   renderApp()
   await user.click(await screen.findByRole('button', { name: 'Подробнее' }))
   expect(await screen.findByRole('heading', { name: 'Ваша запись' })).toBeInTheDocument()
-  await user.click(screen.getByRole('button', { name: '＋ Записать ещё — себя или ребёнка' }))
+  await user.click(screen.getByRole('button', { name: 'Записать ещё — себя или ребёнка' }))
 
   await pickSlot(user, tomorrow, '11:00')
   const who = screen.getByRole('group', { name: 'Кого записываем?' })
@@ -79,7 +79,7 @@ test('у мамы своя запись: «Записать ещё» → «Ко�
   expect(within(who).getByRole('button', { name: 'Аружан Асанова' })).toHaveAttribute('aria-pressed', 'true')
   expect(screen.getByRole('checkbox', { name: /Я законный представитель: Аружан Асанова/ })).toBeInTheDocument()
 
-  await user.click(within(who).getByRole('button', { name: '＋ Ребёнка или родственника' }))
+  await user.click(within(who).getByRole('button', { name: 'Ребёнка или родственника' }))
   // Своя карточка есть — своё имя не спрашиваем, телефон — «Ваш телефон»
   expect(screen.queryByRole('textbox', { name: 'Ваше имя' })).toBeNull()
   expect(screen.getByText('Ваш телефон')).toBeInTheDocument()
@@ -100,9 +100,9 @@ test('у мамы своя запись: «Записать ещё» → «Ко�
   expect(await screen.findByRole('heading', { name: 'Запись: Бекзат Асанов' })).toBeInTheDocument()
   expect(booked).toEqual({ doctorId: 1, serviceTypeId: 5, startAt: slotInstant(tomorrow, 660), fullName: 'Жылдыз Асанова', consent: true,
     comment: '', relative: { fullName: 'Бекзат Асанов', birthDate: '2020-03-15', relation: 'CHILD' } })
-  // Назад — ко всем записям: теперь их две
-  await user.click(screen.getByRole('button', { name: '‹ Все записи' }))
-  expect(await screen.findByRole('heading', { name: 'Мои визиты' })).toBeInTheDocument()
+  // В «Приёмах» их теперь две
+  await user.click(screen.getByRole('link', { name: 'Приёмы' }))
+  expect(await screen.findByRole('button', { name: /Предстоящие.*2/ })).toHaveAttribute('aria-pressed', 'true')
 })
 
 test('первая запись — сразу ребёнка: спрашиваем и своё имя', async () => {
@@ -117,7 +117,7 @@ test('первая запись — сразу ребёнка: спрашива�
   await pickSlot(user, tomorrow, '10:00')
   const who = screen.getByRole('group', { name: 'Кого записываем?' })
   expect(within(who).getByRole('button', { name: 'Себя' })).toHaveAttribute('aria-pressed', 'true')
-  await user.click(within(who).getByRole('button', { name: '＋ Ребёнка или родственника' }))
+  await user.click(within(who).getByRole('button', { name: 'Ребёнка или родственника' }))
   // Имя из Telegram известно — строкой; поправить — «Изменить»
   expect(screen.queryByRole('textbox', { name: 'Ваше имя' })).toBeNull()
   await user.click(screen.getByRole('button', { name: 'Изменить имя' }))
@@ -156,7 +156,7 @@ test('по-кыргызски: «Кимди жаздырабыз?» — бала
   expect(booked!).not.toHaveProperty('relative')
 })
 
-test('«Мои визиты» по-русски и по-кыргызски: чьи записи; отменить запись ребёнка — по её id', async () => {
+test('приёмы по-русски и по-кыргызски: чьи; отменить запись ребёнка — по её id', async () => {
   fakeTelegram()
   let me = mom({ lang: 'ky', booking: own, bookings: [own, childBooking] })
   const cancelled: (string | null)[] = []
@@ -170,15 +170,15 @@ test('«Мои визиты» по-русски и по-кыргызски: чь
   )
   const user = userEvent.setup()
   renderApp()
-  // Главная: ближайшая — своя запись, «Бардык жазылуулар: 2» — список
+  // Главная: ближайшая — своя запись; вкладка «Кабылдоо» — все
   expect(await screen.findByRole('heading', { name: 'Жакынкы кабыл алууңуз' })).toBeInTheDocument()
-  await user.click(screen.getByRole('button', { name: /Бардык жазылуулар: 2/ }))
-  expect(await screen.findByRole('heading', { name: 'Менин визиттерим' })).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: /Сиз/ })).toBeInTheDocument()
-  await user.click(screen.getByRole('button', { name: /Аружан Асанова/ }))
+  await user.click(screen.getByRole('link', { name: 'Кабылдоо' }))
+  expect(await screen.findByRole('heading', { level: 1, name: 'Кабыл алуулар' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: /Лечение кариеса.*Сиз/ })).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: /Осмотр.*Аружан/ }))
   expect(await screen.findByRole('heading', { name: 'Жазылуу: Аружан Асанова' })).toBeInTheDocument()
 
-  await user.click(screen.getByRole('button', { name: 'Русский' }))
+  await user.click(screen.getByRole('button', { name: /^RU$|Русский/ }))
   expect(screen.getByRole('heading', { name: 'Запись: Аружан Асанова' })).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Отменить запись' }))
   await user.click(screen.getByRole('button', { name: /Точно отменить/ }))
@@ -206,11 +206,67 @@ test('«Семья» на главной: у кого когда приём; у 
   renderApp()
   const family = await screen.findByRole('region', { name: 'Семья' })
   const rows = within(family).getAllByRole('listitem')
-  expect(rows).toHaveLength(3)
-  expect(rows[1]).toHaveTextContent(/Аружан Асанова.*в 11:00/)
-  expect(rows[2]).toHaveTextContent(/Бекзат Асанов.*Записи нет/)
+  // Своего приёма здесь нет — он крупно наверху
+  expect(rows).toHaveLength(2)
+  expect(rows[0]).toHaveTextContent(/Аружан.*в 11:00/)
+  expect(rows[1]).toHaveTextContent(/Бекзат.*Записи нет/)
   await user.click(within(family).getByRole('button', { name: 'Записать: Бекзат Асанов' }))
   await pickSlot(user, tomorrow, '11:00')
   expect(within(screen.getByRole('group', { name: 'Кого записываем?' })).getByRole('button', { name: 'Бекзат Асанов' }))
     .toHaveAttribute('aria-pressed', 'true')
+})
+
+test('раздел «Семья»: у каждого — приём, кем приходится и сколько лет; «История» — приёмы только этого человека', async () => {
+  fakeTelegram()
+  const me = mom({ booking: own, bookings: [own, childBooking],
+    relatives: [{ id: 41, fullName: 'Аружан Асанова', relation: 'CHILD', birthDate: '2018-03-05' }], wards: [{ id: 7, fullName: 'Бекзат Вымышленный' }] })
+  bookingServer(() => me, () => childBooking)
+  server.use(http.get('*/api/patient/smile', () => HttpResponse.json({ reminders: false, checkups: [], clinics: [{ clinicId: 1, name: 'Стоматология «Тест»', current: true, canBook: true,
+    upcoming: [], visits: [{ id: 3, startAt: '2026-10-01T04:00:00Z', serviceName: 'Чистка', patientName: 'Аружан Асанова', self: false, canRate: false },
+      { id: 4, startAt: '2026-10-02T04:00:00Z', serviceName: 'Пломба', patientName: 'Жылдыз Асанова', self: true, canRate: false }] }] } satisfies Schemas['MySmileView'])))
+  const user = userEvent.setup()
+  renderApp()
+  await user.click(within(await screen.findByRole('navigation', { name: 'Разделы' })).getByRole('link', { name: 'Семья' }))
+  const child = await screen.findByRole('article', { name: 'Аружан Асанова' })
+  expect(child).toHaveTextContent('Ребёнок · 8 лет')
+  expect(within(child).getByRole('button', { name: 'Открыть приём: Аружан Асанова' })).toHaveTextContent('в 11:00')
+  // Подопечного клиники записывает она: ни «Записать», ни неправды «записи нет»
+  const ward = screen.getByRole('article', { name: 'Бекзат Вымышленный' })
+  expect(ward).toHaveTextContent('вы — представитель, записывает клиника')
+  expect(within(ward).queryByRole('button')).not.toBeInTheDocument()
+  expect(ward).not.toHaveTextContent('Записи нет')
+  await user.click(await within(child).findByRole('button', { name: 'История: Аружан Асанова' }))
+  expect(await screen.findByRole('heading', { level: 3, name: 'Чистка' })).toBeInTheDocument()
+  expect(screen.queryByRole('heading', { level: 3, name: 'Пломба' })).not.toBeInTheDocument()
+})
+
+test('«Добавить близкого» без записи: имя, согласие — и он сразу в «Семье»; без согласия не уходит', async () => {
+  fakeTelegram()
+  let me = mom({ relatives: [] })
+  let sent: unknown = null
+  bookingServer(() => me, () => childBooking)
+  server.use(http.post('*/api/patient/relatives', async ({ request }) => {
+    sent = await request.json()
+    const added: Schemas['RelativesRelative'] = { id: 43, fullName: 'Нурия Асанова', relation: 'PARENT' }
+    me = { ...me, relatives: [added] }
+    return HttpResponse.json(added, { status: 201 })
+  }))
+  window.history.replaceState(null, '', '/?screen=family')
+  const user = userEvent.setup()
+  renderApp()
+  await user.click(await screen.findByRole('button', { name: /^Добавить/ }))
+  expect(await screen.findByRole('heading', { level: 1, name: 'Добавить близкого' })).toBeInTheDocument()
+  const submit = () => user.click(screen.getByRole('button', { name: 'Добавить' }))
+  await submit()
+  expect(await screen.findByText('Укажите имя родственника')).toBeInTheDocument()
+  await user.type(screen.getByRole('textbox', { name: 'Имя и фамилия' }), 'Нурия Асанова')
+  await user.click(within(screen.getByRole('group', { name: 'Кем приходится вам' })).getByRole('button', { name: 'Родитель' }))
+  await submit()
+  expect(sent).toBeNull()
+  await user.click(screen.getByRole('checkbox', { name: /Я законный представитель: Нурия Асанова/ }))
+  await submit()
+  expect(await screen.findByRole('article', { name: 'Нурия Асанова' })).toBeInTheDocument()
+  expect(screen.getByRole('status')).toHaveTextContent('Нурия')
+  expect(sent).toEqual({ consent: true, relative: { fullName: 'Нурия Асанова', relation: 'PARENT' } })
+  window.history.replaceState(null, '', '/')
 })

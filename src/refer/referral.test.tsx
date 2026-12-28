@@ -288,7 +288,7 @@ describe('аналитика и Mini App', () => {
     const open = vi.fn()
     window.open = open as unknown as typeof window.open
     wrap(<FriendCard t={translator('ru')} />)
-    const card = await screen.findByRole('region', { name: '🎁 Приведи друга' })
+    const card = await screen.findByRole('region', { name: 'Приведи друга' })
     expect(card).toHaveTextContent('Другу на первый приём — скидка 10 %, а вам — скидка 15 % за каждого друга')
     expect(card).toHaveTextContent('записались 2, пришли 1')
     expect(card).toHaveTextContent('Ваших бонусов: 1')
@@ -301,7 +301,7 @@ describe('аналитика и Mini App', () => {
       enabled: true, friendBonus: '10 % арзандатуу', inviterBonus: '10 % арзандатуу', validDays: 60, invited: 0, came: 0, rewardsUntil: [],
     } satisfies Schemas['PatientReferralsPatientLink'])))
     wrap(<FriendCard t={translator('ky')} />)
-    const card = await screen.findByRole('region', { name: '🎁 Досуңду чакыр' })
+    const card = await screen.findByRole('region', { name: 'Досуңду чакыр' })
     expect(card).toHaveTextContent('биринчи жазылуудан кийин')
     expect(within(card).queryByRole('button', { name: 'Дос менен бөлүшүү' })).not.toBeInTheDocument()
   })

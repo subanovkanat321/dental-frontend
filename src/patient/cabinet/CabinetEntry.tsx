@@ -1,19 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 
-import { ApiError, api, botUsername, exchangeCabinetLink, webConfig, type Schemas } from '../../api/client'
-import { rememberLaunch } from '../../lib/deepLink'
-import { isCabinetPath } from '../../lib/route'
-import { telegram } from '../../lib/telegram'
+import { ApiError, api, botUsername, exchangeCabinetLink, webConfig, WEB_CONFIG_KEY } from '../../api/client'
+import { LineIcon } from '../../layout/LineIcon'
 import { Loading } from '../../layout/Loading'
 import { normalizeLang, type Lang } from '../i18n'
-import { Cabinet } from './Cabinet'
 import { cabinetText } from './texts'
-import './cabinet.css'
-
-type Me = Schemas['BookingViewsMe']
-
-const PatientApp = lazy(() => import('../PatientApp'))
+import '../app/app.css'
 
 /** Язык страниц без входа: по браузеру (ky…) — данных пациента ещё нет. */
 const browserLang = (): Lang => normalizeLang(typeof navigator === 'undefined' ? null : navigator.language)
@@ -53,11 +46,11 @@ export function CabinetEnter({ token, onDone }: { token: string; onDone: () => v
   if (state === 'offline') {
     return (
       <StaleShell title={t('noConnection')}>
-        <button type="button" className="cab-btn primary" onClick={() => { setState('wait'); setAttempt((a) => a + 1) }}>{t('retry')}</button>
+        <button type="button" className="btn primary" onClick={() => { setState('wait'); setAttempt((a) => a + 1) }}>{t('retry')}</button>
       </StaleShell>
     )
   }
-  return <div className="cab cab-stale"><p className="cab-muted" role="status">{t('entering')}</p></div>
+  return <div className="pa pa-gate"><Loading delay={0} text={t('entering')} /></div>
 }
 
 /**
@@ -66,51 +59,25 @@ export function CabinetEnter({ token, onDone }: { token: string; onDone: () => v
  */
 export function CabinetStale({ used = false }: { used?: boolean }) {
   const t = cabinetText(browserLang())
-  const config = useQuery({ queryKey: ['web-config'], queryFn: webConfig, staleTime: Infinity })
+  const config = useQuery({ queryKey: WEB_CONFIG_KEY, queryFn: webConfig, staleTime: Infinity })
   const bot = botUsername(config.data ?? null)
   return (
     <StaleShell title={used ? t('staleTitle') : t('title')} text={used ? t('staleText') : t('staleNone')}>
-      {bot && <a className="cab-btn primary" href={`https://t.me/${bot}?start=cabinet`}>{t('openBot')}</a>}
-      <a className="cab-btn" href="/my">{t('loginInstead')}</a>
+      {bot && <a className="btn primary" href={`https://t.me/${bot}?start=cabinet`}>{t('openBot')}</a>}
+      <a className="btn" href="/my">{t('loginInstead')}</a>
     </StaleShell>
   )
 }
 
-function StaleShell({ title, text, children }: { title: string; text?: string; children: React.ReactNode }) {
+function StaleShell({ title, text, children }: { title: string; text?: string; children: ReactNode }) {
   return (
-    <div className="cab cab-stale">
-      <div className="cab-bg" aria-hidden="true"><i className="b1" /><i className="b2" /><i className="b3" /><i className="b4" /></div>
-      <main className="cab-glass cab-stale-card">
-        <span className="cab-stale-icon" aria-hidden="true">⌛</span>
+    <div className="pa pa-gate">
+      <main className="pa-card pa-gate-card">
+        <span className="pa-ico is-lg tone-wait" aria-hidden="true"><LineIcon name="hourglass" size={26} /></span>
         <h1>{title}</h1>
-        {text && <p className="cab-muted">{text}</p>}
-        <div className="cab-actions">{children}</div>
+        {text && <p className="pa-hint">{text}</p>}
+        <div className="pa-gate-actions">{children}</div>
       </main>
     </div>
-  )
-}
-
-/**
- * Кабинет и переход в экраны записи (PatientApp) без перезагрузки: в Telegram подпись запуска живёт в этой странице, а
- * «Перенести», «Записаться», «План» — экраны PatientApp (firstScreen читает ?screen=… через rememberLaunch). В браузере
- * адрес меняется на /my (шаг истории): «Назад» возвращает в кабинет.
- */
-export function CabinetRoute({ me, startInApp = false }: { me: Me; startInApp?: boolean }) {
-  const [app, setApp] = useState(startInApp)
-  useEffect(() => {
-    const back = () => setApp(!isCabinetPath() && !telegram())
-    window.addEventListener('popstate', back)
-    return () => window.removeEventListener('popstate', back)
-  }, [])
-  if (app) return <Suspense fallback={<Loading className="screen" />}><PatientApp me={me} onCabinet={() => {
-    if (!telegram()) window.history.pushState(null, '', '/my')
-    setApp(false)
-  }} /></Suspense>
-  return (
-    <Cabinet me={me} onOpenApp={(search) => {
-      rememberLaunch(search)
-      if (!telegram()) window.history.pushState(null, '', `/my${search}`)
-      setApp(true)
-    }} />
   )
 }

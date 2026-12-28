@@ -126,6 +126,8 @@ body.site { overflow-x: clip; }
  * с полем и услугами — на первом экране и на ноутбуке, и на телефоне.
  */
 .dir-staff { white-space: nowrap; }
+/* Планшет стоя: шапка каталога шире экрана — «Вход в CRM» и там уходит в меню ≡ (страница ездила вбок, 2026-12-27) */
+@media (max-width: 999px) { .site-top-right .dir-staff { display: none; } }
 .lang-switch .ls-short { display: none; }
 @media (max-width: 599px) {
   .lang-switch .ls-full { display: none; }
@@ -192,6 +194,8 @@ body.site { overflow-x: clip; }
 /* Запись на сайте без Telegram (/c/<код>#book): тот же пошаговый мастер, что в Telegram (patient.css) */
 .web-book { display: grid; gap: 14px; padding-bottom: 76px; } /* низ не прячется под плавающей кнопкой WhatsApp (HelpFab) */
 .web-book .web-book-back { justify-self: start; min-height: 44px; }
+/* Шаги записи на странице клиники — с теми же отступами, что в приложении пациента (там сетку даёт .patient .screen) */
+.web-book .wizard { display: grid; grid-template-columns: minmax(0, 1fr); }
 /* Запись по ссылке врача (/c/<код>/d/<id>#book): врач зафиксирован сверху — фото и имя, сменить нельзя */
 .web-book-doctor { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--card); border: 1px solid var(--separator); }
 .web-book-doctor > img, .web-book-doctor-initials { flex: none; width: 56px; height: 56px; border-radius: 50%; object-fit: cover; display: grid; place-items: center;
@@ -213,6 +217,8 @@ body.site { overflow-x: clip; }
 /* Руководство из CRM: «✕ Закрыть» справа в шапке */
 .site-close { border: 1px solid var(--line-strong, #cfd8da); border-radius: 999px; background: var(--card, #fff); color: inherit; font: inherit; font-size: .9rem; padding: 6px 14px; cursor: pointer; }
 .plan-page { display: grid; gap: 14px; }
+/* План по ссылке на компьютере — во всю ширину, как в приложении: зубы и этапы рядом (planView.css) */
+@media (min-width: 1100px) { .site-page.plan-page { max-width: 1120px; } }
 
 /* /join: «Начать бесплатно» (регистрация сама) и «Хочу, чтобы помогли подключить» — рядом под заголовком */
 .site-ctas { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0 0; }
@@ -441,7 +447,7 @@ a.site-doctor-link:hover strong { color: var(--link); }
 .report-price { margin: 6px 0 0; }
 .report-price a { color: var(--link); }
 .wa-ask-icon { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; min-height: 32px; margin-left: 4px;
-  border-radius: 999px; text-decoration: none; background: var(--accent-soft); font-size: .95rem; vertical-align: middle; }
+  border-radius: 999px; text-decoration: none; background: var(--accent-soft); color: var(--accent-ink); vertical-align: middle; }
 .clinic-estimate { display: grid; gap: 6px; }
 .clinic-estimate .wa-ask { justify-self: start; }
 .price-unit.block { display: block; font-size: .85rem; }
@@ -682,7 +688,9 @@ a.catalog-doctor:focus-visible { outline: 2px solid var(--accent); outline-offse
 
 /* Вход пациента tish.kg/my (2026-12-17): на телефоне — колонкой; на ноутбуке — вход слева, «что даст Telegram» справа */
 .patient-login-grid, .patient-login-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-content: start; }
+@media (min-width: 720px) and (max-width: 999px) { .site-page.wide.patient-login, .site-page.wide.has-fab { max-width: 820px; } }
 @media (min-width: 1000px) {
   .patient-login-grid { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+  .patient-login-show { grid-column: 1 / -1; grid-row: 2; }
   .patient-login .site-card .btn.primary { justify-self: start; min-width: 280px; }
 }

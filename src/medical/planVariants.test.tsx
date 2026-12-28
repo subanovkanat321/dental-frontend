@@ -221,11 +221,11 @@ test('страница плана по ссылке: варианты вклад
   await userEvent.click(within(tabs).getByRole('tab', { name: /Вариант 2 — Эконом.*33\s000 сом/ }))
   expect(screen.getByText('Мост')).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: 'Выбрать этот вариант: Вариант 2 — Эконом' }))
-  expect(await screen.findByText('✅ Вы выбрали: Вариант 2 — Эконом')).toBeInTheDocument()
+  expect(await screen.findByText('Вы выбрали: Вариант 2 — Эконом')).toBeInTheDocument()
   expect(agreed).toBe('?variant=102')
   // Кыргызча
   await userEvent.click(screen.getByRole('button', { name: 'Кыргызча' }))
-  expect(screen.getByText('✅ Сиз тандадыңыз: 2-вариант — Эконом')).toBeInTheDocument()
+  expect(screen.getByText('Сиз тандадыңыз: 2-вариант — Эконом')).toBeInTheDocument()
   window.location.hash = ''
 })
 

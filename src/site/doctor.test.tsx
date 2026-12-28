@@ -286,7 +286,7 @@ test('адрес врача: город уже в адресе — «Бишке�
     http.get('*/web/clinic', () => new HttpResponse(null, { status: 500 })))
   render(<DoctorSite />)
   await screen.findByRole('heading', { level: 1, name: 'Бермет Касымова' })
-  expect(screen.getAllByText('📍 Бишкек, пр. Чуй 100').length).toBeGreaterThan(0)
+  expect(screen.getAllByText('Бишкек, пр. Чуй 100').length).toBeGreaterThan(0)
   expect(screen.queryByText(/Бишкек, Бишкек/)).not.toBeInTheDocument()
   await waitFor(() => expect(meta.content).toContain('«Улыбка», Бишкек, пр. Чуй 100.'))
   meta.remove()

@@ -94,7 +94,7 @@ test('запись: врач → дата (свободные дни) → вре
   await userEvent.click(screen.getByRole('button', { name: 'К моей записи' }))
   expect(await screen.findByRole('heading', { name: 'Ваша запись' })).toBeInTheDocument()
   expect(screen.getByText(/Завтра, в 11:00/)).toBeInTheDocument()
-  expect(screen.getByText(/Ждёт подтверждения врача/)).toBeInTheDocument()
+  expect(screen.getByText('Ждёт подтверждения врача')).toBeInTheDocument()
   expect(booked).toEqual({ doctorId: 1, serviceTypeId: 5, startAt: slotInstant(tomorrow, 660), fullName: 'Айгуль', consent: true, comment: '' })
   // Постоянного пациента (сервер не прислал вариантов) «откуда узнали» не спрашиваем
   expect(screen.queryByText('Откуда вы о нас узнали?')).toBeNull()
@@ -161,7 +161,7 @@ async function bookAsNewPatient(lang: 'ru' | 'ky', pick: (user: ReturnType<typeo
 test('новый пациент: «Откуда вы о нас узнали?» по-кыргызски — выбрать, передумать, выбрать другое', async () => {
   const booked = await bookAsNewPatient('ky', async (user) => {
     // Свёрнуто — запись короче; раскрыть ссылкой
-    await user.click(screen.getByRole('button', { name: '＋ Биз жөнүндө кайдан билдиңиз?' }))
+    await user.click(screen.getByRole('button', { name: 'Биз жөнүндө кайдан билдиңиз?' }))
     const chips = screen.getByRole('group', { name: 'Биз жөнүндө кайдан билдиңиз?' })
     expect(screen.getByText('Милдеттүү эмес — өткөрүп жиберсеңиз болот')).toBeInTheDocument()
     // Нет перевода — название как есть
@@ -179,7 +179,7 @@ test('новый пациент: «Откуда вы о нас узнали?» �
 test('новый пациент: вопрос необязательный — без ответа запись уходит без sourceId', async () => {
   const booked = await bookAsNewPatient('ru', async () => {
     // Вопрос свёрнут ссылкой — не мешает записаться
-    expect(screen.getByRole('button', { name: '＋ Откуда вы о нас узнали?' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Откуда вы о нас узнали?' })).toBeInTheDocument()
     expect(screen.queryByRole('group', { name: 'Откуда вы о нас узнали?' })).not.toBeInTheDocument()
   })
   expect(booked).not.toHaveProperty('sourceId')
@@ -204,20 +204,20 @@ test('«Ваша запись» по-кыргызски: хочу раньше �
   expect(await screen.findByRole('heading', { name: 'Жакынкы кабыл алууңуз' })).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Толугураак' }))
   expect(await screen.findByRole('heading', { name: 'Сиздин жазылууңуз' })).toBeInTheDocument()
-  expect(screen.getByText('✅ Ырасталды')).toBeInTheDocument()
+  expect(screen.getByText('Ырасталды')).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: /Эртерээк келгим келет/ }))
   expect(await screen.findByText(/Сиз күтүү тизмесиндесиз/)).toBeInTheDocument()
 
   await user.click(screen.getByRole('button', { name: 'Жазылууну жокко чыгаруу' }))
   expect(calls).toEqual(['waitlist'])
   await user.click(screen.getByRole('button', { name: /Чын эле жокко чыгарасызбы/ }))
-  // Записи нет — снова выбор врача, и видно, что отмена прошла
-  expect(await screen.findByRole('heading', { name: 'Тиш дарыгерине жазылуу' })).toBeInTheDocument()
+  // Записей больше нет — главная так и говорит, и видно, что отмена прошла
+  expect(await screen.findByRole('region', { name: 'Азырынча жазылуу жок' })).toBeInTheDocument()
   expect(screen.getByRole('status')).toHaveTextContent('Жазылуу жокко чыгарылды')
   expect(calls).toEqual(['waitlist', 'cancel'])
 
   await user.click(screen.getByRole('button', { name: 'Русский' }))
-  expect(screen.getByRole('heading', { name: 'Запись к стоматологу' })).toBeInTheDocument()
+  expect(screen.getByRole('region', { name: 'Записей пока нет' })).toBeInTheDocument()
 })
 
 test('своя запись: «Позвонить» на каждый номер клиники и WhatsApp своим номером; без WhatsApp — без кнопки', async () => {
@@ -237,12 +237,11 @@ test('своя запись: «Позвонить» на каждый номер
   // В Telegram tel: не работает — звонок через свою страницу call.html в браузере
   await user.click(calls[1]!)
   expect(openLink).toHaveBeenCalledWith(`${window.location.origin}/call.html#77012345678`)
-  expect(screen.getByRole('link', { name: /Написать в WhatsApp/ })).toHaveAttribute('href', 'https://wa.me/996700999888')
+  expect(screen.getByRole('link', { name: 'WhatsApp' })).toHaveAttribute('href', 'https://wa.me/996700999888')
   first.unmount()
 
   whatsappPhone = undefined
-  renderApp()
-  await user.click(await screen.findByRole('button', { name: 'Подробнее' }))
+  renderApp() // «обновили страницу» — открыт тот же приём
   expect(await screen.findAllByRole('link', { name: /Позвонить/ })).toHaveLength(2)
   expect(screen.queryByRole('link', { name: /WhatsApp/ })).not.toBeInTheDocument()
 })
@@ -357,7 +356,7 @@ test('поиск стоматолога: по городу и поиск по н
   await user.click(within(cities).getByRole('button', { name: 'Бардык шаарлар' }))
   await user.type(screen.getByRole('searchbox', { name: 'Клиника, дарыгер, дарек же кызмат' }), 'ленина')
   expect(screen.getByRole('button', { name: 'Жазылуу: Улыбка' })).toBeInTheDocument()
-  expect(screen.getByText('📍 Ош, ул. Ленина 1')).toBeInTheDocument()
+  expect(screen.getByText('Ош, ул. Ленина 1')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /Нур/ })).not.toBeInTheDocument()
   await user.type(screen.getByRole('searchbox'), ' жок')
   expect(screen.getByText(/Эч нерсе табылган жок/)).toBeInTheDocument()
@@ -486,7 +485,7 @@ test('перенос: запись дальше ленты — выбран пе
   window.history.replaceState(null, '', '/')
 })
 
-test('запись в другой клинике — карточка и «Открыть эту клинику»', async () => {
+test('запись в другой клинике — строка над записью, «Открыть эту клинику»; на главной — ближайшим приёмом', async () => {
   fakeTelegram()
   let chosen: unknown = null
   server.use(
@@ -500,8 +499,12 @@ test('запись в другой клинике — карточка и «От
   )
   const user = userEvent.setup()
   renderApp()
-  expect(await screen.findByText('📅 У вас запись в «Улыбка»: Завтра, в 10:00')).toBeInTheDocument()
-  await user.click(screen.getByRole('button', { name: 'Открыть эту клинику' }))
+  const other = await screen.findByRole('button', { name: /У вас запись в «Улыбка»: завтра, в 10:00.*Открыть эту клинику/ })
+  await user.click(screen.getByRole('link', { name: 'Главная' }))
+  expect(await screen.findByRole('region', { name: 'Ваш ближайший приём' })).toHaveTextContent(/Улыбка.*Другая клиника/)
+  expect(other).not.toBeInTheDocument()
+  await user.click(screen.getByRole('link', { name: 'Записаться' }))
+  await user.click(await screen.findByRole('button', { name: /Открыть эту клинику/ }))
   await waitForSlow(() => expect(chosen).toEqual({ clinicId: 3 }))
 })
 
@@ -560,7 +563,7 @@ test('у врача выбраны услуги: услуга, которую д
   expect(screen.getByRole('button', { name: /Любой свободный врач/ })).toBeInTheDocument()
 })
 
-test('«Другая клиника» — вверху экрана записи, над заголовком, и открывает выбор клиники', async () => {
+test('«Другая клиника» — вверху экрана записи, у заголовка, и открывает выбор клиники', async () => {
   fakeTelegram()
   server.use(
     http.get('*/api/patient/me', () => HttpResponse.json(patient({ canChangeClinic: true }))),
@@ -569,7 +572,9 @@ test('«Другая клиника» — вверху экрана записи
   renderApp()
   const sw = await screen.findByRole('button', { name: /Стоматология «Тест».*другая клиника/ })
   const title = screen.getByRole('heading', { level: 1 })
-  expect(sw.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  // В шапке экрана, до шагов записи — не под ними
+  expect(sw.closest('header')).toContainElement(title)
+  expect(sw.compareDocumentPosition(screen.getByRole('heading', { name: 'Выберите врача' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   await userEvent.click(sw)
   expect(await screen.findByRole('heading', { level: 1 })).not.toBe(title)
 })

@@ -8,8 +8,7 @@
 .referral-bonus { display: grid; gap: 8px; }
 .referral-top { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .referral-top li { display: flex; justify-content: space-between; gap: 8px; }
-.friend-card { display: grid; gap: 8px; padding: 12px; border-radius: 14px; background: var(--card); border: 1px solid var(--separator); }
-.friend-card h2 { margin: 0; font-size: 1.1rem; }
-.friend-card p { margin: 0; }
-.friend-actions { display: grid; gap: 8px; }
+.friend-card p { margin: 0; line-height: 1.5; }
+.friend-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.friend-actions .btn { display: inline-flex; flex: 1 1 200px; align-items: center; justify-content: center; gap: 8px; }
 .referral-friends .family-members { display: flex; flex-wrap: wrap; gap: 6px; }

@@ -24,7 +24,7 @@ export function PlanProgress({ plan, t, onBook, onOpen, busy = false }: {
     <section className={`booking-card care-progress${finished ? ' finished' : ''}`} aria-label={t('progTitle')}>
       <div className="care-progress-head">
         <h2>{finished ? t('progFinished') : t('progTitle')}</h2>
-        {plan.forName && <span className="hint">👤 {plan.forName}</span>}
+        {plan.forName && <span className="hint">{plan.forName}</span>}
       </div>
       <Capsule percent={percent} now={p.done} max={p.total} tone={finished ? 'done' : 'accent'} label={t('progBar', { p: percent })}>
         {t('progDone', { done: p.done, total: p.total })}

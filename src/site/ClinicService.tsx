@@ -4,6 +4,7 @@ import { groupServices } from '../clinic/services'
 import { Festive } from '../lib/Festive'
 import { childrenBadge, clinicTitle, openState, openText, siteColorSuffix } from '../lib/clinicSite'
 import { doctorsOfGroup, pageOfGroup, servicePage, serviceSlugFromPath, serviceTitle, type ServicePageInfo } from '../lib/servicePages'
+import { LineIcon } from '../layout/LineIcon'
 import { Loading } from '../layout/Loading'
 import { ClinicFooter, ContactWidget, IgIcon } from './ClinicContact'
 import { MorePanels } from './ClinicMore'
@@ -183,11 +184,11 @@ export function ClinicServicePage() {
             <ul className="csv-facts">
               <li className="cs-glass"><b className="num">{prices.length ? t.from(Math.min(...prices)) : t.count(items.length)}</b><span>{prices.length ? t.count(items.length) : name}</span></li>
               {doctors.length > 0 && <li className="cs-glass"><b className="num">{t.doctorsN(doctors.length)}</b><span>{t.doctorsEyebrow.toLowerCase()}</span></li>}
-              {open && <li className={`cs-glass csv-open ${isOpen ? 'is-open' : 'is-closed'}`}><b><span className="cs-open-dot" aria-hidden="true" />{open}</b>{d.address && <span>📍 {d.address}</span>}</li>}
+              {open && <li className={`cs-glass csv-open ${isOpen ? 'is-open' : 'is-closed'}`}><b><span className="cs-open-dot" aria-hidden="true" />{open}</b>{d.address && <span className="cs-place"><LineIcon name="pin" size={16} />{d.address}</span>}</li>}
             </ul>
             <div className="csv-actions">
-              {online && <button type="button" className="btn primary cs-pill" onClick={book}>🗓 {t.book}</button>}
-              {wa && <a className="btn cs-pill" data-tone="wa" href={wa} target="_blank" rel="noopener noreferrer">💬 {t.ask}</a>}
+              {online && <button type="button" className="btn primary cs-pill" onClick={book}><LineIcon name="calendar" size={18} />{t.book}</button>}
+              {wa && <a className="btn cs-pill" data-tone="wa" href={wa} target="_blank" rel="noopener noreferrer"><LineIcon name="whatsapp" size={18} />{t.ask}</a>}
             </div>
           </div>
           {doctors.some((doc) => doc.photoUrl) && (

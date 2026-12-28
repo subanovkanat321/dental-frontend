@@ -1,5 +1,6 @@
 import { forwardRef, lazy, Suspense, useState } from 'react'
 
+import { LineIcon } from '../layout/LineIcon'
 import { Band } from './ClinicSections'
 import { InAppHint } from './InAppHint'
 import { TelegramPerks } from './TelegramPerks'
@@ -110,8 +111,8 @@ export const ClinicBooking = forwardRef<HTMLElement, ClinicBookingProps>(functio
           <p>{t.off}</p>
           <div className="site-actions">
             {/* Заявка в лист ожидания клиники (не запись): клиника подберёт время и подтвердит */}
-            <button type="button" className="btn primary" aria-expanded={asking} onClick={() => setAsking(!asking)}>🕑 {t.pick}</button>
-            {wa && <a className="btn" data-tone="wa" href={wa} target="_blank" rel="noopener noreferrer">💬 {t.waBook}</a>}
+            <button type="button" className="btn primary" aria-expanded={asking} onClick={() => setAsking(!asking)}><LineIcon name="clock" size={18} />{t.pick}</button>
+            {wa && <a className="btn" data-tone="wa" href={wa} target="_blank" rel="noopener noreferrer"><LineIcon name="whatsapp" size={18} />{t.waBook}</a>}
           </div>
           {asking && <Suspense fallback={null}><WebTimeRequest code={clinicCode()} lang={lang} /></Suspense>}
         </div>

@@ -9,4 +9,4 @@
 .bonus-log { list-style: none; margin: 0; padding: 0; display: grid; }
 .bonus-log li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--separator, #DCE4E5); }
 .bonus-log li:last-child { border-bottom: 0; }
-.bonus-open { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; text-align: left; }
+

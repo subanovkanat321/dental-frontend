@@ -13,7 +13,7 @@ test('полный блок: настоящие выгоды бота, кноп�
   render(<TelegramPerks lang="ru" href="https://t.me/tish_bot?start=c_abc123" />)
   const block = screen.getByRole('complementary', { name: TITLE })
   const rows = within(block).getAllByRole('listitem').map((li) => li.querySelector('strong')?.textContent)
-  expect(rows).toEqual(['Напомним о приёме', 'Перенос и отмена в один тап', 'Время раньше — сразу вам', '«Моя улыбка»',
+  expect(rows).toEqual(['Напомним о приёме', 'Перенос и отмена в один тап', 'Время раньше — сразу вам', 'Вся семья — в одном приложении',
     'Клиника в одном чате', 'Бонусы и подарки клиники'])
   // Время напоминаний — как в боте: накануне в 19:00 и за 2 часа (PatientReminders, SoonReminders)
   expect(block).toHaveTextContent('накануне вечером и за 2 часа')
@@ -39,7 +39,7 @@ test('без ссылки клиники — общий бот Tish; null — б
 test('компактный вид — одна строка и кнопка; по-кыргызски', () => {
   render(<TelegramPerks lang="ky" compact href="https://t.me/tish_bot?start=c_abc123" />)
   const block = screen.getByRole('complementary', { name: 'Telegram’га кошулуңуз — ыңгайлуураак' })
-  expect(block).toHaveTextContent('🔔 Эскертебиз · 🔁 бир басуу менен жылдыруу · 😁 «Менин жылмаюум»')
+  expect(block).toHaveTextContent('Эскертебиз · бир басуу менен жылдыруу · бүт үй-бүлө — бир колдонмодо')
   expect(block).toHaveTextContent('Сайтта жазылдыңызбы? Ботто «📱 Номерди бөлүшүү» басыңыз — жазылуу Telegram’да пайда болот.')
   expect(within(block).queryByRole('listitem')).toBeNull()
   expect(within(block).getByRole('link', { name: 'Telegram’га кошулуу' })).toHaveAttribute('href', 'https://t.me/tish_bot?start=c_abc123')

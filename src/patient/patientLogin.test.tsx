@@ -14,7 +14,7 @@ afterEach(() => {
   localStorage.clear()
 })
 
-test('«Мои записи» вне Telegram: «Войти через Telegram» → бот → опрос → вошли — страница уходит на /my; без номера и пароля', async () => {
+test('«Мой кабинет» вне Telegram: «Войти через Telegram» → бот → опрос → вошли — страница уходит на /my; без номера и пароля', async () => {
   const assign = vi.fn()
   const open = vi.fn()
   vi.stubGlobal('location', { ...window.location, assign })
@@ -34,7 +34,7 @@ test('«Мои записи» вне Telegram: «Войти через Telegram�
     }),
   )
   render(<PatientLogin />)
-  expect(screen.getByRole('heading', { level: 1, name: 'Мои записи' })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { level: 1, name: 'Мой кабинет' })).toBeInTheDocument()
   expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: 'Войти через Telegram' }))
   expect(header).toBe('1')
@@ -48,11 +48,11 @@ test('на кыргызском и «Нет» в боте — понятно, ч
   localStorage.setItem('clinic.lang', 'ky')
   server.use(http.get('*/web/login/patient/status', () => HttpResponse.json({ state: 'cancelled', secondsLeft: 0 } satisfies Schemas['PatientLoginControllerStatus'])))
   render(<PatientLogin />)
-  expect(screen.getByRole('heading', { level: 1, name: 'Менин жазылууларым' })).toBeInTheDocument()
+  expect(screen.getByRole('heading', { level: 1, name: 'Менин кабинетим' })).toBeInTheDocument()
   expect(await screen.findByRole('status')).toHaveTextContent('Кирүү Telegramда жокко чыгарылды.')
 })
 
-test('«Мои записи»: под входом — что даст Telegram, без второй кнопки', async () => {
+test('«Мой кабинет»: под входом — что даст Telegram, без второй кнопки', async () => {
   server.use(http.get('*/web/login/patient/status', () => HttpResponse.json({ state: 'none', secondsLeft: 0 } satisfies Schemas['PatientLoginControllerStatus'])))
   render(<PatientLogin />)
   const perks = screen.getByRole('complementary', { name: 'Подключите Telegram — так удобнее' })
@@ -61,7 +61,7 @@ test('«Мои записи»: под входом — что даст Telegram,
   expect(await screen.findByRole('button', { name: 'Войти через Telegram' })).toBeInTheDocument()
 })
 
-test('«Мои записи»: под входом — что будет в кабинете (зубы в 3D, план с ценами, отчёт PDF, бонусы); кнопка входа — раньше витрины', () => {
+test('«Мой кабинет»: под входом — что будет в кабинете (зубы в 3D, план с ценами, отчёт PDF, бонусы); кнопка входа — раньше витрины', () => {
   server.use(http.get('*/web/login/patient/status', () => HttpResponse.json({ state: 'none', secondsLeft: 0 } satisfies Schemas['PatientLoginControllerStatus'])))
   render(<PatientLogin />)
   const show = screen.getByRole('region', { name: 'Своё лечение — наглядно' })
@@ -73,7 +73,7 @@ test('«Мои записи»: под входом — что будет в ка
   expect(login.compareDocumentPosition(show) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
 })
 
-test('«Мои записи»: знак Tish в шапке ведёт на главную tish.kg', () => {
+test('«Мой кабинет»: знак Tish в шапке ведёт на главную tish.kg', () => {
   server.use(http.get('*/web/login/patient/status', () => HttpResponse.json({ state: 'none', secondsLeft: 0 } satisfies Schemas['PatientLoginControllerStatus'])))
   render(<PatientLogin />)
   expect(screen.getByRole('link', { name: 'Tish — главная' })).toHaveAttribute('href', '/')

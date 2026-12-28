@@ -4,7 +4,7 @@
 .tg-perks-lead { margin: 0; color: var(--hint); }
 .tg-perks-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
 .tg-perks-list li { display: grid; grid-template-columns: 40px 1fr; gap: 12px; align-items: start; }
-.tg-perks-ico { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--accent-soft); font-size: 1.2rem; line-height: 1; }
+.tg-perks-ico { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-ink); }
 .tg-perks-list strong { display: block; font-weight: 600; line-height: 1.35; }
 .tg-perks-text { display: block; color: var(--hint); font-size: .92rem; line-height: 1.4; }
 .tg-perks .tg-perks-btn { justify-self: stretch; min-height: 48px; border-radius: 12px; text-decoration: none; }

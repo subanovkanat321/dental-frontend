@@ -1,6 +1,8 @@
 import { useState } from 'react'
 
 import { upload, type Schemas } from '../api/client'
+import { LineIcon } from '../layout/LineIcon'
+import { formatPhone } from '../lib/phone'
 import { telegram } from '../lib/telegram'
 import { TicketPaper } from './TicketPaper'
 import type { T } from './i18n'
@@ -25,7 +27,7 @@ export function TicketScreen({ t, lang, b, clinic, doctorName, onDone }: {
   const data: TicketData = {
     clinic: clinic?.name ?? clinic?.brandName ?? '',
     address: clinic?.address,
-    phones: clinic?.phones,
+    phones: clinic?.phones?.map(formatPhone),
     title: t('ticketTitle', { id: String(b.id) }),
     pending: b.status === 'REQUESTED' ? t('ticketPending') : null,
     when: ticketWhen(lang, b.startAt!, b.endAt),
@@ -57,9 +59,9 @@ export function TicketScreen({ t, lang, b, clinic, doctorName, onDone }: {
     }
   }
   return (
-    <section className="screen ticket-screen">
+    <section className="screen pa-page ticket-screen">
       <TicketPaper data={data} />
-      <button type="button" className="btn primary" disabled={busy} onClick={() => void save()}><span aria-hidden="true">⬇ </span>{t('ticketSave')}</button>
+      <button type="button" className="btn primary" disabled={busy} onClick={() => void save()}><LineIcon name="download" size={18} />{t('ticketSave')}</button>
       {note === 'sent' && <p className="hint" role="status">{t('ticketSent')}</p>}
       {note === 'failed' && <p className="error" role="alert">{t('ticketFailed')}</p>}
       <button type="button" className="btn" onClick={onDone}>{t('ticketToBooking')}</button>

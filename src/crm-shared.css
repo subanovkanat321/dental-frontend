@@ -36,20 +36,17 @@
 .card-block h2 { font-size: 1.05rem; }
 .card-block .table { box-shadow: none; }
 .card-block > p { margin: 0; }
-.total { margin: 0; font: 600 2rem var(--display); letter-spacing: -.01em; }
 .strong { font-weight: 700; }
 .bar { flex: 1; height: 100%; display: flex; align-items: flex-end; }
 .bar span { width: 100%; min-height: 2px; border-radius: 3px 3px 0 0; background: color-mix(in srgb, var(--accent) 70%, var(--card)); }
 .bar:hover span { background: var(--accent); }
 .empty { display: grid; gap: 10px; justify-items: start; padding: 20px; border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow); }
 .empty p { margin: 0; }
-.danger-zone { padding-top: 10px; border-top: 1px solid var(--separator); }
 @media (max-width: 760px) {
 html:has(.workspace .panel), html:has(.workspace .panel) body { overflow: hidden; overscroll-behavior: none; }
 .search { min-width: 0; flex: 1; }
 .grid { grid-template-columns: 44px repeat(var(--cols, 1), minmax(150px, 1fr)) !important; }
 .card-block { padding: 12px; }
-.total { font-size: 1.6rem; }
 }
 .medical { display: grid; gap: 16px; align-content: start; }
 .jaw { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
@@ -95,9 +92,7 @@ html:has(.workspace .panel), html:has(.workspace .panel) body { overflow: hidden
 .hours { display: grid; gap: 6px; }
 .table th.r, .table td.r { text-align: right; }
 .pay-qr { width: 120px; height: 120px; object-fit: contain; border-radius: var(--r-md); background: #fff; }
-.news-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.news-item { display: grid; gap: 4px; justify-items: start; padding: 10px 0; border-top: 1px solid var(--separator); }
-.news-item p { margin: 0; white-space: pre-wrap; }
+.receipt { max-width: 100%; max-height: 240px; border-radius: var(--r-md); border: 1px solid var(--separator); }
 .faq { padding: 8px 0; border-top: 1px solid var(--separator); }
 .faq summary { cursor: pointer; font-weight: 600; }
 .faq p { margin: 6px 0 0; }
@@ -123,7 +118,6 @@ html:has(.workspace .panel), html:has(.workspace .panel) body { overflow: hidden
 .settings-group { display: grid; gap: 8px; }
 .settings-group h2 { font-size: 1.05rem; color: var(--hint); font-weight: 600; font-family: var(--ui); }
 .appearance { display: grid; gap: 12px; }
-.profile-card { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; padding: 14px; border: 1px solid var(--separator); border-radius: var(--radius); background: var(--card); }
 .crash { display: grid; gap: 10px; max-width: 520px; }
 .grid { overflow: auto; max-height: calc(100dvh - 150px); min-height: 360px; overscroll-behavior: contain; }
 @media (max-width: 760px) {
@@ -185,6 +179,7 @@ html:has(.workspace .panel), html:has(.workspace .panel) body { overflow: hidden
 .card-block .table tr { padding: 10px 0; border: 0; border-radius: 0; border-top: 1px solid var(--separator); background: none; }
 .card-block .table tbody tr:first-child { border-top: 0; }
 }
+.source-chip.add { border-style: dashed; color: var(--accent); }
 .toolbar select, .filters select, .toolbar .ui-select, .filters .ui-select { padding-left: 12px; }
 .date-input {
   position: relative; display: inline-flex; align-items: center; gap: 8px; min-width: 0; min-height: 36px; padding: 0 12px 0 10px;
@@ -311,7 +306,6 @@ html:has(.workspace .panel), html:has(.workspace .panel) body { overflow: hidden
 .segments button:disabled { opacity: .45; cursor: not-allowed; }
 :root:has(.shell) { --page: var(--crm-page); --sunken: var(--crm-sunken); }
 :root:has(.shell) .segments button[aria-pressed=true] { color: var(--accent-ink); }
-.total[aria-label="Расходы за месяц"] { color: var(--status-wait); }
 dd[aria-label="Чистыми"]:not(.tone-bad) { color: var(--accent-ink); }
 @media (min-width: 1280px) {
 :is(.schedule:not(:has(> .panel-side)), .settings-item:not(:has(.panel-side))) :where(.schedule-main, .schedule-main :is(form, div, section)):not(.card-block, .card-block *, .panel *, .page-grid, .profile-page):has(> .card-block + .card-block) {
@@ -351,9 +345,6 @@ dd[aria-label="Чистыми"]:not(.tone-bad) { color: var(--accent-ink); }
 .table.sheet :is(th, td):nth-child(1) { width: 40px; min-width: 40px; max-width: 40px; }
 .table.sheet :is(th, td):nth-child(2) { left: 40px; }
 }
-.booking-links { display: grid; gap: 12px; }
-.booking-links h2 { margin: 0; }
-.past-visits { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .dx { display: grid; gap: 6px; }
 :root {
   --tag-red: #D64545; --tag-orange: #E07B2E; --tag-yellow: #D9A21B; --tag-green: #2E9E5B;
@@ -382,14 +373,6 @@ dd[aria-label="Чистыми"]:not(.tone-bad) { color: var(--accent-ink); }
 .doctor-link-status li { display: flex; gap: 8px; align-items: baseline; }
 .doctor-link-status li > span:first-child { flex: none; width: 18px; height: 18px; border-radius: 50%; display: inline-grid; place-items: center; font-size: .75rem; font-weight: 700; }
 .doctor-link-status li.ok > span:first-child { background: var(--ok-bg); color: var(--ok-ink); }
-.rx-list { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
-.rx-templates { display: flex; flex-wrap: wrap; gap: 6px; }
-.rx-row { border: 0; margin: 0; padding: 0 0 8px; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) 64px auto; gap: 6px; align-items: center; }
-.rx-row .rx-how { grid-column: 1 / 4; }
-@media (max-width: 480px) {
-.rx-row { grid-template-columns: minmax(0, 1fr) 72px; }
-.rx-row .rx-how { grid-column: 1 / -1; }
-}
 .visit-checklist { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .date-typed { display: grid; gap: 4px; margin-bottom: 8px; }
 .date-typed input { width: 100%; min-height: 40px; padding: 0 10px; border: 1px solid var(--line-strong, #c8d3d5); border-radius: 10px; font: inherit; background: var(--surface, #fff); color: inherit; }
@@ -412,14 +395,12 @@ dd[aria-label="Чистыми"]:not(.tone-bad) { color: var(--accent-ink); }
 .ui-v2 .empty-state:not(.compact) .empty-title { color: var(--v2-ink); font-size: 1.35rem; font-weight: 700; }
 .ui-v2 .empty-state:not(.compact) .empty-body .hint { font-size: 1rem; }
 .ui-v2 .empty-state:not(.compact) .empty-action .btn { min-height: 48px; padding: 0 24px; border-radius: var(--v2-r-pill); font-size: 1rem; }
-.ui-v2 .total { font-weight: 700; letter-spacing: -.02em; }
 @media (min-width: 761px) {
 :root.ui-v2 { font-size: calc(15px * var(--text-scale, 1)); }
 .ui-v2 .card-block { padding: 22px 24px; }
 .ui-v2 .btn { min-height: 40px; padding: 0 16px; }
 .ui-v2 .segments button { min-height: 34px; padding: 4px 14px; }
 .ui-v2 .search, .ui-v2 .page-head .ui-select { min-height: 42px; }
-.ui-v2 .total { font-size: 2.5rem; line-height: 1.1; }
 }
 @media (max-width: 760px) {
 :root.ui-v2 { font-size: calc(15px * var(--text-scale, 1));
@@ -429,7 +410,6 @@ dd[aria-label="Чистыми"]:not(.tone-bad) { color: var(--accent-ink); }
 .ui-v2 .card-block { padding: var(--v2-pad); }
 .ui-v2 .btn { min-height: var(--v2-control); }
 .ui-v2 .segments button { min-height: 40px; }
-.ui-v2 .total { font-size: 2.6rem; line-height: 1.1; }
 .ui-v2 .cash .segments { width: 100%; }
 }
 @property --more { syntax: '<length>'; inherits: false; initial-value: 0px;

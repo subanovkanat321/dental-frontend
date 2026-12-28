@@ -81,7 +81,7 @@ test('из «Найти врача»: новый запрос — без сог�
   const user = userEvent.setup()
   renderApp()
   await user.click(await screen.findByRole('button', { name: /Второе мнение \/ сравнить цены/ }))
-  const form = await screen.findByRole('form', { name: '＋ Новый запрос' })
+  const form = await screen.findByRole('form', { name: 'Новый запрос' })
   await user.click(within(form).getByRole('button', { name: 'Брекеты' }))
   await user.click(within(form).getByRole('button', { name: 'Ош' }))
   await user.type(within(form).getByRole('textbox', { name: 'Подробнее' }), 'Кривые зубы снизу')

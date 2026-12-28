@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../api/client'
 import { renderApp } from '../test/fixtures'
+import { onComputer } from '../test/patient'
 import { server } from '../test/server'
 import { waitForSlow } from '../test/wait'
 
@@ -37,18 +38,18 @@ afterEach(() => {
   window.history.replaceState(null, '', '/')
 })
 
-test('вошёл на сайте: «Выйти» в шапке на любой вкладке, с подтверждением; «Остаться» — остаётся, «Выйти» — сервер гасит сессию и экран входа /my', async () => {
+test('вошёл на сайте: «Выйти» — в «Профиле», с подтверждением; «Остаться» — остаётся, «Выйти» — сервер гасит сессию и экран входа /my', async () => {
   const calls = backend(patient({ patientLogin: true }))
   const assign = vi.fn()
   vi.stubGlobal('location', { ...window.location, assign, reload: vi.fn() })
   window.history.replaceState(null, '', '/my')
   const user = userEvent.setup()
   renderApp()
-  // Не только на главной: вкладка «Мои визиты»
-  await user.click(await screen.findByRole('button', { name: /Мои визиты/ }))
-  await user.click(screen.getByRole('button', { name: 'Выйти' }))
+  // Профиль — кружок в шапке, виден на любом экране
+  await user.click(await screen.findByRole('link', { name: 'Профиль' }))
+  await user.click(await screen.findByRole('button', { name: 'Выйти' }))
   let dialog = await screen.findByRole('alertdialog')
-  expect(dialog).toHaveTextContent('Выйти из «Моих записей» на этом устройстве?')
+  expect(dialog).toHaveTextContent('Выйти из кабинета на этом устройстве?')
   await user.click(within(dialog).getByRole('button', { name: 'Остаться' }))
   expect(calls).toEqual([])
 
@@ -59,7 +60,8 @@ test('вошёл на сайте: «Выйти» в шапке на любой �
   expect(calls).toEqual(['logout 1'])
 })
 
-test('по-кыргызски — «Чыгуу»', async () => {
+test('по-кыргызски на компьютере — «Чыгуу» внизу меню, с любого экрана', async () => {
+  onComputer()
   backend(patient({ patientLogin: true, lang: 'ky' }))
   renderApp()
   expect(await screen.findByRole('button', { name: 'Чыгуу' })).toBeInTheDocument()
@@ -69,6 +71,7 @@ test('в Telegram Mini App «Выйти» нет: вход — сам Telegram',
   window.Telegram = { WebApp: { initData: 'query_id=1&user=%7B%22id%22%3A222%7D&hash=abc', ready() {}, expand() {} } }
   backend(patient())
   renderApp()
-  expect(await screen.findByRole('button', { name: /Мои визиты/ })).toBeInTheDocument()
+  await userEvent.click(await screen.findByRole('link', { name: 'Профиль' }))
+  expect(await screen.findByRole('heading', { level: 1, name: 'Профиль' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Выйти' })).not.toBeInTheDocument()
 })

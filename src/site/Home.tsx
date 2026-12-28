@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 
 import { Festive } from '../lib/Festive'
+import { LineIcon } from '../layout/LineIcon'
 import { cityName, useClinicFilter, withCity } from '../lib/clinicSearch'
 import { ClinicPicker, type PickState } from './ClinicPicker'
 import { LOGO, LOGO_TOOTH } from '../lib/logo'
@@ -22,8 +23,8 @@ import { TelegramPerks } from './TelegramPerks'
 
 type Lang = 'ru' | 'ky' | 'en'
 
-/** «Мои визиты» пациента: в шапке и в подвале одна подпись. */
-const MY = { ru: 'Мои визиты', ky: 'Визиттерим', en: 'My visits' } as const
+/** «Мой кабинет» пациента (/my): в шапке и в подвале одна подпись. */
+const MY = { ru: 'Мой кабинет', ky: 'Менин кабинетим', en: 'My account' } as const
 
 const TEXTS = {
   ru: {
@@ -248,10 +249,10 @@ export function Home({ signedIn }: { signedIn?: () => void } = {}) {
             {/* Instagram Tish прямо в шапке (владелец 2026-12-09), значок без подписи — подпись в подвале */}
             <a className="home-insta" href={TISH_INSTAGRAM} target="_blank" rel="noopener noreferrer"
               aria-label={`Tish в Instagram ${TISH_INSTAGRAM_NAME}`} title={TISH_INSTAGRAM_NAME}><InstagramIcon /></a>
-            {/* «Мои записи» пациента вне Telegram (ADR 0011 бэкенда) — в шапке, а не только в подвале: вернувшийся пациент ищет
+            {/* «Мой кабинет» пациента вне Telegram (ADR 0011 бэкенда) — в шапке, а не только в подвале: вернувшийся пациент ищет
                 свою запись сверху. На телефоне — круглый значок, как Instagram */}
             <a className="home-insta home-my" href="/my" aria-label={MY[lang]} title={MY[lang]}>
-              <span aria-hidden="true">🗓</span><span className="home-my-text">{MY[lang]}</span>
+              <LineIcon name="user" /><span className="home-my-text">{MY[lang]}</span>
             </a>
             <HomeLang lang={lang} onChange={setLang} />
             {/* «Регистрация клиники» — в шапке на любом экране (2026-12-11, владелец: «добавь ещё что-то заметнее, типа
@@ -390,7 +391,7 @@ export function Home({ signedIn }: { signedIn?: () => void } = {}) {
             <a href="/clinics">{t.allClinics}</a>
             <a href="/prices">{t.prices}</a>
             {/* «Мои записи» вне Telegram — вход подтверждением в боте (ADR 0011 бэкенда) */}
-            <a href="/my">{lang === 'en' ? 'My appointments (in Russian)' : MY[lang]}</a>
+            <a href="/my">{lang === 'en' ? 'My account (in Russian)' : MY[lang]}</a>
             <a href="#faq">{t.faq}</a>
           </nav>
           {/* «Клиникам» и под ними «Лабораториям» — в одной колонке: пятая колонка на 768px не помещается */}

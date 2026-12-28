@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 
+import { LineIcon } from '../layout/LineIcon'
+import { plural } from '../lib/plural'
 import { openLink } from '../lib/telegram'
 import { somText } from '../lib/time'
 import { getJson, type ClinicPage } from '../site/web'
@@ -34,8 +36,10 @@ const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2)
  * Данные открытые (/web/clinic), поэтому отдельного API нет; не загрузились — экран остаётся как был.
  * Владелец 2026-12-19: «сайт клиники в приложении пациента слишком простой».
  */
-export function ClinicAbout({ code, lang, t, onDoctor, onBook }: {
-  code?: string | null; lang: Lang; t: T; onDoctor?: (id: number) => void; onBook?: () => void
+export function ClinicAbout({ code, lang, t, onDoctor, children }: {
+  code?: string | null; lang: Lang; t: T; onDoctor?: (id: number) => void
+  /** Под обложкой — своё: в приложении там адрес, телефоны и «Записаться» (видны, даже если страница клиники не загрузилась) */
+  children?: ReactNode
 }) {
   const page = useQuery({
     queryKey: ['clinic-page', code],
@@ -45,7 +49,7 @@ export function ClinicAbout({ code, lang, t, onDoctor, onBook }: {
   })
   const [allPrices, setAllPrices] = useState(false)
   const d = page.data
-  if (!d) return null
+  if (!d) return children ?? null
   const hours = d.hours ? hoursLine(d.hours, lang) : null
   const about = d.profile?.about ?? null
   const slogan = d.profile?.sloganHidden ? null : d.profile?.slogan
@@ -58,6 +62,9 @@ export function ClinicAbout({ code, lang, t, onDoctor, onBook }: {
   const works = (d.works ?? []).filter((w) => w.thumbUrl || w.imageUrl).slice(0, 8)
   const reviews = (d.reviews ?? []).filter((r) => r.text).slice(0, 3)
   const awards = (d.awards ?? []).filter((a) => a.url).slice(0, 8)
+  const visits = (d.visitsDone ?? 0) > 20
+  // Цифры — строкой карточек; одна «4 врача» во всю ширину ничего не добавляет: врачи и так ниже
+  const counters = [rating, visits, doctors.length > 0, d.verified].filter(Boolean).length > 1
   return (
     <>
       <section className="clinic-hero" aria-label={d.name ?? undefined}>
@@ -68,16 +75,18 @@ export function ClinicAbout({ code, lang, t, onDoctor, onBook }: {
             {slogan && <span>{slogan}</span>}
           </div>
         </div>
-        <ul className="clinic-counters">
-          {rating && <li><b>⭐ {rating.average!.toFixed(1)}</b><span>{t('aboutReviewsCount', { n: rating.count })}</span></li>}
-          {(d.visitsDone ?? 0) > 20 && <li><b>{d.visitsDone}</b><span>{t('aboutVisits')}</span></li>}
-          {doctors.length > 0 && <li><b>{d.doctors.length}</b><span>{t('aboutDoctorsCount')}</span></li>}
-          {d.verified && <li><b>✅</b><span>{t('aboutVerified')}</span></li>}
-        </ul>
-        {onBook && <button type="button" className="btn primary clinic-hero-cta" onClick={onBook}><span aria-hidden="true">📅 </span>{t('qBook')}</button>}
+        {counters && (
+          <ul className="clinic-counters">
+            {rating && <li><b className="clinic-star"><LineIcon name="star" size={18} />{rating.average!.toFixed(1)}</b><span>{t('aboutReviewsCount', { n: rating.count })}</span></li>}
+            {visits && <li><b>{d.visitsDone}</b><span>{t('aboutVisits')}</span></li>}
+            {doctors.length > 0 && <li><b>{d.doctors.length}</b><span>{plural(d.doctors.length, t('aboutDoctors1'), t('aboutDoctors2'), t('aboutDoctors5'))}</span></li>}
+            {d.verified && <li><b className="clinic-star is-ok"><LineIcon name="shield" size={20} /></b><span>{t('aboutVerified')}</span></li>}
+          </ul>
+        )}
       </section>
+      {children}
       {about && <div className="clinic-about"><p className="hint">{about}</p></div>}
-      {hours && <ul className="clinic-facts"><li><span aria-hidden="true">🕘</span> {hours}</li></ul>}
+      {hours && <ul className="clinic-facts"><li className="pa-with-ico"><LineIcon name="clock" size={18} />{hours}</li></ul>}
       {photos.length > 1 && (
         <section className="clinic-block" aria-label={t('aboutPhotos')}>
           <h2>{t('aboutPhotos')}</h2>
@@ -99,7 +108,7 @@ export function ClinicAbout({ code, lang, t, onDoctor, onBook }: {
                   <strong>{x.fullName}</strong>
                   <span className="hint">
                     {[x.specialty, x.experienceYears ? t('aboutExperience', { n: x.experienceYears }) : null,
-                      x.rating?.average != null && x.rating.count > 0 ? `⭐ ${x.rating.average.toFixed(1)}` : null].filter(Boolean).join(' · ')}
+                      x.rating?.average != null && x.rating.count > 0 ? `★ ${x.rating.average.toFixed(1)}` : null].filter(Boolean).join(' · ')}
                   </span>
                 </span>
                 {onDoctor && <button type="button" className="btn small" onClick={() => onDoctor(x.id!)}>{t('aboutBookDoctor')}</button>}

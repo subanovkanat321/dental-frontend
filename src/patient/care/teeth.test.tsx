@@ -73,7 +73,7 @@ test('mouthsOf: свои зубы первыми, история новыми п
   expect(mouths[1]!.plan).toBeUndefined()
 })
 
-test('из «Моей улыбки» — «Мои зубы»: нажал на зуб — его история и план', async () => {
+test('из «Лечения» — «Мои зубы»: нажал на зуб — его история и план', async () => {
   fakeTelegram()
   server.use(
     http.get('*/api/patient/me', () => HttpResponse.json(me)),
@@ -100,10 +100,10 @@ test('из «Моей улыбки» — «Мои зубы»: нажал на з
   await user.click(screen.getByRole('button', { name: /^46 · кариес/ }))
   const planned = screen.getByRole('region', { name: /^46 —/ })
   expect(within(planned).getByText('Лечение каналов')).toBeInTheDocument()
-  expect(within(planned).getByText('Визитов с этим зубом ещё не было.')).toBeInTheDocument()
+  expect(within(planned).getByText('Приёмов с этим зубом ещё не было.')).toBeInTheDocument()
 
   // Ребёнок — своим чипом, молочный зуб
-  await user.click(screen.getByRole('button', { name: 'Айсулуу Тестова' }))
+  await user.click(screen.getByRole('button', { name: 'Айсулуу' }))
   await user.click(screen.getByRole('button', { name: /^54 · кариес/ }))
   expect(screen.getByRole('region', { name: 'Зуб 54 (молочный)' })).toBeInTheDocument()
 })
@@ -117,8 +117,7 @@ test('зубов ещё нет — вход «Мои зубы» всё равн�
   )
   window.history.replaceState(null, '', '/?screen=smile')
   renderApp()
-  expect(await screen.findByText('🏥 Улыбка Б')).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: /Мои зубы/ })).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: /Мои зубы/ })).toBeInTheDocument()
 })
 
 test('«Как это было»: у вылеченного зуба — 3D по шагам в прошедшем времени; у зуба с кариесом и без WebGL — кнопки нет', async () => {
@@ -174,7 +173,7 @@ test('удалённый зуб мудрости: «Как это было» —
   expect((await within(card).findByTestId('viewer')).dataset.steps).toBe('extract')
 })
 
-test('«🦷 Все зубы в 3D»: челюсть цветом по записям, нажал зуб — когда и кто, «История зуба»', async () => {
+test('«Все зубы в 3D»: челюсть цветом по записям, нажал зуб — когда и кто, «История зуба»', async () => {
   fakeTelegram()
   gl.on = true
   server.use(
@@ -186,7 +185,7 @@ test('«🦷 Все зубы в 3D»: челюсть цветом по запи�
   window.history.replaceState(null, '', '/?screen=smile')
   renderApp()
   await user.click(await screen.findByRole('button', { name: /Мои зубы/ }))
-  await user.click(await screen.findByRole('button', { name: '🦷 Все зубы в 3D' }))
+  await user.click(await screen.findByRole('button', { name: 'Все зубы в 3D' }))
   const dialog = screen.getByRole('dialog', { name: 'Мои зубы в 3D' })
   // У пациента белый зуб — «Без отметок»: врачи могли его не отмечать
   const legend = within(dialog).getByRole('list', { name: 'Цвета зубов' })

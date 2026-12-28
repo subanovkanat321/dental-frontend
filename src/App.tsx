@@ -50,7 +50,7 @@ const LearnPage = lazy(() => import('./learn/LearnPage').then((m) => ({ default:
 // Самозапись пациента — тоже отдельный чанк: персонал его не скачивает
 const PatientLogin = lazy(() => import('./patient/PatientLogin').then((m) => ({ default: m.PatientLogin })))
 // «Мой кабинет» пациента (/me, ADR 0011 бэкенда, дополнение) — свой чанк: сотрудник и обычная самозапись его не скачивают
-const CabinetRoute = lazy(() => import('./patient/cabinet/CabinetEntry').then((m) => ({ default: m.CabinetRoute })))
+const PatientApp = lazy(() => import('./patient/PatientApp'))
 const CabinetEnter = lazy(() => import('./patient/cabinet/CabinetEntry').then((m) => ({ default: m.CabinetEnter })))
 const CabinetStale = lazy(() => import('./patient/cabinet/CabinetEntry').then((m) => ({ default: m.CabinetStale })))
 
@@ -202,8 +202,7 @@ function Screens() {
   }
   // Пациент: в Telegram (Mini App) или вошёл на сайте / в приложении подтверждением в боте (patientLogin, ADR 0011)
   if (me.data.patientLogin || (!me.data.doctor && !me.data.platform && telegram())) {
-    // Кабинет и приложение — одно целое: вкладка «Кабинет» в Mini App переключает внутри CabinetRoute
-    return <ErrorBoundary><Suspense fallback={<Loading className="screen" />}><CabinetRoute me={me.data} startInApp={!cabinetWanted()} /></Suspense></ErrorBoundary>
+    return <ErrorBoundary><Suspense fallback={<Loading className="screen" />}><PatientApp me={me.data} cabinet={cabinetWanted()} /></Suspense></ErrorBoundary>
   }
   if (!me.data.doctor && !me.data.platform) {
     return (

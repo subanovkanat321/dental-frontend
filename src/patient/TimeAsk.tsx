@@ -1,5 +1,6 @@
 import { useState, type ReactNode, type RefObject } from 'react'
 
+import { LineIcon } from '../layout/LineIcon'
 import { todayIn } from '../lib/time'
 import { bookingDays, dayLong, type WebLang as Lang, type T } from './i18n'
 import { COMMENT_MAX, DAY_PARTS, DAYS, partText, type TimeWish } from './timeWish'
@@ -62,6 +63,6 @@ export function CommentField({ t, value, onChange, error, inputRef }: {
 
 function CommentToggle({ t, initiallyOpen, children }: { t: T; initiallyOpen: boolean; children: ReactNode }) {
   const [open, setOpen] = useState(initiallyOpen)
-  if (!open) return <button type="button" className="link promo-open" onClick={() => setOpen(true)}>＋ {t('comment')}</button>
+  if (!open) return <button type="button" className="link promo-open" onClick={() => setOpen(true)}><LineIcon name="plus" size={18} />{t('comment')}</button>
   return <>{children}</>
 }

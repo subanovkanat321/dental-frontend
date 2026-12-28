@@ -29,7 +29,7 @@ test('Карта бонусов показывает исключения раз
     groupRules: RULES, entries: [],
   } satisfies Schemas['CashbackCard'])))
   render(<QueryClientProvider client={createQueryClient({ queries: { retry: false } })}><BonusCard cardId={77} lang="ru" /></QueryClientProvider>)
-  const card = await screen.findByRole('region', { name: '🎁 Карта бонусов' })
+  const card = await screen.findByRole('region', { name: 'Карта бонусов' })
   expect(within(card).getByText(/За оплату приёма — бонусами 5\s% от оплаты, кроме: Ортопедия, Имплантация; Ортодонтия — 2\s%/)).toBeInTheDocument()
   expect(within(card).queryByText(/За оплату приёма — \d/)).not.toBeInTheDocument()
 })

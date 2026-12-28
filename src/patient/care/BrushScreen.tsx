@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { haptic, hapticTap } from '../../lib/telegram'
-import { BackButton } from '../../lib/MainButton'
+import { LineIcon } from '../../layout/LineIcon'
 import { useWakeLock } from '../../lib/wakeLock'
+import { PaHead } from '../app/ui'
 import { dayShort, type Lang, type T } from '../i18n'
 import { loadDays, QUARTER_MS, quarterAt, recordBrush, streakOf, TOTAL_MS, weekOf, type BrushDays } from './brushing'
 import './care.css'
@@ -20,7 +21,7 @@ const clock = (ms: number) => {
  * как чистить, лёгкий «тук» при смене четверти и «готово» в конце. Дочистил — +1 к дню, серия дней и неделя точками
  * (только в этом телефоне). Без сети работает целиком: ни одного запроса. {@code reminder} — опция напоминания ботом.
  */
-export function BrushScreen({ t, lang, back, reminder }: { t: T; lang: Lang; back: (() => void) | null; reminder?: ReactNode }) {
+export function BrushScreen({ t, lang, reminder }: { t: T; lang: Lang; reminder?: ReactNode }) {
   const [phase, setPhase] = useState<Phase>('ready')
   const [elapsed, setElapsed] = useState(0)
   const [days, setDays] = useState<BrushDays>(() => loadDays())
@@ -73,17 +74,10 @@ export function BrushScreen({ t, lang, back, reminder }: { t: T; lang: Lang; bac
   const streak = streakOf(days)
   const active = phase === 'running' || phase === 'paused'
   return (
-    <section className="screen care-brush">
-      <BackButton onBack={back} />
-      <div className="hero">
-        <span className="care-hero-mark" aria-hidden="true">🪥</span>
-        <div>
-          <h1>{t('brushTitle')}</h1>
-          <p>{t('brushSub')}</p>
-        </div>
-      </div>
-
-      <div className="booking-card brush-card">
+    <section className="screen pa-page care-brush">
+      <PaHead title={t('brushTitle')} sub={t('brushSub')} />
+      <div className="pa-cols">
+      <div className="pa-card brush-card">
         <Jaw quarter={phase === 'done' ? 4 : active ? q : -1} progress={inQuarter / QUARTER_MS} label={t('brushJaw')}
           center={<>
             <span className="brush-clock num" role="timer" aria-live="off">{clock(TOTAL_MS - elapsed)}</span>
@@ -103,12 +97,13 @@ export function BrushScreen({ t, lang, back, reminder }: { t: T; lang: Lang; bac
         </div>
       </div>
 
-      <div className="deposit-card brush-week">
+      <div className="pa-col">
+      <div className="pa-card brush-week">
         <p className="brush-streak">{streak > 0 ? t('brushStreak', { n: streak }) : t('brushStreakNone')}</p>
         <ol className="brush-days" aria-label={t('brushWeek')}>
           {weekOf(days).map((d) => (
             <li key={d.date} data-count={Math.min(2, d.count)} aria-label={`${dayShort(lang, d.date)}: ${d.count}`}>
-              <span className="brush-dot" aria-hidden="true">{d.count > 0 ? '✓' : ''}</span>
+              <span className="brush-dot" aria-hidden="true">{d.count > 0 && <LineIcon name="check" size={16} />}</span>
               <span className="hint">{dayShort(lang, d.date).split(/[ ,]/)[0]}</span>
             </li>
           ))}
@@ -116,6 +111,8 @@ export function BrushScreen({ t, lang, back, reminder }: { t: T; lang: Lang; bac
         <p className="hint small">{t('brushTwice')} {t('brushLocal')}</p>
       </div>
       {reminder}
+      </div>
+      </div>
     </section>
   )
 }

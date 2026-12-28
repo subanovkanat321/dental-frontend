@@ -48,7 +48,7 @@ test('после коррекции брекетов — «Записаться 
     return HttpResponse.json({ starts: [], bookingEnabled: true })
   }), http.get('*/api/patient/free-days', () => HttpResponse.json([])), http.get('*/api/patient/short-days', () => HttpResponse.json([])))
   open(2)
-  await userEvent.setup().click(await screen.findByRole('button', { name: 'Записаться через месяц' }))
+  await userEvent.setup().click(await screen.findByRole('button', { name: /^Записаться через месяц/ }))
   await waitForSlow(() => expect(asked.join()).toContain(`date=${addDays(todayIn(), 26)}`))
   expect(asked.join()).toContain('doctorId=1')
   expect(asked.join()).toContain('serviceTypeId=8')
@@ -57,5 +57,5 @@ test('после коррекции брекетов — «Записаться 
 test('коррекция была давно — не предлагаем', async () => {
   open(90)
   await screen.findAllByText(/Тест/)
-  expect(screen.queryByRole('button', { name: 'Записаться через месяц' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /^Записаться через месяц/ })).not.toBeInTheDocument()
 })

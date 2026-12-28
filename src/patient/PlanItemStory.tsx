@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { LineIcon } from '../layout/LineIcon'
 
 import { ServiceDialog } from './cabinet/ServiceDialog'
 import { storyOf } from './cabinet/serviceStory'
@@ -19,11 +20,11 @@ export function PlanItemStory({ title, lang, tooth, onTooth }: {
   const story = storyOf(title)
   if (!story) return null
   if (story === 'implant' && tooth && onTooth) {
-    return <>{' '}<button type="button" className="link small" onClick={() => onTooth(tooth)}>🦷 {t('story3dImplantSteps')}</button></>
+    return <>{' '}<button type="button" className="link small" onClick={() => onTooth(tooth)}><LineIcon name="tooth" size={16} />{t('story3dImplantSteps')}</button></>
   }
   return (
     <>
-      {' '}<button type="button" className="link small" onClick={() => setOpen(true)}>🦷 {t('story3dPlan')}</button>
+      {' '}<button type="button" className="link small" onClick={() => setOpen(true)}><LineIcon name="tooth" size={16} />{t('story3dPlan')}</button>
       {open && <ServiceDialog story={story} t={t} onClose={() => setOpen(false)} />}
     </>
   )

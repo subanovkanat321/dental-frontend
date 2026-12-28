@@ -3,11 +3,12 @@ import { useEffect, useMemo, useState } from 'react'
 
 import { api, ApiError, unwrap, upload, type Schemas } from '../api/client'
 import { Loading } from '../layout/Loading'
-import { BackButton } from '../lib/MainButton'
+import { LineIcon } from '../layout/LineIcon'
 import { haptic } from '../lib/telegram'
 import { useBlobUrl } from '../lib/useBlobUrl'
 import { dateOf } from '../lib/time'
 import { resizePhoto } from '../medical/thumb'
+import { PaHead } from './app/ui'
 import { dateYear, type Lang, type T } from './i18n'
 import { PriceChecklist } from '../lib/PriceChecklist'
 import { checklistForOpinion } from '../lib/priceChecklistKind'
@@ -25,8 +26,6 @@ const KEY = ['patient-opinions']
 const som = (n: number) => new Intl.NumberFormat('ru-RU').format(n)
 
 export type OpinionActions = {
-  /** «Назад» Telegram; null — назад некуда */
-  back: (() => void) | null
   /** «Записаться» по предложению: сервер выбирает клинику, дальше — мастер записи к этому врачу */
   choose: (offerId: number) => Promise<void>
   errorText: (e: unknown) => string
@@ -55,18 +54,14 @@ export function OpinionScreen({ t, lang, actions }: { t: T; lang: Lang; actions:
   const [notice, setNotice] = useState('')
   const showForm = canCreate && (creating ?? requests.length === 0)
   return (
-    <section className="screen opinion">
-      <BackButton onBack={actions.back} />
-      <div className="hero">
-        <span className="smile-mark" aria-hidden="true">💬</span>
-        <div><h1>{t('opTitle')}</h1><p>{t('opSub')}</p></div>
-      </div>
-      {notice && <p className="notice tone-ok" role="status">{notice}</p>}
+    <section className="screen pa-page pa-narrow opinion">
+      <PaHead title={t('opTitle')} sub={t('opSub')} />
+      {notice && <p className="pa-banner is-ok" role="status"><LineIcon name="check" size={18} /><span>{notice}</span></p>}
       {view.isPending && <Loading text={t('loading')} offlineText={t('offlineWait')} />}
       {view.error && <p className="error" role="alert">{actions.errorText(view.error)}</p>}
       {d && !canCreate && <p className="hint" role="note">{t('opLimit', { n: d.maxOpen })}</p>}
       {d && canCreate && !showForm && (
-        <button type="button" className="btn primary" onClick={() => { setCreating(true); setNotice('') }}>{t('opNew')}</button>
+        <button type="button" className="btn primary" onClick={() => { setCreating(true); setNotice('') }}><LineIcon name="plus" size={18} />{t('opNew')}</button>
       )}
       {d && showForm && <NewRequest t={t} cities={d.cities ?? []} errorText={actions.errorText}
         onCancel={requests.length ? () => setCreating(false) : undefined}
@@ -79,7 +74,7 @@ export function OpinionScreen({ t, lang, actions }: { t: T; lang: Lang; actions:
           </ul>
         </>
       )}
-      {d && <p className="hint smile-only">{t('opPrivate')}</p>}
+      {d && <p className="pa-hint pa-with-ico"><LineIcon name="shield" size={16} />{t('opPrivate')}</p>}
     </section>
   )
 }
@@ -159,7 +154,7 @@ function NewRequest({ t, cities, errorText, onCancel, onSent }: {
             onRemove={() => setPhotos(photos.filter((_, j) => j !== i))} />)}
           {photos.length < MAX_PHOTOS && (
             <label className="btn opinion-add">
-              {t('opPhotosAdd')}
+              <LineIcon name="image" size={18} />{t('opPhotosAdd')}
               <input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => { add(e.target.files); e.target.value = '' }} />
             </label>
           )}
@@ -193,7 +188,7 @@ function SentPhoto({ requestId, photoId, alt }: { requestId: number; photoId: nu
   const blob = useBlobUrl(`/api/patient/opinions/${requestId}/photos/${photoId}`)
   return (
     <span className="opinion-photo">
-      {blob && blob !== 'error' ? <img src={blob.url} alt={alt} width={72} height={72} /> : <span className="opinion-photo-empty" aria-hidden="true">📷</span>}
+      {blob && blob !== 'error' ? <img src={blob.url} alt={alt} width={72} height={72} /> : <span className="opinion-photo-empty" aria-hidden="true"><LineIcon name="image" size={22} /></span>}
     </span>
   )
 }
@@ -256,15 +251,15 @@ function RequestCard({ r, t, lang, actions }: { r: Request; t: T; lang: Lang; ac
 function OfferCard({ o, t, canBook, busy, onBook }: { o: Offer; t: T; canBook: boolean; busy: boolean; onBook: () => void }) {
   return (
     <li className={o.chosen ? 'opinion-offer chosen' : 'opinion-offer'}>
-      <p className="opinion-offer-head"><strong>🏥 {o.clinicName}</strong> <strong className="num">{offerPrice(t, o)}</strong></p>
-      {o.duration && <p className="hint">⏱ {t('opDuration', { d: o.duration })}</p>}
-      {o.doctorName && <p className="hint">🧑‍⚕️ {t('opDoctor', { name: o.doctorName })}</p>}
-      {o.address && <p className="hint">📍 {o.address}</p>}
+      <p className="opinion-offer-head"><strong>{o.clinicName}</strong> <strong className="num">{offerPrice(t, o)}</strong></p>
+      {o.duration && <p className="hint">{t('opDuration', { d: o.duration })}</p>}
+      {o.doctorName && <p className="hint">{t('opDoctor', { name: o.doctorName })}</p>}
+      {o.address && <p className="hint">{o.address}</p>}
       {o.comment && <p className="opinion-details">{o.comment}</p>}
-      {o.chosen && <p className="status tone-ok">{t('opChosen')}</p>}
+      {o.chosen && <p className="pa-status is-ok"><LineIcon name="check" size={14} />{t('opChosen')}</p>}
       {canBook && (
         <button type="button" className={o.chosen ? 'btn' : 'btn primary'} disabled={busy}
-          aria-label={`${t('opBook')}: ${o.clinicName}`} onClick={onBook}>📅 {t('opBook')}</button>
+          aria-label={`${t('opBook')}: ${o.clinicName}`} onClick={onBook}><LineIcon name="calendar" size={18} />{t('opBook')}</button>
       )}
     </li>
   )

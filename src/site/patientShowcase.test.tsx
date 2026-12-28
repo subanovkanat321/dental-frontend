@@ -9,10 +9,11 @@ vi.mock('./Atlas3dShowcase', () => ({
 
 import { PatientShowcase } from './PatientShowcase'
 
-test('«Что видит пациент»: семь макетов с пометкой «Пример»; 3D грузится только по «Посмотреть в 3D»', async () => {
+test('«Что видит пациент»: девять макетов с пометкой «Пример» — семья и приём первыми; 3D грузится только по «Посмотреть в 3D»', async () => {
   render(<PatientShowcase />)
   expect(screen.getByRole('heading', { name: 'Своё лечение — наглядно' })).toBeInTheDocument()
-  expect(screen.getAllByText('Пример')).toHaveLength(7)
+  expect(screen.getAllByText('Пример')).toHaveLength(9)
+  expect(screen.getAllByRole('listitem').slice(0, 2).map((li) => li.querySelector('strong')?.textContent)).toEqual(['Вся семья — в одном кабинете', 'Приём — под рукой'])
   expect(screen.getByText('Отчёт о зубах (PDF)')).toBeInTheDocument()
   expect(screen.getByText('План лечения с ценами')).toBeInTheDocument()
   expect(screen.getByText('Документы листом')).toBeInTheDocument()
@@ -27,5 +28,5 @@ test('по-кыргызски и без своего заголовка (bare) �
   render(<PatientShowcase lang="ky" bare />)
   expect(screen.queryByRole('heading')).toBeNull()
   expect(screen.getByRole('region', { name: 'Бейтап эмнени көрөт' })).toBeInTheDocument()
-  expect(screen.getAllByText('Үлгү')).toHaveLength(7)
+  expect(screen.getAllByText('Үлгү')).toHaveLength(9)
 })

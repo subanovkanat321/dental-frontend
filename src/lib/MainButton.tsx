@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 
+import { useBack } from './back'
 import { telegram } from './telegram'
 
 /**
@@ -23,23 +24,12 @@ export function MainButton({ text, onClick, busy = false }: { text: string; onCl
   )
 }
 
-/** «Назад» Telegram (вверху) — к прошлому экрану; null — назад некуда, кнопки нет. */
-export function BackButton({ onBack }: { onBack: (() => void) | null }) {
-  const handler = useRef(onBack)
-  useEffect(() => {
-    handler.current = onBack
-  })
-  const has = onBack != null
-  useEffect(() => {
-    const back = telegram()?.BackButton
-    if (!back || !has) return
-    const click = () => handler.current?.()
-    back.onClick(click)
-    back.show()
-    return () => {
-      back.offClick(click)
-      back.hide()
-    }
-  }, [has])
+/**
+ * Шаг назад экрана пациента — в общей стопке (lib/back): его делают стрелка Telegram, системная кнопка Android в Telegram и свайп
+ * от края на iPhone; null — назад некуда. history — шаг внутри экрана, которого нет в адресе (мастер записи: 3-й шаг → 2-й): он
+ * кладёт свою запись в историю, и «Назад» браузера и телефона тоже возвращает на шаг, а не бросает запись.
+ */
+export function BackButton({ onBack, history = false }: { onBack: (() => void) | null; history?: boolean }) {
+  useBack(onBack, { url: !history })
   return null
 }

@@ -85,7 +85,7 @@ test('«Дешевле всего» упорядочивает тот же сп�
   await user.click(within(screen.getByRole('group', { name: 'Что важнее' })).getByRole('button', { name: /Дешевле всего/ }))
   await waitFor(() => expect(cardNames()).toEqual(['Дент Пример', 'Стоматология Тест']))
   const status = within(list()).getByRole('status')
-  expect(status).toHaveTextContent('Подобрано: 💸 Дешевле всего')
+  expect(status).toHaveTextContent('Подобрано: Дешевле всего')
   const cheapest = within(list()).getByRole('heading', { level: 3, name: 'Дент Пример' }).closest('article')!
   expect(within(cheapest).getByRole('list', { name: 'Почему здесь' })).toHaveTextContent('Консультация — от 300 сом, дешевле всех в Бишкеке')
   expect(within(list()).getByRole('heading', { level: 2 })).toHaveTextContent('2')

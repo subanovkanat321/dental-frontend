@@ -20,11 +20,6 @@ export const REASON_KEYS: readonly ReasonKey[] = ['pain', 'exam', 'treat', 'clea
 /** Детская клиника: «Первый осмотр», «Болит зуб», «Профилактика (фтор, герметизация)», «Ортодонтия», «Не знаю, что нужно». */
 export const KIDS_REASON_KEYS: readonly ReasonKey[] = ['firstExam', 'pain', 'prevent', 'ortho', 'braces', 'unsure']
 
-export const REASON_EMOJI: Record<ReasonKey | 'other', string> = {
-  pain: '😣', exam: '🔍', treat: '🩹', kid: '🧒', clean: '✨', remove: '🦷', ortho: '😁', braces: '🔧', unsure: '🤔', other: '📋',
-  firstExam: '👋', prevent: '🛡️',
-}
-
 type Svc = { id: number; name: string; group?: ServiceGroup | null }
 
 export type Reason<S extends Svc> = { key: ReasonKey; service: S }

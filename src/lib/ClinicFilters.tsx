@@ -1,3 +1,4 @@
+import { LineIcon } from '../layout/LineIcon'
 import { cityName, type useClinicFilter } from './clinicSearch'
 
 type Texts = { search: string; cities: string; allCities: string }
@@ -15,7 +16,7 @@ export function ClinicFilters({ filter: f, texts: t, lang, cities = true }: { fi
     <div className="clinic-filters">
       {f.showSearch && (
         <label className="clinic-search-box">
-          <span className="clinic-search-icon" aria-hidden="true">🔍</span>
+          <span className="clinic-search-icon" aria-hidden="true"><LineIcon name="search" size={18} /></span>
           <input type="search" className="clinic-search" placeholder={t.search} aria-label={t.search} value={f.query}
             enterKeyHint="search" onChange={(e) => f.setQuery(e.target.value)}
             // «Найти» на клавиатуре телефона — закрыть клавиатуру, чтобы увидеть список
@@ -24,7 +25,7 @@ export function ClinicFilters({ filter: f, texts: t, lang, cities = true }: { fi
       )}
       {showCities && (
         <div className="city-filter">
-          <span className="city-filter-label" aria-hidden="true">📍 {t.cities}</span>
+          <span className="city-filter-label" aria-hidden="true"><LineIcon name="pin" size={16} />{t.cities}</span>
           {/* Городов немного — переносятся на новую строку, а не прячутся за край экрана */}
           <div className="city-chips" role="group" aria-label={t.cities}>
             <button type="button" aria-pressed={!f.city} onClick={() => f.setCity('')}>{t.allCities}</button>

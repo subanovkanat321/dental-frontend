@@ -6628,6 +6628,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patient/relatives": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["addRelative"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patient/push/unsubscribe": {
         parameters: {
             query?: never;
@@ -21285,6 +21301,19 @@ export interface components {
             patientId: number;
             patientName?: string;
         };
+        PatientBookingControllerNewFamilyMember: {
+            consent: boolean;
+            relative?: components["schemas"]["RelativesNewRelative"];
+        };
+        RelativesRelative: {
+            /** Format: int64 */
+            id: number;
+            fullName?: string;
+            /** Format: date */
+            birthDate?: string;
+            /** @enum {string} */
+            relation?: "CHILD" | "SPOUSE" | "PARENT" | "SIBLING" | "OTHER";
+        };
         PatientPushControllerDeviceForm: {
             endpoint?: string;
             token?: string;
@@ -21360,6 +21389,7 @@ export interface components {
             active: components["schemas"]["PatientBracesPart"][];
             wires: components["schemas"]["PatientBracesPart"][];
             progress?: components["schemas"]["PatientBracesProgress"];
+            patientName?: string;
         };
         MyBracesView: {
             cards: components["schemas"]["MyBracesCard"][];
@@ -25778,6 +25808,7 @@ export interface components {
             clinicId: number;
             clinicName: string;
             items: components["schemas"]["MyWarrantiesItem"][];
+            patientName?: string;
         };
         MyWarrantiesItem: {
             serviceName: string;
@@ -25961,15 +25992,6 @@ export interface components {
             address?: string;
             city?: string;
             code?: string;
-        };
-        RelativesRelative: {
-            /** Format: int64 */
-            id: number;
-            fullName?: string;
-            /** Format: date */
-            birthDate?: string;
-            /** @enum {string} */
-            relation?: "CHILD" | "SPOUSE" | "PARENT" | "SIBLING" | "OTHER";
         };
         RelativesWard: {
             /** Format: int64 */
@@ -41876,6 +41898,30 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    addRelative: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatientBookingControllerNewFamilyMember"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelativesRelative"];
+                };
             };
         };
     };

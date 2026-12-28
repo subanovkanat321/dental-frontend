@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 import type { Schemas } from '../api/client'
 import { groupLabel, groupServices, type ServiceGroup } from '../clinic/services'
+import { LineIcon, type LineIconName } from '../layout/LineIcon'
 import { Loading } from '../layout/Loading'
 import { DoctorArt } from '../lib/DoctorArt'
 import { servicesOfDoctor } from '../lib/doctorServices'
@@ -10,10 +11,12 @@ import { collapseVariants } from '../lib/serviceVariants'
 import { BackButton } from '../lib/MainButton'
 import { textMatches } from '../lib/search'
 import { addDays, slotInstant, timeOf, todayIn } from '../lib/time'
-import { dayLong, dayShort, monthTitle, priceText, serviceEmoji, weekdaysShort, type WebLang as Lang, type T } from './i18n'
+import { dayLong, dayShort, monthTitle, priceText, weekdaysShort, type WebLang as Lang, type T } from './i18n'
 import { SlotGrid } from './SlotPicker'
 import { aboutParts, hoursShort, minutesOf } from './slots'
-import { REASON_EMOJI, visitReasons, type Audience, type Reason, type ReasonKey } from './reasons'
+import { REASON_MARK, serviceMark } from './marks'
+import { visitReasons, type Audience, type Reason, type ReasonKey } from './reasons'
+import { ServiceMark } from './ServiceMark'
 
 type Slots = Schemas['BookingViewsSlots']
 type ShortDay = Schemas['BookingServiceShortDay']
@@ -302,7 +305,7 @@ export function BookingWizard({ t, lang, services, doctors, doctorServices, leng
   if (asking && askTime && svc && doc != null) {
     return (
       <section className="screen wizard">
-        <BackButton onBack={() => setAsking(false)} />
+        <BackButton history onBack={() => setAsking(false)} />
         <div className="wiz-steps-top"><button type="button" className="link wiz-back" onClick={() => setAsking(false)}>{t('back')}</button><span /></div>
         <h2 className="wiz-title">{t('askTitle')}</h2>
         <p className="hint">{t('askSub')}</p>
@@ -319,7 +322,7 @@ export function BookingWizard({ t, lang, services, doctors, doctorServices, leng
   }
 
   const askButton = askTime && svc && doc != null
-    ? <button type="button" className="btn wiz-ask" onClick={() => setAsking(true)}><span aria-hidden="true">🕐 </span>{t('askButton')}</button>
+    ? <button type="button" className="btn wiz-ask" onClick={() => setAsking(true)}><LineIcon name="clock" size={18} />{t('askButton')}</button>
     : null
 
   if (empty) {
@@ -335,7 +338,7 @@ export function BookingWizard({ t, lang, services, doctors, doctorServices, leng
 
   return (
     <section className="screen wizard">
-      <BackButton onBack={back} />
+      <BackButton history={index > 0} onBack={back} />
       {index === 0 && intro}
       <nav className="wiz-steps" aria-label={t('wizStep', { n: index + 1, total: steps.length })}>
         <div className="wiz-steps-top">
@@ -423,9 +426,9 @@ function Summary({ t, lang, steps, reason, svc, doc, doctor, date, time, onChang
   t: T; lang: Lang; steps: Step[]; reason: ReasonKey | null; svc: WizardService | null; doc: DoctorPick | null; doctor?: WizardDoctor
   date: string; time: string; onChange: (s: Step) => void
 }) {
-  const row = (step: Step, icon: ReactNode, what: string, value: ReactNode, extra?: ReactNode) => (
+  const row = (step: Step, icon: LineIconName, what: string, value: ReactNode, extra?: ReactNode) => (
     <div className="wiz-row" key={step}>
-      <span className="wiz-row-icon" aria-hidden="true">{icon}</span>
+      <span className="wiz-row-icon" aria-hidden="true"><LineIcon name={icon} size={20} /></span>
       <div className="wiz-row-text"><span className="wiz-row-label">{what}</span><span className="wiz-row-value">{value}</span>{extra}</div>
       {(steps.includes(step) || (step === 'service' && steps.includes('reason'))) && (
         // Услугу выбрал чип причины — «Изменить» ведёт к причине (там же «Другое — все услуги»)
@@ -438,11 +441,11 @@ function Summary({ t, lang, steps, reason, svc, doc, doctor, date, time, onChang
   return (
     <section className="wiz-summary" aria-label={t('wizSummary')}>
       <h3>{t('wizSummary')}</h3>
-      {svc && row('service', reason ? REASON_EMOJI[reason] : serviceEmoji(svc.name), reason ? t(`reason_${reason}`) : t('wizStepService'), svc.name,
+      {svc && row('service', (reason ? REASON_MARK[reason] : serviceMark(svc.name)).icon, reason ? t(`reason_${reason}`) : t('wizStepService'), svc.name,
         <span className="wiz-row-meta num">{[price, svc.durationMinutes ? `${svc.durationMinutes} ${t('min')}` : ''].filter(Boolean).join(' · ')}</span>)}
-      {doc != null && row('doctor', '🧑‍⚕️', t('wizStepDoctor'), doc === ANY ? t('anyDoctorShort') : doctor?.fullName ?? '')}
-      {date && row('date', '📅', t('wizStepDate'), dayLong(lang, date))}
-      {time && row('time', '🕐', t('wizStepTime'), <span className="num">{time}</span>)}
+      {doc != null && row('doctor', 'user', t('wizStepDoctor'), doc === ANY ? t('anyDoctorShort') : doctor?.fullName ?? '')}
+      {date && row('date', 'calendar', t('wizStepDate'), dayLong(lang, date))}
+      {time && row('time', 'clock', t('wizStepTime'), <span className="num">{time}</span>)}
     </section>
   )
 }
@@ -460,7 +463,7 @@ function ReasonStep({ t, lang, reasons, chosen, onPick }: {
         const price = priceText(lang, r.service.priceSom)
         return (
           <button key={r.key} type="button" className="wiz-card reason" aria-pressed={chosen === r.key} onClick={() => onPick(r)}>
-            <span className="svc-emoji" aria-hidden="true">{REASON_EMOJI[r.key]}</span>
+            <ServiceMark mark={REASON_MARK[r.key]} />
             <span className="wiz-card-text">
               <strong>{t(`reason_${r.key}`)}</strong>
               <span className="hint">{[r.service.name, price].filter(Boolean).join(' · ')}</span>
@@ -470,7 +473,7 @@ function ReasonStep({ t, lang, reasons, chosen, onPick }: {
         )
       })}
       <button type="button" className="wiz-card reason other" aria-pressed={chosen === 'other'} onClick={() => onPick('other')}>
-        <span className="svc-emoji" aria-hidden="true">{REASON_EMOJI.other}</span>
+        <ServiceMark mark={REASON_MARK.other} />
         <span className="wiz-card-text"><strong>{t('reason_other')}</strong></span>
         <span className="chevron" aria-hidden="true">›</span>
       </button>
@@ -520,13 +523,13 @@ function ServiceStep({ t, lang, services, chosen, query, onQuery, onPick, openFi
     const price = priceHint(t, lang, s.priceSom)
     return (
       <button key={s.id} type="button" className="wiz-card service" aria-pressed={chosen?.id === s.id} onClick={() => onPick(s)}>
-        <span className="svc-emoji" aria-hidden="true">{serviceEmoji(s.name)}</span>
+        <ServiceMark mark={serviceMark(s.name)} />
         <span className="wiz-card-text">
           <strong>{s.name}</strong>
           {(withGroup || s.durationMinutes) ? (
             <span className="hint wiz-card-meta">
               {withGroup && <span className="wiz-card-group">{groupLabel(s.group, lang)}</span>}
-              {s.durationMinutes ? <span className="num">⏱ {s.durationMinutes} {t('min')}</span> : null}
+              {s.durationMinutes ? <span className="num">{s.durationMinutes} {t('min')}</span> : null}
             </span>
           ) : null}
         </span>
@@ -570,7 +573,7 @@ function ServiceStep({ t, lang, services, chosen, query, onQuery, onPick, openFi
   return (
     <div className="wiz-list">
       {services.length >= SEARCH_FROM && (
-        <input type="search" className="wiz-search" aria-label={t('serviceSearch')} placeholder={`🔍 ${t('serviceSearch')}`}
+        <input type="search" className="wiz-search" aria-label={t('serviceSearch')} placeholder={t('serviceSearch')}
           value={query} onChange={(e) => onQuery(e.target.value)} />
       )}
       {!shown.length && (

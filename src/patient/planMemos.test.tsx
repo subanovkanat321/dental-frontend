@@ -26,19 +26,20 @@ afterEach(() => {
   window.localStorage.clear()
 })
 
-test('план по ссылке: под этапом — «📝 Памятка: …» (раскрывается), без медсовета; по-кыргызски', async () => {
+test('план по ссылке: под этапом — «Памятка: …» (раскрывается), без медсовета; по-кыргызски', async () => {
   window.history.replaceState(null, '', `/plan#${TOKEN}`)
   server.use(http.get(`*/web/plan/${TOKEN}`, () => HttpResponse.json(PLAN)))
   render(<PlanPage />)
   const surgery = await screen.findByRole('region', { name: 'Этап 3' })
-  expect(within(surgery).getByText('📝 Памятка: После операции')).toBeInTheDocument()
-  expect(within(surgery).getByText('📝 Памятка: Протез и коронки')).toBeInTheDocument()
-  expect(within(surgery).getByText('Памятки общие и не заменяют советов вашего врача.')).toBeInTheDocument()
-  await userEvent.click(within(surgery).getByText('📝 Памятка: После операции'))
+  expect(within(surgery).getByText('Памятка: После операции')).toBeInTheDocument()
+  expect(within(surgery).getByText('Памятка: Протез и коронки')).toBeInTheDocument()
+  // Оговорка — одна на план, а не под каждым этапом
+  expect(screen.getAllByText('Памятки общие и не заменяют советов вашего врача.')).toHaveLength(1)
+  await userEvent.click(within(surgery).getByText('Памятка: После операции'))
   expect(within(surgery).getByText(/Первые дни возможны отёк/)).toBeVisible()
   expect(screen.getByRole('region', { name: 'Этап 4' })).toHaveTextContent('Пока импланты приживаются')
   await userEvent.click(screen.getByRole('button', { name: 'Кыргызча' }))
-  expect(await screen.findByText('📝 Эскертме: Операциядан кийин')).toBeInTheDocument()
+  expect(await screen.findByText('Эскертме: Операциядан кийин')).toBeInTheDocument()
 })
 
 test('процедуры группами срочности — памятки этапов отдельным блоком «Памятки по этапам»', async () => {

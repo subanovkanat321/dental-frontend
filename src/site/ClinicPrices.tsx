@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react'
 
 import { groupLabel, SERVICE_GROUPS, type ServiceGroup } from '../clinic/services'
+import { LineIcon } from '../layout/LineIcon'
 import { popularServices } from '../lib/clinicSite'
 import { plural } from '../lib/plural'
 import { textMatches } from '../lib/search'
@@ -82,7 +83,7 @@ export function ClinicPrices({ page: d, code, lang, id, onBook }: { page: Clinic
     const href = wa(what)
     return href ? (
       <a className={label ? 'btn small wa-ask' : 'wa-ask-icon'} href={href} target="_blank" rel="noopener noreferrer"
-        aria-label={`${t.ask}: ${what}`}>{label ? `💬 ${t.ask}` : '💬'}</a>
+        aria-label={`${t.ask}: ${what}`}><LineIcon name="whatsapp" size={18} />{label && t.ask}</a>
     ) : null
   }
   // Строка прайса как на странице врача: название, длительность чипом и цена справа без переноса; 0 — «бесплатно», нет — «по консультации»
@@ -133,7 +134,7 @@ export function ClinicPrices({ page: d, code, lang, id, onBook }: { page: Clinic
             {services.length > SEARCH_FROM && (
               <div className="cs-search">
                 <label className="sr-only" htmlFor={searchId}>{t.search}</label>
-                <span aria-hidden="true">🔍</span>
+                <LineIcon name="search" />
                 <input id={searchId} type="search" value={query} placeholder={t.searchPh} onChange={(e) => setQuery(e.target.value)} />
               </div>
             )}

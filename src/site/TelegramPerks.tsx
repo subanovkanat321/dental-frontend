@@ -1,5 +1,6 @@
 import { TISH_BOT } from '../lib/brand'
 import { telegram } from '../lib/telegram'
+import { LineIcon } from '../layout/LineIcon'
 import { InAppHint } from './InAppHint'
 import './telegramPerks.css'
 
@@ -10,7 +11,7 @@ type Lang = 'ru' | 'ky' | 'en'
  * - напоминания: накануне в 19:00 (PatientReminders, PATIENT_REMINDER_TIME) и за 2 часа с адресом и 2ГИС (SoonReminders);
  * - «Приду» / «Нужно перенести» под напоминанием, «Моя запись»: перенести, отменить (reminder.*, mine.*);
  * - «⏰ Хочу раньше»: освободится время — бот предложит его кнопкой «Записаться» (mine.earlier, waitlist.offer);
- * - «😁 Моя улыбка»: записи и визиты во всех клиниках Tish, план лечения, профосмотр — по желанию (smile.*, SmileReminders);
+ * - приложение: приёмы всей семьи, план лечения, оплаты и снимки во всех клиниках Tish (src/patient/app);
  * - вопрос клинике словами — ответ в этот же чат; план лечения, памятки и снимки от врача (question.*, doc.*);
  * - бонусы за визит и за подписку, подарок на день рождения — только если клиника их включила (cashback.*, birthday.*).
  * Новости клиники — только по подписке (news.offer), вход без пароля и SMS — поэтому строка «Бесплатно · …» честная.
@@ -22,14 +23,14 @@ const TEXTS = {
     title: 'Подключите Telegram — так удобнее',
     lead: 'Бот Tish возьмёт заботы о записи на себя:',
     perks: [
-      ['🔔', 'Напомним о приёме', 'накануне вечером и за 2 часа — с адресом и картой'],
-      ['🔁', 'Перенос и отмена в один тап', '«Приду», «Перенести» или «Отменить» — кнопкой, без звонков'],
-      ['⏰', 'Время раньше — сразу вам', 'освободится окно пораньше — бот предложит его первым'],
-      ['😁', '«Моя улыбка»', 'записи и визиты во всех клиниках Tish, план лечения, профосмотр — по желанию'],
-      ['💬', 'Клиника в одном чате', 'вопрос словами, план лечения, памятки и снимки от врача'],
-      ['🎁', 'Бонусы и подарки клиники', 'за визиты и подписку, ко дню рождения — если клиника их даёт'],
+      ['bell', 'Напомним о приёме', 'накануне вечером и за 2 часа — с адресом и картой'],
+      ['repeat', 'Перенос и отмена в один тап', '«Приду», «Перенести» или «Отменить» — кнопкой, без звонков'],
+      ['clock', 'Время раньше — сразу вам', 'освободится окно пораньше — бот предложит его первым'],
+      ['family', 'Вся семья — в одном приложении', 'приёмы детей и родителей, план лечения, оплаты и снимки — во всех клиниках Tish'],
+      ['chat', 'Клиника в одном чате', 'вопрос словами, план лечения, памятки и снимки от врача'],
+      ['gift', 'Бонусы и подарки клиники', 'за визиты и подписку, ко дню рождения — если клиника их даёт'],
     ],
-    short: '🔔 Напомним о приёме · 🔁 перенос в один тап · 😁 «Моя улыбка»',
+    short: 'Напомним о приёме · перенос в один тап · вся семья — в одном приложении',
     how: 'Откройте бота и нажмите «📱\u00a0Поделиться номером» — запись с сайта появится в Telegram, напоминания придут туда.',
     howShort: 'Записывались на сайте? В боте нажмите «📱\u00a0Поделиться номером» — запись появится в Telegram.',
     button: 'Подключить Telegram',
@@ -41,14 +42,14 @@ const TEXTS = {
     title: 'Telegram’га кошулуңуз — ыңгайлуураак',
     lead: 'Tish боту жазылуу түйшүгүн өзүнө алат:',
     perks: [
-      ['🔔', 'Кабыл алууну эскертебиз', 'бир күн мурун кечинде жана 2 саат калганда — дареги жана картасы менен'],
-      ['🔁', 'Бир басуу менен жылдыруу', '«Келем», «Жылдыруу» же «Жокко чыгаруу» — баскыч менен, чалуусуз'],
-      ['⏰', 'Эртерээк убакыт — сизге', 'эртерээк убакыт бошосо — бот биринчи сизге сунуштайт'],
-      ['😁', '«Менин жылмаюум»', 'Tish клиникаларынын баарындагы жазылуулар жана кабыл алуулар, дарылоо планы, профилактикалык кароо — каалосоңуз'],
-      ['💬', 'Клиника бир чатта', 'сөз менен суроо, дарылоо планы, дарыгерден эскертмелер жана сүрөттөр'],
-      ['🎁', 'Клиниканын бонустары жана белектери', 'кабыл алуу жана жазылуу үчүн, туулган күнгө — клиника берсе'],
+      ['bell', 'Кабыл алууну эскертебиз', 'бир күн мурун кечинде жана 2 саат калганда — дареги жана картасы менен'],
+      ['repeat', 'Бир басуу менен жылдыруу', '«Келем», «Жылдыруу» же «Жокко чыгаруу» — баскыч менен, чалуусуз'],
+      ['clock', 'Эртерээк убакыт — сизге', 'эртерээк убакыт бошосо — бот биринчи сизге сунуштайт'],
+      ['family', 'Бүт үй-бүлө — бир колдонмодо', 'балдардын жана ата-эненин кабыл алуулары, дарылоо планы, төлөмдөр жана сүрөттөр — Tish клиникаларынын баарында'],
+      ['chat', 'Клиника бир чатта', 'сөз менен суроо, дарылоо планы, дарыгерден эскертмелер жана сүрөттөр'],
+      ['gift', 'Клиниканын бонустары жана белектери', 'кабыл алуу жана жазылуу үчүн, туулган күнгө — клиника берсе'],
     ],
-    short: '🔔 Эскертебиз · 🔁 бир басуу менен жылдыруу · 😁 «Менин жылмаюум»',
+    short: 'Эскертебиз · бир басуу менен жылдыруу · бүт үй-бүлө — бир колдонмодо',
     how: 'Ботту ачып, «📱\u00a0Номерди бөлүшүү» баскычын басыңыз — сайттагы жазылуу Telegram’да пайда болот, эскертмелер ошол жакка келет.',
     howShort: 'Сайтта жазылдыңызбы? Ботто «📱\u00a0Номерди бөлүшүү» басыңыз — жазылуу Telegram’да пайда болот.',
     button: 'Telegram’га кошулуу',
@@ -60,14 +61,14 @@ const TEXTS = {
     title: 'Connect Telegram — it’s easier',
     lead: 'The Tish bot takes care of your appointment:',
     perks: [
-      ['🔔', 'Appointment reminders', 'the evening before and 2 hours ahead — with the address and map'],
-      ['🔁', 'Reschedule or cancel in one tap', '“I’ll come”, “Reschedule” or “Cancel” — a button, no calls'],
-      ['⏰', 'Earlier time — offered to you first', 'if an earlier slot opens up, the bot offers it to you first'],
-      ['😁', '“My smile”', 'appointments and visits at all Tish clinics, treatment plan, check-up reminders — if you like'],
-      ['💬', 'The clinic in one chat', 'ask questions, get your treatment plan, care tips and X-rays from the dentist'],
-      ['🎁', 'Clinic bonuses and gifts', 'for visits and subscribing, on your birthday — if the clinic offers them'],
+      ['bell', 'Appointment reminders', 'the evening before and 2 hours ahead — with the address and map'],
+      ['repeat', 'Reschedule or cancel in one tap', '“I’ll come”, “Reschedule” or “Cancel” — a button, no calls'],
+      ['clock', 'Earlier time — offered to you first', 'if an earlier slot opens up, the bot offers it to you first'],
+      ['family', 'The whole family in one app', 'visits of your children and parents, treatment plan, payments and X-rays — at all Tish clinics'],
+      ['chat', 'The clinic in one chat', 'ask questions, get your treatment plan, care tips and X-rays from the dentist'],
+      ['gift', 'Clinic bonuses and gifts', 'for visits and subscribing, on your birthday — if the clinic offers them'],
     ],
-    short: '🔔 Reminders · 🔁 reschedule in one tap · 😁 “My smile”',
+    short: 'Reminders · reschedule in one tap · the whole family in one app',
     how: 'Open the bot and tap “📱\u00a0Share phone number” — your booking from the site will appear in Telegram, and reminders will come there.',
     howShort: 'Booked on the site? In the bot, tap “📱\u00a0Share phone number” — the booking will appear in Telegram.',
     button: 'Connect Telegram',
@@ -118,7 +119,7 @@ export function TelegramPerks({ lang, href, compact = false, className }: {
       <ul className="tg-perks-list">
         {t.perks.map(([icon, head, text]) => (
           <li key={head}>
-            <span className="tg-perks-ico" aria-hidden="true">{icon}</span>
+            <span className="tg-perks-ico"><LineIcon name={icon} size={22} /></span>
             <span><strong>{head}</strong><span className="tg-perks-text">{text}</span></span>
           </li>
         ))}
