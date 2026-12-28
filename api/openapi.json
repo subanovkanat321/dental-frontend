@@ -3662,6 +3662,84 @@
         }
       }
     },
+    "/api/patients/{patientId}/ortho/ceph/{fileId}" : {
+      "put" : {
+        "tags" : [ "ortho-controller" ],
+        "operationId" : "saveCeph",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "fileId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OrthoCephCephRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrthoCephCephs"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "ortho-controller" ],
+        "operationId" : "deleteCeph",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "fileId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrthoCephCephs"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/{patientId}/implants/{implantId}" : {
       "put" : {
         "tags" : [ "implant-controller" ],
@@ -30596,6 +30674,33 @@
         }
       }
     },
+    "/api/patients/{patientId}/ortho/ceph" : {
+      "get" : {
+        "tags" : [ "ortho-controller" ],
+        "operationId" : "ceph",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrthoCephCephs"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/{patientId}/notes" : {
       "get" : {
         "tags" : [ "chart-controller" ],
@@ -41455,6 +41560,57 @@
             "type" : "array",
             "items" : {
               "$ref" : "#/components/schemas/OrthoModelsModel"
+            }
+          }
+        },
+        "required" : [ "items" ]
+      },
+      "OrthoCephCephRequest" : {
+        "properties" : {
+          "points" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "array",
+              "items" : {
+                "type" : "number",
+                "format" : "double"
+              }
+            }
+          }
+        }
+      },
+      "OrthoCephCeph" : {
+        "properties" : {
+          "fileId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "takenOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "caption" : {
+            "type" : "string"
+          },
+          "points" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "array",
+              "items" : {
+                "type" : "number",
+                "format" : "double"
+              }
+            }
+          }
+        },
+        "required" : [ "fileId", "points", "takenOn" ]
+      },
+      "OrthoCephCephs" : {
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/OrthoCephCeph"
             }
           }
         },

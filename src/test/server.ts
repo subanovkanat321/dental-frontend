@@ -403,6 +403,7 @@ export const server = setupServer(
   http.get('*/api/patients/:id/prostheses', () => HttpResponse.json([] satisfies Schemas['ProsthesesView'][])),
   // Брекеты (V446): журнал пуст; кнопки размеров — обычная последовательность
   http.get('*/api/patients/:id/ortho/plan', () => HttpResponse.json({} satisfies Schemas['OrthoPlansView'])),
+  http.get('*/api/patients/:id/ortho/ceph', () => HttpResponse.json({ items: [] } satisfies Schemas['OrthoCephCephs'])),
   http.get('*/api/patients/:id/ortho/models', () => HttpResponse.json({ items: [] } satisfies Schemas['OrthoModelsModels'])),
   http.get('*/api/patients/:id/ortho', () => HttpResponse.json({ items: [], active: [] } satisfies Schemas['OrthoItemsLog'])),
   http.get('*/api/ortho/wire-sizes', () => HttpResponse.json(([['0.012', '12'], ['0.014', '14'], ['0.016', '16'], ['0.018', '18'],

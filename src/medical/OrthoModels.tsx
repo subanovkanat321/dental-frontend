@@ -28,10 +28,9 @@ export function OrthoModelsSection({ patientId, readOnly }: { patientId: number;
   if (!items.length && readOnly) return null
   return (
     <div className="ortho-models">
-      <h4>Расчёт моделей</h4>
-      {items.length === 0
-        ? <p className="hint">Ширина зубов и место в дуге: соотношение по Болтону и сколько миллиметров не хватает.</p>
-        : (
+      {items.length > 0 && (
+        <>
+          <h4>Расчёт моделей</h4>
           <ul aria-label="Замеры">
             {items.map((m) => (
               <li key={m.id}>
@@ -42,8 +41,9 @@ export function OrthoModelsSection({ patientId, readOnly }: { patientId: number;
               </li>
             ))}
           </ul>
-        )}
-      {!readOnly && <button type="button" className="btn" onClick={() => setOpen('new')}>＋ Замер моделей</button>}
+        </>
+      )}
+      {!readOnly && <button type="button" className="btn" title="Ширина зубов и место в дуге: соотношение по Болтону, сколько не хватает" onClick={() => setOpen('new')}>＋ Расчёт моделей</button>}
       {open && <ModelSheet key={open === 'new' ? 'new' : open.id} patientId={patientId} model={open === 'new' ? null : open} readOnly={readOnly}
         onClose={() => setOpen(null)} />}
     </div>

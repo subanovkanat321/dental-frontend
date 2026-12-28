@@ -1204,6 +1204,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{patientId}/ortho/ceph/{fileId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["saveCeph"];
+        post?: never;
+        delete: operations["deleteCeph"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{patientId}/implants/{implantId}": {
         parameters: {
             query?: never;
@@ -12580,6 +12596,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{patientId}/ortho/ceph": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ceph"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{patientId}/notes": {
         parameters: {
             query?: never;
@@ -17880,6 +17912,24 @@ export interface components {
         };
         OrthoModelsModels: {
             items: components["schemas"]["OrthoModelsModel"][];
+        };
+        OrthoCephCephRequest: {
+            points?: {
+                [key: string]: number[];
+            };
+        };
+        OrthoCephCeph: {
+            /** Format: int64 */
+            fileId: number;
+            /** Format: date */
+            takenOn: string;
+            caption?: string;
+            points: {
+                [key: string]: number[];
+            };
+        };
+        OrthoCephCephs: {
+            items: components["schemas"]["OrthoCephCeph"][];
         };
         ImplantsChange: {
             elsewhere?: boolean;
@@ -31710,6 +31760,56 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrthoModelsModels"];
+                };
+            };
+        };
+    };
+    saveCeph: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+                fileId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrthoCephCephRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrthoCephCephs"];
+                };
+            };
+        };
+    };
+    deleteCeph: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+                fileId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrthoCephCephs"];
                 };
             };
         };
@@ -53203,6 +53303,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrthoItemsLog"];
+                };
+            };
+        };
+    };
+    ceph: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrthoCephCephs"];
                 };
             };
         };
