@@ -1,4 +1,4 @@
-import { useEffect, useState, type ChangeEvent } from 'react'
+import { lazy, Suspense, useEffect, useState, type ChangeEvent } from 'react'
 
 import type { Schemas } from '../../api/client'
 import { ask } from '../../lib/confirm'
@@ -10,8 +10,12 @@ import { PhotoLightbox } from '../PhotoLightbox'
 import { getJson, sendSite, type SiteProblem } from '../web'
 import { useLab } from './labContext'
 import { fileText, MAX_BYTES, sizeText, suits } from './labFileTexts'
+import { teethText } from './labTeethTexts'
 import { LabIcon, type LabIconName } from './LabIcon'
 import { LabCard } from './LabUi'
+
+// Просмотр скана тянет three.js — только по кнопке
+const LabStl = lazy(() => import('./LabStl'))
 
 type Files = Schemas['LabFileViewsFiles']
 type LabFile = Files['files'][number]
@@ -26,6 +30,7 @@ export function LabFiles({ path }: { path: string }) {
   const [{ files, max }, setFiles] = useState<Files>({ files: [], max: Infinity })
   const [loading, setLoading] = useState<{ n: number; all: number } | null>(null)
   const [open, setOpen] = useState<number | null>(null)
+  const [scan, setScan] = useState<LabFile | null>(null)
   useBack(open == null ? null : () => setOpen(null))
   useEffect(() => {
     let here = true
@@ -94,6 +99,7 @@ export function LabFiles({ path }: { path: string }) {
           {files.filter((f) => !f.photo).map((f) => (
             <li key={f.id}>
               <a href={f.url} download={f.name}><LabIcon name="doc" /><span><strong>{f.name}</strong><small>{sizeText(lang, f.bytes)} · {by(f)}</small></span></a>
+              {/\.(stl|ply)$/i.test(f.name) && <button type="button" className="btn small lab-see3d" aria-label={teethText(lang)('open3dN', { name: f.name })} onClick={() => setScan(f)}>{teethText(lang)('open3d')}</button>}
               {f.removable && <button type="button" className="lab-iconbtn" aria-label={t('removeN', { name: f.name })} onClick={() => void remove(f)}><LabIcon name="trash" /></button>}
             </li>
           ))}
@@ -102,6 +108,7 @@ export function LabFiles({ path }: { path: string }) {
       <div className="lab-fileadd">{pick('image', t('photo'), true)}{pick('doc', t('file'), false)}</div>
       {loading && <p className="hint" role="status">{t('uploading', loading)}</p>}
       <p className="hint small">{t('rule')} {t('kinds')}</p>
+      {scan && <Suspense fallback={null}><LabStl lang={lang} url={scan.url} name={scan.name} onClose={() => setScan(null)} /></Suspense>}
       {shown && open != null && (
         <PhotoLightbox photos={photos.map((f) => ({ id: f.id, url: f.url, caption: by(f) }))} index={open} onIndex={setOpen} onClose={() => setOpen(null)} lang={lang}
           actions={shown.removable && <button type="button" onClick={() => void remove(shown)}>{t('remove')}</button>} />

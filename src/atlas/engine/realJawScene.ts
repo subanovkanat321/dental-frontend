@@ -352,6 +352,11 @@ export function createRealJawScene(m: Materials, meshes: Map<string, RealMesh>, 
       selected = fdi == null ? null : fdiToIndex(fdi)
       paintTeeth()
     },
+    /** Показать обе челюсти или одну (заказ лаборатории, вид сверху). */
+    setJaws(show: 'upper' | 'lower' | 'both') {
+      upperJaw.visible = show !== 'lower'
+      lowerJaw.visible = show !== 'upper'
+    },
     /** 3D-карта пациента: зубы цветом по карте; null — обычная белая челюсть атласа. */
     setChart(next: ReadonlyMap<number, JawPaint> | null) {
       chart = next

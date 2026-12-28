@@ -2,23 +2,21 @@ import type { Schemas } from '../../api/client'
 import type { LinkLang } from '../linkPage'
 import { appText } from './labAppTexts'
 import { dueText, hasBreakdown, ownText, workSum } from './labOwnTexts'
-import { shownTeeth } from './labTeethCodes'
-import { LabToothMap } from './LabToothMap'
+import { LabTeethViews } from './LabTeethViews'
 import { LabCard } from './LabUi'
 
 type Fact = [string, string | null | undefined]
 type Job = Pick<Schemas['LabTeamViewsOwnWork'], 'works' | 'mark' | 'dueOn' | 'dueAt' | 'note' | 'rework'>
 
 /**
- * Работа своего заказа — одинаково у руководителя и у техника: что делаем, зубы цифрами и на дуге, цвет, метка и комментарий. Цены
+ * Работа своего заказа — одинаково у руководителя и у техника: что делаем, зубы цифрами и в разном виде, цвет, метка и комментарий. Цены
  * сервер присылает только руководителю — у техника расчёта не будет. more — строки только для руководителя; mine — какая из работ
- * досталась технику: она выделена, и на дуге только её зубы.
+ * досталась технику: она выделена, и на картинках только её зубы.
  */
 export function LabOwnWork({ lang, job, more = [], mine }: { lang: LinkLang; job: Job; more?: Fact[]; mine?: number }) {
   const own = ownText(lang)
   const several = job.works.length > 1
   const first = job.works[0]!
-  const teeth = shownTeeth(job.works.filter((_, i) => mine == null || i === mine).map((w) => w.teeth).filter(Boolean).join(', '))
   const again = job.rework && <em className="lab-rework">{own('reworked')}</em>
   /** Без зубов количество видно только здесь: «Капа — 2»; с ценой оно уже в расчёте. */
   const quantity = (w: typeof first) => !w.teeth && w.unitSom == null && (w.units ?? 1) > 1 ? String(w.units) : null
@@ -43,7 +41,7 @@ export function LabOwnWork({ lang, job, more = [], mine }: { lang: LinkLang; job
         </ol>
       )}
       <dl className="lab-facts">{facts.filter((x) => x[1]).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
-      {teeth.length > 0 && <LabToothMap lang={lang} teeth={teeth} />}
+      <LabTeethViews lang={lang} works={job.works.filter((_, i) => mine == null || i === mine)} />
     </LabCard>
   )
 }

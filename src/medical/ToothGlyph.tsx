@@ -25,7 +25,7 @@ const W = 40
 const H = 72
 
 /** Картинка формы из полосы: вложенный svg с viewBox на свою клетку обрезает соседей. */
-function Sprite({ index, className }: { index: number; className?: string }) {
+export function Sprite({ index, className }: { index: number; className?: string }) {
   return (
     <svg className={className} x="0" y="0" width={W} height={H} viewBox={`${index * SIDE_CELL.w} 0 ${SIDE_CELL.w} ${SIDE_CELL.h}`}
       preserveAspectRatio="none">
@@ -62,7 +62,7 @@ function SurfaceMarks({ m, upper, surfaces }: { m: Crown; upper: boolean; surfac
 }
 
 /** Винт импланта вместо корня: тело с резьбой от шейки к верхушке, металл с бликом. */
-function Implant({ m, gradient }: { m: Crown; gradient: string }) {
+export function ImplantScrew({ m, gradient }: { m: Crown; gradient: string }) {
   const dir = m.tip > m.neck ? -1 : 1 // куда растут корни: вверх у верхнего зуба, вниз у нижнего
   const len = 25
   const end = m.neck + dir * len
@@ -343,7 +343,7 @@ export const ToothGlyph = memo(function ToothGlyph({ number, state: base = 'HEAL
         )}
       </defs>
       <g transform={transform}>
-        {implant && <Implant m={m} gradient={`g${uid}`} />}
+        {implant && <ImplantScrew m={m} gradient={`g${uid}`} />}
         <g className="rt-body" data-part="tooth" clipPath={implant ? `url(#n${uid})` : undefined}>
           <Sprite index={spriteIndex(shape)} />
         </g>
