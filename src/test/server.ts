@@ -347,6 +347,8 @@ export const server = setupServer(
   http.get('*/api/patients/:patientId/xrays', () => HttpResponse.json({ exams: [], yearUsv: 0, yearShots: 0, yearEstimated: false, presets: [] } satisfies Schemas['XrayLogPatientLog'])),
   http.get('*/api/patients/:patientId/warranties', () => HttpResponse.json([] satisfies Schemas['WarrantyView'][])),
   http.get('*/api/patient/warranties', () => HttpResponse.json({ cards: [] } satisfies Schemas['MyWarrantiesView'])),
+  http.get('*/api/patients/:patientId/implants', () => HttpResponse.json({ implants: [], unrecorded: [], systems: [], healingUpperDays: 183, healingLowerDays: 91 } satisfies Schemas['ImplantsOfPatient'])),
+  http.get('*/api/patient/implants', () => HttpResponse.json({ cards: [] } satisfies Schemas['MyImplantsView'])),
   // «Сообщество Tish»: число непрочитанного у раздела (Shell), каналы и «кто я» — пусто
   http.get('*/api/community/summary', () => HttpResponse.json({ unread: 0 } satisfies Schemas['CommunityControllerSummary'])),
   http.get('*/api/community/channels', () => HttpResponse.json([] satisfies Schemas['CommunityServiceChannelView'][])),

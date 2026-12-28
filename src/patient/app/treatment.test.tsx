@@ -5,7 +5,7 @@ import { http, HttpResponse } from 'msw'
 import type { Schemas } from '../../api/client'
 import { addDays, slotInstant, todayIn } from '../../lib/time'
 import { renderApp } from '../../test/fixtures'
-import { inTelegram, openAt, patientMe, patientPlan, patientServer } from '../../test/patient'
+import { inTelegram, openAt, patientMe, patientPlan, patientServer, patientSmile } from '../../test/patient'
 import { server } from '../../test/server'
 
 /** «Лечение»: планы, зубы, брекеты, осмотры, гарантии и анкета здоровья. Люди и клиники вымышленные. */
@@ -181,4 +181,48 @@ test('гарантия и брекеты ребёнка без своего Tele
   renderApp()
   expect(await screen.findByRole('region', { name: 'Мои гарантии' })).toHaveTextContent('Айсулуу · Стоматология «Тест»')
   expect(within(await screen.findByRole('region', { name: 'Мои брекеты' })).getByRole('heading', { name: 'Айсулуу' })).toBeInTheDocument()
+})
+
+const myImplant = (tooth: number, extra: Partial<Schemas['MyImplantsItem']> = {}): Schemas['MyImplantsItem'] => ({
+  tooth, system: 'Osstem TS III', article: 'TS3S4510S', lot: 'FTS21K118', platform: 'Regular', diameterMm: 4.5, lengthMm: 10,
+  placedOn: '2026-08-10', crownFrom: '2026-11-10', crown: '', doctorName: 'Болот Х.', ...extra,
+})
+/** «Лечение» с имплантами: два своих — срок коронки подошёл, у дочери ещё приживается, в другой клинике — уже с коронкой. */
+function withImplants(upcoming: Schemas['MySmileUpcoming'][] = []) {
+  const smile = patientSmile()
+  smile.clinics![0]!.upcoming = upcoming
+  patientServer({ me: patientMe({ patientLogin: true }), smile })
+  server.use(http.get('*/api/patient/implants', () => HttpResponse.json({ cards: [
+    { ...CLINIC, holder: 'Жылдыз Тестова', items: [myImplant(36), myImplant(46)] },
+    { ...CLINIC, patientId: 6, holder: 'Айсулуу Тестова', patientName: 'Айсулуу Тестова', items: [myImplant(16, { placedOn: '2026-10-12', crownFrom: '2027-01-12' })] },
+    { patientId: 7, clinicId: 2, clinicName: 'Улыбка Б', holder: 'Жылдыз Тестова', items: [myImplant(14, { system: 'Straumann BLX', crownedOn: '2026-11-01', crown: 'Цирконий' })] },
+  ] } satisfies Schemas['MyImplantsView'])))
+}
+
+test('«Мои импланты»: какой стоит, сколько приживается; срок коронки подошёл — «Записаться» в эту клинику', async () => {
+  withImplants()
+  const user = userEvent.setup()
+  renderApp()
+  const card = await screen.findByRole('region', { name: 'Мои импланты' })
+  const items = within(card).getAllByRole('listitem')
+  expect(items[0]).toHaveTextContent('Osstem TS III · зуб 36')
+  for (const own of items.slice(0, 2)) expect(own).toHaveTextContent('Подошёл срок коронки — запишитесь к врачу')
+  expect(items[0]).toHaveTextContent('Партия (LOT)FTS21K118')
+  expect(items[2]).toHaveTextContent('Айсулуу')
+  expect(items[2]).toHaveTextContent('Коронку можно ставить с 12 января 2027')
+  expect(items[2]).toHaveTextContent('30 из 92 дней')
+  expect(items[3]).toHaveTextContent('Коронка стоит с 1 ноября 2026')
+  // Записаться зовём только туда, где пора, и один раз: у дочери рано, во второй клинике коронка уже стоит
+  expect(within(card).getAllByRole('button', { name: 'Записаться' })).toHaveLength(1)
+  await user.click(within(items[0]!).getByRole('button', { name: 'Записаться' }))
+  await waitFor(() => expect(window.location.hash).toMatch(/^#\/book/))
+})
+
+test('«Мои импланты»: уже записаны — видно, на когда, и второй раз не зовём', async () => {
+  withImplants([{ id: 30, startAt: slotInstant(addDays(todayIn(), 3), 600), status: 'SCHEDULED', self: true, serviceName: 'Осмотр', doctorName: 'Болот Х.' }])
+  renderApp()
+  const item = within(await screen.findByRole('region', { name: 'Мои импланты' })).getAllByRole('listitem')[0]!
+  await waitFor(() => expect(item).toHaveTextContent('Записаны: в субботу, 14 ноября, в 10:00'))
+  expect(item).not.toHaveTextContent('запишитесь к врачу')
+  expect(within(item).queryByRole('button', { name: 'Записаться' })).toBeNull()
 })

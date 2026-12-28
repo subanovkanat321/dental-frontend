@@ -274,6 +274,16 @@ p.pa-hint { margin: 0; }
 .pa-alert:last-child, .pa-strip > li:last-child { padding-bottom: 0; }
 .pa :is(.pa-alert, .pa-strip) .btn.small { flex: none; }
 .pa-strip .pa-row-text > .btn { justify-self: start; margin-top: 6px; }
+/* «Мои импланты»: рисунок импланта слева, под названием — что стоит на наклейке */
+.pa-implants .pa-strip > li { align-items: flex-start; }
+.pa-implants .implant-art { flex: none; width: 48px; height: auto; }
+.pa-implants .implant-art-gum { opacity: .9; }
+.pa-implant-heal { display: grid; grid-template-columns: minmax(48px, 1fr) max-content; align-items: center; gap: 10px; max-width: 320px; margin-top: 4px; }
+.pa-implant-act { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.pa-implant-facts { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 8px 0 0; }
+.pa-implant-facts div { display: grid; min-width: 0; }
+.pa-implant-facts dt { color: var(--hint); font-size: .8rem; }
+.pa-implant-facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 /* Телефон: кнопка — под текстом, иначе строка «План лечения ждёт вашего решения» рвётся на три */
 @media (max-width: 559px) {
   .pa-alert { display: grid; grid-template-columns: auto minmax(0, 1fr); row-gap: 8px; align-items: start; }

@@ -247,7 +247,8 @@ test('поиск ведёт на настоящий экран, а руково�
 test('у каждого раздела руководства указан экран (или явно нет), и такие экраны есть', () => {
   const sections = CHAPTERS.flatMap((c) => c.sections.map((s) => `${c.id}/${sectionId(s)}`))
   expect(Object.keys(HELP_SCREENS).sort()).toEqual([...new Set(sections)].sort())
-  const known = new Set([admin, doctor, reception, assistant].flatMap(ids))
+  // «Импланты» есть только у клиник, где их ставят (me.implants)
+  const known = new Set([{ ...admin, implants: true }, doctor, reception, assistant].flatMap(ids))
   const wanted = Object.values(HELP_SCREENS).flatMap((v) => v.split('|')).map((v) => v.split(' — ')[0]!).filter(Boolean)
   expect(wanted.filter((id) => !known.has(id))).toEqual([])
 })

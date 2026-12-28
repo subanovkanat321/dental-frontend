@@ -6,12 +6,14 @@ import { useBack } from '../lib/back'
 import { FitMore } from '../layout/FitMore'
 import { useTabStrip } from '../layout/tabStrip'
 import { contactPhone } from '../lib/guardian'
-import { shortDate } from '../lib/time'
+import { dateOf, shortDate } from '../lib/time'
 import { AnamnesisBlock, MedAlerts } from './Anamnesis'
 import { useAnamnesis } from '../api/anamnesis'
 import { TreatmentPlan } from './TreatmentPlan'
 import { TOOTH_STATES, endoText, hasCanals, hasSurfaces, stateText, surfacesText, visitToothText, withCanals, type Surface, type ToothEndo, type ToothState } from './toothStates'
 import { PatientXrays } from '../xray/PatientXrays'
+import { PatientImplants } from '../implants/PatientImplants'
+import { ToothImplant } from '../implants/ToothImplant'
 import { PatientFiles } from './PatientFiles'
 import { ToothFormula } from './ToothFormula'
 import { DentitionSwitch } from './DentitionSwitch'
@@ -177,6 +179,12 @@ export function MedicalRecord({ patient, onBack, backLabel = '← К списк�
               <ToothChart patient={patient} teeth={teeth.data} plan={plan.data} error={teeth.error?.message} readOnly={readOnly}
                 visit={readOnly ? undefined : visit}
                 onPlan={(tooth) => { if (setTab('plan')) setPlanTooth({ tooth, n: (planTooth?.n ?? 0) + 1 }) }} onShowPlan={() => setTab('plan')} />
+              {/* Импланты (V572): система, размер, партия и этапы — под картой; блока нет, пока на карте нет импланта и записей нет */}
+              {teeth.data && (
+                <PatientImplants patient={{ id, fullName: patient.fullName, birthDate: patient.birthDate, phone: contactPhone(patient) }}
+                  marked={teeth.data.filter((t) => t.state === 'IMPLANT').map((t) => t.number)}
+                  start={visit && { appointmentId: visit.appointment.id, placedOn: dateOf(visit.appointment.startAt), doctorId: visit.appointment.doctorId }} />
+              )}
               {/* История — своей вкладкой; под картой — короткий переход, чтобы не листать до низа */}
               {visits > 0 && (
                 <button type="button" className="btn ghost visit-history-link" onClick={() => setTab('history')}>
@@ -489,6 +497,8 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly,
           onSaved={(fresh) => { client.setQueryData(['teeth', patientId], fresh); setPicked([]) }} onCancel={clear}
           onPlan={() => { onPlan(open); setPicked([]) }} onMore={backToChart} />
       )}
+      {/* Какой имплант на этом месте (V572): система, размер и партия — не искать под картой */}
+      {open != null && byNumber.get(open)?.state === 'IMPLANT' && <ToothImplant patientId={patientId} number={open} />}
       {/* Работа технику по этому зубу — тот же заказ-наряд, что в «Лаборатории» (2026-12-17) */}
       {open != null && !readOnly && (
         <p className="row tooth-lab-row">
