@@ -6,7 +6,7 @@ import { usePatientPlatformInfo } from '../../api/platform'
 import { DateInput } from '../../layout/DateInput'
 import { LineIcon } from '../../layout/LineIcon'
 import { ask } from '../../lib/confirm'
-import { haptic, inTelegram, openLink } from '../../lib/telegram'
+import { haptic, inTelegram } from '../../lib/telegram'
 import { formatPhone, todayIn } from '../../lib/time'
 import { cabinetText } from '../cabinet/texts'
 import { DeleteMyData } from '../DeleteMyData'
@@ -82,9 +82,9 @@ function AboutTish({ t }: { t: T }) {
   return (
     <PaCard title={t('aboutTish')} icon="info" tone="profile" hint={t('aboutTishHint')} className="about-tish">
         <div className="pa-actions">
-          <PaAction icon="globe" onClick={() => openLink('https://tish.kg')}>{t('aboutSite')}</PaAction>
-          {tg && <PaAction icon="send" onClick={() => openLink(tg)}>{t('aboutSupportTg')}</PaAction>}
-          {wa && <PaAction icon="whatsapp" onClick={() => openLink(`https://wa.me/${wa}`)}>{t('aboutSupportWa')}</PaAction>}
+          <PaAction icon="globe" href="https://tish.kg">{t('aboutSite')}</PaAction>
+          {tg && <PaAction icon="send" href={tg}>{t('aboutSupportTg')}</PaAction>}
+          {wa && <PaAction icon="whatsapp" href={`https://wa.me/${wa}`}>{t('aboutSupportWa')}</PaAction>}
         </div>
         {phones.length > 0 && <p className="hint">{t('aboutPhone')}: {phones.map((p) => ({ show: p, tel: `tel:+${p.replace(/\D/g, '')}` })).map((p) => <a key={p.tel} className="num" href={p.tel} onClick={inTelegram(p.tel)}>{p.show} </a>)}</p>}
         {info?.supportEmail && <p className="hint">{t('aboutEmail')}: <a href={`mailto:${info.supportEmail}`}>{info.supportEmail}</a></p>}

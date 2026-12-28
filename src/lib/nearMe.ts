@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 
 import type { GeoPoint } from './catalogFilter'
 import { telegram } from './telegram'
+import { telegramHears } from './telegramBridge'
 
 /**
  * «📍 Рядом со мной» в каталоге /clinics и в поиске Mini App: где пациент — спрашиваем у Telegram (Mini App, Bot API 8.0)
@@ -12,7 +13,7 @@ export type NearState = { status: 'off' } | { status: 'asking' } | { status: 'de
 
 /** Где пациент: Telegram, если умеет, иначе браузер. null — не разрешил или нет геолокации. */
 export function locate(): Promise<GeoPoint | null> {
-  const lm = telegram()?.LocationManager
+  const lm = telegramHears() ? telegram()?.LocationManager : undefined
   if (lm) {
     return new Promise((resolve) => {
       const get = () => lm.getLocation((d) => resolve(d ? { lat: d.latitude, lon: d.longitude } : null))

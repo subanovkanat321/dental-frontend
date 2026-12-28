@@ -12,7 +12,8 @@ import { Loading, Spinner } from '../layout/Loading'
 import { CodeInput, ResendLink } from '../layout/CodeStep'
 import { useCountdown } from '../lib/otp'
 import { Icon } from '../layout/Icon'
-import { telegram } from '../lib/telegram'
+import { openLink, telegram } from '../lib/telegram'
+import { telegramHears } from '../lib/telegramBridge'
 import { PasswordSection } from './PasswordSection'
 import { DeleteAccountSection } from './DeleteAccountSection'
 import { TelegramSection } from './TelegramSection'
@@ -323,23 +324,23 @@ function MyPhoneCard({ state }: { state: MyPhoneState }) {
 /**
  * «Подтвердить через Telegram»: номер своего аккаунта Telegram — боту сотрудников, бот привязывает его.
  * В Mini App — requestContact (Telegram сам спросит «Поделиться номером?»), потом ждём номер в
- * /api/me/phone. На сайте — бот по ссылке «?start=phone» (там кнопка «📱 Поделиться номером»); вернулись
- * на вкладку — номер подтянется сам (react-query перечитывает при возврате на вкладку).
+ * /api/me/phone. На сайте (и если Telegram не слышит страницу, lib/telegramBridge) — бот по ссылке «?start=phone» (там кнопка
+ * «📱 Поделиться номером»); вернулись на вкладку — номер подтянется сам (react-query перечитывает при возврате на вкладку).
  */
 function useTelegramShare(current: string | null, refresh: () => void) {
   const client = useQueryClient()
-  const bot = useQuery({ queryKey: WEB_CONFIG_KEY, queryFn: webConfig, staleTime: Infinity, enabled: !telegram(), select: botUsername })
+  const bot = useQuery({ queryKey: WEB_CONFIG_KEY, queryFn: webConfig, staleTime: Infinity, enabled: !(telegram() && telegramHears()), select: botUsername })
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState('')
   const start = () => {
     setNote('')
-    const app = telegram()
+    const app = telegramHears() ? telegram() : null
     if (!app) {
       if (!bot.data) {
         setNote('Откройте бота клиники в Telegram и нажмите «📱 Поделиться номером» (или команда /phone).')
         return
       }
-      window.open(`https://t.me/${bot.data}?start=phone`, '_blank', 'noopener,noreferrer')
+      openLink(`https://t.me/${bot.data}?start=phone`)
       setNote('В Telegram нажмите внизу «📱 Поделиться номером» — потом вернитесь сюда, номер появится сам.')
       return
     }
