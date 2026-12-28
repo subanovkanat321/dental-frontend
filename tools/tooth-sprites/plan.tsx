@@ -12,7 +12,6 @@ import type { PlanTooth } from '../../src/medical/PlanFormula'
 import { toothWork } from '../../src/medical/planKinds'
 import { TOOTH_STATES } from '../../src/medical/toothStates'
 import { PlanPanoChart } from '../../src/print/PlanPanoChart'
-import { PlanPanoChart as Old } from './_old/PlanPanoChart'
 
 type Step = { tooth: number; title: string; doneAt?: string; stage?: number }
 type Case = { dentition: Dentition; teeth: PlanTooth[]; steps: Step[] }
@@ -44,9 +43,7 @@ const TEXTS = {
   title: 'Зубная формула', planned: 'в плане лечения', plannedLabel: 'в плане',
   state: (s: keyof typeof TOOTH_STATES) => TOOTH_STATES[s][0], endo: () => '',
 }
-const params = new URLSearchParams(location.search)
-const only = params.get('only')
-const Chart = params.get('old') ? Old : PlanPanoChart
+const only = new URLSearchParams(location.search).get('only')
 
 createRoot(document.getElementById('root')!).render(
   <main className="print-sheet" style={{ padding: 16, display: 'grid', gap: 20, background: '#fff', maxWidth: 'none', width: 'auto', margin: 0 }}>
@@ -54,7 +51,7 @@ createRoot(document.getElementById('root')!).render(
       const open = c.steps.filter((s) => !s.doneAt)
       return (
         <div key={k} id={k}>
-          <Chart dentition={c.dentition} teeth={c.teeth} planned={new Set(open.map((s) => s.tooth))} texts={TEXTS} work={c.steps.length ? toothWork(c.steps) : undefined}
+          <PlanPanoChart dentition={c.dentition} teeth={c.teeth} planned={new Set(open.map((s) => s.tooth))} texts={TEXTS} work={c.steps.length ? toothWork(c.steps) : undefined}
             stages={new Map(open.filter((s) => s.stage).reverse().map((s) => [s.tooth, s.stage!]))} />
         </div>
       )

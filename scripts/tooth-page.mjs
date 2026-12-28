@@ -47,5 +47,6 @@ export async function drawn(file, name) {
 
 // Уменьшить (lanczos), почти прозрачное — в ноль (иначе вокруг зуба виден прямоугольник), WebP с прозрачностью
 export const webp = (src, dest, width, quality = 84) => execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', src, '-vf',
-  `scale=${width}:-2:flags=lanczos,format=rgba,lut=a='if(lt(val,8),0,val)'`, '-c:v', 'libwebp', '-quality', String(quality),
+  // Цвет умножаем на прозрачность: иначе чёрные прозрачные точки подмешиваются к краю и зуб выходит с тёмной каймой
+  `format=gbrap,premultiply=inplace=1,scale=${width}:-2:flags=lanczos,unpremultiply=inplace=1,format=rgba,lut=a='if(lt(val,8),0,val)'`, '-c:v', 'libwebp', '-quality', String(quality),
   '-compression_level', '6', '-pix_fmt', 'yuva420p', dest], { stdio: ['ignore', 'inherit', 'inherit'] })

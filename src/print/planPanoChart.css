@@ -19,7 +19,10 @@
 .plan-pano .planned .pano-num { padding: .5cqw .42cqw; border-radius: 1.2cqw; background: #0f8577; color: #fff; font-weight: 700; }
 .plan-pano .pano-stage {
   position: absolute; z-index: 2; transform: translate(-50%, -50%); width: 2.3cqw; height: 2.3cqw; border-radius: 50%; display: grid; place-items: center;
-  background: #e0a030; color: #fff; font: 700 1.6cqw/1 inherit; font-style: normal;
+  background: #f3b73c; color: #3d2900; font-size: 1.6cqw; font-weight: 700; font-style: normal; line-height: 1;
 }
+/* Тот же кружок в легенде */
+.plan-pano .pano-stage.key { position: static; transform: none; display: inline-grid; width: 14px; height: 14px; font-size: 10px; }
+.plan-pano .tooth-legend-item .row-tooth.mini { width: 20px; }
 .plan-pano { break-inside: avoid; }
 .plan-pano .pano-canvas, .plan-pano svg { print-color-adjust: exact; -webkit-print-color-adjust: exact; }

@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 import { PLAN_KINDS, PLAN_WORK_RU, type PlanKind, type PlanWorkTexts, type ToothWork } from './planKinds'
 import './toothGlyph.css'
 
@@ -20,10 +22,12 @@ function KindIcon({ kind }: { kind: PlanKind }) {
  * Легенда под зубами плана: только виды работы, которые есть в плане («Пломба · Каналы · Коронка · Имплант · Удаление»),
  * и «✓ сделано», если что-то уже сделано. Пустой план — ничего.
  */
-export function PlanWorkLegend({ work, texts = PLAN_WORK_RU, className, title }: {
+export function PlanWorkLegend({ work, texts = PLAN_WORK_RU, className, title, children }: {
   work: ReadonlyMap<number, ToothWork>; texts?: PlanWorkTexts; className?: string
   /** подпись перед значками — у врача рядом с легендой карты («По плану:»), чтобы красную пломбу не спутать с бирюзовой */
   title?: string
+  /** ещё значки в конце строки (номер этапа на листе плана) */
+  children?: ReactNode
 }) {
   const kinds = new Set<PlanKind>()
   let done = false
@@ -46,6 +50,7 @@ export function PlanWorkLegend({ work, texts = PLAN_WORK_RU, className, title }:
           {texts.done}
         </span>
       )}
+      {children}
     </p>
   )
 }
