@@ -120,6 +120,8 @@ body.site { overflow-x: clip; }
 .trap { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 .site-message { padding: 24px; text-align: center; }
 .site-message p { margin: 0 0 12px; }
+/* /call.html — звонок из Telegram: кнопка и «Скопировать номер» друг под другом, крупно */
+.call-page { display: grid; gap: 12px; justify-items: stretch; max-width: 420px; padding-top: 48px; }
 /*
  * /clinics (2026-12-04, владелец: «слишком много места заняли»): вход для сотрудников — маленькой ссылкой в шапке, вместо
  * большой шапки — тонкая строка: зуб 44px, заголовок и одна строка подписи (на телефоне без подписи). «Подобрать клинику»

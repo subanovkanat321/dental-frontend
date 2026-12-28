@@ -3,6 +3,7 @@ import type { MouseEvent, ReactNode } from 'react'
 import { LineIcon } from '../../layout/LineIcon'
 import { LOGO } from '../../lib/logo'
 import { BackButton } from '../../lib/MainButton'
+import { OutLinkHint } from '../../lib/OutLinkHint'
 import { useMedia } from '../../lib/useMedia'
 import { leave } from './leave'
 import type { Ctx, Screen } from './model'
@@ -137,6 +138,7 @@ export function Shell({ ctx, badges, children }: { ctx: Ctx; badges: Badges; chi
         {children}
       </main>
       {!wide && <Tabs ctx={ctx} badges={badges} />}
+      <OutLinkHint />
     </div>
   )
 }

@@ -156,7 +156,7 @@ export function Support({ ctx }: { ctx: Ctx }) {
   if (!c?.supportUrl && !c?.supportPhone) return null
   return (
     <p className="pa-support">{t('cantBook')}
-      <button type="button" className="link" onClick={() => openLink(c.supportUrl || `${window.location.origin}/call.html#${c.supportPhone}`)}>{t('support')}</button>
+      <button type="button" className="link" onClick={() => openLink(c.supportUrl || `tel:+${c.supportPhone}`)}>{t('support')}</button>
     </p>
   )
 }

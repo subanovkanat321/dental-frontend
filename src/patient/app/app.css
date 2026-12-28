@@ -8,6 +8,8 @@
   --pa-shadow: 0 1px 2px rgba(11, 34, 41, .04), 0 4px 16px rgba(11, 34, 41, .06);
   --pa-float: 0 10px 30px rgba(11, 34, 41, .16), 0 2px 6px rgba(11, 34, 41, .08);
   --pa-round: 20px;
+  /* «Не открылось?» (lib/OutLinkHint) — над «таблеткой» внизу */
+  --out-hint-up: 88px;
   position: relative; isolation: isolate; min-height: 100vh; color: var(--text);
 }
 @supports (min-height: 100dvh) { .pa { min-height: 100dvh; } }
@@ -75,6 +77,7 @@
 /* ——— Оболочка: компьютер ——— */
 .pa.is-wide { display: grid; grid-template-columns: 288px minmax(0, 1fr); align-items: start; }
 .pa.is-wide .pa-main.patient { padding: 28px clamp(24px, 3vw, 56px) 56px; }
+.pa.is-wide { --out-hint-up: 24px; }
 .pa.is-wide .main-button-bar { position: static; padding: 4px 0 0; border: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
 .pa.is-wide .main-button-bar .btn { max-width: none; margin: 0; }
 .pa-side { position: sticky; top: 0; display: flex; flex-direction: column; gap: 14px; height: 100vh; padding: 20px 14px 18px; overflow-y: auto; background: var(--card);

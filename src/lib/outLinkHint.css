@@ -1,0 +1,21 @@
+/* «Не открылось?» — полоска внизу: номер и «Скопировать» (lib/OutLinkHint). Над нижним меню приложения пациента — --out-hint-up */
+.out-hint { position: fixed; z-index: 30; left: 12px; right: 12px; bottom: calc(var(--out-hint-up, 12px) + env(safe-area-inset-bottom)); max-width: 460px;
+  margin-inline: auto; display: flex; align-items: center; gap: 10px; padding: 10px 6px 10px 16px; border: 1px solid var(--separator); border-radius: 16px;
+  background: var(--card); color: var(--text); font: 15px/1.4 var(--ui); box-shadow: 0 10px 30px rgba(15, 42, 48, .18); animation: out-hint-in .2s ease-out; }
+.out-hint-text { display: grid; flex: 1; min-width: 0; text-align: left; }
+.out-hint-text strong { font-weight: 600; }
+.out-hint-to { color: var(--hint); overflow-wrap: anywhere; }
+.out-hint-text a { color: var(--link); font-size: 14px; padding-block: 4px; }
+/* Вес — перебить «.pa .btn.small» приложения пациента: под палец — 44px */
+.out-hint.out-hint .btn.small { flex: none; min-height: 44px; margin: 0; }
+.out-hint-close { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--hint);
+  cursor: pointer; }
+.out-hint-close:hover { background: var(--sunken); }
+/* Узкий телефон: номер и кнопка в строку не помещаются */
+@media (max-width: 379px) {
+  .out-hint { flex-wrap: wrap; padding-bottom: 14px; }
+  .out-hint.out-hint .btn.small { order: 1; flex: 1 1 100%; justify-content: center; margin-right: 10px; }
+}
+@keyframes out-hint-in { from { opacity: 0; transform: translateY(8px); } }
+@media (prefers-reduced-motion: reduce) { .out-hint { animation: none; } }
+@media print { .out-hint { display: none; } }
