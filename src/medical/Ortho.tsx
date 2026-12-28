@@ -11,6 +11,7 @@ import {
   type Force, type Jaw, type Material, type OrthoItem, type OrthoKind, type OrthoLog, type Side, type Variant, type WireSize,
 } from './ortho'
 import { OrthoCephSection } from './OrthoCeph'
+import { OrthoExpanderSection } from './OrthoExpander'
 import { OrthoModelsSection } from './OrthoModels'
 import { OrthoPlanSection } from './OrthoPlan'
 import './ortho.css'
@@ -65,6 +66,7 @@ export function OrthoBlock({ patientId, readOnly, hint, appointmentId, offered =
       ))}
       <OrthoPlanSection patientId={patientId} readOnly={readOnly} />
       <div className="ortho-calc">
+        <OrthoExpanderSection patientId={patientId} readOnly={readOnly} />
         <OrthoModelsSection patientId={patientId} readOnly={readOnly} />
         <OrthoCephSection patientId={patientId} readOnly={readOnly} />
       </div>

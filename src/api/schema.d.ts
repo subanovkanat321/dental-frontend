@@ -1204,6 +1204,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{patientId}/ortho/expander": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["expander"];
+        put: operations["saveExpander"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{patientId}/ortho/ceph/{fileId}": {
         parameters: {
             query?: never;
@@ -6372,6 +6388,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{patientId}/ortho/expander/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["finishExpander"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{patientId}/medical-extract": {
         parameters: {
             query?: never;
@@ -7166,6 +7198,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["reportDeposit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/patient/braces/{patientId}/turn": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["turn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/patient/braces/{patientId}/turn/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["undoTurn"];
         delete?: never;
         options?: never;
         head?: never;
@@ -17913,6 +17977,44 @@ export interface components {
         OrthoModelsModels: {
             items: components["schemas"]["OrthoModelsModel"][];
         };
+        OrthoExpandersExpanderRequest: {
+            /** Format: date */
+            startedOn?: string;
+            /** Format: int32 */
+            perDay?: number;
+            /** Format: int32 */
+            total?: number;
+            mmPerTurn?: number;
+            /** Format: int32 */
+            done?: number;
+        };
+        OrthoExpandersDay: {
+            /** Format: date */
+            day: string;
+            /** Format: int32 */
+            turns: number;
+        };
+        OrthoExpandersExpander: {
+            /** Format: int64 */
+            id: number;
+            /** Format: date */
+            startedOn: string;
+            /** Format: int32 */
+            perDay: number;
+            /** Format: int32 */
+            total: number;
+            mmPerTurn: number;
+            /** Format: int32 */
+            done: number;
+            /** Format: int32 */
+            today: number;
+            /** Format: int32 */
+            behind: number;
+            days: components["schemas"]["OrthoExpandersDay"][];
+        };
+        OrthoExpandersView: {
+            expander?: components["schemas"]["OrthoExpandersExpander"];
+        };
         OrthoCephCephRequest: {
             points?: {
                 [key: string]: number[];
@@ -22268,10 +22370,23 @@ export interface components {
             active: components["schemas"]["PatientBracesPart"][];
             wires: components["schemas"]["PatientBracesPart"][];
             progress?: components["schemas"]["PatientBracesProgress"];
+            expander?: components["schemas"]["PatientBracesExpander"];
             patientName?: string;
         };
         MyBracesView: {
             cards: components["schemas"]["MyBracesCard"][];
+        };
+        PatientBracesExpander: {
+            /** Format: date */
+            startedOn: string;
+            /** Format: int32 */
+            perDay: number;
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            done: number;
+            /** Format: int32 */
+            today: number;
         };
         PatientBracesPart: {
             kind: string;
@@ -31760,6 +31875,54 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrthoModelsModels"];
+                };
+            };
+        };
+    };
+    expander: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrthoExpandersView"];
+                };
+            };
+        };
+    };
+    saveExpander: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrthoExpandersExpanderRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrthoExpandersView"];
                 };
             };
         };
@@ -42489,6 +42652,28 @@ export interface operations {
             };
         };
     };
+    finishExpander: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrthoExpandersView"];
+                };
+            };
+        };
+    };
     extract: {
         parameters: {
             query?: never;
@@ -44060,6 +44245,50 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    turn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyBracesView"];
+                };
+            };
+        };
+    };
+    undoTurn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyBracesView"];
+                };
             };
         };
     };

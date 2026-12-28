@@ -226,3 +226,22 @@ test('«Мои импланты»: уже записаны — видно, на 
   expect(item).not.toHaveTextContent('запишитесь к врачу')
   expect(within(item).queryByRole('button', { name: 'Записаться' })).toBeNull()
 })
+
+test('ключ расширителя: повернули — осталось меньше, на сегодня всё — кнопки нет, ошибку можно отменить', async () => {
+  const at = (done: number, today: number) => ({ startedOn: addDays(todayIn(), -3), perDay: 2, total: 20, done, today })
+  const answer = (done: number, today: number) => HttpResponse.json(
+    { cards: [{ ...CLINIC, active: [], wires: [], expander: at(done, today) }] } satisfies Schemas['MyBracesView'])
+  let n = 0
+  server.use(
+    http.post('*/api/patient/braces/5/turn', () => { n += 1; return answer(4 + n, n) }),
+    http.post('*/api/patient/braces/5/turn/undo', () => { n -= 1; return answer(4 + n, n) }))
+  const card = within(await braces({ active: [], wires: [], expander: at(4, 0) }))
+  expect(card.getByText('Сделано поворотов: 4 из 20')).toBeInTheDocument()
+  await userEvent.click(card.getByRole('button', { name: 'Повернули ключ' }))
+  expect(await card.findByText(/Сегодня осталось: 1/)).toBeInTheDocument()
+  await userEvent.click(card.getByRole('button', { name: 'Повернули ключ' }))
+  expect(await card.findByText('На сегодня всё. Следующий поворот завтра.')).toBeInTheDocument()
+  expect(card.queryByRole('button', { name: 'Повернули ключ' })).not.toBeInTheDocument()
+  await userEvent.click(card.getByRole('button', { name: 'Нажали по ошибке' }))
+  expect(await card.findByText('Сделано поворотов: 5 из 20')).toBeInTheDocument()
+})

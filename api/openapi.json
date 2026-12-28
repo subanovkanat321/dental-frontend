@@ -3662,6 +3662,68 @@
         }
       }
     },
+    "/api/patients/{patientId}/ortho/expander" : {
+      "get" : {
+        "tags" : [ "ortho-controller" ],
+        "operationId" : "expander",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrthoExpandersView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "ortho-controller" ],
+        "operationId" : "saveExpander",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OrthoExpandersExpanderRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrthoExpandersView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/{patientId}/ortho/ceph/{fileId}" : {
       "put" : {
         "tags" : [ "ortho-controller" ],
@@ -16954,6 +17016,33 @@
         }
       }
     },
+    "/api/patients/{patientId}/ortho/expander/finish" : {
+      "post" : {
+        "tags" : [ "ortho-controller" ],
+        "operationId" : "finishExpander",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrthoExpandersView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/{patientId}/medical-extract" : {
       "post" : {
         "tags" : [ "medical-extract-controller" ],
@@ -18974,6 +19063,60 @@
         "responses" : {
           "204" : {
             "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/patient/braces/{patientId}/turn" : {
+      "post" : {
+        "tags" : [ "my-braces-controller" ],
+        "operationId" : "turn",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MyBracesView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/patient/braces/{patientId}/turn/undo" : {
+      "post" : {
+        "tags" : [ "my-braces-controller" ],
+        "operationId" : "undoTurn",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/MyBracesView"
+                }
+              }
+            }
           }
         }
       }
@@ -41565,6 +41708,91 @@
         },
         "required" : [ "items" ]
       },
+      "OrthoExpandersExpanderRequest" : {
+        "properties" : {
+          "startedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "perDay" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "mmPerTurn" : {
+            "type" : "number"
+          },
+          "done" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "OrthoExpandersDay" : {
+        "properties" : {
+          "day" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "turns" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "day", "turns" ]
+      },
+      "OrthoExpandersExpander" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "startedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "perDay" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "mmPerTurn" : {
+            "type" : "number"
+          },
+          "done" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "today" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "behind" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "days" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/OrthoExpandersDay"
+            }
+          }
+        },
+        "required" : [ "behind", "days", "done", "id", "mmPerTurn", "perDay", "startedOn", "today", "total" ]
+      },
+      "OrthoExpandersView" : {
+        "properties" : {
+          "expander" : {
+            "$ref" : "#/components/schemas/OrthoExpandersExpander"
+          }
+        }
+      },
       "OrthoCephCephRequest" : {
         "properties" : {
           "points" : {
@@ -52503,6 +52731,9 @@
           "progress" : {
             "$ref" : "#/components/schemas/PatientBracesProgress"
           },
+          "expander" : {
+            "$ref" : "#/components/schemas/PatientBracesExpander"
+          },
           "patientName" : {
             "type" : "string"
           }
@@ -52519,6 +52750,31 @@
           }
         },
         "required" : [ "cards" ]
+      },
+      "PatientBracesExpander" : {
+        "properties" : {
+          "startedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "perDay" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "done" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "today" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "done", "perDay", "startedOn", "today", "total" ]
       },
       "PatientBracesPart" : {
         "properties" : {
