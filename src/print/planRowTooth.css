@@ -1,0 +1,41 @@
+/*
+ * Зуб ряда на листе плана (PlanRowTooth). Толщины — в единицах рисунка: на печати, в картинке листа и на телефоне зуб
+ * одинаковый. Пломба, коронка и поверхности окрашивают эмаль (multiply), а не закрывают её. Цвета — токены --tooth-*.
+ */
+.row-tooth { --row-tint: var(--tooth-work); }
+.row-tooth [data-part] { stroke-linecap: round; stroke-linejoin: round; }
+.row-tooth[data-state=MISSING] .row-body { opacity: .17; filter: grayscale(1); }
+.row-tooth[data-plan~=extract] .row-body { opacity: .5; }
+
+.row-glow path { fill: none; stroke: #12a396; stroke-linejoin: round; opacity: .16; }
+.row-glow path:last-child { opacity: 1; }
+
+.row-filling, .row-tooth .tg-surf { mix-blend-mode: multiply; }
+.row-filling { fill: #45b5b7; }
+.row-tooth[data-plan~=filling] .row-filling, .row-tooth[data-plan~=filling] .tg-surf { fill: #ea5a48; }
+.row-tooth[data-plan~=filling] .tg-surf-ring { fill: none; stroke: #ea5a48; }
+.row-crown { fill: #f5dca6; mix-blend-mode: multiply; }
+.row-tooth[data-plan~=crown] .row-crown { fill: #f3a093; }
+
+.row-canals path { fill: none; stroke: var(--tooth-endo); stroke-width: 1.5; }
+.row-canals .halo { stroke: #fff; stroke-width: 2.9; opacity: .75; }
+.row-canals[data-endo=PULP_REMOVED] path:not(.halo) { stroke-width: 1.1; stroke-dasharray: 2.2 2; }
+.row-tooth[data-plan~=endo] .row-canals path:not(.halo) { stroke: var(--tooth-work); }
+
+.row-metal stop { stop-color: #74868c; }
+.row-metal stop:nth-child(2) { stop-color: #f6f9fa; }
+.row-metal stop:nth-child(3) { stop-color: #bccace; }
+.row-screw { stroke: #5f7378; stroke-width: .5; }
+.row-thread { fill: none; stroke: #5f7378; stroke-width: .7; opacity: .75; }
+.row-tooth[data-plan~=implant] .row-metal stop { stop-color: #c0402f; }
+.row-tooth[data-plan~=implant] .row-metal stop:nth-child(2) { stop-color: #ffeae6; }
+.row-tooth[data-plan~=implant] .row-metal stop:nth-child(3) { stop-color: #f0a396; }
+.row-tooth[data-plan~=implant] .row-screw { stroke: #a32c1c; }
+.row-tooth[data-plan~=implant] .row-thread { stroke: #a32c1c; }
+
+.row-dot { fill: var(--tooth-treat); stroke: #fff; stroke-width: 1.1; }
+.row-other { fill: none; stroke: var(--tooth-work); stroke-width: 1.4; stroke-dasharray: 2.4 1.9; }
+.row-cross { fill: none; stroke: var(--tooth-work); stroke-width: 1.9; }
+.row-cross.halo { stroke: #fff; stroke-width: 3.6; opacity: .85; stroke-linecap: round; }
+.row-done circle { fill: var(--tooth-done); stroke: #fff; stroke-width: 1; }
+.row-done path { fill: none; stroke: #fff; stroke-width: 1.5; }

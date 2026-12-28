@@ -1,0 +1,20 @@
+/* Формула плана для пациента: светлый фон, мягкая десна над корнями, крупные зубы. Без костей и пазух — читалось как череп */
+.plan-pano-old .pano-canvas {
+  position: relative; width: 100%; container-type: inline-size; border-radius: 2.4cqw; overflow: hidden;
+  background: linear-gradient(#f3f9f8, #fdfefe 50%, #f3f9f8); box-shadow: inset 0 0 0 1px #dbe7e5;
+}
+.plan-pano-old .pano-gum { position: absolute; inset: 0; width: 100%; height: 100%; filter: blur(1cqw); }
+.plan-pano-old .pano-gum path { fill: #f2b3b0; opacity: .5; }
+.plan-pano-old .pano-row { position: absolute; inset: 0; pointer-events: none; }
+.plan-pano-old .pano-tooth { position: absolute; display: block; }
+.plan-pano-old .pano-tooth .tooth-glyph { position: relative; display: block; width: 100%; max-width: none; filter: drop-shadow(0 .2cqw .3cqw rgb(60 40 30 / .28)); }
+.plan-pano-old .pano-num { position: absolute; transform: translate(-50%, -50%); font-size: 2.6cqw; font-weight: 600; line-height: 1; color: #4a5f5e; white-space: nowrap; }
+.plan-pano-old .planned .pano-num { padding: .5cqw .9cqw; border-radius: 2cqw; background: #0f8577; color: #fff; font-weight: 700; }
+.plan-pano-old .pano-back { position: absolute; border-radius: 1.4cqw; background: #bfe6df; }
+.plan-pano-old .pano-stage {
+  position: absolute; left: 50%; top: 14%; transform: translateX(-50%); min-width: 3cqw; height: 3cqw; border-radius: 50%; display: grid; place-items: center;
+  background: #e0a030; color: #fff; font: 600 2cqw/1 inherit; font-style: normal;
+}
+.plan-pano-old .pano-stage[data-jaw="lower"] { top: auto; bottom: 14%; }
+.plan-pano-old { break-inside: avoid; }
+.plan-pano-old .pano-canvas, .plan-pano-old svg { print-color-adjust: exact; -webkit-print-color-adjust: exact; }

@@ -50,44 +50,45 @@ export function spriteScale(n: number): number {
   return n % 10 === 8 ? 0.92 : 1
 }
 
-// Загрузились ли картинки: один раз на страницу. Пока грузятся — рисуем их (браузер покажет, как придут);
-// ошибка — переключаемся на схему.
 type Status = 'loading' | 'ok' | 'failed'
-let status: Status = 'loading'
-let started = false
-const listeners = new Set<() => void>()
 
-function start(): void {
-  if (started || typeof Image === 'undefined') return
-  started = true
-  let left = 2
-  for (const url of [sideUrl, topUrl]) {
-    const img = new Image()
-    img.onload = () => {
-      if (--left === 0 && status === 'loading') set('ok')
-    }
-    img.onerror = () => set('failed')
-    img.src = url
+/**
+ * Загрузились ли картинки: один раз на страницу. Пока грузятся — рисуем их (браузер покажет, как придут); ошибка —
+ * `useOk` даёт false, и рисуем проще: карта зубов — схемой, ряд на листе плана (toothRow.ts) — картинками карты.
+ */
+export function pictures(urls: readonly string[]) {
+  let status: Status = 'loading'
+  let started = false
+  const listeners = new Set<() => void>()
+  const set = (s: Status) => {
+    status = s
+    for (const l of listeners) l()
   }
+  const start = () => {
+    if (started || typeof Image === 'undefined') return
+    started = true
+    let left = urls.length
+    for (const url of urls) {
+      const img = new Image()
+      img.onload = () => {
+        if (--left === 0 && status === 'loading') set('ok')
+      }
+      img.onerror = () => set('failed')
+      img.src = url
+    }
+  }
+  const subscribe = (l: () => void) => {
+    start()
+    listeners.add(l)
+    return () => listeners.delete(l)
+  }
+  return { useOk: () => useSyncExternalStore(subscribe, () => status !== 'failed', () => true), set }
 }
 
-function set(s: Status): void {
-  status = s
-  for (const l of listeners) l()
-}
-
-function subscribe(l: () => void): () => void {
-  start()
-  listeners.add(l)
-  return () => listeners.delete(l)
-}
+const sprites = pictures([sideUrl, topUrl])
 
 /** false — картинки зубов не загрузились (нет сети, блокировщик): рисовать схему. */
-export function useSpritesOk(): boolean {
-  return useSyncExternalStore(subscribe, () => status !== 'failed', () => true)
-}
+export const useSpritesOk = sprites.useOk
 
 /** Для тестов: как будто картинки не загрузились / снова загружаются. */
-export function setSpriteStatusForTest(s: Status): void {
-  set(s)
-}
+export const setSpriteStatusForTest = sprites.set

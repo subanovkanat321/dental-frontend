@@ -210,3 +210,15 @@ export function planCanalsDefault(n: number, chart?: readonly Canal[] | null): n
 export function canalCountKy(count: number): string {
   return `${count}\u00a0канал`
 }
+
+/** Ломаная по точкам канала — сглаженная (середины отрезков — квадратичные кривые), без углов на стыках полос. */
+export function canalPath(points: readonly (readonly [number, number])[]): string {
+  if (points.length < 2) return ''
+  let d = `M${points[0]![0]} ${points[0]![1]}`
+  for (let i = 1; i < points.length - 1; i++) {
+    const [x, y] = points[i]!, [nx, ny] = points[i + 1]!
+    d += `Q${x} ${y} ${(x + nx) / 2} ${(y + ny) / 2}`
+  }
+  const last = points[points.length - 1]!
+  return `${d}L${last[0]} ${last[1]}`
+}

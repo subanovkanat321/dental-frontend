@@ -1,6 +1,6 @@
 import { memo, useId, type ReactNode } from 'react'
 
-import { canalDepth, formatMm, layoutCanals, type Canal, type RootRole } from './canals'
+import { canalDepth, canalPath, formatMm, layoutCanals, type Canal, type RootRole } from './canals'
 import { isPrimaryTooth } from './dentition'
 import { afterPlan, type ToothWork } from './planKinds'
 import { SurfaceDiagram } from './SurfaceDiagram'
@@ -44,7 +44,7 @@ const along = (m: Crown, f: number) => m.neck + (m.tip - m.neck) * f
  * края коронки, вестибулярная — пятно посередине (эту сторону и видно), оральная — кольцо вокруг него.
  * Картинка верхнего зуба — 1-я четверть (мезиальная справа), нижнего — 3-я (мезиальная слева); зеркало — у группы.
  */
-function SurfaceMarks({ m, upper, surfaces }: { m: Crown; upper: boolean; surfaces: readonly Surface[] }) {
+export function SurfaceMarks({ m, upper, surfaces }: { m: Crown; upper: boolean; surfaces: readonly Surface[] }) {
   const top = Math.min(m.neck, m.tip) - 2, len = Math.abs(m.tip - m.neck) + 4
   const sideW = m.hw * 0.7
   const side = (right: boolean) => <rect x={right ? m.cx + m.hw - sideW : m.cx - m.hw - 2} y={top} width={sideW + 2} height={len} />
@@ -82,18 +82,6 @@ function Implant({ m, gradient }: { m: Crown; gradient: string }) {
       <rect className="tg-screw" x={m.cx - w * 0.75} y={Math.min(m.neck, m.neck + dir * 3)} width={w * 1.5} height={3} fill={`url(#${gradient})`} />
     </g>
   )
-}
-
-/** Ломаная по точкам канала — сглаженная (середины отрезков — квадратичные кривые), без углов на стыках полос. */
-function canalPath(points: readonly (readonly [number, number])[]): string {
-  if (points.length < 2) return ''
-  let d = `M${points[0]![0]} ${points[0]![1]}`
-  for (let i = 1; i < points.length - 1; i++) {
-    const [x, y] = points[i]!, [nx, ny] = points[i + 1]!
-    d += `Q${x} ${y} ${(x + nx) / 2} ${(y + ny) / 2}`
-  }
-  const last = points[points.length - 1]!
-  return `${d}L${last[0]} ${last[1]}`
 }
 
 /**
