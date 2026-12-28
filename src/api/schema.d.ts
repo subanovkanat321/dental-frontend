@@ -8980,6 +8980,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/clinic-gifts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["give"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/clinic-gifts/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancelGift"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/chairs": {
         parameters: {
             query?: never;
@@ -16081,7 +16113,7 @@ export interface components {
             /** Format: int32 */
             percent?: number;
             /** @enum {string} */
-            reason?: "PROMO" | "FAMILY" | "VIP" | "REGULAR" | "OTHER" | "BONUS";
+            reason?: "PROMO" | "FAMILY" | "VIP" | "REGULAR" | "OTHER" | "BONUS" | "GIFT";
             comment?: string;
             /** Format: int32 */
             priceSom: number;
@@ -21837,12 +21869,32 @@ export interface components {
             familyName?: string;
             members?: string[];
             entries?: components["schemas"]["AdvancesEntry"][];
+            gifts?: components["schemas"]["ClinicGiftsPatientGifts"];
+        };
+        ClinicGiftsPatientGift: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int32 */
+            amountSom: number;
+            /** Format: int32 */
+            leftSom: number;
+            /** Format: date */
+            expiresOn?: string;
+            note?: string;
+            patient?: string;
+        };
+        ClinicGiftsPatientGifts: {
+            /** Format: int32 */
+            leftSom: number;
+            items?: components["schemas"]["ClinicGiftsPatientGift"][];
         };
         GiftCertificatesRedeemed: {
             /** Format: int32 */
             amountSom: number;
             from?: string;
             advance?: components["schemas"]["AdvancesView"];
+            free: boolean;
+            summary?: string;
         };
         FileLinksLink: {
             url?: string;
@@ -22563,6 +22615,10 @@ export interface components {
             /** Format: date-time */
             cancelledAt?: string;
             cancelReason?: string;
+            free: boolean;
+            /** Format: int32 */
+            leftSom?: number;
+            note?: string;
         };
         GiftCertificateControllerCancel: {
             /** @enum {string} */
@@ -22935,6 +22991,22 @@ export interface components {
             signerPosition?: string;
             signerBasis?: string;
             confirm?: boolean;
+        };
+        GiftCertificateControllerGift: {
+            /** Format: int32 */
+            amountSom?: number;
+            note?: string;
+            /** Format: date */
+            expiresOn?: string;
+            /** Format: int32 */
+            count?: number;
+        };
+        ClinicGiftsGiven: {
+            items?: components["schemas"]["GiftCertificatesCertificate"][];
+            summary?: string;
+        };
+        GiftCertificateControllerGiftCancel: {
+            reason?: string;
         };
         MkassaStatementCandidate: {
             /** Format: int64 */
@@ -23481,7 +23553,7 @@ export interface components {
             /** Format: int32 */
             som?: number;
             /** @enum {string} */
-            reason?: "PROMO" | "FAMILY" | "VIP" | "REGULAR" | "OTHER" | "BONUS";
+            reason?: "PROMO" | "FAMILY" | "VIP" | "REGULAR" | "OTHER" | "BONUS" | "GIFT";
             comment?: string;
         };
         PaymentQueryPart: {
@@ -27369,6 +27441,10 @@ export interface components {
             activeCount: number;
             /** Format: int64 */
             activeSom: number;
+            /** Format: int32 */
+            freeCount: number;
+            /** Format: int64 */
+            freeSom: number;
         };
         NetMonthClinic: {
             /** Format: date */
@@ -47219,6 +47295,56 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AgreementsClinicAgreement"];
+                };
+            };
+        };
+    };
+    give: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GiftCertificateControllerGift"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicGiftsGiven"];
+                };
+            };
+        };
+    };
+    cancelGift: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GiftCertificateControllerGiftCancel"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GiftCertificatesCertificate"];
                 };
             };
         };

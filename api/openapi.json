@@ -23098,6 +23098,71 @@
         }
       }
     },
+    "/api/clinic-gifts" : {
+      "post" : {
+        "tags" : [ "gift-certificate-controller" ],
+        "operationId" : "give",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GiftCertificateControllerGift"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ClinicGiftsGiven"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/clinic-gifts/{id}/cancel" : {
+      "post" : {
+        "tags" : [ "gift-certificate-controller" ],
+        "operationId" : "cancelGift",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/GiftCertificateControllerGiftCancel"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/GiftCertificatesCertificate"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/chairs" : {
       "get" : {
         "tags" : [ "chair-assignment-controller" ],
@@ -36932,7 +36997,7 @@
           },
           "reason" : {
             "type" : "string",
-            "enum" : [ "PROMO", "FAMILY", "VIP", "REGULAR", "OTHER", "BONUS" ]
+            "enum" : [ "PROMO", "FAMILY", "VIP", "REGULAR", "OTHER", "BONUS", "GIFT" ]
           },
           "comment" : {
             "type" : "string"
@@ -51402,9 +51467,54 @@
             "items" : {
               "$ref" : "#/components/schemas/AdvancesEntry"
             }
+          },
+          "gifts" : {
+            "$ref" : "#/components/schemas/ClinicGiftsPatientGifts"
           }
         },
         "required" : [ "balanceSom", "patientId" ]
+      },
+      "ClinicGiftsPatientGift" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "amountSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "leftSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "expiresOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "patient" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "amountSom", "id", "leftSom" ]
+      },
+      "ClinicGiftsPatientGifts" : {
+        "properties" : {
+          "leftSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ClinicGiftsPatientGift"
+            }
+          }
+        },
+        "required" : [ "leftSom" ]
       },
       "GiftCertificatesRedeemed" : {
         "properties" : {
@@ -51417,9 +51527,15 @@
           },
           "advance" : {
             "$ref" : "#/components/schemas/AdvancesView"
+          },
+          "free" : {
+            "type" : "boolean"
+          },
+          "summary" : {
+            "type" : "string"
           }
         },
-        "required" : [ "amountSom" ]
+        "required" : [ "amountSom", "free" ]
       },
       "FileLinksLink" : {
         "properties" : {
@@ -53166,9 +53282,19 @@
           },
           "cancelReason" : {
             "type" : "string"
+          },
+          "free" : {
+            "type" : "boolean"
+          },
+          "leftSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "note" : {
+            "type" : "string"
           }
         },
-        "required" : [ "amountSom", "id" ]
+        "required" : [ "amountSom", "free", "id" ]
       },
       "GiftCertificateControllerCancel" : {
         "properties" : {
@@ -54094,6 +54220,45 @@
           },
           "confirm" : {
             "type" : "boolean"
+          }
+        }
+      },
+      "GiftCertificateControllerGift" : {
+        "properties" : {
+          "amountSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "expiresOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "ClinicGiftsGiven" : {
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/GiftCertificatesCertificate"
+            }
+          },
+          "summary" : {
+            "type" : "string"
+          }
+        }
+      },
+      "GiftCertificateControllerGiftCancel" : {
+        "properties" : {
+          "reason" : {
+            "type" : "string"
           }
         }
       },
@@ -55531,7 +55696,7 @@
           },
           "reason" : {
             "type" : "string",
-            "enum" : [ "PROMO", "FAMILY", "VIP", "REGULAR", "OTHER", "BONUS" ]
+            "enum" : [ "PROMO", "FAMILY", "VIP", "REGULAR", "OTHER", "BONUS", "GIFT" ]
           },
           "comment" : {
             "type" : "string"
@@ -65608,9 +65773,17 @@
           "activeSom" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "freeCount" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "freeSom" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         },
-        "required" : [ "activeCount", "activeSom" ]
+        "required" : [ "activeCount", "activeSom", "freeCount", "freeSom" ]
       },
       "NetMonthClinic" : {
         "properties" : {

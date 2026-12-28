@@ -16,7 +16,7 @@ const reception: Me = { ...me, admin: false, reception: true, doctorId: undefine
 
 const SOLD: Certificate = {
   id: 7, code: 'KM7P4XQA', amountSom: 5000, from: 'Азамата', method: 'CASH', expiresOn: '2027-12-17', createdAt: '2026-12-17T06:00:00Z',
-  soldBy: 'Жылдыз', status: 'ACTIVE',
+  soldBy: 'Жылдыз', status: 'ACTIVE', free: false,
 }
 
 /** Сертификаты на «сервере»: продажа добавляет строку и отдаёт её с кодом, отмена — меняет состояние. */
@@ -25,7 +25,7 @@ function giftBackend(who: Me, start: Certificate[] = []) {
   const sent: { path: string; body: unknown }[] = []
   const overview = (): Overview => ({
     items, activeCount: items.filter((c) => c.status === 'ACTIVE').length,
-    activeSom: items.filter((c) => c.status === 'ACTIVE').reduce((s, c) => s + c.amountSom, 0),
+    activeSom: items.filter((c) => c.status === 'ACTIVE').reduce((s, c) => s + c.amountSom, 0), freeCount: 0, freeSom: 0,
   })
   server.use(
     http.get('*/api/patient/me', () => HttpResponse.json(who)),
@@ -51,7 +51,7 @@ test('руководитель продаёт сертификат: код на 
   window.location.hash = '/cash/gifts'
   renderApp()
   const block = await screen.findByRole('region', { name: 'Подарочные сертификаты' })
-  expect(await within(block).findByText('Сертификатов ещё не продавали')).toBeInTheDocument()
+  expect(await within(block).findByText('Сертификатов ещё нет')).toBeInTheDocument()
   // Сертификаты общие на клинику — выбора «Чья касса» в шапке нет (2026-12-18)
   expect(screen.queryByRole('button', { name: /^Чья касса/ })).not.toBeInTheDocument()
   expect(screen.queryByLabelText('Чья касса')).not.toBeInTheDocument()
@@ -115,7 +115,7 @@ test('погашение в «Деньгах» пациента: провери�
       sent.push(await request.json())
       advance = { ...advance, balanceSom: 5000, entries: [{ at: '2026-12-17T07:00:00Z', kind: 'GIFT', deltaSom: 5000,
         comment: 'Подарочный сертификат KM7P4XQA от Азамата', patientId: 21, by: 'Жылдыз' }] }
-      return HttpResponse.json({ amountSom: 5000, from: 'Азамата', advance } satisfies Schemas['GiftCertificatesRedeemed'])
+      return HttpResponse.json({ amountSom: 5000, from: 'Азамата', advance, free: false } satisfies Schemas['GiftCertificatesRedeemed'])
     }),
   )
   window.location.hash = '/patients'
@@ -133,4 +133,57 @@ test('погашение в «Деньгах» пациента: провери�
   expect(await within(card).findByRole('heading', { name: /Аванс: 5\s000 сом/ })).toBeInTheDocument()
   expect(within(card).getByRole('list', { name: 'История аванса' })).toHaveTextContent('🎁 Подарочный сертификат KM7P4XQA от Азамата')
   expect(sent).toEqual([{ code: 'KM7P4XQA' }, { code: 'KM7P4XQA' }])
+})
+
+const GIVEN: Certificate = { id: 7, code: 'AB2C3D4E', amountSom: 3000, note: 'на чистку', expiresOn: '2027-12-28', createdAt: '2026-12-28T06:00:00Z',
+  soldBy: 'Директоров Э.', status: 'ACTIVE', free: true, leftSom: 3000 }
+
+test('руководитель дарит сертификат от клиники: без оплаты, лист с кодом; отмена — только причина; номера с проданными не путаются', async () => {
+  giftBackend(me, [SOLD])
+  let items = [SOLD]
+  const sent: unknown[] = []
+  server.use(
+    http.get('*/api/gift-certificates', () => HttpResponse.json({ items, activeCount: 1, activeSom: 5000, freeCount: items.length - 1, freeSom: items.length > 1 ? 3000 : 0 } satisfies Overview)),
+    http.post('*/api/clinic-gifts', async ({ request }) => { sent.push(await request.json()); items = [GIVEN, SOLD]; return HttpResponse.json({ items: [GIVEN] }) }),
+    http.post('*/api/clinic-gifts/7/cancel', async ({ request }) => {
+      sent.push(await request.json())
+      items = [{ ...GIVEN, status: 'CANCELLED', cancelReason: 'Передумали' }, SOLD]
+      return HttpResponse.json(items[0])
+    }),
+  )
+  window.location.hash = '/cash/gifts'
+  renderApp()
+  const block = await screen.findByRole('region', { name: 'Подарочные сертификаты' })
+  await userEvent.click(await within(block).findByRole('button', { name: '🎁 Подарить от клиники' }))
+  const form = within(block).getByRole('form', { name: 'Подарить сертификат' })
+  expect(within(form).queryByRole('group', { name: 'Как заплатили' })).not.toBeInTheDocument()
+  await userEvent.type(within(form).getByLabelText('Сумма подарка, сом'), '3000')
+  await userEvent.type(within(form).getByLabelText(/За что/), 'на чистку')
+  await userEvent.click(within(form).getByRole('button', { name: /^Подарить 3\s000 сом/ }))
+  const sheet = await screen.findByRole('dialog', { name: 'Печать: подарочный сертификат' })
+  expect(sheet).toHaveTextContent('AB2C-3D4E')
+  expect(sheet).toHaveTextContent('подарок от нашей клиники')
+  await userEvent.keyboard('{Escape}')
+  expect(sent[0]).toMatchObject({ amountSom: 3000, note: 'на чистку', count: 1 })
+
+  const row = (await within(block).findByText(/AB2C-3D4E/)).closest('tr')!
+  expect(row).toHaveTextContent('от клиники, на чистку')
+  await userEvent.click(within(row).getByRole('button', { name: 'Отменить' }))
+  // Форма одна: у проданного с тем же номером она не открылась
+  const cancel = within(block).getByRole('form', { name: 'Отменить сертификат' })
+  expect(within(cancel).queryByRole('group', { name: 'Как вернули' })).not.toBeInTheDocument()
+  await userEvent.type(within(cancel).getByLabelText('Причина'), 'Передумали')
+  await userEvent.click(within(cancel).getByRole('button', { name: 'Отменить сертификат' }))
+  expect(await within(block).findByText('Отменён: Передумали')).toBeInTheDocument()
+  expect(sent[1]).toEqual({ reason: 'Передумали' })
+})
+
+test('регистратура продаёт, но от клиники не дарит', async () => {
+  giftBackend(reception, [SOLD])
+  server.use(http.get('*/api/appointments/to-pay', () => HttpResponse.json([])))
+  window.location.hash = '/cash'
+  renderApp()
+  const block = await screen.findByRole('region', { name: 'Подарочные сертификаты' })
+  expect(await within(block).findByRole('button', { name: '＋ Продать сертификат' })).toBeInTheDocument()
+  expect(within(block).queryByRole('button', { name: /Подарить/ })).not.toBeInTheDocument()
 })
