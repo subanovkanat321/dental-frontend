@@ -13,6 +13,7 @@ import { FreeToday } from './FreeToday'
 import { HomeForClinics } from './HomeForClinics'
 import { HomeForLabs } from './HomeForLabs'
 import { HomeLogin } from './HomeLogin'
+import { HomeMenu } from './HomeMenu'
 import { HomeStats } from './HomeStats'
 import { useReveal, useScrolled } from './homeMotion'
 import { UI as LEGAL_UI } from './legal/labels'
@@ -265,6 +266,7 @@ export function Home({ signedIn }: { signedIn?: () => void } = {}) {
             {signedIn
               ? <button type="button" className="home-btn home-login" onClick={signedIn}><span className="home-wide">{t.openApp}</span><span className="home-narrow">{t.openAppShort}</span></button>
               : <HomeLogin lang={lang} />}
+            <HomeMenu lang={lang}><HomeLang lang={lang} onChange={setLang} /></HomeMenu>
           </nav>
         </div>
       </header>

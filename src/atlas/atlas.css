@@ -167,13 +167,21 @@
 .atlas-bite-note { margin: 0; max-width: 760px; text-align: center; color: var(--a-muted); font-size: .98rem; line-height: 1.45; }
 .atlas-bite-note strong { color: var(--a-text); font-weight: 600; }
 
-.atlas-fdi { display: grid; gap: 6px; justify-items: center; }
-.atlas-fdi-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px; }
+.atlas-fdi { display: grid; gap: 4px; justify-items: center; }
+.atlas-fdi-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; }
 .atlas-fdi-jaw { flex-basis: 100%; text-align: center; font-size: .78rem; opacity: .7; }
-.atlas-fdi-half { display: flex; gap: 4px; }
-.atlas-fdi-half.mid { margin-left: 14px; padding-left: 14px; border-left: 1px solid rgba(255, 255, 255, .25); }
-.atlas-fdi button { border: 1px solid var(--a-line); border-radius: 10px; background: rgba(255, 255, 255, .05); }
-.atlas-fdi button { min-width: 46px; min-height: 40px; padding: 4px 6px; font-weight: 600; }
+.atlas-fdi-half { display: flex; }
+.atlas-fdi-half.mid { margin-left: 6px; padding-left: 6px; border-left: 1px solid rgba(255, 255, 255, .25); }
+/* Настоящие зубы: ряд смыкается, как во рту, — номер у корней, коронки обеих челюстей навстречу друг другу */
+.atlas-fdi button { --fdi-img: 92px; --fdi-cut: 86px; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 48px; padding: 3px 0; border: 1px solid transparent; border-radius: 10px; background: transparent; font-weight: 600; }
+.atlas-fdi .upper button { flex-direction: column-reverse; }
+.atlas-fdi-tooth { position: relative; width: 100%; height: var(--fdi-cut); overflow: hidden; }
+.atlas-fdi-tooth img { position: absolute; left: 50%; height: var(--fdi-img); width: auto; max-width: none; -webkit-transform: translateX(-50%); transform: translateX(-50%); pointer-events: none; }
+.atlas-fdi-tooth img.mirror { -webkit-transform: translateX(-50%) scaleX(-1); transform: translateX(-50%) scaleX(-1); }
+.atlas-fdi .upper .atlas-fdi-tooth img { bottom: calc(var(--fdi-img) * var(--edge) * -1); }
+.atlas-fdi .lower .atlas-fdi-tooth img { top: calc(var(--fdi-img) * var(--edge) * -1); }
+.atlas-fdi-no { line-height: 1.2; font-size: .9rem; }
+.atlas-fdi button:hover { background: rgba(255, 255, 255, .07); }
 /* Телефон: половина челюсти — своей строкой по 8 зубов во всю ширину (18…11, ниже 21…28) */
 @media (max-width: 760px) {
   .atlas-fdi { width: 100%; }
@@ -181,7 +189,7 @@
   .atlas-fdi-jaw { flex-basis: auto; align-self: center; }
   .atlas-fdi-half { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); width: 100%; }
   .atlas-fdi-half.mid { margin-left: 0; padding-left: 0; border-left: 0; padding-top: 4px; border-top: 1px dashed rgba(255, 255, 255, .25); }
-  .atlas-fdi button { min-width: 0; padding: 4px 0; font-size: .95rem; }
+  .atlas-fdi button { --fdi-img: 92px; --fdi-cut: 60px; width: auto; min-width: 0; }
   .atlas-fdi { justify-items: stretch; }
   .atlas-fdi .atlas-check { justify-self: center; }
 }
@@ -268,9 +276,10 @@
   .atlas-fdi { width: 100%; gap: 4px; justify-items: stretch; }
   .atlas-fdi-row { flex-direction: column; align-items: stretch; width: 100%; }
   .atlas-fdi-jaw { flex-basis: auto; align-self: center; font-size: .7rem; }
-  .atlas-fdi-half { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); width: 100%; gap: 3px; }
+  .atlas-fdi-half { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); width: 100%; }
   .atlas-fdi-half.mid { margin-left: 0; padding-left: 0; border-left: 0; padding-top: 4px; border-top: 1px dashed rgba(255, 255, 255, .25); }
-  .atlas-fdi button { min-width: 0; min-height: 36px; padding: 2px 0; font-size: .88rem; border-radius: 8px; }
+  .atlas-fdi button { --fdi-img: 74px; --fdi-cut: 34px; width: auto; min-width: 0; padding: 1px 0; gap: 0; border-radius: 8px; }
+  .atlas-fdi-no { font-size: .8rem; }
 }
 /* Низкий телефон (Safari с панелями, ~664 px): описание — 2 строки, иначе низ не влезает без прокрутки */
 @media (max-width: 700px) and (max-height: 720px) {

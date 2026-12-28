@@ -1,8 +1,9 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useId } from 'react'
 
 import { LAB_CABINET, LAB_SIGNUP } from '../lib/brand'
 import { homeSignupLink } from '../lib/referral'
 import { LineIcon, type LineIconName } from '../layout/LineIcon'
+import { useDropdown } from './useDropdown'
 import type { SiteLang } from './web'
 
 type Way = readonly [title: string, hint: string]
@@ -38,27 +39,8 @@ const TEXTS: Record<SiteLang, Texts> = {
  */
 export function HomeLogin({ lang }: { lang: SiteLang }) {
   const t = TEXTS[lang]
-  const [open, setOpen] = useState(false)
-  const root = useRef<HTMLDivElement>(null)
-  const button = useRef<HTMLButtonElement>(null)
+  const { open, setOpen, root, button } = useDropdown()
   const panel = useId()
-  useEffect(() => {
-    if (!open) return
-    const outside = (e: Event) => { if (!root.current?.contains(e.target as Node)) setOpen(false) }
-    const escape = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return
-      setOpen(false)
-      button.current?.focus()
-    }
-    document.addEventListener('pointerdown', outside)
-    document.addEventListener('focusin', outside)
-    document.addEventListener('keydown', escape)
-    return () => {
-      document.removeEventListener('pointerdown', outside)
-      document.removeEventListener('focusin', outside)
-      document.removeEventListener('keydown', escape)
-    }
-  }, [open])
   const way = (href: string, icon: LineIconName, [title, hint]: Way, only = '') => (
     <li className={only}>
       <a className="home-enter-way" href={href}>
