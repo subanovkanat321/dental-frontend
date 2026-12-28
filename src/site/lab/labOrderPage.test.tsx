@@ -188,7 +188,7 @@ test('/l#all.<секрет>: все наряды лаборатории — в �
     ],
   } satisfies Schemas['LabLinkViewsBoard'])))
   const { user } = openLab(`#all.${LAB_TOKEN}`)
-  expect(await screen.findByRole('heading', { level: 1, name: 'Наряды для «Дент-Лаб»' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { level: 1, name: 'Наряды для лаборатории «Дент-Лаб»' })).toBeInTheDocument()
   const active = within(screen.getByRole('region', { name: 'В работе' }))
   expect(active.getByText('Новый')).toBeInTheDocument()
   expect(active.getByText('10 ноя')).toHaveTextContent('Просрочено · 10 ноя')
@@ -211,7 +211,7 @@ test('Клиника по ссылке: сколько к оплате, что �
     ],
   } satisfies Schemas['LabClientViewsClientPage'])))
   openLab(`#c.${LAB_TOKEN}`)
-  expect(await screen.findByText('Лаборатория «Проба-Лаб» для «Улыбка»')).toBeInTheDocument()
+  expect(await screen.findByText('Лаборатория «Проба-Лаб» · «Улыбка»')).toBeInTheDocument()
   expect(screen.getByRole('region', { name: 'К оплате' })).toHaveTextContent(/6\s000 сом/)
   expect(screen.getByRole('region', { name: 'Готово — можно забрать' })).toHaveTextContent(/Коронка, 36.*6\s000 сом · не оплачено/)
   // За то, что ещё делают, денег пока не просим

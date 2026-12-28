@@ -25,6 +25,7 @@ body.site { overflow-x: clip; }
 .site-back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding-right: 12px;
   color: var(--text); font-weight: 600; text-decoration: none; }
 .site-back span { font-size: 1.5rem; line-height: 1; color: var(--accent); }
+.site-back .site-back-text { font-size: 1rem; line-height: 1.2; }
 .site-top-right { display: inline-flex; align-items: center; gap: 14px; }
 .site-about { display: inline-flex; align-items: center; min-height: 36px; padding: 0 14px; border: 1px solid var(--line-strong); border-radius: 999px;
   background: var(--card); color: var(--text) !important; font-weight: 600; font-size: .9rem; text-decoration: none; }
@@ -35,6 +36,7 @@ body.site { overflow-x: clip; }
   background: var(--accent-soft); color: var(--link) !important; font-weight: 700; font-size: .9rem; white-space: nowrap; text-decoration: none; }
 .site-signup:hover { background: color-mix(in srgb, var(--accent) 18%, var(--card)); }
 .site-signup-short { display: none; }
+@media (max-width: 999px) { .site-about, .site-signup { min-height: 44px; } }
 /* Телефон: «Регистрация» коротко, промежутки уже, у знака Tish — только зуб: «Назад», «Для клиник» и регистрация помещаются в 360px */
 @media (max-width: 599px) {
   .site-signup-full { display: none; }
@@ -54,9 +56,11 @@ body.site { overflow-x: clip; }
 @media (max-width: 379px) { .site-top:has(.site-signup) .site-back-text { display: none; } .site-about { white-space: nowrap; } }
 .site-brand { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--text); font: 600 1rem var(--display); text-decoration: none; }
 .site-page .lang-switch { display: flex; gap: 4px; }
-.site-page .lang-switch button { min-height: 36px; padding: 4px 12px; border: 1px solid var(--separator); border-radius: 999px; background: var(--card);
+.site-page .lang-switch button { position: relative; min-height: 36px; padding: 4px 12px; border: 1px solid var(--separator); border-radius: 999px; background: var(--card);
   color: var(--hint); font: inherit; font-size: .85rem; cursor: pointer; }
 .site-page .lang-switch button[aria-pressed=true] { border-color: var(--accent); color: var(--link); font-weight: 600; }
+/* Кнопки языка невысокие, но нажимаются на 44px — невидимое поле сверху и снизу */
+.site-page .lang-switch button::after { content: ''; position: absolute; inset: -5px 0; }
 
 /* Шапка страницы: мягкая бирюзовая плашка, зуб и заголовок — без градиентов и пятен */
 /* /join: «Быстрее — самим» над заявкой — заметной карточкой с большой кнопкой */

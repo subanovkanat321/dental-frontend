@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 
 import type { Schemas } from '../../api/client'
 import { signupLink } from '../../lib/brand'
-import { quoteClinic } from '../../lib/clinicName'
+import { labCalled, quoteClinic } from '../../lib/clinicName'
 import { keepLabInvite } from '../../lib/labInvite'
 import { labPath } from '../../lib/labSite'
 import { whatsappUrl } from '../../lib/texts'
@@ -65,7 +65,7 @@ export function LabClientPage({ token }: { token: string }) {
   return (
     <LabLink lang={lang} onLang={setLang} state={state} gone={tr('pageGone')} onRetry={() => void load()}>
       {page && (
-        <LabPage title={tr('pageTitle')} tab={`${tr('pageTitle')} — ${page.labName}`} sub={tr('pageFrom', { lab: quoteClinic(page.labName), client: quoteClinic(page.clientName) })}
+        <LabPage title={tr('pageTitle')} tab={`${tr('pageTitle')} — ${page.labName}`} sub={tr('pageFrom', { lab: labCalled(page.labName), client: quoteClinic(page.clientName) })}
           actions={<>
             <a className="btn" href={whatsappUrl(page.labPhone, tr('msgClient', { client: quoteClinic(page.clientName) }))} target="_blank" rel="noopener noreferrer"><LabIcon name="whatsapp" size={18} />{app('write')}</a>
             <a className="btn" href={`tel:+${page.labPhone}`} title={formatPhone(page.labPhone)}><LabIcon name="phone" size={18} />{tr('pageCall')}</a>
@@ -86,7 +86,7 @@ export function LabClientPage({ token }: { token: string }) {
             </div>
             <div className="lab-col">
               <LabCard title={tr('promoTitle')} className="lab-promo">
-                <p>{tr('promo', { lab: quoteClinic(page.labName) })}</p>
+                <p>{tr('promo', { lab: labCalled(page.labName) })}</p>
                 <a className="btn primary" href={signupLink('lab')} onClick={() => keepLabInvite({ token })}>{tr('promoJoin')}</a>
                 <a className="btn" href="/#/lab" onClick={() => keepLabInvite({ token })}>{tr('promoHave')}</a>
               </LabCard>

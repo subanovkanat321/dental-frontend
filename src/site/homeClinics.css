@@ -39,6 +39,11 @@
 .hc-facts { display: grid; gap: 8px; margin: 4px 0 0; padding: 0; list-style: none; }
 .hc-facts li { display: flex; align-items: center; gap: 10px; font-weight: 500; }
 .hc-check { flex: none; color: var(--accent); }
+/* Глава «Для лабораторий» (HomeForLabs): возможности строками со значками */
+.hl-facts { display: grid; gap: 10px; margin: 4px 0 0; padding: 0; list-style: none; }
+.hl-facts li { display: grid; grid-template-columns: 38px minmax(0, 1fr); align-items: center; gap: 12px; font-weight: 500; line-height: 1.35; }
+.hl-facts span { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-ink); }
+.hc-ctas .hc-about { display: inline-flex; align-items: center; min-height: 44px; padding: 0 8px; }
 .hc-facts .hc-check { box-sizing: content-box; padding: 3px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-ink); }
 .hc-ctas { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 8px; }
 .hc-ctas.hc-center { justify-content: center; justify-self: stretch; }
@@ -49,7 +54,7 @@
   transition: transform .15s ease-out; }
 .hc-tour:hover .hc-tour-ico { transform: scale(1.06); }
 .hc-tour:hover > span:last-child { color: var(--link); }
-@media (max-width: 480px) { .hc-ctas .home-btn { flex: 1 1 100%; } }
+@media (max-width: 480px) { .hc-ctas .home-btn { flex: 1 1 100%; min-width: 0; padding-block: 6px; white-space: normal; text-align: center; } }
 
 /* Рамки снимков: «компьютер» — тонкая тёмная рамка, «телефон» — скруглённая; размеры заданы — без сдвига вёрстки */
 .hc-desktop, .hc-phone { position: relative; background: var(--hc-frame); box-shadow: var(--hc-shadow); }
@@ -110,7 +115,7 @@
 .hc-panel-vis.phones .hc-phone:nth-child(2) { translate: 0 -12px; }
 
 /* Как начать: три шага в ряд и кнопка */
-.hc-how { display: grid; gap: 24px; padding: 24px 20px; border-radius: 28px; background: var(--accent-soft); }
+.hc-how { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 24px 20px; border-radius: 28px; background: var(--accent-soft); }
 @media (min-width: 768px) { .hc-how { padding: 40px; } }
 .hc-steps { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; counter-reset: s; }
 @media (min-width: 768px) { .hc-steps { grid-template-columns: repeat(3, 1fr); gap: 16px; } }
@@ -157,7 +162,7 @@
 .home .hc-final h2 { display: block; max-width: 18em; font-size: 1.7rem; }
 @media (min-width: 960px) { .home .hc-final h2 { font-size: 2.3rem; } }
 .hc-final > p { max-width: 36em; color: var(--hint); font-size: 1.04rem; }
-.hc-signin { margin-top: 4px; font-weight: 600; text-decoration: none; }
+.hc-signin { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; text-decoration: none; }
 .hc-signin:hover { text-decoration: underline; }
 
 /* Телефон: липкие кнопки внизу внутри главы для клиник */

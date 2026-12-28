@@ -7,10 +7,12 @@ import { ClinicPicker, type PickState } from './ClinicPicker'
 import { LOGO, LOGO_TOOTH } from '../lib/logo'
 import { PICK_TEXTS, ratingLine, type Reason } from '../lib/pick'
 import { fromPrice, searchClinic, sortedHits, type CatalogService } from '../lib/serviceSearch'
-import { LAB_CABINET, LAB_SIGNUP, legalLine, localPhone, OFFER_I18N, TISH_INSTAGRAM, TISH_INSTAGRAM_NAME, TISH_PHONE, TISH_TELEGRAM, TISH_WHATSAPP, tgHandle, tishWhatsapp } from '../lib/brand'
+import { LAB_CABINET, LAB_PAGE, LAB_SIGNUP, legalLine, localPhone, OFFER_I18N, TISH_INSTAGRAM, TISH_INSTAGRAM_NAME, TISH_PHONE, TISH_TELEGRAM, TISH_WHATSAPP, tgHandle, tishWhatsapp } from '../lib/brand'
 import { homeSignupLink } from '../lib/referral'
 import { FreeToday } from './FreeToday'
 import { HomeForClinics } from './HomeForClinics'
+import { HomeForLabs } from './HomeForLabs'
+import { HomeLogin } from './HomeLogin'
 import { HomeStats } from './HomeStats'
 import { useReveal, useScrolled } from './homeMotion'
 import { UI as LEGAL_UI } from './legal/labels'
@@ -30,9 +32,9 @@ const TEXTS = {
   ru: {
     docTitle: 'Tish (Тиш) — онлайн-запись к стоматологу в Бишкеке',
     strip: 'Вы стоматология?', stripLink: 'Всё о Tish для клиник — подробно',
-    labStrip: 'Зубной техник или лаборатория?', labStripShort: 'Зубной техник?', labStripLink: 'Кабинет лаборатории — вход и регистрация',
-    labStripLinkShort: 'Кабинет лаборатории', labs: 'Лабораториям', labLogin: 'Вход в кабинет лаборатории', labSignup: 'Регистрация лаборатории',
-    forClinics: 'Для клиник', login: 'Вход для клиник', loginShort: 'Вход', openApp: 'Открыть Tish', openAppShort: 'Открыть', nav: 'Главное меню', connect: OFFER_I18N.ru.full, connectShort: OFFER_I18N.ru.short,
+    labStrip: 'Зубной техник или лаборатория?', labStripShort: 'Зубной техник?', labStripLink: 'Tish для лабораторий — подробно',
+    labStripLinkShort: 'Tish для лабораторий', forLabs: 'Для лабораторий', labs: 'Лабораториям', labAbout: 'Что умеет кабинет', labLogin: 'Вход в кабинет', labSignup: 'Регистрация',
+    forClinics: 'Для клиник', login: 'Вход для клиник', openApp: 'Открыть Tish', openAppShort: 'Открыть', nav: 'Главное меню', connect: OFFER_I18N.ru.full, connectShort: OFFER_I18N.ru.short,
     clinicAsk: 'Вы клиника?', whatTish: 'Что умеет Tish ↓',
     banner: ['Вы клиника? ', 'Tish сейчас бесплатный', ': расписание, касса и запись через бота в одном месте →'],
     eyebrow: 'Онлайн-запись к стоматологу', title: 'Запишитесь к стоматологу без звонков',
@@ -63,9 +65,9 @@ const TEXTS = {
   ky: {
     docTitle: 'Tish (Тиш) — Бишкекте тиш дарыгерине онлайн жазылуу',
     strip: 'Сиз стоматологиясызбы?', stripLink: 'Клиникалар үчүн Tish жөнүндө — толук',
-    labStrip: 'Тиш техниги же лабораториясызбы?', labStripShort: 'Тиш техниги?', labStripLink: 'Лаборатория кабинети — кирүү жана каттоо',
-    labStripLinkShort: 'Лаборатория кабинети', labs: 'Лабораторияларга', labLogin: 'Лаборатория кабинетине кирүү', labSignup: 'Лабораторияны каттоо',
-    forClinics: 'Клиникаларга', login: 'Клиникалар үчүн кирүү', loginShort: 'Кирүү', openApp: 'Tish ачуу', openAppShort: 'Ачуу', nav: 'Башкы меню', connect: OFFER_I18N.ky.full, connectShort: OFFER_I18N.ky.short,
+    labStrip: 'Тиш техниги же лабораториясызбы?', labStripShort: 'Тиш техниги?', labStripLink: 'Лабораториялар үчүн Tish — толугу менен',
+    labStripLinkShort: 'Лабораториялар үчүн Tish', forLabs: 'Лабораторияларга', labs: 'Лабораторияларга', labAbout: 'Кабинет эмне кыла алат', labLogin: 'Кабинетке кирүү', labSignup: 'Каттоо',
+    forClinics: 'Клиникаларга', login: 'Клиникалар үчүн кирүү', openApp: 'Tish ачуу', openAppShort: 'Ачуу', nav: 'Башкы меню', connect: OFFER_I18N.ky.full, connectShort: OFFER_I18N.ky.short,
     clinicAsk: 'Сиз клиникасызбы?', whatTish: 'Tish эмне кыла алат ↓',
     banner: ['Клиникасызбы? ', 'Tish азыр акысыз', ': график, касса жана бот аркылуу жазылуу бир жерде →'],
     eyebrow: 'Тиш дарыгерине онлайн жазылуу', title: 'Тиш дарыгерине чалбай эле жазылыңыз',
@@ -96,9 +98,9 @@ const TEXTS = {
   en: {
     docTitle: 'Tish — book a dentist online in Bishkek',
     strip: 'Are you a dental clinic?', stripLink: 'All about Tish for clinics',
-    labStrip: 'Dental technician or lab?', labStripShort: 'Dental technician?', labStripLink: 'Lab cabinet — sign in or register',
-    labStripLinkShort: 'Lab cabinet', labs: 'For dental labs', labLogin: 'Lab cabinet sign-in', labSignup: 'Register a lab',
-    forClinics: 'For clinics', login: 'Clinic login', loginShort: 'Log in', openApp: 'Open Tish', openAppShort: 'Open', nav: 'Main menu', connect: OFFER_I18N.en.full, connectShort: OFFER_I18N.en.short,
+    labStrip: 'Dental technician or lab?', labStripShort: 'Dental technician?', labStripLink: 'All about Tish for labs',
+    labStripLinkShort: 'Tish for labs', forLabs: 'For labs', labs: 'For dental labs', labAbout: 'What it does', labLogin: 'Lab sign-in', labSignup: 'Register a lab',
+    forClinics: 'For clinics', login: 'Clinic login', openApp: 'Open Tish', openAppShort: 'Open', nav: 'Main menu', connect: OFFER_I18N.en.full, connectShort: OFFER_I18N.en.short,
     clinicAsk: 'Are you a clinic?', whatTish: 'What Tish can do ↓',
     banner: ['Are you a clinic? ', 'Tish is free for now', ': schedule, cash desk and booking via the bot in one place →'],
     eyebrow: 'Book a dentist online', title: 'Book a dentist without calling',
@@ -246,14 +248,13 @@ export function Home({ signedIn }: { signedIn?: () => void } = {}) {
           </a>
           <nav className="home-nav" aria-label={t.nav}>
             <a className="home-btn home-nav-link" href="/about">{t.forClinics}</a>
+            <a className="home-btn home-nav-link home-nav-labs" href={LAB_PAGE}>{t.forLabs}</a>
             {/* Instagram Tish прямо в шапке (владелец 2026-12-09), значок без подписи — подпись в подвале */}
             <a className="home-insta" href={TISH_INSTAGRAM} target="_blank" rel="noopener noreferrer"
               aria-label={`Tish в Instagram ${TISH_INSTAGRAM_NAME}`} title={TISH_INSTAGRAM_NAME}><InstagramIcon /></a>
             {/* «Мой кабинет» пациента вне Telegram (ADR 0011 бэкенда) — в шапке, а не только в подвале: вернувшийся пациент ищет
-                свою запись сверху. На телефоне — круглый значок, как Instagram */}
-            <a className="home-insta home-my" href="/my" aria-label={MY[lang]} title={MY[lang]}>
-              <LineIcon name="user" /><span className="home-my-text">{MY[lang]}</span>
-            </a>
+                свою запись сверху. На телефоне места мало — там «Пациент» первым в окошке «Вход» (HomeLogin) */}
+            <a className="home-insta home-my" href="/my"><LineIcon name="user" />{MY[lang]}</a>
             <HomeLang lang={lang} onChange={setLang} />
             {/* «Регистрация клиники» — в шапке на любом экране (2026-12-11, владелец: «добавь ещё что-то заметнее, типа
                 регистрация»): рамка цвета действия, не заливка — первый экран остаётся пациентам, залита только их «Найти».
@@ -263,22 +264,20 @@ export function Home({ signedIn }: { signedIn?: () => void } = {}) {
             </a>
             {signedIn
               ? <button type="button" className="home-btn home-login" onClick={signedIn}><span className="home-wide">{t.openApp}</span><span className="home-narrow">{t.openAppShort}</span></button>
-              : <a className="home-btn home-login" href="/login">
-                <span className="home-wide">{t.login}</span><span className="home-narrow">{t.loginShort}</span>
-              </a>}
+              : <HomeLogin lang={lang} />}
           </nav>
         </div>
       </header>
 
       <main>
         {/* Владелец 2026-12-17: «Всё о Tish — подробно» было незаметно (только в разделе для клиник ниже) — строка в самом верху */}
-        {/* Владелец 2026-12-25: «как зайти техникам? нигде нету регистрация или вход» — вторая строка, лабораториям: кабинет
-            (вход и регистрация) на /l. На ноутбуке обе строки в один ряд, на телефоне — коротко, одной строкой каждая */}
+        {/* Владелец 2026-12-25: «как зайти техникам? нигде нету регистрация или вход» — вторая строка, лабораториям: рассказ о
+            кабинете с входом и регистрацией (/labs). На ноутбуке обе строки в один ряд, на телефоне — коротко, одной строкой каждая */}
         <div className="home-strips">
           <a className="home-clinics-strip" href="/about">
             <span aria-hidden="true">🏥</span> {t.strip} <b>{t.stripLink} →</b>
           </a>
-          <a className="home-clinics-strip home-lab-strip" href={LAB_CABINET}>
+          <a className="home-clinics-strip home-lab-strip" href={LAB_PAGE}>
             <span aria-hidden="true">🦷</span> <span className="home-wide">{t.labStrip}</span><span className="home-narrow">{t.labStripShort}</span>{' '}
             <b><span className="home-wide">{t.labStripLink}</span><span className="home-narrow">{t.labStripLinkShort}</span> →</b>
           </a>
@@ -377,6 +376,7 @@ export function Home({ signedIn }: { signedIn?: () => void } = {}) {
 
         {/* Раздел для клиник — только ru и ky (клиники Кыргызстана): с English страницы — по-русски */}
         <HomeForClinics lang={lang === 'en' ? 'ru' : lang} links={links} />
+        <HomeForLabs lang={lang === 'en' ? 'ru' : lang} />
       </main>
 
       <footer className="home-footer">
@@ -406,6 +406,7 @@ export function Home({ signedIn }: { signedIn?: () => void } = {}) {
             </nav>
             <nav aria-label={t.labs}>
               <strong>{t.labs}</strong>
+              <a href={LAB_PAGE}>{t.labAbout}</a>
               <a href={LAB_CABINET}>{t.labLogin}</a>
               <a href={LAB_SIGNUP}>{t.labSignup}</a>
             </nav>

@@ -2931,7 +2931,6 @@ button.status-pill:focus-visible { outline: 2px solid var(--accent); outline-off
   .shell.narrow .nav-chev { display: none; }
   .shell.narrow .nav-item { justify-items: center; }
   .shell.narrow .nav-row > .nav { width: 48px; flex: none; }
-  .shell.narrow .nav-item.sub-active > .nav-row > .nav.active { background: var(--accent-soft); color: var(--link); }
   .settings-back { display: none; }
 }
 /* Заголовок раздела с подразделами: мелко раздел, крупно подраздел */
@@ -3395,9 +3394,6 @@ a.menu-item { box-sizing: border-box; text-decoration: none; }
 .menu-item[data-icon=group] .menu-ico { color: var(--ico-patients); }
 .menu-item[data-icon=instagram] .menu-ico { color: var(--ico-instagram); }
 .nav.active .icon, .more-item.active .icon { color: var(--accent); }
-@media (min-width: 761px) {
-  .shell.narrow .nav-item.sub-active > .nav-row > .nav.active { color: var(--accent-ink); }
-}
 /* Телефон, нижнее меню: открытый раздел — бирюзовая «таблетка» вокруг иконки и бирюзовая подпись (и когда
    открыт подраздел: раньше кнопка была без заливки). Вся ячейка не заливается — рядом вкладки с заливкой */
 @media (max-width: 760px) {

@@ -41,6 +41,9 @@ export const signupLink = (from: 'home' | 'header' | 'about' | 'join' | 'tour' |
  */
 export const LAB_CABINET = '/l'
 
+/** Рассказ о кабинете лаборатории — страница сайта (src/site/Labs.tsx), как /about для клиник. */
+export const LAB_PAGE = '/labs'
+
 /** Регистрация лаборатории: тот же кабинет, но форма с названием открыта сразу (LabCabinet читает «?new»). */
 export const LAB_SIGNUP = '/l?new=1'
 

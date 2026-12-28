@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 
 import { Capsule } from '../../layout/Capsule'
+import { labCalled } from '../../lib/clinicName'
 import { CITIES, cityName } from '../../lib/clinicSearch'
 import { ask } from '../../lib/confirm'
 import { labAbout, labUrl } from '../../lib/labSite'
@@ -158,7 +159,7 @@ function State({ mine, form, prices, busy, onPublish }: { mine: MyPage; form: Fo
         <div className="lab-task-actions">
           {mine.blocked ? <a className="btn" href="#/settings">{t('support')}</a> : open ? (
             <>
-              <a className="btn primary is-wa" href={whatsappUrl('', t('shareText', { name: mine.name ?? '', url }))} target="_blank" rel="noopener noreferrer"><LabIcon name="whatsapp" size={18} />{t('whatsapp')}</a>
+              <a className="btn primary is-wa" href={whatsappUrl('', t('shareText', { name: labCalled(mine.name ?? ''), url }))} target="_blank" rel="noopener noreferrer"><LabIcon name="whatsapp" size={18} />{t('whatsapp')}</a>
               <button type="button" className="btn" onClick={copy}><LabIcon name="link" size={18} />{t('copy')}</button>
               <button type="button" className="btn" aria-expanded={qr} onClick={() => setQr(!qr)}><LabIcon name="qr" size={18} />{t('qr')}</button>
               <button type="button" className="btn lab-quiet" disabled={busy} onClick={() => onPublish(false)}>{t('hide')}</button>

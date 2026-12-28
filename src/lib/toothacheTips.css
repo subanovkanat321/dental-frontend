@@ -1,6 +1,6 @@
 /* Памятка «Что делать, пока ждёте приёма» (ToothacheTips) — в «Болит зуб? Свободно сегодня» на сайте и в Mini App */
 .toothache-tips { border-top: 1px solid var(--separator); padding-top: 10px; }
-.toothache-tips summary { cursor: pointer; color: var(--link); font-weight: 600; min-height: 32px; display: flex; align-items: center; }
+.toothache-tips summary { cursor: pointer; color: var(--link); font-weight: 600; min-height: 44px; display: flex; align-items: center; }
 .toothache-tips summary::-webkit-details-marker { display: none; }
 .toothache-tips summary { list-style: none; }
 .toothache-tips-body { display: grid; gap: 4px; margin-top: 6px; font-size: .95rem; line-height: 1.45; }

@@ -152,3 +152,15 @@ export function scrollToSection(id: string) {
   const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   el.scrollIntoView?.({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
 }
+
+/** Живая сцена страницы-рассказа (/about, /labs). Сколько шагов уже показано: идёт по таймеру, когда сцена на экране; в конце — пауза и сначала. */
+export function useSceneSteps(total: number, play: boolean, stepMs: number, pauseMs: number): number {
+  const still = reducedMotion()
+  const [step, setStep] = useState(0)
+  useEffect(() => {
+    if (!play || still) return
+    const t = setTimeout(() => setStep((s) => (s >= total ? 0 : s + 1)), step >= total ? pauseMs : step === 0 ? 500 : stepMs)
+    return () => clearTimeout(t)
+  }, [play, still, step, total, stepMs, pauseMs])
+  return still || !play ? total : step
+}

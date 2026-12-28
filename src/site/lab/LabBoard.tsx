@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import type { Schemas } from '../../api/client'
-import { quoteClinic } from '../../lib/clinicName'
+import { labCalled } from '../../lib/clinicName'
 import { formatPhone, somText, todayIn } from '../../lib/time'
 import { translator } from '../linkPage'
 import { getJson, useSiteLang } from '../web'
@@ -19,12 +19,12 @@ type Item = Schemas['LabLinkViewsItem']
 
 const TEXTS = {
   ru: {
-    title: 'Наряды для {lab}', call: 'Позвонить в клинику', active: 'В работе', done: 'Сдано', empty: 'Работ сейчас нет',
+    title: 'Наряды для лаборатории {lab}', call: 'Позвонить в клинику', active: 'В работе', done: 'Сдано', empty: 'Работ сейчас нет',
     gone: 'Попросите клинику прислать новую.',
     privacy: 'Данных пациентов здесь нет — только номера нарядов.', keep: 'Сохраните эту ссылку: новые наряды появятся здесь сами.',
   },
   ky: {
-    title: '{lab} үчүн наряддар', call: 'Клиникага чалуу', active: 'Иштелүүдө', done: 'Тапшырылды', empty: 'Азыр жумуш жок',
+    title: '{lab} лабораториясы үчүн наряддар', call: 'Клиникага чалуу', active: 'Иштелүүдө', done: 'Тапшырылды', empty: 'Азыр жумуш жок',
     gone: 'Клиникадан жаңысын сураныңыз.',
     privacy: 'Бул жерде бейтаптардын маалыматы жок — наряддын номери гана.', keep: 'Бул шилтемени сактап коюңуз: жаңы наряддар ушул жерде чыгат.',
   },
@@ -73,7 +73,7 @@ export function LabBoard({ token, number }: { token: string; number: number | nu
   return (
     <LabLink lang={lang} onLang={setLang} state={state} gone={tr('gone')} onRetry={() => void load()}>
       {board && (
-        <LabPage title={tr('title', { lab: quoteClinic(board.labName) })} tab={`${board.clinicName} — ${board.labName}`} sub={<strong>{board.clinicName}</strong>}
+        <LabPage title={tr('title', { lab: labCalled(board.labName) })} tab={`${board.clinicName} — ${board.labName}`} sub={<strong>{board.clinicName}</strong>}
           actions={board.clinicPhone && <a className="btn" href={`tel:+${board.clinicPhone}`} title={formatPhone(board.clinicPhone)}><LabIcon name="phone" size={18} />{tr('call')}</a>}>
           <div className="lab-cols">
             <div className="lab-col">
