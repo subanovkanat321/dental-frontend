@@ -1188,6 +1188,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{patientId}/ortho/models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["models"];
+        put: operations["saveModel"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{patientId}/implants/{implantId}": {
         parameters: {
             query?: never;
@@ -15652,6 +15668,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{patientId}/ortho/models/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["deleteModel"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{patientId}/ortho/items/{id}": {
         parameters: {
             query?: never;
@@ -17823,6 +17855,31 @@ export interface components {
         };
         OrthoPlansView: {
             plan?: components["schemas"]["OrthoPlansPlan"];
+        };
+        OrthoModelsModelRequest: {
+            /** Format: date */
+            day?: string;
+            widths?: {
+                [key: string]: number;
+            };
+            upperSpace?: number;
+            lowerSpace?: number;
+            note?: string;
+        };
+        OrthoModelsModel: {
+            /** Format: int64 */
+            id: number;
+            /** Format: date */
+            day: string;
+            widths: {
+                [key: string]: number;
+            };
+            upperSpace?: number;
+            lowerSpace?: number;
+            note?: string;
+        };
+        OrthoModelsModels: {
+            items: components["schemas"]["OrthoModelsModel"][];
         };
         ImplantsChange: {
             elsewhere?: boolean;
@@ -31605,6 +31662,54 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrthoPlansView"];
+                };
+            };
+        };
+    };
+    models: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrthoModelsModels"];
+                };
+            };
+        };
+    };
+    saveModel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrthoModelsModelRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrthoModelsModels"];
                 };
             };
         };
@@ -57372,6 +57477,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrthoPlansView"];
+                };
+            };
+        };
+    };
+    deleteModel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrthoModelsModels"];
                 };
             };
         };

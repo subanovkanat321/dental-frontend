@@ -10,6 +10,7 @@ import {
   SIDES, SPRING_MATERIALS, SPRINGS, WIRE_MATERIALS,
   type Force, type Jaw, type Material, type OrthoItem, type OrthoKind, type OrthoLog, type Side, type Variant, type WireSize,
 } from './ortho'
+import { OrthoModelsSection } from './OrthoModels'
 import { OrthoPlanSection } from './OrthoPlan'
 import './ortho.css'
 
@@ -62,6 +63,7 @@ export function OrthoBlock({ patientId, readOnly, hint, appointmentId, offered =
         </div>
       ))}
       <OrthoPlanSection patientId={patientId} readOnly={readOnly} />
+      <OrthoModelsSection patientId={patientId} readOnly={readOnly} />
       <OrthoHistory items={items} patientId={patientId} readOnly={readOnly} />
     </section>
   )

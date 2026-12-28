@@ -3600,6 +3600,68 @@
         }
       }
     },
+    "/api/patients/{patientId}/ortho/models" : {
+      "get" : {
+        "tags" : [ "ortho-controller" ],
+        "operationId" : "models",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrthoModelsModels"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "ortho-controller" ],
+        "operationId" : "saveModel",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OrthoModelsModelRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrthoModelsModels"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/{patientId}/implants/{implantId}" : {
       "put" : {
         "tags" : [ "implant-controller" ],
@@ -36081,6 +36143,41 @@
         }
       }
     },
+    "/api/patients/{patientId}/ortho/models/{id}" : {
+      "delete" : {
+        "tags" : [ "ortho-controller" ],
+        "operationId" : "deleteModel",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrthoModelsModels"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/{patientId}/ortho/items/{id}" : {
       "delete" : {
         "tags" : [ "ortho-controller" ],
@@ -41300,6 +41397,68 @@
             "$ref" : "#/components/schemas/OrthoPlansPlan"
           }
         }
+      },
+      "OrthoModelsModelRequest" : {
+        "properties" : {
+          "day" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "widths" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "number"
+            }
+          },
+          "upperSpace" : {
+            "type" : "number"
+          },
+          "lowerSpace" : {
+            "type" : "number"
+          },
+          "note" : {
+            "type" : "string"
+          }
+        }
+      },
+      "OrthoModelsModel" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "day" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "widths" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "number"
+            }
+          },
+          "upperSpace" : {
+            "type" : "number"
+          },
+          "lowerSpace" : {
+            "type" : "number"
+          },
+          "note" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "day", "id", "widths" ]
+      },
+      "OrthoModelsModels" : {
+        "properties" : {
+          "items" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/OrthoModelsModel"
+            }
+          }
+        },
+        "required" : [ "items" ]
       },
       "ImplantsChange" : {
         "properties" : {

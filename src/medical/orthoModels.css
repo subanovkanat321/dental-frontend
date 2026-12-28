@@ -1,0 +1,26 @@
+/* «Расчёт моделей»: двенадцать полей на челюсть — в ряд, на телефоне по шесть (правая и левая сторона) */
+.ortho-models { display: grid; gap: 8px; justify-items: start; }
+.ortho-models > p { margin: 0; }
+.ortho-models ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; justify-self: stretch; }
+.ortho-model-row {
+  display: grid; gap: 2px; width: 100%; min-height: 44px; padding: 8px 12px; text-align: left; font: inherit; color: var(--text);
+  background: var(--accent-soft); border: 1px solid transparent; border-radius: 10px; cursor: pointer;
+}
+.ortho-model-row:hover { border-color: var(--accent); }
+.model-form { display: grid; gap: 12px; }
+.model-form > p { margin: 0; }
+.model-teeth { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.model-teeth legend { padding: 0 0 4px; font-weight: 600; }
+.model-teeth label { display: grid; gap: 2px; justify-items: center; font-size: 13px; color: var(--hint); }
+.model-teeth input { width: 100%; min-width: 0; min-height: 44px; padding: 0 2px; text-align: center; font-size: 16px; font-variant-numeric: tabular-nums; color: var(--text);
+  background: var(--field-bg, color-mix(in srgb, var(--accent) 6%, var(--card))); border: 1px solid transparent; border-radius: 10px; }
+.model-teeth input:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); background: var(--card); }
+.model-spaces { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: end; }
+.model-result { display: grid; gap: 6px; padding: 12px; border-radius: 12px; background: var(--sunken); }
+.model-result p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 12px; margin: 0; }
+.model-result [data-level=ok] { color: var(--ok-ink); }
+.model-result [data-level=small] { color: var(--wait-ink); }
+.model-result [data-level=big] { color: var(--bad-ink); }
+.model-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+@media (max-width: 640px) { .model-teeth { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+@media (max-width: 420px) { .model-spaces { grid-template-columns: minmax(0, 1fr); } }
