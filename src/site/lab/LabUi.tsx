@@ -3,11 +3,11 @@ import { useEffect, useId, type ReactNode } from 'react'
 import { useLab } from './labContext'
 import { LabIcon, type LabIconName } from './LabIcon'
 
-/** Экран кабинета: «назад», крупный заголовок, действия справа. tab — подпись вкладки браузера, если заголовка мало; fill — на компьютере ровно в окно (доска). */
-export function LabPage({ title, tab = `${title} — Tish`, sub, back, actions, fill = false, children }: { title: string; tab?: string; sub?: ReactNode; back?: { href: string; label: string }; actions?: ReactNode; fill?: boolean; children: ReactNode }) {
+/** Экран кабинета: «назад», крупный заголовок, действия справа. tab — подпись вкладки браузера, если заголовка мало; fill — на компьютере ровно в окно (доска); sheet — лист на печать: сама шапка не печатается. */
+export function LabPage({ title, tab = `${title} — Tish`, sub, back, actions, fill = false, sheet = false, children }: { title: string; tab?: string; sub?: ReactNode; back?: { href: string; label: string }; actions?: ReactNode; fill?: boolean; sheet?: boolean; children: ReactNode }) {
   useEffect(() => { document.title = tab }, [tab])
   return (
-    <div className={fill ? 'lab-page is-fill' : 'lab-page'}>
+    <div className={fill ? 'lab-page is-fill' : sheet ? 'lab-page is-sheet' : 'lab-page'}>
       <header className="lab-head">
         {back && <a className="lab-back" href={back.href}><LabIcon name="back" size={18} />{back.label}</a>}
         <div className="lab-head-row">

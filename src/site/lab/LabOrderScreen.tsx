@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { dateOf, formatPhone, timeOf, todayIn } from '../../lib/time'
 import { linkDayText, type LinkLang } from '../linkPage'
 import { appText } from './labAppTexts'
+import { blankText } from './labBlankTexts'
 import { nextStage, type Work } from './labData'
 import { LabIcon } from './LabIcon'
 import { LabOrderForm } from './LabOrderForm'
@@ -19,10 +20,12 @@ import type { OrderPage, useLabOrder } from './useLabOrder'
  * Пациента здесь нет — только код наряда. Статус сохраняется сразу, остальное — «Сохранить». Работу и сроки клиники лаборатория не
  * меняет; отменённый наряд — только слова об отмене, установленный — только чтение.
  */
-export function LabOrderScreen({ page, order, lang, back, clinicHref, onSaved, steps, team, children }: {
+export function LabOrderScreen({ page, order, lang, back, clinicHref, blankHref, onSaved, steps, team, children }: {
   page: OrderPage; order: ReturnType<typeof useLabOrder>; lang: LinkLang; back?: { href: string; label: string }
   /** Кабинет: клиника — ссылкой на её страницу */
   clinicHref?: string
+  /** Кабинет: бланк наряда с QR */
+  blankHref?: string
   onSaved?: (status?: OwnStatus) => void
   /** Кабинет: этапы работы подсказывают следующий шаг */
   steps?: Work['steps']
@@ -41,7 +44,8 @@ export function LabOrderScreen({ page, order, lang, back, clinicHref, onSaved, s
   return (
     <LabPage title={title} tab={`${title} — ${page.clinicName}`} back={back}
       sub={<>{clinicHref ? <a href={clinicHref}>{page.clinicName}</a> : <strong>{page.clinicName}</strong>}{page.sentOn && ` · ${ot('from', { date: linkDayText(lang, page.sentOn) })}`}{more && <><br />{more}</>}</>}
-      actions={<>{page.clinicPhone && call(page.clinicPhone, ot('call'))}{page.doctorPhone && call(page.doctorPhone, ot('callDoctor'))}</>}>
+      actions={<>{page.clinicPhone && call(page.clinicPhone, ot('call'))}{page.doctorPhone && call(page.doctorPhone, ot('callDoctor'))}
+        {blankHref && page.state === 'OPEN' && <a className="btn" href={blankHref}><LabIcon name="qr" size={18} />{blankText(lang)('blank')}</a>}</>}>
       {page.state === 'CANCELLED' ? <><LabCard title={ot('cancelled')} className="is-bad"><p>{ot('cancelledHint')}</p></LabCard>{children}</> : (
         <div className="lab-cols is-even is-order">
           <div className="lab-col">

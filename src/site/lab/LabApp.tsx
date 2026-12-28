@@ -9,9 +9,10 @@ import type { LinkLang } from '../linkPage'
 import { patchJson, sendSite } from '../web'
 import { appText } from './labAppTexts'
 import { LabClinicPage, LabClinics } from './LabClinics'
-import { LabContext, type Act, type LabContextValue, type Toast } from './labContext'
-import { allWorks, isLab, making, orderPath, unfinished, whenOf, withStage, type LabData, type Work } from './labData'
+import { LabContext, useLab, type Act, type LabContextValue, type Toast } from './labContext'
+import { allWorks, holds, isLab, making, orderPath, unfinished, whenOf, withStage, type LabData, type Work } from './labData'
 import { finishStages } from './labFinish'
+import { OwnBlank, TishBlank } from './LabBlank'
 import { LabHome } from './LabHome'
 import { LabIcon } from './LabIcon'
 import { LabInstallNote } from './LabInstall'
@@ -25,6 +26,7 @@ import { orderMessage, ownText, type OwnStatus } from './labOwnTexts'
 import { LabPricePage } from './LabPricePage'
 import { LabPrices } from './LabPrices'
 import { labRoute, type LabRoute } from './labRoute'
+import { LabScanned } from './LabScanned'
 import { LabSettings } from './LabSettings'
 import { LabEarned } from './LabEarned'
 import { LabTaskPage } from './LabTaskPage'
@@ -143,7 +145,7 @@ export function LabApp({ lang, onLang, data, offline, load, patch, onLogout }: {
         <main className="lab-main">
           {offline && <p className="lab-offline" role="status">{tr('offline')}</p>}
           {(page === 'home' || page === 'mine' && route.id == null) && <LabInstallNote />}
-          <Screen key={`${page}/${route.kind ?? ''}/${route.id ?? ''}/${route.number ?? ''}${route.edit ? '/edit' : ''}`} route={{ ...route, page }} items={items} name={name} about={about} onLogout={logout} onLang={onLang} />
+          <Screen key={`${page}/${route.kind ?? ''}/${route.id ?? ''}/${route.number ?? ''}${route.edit ? '/edit' : route.blank ? '/blank' : ''}`} route={{ ...route, page }} items={items} name={name} about={about} onLogout={logout} onLang={onLang} />
         </main>
         <LabTabs items={items} page={page} add={lab || !data.cabinet.technician} badge={data.techs.reduce((n, t) => n + t.proposed, 0) > 0} />
         {toast && (
@@ -161,11 +163,13 @@ export function LabApp({ lang, onLang, data, offline, load, patch, onLogout }: {
 }
 
 function Screen({ route, items, name, about, onLogout, onLang }: { route: LabRoute; items: NavItem[]; name: string; about: string; onLogout: () => void; onLang: (lang: LinkLang) => void }) {
+  const { data } = useLab()
   switch (route.page) {
     case 'orders':
       if (route.kind === 'new') return <LabNewOrder query={route.query} />
-      if (route.kind === 'own' && route.id != null) return <OwnOrderPage id={route.id} edit={route.edit ?? false} />
-      if (route.kind === 'tish' && route.id != null && route.number != null) return <TishOrderPage labId={route.id} number={route.number} />
+      if (route.kind != null && data.cabinet.technician && !holds(data, route)) return <LabScanned route={route} />
+      if (route.kind === 'own' && route.id != null) return route.blank ? <OwnBlank id={route.id} /> : <OwnOrderPage id={route.id} edit={route.edit ?? false} />
+      if (route.kind === 'tish' && route.id != null && route.number != null) return route.blank ? <TishBlank labId={route.id} number={route.number} /> : <TishOrderPage labId={route.id} number={route.number} />
       return <LabOrders query={route.query} />
     case 'clinics': return route.id != null && (route.kind === 'own' || route.kind === 'tish') ? <LabClinicPage kind={route.kind} id={route.id} /> : <LabClinics />
     case 'team': return route.id == null ? <LabTeam /> : <TechPage id={route.id} />

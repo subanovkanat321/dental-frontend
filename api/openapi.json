@@ -46059,6 +46059,10 @@
           "dueAt" : {
             "type" : "string",
             "format" : "time-local"
+          },
+          "orderId" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         },
         "required" : [ "clinicName", "id", "kind", "line", "live", "number", "proposed", "running", "spentMin", "status", "units", "urgent", "waiting", "work" ]

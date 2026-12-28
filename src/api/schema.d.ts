@@ -19780,6 +19780,8 @@ export interface components {
             spentMin: number;
             /** Format: time-local */
             dueAt?: string;
+            /** Format: int64 */
+            orderId?: number;
         };
         LabTeamViewsTechPage: {
             tech: components["schemas"]["LabTeamViewsTech"];

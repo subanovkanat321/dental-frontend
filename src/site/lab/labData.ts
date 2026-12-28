@@ -1,6 +1,6 @@
 import type { Schemas } from '../../api/client'
 import { addDays } from '../../lib/time'
-import { ownClinicHref, ownOrderHref, tishClinicHref, tishOrderHref } from './labRoute'
+import { ownClinicHref, ownOrderHref, tishClinicHref, tishOrderHref, type LabRoute } from './labRoute'
 import { matches } from './labListTexts'
 import { rest, STATUSES, workBrief, workLine, type OwnOrder, type OwnStatus } from './labOwnTexts'
 
@@ -47,6 +47,10 @@ export type Work = {
 
 /** Кабинет руководителя лаборатории, а не только техника: есть клиники Tish, свои клиники, техники или регистрация. */
 export const isLab = (c: Cabinet) => c.clinics.length > 0 || c.team
+
+/** Заказ этой лаборатории? Нет — по бланку его открыл техник, который здесь работает: ему нужно своё задание. */
+export const holds = ({ own, cabinet }: LabData, { kind, id }: LabRoute) =>
+  kind === 'own' ? own.orders.some((o) => o.id === id) : cabinet.clinics.some((c) => c.labId === id)
 
 export function allWorks(cabinet: Cabinet, own: Own): Work[] {
   const names = new Map(own.clients.map((c) => [c.id, c.name]))

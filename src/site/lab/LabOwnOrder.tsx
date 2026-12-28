@@ -6,6 +6,7 @@ import { whatsappUrl } from '../../lib/texts'
 import { dateOf, somText } from '../../lib/time'
 import { linkDayText } from '../linkPage'
 import { patchJson, sendSite, type SiteProblem } from '../web'
+import { blankText } from './labBlankTexts'
 import { useLab } from './labContext'
 import { LabIcon } from './LabIcon'
 import { LabOwnForm, type OrderDraft } from './LabOwnForm'
@@ -63,6 +64,7 @@ export function OwnOrderPage({ id, edit }: { id: number; edit: boolean }) {
         <a className="btn" href={`${ownOrderHref(o.id)}/edit`}><LabIcon name="edit" size={18} />{own('edit')}</a>
         <a className="btn" href={`#/orders/new?like=${o.id}`}><LabIcon name="repeat" size={18} />{tr('repeat')}</a>
         <a className="btn" href={`tel:+${client.phone}`}><LabIcon name="phone" size={18} />{own('call')}</a>
+        <a className="btn" href={`${ownOrderHref(o.id)}/blank`}><LabIcon name="qr" size={18} />{blankText(lang)('blank')}</a>
       </>}>
       <div className="lab-cols is-even is-order">
         <div className="lab-col">
