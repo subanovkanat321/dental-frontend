@@ -82,7 +82,7 @@ function open(ui: React.ReactElement, page?: string) {
   const lab: Schemas['LabView'] = { id: 5, name: 'Дент-Арт Проба', phone: '996555111222', archived: false, boardLink: false, notified: false, page }
   server.use(
     http.get('*/api/labs', () => HttpResponse.json([lab])),
-    http.get('*/api/labs/recent', () => HttpResponse.json({ labId: 5 } satisfies Schemas['LabControllerRecentLab'])),
+    http.get('*/api/labs/recent', () => HttpResponse.json({ labId: 5, labIds: [5] } satisfies Schemas['LabControllerRecentLab'])),
     http.get('*/web/labs/:code', () => HttpResponse.json({ code: 'dent-art', name: lab.name, phone: lab.phone!, photos: [], prices } satisfies Schemas['LabSitesSite'])),
     http.get('*/api/appointments/by-patient/:id', () => HttpResponse.json([])),
     http.post('*/api/lab-orders', save),

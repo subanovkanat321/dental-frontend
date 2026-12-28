@@ -1,4 +1,5 @@
-import { forTechnician, teethIn, worksIn } from './fromExpense'
+import type { Schemas } from '../api/client'
+import { forTechnician, matchOf, teethIn, withoutWork, worksIn } from './fromExpense'
 
 test('расход на техника — по статье: готовая и свои', () => {
   expect(['Зуботехническая лаборатория', 'Техник', 'лаборатория Дент'].every(forTechnician)).toBe(true)
@@ -10,7 +11,7 @@ test.each([
   ['мк 36', [{ kind: 'CROWN', kindNote: 'металлокерамика', teeth: '36' }]],
   ['26 м/к', [{ kind: 'CROWN', kindNote: 'металлокерамика', teeth: '26' }]],
   ['Коронка 11, 21 цирконий', [{ kind: 'CROWN', kindNote: 'цирконий', teeth: '11, 21' }]],
-  ['цирк. 46 на имплант', [{ kind: 'CROWN', kindNote: 'цирконий', teeth: '46' }]],
+  ['цирк. 46 на имплант', [{ kind: 'CROWN', kindNote: 'цирконий, на импланте', teeth: '46' }]],
   ['коронка на имплант 46 e.max', [{ kind: 'CROWN', kindNote: 'E-max, на импланте', teeth: '46' }]],
   ['мост 14-16', [{ kind: 'BRIDGE', kindNote: undefined, teeth: '14, 15, 16' }]],
   ['мост с 13 по 23 м.к', [{ kind: 'BRIDGE', kindNote: 'металлокерамика', teeth: '11, 12, 13, 21, 22, 23' }]],
@@ -39,4 +40,35 @@ test('зубы в тексте: диапазон соседних — все, ч
   expect(teethIn('28.12.2026 — 15 000 сом, 12 шт, 0.75 мм, 21 декабря')).toEqual([])
   expect(teethIn('55, 65 молочные; 19 и 90 — нет таких')).toEqual([55, 65])
   expect(teethIn('1645')).toEqual([])
+})
+
+const paid = (id: number, extra: Partial<Schemas['ExpensesExpense']> = {}): Schemas['ExpensesExpense'] =>
+  ({ id, amountSom: 1300, category: 'Зуботехническая лаборатория', comment: '16 зуба м.к', repeatMonthly: false, fromCash: false, ...extra })
+const work = (id: number, teeth: string, extra: Partial<Schemas['LabOrderView']> = {}): Schemas['LabOrderView'] => ({
+  id, patientId: 10, patientName: 'Бакыт Тестов', doctorId: 1, doctorName: 'Айгерим Садыкова', kind: 'CROWN', teeth, work: `Коронка ${teeth}`,
+  sentOn: '2026-11-04', dueOn: '2026-11-14', status: 'SENT', reworkCount: 0, overdue: false, paid: false, canMoney: true, canDelete: true,
+  createdAt: '2026-11-04T05:00:00Z', number: id, patientCode: 'П-0001', works: [{ kind: 'CROWN', teeth, quantity: 1, work: `Коронка ${teeth}` }], ...extra,
+})
+
+test('расходы без работы: на техника и ни с одной работой не связанные; работы не загрузились — никого не зовём', () => {
+  const list = [paid(1), paid(2), paid(3, { category: 'Доставка' })]
+  expect(withoutWork(list, [work(9, '16', { expenseId: 2 })]).map((x) => x.id)).toEqual([1])
+  expect(withoutWork(list, undefined)).toEqual([])
+  expect(withoutWork(undefined, [])).toEqual([])
+})
+
+test('работа уже записана без расхода: по сумме, нет такой — без суммы и с тем же зубом; не ясно — не угадываем', () => {
+  const same = work(1, '16', { priceSom: 1300 })
+  expect(matchOf(paid(5), [work(2, '16'), same])?.id).toBe(1)
+  // Сумму назвала лаборатория — тоже та же работа
+  expect(matchOf(paid(5), [work(2, '36', { labPriceSom: 1300 })])?.id).toBe(2)
+  // Две с одной суммой — решает зуб
+  expect(matchOf(paid(5), [work(3, '26', { priceSom: 1300 }), same])?.id).toBe(1)
+  expect(matchOf(paid(5, { comment: undefined }), [work(3, '26', { priceSom: 1300 }), same])).toBeUndefined()
+  // Без суммы — только если зуб тот же (или зуба в комментарии нет, а работа одна)
+  expect(matchOf(paid(5), [work(4, '26')])).toBeUndefined()
+  expect(matchOf(paid(5), [work(4, '16')])?.id).toBe(4)
+  expect(matchOf(paid(5, { comment: 'технику' }), [work(4, '26')])?.id).toBe(4)
+  // У работы уже свой расход или другая сумма — это не она
+  expect(matchOf(paid(5), [{ ...same, expenseId: 8 }, work(6, '16', { priceSom: 2000 })])).toBeUndefined()
 })

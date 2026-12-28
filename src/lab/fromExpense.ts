@@ -80,7 +80,7 @@ export function worksIn(comment?: string | null): ReadWork[] {
   if (!text.trim()) return []
   const word = (list: [RegExp, string][]) => list.find(([re]) => re.test(text))?.[1]
   const material = word(MATERIALS)
-  const implant = /имплант/.test(text) ? 'на импланте' : undefined
+  const crown = [material, /имплант/.test(text) && 'на импланте'].filter(Boolean).join(', ') || undefined
   const ortho = isOrtho(text)
   const kinds = ortho ? [] : NAMED.filter(([, re]) => re.test(text)).map(([kind]) => kind)
   const teeth = teethIn(text, kinds.includes('BRIDGE')).join(', ')
@@ -88,12 +88,12 @@ export function worksIn(comment?: string | null): ReadWork[] {
     const jaws = [/верх|в\/ч/.test(text) && 'верх', /низ|нижн|н\/ч/.test(text) && 'низ'].filter(Boolean)
     return [{ kind: 'ORTHO', kindNote: [applianceOf(text)!.name, ...jaws].join(', '), teeth }]
   }
-  if (!kinds.length) return material || teeth ? [{ kind: material ? 'CROWN' : undefined, kindNote: material, teeth }] : []
+  if (!kinds.length) return material || teeth ? [{ kind: material ? 'CROWN' : undefined, kindNote: material && crown, teeth }] : []
   return kinds.map((kind) => ({
     kind, teeth,
     kindNote: kind === 'DENTURE' ? word(DENTURES)
       : kind === 'INLAY' ? (/культ/.test(text) ? 'культевая' : kinds.length > 1 ? undefined : material)
-        : kind === 'SPLINT' ? undefined : [material, implant].filter(Boolean).join(', ') || undefined,
+        : kind === 'SPLINT' ? undefined : crown,
   }))
 }
 

@@ -22,6 +22,7 @@ import { daysOf, totalOf } from './labPriceList'
 import { useLabOrders, useLabs, useLabSite, usePay, useRecentLab, useSaveLab, useSaveOrder, useVisits, type Expense, type Lab, type LabKind, type LabOrder, type LabStatus } from './api'
 import { matchOf, type ReadWork } from './fromExpense'
 import { orthoName } from './ortho'
+import { paidLast, rememberPaid } from './payHabit'
 import { LAB_MARK, clinicName, dayText, fittingText, named, orderText, seesLabMoney, technicianPhone, tishInvite, worksOf } from './text'
 import { WorkEditor } from './LabWorks'
 import { FromExpense, LabChips, WherePick } from './ShortOrder'
@@ -105,8 +106,7 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
   const futureVisit = preset?.appointment && planned && preset.appointment.startAt > new Date().toISOString() ? preset.appointment.id : undefined
   const [fitting, setFitting] = useState<number | ''>(order?.fittingAppointmentId ?? futureVisit ?? '')
   const [ownPrice, setPrice] = useState<string | null>(order ? String(order.priceSom ?? '') : source ? String(source.amountSom) : null)
-  // «Уже заплатили» — расход запишется вместе с работой
-  const [paidNow, setPaidNow] = useState(short && !source)
+  const [ownPaid, setPaid] = useState<boolean | null>(null)
   const [note, setNote] = useState(order?.note ?? source?.comment ?? '')
   // Для лаборатории (V338): комментарий, пол/возраст (только если впишут сами) и телефон врача для связи
   const [labNote, setLabNote] = useState(order?.labNote ?? '')
@@ -128,6 +128,8 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
   const card = usePatientCard(doctorPicked ? undefined : patient?.id)
   const suggested = card.data && (activeUpcoming(card.data)[0]?.doctorId ?? treatingDoctorId(card.data) ?? card.data.past?.[0]?.doctorId)
   const doctorId = !doctorPicked && suggested != null && doctors.some((d) => d.id === suggested) ? suggested : ownDoctorId
+  // «Уже заплатили» — расход запишется вместе с работой. Не отвечали — как в прошлый раз, а впервые: короткая форма вместо расхода — да
+  const paidNow = ownPaid ?? paidLast(doctorId) ?? Boolean(preset?.short)
   const save = useSaveOrder()
   // Новая лаборатория, набранная в форме, но ещё не добавленная: «Сохранить» сохранит её сам
   const saveLab = useSaveLab()
@@ -199,6 +201,7 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
   }
   const submit = (then: 'save' | 'send') => {
     if (blocked || !patient) return
+    if (asksPaid) rememberPaid(doctorId, paidNow)
     if (labDraft) {
       // Сначала лаборатория (ошибки — под её полями), потом сам заказ
       saveLab.mutate({ body: labDraft }, {
@@ -215,13 +218,13 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
   const withLab = chosenLab !== 0 || labDraft != null
   const canSend = !order && where === 'SENT' && withLab
   const unnamed = works.find((w) => w.kind && named(w.kind) && !(w.kind === 'ORTHO' ? orthoName(w.kindNote) : w.kindNote.trim()))
-  // «Уже заплатили» можно только тому, кто видит деньги, и только у новой работы без своего расхода
-  const payNow = !order && !source && money && paidNow
+  // «Уже заплатили?» — у новой работы с суммой и без своего расхода; без суммы платить нечего
+  const asksPaid = !order && !source && money && Number(price) > 0
+  const payNow = asksPaid && paidNow
   // Почему сохранить нельзя — словами над кнопками, а не серой кнопкой без объяснения
   const missing = !patient ? 'Выберите пациента'
     : works.some((w) => !w.kind) ? 'Выберите, что делает техник'
-      : unnamed ? (unnamed.kind === 'ORTHO' ? 'Выберите аппарат или впишите свой' : 'Напишите, какая работа')
-        : payNow && !(Number(price) > 0) ? 'Впишите сумму — или выберите «Заплатим потом»' : null
+      : unnamed ? (unnamed.kind === 'ORTHO' ? 'Выберите аппарат или впишите свой' : 'Напишите, какая работа') : null
   const blocked = save.isPending || saveLab.isPending || missing != null
   const setWork = (i: number) => (w: WorkDraft) => {
     const next = works.map((x, j) => (j === i ? w : x))
@@ -314,10 +317,10 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
         <input aria-label="Цена технику, сом" inputMode="numeric" value={price} disabled={Boolean(order?.paid)} autoComplete="off" onChange={(e) => setPrice(e.target.value.replace(/\D/g, ''))} />
         {ownPrice == null && priced != null && <span className="hint small">По прайсу лаборатории</span>}
         {order?.paid && <span className="hint small">{order.expenseId != null ? 'Оплачено. Поправите сумму расхода — изменится и цена.' : 'Оплачено. Чтобы изменить цену, сначала отмените оплату.'}</span>}</label>
-      {!order && (
+      {asksPaid && (
         <div className="chips-pick" role="group" aria-label="Оплата технику">
-          <button type="button" className="chip" aria-pressed={paidNow} onClick={() => setPaidNow(true)}>Уже заплатили</button>
-          <button type="button" className="chip" aria-pressed={!paidNow} onClick={() => setPaidNow(false)}>Заплатим потом</button>
+          <button type="button" className="chip" aria-pressed={paidNow} onClick={() => setPaid(true)}>Уже заплатили</button>
+          <button type="button" className="chip" aria-pressed={!paidNow} onClick={() => setPaid(false)}>Заплатим потом</button>
         </div>
       )}
       {payNow && <p className="hint small">Расход запишется сам, сегодняшним днём.</p>}

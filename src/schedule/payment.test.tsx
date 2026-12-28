@@ -265,11 +265,12 @@ test('«Снять отметку оплаты» — отдельной кноп
   confirm.mockRestore()
 })
 
-test('карточка приёма: «Расход по пациенту (техник)» — расход на врача приёма', async () => {
+test('карточка приёма: «Другой расход по пациенту» — не на техника: на врача приёма, статьи техника здесь нет', async () => {
   backend(appointment(10, 2, '10:00', 'Бакыт М.', { status: 'DONE', version: 1 }), () => ({}))
   let expense: Record<string, unknown> | null = null
   server.use(
     http.get('*/api/patients/:id/expenses', () => HttpResponse.json(expense ? [{ id: 1, ...expense }] : [])),
+    http.get('*/api/expenses/categories', () => HttpResponse.json({ standard: ['Зуботехническая лаборатория', 'Доставка'], own: [] })),
     http.post('*/api/expenses', async ({ request }) => {
       expense = (await request.json()) as Record<string, unknown>
       return HttpResponse.json({ id: 1, ...expense }, { status: 201 })
@@ -279,17 +280,23 @@ test('карточка приёма: «Расход по пациенту (те�
   const panel = await card()
   // Руководитель на чужом приёме (врач — Дастан): «Приём» свёрнут строкой — раскрываем
   await expand(await within(panel).findByRole('region', { name: 'Приём' }))
-  // Расход техника — врачу часто: строкой «Расход (техник, лаборатория)» в «Приёме», не под «Ещё»
-  await expand(await within(panel).findByRole('region', { name: 'Расход по пациенту (техник, лаборатория)' }))
-  await userEvent.click(await within(panel).findByRole('button', { name: '💸 Расход по пациенту (техник)' }))
-  const form = within(panel).getByRole('form', { name: 'Расход по пациенту' })
+  await expand(await within(panel).findByRole('region', { name: 'Техник и лаборатория' }))
+  await userEvent.click(await within(panel).findByRole('button', { name: 'Другой расход по пациенту' }))
+  const form = within(panel).getByRole('form', { name: 'Другой расход по пациенту' })
   await userEvent.type(within(form).getByLabelText('Сумма, сом'), '4500')
-  await userEvent.type(within(form).getByLabelText(/Комментарий/), 'коронка')
+  await userEvent.type(within(form).getByLabelText(/Комментарий/), 'срочно')
+  // Статью выбирают: на техника — это «＋ Работа технику», второго пути к ней нет
+  expect(within(form).getByRole('button', { name: 'Добавить расход' })).toBeDisabled()
+  await userEvent.click(within(form).getByRole('combobox', { name: 'Статья' }))
+  const names = within(screen.getByRole('listbox', { name: 'Статья' })).getAllByRole('option').map((o) => o.textContent)
+  expect(names).toContain('Доставка')
+  expect(names).not.toContain('Зуботехническая лаборатория')
+  await userEvent.click(screen.getByRole('option', { name: 'Доставка' }))
   // Чей расход — видно: по умолчанию врач приёма
   expect(within(form).getByRole('combobox', { name: 'Чей расход' })).toHaveTextContent('Дастан Т.')
   await userEvent.click(within(form).getByRole('button', { name: 'Добавить расход' }))
-  expect(await within(panel).findByText(/Расходы по пациенту:/)).toHaveTextContent(/4\s500 сом/)
-  expect(expense).toMatchObject({ amountSom: 4500, category: 'Зуботехническая лаборатория', comment: 'коронка', doctorId: 2 })
+  expect(await within(panel).findByText(/Другие расходы по пациенту:/)).toHaveTextContent(/4\s500 сом/)
+  expect(expense).toMatchObject({ amountSom: 4500, category: 'Доставка', comment: 'срочно', doctorId: 2 })
 })
 
 test('карточка приёма: расход техника отметили ошибочно — «изменить»: сумма и статья; «Удалить расход»', async () => {
@@ -312,8 +319,8 @@ test('карточка приёма: расход техника отметил�
   renderApp()
   const panel = await card()
   await expand(await within(panel).findByRole('region', { name: 'Приём' }))
-  await expand(await within(panel).findByRole('region', { name: 'Расход по пациенту (техник, лаборатория)' }))
-  const expenses = await within(panel).findByRole('list', { name: 'Расходы по пациенту' })
+  await expand(await within(panel).findByRole('region', { name: 'Техник и лаборатория' }))
+  const expenses = await within(panel).findByRole('list', { name: 'Расходы на техника без работы' })
   expect(expenses).toHaveTextContent(/45\s000 сом/)
   await userEvent.click(within(expenses).getByRole('button', { name: /^Изменить расход/ }))
   const form = within(panel).getByRole('form', { name: 'Исправить расход' })
@@ -322,12 +329,12 @@ test('карточка приёма: расход техника отметил�
   await userEvent.clear(within(form).getByLabelText('Статья'))
   await userEvent.type(within(form).getByLabelText('Статья'), 'Техник')
   await userEvent.click(within(form).getByRole('button', { name: 'Сохранить' }))
-  expect(await within(panel).findByText(/Расходы по пациенту:/)).toHaveTextContent(/4\s500 сом/)
+  await waitForSlow(() => expect(within(panel).getByRole('list', { name: 'Расходы на техника без работы' })).toHaveTextContent('4 500 сом'))
   expect(sent).toMatchObject({ amountSom: 4500, category: 'Техник', comment: 'коронка' })
 
-  await userEvent.click(within(within(panel).getByRole('list', { name: 'Расходы по пациенту' })).getByRole('button', { name: /^Изменить расход/ }))
+  await userEvent.click(within(within(panel).getByRole('list', { name: 'Расходы на техника без работы' })).getByRole('button', { name: /^Изменить расход/ }))
   await userEvent.click(within(within(panel).getByRole('form', { name: 'Исправить расход' })).getByRole('button', { name: 'Удалить расход' }))
-  await waitForSlow(() => expect(within(panel).queryByText(/Расходы по пациенту:/)).not.toBeInTheDocument())
+  await waitForSlow(() => expect(within(panel).queryByRole('list', { name: 'Расходы на техника без работы' })).not.toBeInTheDocument())
   vi.restoreAllMocks()
 })
 

@@ -34,7 +34,7 @@ function backend(labs = [lab(5, 'Дент-Арт Проба', 'dent-art')]) {
   }
   server.use(
     http.get('*/api/labs', () => HttpResponse.json(labs)),
-    http.get('*/api/labs/recent', () => HttpResponse.json({ labId: 5 } satisfies Schemas['LabControllerRecentLab'])),
+    http.get('*/api/labs/recent', () => HttpResponse.json({ labId: 5, labIds: [5] } satisfies Schemas['LabControllerRecentLab'])),
     http.get('*/web/labs/:code', () => HttpResponse.json(site)),
     http.get('*/api/appointments/by-patient/:id', () => HttpResponse.json([])),
     http.post('*/api/lab-orders', save),

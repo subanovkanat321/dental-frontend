@@ -17,7 +17,7 @@ import { ExpenseLine } from './ExpenseLine'
 import { forTechnician, orderFrom, withoutWork } from './fromExpense'
 import { LabOrderDialog } from './LabOrderDialog'
 import { LabRow } from './LabRow'
-import { STATUS, technicianPhone, technicianText, waiting } from './text'
+import { STATUS, dueDayText, technicianPhone, technicianText, waiting } from './text'
 import { useLabActions } from './useLabActions'
 import './lab.css'
 
@@ -28,6 +28,17 @@ type Me = Schemas['BookingViewsMe']
 const OLD = 3
 
 const sumOf = (list: readonly number[]) => list.reduce((sum, x) => sum + x, 0)
+
+/** Что с работами сейчас — словами в свёрнутой строке: «Коронка 36 — пришла», «Мост 14, 15, 16 — у техника, срок 14 нояб», «у техника 2, пришла 1». */
+function now(orders: readonly LabOrder[]): string | null {
+  const active = orders.filter((o) => o.status !== 'FITTED')
+  const [one] = active
+  if (!one) return null
+  if (active.length === 1) return `${one.work} — ${waiting(one) ? `у техника, срок ${dueDayText(one)}` : 'пришла'}`
+  const ready = active.filter((o) => !waiting(o)).length
+  return [active.length - ready ? `у техника ${active.length - ready}` : null, ready ? `${plural(ready, 'пришла', 'пришли', 'пришли')} ${ready}` : null]
+    .filter(Boolean).join(', ')
+}
 
 /**
  * «Техник и лаборатория» в карточке приёма и в «Деньгах» пациента (2026-12-28, владелец: «тут только расход пишется? расход технику
@@ -78,10 +89,7 @@ export function PatientTechnician({ me, patient, appointment: a, doctorId, money
   const total = sumOf(orders.map((o) => o.priceSom ?? 0)) + sumOf(loose.map((x) => x.amountSom))
   const owed = sumOf(orders.map((o) => (o.paid ? 0 : o.priceSom ?? 0)))
   const meta = total ? somText(total) : orders.length ? `${orders.length} ${plural(orders.length, 'работа', 'работы', 'работ')}` : list.data && (!money || spent.data) ? 'нет' : undefined
-  const sub = [
-    ...here.filter((o) => o.status === 'READY').map((o) => `${o.work} пришла`),
-    owed ? `не оплачено ${somText(owed)}` : null,
-  ].filter(Boolean).join(' · ')
+  const sub = [now(orders), owed ? `не оплачено ${somText(owed)}` : null].filter(Boolean).join(' · ')
 
   const alerts = here.some(waiting) || unassigned.length > 0 ? (
     <section className="appt-lab" aria-label="Лаборатория на этот приём">
