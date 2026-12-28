@@ -9,10 +9,11 @@ import { whatsappUrl } from '../../lib/texts'
 import { dateOf, formatPhone, somText, todayIn } from '../../lib/time'
 import { getJson, useSiteLang } from '../web'
 import { appText, shortDay } from './labAppTexts'
+import { dueFirst } from './labData'
 import { LabIcon } from './LabIcon'
 import { LabLink, LinkRow, type LinkState } from './LabLink'
 import { LabGroup } from './LabList'
-import { ownText, workLine } from './labOwnTexts'
+import { hasBreakdown, ownText, workLine, workSum, workText } from './labOwnTexts'
 import { DueBadge } from './LabStage'
 import { LabCard, LabEmpty, LabPage } from './LabUi'
 
@@ -46,7 +47,7 @@ export function LabClientPage({ token }: { token: string }) {
 
   const orders = page?.orders ?? []
   const ready = orders.filter((o) => o.status === 'DONE' || o.status === 'FITTING_READY')
-  const working = orders.filter((o) => o.status === 'ACCEPTED' || o.status === 'IN_WORK').sort((a, b) => (a.dueOn ?? '9999').localeCompare(b.dueOn ?? '9999'))
+  const working = orders.filter((o) => o.status === 'ACCEPTED' || o.status === 'IN_WORK').sort(dueFirst)
   // Неоплаченное отданное — первым: из него складывается «К оплате»
   const closed = orders.filter((o) => o.status === 'SHIPPED').sort((a, b) => Number(owes(b)) - Number(owes(a)) || b.statusAt.localeCompare(a.statusAt))
   const paid = (o: Order) => {
@@ -55,9 +56,16 @@ export function LabClientPage({ token }: { token: string }) {
     if (o.paidSom > 0) return <span className={owes(o) ? 'li-sum is-owed num' : 'li-sum num'}>{tr('paidPart', { paid: somText(o.paidSom), rest: somText(o.priceSom - o.paidSom) })}</span>
     return <span className="li-sum num">{somText(o.priceSom)}{owes(o) && <b className="is-owed"> · {tr('unpaid')}</b>}</span>
   }
+  /** Несколько работ или одна в нескольких штуках — строками, с расчётом: из чего сложилась сумма. */
+  const works = (o: Order) => o.works.length === 1 && !hasBreakdown(o.works) ? workLine(o) : (
+    <ul className="lab-worklines">
+      {o.mark && <li className="hint">{o.mark}</li>}
+      {o.works.map((w, i) => <li key={i}><span>{workText(w)}</span>{workSum(w) && <small className="num">{workSum(w)}</small>}</li>)}
+    </ul>
+  )
   const row = (o: Order) => (
-    <LinkRow key={o.number} lang={lang} number={o.number} work={workLine(o)} stage={o.status}>
-      {o.status === 'DONE' || o.status === 'SHIPPED' ? <span>{shortDay(lang, dateOf(o.statusAt))}</span> : <DueBadge lang={lang} today={today} dueOn={o.dueOn} />}
+    <LinkRow key={o.number} lang={lang} number={o.number} work={works(o)} stage={o.status}>
+      {o.status === 'DONE' || o.status === 'SHIPPED' ? <span>{shortDay(lang, dateOf(o.statusAt))}</span> : <DueBadge lang={lang} today={today} dueOn={o.dueOn} dueAt={o.dueAt} />}
       {paid(o)}
     </LinkRow>
   )

@@ -5,7 +5,7 @@ import { http, HttpResponse } from 'msw'
 import type { Schemas } from '../../api/client'
 import { labInvite } from '../../lib/labInvite'
 import { addDays, todayIn } from '../../lib/time'
-import { fakeLab, LAB_TOKEN, labOrder, openLab, tishClinic, tishOrder, warmLab } from '../../test/lab'
+import { fakeLab, LAB_TOKEN, labOrder, openLab, plain, tishClinic, tishOrder, warmLab } from '../../test/lab'
 import { server } from '../../test/server'
 import { waitForSlow } from '../../test/wait'
 
@@ -208,9 +208,10 @@ test('Клиника по ссылке: сколько к оплате, что �
   server.use(http.get(`*/web/l/client/${LAB_TOKEN}`, () => HttpResponse.json({
     clientName: 'Улыбка', labName: 'Проба-Лаб', labPhone: '996700000971', dueSom: 6000,
     orders: [
-      { number: 4, work: 'Коронка', teeth: '36', priceSom: 6000, paidSom: 0, paid: false, status: 'DONE', statusAt: '2026-11-10T06:00:00Z' },
-      { number: 5, work: 'Мост', dueOn: '2026-11-12', priceSom: 9000, paidSom: 0, paid: false, status: 'IN_WORK', statusAt: '2026-11-10T06:00:00Z' },
-      { number: 3, work: 'Винир', priceSom: 5000, paidSom: 5000, paid: true, status: 'SHIPPED', statusAt: '2026-11-08T06:00:00Z' },
+      { number: 4, work: 'Коронка', teeth: '36', priceSom: 6000, paidSom: 0, paid: false, status: 'DONE', statusAt: '2026-11-10T06:00:00Z', works: [{ work: 'Коронка', teeth: '36' }] },
+      { number: 5, work: 'Мост', mark: 'К-7', dueOn: '2026-11-12', dueAt: '15:00:00', priceSom: 26000, paidSom: 0, paid: false, status: 'IN_WORK', statusAt: '2026-11-10T06:00:00Z',
+        works: [{ work: 'Мост', teeth: '35, 36, 37', shade: 'A2', units: 3, unitSom: 7000 }, { work: 'Винир', teeth: '11', units: 1, unitSom: 5000 }] },
+      { number: 3, work: 'Винир', priceSom: 5000, paidSom: 5000, paid: true, status: 'SHIPPED', statusAt: '2026-11-08T06:00:00Z', works: [{ work: 'Винир' }] },
     ],
   } satisfies Schemas['LabClientViewsClientPage'])))
   openLab(`#c.${LAB_TOKEN}`)
@@ -218,7 +219,10 @@ test('Клиника по ссылке: сколько к оплате, что �
   expect(screen.getByRole('region', { name: 'К оплате' })).toHaveTextContent(/6\s000 сом/)
   expect(screen.getByRole('region', { name: 'Готово — можно забрать' })).toHaveTextContent(/Коронка, 36.*6\s000 сом · не оплачено/)
   // За то, что ещё делают, денег пока не просим
-  expect(screen.getByRole('region', { name: 'В работе' })).toHaveTextContent(/Мост.*Завтра.*9\s000 сом(?! · не)/)
+  const working = screen.getByRole('region', { name: 'В работе' })
+  expect(working).toHaveTextContent(/Завтра, 15:00.*26\s000 сом(?! · не)/)
+  // Несколько работ — строками, с расчётом: из чего сложилась сумма
+  expect(within(working).getAllByRole('listitem').slice(1).map((li) => plain(li.textContent!))).toEqual(['К-7', 'Мост, 35, 36, 37, A23 × 7 000 = 21 000 сом', 'Винир, 115 000 сом'])
   expect(screen.getByRole('region', { name: 'Отдано' })).toHaveTextContent(/5\s000 сом · оплачено/)
   const join = screen.getByRole('link', { name: 'Подключить клинику' })
   expect(join).toHaveAttribute('href', '/start?from=lab')

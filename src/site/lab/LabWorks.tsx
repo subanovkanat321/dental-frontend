@@ -5,14 +5,14 @@ import { useLab } from './labContext'
 import { making, nextStage, type Work } from './labData'
 import { LabIcon } from './LabIcon'
 import { shortClinic, shortNames } from './labName'
-import { orderMessage, ownText } from './labOwnTexts'
+import { hourOf, orderMessage, ownText } from './labOwnTexts'
 import { DueBadge, StageBadge } from './LabStage'
 import { stageText } from './labStageTexts'
 
 /** Срок строки. Готовой работе он уже не важен. */
 function DueChip({ work: w }: { work: Work }) {
   const { lang, today } = useLab()
-  return making(w) ? <DueBadge lang={lang} today={today} dueOn={w.dueOn} /> : null
+  return making(w) ? <DueBadge lang={lang} today={today} dueOn={w.dueOn} dueAt={w.dueAt} /> : null
 }
 
 /** Следующий шаг одним нажатием. Своему заказу — сразу с набранным сообщением клинике в WhatsApp, наряду Tish — клиника увидит сама. */
@@ -83,7 +83,7 @@ function ClinicName({ work: w }: { work: Work }) {
 export function WorkRow({ work: w, clinic = true }: { work: Work; clinic?: boolean }) {
   const { lang } = useLab()
   const sum = sumText(w, lang)
-  const what = <><span className="li-cut">{w.work}</span>{w.rework && <em className="lab-rework">{ownText(lang)('reworked')}</em>}</>
+  const what = <><span className="li-cut" title={w.work === w.brief ? undefined : w.work}>{w.brief}</span>{w.rework && <em className="lab-rework">{ownText(lang)('reworked')}</em>}</>
   return (
     <li className={nextStage(w) || (w.steps && making(w)) ? 'lab-item' : 'lab-item is-closed'}>
       <a className="lab-item-link" href={w.href}>
@@ -114,7 +114,7 @@ export function DayCard({ work: w }: { work: Work }) {
       <a href={w.href}>
         <span className="lab-kcard-clinic">{w.clinic}</span>
         <span>{w.work}</span>
-        <span className="lab-daycard-foot"><span className="num">№ {w.number}</span><span className="lab-daycard-stage">{stageName(lang, w.stage, true)}</span></span>
+        <span className="lab-daycard-foot"><span className="num">№ {w.number}{w.dueAt && ` · ${hourOf(w.dueAt)}`}</span><span className="lab-daycard-stage">{stageName(lang, w.stage, true)}</span></span>
       </a>
     </li>
   )

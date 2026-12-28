@@ -13,11 +13,11 @@ import { OrderTeam } from './LabOrderTeam'
 import { LabOwnPay } from './LabOwnPay'
 import { LabOwnRework } from './LabOwnRework'
 import { LabOwnWork } from './LabOwnWork'
-import { orderMessage, ownText, rest, type OwnOrder, type OwnStatus } from './labOwnTexts'
+import { orderMessage, ownText, rest, workLine, type OwnOrder, type OwnStatus } from './labOwnTexts'
 import { ownClinicHref, ownOrderHref } from './labRoute'
 import { Stepper } from './LabStage'
 import { LabCard, LabEmpty, LabPage } from './LabUi'
-import { unitsOf } from './labUnits'
+import { ownUnits } from './labUnits'
 
 /** «Новый заказ» и правка: одна форма (LabOwnForm). ?like=12 — повторить заказ, ?client=5 — сразу эта клиника. */
 export function LabNewOrder({ query, was }: { query?: URLSearchParams; was?: OwnOrder }) {
@@ -67,12 +67,12 @@ export function OwnOrderPage({ id, edit }: { id: number; edit: boolean }) {
       <div className="lab-cols is-even is-order">
         <div className="lab-col">
           <LabCard title={own('status')} className="is-status">
-            <Stepper lang={lang} today={today} busy={busy} stage={o.status} dueOn={o.dueOn} onPick={(s) => void move(w, s)} />
+            <Stepper lang={lang} today={today} busy={busy} stage={o.status} dueOn={o.dueOn} dueAt={o.dueAt} onPick={(s) => void move(w, s)} />
             {(o.status === 'DONE' || o.status === 'SHIPPED' || o.status === 'FITTING_READY') && (returning
               ? <LabOwnRework lang={lang} busy={busy} onCancel={() => setReturning(false)} onSave={(dueOn) => void act(() => sendSite('POST', `${path}/rework`, { dueOn })).then((ok) => { if (ok) setReturning(false) })} />
               : <button type="button" className="btn lab-start-btn" onClick={() => setReturning(true)}><LabIcon name="comeback" size={18} />{own('rework')}</button>)}
           </LabCard>
-          <OrderTeam path={path} lang={lang} units={unitsOf(o)} open={o.status !== 'SHIPPED'} stamp={`${o.status}/${w.steps?.done}/${o.work}`} onTeam={() => go('#/team')} />
+          <OrderTeam path={path} lang={lang} units={ownUnits(o.works)} open={o.status !== 'SHIPPED'} stamp={`${o.status}/${w.steps?.done}/${workLine(o)}`} onTeam={() => go('#/team')} />
           <LabOwnWork lang={lang} job={o} more={[[tr('created'), linkDayText(lang, dateOf(o.createdAt))]]} />
         </div>
         <div className="lab-col">

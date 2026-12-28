@@ -19,6 +19,13 @@ test('Есть только прайс или только прошлый зак
   expect(unitPrices(own({ prices: [labPrice('Коронка')] }), 3, 'Коронка')).toEqual([])
 })
 
+test('Прошлая цена — из расшифровки заказа: у каждой работы своя; без цены — смотрим заказ раньше', () => {
+  const crowns = { work: 'Коронка', teeth: '36, 46', units: 2, unitSom: 6000 }
+  const lab = own({ orders: [labOrder({ id: 9, works: [crowns, { work: 'Винир', units: 1, unitSom: 8000 }], priceSom: 20000 }), labOrder({ id: 10, works: [{ work: 'Винир', units: 1 }], priceSom: undefined })] })
+  expect(unitPrices(lab, 3, 'Коронка')).toEqual([{ from: 'client', each: 6000 }])
+  expect(unitPrices(lab, 3, 'винир')).toEqual([{ from: 'client', each: 8000 }])
+})
+
 test('Прайс и прошлая цена расходятся: первой — названная позже; чужая клиника не считается', () => {
   const lab = (since: string) => own({ prices: [labPrice('Коронка', 9000, 5, since)], orders: [labOrder({ priceSom: 6000, createdAt: '2026-11-10T05:00:00Z' })] })
   expect(unitPrices(lab(before), 3, 'Коронка').map((p) => p.from)).toEqual(['client', 'price'])

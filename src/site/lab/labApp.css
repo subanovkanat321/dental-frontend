@@ -68,7 +68,7 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 .lab-empty-ico { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 20px; background: var(--accent-soft); color: var(--accent); }
 .lab-big { font: 700 2rem/1.15 var(--display) !important; }
 .lab-start-btn { justify-self: start; }
-.lab-app .lab-quiet { justify-self: start; border-color: transparent; background: none; color: var(--s-late); }
+.lab-app .lab-quiet { justify-self: start; border-color: transparent; background: none; color: var(--s-late); } .lab-workcard .lab-quiet { margin-left: -16px; }
 .lab-tip { background: rgba(255, 255, 255, .6); box-shadow: none; border: 1px dashed var(--line-strong); }
 .lab-tip h2 { font-size: 1rem; }
 
@@ -239,6 +239,7 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 .lab-order-works { display: grid; counter-reset: lab-work; }
 .lab-order-works li { display: grid; gap: 2px; padding: 10px 0; border-top: 1px solid var(--separator); counter-increment: lab-work; overflow-wrap: anywhere; } .lab-order-works li:first-child { border-top: 0; }
 .lab-order-works li strong::before { content: counter(lab-work) ". "; } .lab-order-works li span { color: var(--hint); }
+.lab-order-works li[aria-current] { margin: 0 -12px; padding-inline: 12px; border-color: transparent; border-radius: 14px; background: var(--accent-soft); } .lab-order-works li[aria-current] + li { border-color: transparent; } .lab-order-works li[aria-current] span { color: inherit; }
 
 /* Задания техников (V554) и выплаты */
 .lab-board { display: grid; } .lab-board li + li { border-top: 1px solid var(--separator); }
@@ -349,7 +350,22 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 .lab-shade-row button { min-height: 44px; padding: 0; border: 1px solid rgba(90, 70, 30, .18); border-radius: 11px; background: linear-gradient(165deg, rgba(255, 255, 255, .55), transparent 55%), var(--shade); color: #4A3B1E; font: 600 .87rem var(--ui); cursor: pointer; }
 .lab-shade-row button[aria-pressed=true] { border-color: transparent; outline: 3px solid var(--accent); color: #0F2A30; font-weight: 700; }
 
+/* Несколько работ в заказе (V567): открыта одна, остальные — строками; итог — под ними */
+.lab-workcard { scroll-margin-top: 84px; }
+.lab-sections { display: flex; gap: 6px; margin: 0 -18px; padding: 2px 18px; overflow-x: auto; scrollbar-width: none; } .lab-sections::-webkit-scrollbar { display: none; }
+.lab-sections button { flex: none; min-height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: var(--hint); font: 600 .95rem var(--ui); cursor: pointer; }
+.lab-sections button[aria-pressed=true] { background: var(--accent-soft); color: var(--accent-ink); }
 .lab-sum { display: grid; gap: 8px; }
+.lab-sumline { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; } .lab-sumline strong { margin-left: auto; font-size: 1.05rem; }
+.lab-workline { display: grid; grid-template: "n name edit" auto "n foot edit" auto / auto minmax(0, 1fr) auto; align-items: center; gap: 3px 12px; width: 100%; border: 0; color: inherit; font: inherit; line-height: 1.35; text-align: start; cursor: pointer; }
+.lab-workline .lab-step-dot { grid-area: n; background: var(--accent-soft); color: var(--accent-ink); } .lab-workline .lab-ico { grid-area: edit; color: var(--hint); } .lab-workline > strong { grid-area: name; font-weight: 600; overflow-wrap: anywhere; }
+.lab-workline-foot { grid-area: foot; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 14px; font-size: .95rem; } .lab-workline-foot .num { margin-left: auto; font-weight: 600; }
+@media (hover: hover) { .lab-workline:hover { background: #F8FBFA; } .lab-workline:hover .lab-ico { color: var(--accent-ink); } }
+.lab-worksfoot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; } .lab-worksfoot p { display: flex; align-items: baseline; gap: 10px; margin-left: auto; } .lab-worksfoot strong { font: 700 1.35rem/1.2 var(--display); }
+.lab-when { display: grid; grid-template-columns: minmax(0, 1fr) 100px; gap: 8px; margin-top: 8px; }
+.lab-forwhom { font: 700 1.2rem/1.3 var(--display); overflow-wrap: anywhere; }
+.lab-jobnote { display: grid; gap: 2px; padding: 12px 14px; border-radius: 14px; background: var(--s-work-bg); } .lab-jobnote small { color: var(--s-work); font-weight: 600; font-size: .87rem; }
+.lab-worklines { display: grid; gap: 4px; } .lab-worklines li { overflow-wrap: anywhere; } .lab-worklines .hint { font-weight: 400; } .lab-worklines small { display: block; color: var(--hint); font-weight: 400; font-size: .92rem; }
 .lab-savebar { position: sticky; z-index: 20; bottom: calc(88px + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; padding: 10px 10px 10px 18px; border-radius: 20px; background: #fff; box-shadow: var(--lab-float); }
 .lab-savebar strong { flex: 1 1 160px; } .lab-savebar.is-form { padding: 10px; } .lab-savebar.is-form .btn { flex: 1; } .lab-savebar.is-form .primary { flex-grow: 2; }
 .lab-iconbtn { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--hint); cursor: pointer; }

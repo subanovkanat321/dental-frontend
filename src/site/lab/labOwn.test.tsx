@@ -50,7 +50,7 @@ test('Первый заказ: клиника, работа и название 
   await user.type(screen.getByLabelText(/WhatsApp клиники/), '700000973')
   await user.click(screen.getByRole('button', { name: 'Сохранить' }))
   expect(await screen.findByRole('heading', { level: 1, name: 'Заказ № 4' })).toBeInTheDocument()
-  expect(sent.at(-1)).toEqual({ body: { clientName: 'Улыбка', clientPhone: '+996700000973', labName: 'Проба-Лаб', work: 'Коронка' }, web: '1' })
+  expect(sent.at(-1)).toEqual({ body: { clientName: 'Улыбка', clientPhone: '+996700000973', labName: 'Проба-Лаб', works: [{ work: 'Коронка', units: 1 }] }, web: '1' })
   expect(screen.getByRole('link', { name: 'Улыбка' })).toHaveAttribute('href', '#/clinics/own/3')
   const message = within(screen.getByRole('region', { name: 'Сообщение клинике' }))
   expect(message.getByText(/Приняли в работу/)).toBeInTheDocument()
@@ -206,10 +206,12 @@ test('Повторить заказ: клиника и работа те же, �
   await tap(11)
   // Сколько единиц набралось — рядом с подписью поля
   expect(screen.getByLabelText(/^Зубы/)).toHaveValue('12, 11')
-  expect(screen.getByLabelText(/Сумма, сом/)).toHaveValue(somNumber(12000))
-  expect(screen.getByText(/^Как этой клинике в прошлый раз · 2 × 6\s000 сом$/)).toBeInTheDocument()
+  expect(screen.getByLabelText('Количество')).toHaveValue(2)
+  expect(screen.getByLabelText('Цена за единицу, сом')).toHaveValue(somNumber(6000))
+  expect(screen.getByText('Как этой клинике в прошлый раз')).toBeInTheDocument()
+  expect(screen.getByText(/^= 12\s000 сом$/)).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Сохранить' }))
-  await waitForSlow(() => expect(sent).toEqual({ clientId: 3, work: 'Коронка', teeth: '12, 11', shade: 'A2', priceSom: 12000 }))
+  await waitForSlow(() => expect(sent).toEqual({ clientId: 3, works: [{ work: 'Коронка', teeth: '12, 11', shade: 'A2', units: 2, unitSom: 6000 }] }))
 })
 
 test('Правка заказа: поля заполнены, клиника не меняется, уходит только сам заказ', async () => {
@@ -222,8 +224,10 @@ test('Правка заказа: поля заполнены, клиника н�
   }))
   const { user } = openLab('#/orders/own/9')
   await user.click(await screen.findByRole('link', { name: 'Изменить' }))
-  const price = await screen.findByLabelText('Сумма, сом')
+  const price = await screen.findByLabelText('Цена за единицу, сом')
+  expect(price).toHaveValue(somNumber(6000))
   expect(screen.queryByLabelText('Клиника')).toBeNull()
+  expect(screen.getByRole('region', { name: 'Для кого' })).toHaveTextContent('Улыбка')
   // Просроченный срок остаётся в поле: иначе браузер не дал бы сохранить ничего другого
   expect(screen.getByLabelText('Срок')).toHaveTextContent(/9 ноя/)
   await user.clear(price)
@@ -231,7 +235,7 @@ test('Правка заказа: поля заполнены, клиника н�
   await user.click(screen.getByRole('button', { name: 'Через неделю' }))
   await user.click(screen.getByRole('button', { name: 'Сохранить' }))
   expect(await screen.findByRole('region', { name: 'Оплата' })).toHaveTextContent(/7\s000 сом/)
-  expect(sent).toEqual({ work: 'Коронка', teeth: '36', shade: 'A2', mark: 'К-12', dueOn: day(7), priceSom: 7000 })
+  expect(sent).toEqual({ mark: 'К-12', dueOn: day(7), works: [{ line: 0, work: 'Коронка', teeth: '36', shade: 'A2', units: 1, unitSom: 7000 }] })
 })
 
 test('Вернули на переделку: новый срок, снова в работе и готовое сообщение клинике', async () => {

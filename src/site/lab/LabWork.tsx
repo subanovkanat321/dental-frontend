@@ -6,11 +6,14 @@ import { shownTeeth } from './labTeethCodes'
 import { LabToothMap } from './LabToothMap'
 import { LabCard } from './LabUi'
 
-/** Что делать по наряду: переделка, работы, зубы, цвет, срок, примерка и комментарий клиники — лаборатории и её технику. */
-export function LabWork({ page, lang }: { page: Schemas['LabLinkViewsPage']; lang: LinkLang }) {
+/**
+ * Что делать по наряду: переделка, работы, зубы, цвет, срок, примерка и комментарий клиники — лаборатории и её технику. mine — какая
+ * из работ досталась технику: она выделена, и на дуге только её зубы.
+ */
+export function LabWork({ page, lang, mine }: { page: Schemas['LabLinkViewsPage']; lang: LinkLang; mine?: number }) {
   const tr = orderText(lang)
   const works = page.works ?? []
-  const teeth = shownTeeth([page.teeth, ...works.map((w) => w.teeth)].filter(Boolean).join(', '))
+  const teeth = shownTeeth((mine == null ? [page.teeth, ...works.map((w) => w.teeth)] : [works[mine]?.teeth]).filter(Boolean).join(', '))
   const row = (label: string, value: string | null | undefined) => value
     ? <p className="lab-order-row"><span className="hint">{label}:</span> <strong>{value}</strong></p>
     : null
@@ -25,7 +28,7 @@ export function LabWork({ page, lang }: { page: Schemas['LabLinkViewsPage']; lan
         {works.length > 1 ? (
           <ol className="lab-order-works">
             {works.map((w, i) => (
-              <li key={i}>
+              <li key={i} aria-current={i === mine || undefined}>
                 <strong>{w.work}</strong>
                 <span>{tr('teeth')}: {w.teeth ?? tr('wholeJaw')}</span>
                 {w.quantity != null && <span>{tr('quantity')}: {w.quantity} {tr('pcs')}</span>}

@@ -46,7 +46,7 @@ export function LabCabinetPromo({ lang }: { lang: LinkLang }) {
 }
 
 /** Работа строкой: что, в каком состоянии, срок и деньги. href — есть что открыть: у лаборатории это наряд, клинике хватает строки. */
-export function LinkRow({ lang, number, work, rework, stage, href, onOpen, children }: { lang: LinkLang; number: number; work: string; rework?: boolean; stage: Stage; href?: string; onOpen?: () => void; children: ReactNode }) {
+export function LinkRow({ lang, number, work, rework, stage, href, onOpen, children }: { lang: LinkLang; number: number; work: ReactNode; rework?: boolean; stage: Stage; href?: string; onOpen?: () => void; children: ReactNode }) {
   const inside = (
     <>
       <span className="li-n num">№ {number}</span>

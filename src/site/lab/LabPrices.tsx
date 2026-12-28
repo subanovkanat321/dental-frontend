@@ -6,6 +6,7 @@ import { useKept, useLab } from './labContext'
 import type { Own } from './labData'
 import { LabIcon } from './LabIcon'
 import { pageText, workList } from './labPageTexts'
+import { sectionsOf } from './labPrice'
 import { chainText } from './labStages'
 import { stagesCount, stageText } from './labStageTexts'
 import { priceHref } from './labRoute'
@@ -22,8 +23,6 @@ type Row = { id: number; name: string; price: string; days: string; per: Per; se
 const text = (n?: number) => n == null ? '' : String(n)
 const saved = (own: Own): Row[] => own.prices.map((p) => ({ id: p.id, name: p.name, price: text(p.priceSom), days: text(p.days), per: p.per, section: p.section ?? '' }))
 const number = (s: string) => s === '' ? undefined : Number(s)
-/** Разделы — в порядке первого появления, работы без раздела — в конце. */
-const sectionsOf = (rows: Row[]): string[] => [...new Set(rows.map((r) => r.section))].sort((a, b) => Number(a === '') - Number(b === ''))
 const inOrder = (rows: Row[]) => sectionsOf(rows).flatMap((s) => rows.filter((r) => r.section === s))
 /** То, что уйдёт на сервер: пустые строки не считаются. */
 const filled = (rows: Row[]) => inOrder(rows).filter((r) => r.name.trim() !== '' || r.price !== '' || r.days !== '')

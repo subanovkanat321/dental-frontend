@@ -25,10 +25,14 @@ export const labClient = (over: Partial<Schemas['LabClientViewsClient']> = {}): 
   id: 3, name: 'Улыбка', phone: '996700000973', url: `https://tish.test/l#c.${LAB_TOKEN}`, open: 1, dueSom: 0, inTish: false, ...over,
 })
 
-export const labOrder = (over: Partial<Schemas['LabClientViewsOrder']> = {}): Schemas['LabClientViewsOrder'] => ({
-  id: 9, clientId: 3, number: 4, work: 'Коронка', teeth: '36', shade: 'A2', mark: 'К-12', dueOn: '2099-02-10', priceSom: 6000, status: 'ACCEPTED',
-  paidSom: 0, rework: false, createdAt: '2026-11-10T05:00:00Z', ...over,
-})
+/** Заказ своей клиники. works — все работы; не назвали — одна, без расшифровки суммы, как у записанных до V567. */
+export const labOrder = (over: Partial<Schemas['LabClientViewsOrder']> = {}): Schemas['LabClientViewsOrder'] => {
+  const o = { work: 'Коронка', teeth: '36', shade: 'A2', ...over.works?.[0], ...over }
+  return {
+    id: 9, clientId: 3, number: 4, mark: 'К-12', dueOn: '2099-02-10', priceSom: 6000, status: 'ACCEPTED', paidSom: 0, rework: false,
+    createdAt: '2026-11-10T05:00:00Z', works: [{ work: o.work, teeth: o.teeth, shade: o.shade }], ...o,
+  }
+}
 
 /** Клиника Tish, которая шлёт лаборатории наряды. */
 export const tishClinic = (labId: number, clinicName: string, orders: (Partial<Item> & { number: number })[]): Schemas['LabLinkViewsCabinetClinic'] => ({

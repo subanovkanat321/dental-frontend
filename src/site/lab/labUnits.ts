@@ -17,3 +17,6 @@ export function unitsOf(page: Partial<Pick<Schemas['LabLinkViewsPage'], 'works' 
   const n = works.length ? works.reduce((sum, w) => sum + (w.quantity ?? count(w.teeth)), 0) : count(page.teeth)
   return Math.min(99, Math.max(1, n))
 }
+
+/** То же для своего заказа: у работы «за штуку» количество в нём — одна, а зубов технику делать три. Зубы не записали — по количеству. */
+export const ownUnits = (works: Schemas['LabClientViewsWork'][]): number => unitsOf({ works: works.map((w) => ({ work: w.work, teeth: w.teeth, quantity: w.teeth ? undefined : w.units })) })
