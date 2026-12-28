@@ -6,6 +6,7 @@ import { whatsappUrl } from '../lib/texts'
 import { formatPhone } from '../lib/time'
 import { useBoardLink, type Lab } from './api'
 import { Sheet } from './LabOrderDialog'
+import { tishInvite } from './text'
 
 /**
  * «Ссылка на наряды» (2026-12-24, V546 бэкенда): одна постоянная ссылка лаборатории на все её работы от клиники — без
@@ -17,7 +18,7 @@ export function BoardLinkDialog({ lab, onClose }: { lab: Lab; onClose: () => voi
   const [copied, setCopied] = useState<boolean | null>(null)
   const url = link.data?.url
   const phone = lab.whatsapp ?? lab.phone
-  const wa = url && phone ? whatsappUrl(phone, `Здравствуйте! Все наши наряды — по одной ссылке: статус, срок и сумму отмечайте там же. ${url}`) : null
+  const wa = url && phone ? whatsappUrl(phone, `Здравствуйте! Все наши наряды — по одной ссылке: статус, срок и сумму отмечайте там же. ${url}\n\n${tishInvite(lab)}`.trim()) : null
   return (
     <Sheet title={`Ссылка на наряды: ${lab.name}`} onClose={onClose} onSubmit={(e) => { e.preventDefault(); onClose() }} className="lab-send-sheet">
       <p>Одна постоянная ссылка на все работы, которые вы отправили в «{lab.name}». Техник открывает её без регистрации и отмечает статус, срок и сумму.</p>

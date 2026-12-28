@@ -1,7 +1,9 @@
 import type { Schemas } from '../api/client'
+import { LAB_SIGNUP } from '../lib/brand'
+import { formatPhone } from '../lib/phone'
 import { isAssistant, seesAllMoney } from '../lib/roles'
 import { addDays, dateOf, timeOf, todayIn } from '../lib/time'
-import type { LabKind, LabOrder, LabStatus } from './api'
+import type { Lab, LabKind, LabOrder, LabStatus } from './api'
 
 type Me = Schemas['BookingViewsMe']
 
@@ -163,8 +165,9 @@ function kindText(o: Pick<LabOrder, 'kind' | 'kindNote'>): string {
  * Заметку к заказу не берём: в ней бывает своё, не для техника; для техника — «Комментарий для лаборатории».
  *
  * @param url ссылка лаборатории /l#… (есть сразу после создания и после «Новая ссылка»); нет — без строки со ссылкой
+ * @param invite в конце — приглашение в Tish ({@link tishInvite}); лаборатории, которая уже там, — ''
  */
-export function orderText(o: LabOrder, clinic: string | null | undefined, now = new Date(), url?: string | null): string {
+export function orderText(o: LabOrder, clinic: string | null | undefined, now = new Date(), url?: string | null, invite = ''): string {
   const works = worksOf(o)
   // Количество одной работы — только если оно не совпадает с числом зубов (коронка на 36 — и так одна)
   const count = o.quantity != null && o.quantity !== Math.max(1, teethOf(o.teeth).length) ? o.quantity : null
@@ -186,8 +189,26 @@ export function orderText(o: LabOrder, clinic: string | null | undefined, now = 
     o.fittingAt && o.fittingStatus !== 'CANCELLED' ? `Примерка: ${fittingText(o.fittingAt, now)}` : null,
     o.labNote ? `Комментарий: ${o.labNote}` : null,
     url ? `\nНаряд № ${o.number} — посмотреть и отметить: ${url}` : null,
+    invite ? `\n${invite}` : null,
   ]
   return lines.filter(Boolean).join('\n')
+}
+
+/**
+ * Приглашение лаборатории в Tish — внизу письма с нарядом (владелец 2026-12-28: «ссылка на регистрацию и в двух словах, что есть; если
+ * лаборатория уже в Tish — не надо»). Номер в тексте — тот, что записан у клиники: по нему после входа и находится этот наряд.
+ *
+ * @param lab лаборатория из справочника; не выбрана — тоже приглашаем: в Tish ли она, неизвестно
+ * @return '' — лаборатория уже в Tish (сервер, LabView.inTish)
+ */
+export function tishInvite(lab: Pick<Lab, 'inTish' | 'phone' | 'whatsapp'> | undefined): string {
+  if (lab?.inTish) return ''
+  const phone = lab?.whatsapp ?? lab?.phone
+  const url = `${window.location.origin}${LAB_SIGNUP}`
+  return [
+    'Tish — бесплатный кабинет для лаборатории: все заказы, сроки, техники и оплаты в одном месте.',
+    phone ? `Зарегистрируйтесь по номеру ${formatPhone(phone)} — наши заказы уже там: ${url}` : `Регистрация: ${url}`,
+  ].join('\n')
 }
 
 /** Примерка записана и ещё впереди: приём не отменён и не прошёл. */

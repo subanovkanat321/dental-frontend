@@ -18130,6 +18130,7 @@ export interface components {
             boardLink: boolean;
             notified: boolean;
             page?: string;
+            inTish?: boolean;
         };
         LabOrderDraft: {
             /** Format: int64 */

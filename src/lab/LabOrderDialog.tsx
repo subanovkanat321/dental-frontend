@@ -18,8 +18,8 @@ import { inTelegram, openLink } from '../lib/telegram'
 import { whatsappUrl } from '../lib/texts'
 import { labPath, labUrl } from '../lib/labSite'
 import { daysOf, totalOf } from './labPriceList'
-import { useLabs, useLabSite, useRecentLab, useSaveLab, useSaveOrder, useVisits, type LabKind, type LabOrder } from './api'
-import { LAB_MARK, clinicName, dayText, fittingText, orderText, seesLabMoney, technicianPhone, worksOf } from './text'
+import { useLabs, useLabSite, useRecentLab, useSaveLab, useSaveOrder, useVisits, type Lab, type LabKind, type LabOrder } from './api'
+import { LAB_MARK, clinicName, dayText, fittingText, orderText, seesLabMoney, technicianPhone, tishInvite, worksOf } from './text'
 import type { PresetWork } from './fromVisit'
 import { WorkEditor } from './LabWorks'
 import { newWork, quantityOf, type WorkDraft } from './workDraft'
@@ -129,7 +129,7 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
     if (id !== chosenLab) setWorks((all) => all.map((w) => ({ ...w, priced: undefined })))
   }
 
-  const send = (lab: number | '', then: 'save' | 'send') => {
+  const send = (lab: number | '', then: 'save' | 'send', saved?: Lab) => {
     if (!patient) return
     const [first, ...rest] = works
     save.mutate({
@@ -152,7 +152,7 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
         }
         // Сразу WhatsApp техника с готовым текстом и ссылкой; окно «Заказ создан» — на случай, если WhatsApp не открылся
         const phone = technicianPhone(o)
-        if (phone) openLink(whatsappUrl(phone, orderText(o, clinicName(me), new Date(), o.linkUrl)))
+        if (phone) openLink(whatsappUrl(phone, orderText(o, clinicName(me), new Date(), o.linkUrl, tishInvite(saved ?? active.find((l) => l.id === o.labId)))))
         setCreated(o)
       },
     })
@@ -165,7 +165,7 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
         onSuccess: (l) => {
           setLabId(l.id)
           setAddingLab(false)
-          send(l.id, then)
+          send(l.id, then, l)
         },
       })
       return

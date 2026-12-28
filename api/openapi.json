@@ -41968,6 +41968,9 @@
           },
           "page" : {
             "type" : "string"
+          },
+          "inTish" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "archived", "boardLink", "id", "name", "notified" ]

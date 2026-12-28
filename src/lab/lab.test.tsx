@@ -13,7 +13,7 @@ import { waitForSlow } from '../test/wait'
 import { choose } from '../test/select'
 import { LabOrderDialog } from './LabOrderDialog'
 import { PatientLab } from './PatientLab'
-import { groupOrders, labKindOf, orderText, shortName, technicianText } from './text'
+import { groupOrders, labKindOf, orderText, shortName, technicianText, tishInvite } from './text'
 
 type Order = Schemas['LabOrderView']
 
@@ -429,6 +429,33 @@ test('заказ-наряд технику: клиника, врач, пацие
   ].join('\n'))
 })
 
+test('лаборатории ещё нет в Tish — в конце письма два слова о кабинете и регистрация; уже там — только «посмотреть и отметить»', () => {
+  const invite = tishInvite({ ...lab, whatsapp: '996700000003' })
+  expect(invite).toBe([
+    'Tish — бесплатный кабинет для лаборатории: все заказы, сроки, техники и оплаты в одном месте.',
+    `Зарегистрируйтесь по номеру +996 700 000 003 — наши заказы уже там: ${window.location.origin}/l?new=1`,
+  ].join('\n'))
+  const link = 'https://tish.kg/l#abc'
+  expect(orderText(ready, 'Улыбка', new Date(), link, invite).endsWith(`посмотреть и отметить: ${link}\n\n${invite}`)).toBe(true)
+  expect(tishInvite({ ...lab, inTish: true })).toBe('')
+  // Номера нет — по какому регистрироваться, не знаем; лабораторию не выбрали — тоже
+  expect(tishInvite({ inTish: undefined })).toMatch(/\nРегистрация: .+\/l\?new=1$/)
+  expect(tishInvite(undefined)).toContain('бесплатный кабинет')
+})
+
+test('письмо из списка: лаборатория уже в Tish — без приглашения и подсказки о нём', async () => {
+  window.location.hash = '/lab'
+  backend([late])
+  server.use(http.get('*/api/labs', () => HttpResponse.json([{ ...lab, inTish: true }] satisfies Schemas['LabView'][])))
+  renderApp()
+  const group = await screen.findByRole('region', { name: 'Ждём' })
+  await userEvent.click(within(group).getByRole('button', { name: /Отправить в WhatsApp/ }))
+  const text = await within(await screen.findByRole('dialog', { name: 'Технику: Коронка 36' })).findByLabelText('Текст заказа технику')
+  await new Promise((r) => setTimeout(r, 50))
+  expect(text.textContent!.endsWith('посмотреть и отметить: https://tish.kg/l#fresh')).toBe(true)
+  expect(screen.queryByText(/ещё нет в Tish/)).toBeNull()
+})
+
 test('«Сохранить и отправить» — сразу WhatsApp техника с заказ-нарядом, окно «Заказ создан» с той же кнопкой; цвет VITA кнопкой', async () => {
   const calls = backend([])
   const opened = vi.spyOn(window, 'open').mockImplementation(() => null)
@@ -448,7 +475,12 @@ test('«Сохранить и отправить» — сразу WhatsApp те�
   const done = await screen.findByRole('dialog', { name: 'Заказ создан' })
   // WhatsApp техника открыт сразу — тем же текстом
   expect(opened).toHaveBeenCalledTimes(1)
-  expect(decodeURIComponent(String(opened.mock.calls[0]![0]))).toContain('Наряд № 12 — посмотреть и отметить: https://tish.kg/l#secret')
+  const sent = decodeURIComponent(String(opened.mock.calls[0]![0]))
+  expect(sent).toContain('Наряд № 12 — посмотреть и отметить: https://tish.kg/l#secret')
+  // Этой лаборатории в Tish нет — приглашение и в самом письме, и на виду в окне
+  expect(sent).toContain('Зарегистрируйтесь по номеру +996 555 111 222 — наши заказы уже там')
+  expect(await within(done).findByText(/ещё нет в Tish/)).toBeInTheDocument()
+  expect(within(done).getByLabelText('Текст заказа технику')).toHaveTextContent('/l?new=1')
   opened.mockRestore()
   expect(calls.find((c) => c.path === 'create')!.body).toMatchObject({ teeth: '36', shade: 'A2' })
   const wa = within(done).getByRole('link', { name: 'Отправить технику в WhatsApp' })
@@ -617,7 +649,7 @@ test('«Лаборатории → Ссылка на наряды»: у лабо
   backend([late])
   const asked: string[] = []
   server.use(
-    http.get('*/api/labs', () => HttpResponse.json([{ ...lab, boardLink: true, notified: true }])),
+    http.get('*/api/labs', () => HttpResponse.json([{ ...lab, boardLink: true, notified: true, inTish: true }])),
     http.post('*/api/labs/:id/link', ({ params }) => {
       asked.push(String(params.id))
       return HttpResponse.json({ url: 'https://tish.kg/l#all.fresh' } satisfies Schemas['LabControllerBoardLink'])
@@ -632,6 +664,8 @@ test('«Лаборатории → Ссылка на наряды»: у лабо
   expect(asked).toEqual([])
   await userEvent.click(within(sheet).getByRole('button', { name: 'Сделать новую ссылку' }))
   expect(await within(sheet).findByLabelText('Ссылка на все наряды')).toHaveValue('https://tish.kg/l#all.fresh')
-  expect(within(sheet).getByRole('link', { name: 'Отправить в WhatsApp' })).toHaveAttribute('href', expect.stringContaining('996555111222'))
+  const wa = decodeURIComponent(within(sheet).getByRole('link', { name: 'Отправить в WhatsApp' }).getAttribute('href')!)
+  expect(wa).toContain('996555111222')
+  expect(wa.endsWith('https://tish.kg/l#all.fresh')).toBe(true)
   expect(asked).toEqual(['5'])
 })
