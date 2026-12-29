@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 
+import { abutmentBody, implantBody, retainingScrew } from './implantParts'
 import { cropCrown, realToothFrame, realToothGeometry, taperedTube } from '../atlas/engine/realParts'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 
@@ -126,43 +127,19 @@ function smooth(pts: THREE.Vector3[], passes = 6): THREE.Vector3[] {
   return cur
 }
 
-/** Тело импланта: винт с резьбой вдоль оси вниз от шейки. */
-function implantBody(length: number, radius: number): THREE.BufferGeometry {
-  const pts: THREE.Vector2[] = [new THREE.Vector2(0, 0.06), new THREE.Vector2(radius * 1.05, 0.06), new THREE.Vector2(radius * 1.05, 0)]
-  const turns = 9
-  for (let i = 0; i <= turns * 2; i++) {
-    const y = -(i / (turns * 2)) * length * 0.92
-    const taper = 1 - 0.35 * Math.max(0, i / (turns * 2) - 0.6) / 0.4
-    pts.push(new THREE.Vector2(radius * taper * (i % 2 ? 0.8 : 1), y))
-  }
-  pts.push(new THREE.Vector2(radius * 0.4, -length), new THREE.Vector2(0, -length))
-  return new THREE.LatheGeometry(pts, 32)
-}
-
-/**
- * Абатмент (2026-12-17, «имплант по частям»): переходник между винтом и коронкой — воротник у шейки и сужающийся
- * столбик, на который садится коронка. В собранном виде спрятан под коронкой.
- */
-function abutmentBody(height: number, radius: number): THREE.BufferGeometry {
-  const pts = [
-    new THREE.Vector2(0, 0.06), new THREE.Vector2(radius * 0.95, 0.06), new THREE.Vector2(radius * 1.05, 0.06 + height * 0.12),
-    new THREE.Vector2(radius * 0.92, 0.06 + height * 0.2), new THREE.Vector2(radius * 0.62, 0.06 + height * 0.92),
-    new THREE.Vector2(radius * 0.5, 0.06 + height), new THREE.Vector2(0, 0.06 + height),
-  ]
-  return new THREE.LatheGeometry(pts, 32)
-}
-
 /** Подписи частей зуба на 3D (2026-12-17, владелец: «обычному человеку чуть понятнее»): тексты — на языке экрана. */
 export interface ToothPartTexts {
   visible: string; crown: string; implantCrown: string; gum: string; root: string; implant: string
   nerve: string; canalsFilled: string; nerveRemoved: string
   /** «По частям» у импланта: переходник между винтом и коронкой */
   abutment: string
+  /** «По частям»: винт, которым абатмент прикручен к импланту */
+  screw: string
 }
 export const TOOTH_PART_RU: ToothPartTexts = {
   visible: 'Видно во рту', crown: 'Коронка', implantCrown: 'Коронка на импланте', gum: 'Десна', root: 'Корень — в кости',
   implant: 'Имплант вместо корня', nerve: 'Нерв', canalsFilled: 'Каналы запломбированы', nerveRemoved: 'Нерв удалён',
-  abutment: 'Абатмент — переходник',
+  abutment: 'Абатмент — переходник', screw: 'Винт абатмента',
 }
 /** Подпись на экране: точка на зубе (доли ширины и высоты canvas), откуда тянуть линию, и сторона текста. */
 export interface ToothPartLabel { key: string; text: string; x: number; y: number; tx: number; side: 'left' | 'right' }
@@ -328,14 +305,18 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
   let capMesh: THREE.Mesh | null = null
   let screw: THREE.Mesh | null = null
   let abutment: THREE.Mesh | null = null
+  let pin: THREE.Group | null = null
   // «По частям»: у каждой части импланта своя подвеска — разъезд не мешает рассказу двигать сами части
-  const capRig = new THREE.Group(), abutRig = new THREE.Group(), screwRig = new THREE.Group()
-  root.add(capRig, abutRig, screwRig)
+  const capRig = new THREE.Group(), abutRig = new THREE.Group(), screwRig = new THREE.Group(), pinRig = new THREE.Group()
+  root.add(capRig, abutRig, screwRig, pinRig)
   // Коронка (и коронка на импланте): та же коронка зуба, чуть больше, «керамика»
   if (state === 'CROWN' || implant) {
     const whole = keep(realToothGeometry(model.fdi, meshes)!)
-    const cap = keep(cropCrown(whole, model.fdi, -0.02))
+    const cap = keep(cropCrown(whole, model.fdi, -0.3))
     bakeMatrix(cap, toLocal)
+    // Край ровный: всё, что ниже шейки, прижимаем к ней — «по частям» коронка не рваная снизу
+    const cp = cap.getAttribute('position')
+    for (let i = 0; i < cp.count; i++) if (cp.getY(i) < -0.02) cp.setY(i, -0.02)
     cap.translate(-box.cx, 0, -box.cz)
     cap.scale(1.06, 1.04, 1.06)
     cap.translate(box.cx, 0, box.cz)
@@ -351,7 +332,7 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
   if (implant) {
     // Титан: металл с отражением «комнаты» (карта окружения ниже)
     screw = new THREE.Mesh(keep(implantBody(t.rootLen * 0.85, Math.min(box.hw, box.hd) * 0.42)), own(new THREE.MeshStandardMaterial({
-      color: '#c9ced3', metalness: 1, roughness: 0.32,
+      color: '#a9b3bc', metalness: 1, roughness: 0.34,
     })))
     screw.position.set(box.cx, 0, box.cz)
     screwRig.add(screw)
@@ -360,6 +341,13 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
     abutment = new THREE.Mesh(keep(abutmentBody(box.top * 0.5, r)), own(new THREE.MeshStandardMaterial({ color: '#d8c59c', metalness: 1, roughness: 0.28 })))
     abutment.position.set(box.cx, 0, box.cz)
     abutRig.add(abutment)
+    // Винт абатмента — синий, как анодированные винты у врача: его видно только «по частям»
+    pin = retainingScrew(box.top * 0.62, r * 0.5)
+    const blue = own(new THREE.MeshStandardMaterial({ color: '#2f6fd6', metalness: 0.85, roughness: 0.3 }))
+    for (const m of pin.children as THREE.Mesh[]) { keep(m.geometry); m.material = blue }
+    pin.position.set(box.cx, box.top * 0.36, box.cz)
+    pin.visible = false
+    pinRig.add(pin)
     // Контур «бывшего» корня — еле видно, чтобы было понятно, где стоял зуб
     ghostMat = own(new THREE.MeshBasicMaterial({ color: '#7d93a6', transparent: true, opacity: 0.1, depthWrite: false }))
     root.add(new THREE.Mesh(tooth, ghostMat))
@@ -590,9 +578,10 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
     }
     // Во время рассказа зуб меняется — подписываем только то, что не меняется (десну)
     const playing = story != null
-    // Имплант по частям: три подписи — коронка, абатмент, имплант
+    // Имплант по частям: четыре подписи — коронка, винт, абатмент, имплант
     if (implant && !playing && explodeK > 0.85) {
       add('top', tx.crown, capRig.position.y + box.top * 0.62, 'right', false, 0.75)
+      add('pin', tx.screw, pinRig.position.y + box.top * 0.36, 'right', false, 0.12)
       add('abut', tx.abutment, abutRig.position.y + box.top * 0.3, 'left', false, 0.3)
       add('root', tx.implant, screwRig.position.y + rootBottom, 'right', false, 0.3)
       return out
@@ -656,11 +645,13 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
         explodeK += explodeV * dt
       }
       // Коронка — вверх, абатмент — чуть выше шейки, винт — чуть вниз; вся группа опускается, чтобы влезть в кадр
-      capRig.position.y = explodeK * box.top * 1.2
-      abutRig.position.y = explodeK * box.top * 0.36
+      capRig.position.y = explodeK * box.top * 1.95
+      abutRig.position.y = explodeK * box.top * 0.32
+      pinRig.position.y = explodeK * box.top * 1.12
+      if (pin) { pin.visible = explodeK > 0.02; pin.rotation.y = (1 - explodeK) * Math.PI * 4 }
       screwRig.position.y = -explodeK * box.top * 0.1
-      root.position.y = rootY - explodeK * box.top * 0.74 * model.scale
-      pivot.scale.setScalar(1 - 0.2 * explodeK)
+      root.position.y = rootY - explodeK * box.top * 1 * model.scale
+      pivot.scale.setScalar(1 - 0.34 * explodeK)
       if (ghostMat) ghostMat.opacity = 0.1 * (1 - Math.min(1, Math.max(0, explodeK)))
     }
     const idle = !still && now - lastDrag > 3000

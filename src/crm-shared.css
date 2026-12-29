@@ -9,8 +9,10 @@
 .clinic { display: grid; gap: 2px; margin: 0 0 12px; padding: 0 8px 14px; border-bottom: 1px solid var(--separator); font-size: .88rem; }
 .clinic strong { color: var(--text); font-weight: 600; }
 .icon { width: 18px; height: 18px; flex: none; }
+.workspace { min-width: 0; padding: 16px 20px; }
 .schedule { display: grid; grid-template-columns: 1fr; gap: 16px; }
 .grid { display: grid; column-gap: 0; overflow-x: auto; border: 1px solid var(--separator); border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow); }
+:where(.panel, .panel section) { grid-template-columns: minmax(0, 1fr); }
 .btn.danger { color: var(--destructive); }
 .chosen { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; background: var(--accent-soft); }
 .found { list-style: none; margin: 0; padding: 0; max-height: 220px; overflow: auto; border: 1px solid var(--separator); border-radius: 10px; }
@@ -43,6 +45,7 @@
 .empty { display: grid; gap: 10px; justify-items: start; padding: 20px; border-radius: var(--radius); background: var(--card); box-shadow: var(--shadow); }
 .empty p { margin: 0; }
 @media (max-width: 760px) {
+.workspace { padding: 10px 10px calc(72px + env(safe-area-inset-bottom) + var(--nav-gap, 0px)); }
 html:has(.workspace .panel), html:has(.workspace .panel) body { overflow: hidden; overscroll-behavior: none; }
 .search { min-width: 0; flex: 1; }
 .grid { grid-template-columns: 44px repeat(var(--cols, 1), minmax(150px, 1fr)) !important; }
@@ -219,6 +222,10 @@ html:has(.workspace .panel), html:has(.workspace .panel) body { overflow: hidden
 @media (max-width: 760px) and (prefers-reduced-motion: reduce) {
 :is(.ask-tab .ask-orb, .nav.center-tab .center-orb) { transition: none; }
 }
+html:has(.pwa-toast) .workspace { padding-bottom: 76px; }
+@media (max-width: 760px) {
+html:has(.pwa-toast) .workspace { padding-bottom: calc(136px + env(safe-area-inset-bottom) + var(--nav-gap, 0px)); }
+}
 .confirm-backdrop { align-items: center; justify-content: center; }
 .confirm { display: grid; gap: 18px; width: min(440px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; padding: 22px; border-radius: var(--radius); background: var(--card); color: var(--text); box-shadow: var(--panel-shadow); }
 .confirm p { margin: 0; font-size: 1.02rem; line-height: 1.5; white-space: pre-line; }
@@ -338,6 +345,7 @@ dd[aria-label="Чистыми"]:not(.tone-bad) { color: var(--accent-ink); }
 .ui-v2 .empty-state:not(.compact) .empty-action .btn { min-height: 48px; padding: 0 24px; border-radius: var(--v2-r-pill); font-size: 1rem; }
 @media (min-width: 761px) {
 :root.ui-v2 { font-size: calc(15px * var(--text-scale, 1)); }
+.ui-v2 .workspace { padding: 20px 28px 28px; }
 .ui-v2 .card-block { padding: 22px 24px; }
 .ui-v2 .btn { min-height: 40px; padding: 0 16px; }
 .ui-v2 .segments button { min-height: 34px; padding: 4px 14px; }
@@ -348,6 +356,7 @@ dd[aria-label="Чистыми"]:not(.tone-bad) { color: var(--accent-ink); }
     /* Низ плавающего меню: на iPhone — прямо над полоской «домой» (было 10px + весь отступ полоски — меню висело высоко,
        владелец 2026-11-25), без полоски — 8px от края */
     --v2-tab-bottom: max(8px, calc(env(safe-area-inset-bottom) - 12px)); }
+.ui-v2 .workspace { padding: 16px 16px calc(112px + env(safe-area-inset-bottom) + var(--nav-gap, 0px)); }
 .ui-v2 .card-block { padding: var(--v2-pad); }
 .ui-v2 .btn { min-height: var(--v2-control); }
 .ui-v2 .segments button { min-height: 40px; }
@@ -366,9 +375,9 @@ dd[aria-label="Чистыми"]:not(.tone-bad) { color: var(--accent-ink); }
 .ui-v2 .doctor-day-head { background: var(--v2-page); color: var(--v2-ink); }
 .ui-v2 .doctor-day-count { font-weight: 700; }
 .ui-v2 .appt-card > :is(section, .fold, .danger-zone, .rare, .appt-move),
-.ui-v2 .patient-card > section {
+.ui-v2 .patient-card > :is(.pc-side, .pc-main) > section {
   margin: 0; padding: 14px 16px; border: 0; border-radius: var(--v2-r-card); background: var(--v2-card); box-shadow: var(--v2-shadow); }
-.ui-v2 .patient-card > section > h3:first-child { margin-top: 0; }
+.ui-v2 .patient-card > :is(.pc-side, .pc-main) > section > h3:first-child { margin-top: 0; }
 .ui-v2 .patient-card .visits { gap: 0; }
 .ui-v2 .patient-card .visits > li { padding: 8px 0; }
 .ui-v2 .patient-card .visits > li + li { border-top: 1px solid var(--separator); }
@@ -377,7 +386,7 @@ dd[aria-label="Чистыми"]:not(.tone-bad) { color: var(--accent-ink); }
 .ui-v2 .month { gap: 12px; }
 }
 @media (max-width: 760px) {
-.ui-v2 .appt-card > :is(section, .fold, .danger-zone, .rare, .appt-move), .ui-v2 .patient-card > section { padding: 16px; }
+.ui-v2 .appt-card > :is(section, .fold, .danger-zone, .rare, .appt-move), .ui-v2 .patient-card > :is(.pc-side, .pc-main) > section { padding: 16px; }
 }
 
 /* ── из ui-v2-lists.css ── */

@@ -138,12 +138,16 @@ body.site:has(.clinic-site) { background: var(--page); }
   .cs-header-right { gap: 4px; }
 }
 .cs-header-right { display: inline-flex; align-items: center; gap: 8px; }
-.cs-header .lang-switch button { min-height: 32px !important; padding: 2px 10px !important; background: var(--cs-glass-strong) !important; }
+.cs-header .lang-switch button { position: relative; min-height: 32px !important; padding: 2px 10px !important; background: var(--cs-glass-strong) !important; }
 .cs-round { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; color: #fff; text-decoration: none; flex: none; }
 .cs-round.wa { background: #25A35A; box-shadow: 0 8px 18px -8px rgb(37 163 90 / .8); }
 /* Instagram клиники (V304): фирменный градиент — узнаётся с первого взгляда, как у кнопки WhatsApp */
 .cs-round.ig { background: radial-gradient(circle at 30% 107%, #FDF497 0%, #FD5949 45%, #D6249F 60%, #285AEB 90%); box-shadow: 0 8px 18px -8px rgb(214 36 159 / .7); }
 .cs-round svg { width: 20px; height: 20px; }
+/* Нажимаются на 44px — невидимое поле вокруг: шапка остаётся тонкой */
+.cs-round { position: relative; }
+.cs-round::after { content: ''; position: absolute; inset: -4px; }
+.site-page .cs-header .lang-switch button::after { inset: -7px 0; }
 .clinic-site .btn.cs-ig { display: inline-flex; align-items: center; gap: 8px; color: #C1246F; }
 .clinic-site .btn.cs-ig svg { width: 18px; height: 18px; }
 .cs-nav-inner { display: flex; align-items: center; gap: 16px; }
@@ -451,16 +455,6 @@ button.cs-svc:focus-visible { outline: 3px solid var(--accent); outline-offset: 
   font-size: .82rem; font-weight: 600; text-align: left; backdrop-filter: blur(8px); }
 .cs-gallery-more { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; background: rgb(5 18 20 / .5); color: #fff; font-weight: 700; font-size: 1.8rem; }
 .cs-gallery-more span { font-size: .85rem; font-weight: 500; }
-.cs-lightbox { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 48px 12px; background: rgb(8 20 24 / .92); outline: none; }
-.cs-lightbox figure { display: grid; gap: 10px; margin: 0; max-width: min(1100px, 100%); }
-.cs-lightbox img { max-width: 100%; max-height: calc(100dvh - 140px); border-radius: 10px; object-fit: contain; }
-.cs-lightbox figcaption { color: #fff; text-align: center; font-size: .95rem; }
-.cs-lightbox button { border: 0; background: rgb(255 255 255 / .14); color: #fff; cursor: pointer; border-radius: 999px; }
-.cs-lightbox button:focus-visible { outline: 3px solid #fff; }
-.cs-lightbox-close { position: absolute; top: 10px; right: 12px; width: 44px; height: 44px; font-size: 1.8rem; line-height: 1; }
-.cs-lightbox-nav { position: absolute; top: 50%; width: 48px; height: 48px; font-size: 2rem; line-height: 1; transform: translateY(-50%); }
-.cs-lightbox-nav.prev { left: 8px; }
-.cs-lightbox-nav.next { right: 8px; }
 
 
 
@@ -533,8 +527,8 @@ button.cs-svc:focus-visible { outline: 3px solid var(--accent); outline-offset: 
 .cs-row-main { display: grid; gap: 2px; min-width: 0; justify-items: start; }
 .cs-row-sub { color: var(--cs-muted); font-size: 13px; }
 .cs-address { font-size: 16px; font-weight: 700; color: var(--cs-ink); overflow-wrap: anywhere; }
-.clinic-site .btn.cs-route { min-height: 38px; padding: 6px 16px; border-radius: 999px; font-size: 14px; font-weight: 700; }
-.cs-tel { color: var(--accent-ink) !important; font-size: 22px; font-weight: 700; letter-spacing: -.01em; text-decoration: none; line-height: 1.2; }
+.clinic-site .btn.cs-route { min-height: 44px; padding: 6px 16px; border-radius: 999px; font-size: 14px; font-weight: 700; }
+.cs-tel { display: inline-flex; align-items: center; min-height: 44px; margin-block: -9px; color: var(--accent-ink) !important; font-size: 22px; font-weight: 700; letter-spacing: -.01em; text-decoration: none; line-height: 1.2; }
 .cs-tel-more { color: var(--cs-ink) !important; font-weight: 600; text-decoration: none; }
 .cs-tel:hover, .cs-tel-more:hover { text-decoration: underline; }
 .cs-hours-line { color: var(--cs-ink); font-weight: 600; }
@@ -601,6 +595,7 @@ button.cs-svc:focus-visible { outline: 3px solid var(--accent); outline-offset: 
 /* ── Подвал клиники ── */
 .cs-footer { margin-top: 24px; background: rgb(10 30 50 / .9); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); color: rgb(255 255 255 / .86); padding: 40px 0 120px; }
 .cs-footer a { color: #fff; }
+.cs-footer-facts a[href^='tel:'] { display: inline-flex; align-items: center; min-height: 44px; margin-block: -10px; }
 .cs-footer-grid { display: grid; gap: 24px; }
 .cs-footer-name { font-size: 1.4rem; font-weight: 700; color: #fff; }
 .cs-footer-slogan { margin-top: 6px !important; color: rgb(255 255 255 / .7); max-width: 44ch; }
@@ -781,7 +776,9 @@ button.cs-svc:focus-visible { outline: 3px solid var(--accent); outline-offset: 
 /* Мастер записи внутри формы первого экрана — свои размеры заголовков (не как у разделов страницы) */
 .site-page.clinic-site .cs-form h2 { font-size: 1.15rem; line-height: 1.25; letter-spacing: -.01em; }
 .site-page.clinic-site .cs-form h3 { font-size: 1rem; }
-@media (min-width: 1000px) { .cs-header-row .site-top { min-height: 36px; } .cs-header .site-back { min-height: 32px; } }
+@media (min-width: 1000px) { .cs-header-row { padding-top: 8px; } .cs-header-row .site-top { min-height: 36px; } .cs-header .site-back { min-height: 32px; } }
+/* Языки и WhatsApp не касаются верхнего края экрана */
+@media (max-width: 999px) { .cs-header-row { padding-top: 4px; } }
 @media (min-width: 640px) { .cs-gallery.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .cs-gallery.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cs-gallery.n2 li { aspect-ratio: 4 / 3; } }
 /* Ленты на телефоне: первая карточка — на поле страницы, а не у края; прайс не шире колонки */
 .cs-cards, .cs-tiles, .cs-doctors { scroll-padding-inline: var(--cs-gutter); }

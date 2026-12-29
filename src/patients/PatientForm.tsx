@@ -1,4 +1,4 @@
-import { DateInput } from '../layout/DateInput'
+import { BirthInput } from '../layout/BirthInput'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useRef, useState, type FormEvent } from 'react'
 
@@ -9,7 +9,7 @@ import { ContactPick } from './ContactPick'
 import { iosAutofill, useContactButton } from './contactButton'
 import { InviterField } from '../refer/ReferralBox'
 import { sourceChoices, useSources } from '../lib/sources'
-import { formatPhone, todayIn } from '../lib/time'
+import { formatPhone } from '../lib/time'
 import { useClose } from '../lib/useClose'
 import { Select } from '../layout/Select'
 import { advanceOnEnter } from '../lib/advance'
@@ -88,9 +88,9 @@ export function PatientForm({ patient: p, onSaved, onOpenOther, onCancel }: {
       {/* Как в тетради (2026-11-30): новый пациент — можно без номера; номер, который уже был, — только исправить */}
       {!(phoneHidden && p) && !p?.phone && !f.phone.trim() && !err('phone') && <p className="hint small">{p ? 'Номера пока нет — впишите, когда узнаете' : 'Номера нет под рукой — можно без него: добавите потом'}</p>}
       {!p && <ContactPick onContact={fromContact} picker={false} />}
-      <div className="row">
+      <div className="row birth-row">
         <label className="field"><span>Дата рождения</span>
-          <DateInput birth min="1900-01-01" max={todayIn()} value={f.birthDate} placeholder="Не указана" onChange={(e) => set('birthDate')(e.target.value)} /></label>
+          <BirthInput label="Дата рождения" value={f.birthDate} onChange={(e) => set('birthDate')(e.target.value)} /></label>
         <label className="field"><span>Место работы</span>
           <input value={f.workplace} maxLength={200} autoComplete="off" placeholder="Например: школа №5" onChange={(e) => set('workplace')(e.target.value)} /></label>
       </div>

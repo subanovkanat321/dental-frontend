@@ -1,0 +1,12 @@
+/* Схема резинок: зубы стороны, замочки и линия резинки. Подключается и врачу, и пациенту */
+.elastic-map { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; }
+.elastic-map figure { margin: 0; min-width: 0; max-width: 420px; }
+.elastic-map svg { display: block; width: 100%; height: auto; border-radius: 12px; background: #f6faf9; }
+.elastic-map figcaption { margin-top: 4px; font-size: 14px; }
+.elastic-map [role=button] { cursor: pointer; outline: none; }
+.elastic-hit { fill: transparent; }
+.elastic-map [role=button]:hover .elastic-hit { fill: rgba(12, 131, 121, .08); }
+.elastic-map [role=button]:focus-visible .elastic-hit { fill: rgba(12, 131, 121, .14); stroke: #0c8379; stroke-width: 2; }
+.elastic-lock { fill: #b9c4c7; stroke: #6d7e83; stroke-width: 1.2; }
+.elastic-map .is-on .elastic-lock { fill: #0c8379; stroke: #fff; stroke-width: 2; }
+.elastic-band { fill: none; stroke: #e0643a; stroke-width: 5; stroke-linejoin: round; stroke-linecap: round; opacity: .85; pointer-events: none; }

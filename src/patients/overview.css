@@ -1,0 +1,109 @@
+/*
+ * Карточка пациента на компьютере — в две колонки (2026-12-28, владелец — по экрану Dentra): шапка с полосой сведений, слева
+ * ближайшая запись, снимки и зубы, справа план с суммой и вкладки. Включает `.is-overview` (PatientPanel, окно от
+ * 1000px); уже и на телефоне обёртки колонок «прозрачные» (contents) — карточка одной колонкой, как была.
+ */
+.pc-side, .pc-main { display: contents; }
+@media (min-width: 1000px) {
+  .ui-v2 .panel.panel-full.patient-card { width: min(1200px, calc(100vw - 32px)); }
+}
+.panel.patient-card.is-overview { grid-template-columns: minmax(0, 11fr) minmax(0, 15fr); align-content: start; gap: 14px 16px; }
+.patient-card.is-overview > .panel-head { grid-column: 1 / -1; }
+.patient-card.is-overview > :is(.pc-side, .pc-main) { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 12px; min-width: 0; }
+
+/* Шапка: кружок с буквами, имя, «＋ Записать» и действия; ниже — чипы и полоса «подпись — значение» */
+.is-overview .patient-head-top { align-items: center; gap: 14px; }
+.pc-avatar { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--v2-card, var(--card)); color: var(--accent-ink);
+  font: 700 1.25rem / 1 var(--display); box-shadow: var(--v2-shadow, none); }
+.is-overview .pc-book { flex: none; min-height: 44px; padding-inline: 22px; }
+.is-overview .patient-head-about { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin-top: 10px; }
+.is-overview .patient-head-about > * { margin: 0; }
+.is-overview .patient-head-about:empty { display: none; }
+.pc-facts { display: flex; flex-wrap: wrap; gap: 12px clamp(14px, calc(9vw - 78px), 44px); margin: 14px 0 0; padding-top: 14px; border-top: 1px solid var(--separator); }
+.pc-fact { display: grid; align-content: start; gap: 2px; min-width: 0; }
+.pc-fact dt { color: var(--hint); font-size: .85rem; }
+.pc-fact dd { margin: 0; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.pc-fact dd .link { min-height: 0; padding: 0; font: inherit; text-align: left; }
+.pc-note { display: block; margin-top: 1px; color: var(--hint); font-size: .85rem; font-weight: 400; }
+.pc-fact .birth-line { margin: 0; }
+.pc-fact .birth-line:not(.is-edit) { flex-wrap: nowrap; align-items: flex-start; gap: 2px; }
+.pc-fact .birth-line :is(.birth-label, .birth-dot) { display: none; }
+.pc-fact .birth-line .birth-years { display: block; margin-top: 1px; font-size: .85rem; font-weight: 400; }
+.pc-fact .patient-debt { color: var(--bad-ink); }
+.pc-fact .patient-advance { color: var(--ok-ink); }
+/* Правят дату — поле и кнопки шире клетки, а подпись у поля своя */
+.pc-fact:has(.is-edit) { flex: 0 1 380px; }
+.pc-fact:has(.is-edit, .birth-add) > dt { display: none; }
+
+/* Общее: заголовок блока и «открыть» справа */
+.pc-title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.patient-card .pc-title h3 { margin: 0; }
+.pc-title .link { flex: none; font-size: .93rem; }
+.pc-go { flex: none; align-self: center; color: var(--hint); font-size: 1.4rem; line-height: 1; }
+
+/* Ближайшая запись: плитка с числом, что и когда, статус */
+.ui-v2 .patient-card.is-overview > .pc-side > .pc-next { background: var(--plate-accent); }
+.pc-next ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.pc-visit-row { display: flex; align-items: center; gap: 14px; width: 100%; padding: 8px 0 2px; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
+button.pc-visit-row { cursor: pointer; }
+button.pc-visit-row:hover .pc-visit strong { text-decoration: underline; text-underline-offset: 3px; }
+button.pc-visit-row:focus-visible, .pc-tooth:focus-visible, .pc-shots button:focus-visible, .pc-plan-top:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.pc-date { flex: none; display: grid; justify-items: center; align-content: center; width: 58px; height: 62px; border-radius: 16px; background: var(--card); box-shadow: var(--v2-shadow, none);
+  color: var(--hint); font-size: .85rem; line-height: 1.1; }
+.pc-date b { color: var(--text); font: 700 1.5rem / 1.1 var(--display); }
+.pc-visit { flex: 1; display: grid; justify-items: start; gap: 2px; min-width: 0; }
+.pc-visit strong { overflow-wrap: anywhere; }
+.pc-visit .chip { margin-top: 3px; }
+
+/* Снимки: до трёх рядом, подпись — поверх низа картинки */
+.pc-shots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 6px 0 14px; padding: 0; list-style: none; }
+.pc-shots[data-count="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pc-shots[data-count="1"] { grid-template-columns: minmax(0, 1fr); }
+.pc-shots button { position: relative; display: block; width: 100%; height: 124px; overflow: hidden; padding: 0; border: 0; border-radius: 14px; background: var(--sunken); cursor: zoom-in; }
+.pc-shots img { width: 100%; height: 100%; object-fit: cover; }
+/* Рентген — целиком на тёмном, как на негатоскопе: у панорамы края важны не меньше середины */
+.pc-shots [data-kind=XRAY] { background: #0B1215; }
+.pc-shots [data-kind=XRAY] img { object-fit: contain; }
+.pc-shots .thumb-wait { position: absolute; inset: 0; display: grid; place-items: center; font-size: 1.6rem; opacity: .5; }
+.pc-shot-name { position: absolute; inset: auto 0 0; display: grid; padding: 22px 10px 7px; background: linear-gradient(transparent, rgba(8, 24, 28, .86)); color: rgba(255, 255, 255, .86); font-size: .8rem; line-height: 1.3; text-align: left; }
+.pc-shot-name b { overflow: hidden; color: #fff; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.pc-lightbox .cs-lightbox { z-index: 1000; }
+
+/* Зубы: обе челюсти в два ряда по шестнадцать, без рамок у клеток */
+.patient-card .pc-formula { margin-top: 6px; }
+.patient-card .pc-formula .jaw { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin: 0; padding: 0; border: 0; }
+.patient-card .pc-formula .jaw + .jaw { margin-top: 4px; padding-top: 4px; border-top: 1px dashed var(--separator); }
+.patient-card .pc-formula .quadrant { display: grid; gap: 0; min-width: 0; padding: 0; border: 0; }
+.patient-card .pc-formula .quadrant + .quadrant { margin-left: 3px; padding-left: 3px; border-left: 1px dashed var(--separator); }
+.patient-card .pc-formula .quadrant-label { display: none; }
+.patient-card .pc-formula .teeth, .patient-card .pc-formula .teeth[data-count="5"] { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0; }
+/* Молочный прикус: 5 зубов в четверти — у середины ряда, на местах постоянных */
+.patient-card .pc-formula .teeth[data-count="5"][data-side="right"] > :first-child { grid-column-start: 4; }
+.pc-tooth { position: relative; display: grid; justify-items: center; align-content: center; gap: 1px; min-width: 0; margin: 0; padding: 3px 0; border: 0; border-radius: 9px;
+  background: none; color: var(--text); font: inherit; cursor: pointer; }
+.pc-tooth:hover { background: var(--accent-soft); }
+.pc-tooth .tooth-glyph { width: 100%; max-width: 30px; }
+.pc-tooth .tooth-number { color: var(--hint); font-size: .75rem; font-weight: 600; }
+.pc-tooth:not([data-state=HEALTHY]) .tooth-number { color: var(--text); font-weight: 700; }
+.pc-tooth[data-state=MISSING] .tooth-number { color: var(--faint); }
+/* Зуб в плане — номер плашкой; тем же цветом «По плану» в подписи */
+.pc-tooth[data-plan][data-plan] .tooth-number { padding: 0 5px; border-radius: 6px; background: var(--accent-soft); color: var(--accent-ink); }
+.pc-marks .pc-planned { padding: 0 8px; border-radius: 8px; background: var(--accent-soft); color: var(--accent-ink); }
+.pc-marks .pc-planned b { color: inherit; }
+.pc-marks { display: flex; flex-wrap: wrap; gap: 2px 14px; margin: 8px 0 0; font-size: .87rem; color: var(--hint); }
+.pc-marks b { color: var(--text); font-weight: 600; }
+
+/* План лечения: сумма крупно на мятно-лиловой плашке, ниже — ближайшие этапы */
+.pc-plan-top { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; width: 100%; padding: 14px 16px 16px; border: 0; border-radius: 18px;
+  background: var(--plate-accent); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.pc-plan-title { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 600; }
+.pc-plan-sum { font: 700 1.9rem / 1.15 var(--display); letter-spacing: -.015em; }
+.pc-plan-top:hover .pc-go { color: var(--accent-ink); }
+.pc-plan-top > .capsule { grid-column: 1 / -1; margin-top: 8px; font-size: .9rem; }
+.pc-steps { display: grid; margin: 6px 0 0; padding: 0 4px; list-style: none; }
+.pc-steps li { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 7px 0; }
+.pc-steps li + li { border-top: 1px solid var(--separator); }
+.pc-step-tooth { display: grid; place-items: center; width: 40px; height: 34px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-ink); font-weight: 700; }
+.pc-step-tooth[data-none] { background: var(--sunken); color: var(--hint); }
+.pc-steps .pc-steps-more { display: block; }
+.pc-late { color: var(--bad-ink); }

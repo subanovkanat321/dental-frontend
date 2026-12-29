@@ -72,6 +72,8 @@ export function BookContacts({ ctx, chosen, active, onTaken, forName }: { ctx: C
     if (!chosen) return
     haptic('warning')
     if (who === 'new' && !relativeName) setErrors({ relName: t('relativeNameRequired') })
+    // Дата рождения набрана не вся: что не так, уже написано под полем
+    else if (who === 'new' && relative.birthUnfinished) return
     else if (askOwnName && !name.trim()) {
       setNameOpen(true)
       setErrors({ name: t('nameRequired') })

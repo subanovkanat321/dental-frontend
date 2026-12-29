@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState } from 'react'
 
 import { api, unwrap, type Schemas } from '../api/client'
 import { MedicalRecord } from '../medical/MedicalRecord'
+import type { MedicalPlace } from '../medical/place'
 import { NewPatientPanel } from './PatientForm'
 import { PatientPanel } from './PatientPanel'
 import { BookedTab, type BookedFilter } from './BookedTab'
@@ -33,6 +34,8 @@ import { RatingsTab } from './RatingsTab'
 import { PatientQuestionsTab } from './PatientQuestionsTab'
 import { NoBotTab } from './NoBotTab'
 import { XrayJournal } from '../xray/XrayJournal'
+import { ImplantPanel } from '../implants/ImplantPanel'
+import { ImplantRegister, type ImplantPick } from '../implants/ImplantRegister'
 import { DuplicatePairs } from './Duplicates'
 import { useDismissedPairs, useDuplicatePairs } from './duplicatesModel'
 import { FamiliesList } from './FamiliesList'
@@ -87,16 +90,19 @@ export function PatientsPage({ me, onBook, onBookLead, initialPatient, initialQu
   useSearchIntent('new-patient', () => setSelected('new'))
   useSearchIntent('patient-query', (q) => setQuery(q ?? ''))
   // Медкарта — на месте таблицы, во всю ширину: карте зубов нужно место
-  const [medical, setMedical] = useState<Patient | null>(null)
+  const [medical, setMedical] = useState<{ patient: Patient; place?: MedicalPlace } | null>(null)
   // Подраздел (бывшие вкладки): все пациенты, записаны, лист ожидания, «позвать снова» (с 2026-11-24 — и бывшие «Бросили
   // лечение» и «Группы»), вопросы —
   // в меню слева (на телефоне — лист из заголовка), адрес #/patients/<подраздел>
   const { sub, subTitle } = useSection('patients', me)
-  const tab = sub as 'all' | 'booked' | 'waitlist' | 'birthdays' | 'recall' | 'comeback' | 'nobot' | 'xray' | 'questions' | 'tasks' | 'ratings'
+  const tab = sub as 'all' | 'booked' | 'waitlist' | 'birthdays' | 'recall' | 'comeback' | 'nobot' | 'xray' | 'implants' | 'questions' | 'tasks' | 'ratings'
   const close = useCallback(() => setSelected(null), [])
   // Вопрос пациента справа (вкладка «Вопросы»); открыли карточку пациента — вопрос закрываем, и наоборот
   const [question, setQuestion] = useState<number | null>(initialQuestion ?? null)
   const closeQuestion = useCallback(() => setQuestion(null), [])
+  // Имплант из «Импланты» справа: открыли карточку пациента — закрываем, как вопрос
+  const [implant, setImplant] = useState<ImplantPick | null>(null)
+  const closeImplant = useCallback(() => setImplant(null), [])
 
   // Чьи пациенты: все или одного врача (у кого был или будет приём у него)
   // Ассистенту — только его врачи
@@ -164,13 +170,14 @@ export function PatientsPage({ me, onBook, onBookLead, initialPatient, initialQu
   if (medical) {
     return (
       <div className="schedule">
-        <MedicalRecord patient={medical} readOnly={isAssistant(me)} onBack={() => { setSelected(medical.id); setMedical(null) }} />
+        <MedicalRecord patient={medical.patient} tab={medical.place?.tab} tooth={medical.place?.tooth} readOnly={isAssistant(me)}
+          onBack={() => { setSelected(medical.patient.id); setMedical(null) }} />
       </div>
     )
   }
 
   return (
-    <div className={selected || (tab === 'questions' && question) ? 'schedule with-panel' : 'schedule'}>
+    <div className={selected || (tab === 'questions' && question) || (tab === 'implants' && implant) ? 'schedule with-panel' : 'schedule'}>
       <HeadSlotProvider slot={slot}>
       <section className="schedule-main">
         <PageHead className="patients-head" slotRef={setSlot} title={<SectionTitle page="patients" title="Пациенты" subTitle={subTitle} hint={<HelpHint hint="patients" />} />}>
@@ -224,6 +231,7 @@ export function PatientsPage({ me, onBook, onBookLead, initialPatient, initialQu
         {tab === 'ratings' && <RatingsTab me={me} onOpenAppointment={onOpenAppointment} onOpenPatient={setSelected} />}
         {tab === 'nobot' && <NoBotTab onOpen={setSelected} />}
         {tab === 'xray' && <XrayJournal onOpen={setSelected} />}
+        {tab === 'implants' && <ImplantRegister picked={selected == null ? implant : null} onPick={(pick) => { setSelected(null); setImplant(pick) }} />}
         {tab === 'comeback' && <ComebackTab me={me} onOpen={setSelected} onBook={onBook} canEditServices={canEditServices(me)} />}
         {/* Сводка и дела на сегодня — над списком, пока не ищут (при поиске наверху — результаты) */}
         {tab === 'all' && !dupsOnly && !familiesOnly && !text && <PatientsToday me={me} all={counts.data?.all} doctorId={doctorId} />}
@@ -258,9 +266,12 @@ export function PatientsPage({ me, onBook, onBookLead, initialPatient, initialQu
       {tab === 'questions' && question != null && selected == null && (
         <QuestionPanel key={question} questionId={question} onClose={closeQuestion} onOpenPatient={(id) => { setQuestion(null); setSelected(id) }} />
       )}
+      {tab === 'implants' && implant != null && selected == null && (
+        <ImplantPanel key={implant.patientId} pick={implant} onClose={closeImplant} onOpenPatient={setSelected} onBook={onBook} />
+      )}
       {selected === 'new' && <NewPatientPanel onClose={close} onCreated={setSelected} />}
       {typeof selected === 'number' && <PatientPanel key={selected} patientId={selected} me={me} onClose={close} onBook={onBook} onOpenAppointment={onOpenAppointment}
-        onOpenPatient={setSelected} onMedical={(p) => { setSelected(null); setMedical(p) }} />}
+        onOpenPatient={setSelected} onMedical={(patient, place) => { setSelected(null); setMedical({ patient, place }) }} />}
     </div>
   )
 }

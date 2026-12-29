@@ -1,6 +1,7 @@
 import { lazy, Suspense, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
+import type { JawLook as JawLookFrom } from '../atlas/engine/engine'
 import { hasWebGL } from '../atlas/webgl'
 import { useBack } from '../lib/back'
 import { useDialog } from '../lib/useDialog'
@@ -11,7 +12,7 @@ import './jaw3d.css'
 const JawViewer = lazy(() => import('./JawViewer'))
 
 /**
- * «3D-карта зубов» на весь экран (2026-12-17, шаг 2 «3D как у Diagnocat»): тёмная сцена, челюсть атласа, зубы цветом
+ * «3D-карта зубов» на весь экран (2026-12-17, шаг 2 «3D как у Diagnocat»): светлая сцена, ровная челюсть с десной, зубы цветом
  * по карте (кариес красный, леченые сиреневые, коронка золотистая, имплант титан, удалённого нет, «под наблюдением»
  * жёлтый). Нажали зуб — под сценой карточка `info` этого места. Общая у врача (карта зубов) и пациента («Мои зубы»).
  * Модель — общая (не КТ пациента): это схема его карты, а не снимок; так и подписано.
@@ -33,6 +34,10 @@ export function Jaw3dDialog({ title, sub, slots, lang = 'ru', looks, info, list,
   const [flat, setFlat] = useState(() => !hasWebGL())
   const [roots, setRoots] = useState(false)
   const [layer, setLayer] = useState<JawLayer>('all')
+  const [jaw, setJaw] = useState<'upper' | 'both' | 'lower'>('both')
+  const [open, setOpen] = useState(35)
+  // Одна челюсть — сразу на жевательную поверхность: ради неё её и открывают
+  const look = useMemo((): JawLookFrom => (jaw === 'both' ? { from: 'front', jaw } : { from: 'top', jaw }), [jaw])
   const [selected, setSelected] = useState<number | null>(null)
   // Покраска меняется только с картой: новый Map с теми же зубами (перерисовка страницы) не перекрашивает 3D
   const paintKey = [...slots].map(([k, v]) => `${k}:${v.look}:${v.canals ? 1 : 0}:${v.perioMm ?? ''}`).join(',')
@@ -51,7 +56,7 @@ export function Jaw3dDialog({ title, sub, slots, lang = 'ru', looks, info, list,
     : null
   return createPortal(
     <div ref={dialog} className="jaw3d" role="dialog" aria-modal="true" aria-label={title}>
-      <div className="jaw3d-stage">
+      <div className="jaw3d-stage" data-light="">
         <div className="jaw3d-bar">
           <div>
             <h2>{title}</h2>
@@ -62,20 +67,28 @@ export function Jaw3dDialog({ title, sub, slots, lang = 'ru', looks, info, list,
         {flat ? <p className="jaw3d-nogl">{L.noGl}</p> : (
           <>
             <Suspense fallback={<div className="jaw3d-view"><p className="jaw3d-loading">{L.loading}</p></div>}>
-              <JawViewer paint={paint} selected={selected} label={tag} roots={roots}
+              <JawViewer paint={paint} selected={selected} label={tag} roots={roots} open={open / 100} look={look}
                 onPick={(slot) => setSelected((s) => (s === slot ? null : slot))} onFail={() => setFlat(true)} loadingText={L.loading} />
             </Suspense>
             {layers.length > 0 && (
               <div className="jaw3d-layers" role="group" aria-label={L.layers}>
                 {[{ layer: 'all' as const, count: 0 }, ...layers].map(({ layer: l, count }) => (
-                  <button key={l} type="button" aria-pressed={layer === l} onClick={() => setLayer(l)}>
+                  <button key={l} type="button" aria-pressed={layer === l} onClick={() => { setLayer(l); if (l === 'canals') setRoots(true) }}>
                     {JAW_LAYER_TEXT[lang][l]}{l !== 'all' && <span className="num"> · {count}</span>}</button>
                 ))}
               </div>
             )}
-            <div className="jaw3d-modes" role="group" aria-label={L.view}>
-              <button type="button" aria-pressed={!roots} onClick={() => setRoots(false)}>{L.colors}</button>
-              <button type="button" aria-pressed={roots} onClick={() => setRoots(true)}>{L.roots}</button>
+            <div className="jaw3d-tools">
+              <div className="jaw3d-modes" role="group" aria-label={L.jaws}>
+                {(['upper', 'both', 'lower'] as const).map((j) => <button key={j} type="button" aria-pressed={jaw === j} onClick={() => setJaw(j)}>{L[j]}</button>)}
+              </div>
+              <div className="jaw3d-modes">
+                <button type="button" aria-pressed={roots} onClick={() => setRoots(!roots)}>{L.roots}</button>
+              </div>
+              {jaw === 'both' && (
+                <label className="jaw3d-mouth"><span>{L.mouth}</span>
+                  <input type="range" min={0} max={100} value={open} onChange={(e) => setOpen(Number(e.target.value))} /></label>
+              )}
             </div>
           </>
         )}

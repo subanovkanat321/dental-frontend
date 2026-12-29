@@ -30,10 +30,11 @@ test('tish.kg без входа — главная для пациентов: п
   renderApp()
   expect(await screen.findByRole('heading', { level: 1, name: 'Запишитесь к стоматологу без звонков' })).toBeInTheDocument()
   await waitFor(() => expect(document.title).toBe('Tish (Тиш) — онлайн-запись к стоматологу в Бишкеке'))
-  // Шапка: «Для клиник» (глава для клиник ниже на этой же странице) и «Вход для клиник» (тот же вход, что /login)
+  // Шапка: «Для клиник» (подробно о Tish) и «Вход» — кто входит, выбирают внутри; клиника — тот же вход, что /login
   const nav = screen.getByRole('navigation', { name: 'Главное меню' })
   expect(within(nav).getByRole('link', { name: 'Для клиник' })).toHaveAttribute('href', '/about')
-  expect(within(nav).getByRole('link', { name: /Вход для клиник/ })).toHaveAttribute('href', '/login')
+  await user.click(within(nav).getByRole('button', { name: 'Вход' }))
+  expect(within(nav).getByRole('link', { name: /^Клиника/ })).toHaveAttribute('href', '/login')
   // Карточки клиник из /web/clinics
   const cards = await screen.findAllByRole('article')
   expect(cards).toHaveLength(2)
@@ -281,10 +282,9 @@ test('первый экран не прыгает: пока цены грузя�
   answer!()
   expect(await screen.findByRole('navigation', { name: 'Цены' })).toContainElement(screen.getByRole('link', { name: 'Удаление зуба' }))
   expect(document.querySelector('.home-prices-wait')).not.toBeInTheDocument()
-  // Место — по высоте строки: на телефоне ссылки в 3 строки, на компьютере в 2
+  // Место — по высоте строки: на телефоне ссылки в одну строку с прокруткой, на компьютере — до двух
   const css = readFileSync('src/site/home.css', 'utf8')
-  expect(css).toMatch(/\.home-prices-wait \{ min-height: 5\.2rem; \}/)
-  expect(css).toMatch(/@media \(min-width: 760px\) \{ \.home-prices-wait \{ min-height: 3rem; \} \}/)
+  expect(css).toMatch(/\.home-prices-wait \{ min-height: 3rem; \}/)
 })
 
 test('строка «Вы стоматология? Всё о Tish для клиник» — белым по переливу: общее «.home a» (цвет ссылок) её не перекрашивает', () => {

@@ -83,6 +83,29 @@
 }
 @keyframes jaw3d-in { from { opacity: 0; transform: translateY(16px); } }
 
+/* «Зубы в 3D» — светлая сцена (2026-12-29, как у Dentra): ровная челюсть с десной. Брекеты, STL и показ лечения остаются тёмными */
+.jaw3d-stage[data-light] {
+  --stage-ink: #0F2A30; --stage-soft: #4C6268; --stage-line: rgba(15, 42, 48, .12); color-scheme: light;
+  background: radial-gradient(ellipse at 50% 40%, #f3fafa 0%, #e0f0f1 55%, #cde5e7 100%);
+}
+.jaw3d-stage[data-light] .jaw3d-close, .jaw3d-stage[data-light] .jaw3d-modes, .jaw3d-stage[data-light] .jaw3d-layers button, .jaw3d-stage[data-light] .jaw3d-legend li {
+  background: rgba(255, 255, 255, .72); border-color: var(--stage-line);
+}
+.jaw3d-stage[data-light] .jaw3d-modes button[aria-pressed=true], .jaw3d-stage[data-light] .jaw3d-layers button[aria-pressed=true] { color: #fff; background: #0B6E66; border-color: #0B6E66; }
+.jaw3d-stage[data-light] .jaw3d-layers button[aria-pressed=true] .num { color: #fff; }
+.jaw3d-stage[data-light] .jaw3d-legend i { box-shadow: 0 0 0 1px rgba(15, 42, 48, .28); }
+.jaw3d-stage[data-light] .jaw3d-pin { color: #fff; background: #0F2A30; box-shadow: 0 4px 14px rgba(15, 42, 48, .28); }
+.jaw3d-stage[data-light] .jaw3d-pin::after { background: #0F2A30; }
+.jaw3d-stage[data-light] .jaw3d-pin b { color: #0F2A30; background: #fff; }
+.jaw3d-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 14px; }
+.jaw3d-tools .jaw3d-modes button { min-height: 44px; }
+.jaw3d-mouth { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-size: .95rem; font-weight: 600; white-space: nowrap; }
+@media (max-width: 560px) {
+  .jaw3d-stage[data-light] .jaw3d-view { height: 86vw; }
+  .jaw3d-tools { gap: 6px; } .jaw3d-tools .jaw3d-modes button { padding-left: 13px; padding-right: 13px; }
+}
+.jaw3d-mouth input { width: 150px; min-height: 44px; accent-color: #0C8379; }
+
 /* Брекеты пациента: ползунок «начало → сейчас → после снятия» под 3D */
 .braces-slider { width: min(100%, 980px); margin: 12px auto 0; display: grid; gap: 6px; color: var(--stage-ink); }
 .braces-slider input[type=range] { width: 100%; min-height: 36px; accent-color: #37d6c8; }

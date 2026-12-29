@@ -1,5 +1,6 @@
 import { useState } from 'react'
 
+import { SomInput } from '../../layout/SomInput'
 import { ownText } from './labOwnTexts'
 import type { LinkLang } from '../linkPage'
 
@@ -10,11 +11,11 @@ export function LabOwnPay({ lang, som, max, hint, busy, onPay, onCancel }: {
   const tr = ownText(lang)
   const [sum, setSum] = useState(som > 0 ? String(som) : '')
   const n = Number(sum)
-  const valid = sum.trim() !== '' && Number.isInteger(n) && n > 0 && n <= max
+  const valid = n > 0 && n <= max
   return (
     <form className="lab-task-form" onSubmit={(e) => { e.preventDefault(); if (valid && !busy) onPay(n) }}>
       <label className="field"><span>{tr('paySum')}</span>
-        <input type="number" inputMode="numeric" min={1} max={max} value={sum} autoFocus onFocus={(e) => e.target.select()} onChange={(e) => setSum(e.target.value)} />
+        <SomInput value={sum} autoFocus onFocus={(e) => e.target.select()} onChange={setSum} />
       </label>
       {hint && <p className="hint small">{hint}</p>}
       <div className="lab-task-actions">

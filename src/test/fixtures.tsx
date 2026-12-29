@@ -231,12 +231,13 @@ export async function openChapter(title: string) {
 /** Новая запись: какой врач выбран — нажатый чип в группе «Врач» (до шести врачей — чипы, а не список). */
 export function chosenDoctor(scope: HTMLElement): string | undefined {
   const group = within(scope).getByRole('group', { name: 'Врач' })
-  return within(group).getAllByRole('button').find((b) => b.getAttribute('aria-pressed') === 'true')?.textContent ?? undefined
+  return within(group).getAllByRole('button').find((b) => b.getAttribute('aria-pressed') === 'true')?.querySelector('span')?.textContent ?? undefined
 }
 
 /** Новая запись: выбрать врача чипом («Айгерим С.», «Дастан Т.»). */
 export async function pickDoctorChip(scope: HTMLElement, name: string) {
-  await userEvent.click(within(within(scope).getByRole('group', { name: 'Врач' })).getByRole('button', { name }))
+  // На кнопке рядом с именем — ближайшее свободное время врача
+  await userEvent.click(within(within(scope).getByRole('group', { name: 'Врач' })).getByRole('button', { name: (label) => label.startsWith(name) }))
 }
 
 /** После «Записать» форма закрывается, внизу тост «Записано: … — Открыть»: открыть из него карточку записи. */

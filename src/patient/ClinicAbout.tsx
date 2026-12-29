@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react'
 
 import { LineIcon } from '../layout/LineIcon'
 import { plural } from '../lib/plural'
-import { openLink } from '../lib/telegram'
+import { inTelegram } from '../lib/telegram'
 import { somText } from '../lib/time'
 import { getJson, type ClinicPage } from '../site/web'
 import type { Lang, T } from './i18n'
@@ -11,6 +11,11 @@ import type { Lang, T } from './i18n'
 const DAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'] as const
 const DAY_RU = ['пн', 'вт', 'ср', 'чт', 'пт', 'сб', 'вс']
 const DAY_KY = ['дш', 'шш', 'шр', 'бш', 'жм', 'иш', 'жк']
+
+/** Страница вне приложения — настоящей ссылкой: её откроет и Telegram, который не слышит команд (lib/telegramBridge). */
+function Out({ href, children }: { href: string; children: ReactNode }) {
+  return <a className="btn" href={href} target="_blank" rel="noopener noreferrer" onClick={inTelegram(href)}>{children}</a>
+}
 
 /** «пн–пт 09:00–18:00»: подряд идущие дни — диапазоном, иначе через запятую. */
 function hoursLine(h: NonNullable<ClinicPage['hours']>, lang: Lang): string | null {
@@ -163,8 +168,8 @@ export function ClinicAbout({ code, lang, t, onDoctor, children }: {
         </section>
       )}
       <div className="actions">
-        {code && <button type="button" className="btn" onClick={() => openLink(`${window.location.origin}/c/${code}`)}>{t('aboutSiteOpen')}</button>}
-        {d.instagram && <button type="button" className="btn" onClick={() => openLink(d.instagram!.startsWith('http') ? d.instagram! : `https://instagram.com/${d.instagram!.replace(/^@/, '')}`)}>Instagram</button>}
+        {code && <Out href={`${window.location.origin}/c/${code}`}>{t('aboutSiteOpen')}</Out>}
+        {d.instagram && <Out href={d.instagram.startsWith('http') ? d.instagram : `https://instagram.com/${d.instagram.replace(/^@/, '')}`}>Instagram</Out>}
       </div>
     </>
   )

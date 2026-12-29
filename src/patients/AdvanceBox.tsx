@@ -7,7 +7,7 @@ import { dateOf, somText } from '../lib/time'
 import { useAdvance, type Advance } from './advance'
 import { GiftRedeemForm } from './GiftRedeem'
 import { GiftSheet } from '../print/GiftCertificate'
-import { GIFT_PREFIX, giftFrom, type Gift } from '../print/gift'
+import { dateText, GIFT_PREFIX, giftFrom, type Gift } from '../print/gift'
 import { docDate } from '../print/paper'
 
 type Me = Schemas['BookingViewsMe']
@@ -68,6 +68,10 @@ export function AdvanceBox({ patientId, me }: { patientId: number; me: Me }) {
         <p className="hint small">Пациент платит вперёд — на брекеты, имплантацию? Внесите аванс: приёмы потом оплачиваются «С аванса».
           Подарок близкому — «🎁 Подарочный сертификат» в той же форме.</p>
       )}
+      {(a.gifts?.items ?? []).map((g) => (
+        <p key={g.id} className="tone-ok">🎁 Сертификат клиники: <b className="num">{somText(g.leftSom)}</b>
+          <span className="hint small">{g.leftSom < g.amountSom ? ` из ${somText(g.amountSom)}` : ''}{g.expiresOn ? ` · до ${dateText(g.expiresOn)}` : ''}{a.familyId != null && g.patient ? ` · ${g.patient}` : ''} — вычтется из счёта за приём</span></p>
+      ))}
       {form == null && (seesAdvance(me) || (refundsAdvance(me) && a.balanceSom > 0)) && (
         <div className="actions">
           {takesAdvance(me) && <button type="button" className="btn" onClick={() => setForm('in')}>＋ Внести аванс</button>}

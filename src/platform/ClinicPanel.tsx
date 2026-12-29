@@ -51,7 +51,7 @@ export function ClinicPanel({ clinic: c, me, invite, onClose }: {
   const page = c.code ? `${window.location.origin}/c/${c.code}` : null
   const inviteFirst = Boolean(invite) && !c.admins
   return (
-    <aside className="panel" aria-label="Клиника на платформе">
+    <aside className="panel platform-card" aria-label="Клиника на платформе">
       <header className="panel-head">
         <div>
           <h2>{c.name}</h2>
@@ -342,7 +342,7 @@ function EnterBox({ id }: { id: number }) {
   return (
     <section className="form">
       <h3>Войти в клинику</h3>
-      <p className="hint">Откроется CRM этой клиники — как у её руководителя. В её «Персонале» вас не видно. Сообщать руководителям клиники о входе и вести журнал входов — «Платформа → Настройки → Ваши входы в клиники».</p>
+      <p className="hint">Откроется CRM этой клиники — как у её руководителя. В её «Персонале» вас не видно. Сообщать руководителям клиники о входе и вести журнал входов — «Платформа → Настройки → Ваши входы в клиники и лаборатории».</p>
       <div className="actions">
         <button type="button" className="btn primary" disabled={enter.isPending} onClick={() => go(false)}>Войти как руководитель</button>
         <button type="button" className="btn" disabled={enter.isPending} onClick={() => go(true)}>Войти как регистратор</button>

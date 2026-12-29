@@ -255,7 +255,7 @@ input[type=checkbox], input[type=radio] { accent-color: var(--accent); }
   /* Телефон: текст 15px, как на компьютере (владелец 2026-12-02: «шрифт у olio.kg чуть поменьше и смотрится грамотнее —
      уменьшим чуток, везде»); поля не мельче 16px — иначе iPhone приближает страницу при вводе */
   :root { font-size: calc(15px * var(--text-scale, 1)); }
-  input, select, textarea { font-size: max(16px, 1rem) !important; }
+  input, select, textarea, .birth-rest { font-size: max(16px, 1rem) !important; }
   /* iPhone: «резинка» в конце страницы тянула всю страницу — нижнее меню уезжало вверх, а под ним
      просвечивал список. Резинку у страницы выключаем (у прокручиваемых блоков она своя), а фон меню
      продлеваем вниз — даже если старый iOS всё же потянет, под меню будет его фон, а не контент */
@@ -676,8 +676,11 @@ input[type=date], input[type=month] { min-width: 0; max-width: 100%; }
 /* Календарь: компьютер — карточка под полем, телефон — лист снизу (как у выпадающих списков) */
 .date-pop { position: fixed; z-index: 1000; width: 304px; max-height: calc(100dvh - 16px); overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 8px; padding: 12px; border: 1px solid var(--separator); border-radius: 16px;
   background: var(--card); color: var(--text); box-shadow: 0 12px 32px rgba(15, 42, 48, .18); animation: pick-in .12s ease-out; }
-.date-pop.sheet { position: static; width: 100%; padding: 12px 14px calc(16px + env(safe-area-inset-bottom)); border: 0; border-radius: 20px 20px 0 0; animation: sheet-up .2s ease-out; }
+/* Высота — от видимой части экрана: с открытой клавиатурой лист был выше неё, и поле «ДД.ММ.ГГГГ» уезжало за верхний край
+   (владелец, 2026-12-28). Пока печатают, сетка дней не нужна — остаётся поле над клавиатурой */
+.date-pop.sheet { position: static; width: 100%; max-height: calc(var(--vv-height, 100dvh) - 16px); padding: 12px 14px calc(16px + env(safe-area-inset-bottom)); border: 0; border-radius: 20px 20px 0 0; animation: sheet-up .2s ease-out; }
 .date-pop.sheet::before { content: ""; justify-self: center; width: 40px; height: 4px; border-radius: 2px; background: var(--line-strong); }
+.kb-open .date-pop.sheet > .date-typed:focus-within ~ * { display: none; }
 .date-pop-head { display: grid; grid-template-columns: 36px 1fr 36px; align-items: center; gap: 4px; }
 .date-nav { width: 36px; height: 36px; border: 0; border-radius: 10px; background: transparent; color: var(--link); font-size: 1.4rem; line-height: 1; cursor: pointer; }
 .date-nav:hover { background: var(--sunken); }
@@ -689,10 +692,10 @@ input[type=date], input[type=month] { min-width: 0; max-width: 100%; }
 .date-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
 .date-wd { padding: 4px 0; text-align: center; color: var(--hint); font-size: .75rem; text-transform: capitalize; }
 .date-day { aspect-ratio: 1; min-height: 36px; border: 0; border-radius: 10px; background: transparent; color: var(--text); font: inherit; font-size: .95rem; cursor: pointer; }
-.date-day:hover:not(:disabled) { background: var(--sunken); }
+.date-day:hover:not(:disabled):not(.is-picked) { background: var(--sunken); }
 .date-day:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .date-day.today { box-shadow: inset 0 0 0 1.5px var(--accent); font-weight: 600; }
-.date-day.chosen { background: var(--accent); color: #fff; font-weight: 700; }
+.date-day.is-picked { background: var(--accent); color: #fff; font-weight: 700; }
 .date-day:disabled { color: var(--faint, var(--hint)); opacity: .45; cursor: default; }
 .date-pop.sheet .date-day { min-height: 44px; font-size: 1.05rem; }
 /* Свободные дни врача (календарь «Новой записи», «Перенести», расписание одного врача): зелёная точка под числом —
@@ -700,13 +703,13 @@ input[type=date], input[type=month] { min-width: 0; max-width: 100%; }
 .date-day[data-mark] { position: relative; }
 .date-day.mark-free::after, .date-mark-dot { content: ''; display: block; width: 5px; height: 5px; border-radius: 50%; background: var(--ok-ink); }
 .date-day.mark-free::after { position: absolute; left: 50%; bottom: 5px; transform: translateX(-50%); }
-.date-day.mark-free.chosen::after { background: #fff; }
-.date-day.mark-full:not(.chosen) { color: var(--faint); }
-.date-day.mark-off:not(.chosen) { color: var(--faint); opacity: .5; }
+.date-day.mark-free.is-picked::after { background: #fff; }
+.date-day.mark-full:not(.is-picked) { color: var(--faint); }
+.date-day.mark-off:not(.is-picked) { color: var(--faint); opacity: .5; }
 .date-marks-hint { display: flex; align-items: center; gap: 6px; margin: 6px 2px 0; }
 .date-mark-dot { display: inline-block; flex: none; }
 /* Мини-календарь «Расписания» по загрузке: день залит тем темнее, чем больше занято рабочего времени (4 ступени) */
-.date-day[data-load]:not(.chosen), .date-load-scale > span { background: color-mix(in srgb, var(--accent) var(--load-mix), transparent); }
+.date-day[data-load]:not(.is-picked), .date-load-scale > span { background: color-mix(in srgb, var(--accent) var(--load-mix), transparent); }
 .date-pop [data-load="1"] { --load-mix: 8%; }
 .date-pop [data-load="2"] { --load-mix: 20%; }
 .date-pop [data-load="3"] { --load-mix: 34%; }
@@ -724,3 +727,15 @@ input[type=date], input[type=month] { min-width: 0; max-width: 100%; }
 .date-typed { display: grid; gap: 4px; margin-bottom: 8px; }
 .date-typed input { width: 100%; min-height: 40px; padding: 0 10px; border: 1px solid var(--line-strong, #c8d3d5); border-radius: 10px; font: inherit; background: var(--surface, #fff); color: inherit; }
 .date-typed input[aria-invalid='true'] { border-color: var(--bad, #b42318); }
+/* Дата рождения (layout/BirthInput.tsx): цифры — прямо в поле, серым — что осталось дописать, справа возраст и календарь.
+   Рамка и заливка — как у номера телефона (.phone). Узкое поле: возраст не помещается — уходит на вторую строку, её не видно */
+.birth-input { --birth-pad: 12px; position: relative; flex-wrap: wrap; align-content: flex-start; height: 38px; padding-right: 44px; overflow: hidden; }
+.birth-input > input, .birth-rest, .birth-age { height: 100%; font-variant-numeric: tabular-nums; }
+.birth-input > input { flex: 1 0 6em; padding: 0 0 0 var(--birth-pad); }
+.birth-rest { position: absolute; left: 0; top: 0; display: flex; align-items: center; padding-left: var(--birth-pad); color: var(--hint); white-space: pre; pointer-events: none; }
+.birth-rest > i { visibility: hidden; font-style: normal; }
+.birth-age { order: 2; display: flex; align-items: center; padding: 0 2px 0 8px; color: var(--hint); font-size: .95em; white-space: nowrap; }
+.birth-input > .date-input.icon-only { position: absolute; right: 0; top: 0; width: 44px; height: 100%; min-height: 0; border: 0; border-radius: 0; background: none; }
+.birth-input > .date-input.icon-only:focus-visible { outline-offset: -4px; }
+.birth-input.is-wrong { border-color: var(--destructive) !important; } /* сильнее рамки в фокусе: видно, где ошибка */
+.field > .birth-input + .error { margin: 0; font-size: .9rem; }

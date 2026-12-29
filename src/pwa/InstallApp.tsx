@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
-import { telegram } from '../lib/telegram'
+import { openLink, telegram } from '../lib/telegram'
+import { telegramHears } from '../lib/telegramBridge'
 import { appInstalled, install, isIos, usePwa } from './pwa'
 import './pwa.css'
 
@@ -116,7 +117,7 @@ export function InstallBody() {
         <div className="actions">
           <button type="button" className="btn primary" onClick={copy}>{copied ? 'Ссылка скопирована ✓' : 'Скопировать ссылку'}</button>
           {app.openLink && !ios && (
-            <button type="button" className="btn" onClick={() => app.openLink!(appUrl(), { try_browser: 'chrome' })}>Открыть в браузере</button>
+            <button type="button" className="btn" onClick={() => { if (telegramHears()) app.openLink!(appUrl(), { try_browser: 'chrome' }); else openLink(appUrl()) }}>Открыть в браузере</button>
           )}
         </div>
       </>

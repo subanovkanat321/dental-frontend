@@ -267,14 +267,14 @@ const BROWSERS = ['chrome87', 'edge88', 'firefox78', 'safari14']
 
 /**
  * Короткие адреса страниц сайта → их HTML — как nginx на проде (deploy/nginx/default.conf.template бэкенда): /clinics,
- * /c/<код>, /c/<код>/u/<раздел>, /c/<код>/d/<id>, /c/<код>/embed, /prices[/<услуга>[/<город>]], /articles[/<статья>], /join, /go, /ig, /guide, /tour, /crm, /compare, /learn…, /plan, /x, /s, /doc, /o, /l, /t, /privacy, /terms, /account-delete, /r/<секрет>, /pay/<токен>, /about, /call.html. Без этого в
+ * /c/<код>, /c/<код>/u/<раздел>, /c/<код>/d/<id>, /c/<код>/embed, /prices[/<услуга>[/<город>]], /articles[/<статья>], /join, /go, /ig, /guide, /tour, /crm, /compare, /learn…, /plan, /x, /s, /doc, /o, /l, /t, /privacy, /terms, /account-delete, /r/<секрет>, /pay/<токен>, /about, /labs, /lab/<код>, /call.html. Без этого в
  * `npm run dev` /clinics открывал index.html (Mini App) — а страница клиники при 404 уводит на /clinics, и
  * Mini App без входа бесконечно просил /api/patient/me. null — не страница сайта (CRM, Mini App, файлы).
  */
 export function sitePageFor(path: string): string | null {
   const exact: Record<string, string> = {
     '/clinics': 'clinics', '/clinic': 'clinic', '/join': 'join', '/go': 'go', '/ig': 'ig', '/guide': 'guide', '/tour': 'tour',
-    '/call.html': 'call', '/learn': 'learn', '/plan': 'plan', '/about': 'about', '/crm': 'crm', '/compare': 'compare', '/x': 'x', '/s': 's', '/doc': 'doc', '/o': 'o', '/l': 'l', '/t': 't',
+    '/call.html': 'call', '/learn': 'learn', '/plan': 'plan', '/about': 'about', '/labs': 'labs', '/crm': 'crm', '/compare': 'compare', '/x': 'x', '/s': 's', '/doc': 'doc', '/o': 'o', '/l': 'l', '/t': 't',
     '/privacy': 'privacy', '/terms': 'terms', '/account-delete': 'account-delete',
   }
   const clean = path.length > 1 ? path.replace(/\/$/, '') : path
@@ -325,7 +325,7 @@ export default defineConfig({
       // CRM и Mini App — index.html; страницы сайта — свои HTML с og:-тегами и лёгкими скриптами
       input: {
         main: resolve(import.meta.dirname, 'index.html'),
-        ...Object.fromEntries(['clinic', 'lab', 'clinics', 'doctor', 'prices', 'articles', 'join', 'go', 'ig', 'call', 'guide', 'plan', 'review', 'pay', 'learn', 'about', 'tour', 'crm', 'compare', 'x', 's', 'doc', 'o', 'l', 't', 'privacy', 'terms', 'account-delete', 'embed'].map((name) => [name, resolve(import.meta.dirname, `site/${name}.html`)])),
+        ...Object.fromEntries(['clinic', 'lab', 'clinics', 'doctor', 'prices', 'articles', 'join', 'go', 'ig', 'call', 'guide', 'plan', 'review', 'pay', 'learn', 'about', 'labs', 'tour', 'crm', 'compare', 'x', 's', 'doc', 'o', 'l', 't', 'privacy', 'terms', 'account-delete', 'embed'].map((name) => [name, resolve(import.meta.dirname, `site/${name}.html`)])),
       },
     },
   },

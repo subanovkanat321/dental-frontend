@@ -1,5 +1,6 @@
 import { minutesOf, somText } from '../../lib/time'
 import { useLab } from './labContext'
+import { debtorsOf } from './labOwnTexts'
 import { dayTitle, greeting, weekday } from './labAppTexts'
 import { making, toTell, weekLoad, whenOf, type Work } from './labData'
 import { LabDebtors } from './LabDebtors'
@@ -25,7 +26,9 @@ export function LabHome() {
   const ready = works.filter((w) => w.stage === 'DONE')
   // Этапы дошли до примерки или кончились, а клиника ещё не знает
   const tell = works.filter(toTell)
-  const debtors = data.own.clients.filter((c) => c.dueSom > 0).sort((a, b) => b.dueSom - a.dueSom)
+  // Клиника спросила — работа может стоять, пока ей не ответят
+  const asked = works.filter((w) => w.unread > 0)
+  const debtors = debtorsOf(data.own.clients)
   const busyTechs = [...data.techs].sort((a, b) => b.open - a.open)
   const most = Math.max(1, ...busyTechs.map((t) => t.open))
   const { money } = data.own
@@ -47,11 +50,12 @@ export function LabHome() {
       )}
       <div className="lab-cols">
         <div className="lab-col">
+          {asked.length > 0 && <LabCard title={tr('askedTitle')} count={asked.length}>{list(asked)}</LabCard>}
           {fresh.length > 0 && <LabCard title={tr('freshTitle')} count={fresh.length} more={fresh.length > SHOWN ? { href: ordersHref({ show: 'NEW' }), label: tr('allOrders') } : undefined}>{list(fresh)}</LabCard>}
           {tell.length > 0 && <LabCard title={stageText(lang)('ready')} count={tell.length} className="is-ready">{list(tell)}</LabCard>}
           {urgent.length > 0 && <LabCard title={tr('urgent')} count={urgent.length} hint={tr('urgentHint')} more={{ href: '#/orders', label: tr('allOrders') }}>{list(urgent)}</LabCard>}
           {ready.length > 0 && <LabCard title={tr('readyTitle')} count={ready.length} more={ready.length > SHOWN ? { href: ordersHref({ show: 'DONE' }), label: tr('allOrders') } : undefined}>{list(ready)}</LabCard>}
-          {!empty && urgent.length + fresh.length + ready.length + tell.length === 0 && (
+          {!empty && urgent.length + fresh.length + ready.length + tell.length + asked.length === 0 && (
             <LabCard title={tr('tileWorking')} count={active.length} more={{ href: '#/orders', label: tr('allOrders') }}>{active.length > 0 ? list(active) : <p className="hint">{tr('heroCalm')}</p>}</LabCard>
           )}
         </div>
@@ -69,7 +73,7 @@ export function LabHome() {
                   {busyTechs.slice(0, 6).map((t) => (
                     <li key={t.id}>
                       <a href={techHref(t.id)}>
-                        <span>{t.name}</span><span className="hint">{t.open > 0 ? tr('load', { n: t.open }) : tr('free')}{t.overdue > 0 && <b className="error"> · {tr('lateN', { n: t.overdue })}</b>}</span>
+                        <span>{t.name}</span>{t.overdue > 0 ? <b className="error">{tr('lateOf', { n: t.overdue, all: t.open })}</b> : <span className="hint">{t.open > 0 ? tr('load', { n: t.open }) : tr('free')}</span>}
                         <span className="lab-bar" aria-hidden="true"><i style={{ width: `${(t.open / most) * 100}%` }} /></span>
                       </a>
                     </li>
@@ -123,7 +127,7 @@ function Steps() {
   const [closed, close] = useClosed('tish.lab.page-later')
   const steps: { done: boolean; href: string; icon: LabIconName; title: string; hint: string }[] = [
     { done: works.length > 0, href: '#/orders/new', icon: 'orders', title: tr('stepOrder'), hint: tr('stepOrderHint') },
-    { done: data.own.prices.length > 0, href: '#/prices', icon: 'prices', title: tr('stepPrices'), hint: tr('stepPricesHint') },
+    { done: data.own.prices.some((p) => p.priceSom != null), href: '#/prices', icon: 'prices', title: tr('stepPrices'), hint: tr('stepPricesHint') },
     { done: data.own.page != null, href: '#/page', icon: 'page', title: tr('stepPage'), hint: tr('stepPageHint') },
     { done: data.techs.length > 0, href: '#/team', icon: 'team', title: tr('stepTeam'), hint: tr('stepTeamHint') },
     { done: data.cabinet.notified, href: '#/settings', icon: 'bell', title: tr('stepNews'), hint: tr('stepNewsHint') },

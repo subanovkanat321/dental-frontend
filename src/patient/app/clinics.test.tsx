@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../../api/client'
 import { renderApp } from '../../test/fixtures'
-import { inTelegram, openAt, patientMe, patientServer, patientSmile } from '../../test/patient'
+import { deafTelegram, inTelegram, openAt, patientMe, patientServer, patientSmile } from '../../test/patient'
 import { server } from '../../test/server'
 
 /** «Клиники и врачи»: где лечился, как связаться, запись в другую клинику; визиты с прежнего Telegram. */
@@ -73,4 +73,38 @@ test('истории нет, а карточка осталась на преж�
   await userEvent.click(await screen.findByRole('button', { name: 'Подтянуть мои визиты' }))
   expect(await screen.findByText('Нашли ваши визиты — они уже здесь.')).toBeInTheDocument()
   expect(calls).toEqual(['link'])
+})
+
+test('номера ещё нет: «Поделиться номером» — здесь же, а визиты находятся сами', async () => {
+  const requestContact = vi.fn((shared: (ok: boolean) => void) => shared(true))
+  inTelegram({ requestContact })
+  openAt('/#/visits/past')
+  let phoneKnown = false
+  patientServer({ smile: { reminders: false, clinics: [], checkups: [] } })
+  server.use(http.post('*/api/patient/link-by-phone', () => HttpResponse.json({ linked: phoneKnown ? 2 : 0, phoneKnown })))
+  renderApp()
+  await userEvent.click(await screen.findByRole('button', { name: 'Подтянуть мои визиты' }))
+  expect(await screen.findByText('Нужен ваш номер — по нему и найдём визиты.')).toBeInTheDocument()
+  phoneKnown = true
+  await userEvent.click(screen.getByRole('button', { name: 'Поделиться номером' }))
+  expect(await screen.findByText('Нашли ваши визиты — они уже здесь.')).toBeInTheDocument()
+  expect(requestContact).toHaveBeenCalledTimes(1)
+})
+
+test('Telegram не слышит страницу: номером делимся в чате с ботом, а не командой, которая пропадёт', async () => {
+  const requestContact = vi.fn()
+  const answer = deafTelegram({ requestContact })
+  openAt('/#/visits/past')
+  const open = vi.spyOn(window, 'open').mockReturnValue(null)
+  patientServer({ smile: { reminders: false, clinics: [], checkups: [] } })
+  server.use(
+    http.get('*/web/config', () => HttpResponse.json({ botUsername: 'tish_test_bot' })),
+    http.post('*/api/patient/link-by-phone', () => HttpResponse.json({ linked: 0, phoneKnown: false })),
+  )
+  renderApp()
+  await userEvent.click(await screen.findByRole('button', { name: 'Подтянуть мои визиты' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Поделиться номером' }))
+  expect(open).toHaveBeenCalledWith('https://t.me/tish_test_bot?start=pphone', '_blank', 'noopener')
+  expect(requestContact).not.toHaveBeenCalled()
+  answer()
 })

@@ -92,6 +92,7 @@ export const HELP_SCREENS: Record<string, string> = {
   'pacienty/plan-vrach-srok-shablony': 's:settings/visits/plan-templates|p:patients' + PLAN,
   'pacienty/plan-kanaly': PATIENTS + PLAN,
   'pacienty/periodontit-3d': PATIENTS + TEETH,
+  'pacienty/smeta-plana': PATIENTS + PLAN,
   'pacienty/plan-skidka': PATIENTS + PLAN,
   'pacienty/plan-srochnost': PATIENTS + PLAN,
   'pacienty/dogovor': PATIENTS + CARD,
@@ -116,6 +117,7 @@ export const HELP_SCREENS: Record<string, string> = {
   'pacienty/knopki-bota-segodnya-sleduyuschiy': '',
   'pacienty/pisat-botu-slovami': '',
   'pacienty/zhurnal-rentgena': 's:patients/xray',
+  'pacienty/uchet-implantov': 's:patients/implants|p:patients' + TEETH,
   'pacienty/pozvat-snova': 's:patients/comeback|s:patients/recall',
   'pacienty/profosmotr-u-assistenta': 's:patients/recall|s:patients/comeback/recall',
 
@@ -161,6 +163,7 @@ export const HELP_SCREENS: Record<string, string> = {
   'sklad/laboratoriya-raboty-zubnogo-tehnika': 'p:lab',
   // Кабинет — отдельная страница tish.kg/l, экрана в CRM у него нет
   'sklad/kabinet-laboratorii-dlya-zubnyh': '',
+  'sklad/rashod-tehniku-rabota-i': 'p:schedule' + VISIT,
   'sklad/laboratoriya-dengi-tehniku': 'p:lab',
   'sklad/materialy-uslugi-i-zapolnit': 's:clinic/services',
 

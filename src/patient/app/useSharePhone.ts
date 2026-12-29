@@ -3,6 +3,7 @@ import { useState } from 'react'
 
 import { api, botUsername, unwrap, webConfig, WEB_CONFIG_KEY } from '../../api/client'
 import { openLink, telegram } from '../../lib/telegram'
+import { telegramHears } from '../../lib/telegramBridge'
 import type { T } from '../i18n'
 import type { Me } from './model'
 
@@ -25,8 +26,9 @@ async function waitPhone(tries: number, every: number, onPhone: (fresh: Me) => v
 
 /**
  * Телефон — из Telegram: requestContact отдаёт номер боту, сервер сохраняет, ждём его в /api/patient/me.
- * В браузере и приложении Tish (вход «через Telegram», ADR 0011 бэкенда) requestContact нет: открываем бота по ссылке
- * «?start=pphone» — он присылает кнопку «📱 Поделиться номером», номер подтверждает сам Telegram; ждём его здесь до 2 минут.
+ * В браузере и приложении Tish (вход «через Telegram», ADR 0011 бэкенда) requestContact нет, а бывает, что и в окне бота
+ * Telegram страницу не слышит (lib/telegramBridge): открываем бота по ссылке «?start=pphone» — он присылает кнопку
+ * «📱 Поделиться номером», номер подтверждает сам Telegram; ждём его здесь до 2 минут.
  * Поля для номера руками нет: чужой номер не подставить, а сервер и так берёт номер только из Telegram.
  * @param onPhone номер пришёл (и имя из Telegram, если есть)
  * @param onError текст ошибки на языке пациента; '' — ошибок нет (начали заново)
@@ -34,7 +36,7 @@ async function waitPhone(tries: number, every: number, onPhone: (fresh: Me) => v
 export function useSharePhone(t: T, onPhone: (fresh: Me) => void, onError: (message: string) => void) {
   const [sharing, setSharing] = useState(false)
   // Имя бота — заранее: окно Telegram открываем прямо по нажатию, иначе браузер его заблокирует
-  const bot = useQuery({ queryKey: WEB_CONFIG_KEY, queryFn: webConfig, staleTime: Infinity, enabled: !telegram(), select: botUsername })
+  const bot = useQuery({ queryKey: WEB_CONFIG_KEY, queryFn: webConfig, staleTime: Infinity, enabled: !(telegram() && telegramHears()), select: botUsername })
   const viaBot = async () => {
     if (!bot.data) {
       onError(t('openFromBot'))
@@ -49,7 +51,7 @@ export function useSharePhone(t: T, onPhone: (fresh: Me) => void, onError: (mess
   }
   const sharePhone = () => {
     onError('')
-    const app = telegram()
+    const app = telegramHears() ? telegram() : null
     if (!app) {
       void viaBot()
       return

@@ -32,7 +32,7 @@
   overscroll-behavior: contain; padding-bottom: 2px; }
 .ti-free .ti-chip { padding: 0 6px; border-color: var(--accent-soft); background: var(--accent-soft); color: var(--link); font-weight: 600; }
 .ti-free .ti-chip[aria-pressed=true] { border-color: var(--accent); background: var(--accent); color: var(--accent-text); }
-.ti-actions { position: sticky; z-index: 2; bottom: 0; display: grid; margin-top: 6px; padding: 8px 0 calc(12px + env(safe-area-inset-bottom)); background: var(--card); }
+.ti-actions { position: sticky; z-index: 2; bottom: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-top: 6px; padding: 8px 0 calc(12px + env(safe-area-inset-bottom)); background: var(--card); }
 .ti-actions .btn { min-height: 46px; font-size: 1rem; }
 .ti-label { margin-top: 4px; color: var(--hint); font-size: .8rem; }
 .ti-chip { min-height: 36px; padding: 0; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--card); color: var(--text);

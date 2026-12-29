@@ -1,13 +1,17 @@
-import { Fragment, lazy, Suspense, useEffect, useState, type CSSProperties, type ReactNode } from 'react'
+import { Fragment, lazy, Suspense, type CSSProperties, type ReactNode } from 'react'
 
-import { FREE_LINE, HELP_FORM, HELP_OFFER, legalLine, localPhone, OFFER, signupLink, TISH_INSTAGRAM, TISH_INSTAGRAM_NAME, TISH_PHONE, TISH_TELEGRAM, TISH_WHATSAPP, tgHandle, tishWhatsapp, LAB_CABINET } from '../lib/brand'
+import { FREE_LINE, HELP_FORM, HELP_OFFER, legalLine, OFFER, signupLink, TISH_INSTAGRAM_NAME, LAB_PAGE } from '../lib/brand'
 import { DEMO_PATH } from '../lib/demo'
 import { LOGO, LOGO_TOOTH } from '../lib/logo'
-import { getJson, useDemoState, type Links } from './web'
+import { useDemoState } from './web'
+import { Desktop, Phone } from './aboutFrames'
+import { useAboutScroll } from './aboutScroll'
+import { deskShot, phoneShot, type Shot } from './aboutShots'
 import { ChatScene, HubScene, Marquee, ScrollWords, Stat } from './aboutScenes'
 import ClinicSiteShowcase from './ClinicSiteShowcase'
 import { PatientShowcase } from './PatientShowcase'
 import { useTilt } from './motion'
+import { useTishContacts } from './tishContacts'
 import './about.css'
 
 // three.js и модели — отдельным чанком: страница открывается так же быстро, 3D догружается у блока атласа
@@ -21,36 +25,11 @@ const Atlas3dShowcase = lazy(() => import('./Atlas3dShowcase'))
  * клиники» (OFFER): клиника регистрируется сама на /start (с 2026-11-16, без заявки). С 2026-11-25 Tish бесплатный для всех.
  */
 
-const IMG = `${import.meta.env.BASE_URL}about/`
 /**
  * Регистрация клиники — сама, за пару минут (src/signup); метка from=about — в «Аналитике» (до 2026-12-11 — без метки).
  * Заявка «Помогите подключить» — вторая кнопка, форма на /join#form.
  */
 const START = signupLink('about')
-/**
- * Связь с Tish — из «Сведений о платформе» (GET /web/links), как на главной: поменяли номер в «Платформе» — он и здесь
- * (до 2026-12-14 номера были вшиты в страницу). Пусто или сервер не ответил — адреса по умолчанию (lib/brand.ts).
- */
-function useContacts() {
-  const [links, setLinks] = useState<Links>({})
-  useEffect(() => {
-    void getJson<Links>('/web/links').then(({ data }) => setLinks(data ?? {}))
-  }, [])
-  const wa = (links.supportWhatsapp || TISH_WHATSAPP).replace(/\D/g, '')
-  const phone = (links.supportPhones?.[0] || links.supportPhone || TISH_PHONE).replace(/\D/g, '')
-  const telegram = links.supportUrl && tgHandle(links.supportUrl) ? links.supportUrl : TISH_TELEGRAM
-  return {
-    instagram: TISH_INSTAGRAM,
-    telegram,
-    telegramName: tgHandle(telegram) ?? '@veratti_16',
-    whatsapp: tishWhatsapp('Здравствуйте! Хочу узнать про Tish для клиники', wa),
-    whatsappNumber: localPhone(wa),
-    phone: `tel:+${phone}`,
-    phoneNumber: localPhone(phone),
-  }
-}
-
-type Shot = { src: string; alt: string; w?: number; h?: number }
 type Visual =
   | { kind: 'duo'; desktop: Shot; phone: Shot }
   | { kind: 'phones'; phones: Shot[] }
@@ -73,16 +52,13 @@ type Part = {
   chip?: string; tone?: 'dark' | 'soft'
 }
 
-const desk = (name: string, alt: string, h = 1000): Shot => ({ src: `${IMG}${name}.webp`, alt, w: 1600, h })
-const phone = (name: string, alt: string): Shot => ({ src: `${IMG}${name}.webp`, alt, w: 600, h: 1298 })
-
 const PARTS: Part[] = [
   {
     id: 'booking', nav: 'Запись', eyebrow: 'Запись и напоминания',
     title: <>Пациент записывается сам</>,
     text: <>Ночью и в выходные, на русском или кыргызском — видит только свободное время.</>,
     points: ['Накануне Tish сам напоминает о приёме', 'Нет Telegram — напоминание уходит в WhatsApp одной кнопкой'],
-    visual: { kind: 'chat', phone: phone('phone-time', 'Самозапись пациента: свободное время утром, днём и вечером, занятое зачёркнуто') },
+    visual: { kind: 'chat', phone: phoneShot('phone-time', 'Самозапись пациента: услуга, врач и день выбраны, ниже — свободное время днём и вечером') },
   },
   {
     // Владелец 2026-12-18: «добавь отчёты тоже» — что пациент получает от клиники в Tish (сверено с кодом: ToothReport, кабинет)
@@ -108,8 +84,8 @@ const PARTS: Part[] = [
     points: ['Два врача на одном кресле — Tish не даст записать на занятое кресло'],
     chip: '✅ Напомнили: 5 из 5',
     visual: { kind: 'duo',
-      desktop: desk('reception', 'Расписание на компьютере: день двух врачей колонками, заявка из бота, кнопки напоминания TG и WA'),
-      phone: phone('phone-schedule', 'Завтрашний день в телефоне: «Напомнили: 5 из 5», «Подтвердил» и «Ждём ответа»') },
+      desktop: deskShot('reception', 'Расписание на компьютере: день двух врачей колонками, заявка из бота, кнопки напоминания TG и WA'),
+      phone: phoneShot('phone-schedule', 'Завтрашний день в телефоне: «Напомнили: 5 из 5», «Подтвердил» и «Ждём ответа»') },
   },
   {
     id: 'quick', nav: 'Быстрая запись', eyebrow: 'Запись по телефону',
@@ -117,8 +93,8 @@ const PARTS: Part[] = [
     text: <>Нажали на свободное время, ввели имя или номер — «Записать».</>,
     chip: '⏱ 5 секунд', tone: 'soft',
     visual: { kind: 'duo',
-      desktop: desk('new', 'Новая запись на компьютере: пациент найден по имени, услуга, врач и время, кнопка «Записать»'),
-      phone: phone('phone-new', 'Новая запись в телефоне: одно поле для имени или номера и маленькое поле времени') },
+      desktop: deskShot('new', 'Новая запись на компьютере: пациент найден по имени, видно прошлый визит и ближайшую запись, услуга, врач и кнопка «Записать»'),
+      phone: phoneShot('phone-new', 'Новая запись в телефоне: пациент найден по имени, услуга, врач и кнопка «Записать»') },
   },
   {
     id: 'visit', nav: 'Приём', eyebrow: 'На приёме',
@@ -127,8 +103,8 @@ const PARTS: Part[] = [
     points: ['План лечения по этапам: «Что сделали сегодня?» — одним нажатием'],
     chip: '⚠️ Аллергия: лидокаин',
     visual: { kind: 'duo',
-      desktop: desk('card', 'Карточка приёма на компьютере: «Аллергия: лидокаин», «Долг 2 000 сом», прошлый визит, заметка, зубы и план лечения'),
-      phone: phone('phone-card', 'Карточка приёма в телефоне и кнопка «Приём состоялся»') },
+      desktop: deskShot('card', 'Карточка приёма на компьютере: «Аллергия: лидокаин», «Долг 2 000 сом», прошлый визит, что осталось по плану и заметка голосом'),
+      phone: phoneShot('phone-card', 'Карточка приёма в телефоне и кнопка «Приём состоялся»') },
   },
   {
     id: 'atlas', nav: '3D-атлас', eyebrow: 'Показать пациенту',
@@ -138,8 +114,8 @@ const PARTS: Part[] = [
     // Светлый слайд (владелец 2026-12-16: «фон светлее, белый лучше»); перед ним — плашка «Сделано в Кыргызстане»
     tone: 'soft',
     visual: { kind: 'live3d',
-      main: desk('atlas', '3D-атлас: зуб в разрезе, кариес в эмали и что внутри зуба', 900),
-      second: desk('learn', '«Для пациента»: 3D-атлас, плакаты и презентации по услугам') },
+      main: deskShot('atlas', '3D-атлас: зуб в разрезе, кариес в эмали и что внутри зуба', 900),
+      second: deskShot('learn', '«Для пациента»: 3D-атлас, плакаты и презентации по услугам') },
   },
   {
     id: 'recall', nav: 'Позвать снова', eyebrow: 'Позвать снова',
@@ -148,8 +124,8 @@ const PARTS: Part[] = [
     points: ['Можно звать автоматически — Tish сам отправит приглашение в срок'],
     chip: '📨 Приглашение отправлено', tone: 'soft',
     visual: { kind: 'stack',
-      main: desk('comeback', '«Позвать снова»: бросили лечение, не пришли, пора на осмотр — с суммой плана и кнопкой «Пригласить»'),
-      second: desk('waitlist', 'Лист ожидания: пациенты, удобное им время и кнопка «Записать»') },
+      main: deskShot('comeback', '«Позвать снова»: бросили лечение, не пришли, пора на осмотр — с суммой плана и кнопкой «Пригласить»'),
+      second: deskShot('waitlist', 'Лист ожидания: пациенты, удобное им время и кнопка «Записать»') },
   },
   {
     id: 'money', nav: 'Деньги', eyebrow: 'Деньги',
@@ -158,8 +134,8 @@ const PARTS: Part[] = [
     points: ['Общие расходы клиники делятся между врачами: видно, сколько каждый приносит чистыми'],
     chip: '📊 Зарплата посчитана сама',
     visual: { kind: 'stack',
-      main: desk('money', 'Касса за месяц: поступления по способам оплаты и последние оплаты'),
-      second: desk('stock', 'Склад: материалы, сколько осталось и минимум') },
+      main: deskShot('money', 'Касса за месяц: сколько пришло наличными, картой и переводом, выручка, расходы и цель месяца'),
+      second: deskShot('stock', 'Склад: материалы, сколько осталось и минимум') },
   },
   {
     id: 'order', nav: 'Порядок', eyebrow: 'Порядок в клинике',
@@ -167,8 +143,8 @@ const PARTS: Part[] = [
     text: <>Регистратура не видит медкарты, ассистент — денег. Важные действия — в журнале.</>,
     chip: '🔒 Регистратура не видит медкарту', tone: 'soft',
     visual: { kind: 'stack',
-      main: desk('journal', 'Журнал действий: кто перенёс или отменил запись, принял оплату, поменял цену'),
-      second: desk('staff', 'Персонал: врачи, руководитель, регистратура и ассистент — у каждого свои права') },
+      main: deskShot('journal', 'Журнал действий: кто перенёс или отменил запись, принял оплату, поменял цену'),
+      second: deskShot('staff', 'Персонал: врачи, руководитель, регистратура и ассистент — у каждого свои права') },
   },
 ]
 
@@ -211,18 +187,6 @@ const FAQ: [string, ReactNode][] = [
 const NAV: [string, string][] = [['start', 'Tish'], ['idea', 'Главное'], ...PARTS.map((p): [string, string] => [p.id, p.nav]),
   ['channels', 'Каналы'], ['scale', 'Для кого'], ['how', 'Как начать'], ['faq', 'Вопросы'], ['contacts', 'Контакты']]
 
-function Img({ shot, eager, className }: { shot: Shot; eager?: boolean; className?: string }) {
-  return <img className={className} src={shot.src} alt={shot.alt} width={shot.w} height={shot.h}
-    loading={eager ? 'eager' : 'lazy'} decoding="async" {...(eager ? { fetchPriority: 'high' as const } : {})} />
-}
-
-function Desktop({ shot, eager }: { shot: Shot; eager?: boolean }) {
-  return <div className="mock-desktop"><Img shot={shot} eager={eager} /></div>
-}
-function Phone({ shot, eager }: { shot: Shot; eager?: boolean }) {
-  return <div className="mock-phone"><Img shot={shot} eager={eager} /></div>
-}
-
 function VisualView({ v }: { v: Visual }) {
   switch (v.kind) {
     case 'chat': return <div className="vis vis-chat"><ChatScene /><Phone shot={v.phone} /></div>
@@ -248,8 +212,8 @@ function HeroShots() {
     <div ref={tilt} className="hero-stage">
       <div className="hero-glow" aria-hidden="true" />
       <div className="vis vis-duo hero-vis">
-        <Desktop shot={desk('day', 'Расписание клиники на компьютере: день всех врачей, следующий пациент и «Требует внимания»')} eager />
-        <Phone shot={phone('phone-day', 'Свой день врача в телефоне')} eager />
+        <Desktop shot={deskShot('day', 'Расписание на компьютере: день врача, следующий пациент и «Требует внимания»')} eager />
+        <Phone shot={phoneShot('phone-day', 'Свой день врача в телефоне')} eager />
       </div>
       <ul className="hero-chips" aria-hidden="true">
         <li style={{ '--i': 0 } as CSSProperties}>✅ Айгуль Т. подтвердила запись</li>
@@ -259,35 +223,6 @@ function HeroShots() {
       </ul>
     </div>
   )
-}
-
-/** Появление при прокрутке и текущий «слайд» для точек; без IntersectionObserver (тесты, старый браузер) всё видно сразу. */
-function useScrollState() {
-  const [active, setActive] = useState('start')
-  const [pastHero, setPastHero] = useState(false)
-  const [atContacts, setAtContacts] = useState(false)
-  useEffect(() => {
-    if (typeof IntersectionObserver === 'undefined') return
-    const root = document.documentElement
-    const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-    if (!reduce) root.classList.add('about-anim')
-    const reveal = new IntersectionObserver((entries) => {
-      for (const e of entries) if (e.isIntersecting) { e.target.classList.add('is-in'); reveal.unobserve(e.target) }
-    }, { rootMargin: '0px 0px -10% 0px', threshold: 0.12 })
-    document.querySelectorAll('[data-reveal]').forEach((el) => reveal.observe(el))
-    // Текущий слайд — тот, что пересекает середину окна
-    const spy = new IntersectionObserver((entries) => {
-      for (const e of entries) {
-        if (!e.isIntersecting) continue
-        setActive(e.target.id)
-        setPastHero(e.target.id !== 'start')
-        setAtContacts(e.target.id === 'contacts')
-      }
-    }, { rootMargin: '-50% 0px -50% 0px' })
-    document.querySelectorAll('.about-slide[id]').forEach((el) => spy.observe(el))
-    return () => { reveal.disconnect(); spy.disconnect(); root.classList.remove('about-anim') }
-  }, [])
-  return { active, pastHero, atContacts }
 }
 
 /**
@@ -314,10 +249,10 @@ const DAY: readonly [string, string][] = [
 const WAITING = { 'aria-hidden': true, tabIndex: -1, style: { visibility: 'hidden' }, 'data-waiting': '' } as const
 
 export function About() {
-  const { active, pastHero, atContacts } = useScrollState()
+  const { active, pastHero, atContacts } = useAboutScroll()
   const year = new Date().getFullYear()
   const demo = useDemoState()
-  const ABOUT_CONTACTS = useContacts()
+  const ABOUT_CONTACTS = useTishContacts('Здравствуйте! Хочу узнать про Tish для клиники')
   return (
     <div className="about">
       <div className="about-progress" aria-hidden="true" />
@@ -327,6 +262,7 @@ export function About() {
         <nav className="about-top-links" aria-label="Разделы">
           <a href="/">Записаться к стоматологу</a>
           <a href="/tour">Тур по Tish</a>
+          <a href={LAB_PAGE}>Для лабораторий</a>
           <a href="#contacts">Контакты</a>
           <a href="/login">Вход для клиники</a>
           <a className="about-btn primary small" href={START}>{OFFER}</a>
@@ -503,7 +439,7 @@ export function About() {
       </main>
 
       <footer className="about-footer">
-        <a href="/">tish.kg</a> · <a href="/tour">Тур по Tish</a> · <a href="/compare">Сравнение программ</a> · <a href="/">Записаться к стоматологу</a> · <a href="/login">Вход для клиники</a> · <a href={LAB_CABINET}>Кабинет лаборатории</a> · <a href="/privacy">Конфиденциальность</a> · <a href="/terms">Условия</a> · © {year} Tish
+        <a href="/">tish.kg</a> · <a href="/tour">Тур по Tish</a> · <a href="/compare">Сравнение программ</a> · <a href="/">Записаться к стоматологу</a> · <a href="/login">Вход для клиники</a> · <a href={LAB_PAGE}>Для лабораторий</a> · <a href="/privacy">Конфиденциальность</a> · <a href="/terms">Условия</a> · © {year} Tish
         <br /><span className="legal-entity">{legalLine()}</span>
       </footer>
 

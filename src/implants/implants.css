@@ -1,0 +1,150 @@
+/*
+ * Учёт имплантов: рисунок этапа, карточка в медкарте, форма записи и реестр «Пациенты → Импланты».
+ * Паспорт (лист) — в конце: бумага белая и в тёмной теме.
+ */
+.implant-art { display: block; flex: none; width: 56px; height: auto; }
+.implant-art-gone { stroke: var(--hint); stroke-width: 1.2; stroke-dasharray: 3 2.6; }
+.implant-art[data-stage=REMOVED] .implant-art-gum { opacity: .55; }
+
+/* Состояние — словом на мягком фоне: «Приживается», «Пора ставить коронку» */
+.implant-state { display: inline-flex; align-items: center; flex: none; min-height: 24px; padding: 2px 10px; border-radius: 999px;
+  background: var(--sunken); color: var(--text); font-size: .85rem; font-weight: 600; line-height: 1.3; }
+.implant-state[data-tone=due] { background: var(--wait-bg); color: var(--wait-ink); }
+.implant-state:is([data-tone=healing], [data-tone=opened]) { background: var(--accent-soft); color: var(--accent-ink); }
+.implant-state[data-tone=crowned] { background: var(--ok-bg); color: var(--ok-ink); }
+.implant-state[data-tone=removed] { color: var(--hint); }
+
+.implant-healing { display: grid; grid-template-columns: minmax(80px, 180px) auto; align-items: center; justify-content: start; gap: 10px; }
+.implant-healing-text { color: var(--hint); font-size: .875rem; white-space: nowrap; }
+
+/* ── Блок в медкарте и в карточке справа ─────────────────────────────────────────────────────── */
+.patient-implants { display: grid; gap: 14px; }
+.patient-implants p { margin: 0; }
+.patient-implants-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.patient-implants-head h2 { margin: 0 auto 0 0; }
+
+/* Имплант отмечен на карте, а системы и партии нет */
+.implant-ask { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 12px 14px;
+  border-radius: var(--r-md); background: var(--wait-bg); color: var(--wait-ink); }
+.implant-ask p { flex: 1 1 260px; min-width: 0; }
+
+.implant-cards { display: grid; margin: 0; padding: 0; list-style: none; }
+.implant-card { display: grid; grid-template-columns: 56px minmax(0, 1fr); align-items: start; gap: 16px; padding: 14px 0; border-top: 1px solid var(--separator); }
+.implant-card:first-child { padding-top: 2px; border-top: 0; }
+.implant-card:last-child { padding-bottom: 0; }
+.implant-card[data-stage=REMOVED] .implant-card-main { color: var(--hint); }
+.implant-card-main { display: grid; gap: 8px; min-width: 0; }
+.implant-card-head { display: flex; align-items: center; gap: 6px 10px; min-width: 0; }
+.implant-card-head h3 { flex: 0 1 auto; margin: 0; min-width: 0; color: inherit; font-size: 1.0667rem; font-weight: 600; overflow-wrap: anywhere; }
+.implant-card-head .row-menu { margin-left: auto; }
+.implant-tooth { display: inline-block; min-width: 2.1em; margin-right: 4px; padding: 1px 6px; border-radius: var(--r-sm); background: var(--accent-soft); color: var(--accent-ink); text-align: center; }
+.implant-facts { display: flex; flex-wrap: wrap; gap: 6px 22px; margin: 0; }
+.implant-facts div { display: grid; min-width: 0; }
+.implant-facts dt { color: var(--hint); font-size: .8rem; }
+.implant-facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.implant-note { padding-left: 10px; border-left: 2px solid var(--line-strong); }
+.implant-card-act { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.implant-panel-act { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
+/* В карточке справа блок без своей рамки: карточка в карточке не нужна (вес — тяжелее общего вида .ui-v3 .shell .card-block) */
+.implant-panel .patient-implants.card-block.wide.wide.wide.wide { padding: 0; border: 0; background: none; box-shadow: none; }
+
+/* ── Форма ───────────────────────────────────────────────────────────────────────────────────── */
+.implant-form { display: grid; gap: 18px; min-width: 0; }
+.implant-form p { margin: 0; }
+.implant-form input:not([type=checkbox]):not([type=file]) { width: 100%; min-width: 0; }
+.implant-field { display: grid; gap: 8px; min-width: 0; }
+.implant-field .chips-pick { margin: 0; }
+.implant-label { font-weight: 600; }
+.implant-photo { display: grid; gap: 10px; padding: 14px; border-radius: var(--r-md); background: var(--accent-soft); }
+.implant-read { color: var(--ok-ink); font-weight: 600; }
+.implant-warn { padding: 10px 12px; border-radius: var(--r-md); background: var(--wait-bg); color: var(--wait-ink); }
+
+.implant-teeth { display: grid; gap: 10px; min-width: 0; }
+.implant-jaw { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
+.implant-jaw button { min-width: 0; min-height: 44px; padding: 0; border: 1px solid var(--separator); border-radius: var(--r-md); background: var(--card); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+.implant-jaw button:hover:not(:disabled):not([aria-pressed=true]) { background: var(--sunken); }
+.implant-jaw button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.implant-jaw button[aria-pressed=true] { border-color: var(--accent); background: var(--accent); color: var(--accent-text); }
+.implant-jaw button:disabled { border-style: dashed; background: none; color: var(--hint); font-weight: 400; cursor: default; }
+.implant-more-teeth { justify-self: start; min-height: 32px; }
+
+.implant-one { display: grid; gap: 14px; min-width: 0; margin: 0; padding: 16px 0 0; border: 0; border-top: 1px solid var(--separator); }
+/* legend внутри grid рисуется на рамке — ставим обычной строкой */
+.implant-one > legend { display: flex; float: left; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 0; font-size: 1.0667rem; font-weight: 600; }
+.implant-size { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: end; gap: 10px; }
+.implant-size > span { padding-bottom: 12px; color: var(--hint); }
+.implant-more { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: end; gap: 12px 10px; }
+.implant-more .wide { grid-column: 1 / -1; }
+.implant-when { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); align-items: end; gap: 12px; padding-top: 16px; border-top: 1px solid var(--separator); }
+
+/* ── «Пациенты → Импланты» ───────────────────────────────────────────────────────────────────── */
+.implant-register { display: grid; gap: 14px; min-width: 0; }
+.implant-views { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.implant-views button { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: 12px; min-width: 0; padding: 12px 14px; border: 1px solid var(--separator); border-radius: var(--radius);
+  background: var(--card); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.implant-views button:hover { border-color: var(--line-strong); }
+.implant-views button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.implant-views button[aria-pressed=true] { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.implant-views .implant-art { width: 44px; }
+.implant-views button > span { display: grid; min-width: 0; }
+.implant-views b { font-family: var(--display); font-size: 1.7rem; line-height: 1.15; }
+.implant-views button > span > span { color: var(--hint); font-size: .9rem; line-height: 1.25; }
+.implant-views button[aria-pressed=true] > span > span { color: var(--accent-ink); }
+
+.implant-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.implant-tools .search { flex: 1 1 240px; min-width: 0; margin: 0; }
+.implant-none { margin: 14px 0 2px; }
+.implant-list { margin: 6px 0 0; padding: 0; list-style: none; }
+.implant-row { display: grid; grid-template-columns: 34px minmax(0, 1.2fr) minmax(0, 1.4fr) minmax(0, 1.3fr) 130px; align-items: center; gap: 4px 16px; padding: 10px 4px; border-top: 1px solid var(--separator); }
+.implant-row:first-child { border-top: 0; }
+.implant-row.active { background: var(--sunken); }
+.implant-row .implant-art { width: 34px; }
+.implant-row > span { display: grid; gap: 3px; justify-items: start; min-width: 0; overflow-wrap: anywhere; }
+.implant-row .row-link { font-size: 1rem; }
+.implant-row .hint { font-size: .875rem; }
+.implant-row .implant-healing { grid-template-columns: 90px auto; }
+.implant-row > .implant-row-next { justify-items: end; text-align: right; }
+.implant-rest { justify-self: start; margin-top: 10px; }
+.implant-folds .fold + .fold { border-top: 1px solid var(--separator); }
+.implant-unrecorded { display: grid; margin: 0; padding: 0; list-style: none; }
+.implant-unrecorded li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--separator); }
+.implant-unrecorded li:first-child { border-top: 0; }
+
+@media (max-width: 1100px) {
+  .implant-views { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* Уже — следующий визит уходит под этап, рисунок остаётся слева на всю высоту */
+  .implant-row { grid-template-columns: 34px minmax(0, 1fr) minmax(0, 1.2fr) 200px; }
+  .implant-row > .implant-art { grid-row: span 2; }
+  .implant-row > .implant-row-next { grid-column: 4; justify-items: start; text-align: left; }
+}
+@media (max-width: 760px) {
+  .implant-views { gap: 8px; }
+  .implant-views button { grid-template-columns: 34px minmax(0, 1fr); gap: 10px; padding: 10px; }
+  .implant-views .implant-art { width: 34px; }
+  .implant-views b { font-size: 1.45rem; }
+  .implant-row { grid-template-columns: 34px minmax(0, 1fr); padding: 12px 0; }
+  .implant-row > .implant-art { grid-row: 1 / span 4; align-self: start; }
+  .implant-row > span, .implant-row > .implant-row-next { grid-column: 2; justify-items: start; text-align: left; }
+  .implant-row > .implant-row-who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+  .implant-row > .implant-row-state { margin-top: 4px; }
+  .implant-row > .implant-row-next:empty { display: none; }
+  .implant-card { grid-template-columns: 44px minmax(0, 1fr); gap: 12px; }
+  .implant-card .implant-art { width: 44px; }
+  /* «⋯» остаётся в первой строке справа, состояние встаёт под системой */
+  .implant-card-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .implant-card-head .implant-state { grid-row: 2; justify-self: start; }
+  .implant-card-head .row-menu { grid-column: 2; grid-row: 1; }
+  .patient-implants-head .btn, .implant-unrecorded .btn, .implant-card-act .btn { min-height: 44px; }
+}
+
+/* ── Паспорт импланта (лист) ─────────────────────────────────────────────────────────────────── */
+.print-sheet .passport-implant { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 18px; margin: 14px 0; padding-top: 14px; border-top: 1px solid #bbb; break-inside: avoid; }
+.print-sheet .passport-implant .implant-art { width: 64px; }
+.print-sheet .passport-implant h2 { margin: 0 0 8px; font-size: 1.15em; }
+.print-sheet .passport-implant dl { margin: 0; }
+.print-sheet .passport-implant dd { font-weight: 600; }
+.print-sheet .passport-note { margin: 18px 0 0; }
+
+/* Карточка зуба в медкарте: какой имплант стоит на этом месте */
+.tooth-implant { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 10px; }

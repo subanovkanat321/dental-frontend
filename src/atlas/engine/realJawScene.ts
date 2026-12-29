@@ -14,6 +14,8 @@ import { cloneSurface } from './surface'
 export interface JawPaint {
   color: string
   metal?: boolean
+  /** Стоит имплант: в «Корнях» вместо корня виден винт. */
+  implant?: boolean
   hidden?: boolean
   canals?: boolean
   /** Слой «3D-карты» (шаг 3, фишки «Пломбы и коронки», «Каналы»…): зуб не из слоя — бледное стекло, без цвета и каналов (и в «Корнях»). */
@@ -351,6 +353,11 @@ export function createRealJawScene(m: Materials, meshes: Map<string, RealMesh>, 
     select(fdi: number | null) {
       selected = fdi == null ? null : fdiToIndex(fdi)
       paintTeeth()
+    },
+    /** Показать обе челюсти или одну (заказ лаборатории, вид сверху). */
+    setJaws(show: 'upper' | 'lower' | 'both') {
+      upperJaw.visible = show !== 'lower'
+      lowerJaw.visible = show !== 'upper'
     },
     /** 3D-карта пациента: зубы цветом по карте; null — обычная белая челюсть атласа. */
     setChart(next: ReadonlyMap<number, JawPaint> | null) {

@@ -5,9 +5,9 @@ import { canShareFile, save, usePdf } from '../print/sheetFiles'
 import { copyText } from '../lib/clipboard'
 import { inTelegram } from '../lib/telegram'
 import { whatsappUrl } from '../lib/texts'
-import { draftOf, labPdf, useLabLink, useSaveOrder, useVisits, type LabOrder } from './api'
+import { draftOf, labPdf, useLabLink, useLabs, useSaveOrder, useVisits, type LabOrder } from './api'
 import { Sheet } from './LabOrderDialog'
-import { clinicName, fittingText, orderText, technicianPhone, telegramShareUrl } from './text'
+import { clinicName, fittingText, orderText, technicianPhone, telegramShareUrl, tishInvite } from './text'
 
 type Me = Schemas['BookingViewsMe']
 
@@ -16,16 +16,20 @@ type Me = Schemas['BookingViewsMe']
  * текстом. У лаборатории нет номера — «Скопировать текст» (вставить в чат с техником самим). «✈️ В Telegram» — окно
  * Telegram «Переслать» с тем же текстом (лабораторию выбирают в списке чатов), «📄 PDF наряда» — лист для печати или
  * вложения. Текст собирает браузер (lab/text.ts → orderText): пациент — только кодом наряда; в конце — ссылка лаборатории
- * (url), если она есть.
+ * (url), если она есть, и приглашение в Tish, если лаборатории там ещё нет.
  */
 export function SendToTechnician({ order, me, url: link }: { order: LabOrder; me: Me; url?: string | null }) {
-  const text = orderText(order, clinicName(me), new Date(), link)
+  // И убранные из списка: старый наряд мог уйти лаборатории, которой в справочнике уже нет
+  const labs = useLabs(true)
+  const invite = labs.data ? tishInvite(labs.data.find((l) => l.id === order.labId)) : ''
+  const text = orderText(order, clinicName(me), new Date(), link, invite)
   const phone = technicianPhone(order)
   const [copied, setCopied] = useState<boolean | null>(null)
   const url = phone ? whatsappUrl(phone, text) : null
   return (
     <div className="lab-send">
       <pre className="lab-send-text" aria-label="Текст заказа технику">{text}</pre>
+      {invite && <p className="hint small">Этой лаборатории ещё нет в Tish, поэтому внизу письма — приглашение. Зарегистрируется — оно пропадёт само.</p>}
       <div className="row lab-send-actions">
         {url ? (
           <a className="btn primary" data-tone="wa" href={url} target="_blank" rel="noopener noreferrer" onClick={inTelegram(url)}>

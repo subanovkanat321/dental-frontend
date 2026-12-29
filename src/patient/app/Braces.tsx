@@ -2,6 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { lazy, Suspense, useState } from 'react'
 
 import { api, unwrap, type Schemas } from '../../api/client'
+import { ElasticMap } from '../../medical/ElasticMap'
+import { parseHooks } from '../../medical/elasticHooks'
 import { LineIcon } from '../../layout/LineIcon'
 import { todayIn } from '../../lib/time'
 import { dateYear, type Lang } from '../i18n'
@@ -75,7 +77,8 @@ function BracesCard({ c, many, t, lang }: { c: Card; many: boolean; t: CT; lang:
   return (
     <article className="pa-inset pa-braces">
       {(many || c.patientName) && <h3>{[c.patientName && callName(c.patientName), many && c.clinicName].filter(Boolean).join(' · ')}</h3>}
-      {c.active.length === 0 ? <p className="pa-hint">{t('bracesNone')}</p> : (
+      {c.expander && <ExpanderLine c={c} t={t} lang={lang} />}
+      {c.active.length === 0 ? !c.expander && <p className="pa-hint">{t('bracesNone')}</p> : (
         <ul className="pa-dots">
           {c.active.map((p, i) => {
             const days = Math.max(0, Math.floor((now - Date.parse(`${p.placedOn}T00:00:00+06:00`)) / DAY))
@@ -83,6 +86,7 @@ function BracesCard({ c, many, t, lang }: { c: Card; many: boolean; t: CT; lang:
               <li key={i}>
                 <strong>{p.jaw ? `${w.jaw[p.jaw]}: ` : ''}{partTitle(p, lang)}</strong>
                 {partNote(p, lang) && <span className="pa-hint">{partNote(p, lang)}</span>}
+                {p.hooks && <><ElasticMap hooks={parseHooks(p.hooks)} mirror lang={lang} /><span className="pa-hint">{t('elasticHint')}</span></>}
                 <span className="pa-hint">{t('bracesSince', { date: dateYear(lang, p.placedOn) })} · {w.days(days)}</span>
               </li>
             )
@@ -103,6 +107,41 @@ function BracesCard({ c, many, t, lang }: { c: Card; many: boolean; t: CT; lang:
         </>
       )}
     </article>
+  )
+}
+
+/**
+ * Расширитель нёба: сколько раз крутить ключ сегодня и сколько сделано всего. Пределы держит сервер, здесь кнопка просто
+ * пропадает: лишний поворот вреден. Ошибочное нажатие сегодняшнего дня можно отменить.
+ */
+function ExpanderLine({ c, t, lang }: { c: Card; t: CT; lang: Lang }) {
+  const x = c.expander!
+  const client = useQueryClient()
+  const path = { params: { path: { patientId: c.patientId } } }
+  const turn = useMutation({
+    mutationFn: (undo: boolean) => unwrap(undo ? api.POST('/api/patient/braces/{patientId}/turn/undo', path) : api.POST('/api/patient/braces/{patientId}/turn', path)),
+    onSuccess: (fresh) => client.setQueryData(['patient-braces'], fresh),
+  })
+  const [day] = useState(() => todayIn())
+  const early = x.startedOn > day
+  const over = x.done >= x.total
+  const left = Math.min(x.perDay - x.today, x.total - x.done)
+  return (
+    <div className="pa-tray">
+      <h4>{t('expTitle')}</h4>
+      <p><strong>{t('expCount', { n: String(x.done), m: String(x.total) })}</strong></p>
+      <progress className="pa-exp-bar" max={x.total} value={x.done} aria-label={t('expTitle')} />
+      {over ? <p className="pa-banner is-wait" role="status">{t('expDone')}</p>
+        : early ? <p className="pa-hint">{t('expEarly', { date: dateYear(lang, x.startedOn) })}. {t('expPlan', { n: String(x.perDay) })}</p>
+          : left <= 0 ? <p role="status">{t('expToday')}</p> : (
+            <>
+              <button type="button" className="btn primary" disabled={turn.isPending} onClick={() => turn.mutate(false)}>{t('expButton')}</button>
+              <p className="pa-hint">{t('expLeft', { n: String(left) })}. {t('expHint')}</p>
+            </>
+          )}
+      {x.today > 0 && <button type="button" className="btn small" disabled={turn.isPending} onClick={() => turn.mutate(true)}>{t('expUndo')}</button>}
+      {turn.isError && <p className="error" role="alert">{t('expError')}</p>}
+    </div>
   )
 }
 

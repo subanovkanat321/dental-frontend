@@ -20,13 +20,13 @@ export function LabSettings({ install, onLogout, onLang }: { install: boolean; o
     <LabPage title={tr('settings')}>
       <div className="lab-cols is-even">
         <div className="lab-col">
-          {install && <LabInstallCard />}
-          {lab ? <LabCard title={tr('profile')}><LabName key={own.labName ?? ''} name={own.labName ?? ''} /></LabCard>
-            : <LabCard title={tr('ownWork')} hint={tr('ownWorkHint')}><a className="btn lab-start-btn" href="#/orders/new"><LabIcon name="plus" size={18} />{tr('add')}</a></LabCard>}
+          {install && !cabinet.support && <LabInstallCard />}
+          {lab && <LabCard title={tr('profile')}><LabName key={own.labName ?? ''} name={own.labName ?? ''} /></LabCard>}
           <LabCard title={tr('news')} hint={tr(lab ? 'newsLab' : 'newsTech')}>
             <div className="lab-setrow">
               <span className={cabinet.notified ? 'lab-stage is-DONE' : 'lab-stage is-SHIPPED'}>{tr(cabinet.notified ? 'on' : 'off')}</span>
-              <button type="button" className={cabinet.notified ? 'btn' : 'btn primary'} disabled={busy} onClick={() => void act(() => sendSite(cabinet.notified ? 'DELETE' : 'POST', '/web/l/notify'))}>{tr(cabinet.notified ? 'turnOff' : 'turnOn')}</button>
+              {/* Команда Tish в чужом кабинете: сообщения идут в Telegram самой лаборатории — включает их только она */}
+              {!cabinet.support && <button type="button" className={cabinet.notified ? 'btn' : 'btn primary'} disabled={busy} onClick={() => void act(() => sendSite(cabinet.notified ? 'DELETE' : 'POST', '/web/l/notify'))}>{tr(cabinet.notified ? 'turnOff' : 'turnOn')}</button>}
             </div>
           </LabCard>
         </div>
@@ -34,16 +34,17 @@ export function LabSettings({ install, onLogout, onLang }: { install: boolean; o
           <LabCard title={tr('account')} hint={lab ? tr('accountHint') : undefined}>
             <div className="lab-setrow">
               <strong className="num">{formatPhone(cabinet.labPhone)}</strong>
-              <button type="button" className="btn" onClick={onLogout}><LabIcon name="out" size={18} />{tr('logout')}</button>
+              <button type="button" className="btn" onClick={onLogout}><LabIcon name={cabinet.support ? 'back' : 'out'} size={18} />{tr(cabinet.support ? 'asTeamBack' : 'logout')}</button>
             </div>
           </LabCard>
-          {!install && <LabInstallCard />}
+          {!install && !cabinet.support && <LabInstallCard />}
           <LabCard title={tr('language')}><LangSwitch lang={lang} onChange={(l) => onLang(l as LinkLang)} /></LabCard>
           {support && (
             <LabCard title={tr('support')} hint={tr('supportHint')}>
               <a className="btn lab-start-btn" href={whatsappUrl(support, tr('supportText'))} target="_blank" rel="noopener noreferrer"><LabIcon name="whatsapp" size={18} />{tr('supportWrite')}</a>
             </LabCard>
           )}
+          {!lab && <LabCard title={tr('ownWork')} hint={tr('ownWorkHint')}><a className="btn lab-start-btn" href="#/orders/new"><LabIcon name="plus" size={18} />{tr('add')}</a></LabCard>}
         </div>
       </div>
       <p className="hint small">{tr('privacy')}</p>

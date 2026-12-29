@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 
-import { reducedMotion, useCountUp, useSeen } from './motion'
+import { reducedMotion, useCountUp, useSceneSteps, useSeen } from './motion'
 import { LOGO, LOGO_TOOTH } from '../lib/logo'
 
 /*
@@ -10,18 +10,6 @@ import { LOGO, LOGO_TOOTH } from '../lib/logo'
  * Всё своё: наши цвета, наш продукт, вымышленные пациент и клиника. Меньше движения (prefers-reduced-motion) или нет
  * IntersectionObserver (тесты, старый браузер) — сразу итоговая картинка, без анимации.
  */
-
-/** Сколько шагов сцены уже показано: идёт по таймеру, когда сцена на экране; в конце — пауза и сначала. */
-function useSteps(total: number, play: boolean, stepMs: number, pauseMs: number): number {
-  const still = reducedMotion()
-  const [step, setStep] = useState(0)
-  useEffect(() => {
-    if (!play || still) return
-    const t = setTimeout(() => setStep((s) => (s >= total ? 0 : s + 1)), step >= total ? pauseMs : step === 0 ? 500 : stepMs)
-    return () => clearTimeout(t)
-  }, [play, still, step, total, stepMs, pauseMs])
-  return still || !play ? total : step
-}
 
 type Line = { who: 'patient' | 'bot' | 'typing' | 'note'; body: ReactNode }
 
@@ -40,7 +28,7 @@ const CHAT: Line[] = [
  */
 export function ChatScene() {
   const [ref, seen] = useSeen<HTMLDivElement>()
-  const step = useSteps(CHAT.length, seen, 1300, 3800)
+  const step = useSceneSteps(CHAT.length, seen, 1300, 3800)
   // «печатает…» видно, только пока следующий ряд — ответ бота
   const rows = CHAT.slice(0, step).filter((l, i) => l.who !== 'typing' || i === step - 1)
   return (
@@ -112,9 +100,9 @@ export function HubScene() {
 }
 
 /** Бегущая строка возможностей — две полосы навстречу; наведение — пауза; меньше движения — обычный перенос строк. */
-export function Marquee({ rows }: { rows: string[][] }) {
+export function Marquee({ rows, label = 'Что есть в Tish' }: { rows: string[][]; label?: string }) {
   return (
-    <div className="marquee" aria-label="Что есть в Tish">
+    <div className="marquee" role="group" aria-label={label}>
       {rows.map((items, r) => (
         <div key={r} className={`marquee-row${r % 2 ? ' back' : ''}`}>
           <ul className="marquee-track">

@@ -38,6 +38,8 @@ export function AddRelative({ ctx }: { ctx: Ctx }) {
   const submit = () => {
     haptic('warning')
     if (!name) setErrors({ relName: t('relativeNameRequired') })
+    // Дата рождения набрана не вся: что не так, уже написано под полем
+    else if (relative.birthUnfinished) return
     else if (!phone) setErrors({ phone: t('phoneRequired') })
     else if (!consent) setErrors({ consent: t('consentRequired') })
     else {

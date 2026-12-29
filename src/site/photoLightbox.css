@@ -1,0 +1,12 @@
+/* Просмотр фото на весь экран (PhotoLightbox) — отдельно от сайта клиники: он нужен и кабинету лаборатории */
+.cs-lightbox { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 48px 12px; background: rgb(8 20 24 / .92); outline: none; }
+.cs-lightbox figure { display: grid; gap: 10px; margin: 0; max-width: min(1100px, 100%); }
+.cs-lightbox img { max-width: 100%; max-height: calc(100dvh - 140px); border-radius: 10px; object-fit: contain; }
+.cs-lightbox figcaption { color: #fff; text-align: center; font-size: .95rem; }
+.cs-lightbox button { border: 0; background: rgb(255 255 255 / .14); color: #fff; cursor: pointer; border-radius: 999px; }
+.cs-lightbox button:focus-visible { outline: 3px solid #fff; }
+.cs-lightbox-close { position: absolute; top: 10px; right: 12px; width: 44px; height: 44px; font-size: 1.8rem; line-height: 1; }
+.cs-lightbox-nav { position: absolute; top: 50%; width: 48px; height: 48px; font-size: 2rem; line-height: 1; transform: translateY(-50%); }
+.cs-lightbox-nav.prev { left: 8px; }
+.cs-lightbox-nav.next { right: 8px; }
+.cs-lightbox-actions { display: flex; justify-content: center; gap: 8px; } .cs-lightbox-actions button { min-height: 44px; padding: 8px 20px; font: inherit; font-weight: 600; }

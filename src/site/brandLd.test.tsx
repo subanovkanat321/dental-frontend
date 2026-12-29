@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 import { About } from './About'
+import { Labs } from './Labs'
 import { TISH_BOT, TISH_INSTAGRAM, TISH_TELEGRAM } from '../lib/brand'
 
 type Node = Record<string, unknown>
@@ -21,7 +22,7 @@ function nodes(file: string): Node[] {
 
 const byType = (list: Node[], type: string) => list.find((n) => n['@type'] === type)
 
-test.each(['index.html', 'site/about.html'])('%s: Organization и WebSite с поиском по каталогу — бренд Tish / Тиш / Tish.kg', (file) => {
+test.each(['index.html', 'site/about.html', 'site/labs.html'])('%s: Organization и WebSite с поиском по каталогу — бренд Tish / Тиш / Tish.kg', (file) => {
   const list = nodes(file)
   expect(byType(list, 'Organization')).toMatchObject({
     '@id': 'https://tish.kg/#organization', name: 'Tish', alternateName: ['Тиш', 'Tish.kg', 'tish.kg'], url: 'https://tish.kg/',
@@ -34,14 +35,17 @@ test.each(['index.html', 'site/about.html'])('%s: Organization и WebSite с п�
   })
 })
 
-test('/about: SoftwareApplication (CRM, бесплатно) и FAQPage — те же вопросы и ответы, что на странице', () => {
-  const list = nodes('site/about.html')
+test.each([
+  ['/about', 'site/about.html', 'Tish', <About key="about" />],
+  ['/labs', 'site/labs.html', 'Tish для лабораторий', <Labs key="labs" />],
+])('%s: SoftwareApplication (бесплатно) и FAQPage — те же вопросы и ответы, что на странице', (_, file, name, page) => {
+  const list = nodes(file)
   expect(byType(list, 'SoftwareApplication')).toMatchObject({
-    name: 'Tish', applicationCategory: 'BusinessApplication', operatingSystem: 'Web, iOS, Android',
+    name, applicationCategory: 'BusinessApplication', operatingSystem: 'Web, iOS, Android',
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'KGS' },
   })
   const faq = (byType(list, 'FAQPage')?.mainEntity ?? []) as { name: string; acceptedAnswer: { text: string } }[]
-  const { container } = render(<About />)
+  const { container } = render(page)
   const onPage = [...container.querySelectorAll('details')].map((d) => ({
     name: d.querySelector('summary')?.textContent ?? '',
     text: (d.querySelector('p')?.textContent ?? '').replace(/\s+/g, ' ').trim(),

@@ -17,6 +17,7 @@ import { PlanCongrats, PlanCongratsWhatsApp } from './PlanCongrats'
 import { PlanStatusBar } from './PlanProgress'
 import { StepAssignForm, StepAssignMeta } from './PlanStepAssign'
 import { PlanExplanation } from './PlanExplanation'
+import { PlanEstimate } from './PlanEstimate'
 import { PlanInstallments } from './PlanInstallments'
 import { PlanTemplateSheet } from './PlanTemplateSheet'
 import { PlanRepriceSheet } from './PlanReprice'
@@ -106,6 +107,8 @@ export function TreatmentPlan({ patient, prefill = null, readOnly, heading = tru
   const filesOf = (stepId: number) => (stepFiles.data ?? []).filter((f) => f.stepId === stepId)
   // «🏷 Скидка»: на этапы выбранных зубов или на весь план (несделанные этапы открытого варианта)
   const [discounting, setDiscounting] = useState<'picked' | 'all' | null>(null)
+  // «🧾 Смета» (2026-12-28): выбор материала, скидка и платежи одним окном — у основного плана
+  const [estimating, setEstimating] = useState(false)
   const policy = useDiscountPolicy()
   const services = useQuery({ queryKey: ['service-types'], queryFn: () => unwrap(api.GET('/api/service-types')), enabled: !readOnly })
   const serviceOf = (id?: number | null) => (id == null ? undefined : services.data?.find((x) => x.id === id))
@@ -181,6 +184,8 @@ export function TreatmentPlan({ patient, prefill = null, readOnly, heading = tru
   const loaded = isCurrent ? plan.isSuccess : true
   const sum = total ? `${totalText(all)}${left && left !== total ? `, осталось ${somText(left)}` : ''}` : ''
   const pickedSteps = open.filter((x) => x.tooth != null && picked.includes(x.tooth))
+  const main = !multi || (!!selected?.chosenAt && isCurrent)
+  const canEstimate = !readOnly && main && loaded && open.some((x) => (x.priceSom ?? 0) > 0)
   const canDiscount = !readOnly && Boolean(policy.data?.canGive) && open.some((x) => (x.priceSom ?? 0) > 0)
 
   return (
@@ -297,7 +302,11 @@ export function TreatmentPlan({ patient, prefill = null, readOnly, heading = tru
       {multi && sum && <p className="plan-variant-sum">Итого по варианту: <b className="num">{sum}</b></p>}
       {toLab && me && (
         <LabOrderDialog me={me} preset={{ patient: { id: patient.id, fullName: patient.fullName }, kind: labKindOf(toLab.title) ?? undefined,
-          teeth: toLab.tooth != null ? String(toLab.tooth) : undefined }} onClose={() => setToLab(null)} />
+          teeth: toLab.tooth != null ? String(toLab.tooth) : undefined, short: true }} onClose={() => setToLab(null)} />
+      )}
+      {estimating && (
+        <PlanEstimate patientId={patientId} patientName={patient.fullName} steps={steps} services={services.data ?? []} policy={policy.data}
+          onSaved={saved} onClose={() => setEstimating(false)} />
       )}
       {discounting && (
         <PlanDiscountForm patientId={patientId} policy={policy.data}
@@ -313,7 +322,9 @@ export function TreatmentPlan({ patient, prefill = null, readOnly, heading = tru
           {canDiscount && pickedSteps.length > 0 && (
             <button type="button" className="btn" onClick={() => setDiscounting('picked')}>🏷 Скидка на выбранные ({pickedSteps.length})</button>
           )}
-          {canDiscount && <button type="button" className="btn" onClick={() => setDiscounting('all')}>🏷 Скидка на весь план</button>}
+          {canEstimate && <button type="button" className="btn" onClick={() => setEstimating(true)} title="Выбор материала, скидка и платежи — на одном листе">🧾 Смета</button>}
+          {/* У невыбранного варианта графика платежей не бывает — там скидка по-прежнему отдельной кнопкой */}
+          {canDiscount && !canEstimate && <button type="button" className="btn" onClick={() => setDiscounting('all')}>🏷 Скидка на весь план</button>}
           <button type="button" className="btn" onClick={() => setTool('template')}>📄 Из шаблона</button>
           {repriceable && <button type="button" className="btn" onClick={() => setTool('prices')}>💲 Обновить цены</button>}
           {!multi && steps.some((x) => !x.doneAt) && variants.isSuccess && (
@@ -332,8 +343,8 @@ export function TreatmentPlan({ patient, prefill = null, readOnly, heading = tru
       )}
       {tool === 'prices' && <PlanRepriceSheet patientId={patientId} onClose={() => setTool(null)} onSaved={(fresh) => { saved(fresh); setTool(null) }} />}
       {/* График платежей (V349) — к основному плану (при вариантах — после выбора: выбранный становится основным); ассистенту (readOnly) не показываем: он денег не видит */}
-      {!readOnly && (!multi || (!!selected?.chosenAt && isCurrent)) && loaded && (plan.data?.length ?? 0) > 0 && (
-        <PlanInstallments patientId={patientId} planSom={(plan.data ?? []).reduce((sum, x) => sum + (x.netSom ?? x.priceSom ?? 0), 0)} />
+      {!readOnly && main && loaded && (plan.data?.length ?? 0) > 0 && (
+        <PlanInstallments patientId={patientId} addable={!canEstimate} planSom={(plan.data ?? []).reduce((sum, x) => sum + (x.netSom ?? x.priceSom ?? 0), 0)} />
       )}
       {/* «✨ Объяснить пациенту» (V390) — рядом с «Отправить план пациенту»: сохранённое пациент видит в плане по ссылке и в Mini App */}
       {!readOnly && loaded && ((plan.data ?? []).some((x) => !x.doneAt) || list.length > 1) && <PlanExplanation patientId={patientId} />}

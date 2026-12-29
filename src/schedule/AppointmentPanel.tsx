@@ -12,7 +12,7 @@ import { useEffect, useRef, useState } from 'react'
 import { TaskDialog } from '../tasks/TaskDialog'
 import { AppointmentLabOrder } from '../lab/AppointmentLabOrder'
 import { DocumentPack } from '../print/DocumentPack'
-import { AppointmentLab } from '../lab/AppointmentLab'
+import { LabSection } from '../lab/LabSection'
 import { VisitPrescriptions } from './VisitPrescriptions'
 
 import { SourceLine } from '../patients/SourceLine'
@@ -52,7 +52,6 @@ import { seesDebts, seesPatientDebts, usePatientDebts } from '../lib/debt'
 import { mainActionKind, type MainKind } from './mainAction'
 import { shortName } from '../lab/text'
 import { useMedAlert } from '../lib/medAlerts'
-import { PatientExpensesFold } from '../patients/PatientExpenses'
 import type { Slot } from './NewAppointmentPanel'
 import { StatusPill } from './StatusPill'
 import { EditButton } from '../layout/EditButton'
@@ -94,12 +93,11 @@ type Status = NonNullable<Schemas['AppointmentRequestsChangeStatus']['status']>
  * действие состояния (mainAction.ts) → блок момента: до прихода — ответ пациента, после — оплата → услуга
  * и комментарий («О записи» свёрнуто после визита); после приёма под оплатой — «Отправить пациенту» (SendBundle) →
  * «Приём» для врача по приоритету: продолжение лечения → заметка и диктовка → «Зубы» → «План лечения» →
- * «Материалы» → «Расход (техник, лаборатория)» → лаборатория на этот приём (если есть работа) → «Снимки»
- * (раскрывашками).
+ * «Материалы» → «Лаборатория» (заказы приёма с ценой) → «Снимки» (раскрывашками).
  *
  * Только главное (2026-12-11, владелец о карточке на телефоне: «каша… лишние кнопки (задачи) не нужны, оставь только
  * основное»): пустые «＋ …» на карточке не стоят. Всё редкое — в одном «⋯» (`cardMenu`; телефон — внизу или в шапке,
- * компьютер — в шапке): «Новая задача», «Заказ в лабораторию», «Показать пациенту» (было 📖 в шапке) и группа
+ * компьютер — в шапке): «Новая задача», «Показать пациенту» (было 📖 в шапке) и группа
  * «Добавить» — комментарий, промокод, предоплата, лист ожидания, метки, «откуда узнал», «Продать товар». Нажали —
  * форма открывается в карточке, там же, где потом будет значение. Заполненное (промокод, комментарий, предоплата,
  * метки, «откуда узнал», проданный товар) видно строкой с ✎, как раньше. Одно действие — в одном месте.
@@ -108,7 +106,7 @@ type Status = NonNullable<Schemas['AppointmentRequestsChangeStatus']['status']>
  * Шаг 3 (опыт Dentist Plus):
  * - телефон — внизу закреплена панель: главное действие состояния одной кнопкой (UX-аудит 2026-11-20: «Напомнить»,
  *   «Подтвердить», «Пришёл», «Начать приём», «Приём состоялся», «Принять оплату» / «Принять доплату» — открывает форму
- *   оплаты, «Записать на следующий визит», «Записать снова») и «⋯» (задача, лаборатория, показать пациенту,
+ *   оплаты, «Записать на следующий визит», «Записать снова») и «⋯» (задача, показать пациенту,
  *   удалить); в ленте эти кнопки тогда не дублируются — «Принять оплату» на экране ровно одна;
  * - вторые действия статуса — строкой кнопок под статусом, и на телефоне, и на компьютере (2026-12-11): заявка —
  *   «🗓️ Другое время / врач» и «Отклонить», записан — «🗓️ Перенести»; форма переноса открывается там же;
@@ -181,7 +179,7 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
   const [lesson, setLesson] = useState(false)
   // «＋ Задача» с пациентом этого приёма
   const [taskOpen, setTaskOpen] = useState(false)
-  // «＋ Заказ в лабораторию» с пациентом и врачом этого приёма
+  // «Оформить наряд технику» после «Приём состоялся» — тот же заказ, что в разделе «Лаборатория»
   const [labOpen, setLabOpen] = useState(false)
   // «⋯ → Документы пациенту»: договор, план, акт, квитанция, рекомендации этого приёма — одним PDF (2026-12-17)
   const [docsOpen, setDocsOpen] = useState(false)
@@ -524,6 +522,13 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
     </>
   )
   const patientId = a.patient.id
+  // «Лаборатория» — единственный вход к заказу (в «⋯» его нет), поэтому и до прихода пациента. Суммы — врачу и руководителю;
+  // регистратуре — только если заказы есть: их делает врач
+  const seesExpenses = seesMoney && Boolean(me.admin || me.doctorId != null)
+  const laboratory = patientId != null && (
+    <LabSection appointment={a} me={me} patient={a.patient} doctorId={a.doctorId} money={seesExpenses} 
+      canOrder={canEdit && !desk && (active || a.status === 'DONE')} />
+  )
   const teethReadOnly = lockedForMe(a, me) || !(seesAllMoney(me) || (a.doctorId != null && a.doctorId === me.doctorId))
   const stepSection = stepMode && (
     <VisitSteps appointment={a} prices={!isAssistant(me)} phone={phone}
@@ -544,8 +549,7 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
             {servicesBlock}
             <VisitPrescriptions appointment={a} />
             <Supplies appointment={a} me={me} />
-            {seesMoney && (me.admin || me.doctorId != null) && <PatientExpensesFold patient={a.patient} me={me} doctorId={a.doctorId} />}
-            <AppointmentLab appointment={a} me={me} />
+            {laboratory}
           </>
         ),
         summary: <VisitChecklist appointment={a} />,
@@ -583,13 +587,8 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
           )}
           {/* Материалы списывает врач или ассистент — регистратуре не показываем */}
           {canEdit && visitTools && !desk && <Supplies appointment={a} me={me} />}
-          {/* Расход по пациенту (техник, лаборатория) — врачу часто, поэтому не под «Ещё»; как «Материалы» — уже во время
-              приёма, не только после «состоялся». Регистратуре и ассистенту нет (у них нет своих расходов) */}
-          {canEdit && visitTools && seesMoney && a.patient.id != null && (me.admin || me.doctorId != null) && (
-            <PatientExpensesFold patient={a.patient} me={me} doctorId={a.doctorId} />
-          )}
-          {/* Заказы лаборатории на этот приём (примерка) — только если есть такая работа */}
-          {canEdit && visitTools && a.patient.id ? <AppointmentLab appointment={a} me={me} /> : null}
+          {/* Заказы в лабораторию с ценой — врачу часто, поэтому не под «Ещё» и не только после «состоялся» */}
+          {canEdit && visitTools && laboratory}
     </>
   )
   // Руководитель на чужом приёме (не врач и не его ассистент) — клиническое одной строкой «Приём ›», раскрыть — нажатием
@@ -603,7 +602,7 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
   ) : stepSection ? <section className="appt-visit appt-steps" aria-label="Приём">{stepSection}</section> : (
     <>
       {/* «Приём» — работа врача, по приоритету: продолжение лечения, заметка (диктовка — в её строке), зубы, план
-          лечения, снимки, материалы, расход (техник, лаборатория), лаборатория на этот приём. Раскрывашками со счётчиками */}
+          лечения, снимки, материалы, лаборатория. Раскрывашками со счётчиками */}
       {(clinical || (canEdit && (visitTools || a.status === 'NO_SHOW'))) && a.status !== 'CANCELLED' && (
         <section className="appt-visit" aria-label="Приём">
           {visitBlocks}
@@ -658,8 +657,6 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
   // «⋯» карточки — одно место для всего редкого (2026-12-11): действие живёт только здесь, на карточке его кнопки нет
   const cardMenu = [
     a.patient.id ? { label: 'Новая задача', hint: 'позвонить, напомнить', icon: 'task' as const, onSelect: () => setTaskOpen(true) } : null,
-    // Регистратуре на чужом приёме лаборатория не нужна (её заказывает врач)
-    a.patient.id && canEdit && !desk ? { label: 'Заказ в лабораторию', hint: 'наряд по зубам приёма', icon: 'lab' as const, onSelect: () => setLabOpen(true) } : null,
     a.patient.id ? { label: 'Документы пациенту', hint: 'договор, план, акт — одним PDF', icon: 'contract' as const, onSelect: () => setDocsOpen(true) } : null,
     a.patient && a.status !== 'CANCELLED' ? { label: 'Показать пациенту', hint: 'презентация по услуге', icon: 'show' as const, onSelect: () => setLesson(true) } : null,
     canEdit && a.status !== 'CANCELLED' && !a.comment && editing !== 'comment'
@@ -829,9 +826,9 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
       {colleague && (
         <p className="appt-chair-mark" role="note"><span aria-hidden="true">🪑 </span>{colleagueMarkText(colleague)}</p>
       )}
-      {/* Примерка на этот приём: работа пришла? Нет — предупреждение и «WhatsApp технику». До приёма — здесь,
-          наверху (успеть позвонить технику); на приёме и после — в секции «Приём», после расхода */}
-      {a.patient.id && canEdit && !visitTools ? <AppointmentLab appointment={a} me={me} /> : null}
+      {/* Заказы в лабораторию; примерка на этот приём, а работа не пришла — предупреждение и «WhatsApp технику». До приёма — здесь,
+          наверху (успеть позвонить технику); на приёме и после — в секции «Приём» */}
+      {canEdit && !visitTools ? laboratory : null}
       {!doctorView && patientExtras}
       {/* Оценка и отзыв пациента — всем, и врачу на приёме */}
       {a.rating != null && (

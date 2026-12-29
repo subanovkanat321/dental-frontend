@@ -50,12 +50,18 @@
   .more-item[data-section="bell"] .icon { display: grid; color: var(--ico-stock); }
   .more-item[data-section="bell"] .icon svg { width: 22px; height: 22px; }
 }
-/* Телефон: 🔔 справа от выбора врача на главном экране (schedule/PhoneBell) — круглая, как «📅» рядом */
-.phone-switch-row { display: flex; align-items: center; gap: 8px; }
+/* Телефон, главный экран: врач, а справа календарь врача, поиск и 🔔 — три одинаковых белых кружка на одной линии (владелец
+   2026-12-28: снимок, где все три разные). Вид задан здесь, на всю строку: в сборке стили идут в другом порядке, и
+   «background: none» у лупы (search/entry.css) убирал её кружок */
+.phone-switch-row { --round: 48px; display: flex; align-items: center; gap: 8px; }
 .phone-switch-row > :not(.phone-bell) { flex: 1; min-width: 0; }
+.phone-switch-row > .doctor-picker { margin-bottom: 0; }
 .phone-switch-row > .phone-bell { margin-left: auto; }
-.phone-bell { width: 48px; height: 48px; border-radius: 50%; background: var(--v2-card, var(--card)); box-shadow: var(--v2-shadow, none); color: var(--text); }
-.phone-bell svg { width: 24px; height: 24px; }
+.phone-switch-row :is(.pick-calendar, .phone-bell) { width: var(--round); height: var(--round); border: 0; border-radius: 50%; background: var(--v2-card, var(--card));
+  box-shadow: var(--v2-shadow, none); color: var(--accent-ink); }
+.phone-switch-row :is(.pick-calendar, .phone-bell) svg { width: 24px; height: 24px; }
+/* Обычный телефон: кнопки 44px и ближе друг к другу — место имени врача (палец попадает и в 44px) */
+@media (max-width: 420px) { .phone-switch-row { --round: 44px; gap: 6px; } }
 /* В строке «Пациенты · Все ▾» и «‹ Пациенты» — рядом с лупой, без круга, как она */
 .head-bell { width: 44px; height: 44px; margin-left: -4px; border-radius: 50%; }
 .head-bell .bell-badge { top: 5px; right: 4px; }

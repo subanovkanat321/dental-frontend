@@ -6,12 +6,14 @@ import { useBack } from '../lib/back'
 import { FitMore } from '../layout/FitMore'
 import { useTabStrip } from '../layout/tabStrip'
 import { contactPhone } from '../lib/guardian'
-import { shortDate } from '../lib/time'
+import { dateOf, shortDate } from '../lib/time'
 import { AnamnesisBlock, MedAlerts } from './Anamnesis'
 import { useAnamnesis } from '../api/anamnesis'
 import { TreatmentPlan } from './TreatmentPlan'
 import { TOOTH_STATES, endoText, hasCanals, hasSurfaces, stateText, surfacesText, visitToothText, withCanals, type Surface, type ToothEndo, type ToothState } from './toothStates'
 import { PatientXrays } from '../xray/PatientXrays'
+import { PatientImplants } from '../implants/PatientImplants'
+import { ToothImplant } from '../implants/ToothImplant'
 import { PatientFiles } from './PatientFiles'
 import { ToothFormula } from './ToothFormula'
 import { DentitionSwitch } from './DentitionSwitch'
@@ -41,6 +43,7 @@ import { useTeethView } from './teethView'
 import { ImplantFields, ProsthesesList, ProsthesisForm } from './FullArch'
 import { OrthoBlock } from './Ortho'
 import { orthoFromServices } from './ortho'
+import type { MedTab } from './place'
 import { hasImplantInfo, implantText, PRESETS, presetFromServices, PROSTHESIS_KINDS, prosthesisByTooth, type Implant, type ProsthesisKind } from './implants'
 import './toothChart.css'
 import { EmptyState } from '../layout/EmptyState'
@@ -85,8 +88,10 @@ const ARCH_SERVICE = /имплант|all[\s-]*on|скулов/i
 /** Услуги прайса про брекеты и ортодонтию. */
 const ORTHO_SERVICE = /брекет|ортодонт|элайнер|трейнер|лигатур/i
 
-export function MedicalRecord({ patient, onBack, backLabel = '← К списку', readOnly = false, tab: initialTab = 'teeth', visit }: {
+export function MedicalRecord({ patient, onBack, backLabel = '← К карточке', readOnly = false, tab: initialTab = 'teeth', tooth, visit }: {
   patient: Patient; onBack: () => void; backLabel?: string; readOnly?: boolean; tab?: MedTab; visit?: Visit
+  /** Сразу открыть этот зуб — нажали его в обзоре карточки пациента */
+  tooth?: number
 }) {
   const id = patient.id
   // Стрелка Telegram — туда же, откуда пришли (к приёму или к списку пациентов)
@@ -105,10 +110,13 @@ export function MedicalRecord({ patient, onBack, backLabel = '← К списк�
   const [planTooth, setPlanTooth] = useState<{ tooth: number; n: number } | null>(null)
   // Медкарта — вкладками, а не простынёй: зубы (что есть) отдельно от плана (что сделать)
   const [tab, setTabNow] = useState<MedTab>(initialTab)
+  // Зуб из обзора открываем один раз: ушли на другую вкладку и вернулись — карта без выбранного зуба
+  const [startTooth, setStartTooth] = useState(tooth)
   // Вкладка снимается с экрана вместе с введённым — несохранённую анкету или заметку сначала спросим
   const setTab = (next: MedTab) => {
     if (next === tab || !confirmLeave()) return false
     setTabNow(next)
+    setStartTooth(undefined)
     return true
   }
   const plan = useQuery({
@@ -174,9 +182,15 @@ export function MedicalRecord({ patient, onBack, backLabel = '← К списк�
           </div>
           {tab === 'teeth' && (
             <>
-              <ToothChart patient={patient} teeth={teeth.data} plan={plan.data} error={teeth.error?.message} readOnly={readOnly}
+              <ToothChart patient={patient} teeth={teeth.data} plan={plan.data} error={teeth.error?.message} readOnly={readOnly} start={startTooth}
                 visit={readOnly ? undefined : visit}
                 onPlan={(tooth) => { if (setTab('plan')) setPlanTooth({ tooth, n: (planTooth?.n ?? 0) + 1 }) }} onShowPlan={() => setTab('plan')} />
+              {/* Импланты (V572): система, размер, партия и этапы — под картой; блока нет, пока на карте нет импланта и записей нет */}
+              {teeth.data && (
+                <PatientImplants patient={{ id, fullName: patient.fullName, birthDate: patient.birthDate, phone: contactPhone(patient) }}
+                  marked={teeth.data.filter((t) => t.state === 'IMPLANT').map((t) => t.number)}
+                  start={visit && { appointmentId: visit.appointment.id, placedOn: dateOf(visit.appointment.startAt), doctorId: visit.appointment.doctorId }} />
+              )}
               {/* История — своей вкладкой; под картой — короткий переход, чтобы не листать до низа */}
               {visits > 0 && (
                 <button type="button" className="btn ghost visit-history-link" onClick={() => setTab('history')}>
@@ -201,8 +215,6 @@ export function MedicalRecord({ patient, onBack, backLabel = '← К списк�
   )
 }
 
-type MedTab = 'teeth' | 'history' | 'plan' | 'anamnesis' | 'files' | 'notes'
-
 /** Короткая метка импланта в клетке «Рядов»: Z скуловой, P птеригоидный, Б базальный, м мини; ∠ наклонный; МЮ мультиюнит. */
 function implantTag(i?: Implant | null): string {
   if (!hasImplantInfo(i)) return ''
@@ -213,9 +225,9 @@ function implantTag(i?: Implant | null): string {
 /** Все состояния для общей панели нескольких зубов — как в редакторе одного зуба. */
 const ALL_STATES = Object.keys(TOOTH_STATES) as State[]
 
-function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly, visit }: {
+function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly, start, visit }: {
   patient: Patient; teeth?: Tooth[]; plan?: Step[]; error?: string; onPlan: (tooth: number) => void; onShowPlan: () => void; readOnly: boolean
-  visit?: Visit
+  start?: number; visit?: Visit
 }) {
   const patientId = patient.id
   const patientName = patient.fullName
@@ -241,7 +253,7 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly,
   }
   // Выбор зубов — всегда «несколько» (владелец 2026-12-10: без кнопки «Несколько зубов»): нажали зуб — выбран, ещё раз — снят.
   // Один выбран — карточка этого зуба (состояние, поверхности, каналы, история); два и больше — общая панель «поставить всем»
-  const [picked, setPicked] = useState<number[]>([])
+  const [picked, setPicked] = useState<number[]>(start != null ? [start] : [])
   const open = picked.length === 1 ? picked[0]! : null
   const multi = picked.length > 1 && !readOnly
   // Протез на имплантах кнопкой под картой; схема — по услугам приёма («All-on-4 под ключ» → All-on-4)
@@ -489,6 +501,8 @@ function ToothChart({ patient, teeth, plan, error, onPlan, onShowPlan, readOnly,
           onSaved={(fresh) => { client.setQueryData(['teeth', patientId], fresh); setPicked([]) }} onCancel={clear}
           onPlan={() => { onPlan(open); setPicked([]) }} onMore={backToChart} />
       )}
+      {/* Какой имплант на этом месте (V572): система, размер и партия — не искать под картой */}
+      {open != null && byNumber.get(open)?.state === 'IMPLANT' && <ToothImplant patientId={patientId} number={open} />}
       {/* Работа технику по этому зубу — тот же заказ-наряд, что в «Лаборатории» (2026-12-17) */}
       {open != null && !readOnly && (
         <p className="row tooth-lab-row">

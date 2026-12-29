@@ -5,7 +5,6 @@ import { afterEach, expect, test } from 'vitest'
 
 import type { Schemas } from '../api/client'
 import { addDays, slotInstant, todayIn } from '../lib/time'
-import { pickDate } from '../test/date'
 import { appointment, me, openBooked, renderApp, pickTime, servicesChosen } from '../test/fixtures'
 import { choose } from '../test/select'
 import { server } from '../test/server'
@@ -155,7 +154,7 @@ test('«Записать позже» в списке и «Записать» �
   expect(item).toHaveTextContent('Записать позже: Дастан Т. · Чистка · ~послезавтра, после 18:00')
   await userEvent.click(within(item).getByRole('button', { name: 'Записать' }))
   const form = await screen.findByRole('complementary', { name: 'Новая запись' })
-  await waitFor(() => expect(within(within(form).getByRole('group', { name: 'Врач' })).getByRole('button', { name: 'Дастан Т.' })).toHaveAttribute('aria-pressed', 'true'))
+  await waitFor(() => expect(within(within(form).getByRole('group', { name: 'Врач' })).getByRole('button', { name: /^Дастан Т\./ })).toHaveAttribute('aria-pressed', 'true'))
   await waitFor(() => expect(servicesChosen(form)).toHaveTextContent('Чистка'))
   await waitFor(() => expect(slotsAsked.some((q) => q.includes(`date=${day}`) && q.includes('doctorId=2'))).toBe(true))
   expect(laterText({ wantTime: 'утром' }, todayIn())).toBe('Записать позже: утром')
@@ -266,12 +265,12 @@ test('цепочка фокуса: имя → «Далее» → номер → 
   expect(within(panel).getByRole('textbox', { name: 'Телефон' })).toHaveValue('700 000 099')
   await userEvent.type(name, 'Айжан{Enter}')
   expect(within(panel).getByRole('textbox', { name: 'Телефон' })).toHaveFocus()
-  // Номер набран целиком (заново) — сам переход к дате рождения, выбрали её — к услуге
+  // Номер набран целиком (заново) — сам переход к дате рождения, набрали её — к услуге
   await userEvent.clear(within(panel).getByRole('textbox', { name: 'Телефон' }))
   await userEvent.type(within(panel).getByRole('textbox', { name: 'Телефон' }), '700000098')
-  const birth = within(panel).getByRole('button', { name: 'Дата рождения' })
+  const birth = within(panel).getByRole('textbox', { name: 'Дата рождения' })
   await waitFor(() => expect(birth).toHaveFocus())
-  await pickDate(birth, '1990-05-15')
+  await userEvent.type(birth, '15051990')
   const service = within(panel).getByRole('combobox', { name: 'Услуга' })
   await waitFor(() => expect(service).toHaveFocus())
   // Выбрали время — фокус на «Записать»

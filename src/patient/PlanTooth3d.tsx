@@ -24,7 +24,7 @@ export default function PlanTooth3d({ n, look, steps, t, past = false }: {
           parts: {
             visible: t('plan3dPartVisible'), crown: t('plan3dPartCrown'), implantCrown: t('plan3dPartImplantCrown'), gum: t('plan3dPartGum'),
             root: t('plan3dPartRoot'), implant: t('plan3dPartImplant'), nerve: t('plan3dPartNerve'), canalsFilled: t('plan3dPartCanals'),
-            nerveRemoved: t('plan3dPartNerveRemoved'), abutment: t('plan3dPartAbutment'),
+            nerveRemoved: t('plan3dPartNerveRemoved'), abutment: t('plan3dPartAbutment'), screw: t('plan3dPartScrew'),
           },
         }} />
     </div>

@@ -19,16 +19,17 @@ import { useAdvance } from '../patients/advance'
 import { GiftRedeemForm } from '../patients/GiftRedeem'
 import { FamilyPayLine } from '../patients/FamilyView'
 import { BonusNote } from './BonusNote'
+import { GiftNote } from './GiftNote'
 import { useCashback } from './cashback'
 import { Loading } from '../layout/Loading'
-import { discountText, reasonText } from '../lib/discount'
+import { discountText, givenByClinic, reasonText } from '../lib/discount'
 import { discountText as promoDiscountText, expired, usePromoCodes } from '../lib/promo'
 import { DiscountField } from './DiscountField'
 import { DiscountApproval } from './DiscountApproval'
 import { approvedSomOf, useDiscountRequest } from './discountRequest'
 import { tagDiscount, usePatientTags, type TagDiscount } from '../tags/tags'
 import { initialPayView, type PayView } from './payView'
-import { draftOf, draftProblem, draftSom, useDiscountPolicy, type DiscountDraft } from './discountDraft'
+import { draftOf, draftProblem, draftSom, giftDraft, useDiscountPolicy, type DiscountDraft } from './discountDraft'
 import { EditButton } from '../layout/EditButton'
 import { BirthdayGiftNote } from './BirthdayGiftNote'
 import { prefillDraft, sameDraft, useBirthdayOffer } from '../patients/birthdayGift'
@@ -61,9 +62,9 @@ const isMkassa = (x: string): x is Mkassa => x === 'MKASSA_QR' || x === 'MKASSA_
  * Сколько можно оплатить «С аванса» (V243) в этой форме: остаток аванса пациента (семьи) плюс то, что этот приём уже
  * оплатил с аванса, — «Изменить» оплату заменит прежние платежи, сервер их тоже не считает. 0 — кнопки нет.
  */
-function useAdvanceFor(a: Appointment, me: Me, spentHere: number): number {
+function useAdvanceFor(a: Appointment, me: Me, spentHere: number) {
   const advance = useAdvance(a.patient?.id, seesAdvance(me) && a.status === 'DONE')
-  return (advance.data?.balanceSom ?? 0) + spentHere
+  return { advance: (advance.data?.balanceSom ?? 0) + spentHere, gifts: advance.data?.gifts }
 }
 
 type View = PayView
@@ -174,7 +175,8 @@ export function PaymentBox({ appointment: a, me, open, mainOutside = false, quie
     <div className="payment">
       <p className="payment-done">
         <span>{refunded && a.paidSom === 0 && !a.chargeSom ? '↩ Деньги возвращены'
-          : a.paidSom === 0 && !a.chargeSom ? (a.freeReason === 'PREPAID' ? '✅ Оплачено заранее' : '🎁 Бесплатно')
+          : a.paidSom === 0 && !a.chargeSom ? (a.freeReason === 'PREPAID' ? '✅ Оплачено заранее'
+            : a.discount?.reason === 'GIFT' ? '🎁 Оплачено сертификатом клиники' : '🎁 Бесплатно')
           : allInDebt ? `Всё в долг · ${somText(a.chargeSom ?? 0)}`
           : fullyPaid ? `✅ Оплачено ${somText(a.paidSom ?? 0)}${split || !a.paymentMethod ? '' : ` · ${methodName(a.paymentMethod)}`}`
           : a.chargeSom != null && !(a.discount && (a.paidSom ?? 0) >= a.chargeSom) ? `${somText(a.paidSom ?? 0)} из ${somText(a.chargeSom)}`
@@ -440,7 +442,7 @@ function PayForm({ a, me, billOnly, parts: initialParts, spentHere = 0, prefillC
 }) {
   const action = useAppointmentAction(a)
   // «С аванса» (V243): кнопка способа и поле в «Разными способами» — когда на авансе пациента (семьи) что-то есть
-  const advance = useAdvanceFor(a, me, spentHere)
+  const { advance, gifts } = useAdvanceFor(a, me, spentHere)
   const splitMethods: [Method, string][] = advance > 0 || initialParts.some((e) => e.method === 'ADVANCE')
     ? [...METHODS, ['ADVANCE', 'С аванса']] : METHODS
   const mkassa = Boolean(useClinicBank().data?.mkassa)
@@ -451,7 +453,12 @@ function PayForm({ a, me, billOnly, parts: initialParts, spentHere = 0, prefillC
   // Со скидкой «стоимость» в форме — цена до скидки, к оплате — её посчитанный остаток
   // Услуги строками (шаг 5А): цена до скидки по умолчанию — сумма строк (цена × количество), её считает сервер
   const [cost, setCost] = useState(String(prefillCost ?? a.discount?.priceSom ?? a.chargeSom ?? a.paidSom ?? a.servicesTotalSom ?? a.servicePriceSom ?? ''))
-  const [discount, setDiscount] = useState<DiscountDraft | null>(() => draftOf(a.discount))
+  const priceNum = cost === '' ? null : Number(cost)
+  const [draft, setDiscount] = useState<DiscountDraft | null>(() => draftOf(a.discount))
+  // Сертификат клиники (V576) — сколько выйдет: не больше цены и остатка. Цену поправили — сумма пересчиталась сама
+  const giftHere = a.discount?.reason === 'GIFT' ? a.discount.som : 0
+  const giftMax = Math.min((gifts?.leftSom ?? 0) + giftHere, priceNum ?? 0)
+  const discount = draft?.reason === 'GIFT' ? { ...draft, value: String(giftMax) } : draft
   const policy = useDiscountPolicy()
   const approvedSom = approvedSomOf(useDiscountRequest(a.id).data)
   // Скидка по метке (V255 бэкенда): у пациента «Друг» со скидкой 10 % — подставим её в новую оплату (ещё нет ни оплаты,
@@ -496,7 +503,8 @@ function PayForm({ a, me, billOnly, parts: initialParts, spentHere = 0, prefillC
     return sums
   })
   const [problem, setProblem] = useState('')
-  // «🎁 Есть сертификат» (V465): код → сумма в аванс пациента → способ «С аванса»
+  // «🎁 Есть сертификат»: код проданного (V465) → сумма в аванс пациента → способ «С аванса»; бесплатного от клиники
+  // (V576) → сумма вычитается скидкой в шаге 1
   const [redeeming, setRedeeming] = useState(false)
   const toCashier = (me.hasReception || mustSendToCashier(me)) && !me.reception
   // Долг пациента по другим визитам (2026-12-10): при первой оплате приёма — «＋ Принять и его» одним нажатием, тем же
@@ -506,7 +514,6 @@ function PayForm({ a, me, billOnly, parts: initialParts, spentHere = 0, prefillC
   const otherSom = others.reduce((sum, d) => sum + d.debtSom, 0)
   const [withOthers, setWithOthers] = useState(false)
 
-  const priceNum = cost === '' ? null : Number(cost)
   const off = draftSom(priceNum, discount)
   // К оплате: цена минус скидка (подсказка — итог считает и проверяет сервер)
   const costNum = priceNum == null ? null : Math.max(priceNum - off, 0)
@@ -515,9 +522,11 @@ function PayForm({ a, me, billOnly, parts: initialParts, spentHere = 0, prefillC
   const splitSum = splitMethods.reduce((sum, [m]) => sum + (Number(split[m]) || 0), 0)
   // «Сейчас ничего — всё в долг»: шаг «Чем заплатил» не нужен
   const nothingNow = !whole && paid === 0
+  // Скидка (сертификат клиники, 100 %) закрыла весь счёт: платить нечего — шагов «сколько» и «чем» нет
+  const covered = costNum === 0 && off > 0 && whole
   // Долг по другим визитам — к оплате «всё сразу» одним способом (не «разными» и не «часть, остальное потом»)
   const othersOffered = otherSom > 0 && a.paidSom == null && whole && how !== 'SPLIT'
-  const othersNow = othersOffered && withOthers ? otherSom : 0
+  const othersNow = othersOffered && withOthers && !covered ? otherSom : 0
 
   const pick = (price: number, add: boolean) => setCost(String(add ? (Number(cost) || 0) + price : price))
 
@@ -649,9 +658,10 @@ function PayForm({ a, me, billOnly, parts: initialParts, spentHere = 0, prefillC
           {policy.data && referral.hints.length > 0 && <NoStackNote candidates={candidates} price={priceNum} policy={policy.data} />}
           {offer && policy.data && <TagDiscountNote offer={offer} fits={offerFits} canGive={Boolean(policy.data.canGive)}
             max={policy.data.myMaxPercent} discount={discount} onApply={() => setDiscount(tagDraft(offer))} />}
+          <GiftNote gifts={gifts} spentHere={giftHere} max={giftMax} discount={discount} onChange={setDiscount} />
           {cashback.data && <BonusNote account={cashback.data} price={priceNum} spentHere={bonusHere} discount={discount} onChange={setDiscount} />}
-          {/* Подставленная по метке — без фокуса в поле: на телефоне не выскочит клавиатура; бонусы — своей строкой выше */}
-          {discount?.reason !== 'BONUS' && <DiscountField price={priceNum} value={discount} onChange={setDiscount} policy={policy.data} approvedSom={approvedSom}
+          {/* Подставленная по метке — без фокуса в поле: на телефоне не выскочит клавиатура; бонусы и сертификат — своей строкой выше */}
+          {!givenByClinic(discount?.reason) && <DiscountField price={priceNum} value={discount} onChange={setDiscount} policy={policy.data} approvedSom={approvedSom}
             autoFocus={!(offer && sameDiscount(discount, offer)) && !birthday.offers.some((o) => sameDraft(discount, o.draft))
               && !referral.hints.some((h) => sameDraft(discount, h.draft))} />}
           <DiscountApproval appointmentId={a.id} price={priceNum} policy={policy.data} discount={discount}
@@ -663,7 +673,7 @@ function PayForm({ a, me, billOnly, parts: initialParts, spentHere = 0, prefillC
         </div>
       </div>
 
-      <div className="pay-step">
+      {!covered && <div className="pay-step">
         <span className="pay-step-n" aria-hidden="true">2</span>
         <div className="pay-step-body">
           <span className="pay-step-title">Сколько заплатил</span>
@@ -696,9 +706,9 @@ function PayForm({ a, me, billOnly, parts: initialParts, spentHere = 0, prefillC
             </div>
           )}
         </div>
-      </div>
+      </div>}
 
-      {!nothingNow && <div className="pay-step">
+      {!nothingNow && !covered && <div className="pay-step">
         <span className="pay-step-n" aria-hidden="true">3</span>
         <div className="pay-step-body">
           <span className="pay-step-title">Чем заплатил</span>
@@ -708,7 +718,8 @@ function PayForm({ a, me, billOnly, parts: initialParts, spentHere = 0, prefillC
             ))}
           </div>
           {a.patient?.id != null && seesAdvance(me) && (redeeming
-            ? <GiftRedeemForm patientId={a.patient.id} onDone={() => setRedeeming(false)} onRedeemed={() => setHow('ADVANCE')} />
+            ? <GiftRedeemForm patientId={a.patient.id} onDone={() => setRedeeming(false)}
+                onRedeemed={(free) => (free ? setDiscount(giftDraft()) : setHow('ADVANCE'))} />
             : <button type="button" className="link" onClick={() => setRedeeming(true)}>🎁 Есть сертификат</button>)}
           {how === 'SPLIT' && (
             <div className="payment-split">
@@ -776,7 +787,7 @@ function TagDiscountNote({ offer, fits, canGive, max, discount, onApply }: {
  */
 function ExtraForm({ a, me, initialMethod, onCancel }: { a: Appointment; me: Me; initialMethod?: Method; onCancel: () => void }) {
   const action = useAppointmentAction(a)
-  const advance = useAdvanceFor(a, me, 0)
+  const { advance } = useAdvanceFor(a, me, 0)
   const debts = usePatientDebts(a.patient?.id, seesPatientDebts(me))
   const others = otherDebts(debts.data, a.id)
   const otherSom = others.reduce((sum, d) => sum + d.debtSom, 0)
@@ -791,6 +802,7 @@ function ExtraForm({ a, me, initialMethod, onCancel }: { a: Appointment; me: Me;
   const sum = amount === '' ? null : Number(amount)
   const spreads = sum != null && sum > a.debtSom && otherSom > 0
   const [redeeming, setRedeeming] = useState(false)
+  const [giftSaved, setGiftSaved] = useState(false)
   return (
     <form className="pay-form" aria-label="Доплата" onSubmit={(e) => {
       e.preventDefault()
@@ -812,8 +824,12 @@ function ExtraForm({ a, me, initialMethod, onCancel }: { a: Appointment; me: Me;
       <MethodButtons value={spreads ? method : choice} onChange={setMethod} advance={advance} mkassa={mkassa && !spreads} />
       {/* Долг — тоже сертификатом (V465): код → сумма в аванс → «С аванса» */}
       {a.patient?.id != null && seesAdvance(me) && (redeeming
-        ? <GiftRedeemForm patientId={a.patient.id} onDone={() => setRedeeming(false)} onRedeemed={() => setMethod('ADVANCE')} />
+        ? <GiftRedeemForm patientId={a.patient.id} onDone={() => setRedeeming(false)}
+            onRedeemed={(free) => (free ? setGiftSaved(true) : setMethod('ADVANCE'))} />
         : <button type="button" className="link" onClick={() => setRedeeming(true)}>🎁 Есть сертификат</button>)}
+      {/* Бесплатный сертификат — скидка в счёте, а не деньги: долгом его не закрыть */}
+      {giftSaved && <p className="pay-tag-note" role="status">🎁 Сертификат клиники записан за пациентом — вычтется из счёта за следующий приём.
+        Чтобы вычесть из этого, вернитесь и измените оплату.</p>}
       {(problem || action.error) && <p className="error" role="alert">{problem || fieldError(action.error)}</p>}
       <button type="submit" className="btn primary" disabled={action.isPending}>
         {spreads ? `Принять ${somText(sum)}` : 'Сохранить доплату'}</button>

@@ -24,9 +24,9 @@ test('главная: «Регистрация клиники» в шапке (f
   const signup = nav.getByRole('link', { name: OFFER })
   expect(signup).toHaveAttribute('href', '/start?from=header')
   expect(signup).not.toHaveClass('home-btn-primary')
-  // «Для клиник» и «Вход» — на месте
+  // «Для клиник» — на месте; «Вход» спрашивает, кто входит: клиника или лаборатория (homeLogin.test.tsx)
   expect(nav.getByRole('link', { name: 'Для клиник' })).toHaveAttribute('href', '/about')
-  expect(nav.getByRole('link', { name: /Вход/ })).toHaveAttribute('href', '/login')
+  expect(nav.getByRole('button', { name: 'Вход' })).toHaveAttribute('aria-expanded', 'false')
   // Залита на первом экране только «Найти» пациента
   expect(screen.getByRole('button', { name: 'Найти' })).toHaveClass('home-btn-primary')
   // Под поиском — к главе для клиник (телефон: «Для клиник» из шапки уходит сюда)

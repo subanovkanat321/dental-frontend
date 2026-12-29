@@ -4,7 +4,7 @@ import { useState } from 'react'
 
 import { api, unwrap } from '../api/client'
 import { LineIcon } from '../layout/LineIcon'
-import { openLink, telegram } from '../lib/telegram'
+import { openLink } from '../lib/telegram'
 import { PaCard } from '../patient/app/ui'
 import type { T } from '../patient/i18n'
 
@@ -21,10 +21,7 @@ export function FriendCard({ t }: { t: T }) {
   const url = r.siteUrl ?? r.telegramUrl
   const share = () => {
     if (!url) return
-    const link = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent((r.shareText ?? '').replace(url, '').replace(/:\s*$/, '').trim())}`
-    const app = telegram()
-    if (app?.openTelegramLink) app.openTelegramLink(link)
-    else openLink(link)
+    openLink(`https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent((r.shareText ?? '').replace(url, '').replace(/:\s*$/, '').trim())}`)
   }
   const copy = async () => {
     try {

@@ -31,3 +31,13 @@ test('картинки логотипа лежат на месте и своег
   expect(previews.size).toBeGreaterThan(1)
   for (const file of previews) expect(statSync(join(ROOT, 'public', file)).size, file).toBeLessThan(300 * 1024)
 })
+
+/** Установленное приложение (Chrome, Edge) берёт новую иконку, только когда поменялся её адрес: под прежним остаётся старая.
+ *  Поменяли картинку — поднимите ?v= в обоих файлах. */
+test('У иконок установленного приложения в адресе есть версия', () => {
+  for (const file of ['public/manifest.webmanifest', 'public/lab.webmanifest']) {
+    const { icons } = JSON.parse(read(file)) as { icons: { src: string }[] }
+    expect(icons, file).toHaveLength(3)
+    for (const { src } of icons) expect(src, file).toMatch(/^\/icon-[a-z0-9-]+\.png\?v=\d+$/)
+  }
+})

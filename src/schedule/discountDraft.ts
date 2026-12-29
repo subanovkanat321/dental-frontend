@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { api, unwrap, type Schemas } from '../api/client'
-import { discountSom, type DiscountReason } from '../lib/discount'
+import { discountSom, givenByClinic, type DiscountReason } from '../lib/discount'
 
 type Policy = Schemas['DiscountPoliciesPolicy']
 
@@ -25,6 +25,11 @@ export function draftOf(d?: Schemas['PaymentDiscount'] | null): DiscountDraft | 
     : { kind: 'som', value: String(d.som), reason: d.reason ?? '', comment: d.comment ?? '' }
 }
 
+/** «Вычесть сертификат клиники» (V576): сумму ставит форма — сколько выйдет при этой цене и остатке. */
+export function giftDraft(): DiscountDraft {
+  return { kind: 'som', value: '', reason: 'GIFT', comment: '' }
+}
+
 /** Сколько скидки при этой цене — подсказка (итог считает сервер). */
 export function draftSom(price: number | null, d: DiscountDraft | null): number {
   if (!d || price == null) return 0
@@ -41,8 +46,8 @@ export function draftProblem(price: number | null, d: DiscountDraft | null, poli
   if (price == null || price < 1) return 'Впишите цену приёма'
   if (d.kind === 'percent' && value > 100) return 'Скидка — до 100 %'
   if (d.kind === 'som' && value > price) return 'Скидка больше цены приёма'
-  // Бонусы — пациента, не скидка сотрудника: предел — у бонусов (проверит сервер), не «Кто может давать скидку»
-  if (d.reason === 'BONUS') return ''
+  // Бонусы и сертификат клиники — уже пациента, а не скидка сотрудника: хватает ли — проверит сервер
+  if (givenByClinic(d.reason)) return ''
   // Руководитель разрешил такую скидку — предел сотрудника не мешает (проверит сервер)
   if (approvedSom > 0 && draftSom(price, d) <= approvedSom) return ''
   const max = policy?.canGive ? policy.myMaxPercent ?? 100 : 0

@@ -16,6 +16,7 @@ import { PaymentsTable } from './PaymentsTable'
 import { CashEntries } from './CashEntries'
 import { CashDayTab } from './CashDayTab'
 import { MkassaStatement } from './MkassaStatement'
+import { MoneyFlow } from './MoneyFlow'
 import { useClinicBank } from '../lib/bank'
 import { CashToday } from './CashToday'
 import { GiftCertificatesTab } from './GiftCertificates'
@@ -164,7 +165,6 @@ export function CashPage({ me, onOpenPatient, initialMonth }: {
   const mkassa = Boolean(useClinicBank(tab === 'day' && Boolean(me.admin || me.reception)).data?.mkassa)
   const [slot, setSlot] = useHeadSlot()
   const r = revenue.data
-  const max = Math.max(1, ...(r?.days ?? []).map((d) => d.totalSom))
 
   return (
     <div className={opened ? 'schedule with-panel' : 'schedule'}>
@@ -310,15 +310,7 @@ export function CashPage({ me, onOpenPatient, initialMonth }: {
                     </p>
                   )
                 })()}
-                {(r.days?.length ?? 0) > 1 && (
-                  <div className="bars" role="img" aria-label="Выручка по дням">
-                    {r.days!.map((d) => (
-                      <div key={d.date} className="bar" title={`${shortDate(`${d.date}T12:00:00Z`)}: ${somText(d.totalSom)}`}>
-                        <span style={{ height: `${(d.totalSom / max) * 100}%` }} />
-                      </div>
-                    ))}
-                  </div>
-                )}
+                <MoneyFlow revenue={r} today={todayIn()} />
               </>
             )}
           </section>

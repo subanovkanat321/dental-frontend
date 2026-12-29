@@ -9,12 +9,12 @@ import { server } from '../test/server'
 // Пациенты, работы и лаборатории вымышленные
 const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString()
 
-/** Приём состоялся: есть прошлая заметка и план (продолжение лечения), работа лаборатории на этот приём. */
+/** Приём состоялся: есть прошлая заметка и план (продолжение лечения), на этот приём пришла работа техника, а расход на неё — отдельно. */
 function backend(status: Schemas['AppointmentView']['status'] = 'DONE', doctorId = 1) {
   const done = appointment(10, doctorId, '00:05', 'Бакыт М.', { status, version: 1 })
   const crown: Schemas['LabOrderView'] = {
     id: 1, patientId: 10, patientName: 'Бакыт М.', doctorId: 1, doctorName: 'Айгерим Садыкова', labId: 5, labName: 'Дент-Лаб',
-    kind: 'CROWN', teeth: '36', work: 'Коронка 36', sentOn: '2026-11-04', dueOn: '2026-11-14', status: 'READY', reworkCount: 0, overdue: false,
+    kind: 'CROWN', teeth: '36', work: 'Коронка 36', sentOn: '2026-11-04', dueOn: '2026-11-14', status: 'READY', reworkCount: 0, unread: 0, overdue: false,
     paid: false, canMoney: true, canDelete: true, createdAt: '2026-11-04T05:00:00Z', fittingAppointmentId: 10,
     number: 1, patientCode: 'П-0001', works: [],
   }
@@ -35,31 +35,36 @@ async function visitSection() {
   const visit = within(panel).getByRole('region', { name: 'Приём' })
   // Ждём блоки, что приходят с сервера позже остальных
   await within(visit).findByRole('region', { name: 'Продолжение лечения' })
-  await within(visit).findByRole('region', { name: 'Лаборатория на этот приём' })
+  await within(within(visit).getByRole('region', { name: 'Лаборатория' })).findByText(/Коронка 36 — пришла/)
   return { panel, visit }
 }
 
-test('карточка приёма (состоялся): «Приём» по частоте — продолжение, заметка, «Зубы и медкарта» (план и снимки — внутри), материалы, расход, лаборатория', async () => {
+test('карточка приёма (состоялся): «Приём» по частоте — продолжение, заметка, «Зубы и медкарта» (план и снимки — внутри), материалы, техник', async () => {
   backend()
   const { visit } = await visitSection()
   const order = ['Продолжение лечения', 'Заметка о приёме', 'Зубы этого приёма',
-    'Материалы на приёме', 'Расход по пациенту (техник, лаборатория)', 'Лаборатория на этот приём']
+    'Материалы на приёме', 'Лаборатория']
   const blocks = Array.from(visit.querySelectorAll<HTMLElement>('[aria-label]'))
     .map((el) => el.getAttribute('aria-label')!)
     .filter((name, i, all) => order.includes(name) && all.indexOf(name) === i)
   expect(blocks).toEqual(order)
 })
 
-test('«Расход (техник, лаборатория)» — в «Приёме», без «Ещё»: сумма видна сразу, форма — раскрыть строку', async () => {
+test('«Лаборатория» — в «Приёме», без «Ещё»: заказы приёма, одна кнопка «＋ Заказ в лабораторию», прежний расход — строкой', async () => {
   backend()
   const { panel, visit } = await visitSection()
-  const fold = within(visit).getByRole('region', { name: 'Расход по пациенту (техник, лаборатория)' })
-  expect(await within(fold).findByText(/4\s500 сом/)).toBeInTheDocument()
-  await userEvent.click(within(fold).getByRole('button', { name: /^Расход \(техник, лаборатория\)/ }))
-  expect(within(fold).getByRole('button', { name: '💸 Расход по пациенту (техник)' })).toBeInTheDocument()
-  // Свёрнутого «Ещё» у прошедшего приёма нет вовсе (есть только меню «⋯» карточки); расход — одна кнопка, в «Приёме»
+  const fold = within(visit).getByRole('region', { name: 'Лаборатория' })
+  expect(await within(fold).findByText(/без заказа 4\s500 сом/)).toBeInTheDocument()
+  await userEvent.click(within(fold).getByRole('button', { name: /^Лаборатория/ }))
+  expect(within(within(fold).getByRole('list', { name: 'Заказы в лабораторию' })).getByRole('button', { name: 'Открыть заказ: Коронка 36' })).toHaveTextContent('Коронка 36Готово Дент-Лаб')
+  expect(within(fold).getByRole('list', { name: 'Расходы, записанные раньше' })).toHaveTextContent('4 500 сом 4 нояб')
   expect(within(panel).queryByRole('button', { name: /^Ещё$|^Ещё ·/ })).toBeNull()
-  expect(within(panel).getAllByRole('button', { name: '💸 Расход по пациенту (техник)' })).toHaveLength(1)
+  expect(within(panel).getAllByRole('button', { name: /аказ в лабораторию/ }).map((b) => b.textContent)).toEqual(['＋ Заказ в лабораторию'])
+  // Расход со статьями — только в «Кассе»; второго входа в «⋯» нет
+  expect(within(panel).queryByRole('button', { name: /расход/i })).toBeNull()
+  await userEvent.click(within(panel).getAllByRole('button', { name: 'Ещё действия' })[0]!)
+  expect(await screen.findByRole('menuitem', { name: /^Новая задача/ })).toBeInTheDocument()
+  expect(screen.queryByRole('menuitem', { name: /лабораторию/ })).toBeNull()
 })
 
 test('расход техника виден уже во время приёма, не только после «состоялся»', async () => {
@@ -69,7 +74,7 @@ test('расход техника виден уже во время приёма
   const panel = screen.getByRole('complementary', { name: 'Карточка приёма' })
   const visit = within(panel).getByRole('region', { name: 'Приём' })
   expect(within(visit).getByRole('region', { name: 'Материалы на приёме' })).toBeInTheDocument()
-  const fold = within(visit).getByRole('region', { name: 'Расход по пациенту (техник, лаборатория)' })
+  const fold = within(visit).getByRole('region', { name: 'Лаборатория' })
   expect(await within(fold).findByText(/4\s500 сом/)).toBeInTheDocument()
 })
 

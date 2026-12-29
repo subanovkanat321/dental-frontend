@@ -171,6 +171,7 @@ test('варианты: «⧉ Ещё вариант» → вкладки с ит
   expect(sent).toContainEqual({ variant: {} })
   // Сравнение столбцами
   expect(screen.queryByRole('button', { name: '💳 График платежей' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: '🧾 Смета' })).not.toBeInTheDocument()
   expect(screen.getByLabelText('Сравнение вариантов')).toHaveTextContent(/Вариант 1.*Имплант.*Вариант 2 — Эконом.*Имплант/)
 
   // Этап — в открытый (второй) вариант: ?variantId=102
@@ -190,8 +191,8 @@ test('варианты: «⧉ Ещё вариант» → вкладки с ит
   expect(await screen.findByText(/Вариант 2 — Эконом — выбран пациентом · отметил сотрудник/)).toBeInTheDocument()
   // Остальные — свёрнуты в «Другие варианты»
   expect(screen.getByText('Другие варианты (1)')).toBeInTheDocument()
-  // График платежей — после выбора: выбранный вариант стал основным
-  expect(await screen.findByRole('button', { name: '💳 График платежей' })).toBeInTheDocument()
+  // «Смета» (скидка и график платежей) — после выбора: выбранный вариант стал основным
+  expect(await screen.findByRole('button', { name: '🧾 Смета' })).toBeInTheDocument()
 })
 
 test('страница плана по ссылке: варианты вкладками с итогом, «Выбрать этот вариант» уходит с номером варианта', async () => {

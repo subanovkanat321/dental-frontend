@@ -60,11 +60,12 @@
 .csv-note { margin: 4px 0 0; }
 
 /* Панели ссылок: «Подробно об услугах» и «Полезно знать» (номера 01, 02… и стрелка, как у olio.kg) */
-.csv-panels { display: grid; gap: 16px; }
-.csv-panel { padding: 20px 22px; display: grid; gap: 12px; align-content: start; }
+/* minmax(0, …): иначе на 320 px длинное название услуги раздвигало список за край экрана */
+.csv-panels { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.csv-panel { padding: 20px 22px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; }
 .csv-panel h3 { margin: 0; font-size: 17px; display: flex; align-items: center; gap: 10px; }
 .csv-panel h3 span { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 12px; background: var(--accent-soft); font-size: 1rem; }
-.csv-links { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; counter-reset: csv; }
+.csv-links { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; counter-reset: csv; }
 .csv-links a { display: flex; align-items: center; gap: 10px; padding: 10px 8px; border-radius: 12px; color: var(--cs-ink); text-decoration: none; font-weight: 600;
   font-size: 15px; transition: background .15s, transform .15s; }
 .csv-links a:hover { background: color-mix(in srgb, var(--accent-soft) 70%, transparent); transform: translateX(3px); }
@@ -75,6 +76,12 @@
   font-variant-numeric: tabular-nums; }
 .csv-tag { flex: none; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink); font-size: 11px; font-weight: 700;
   text-transform: uppercase; letter-spacing: .06em; }
+/* Самый узкий телефон: номер строки прячем — слову «Профессиональная» нужна вся ширина */
+@media (max-width: 359px) {
+  .csv-panel { padding: 16px; }
+  .csv-links a { gap: 8px; padding-inline: 4px; }
+  .csv-links.numbered a::before { display: none; }
+}
 
 @media (min-width: 720px) {
   .csv-doctors, .csv-reviews { grid-template-columns: repeat(2, minmax(0, 1fr)); }

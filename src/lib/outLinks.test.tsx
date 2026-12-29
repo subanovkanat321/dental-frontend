@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 
 import { Call } from '../site/Call'
+import { deafTelegram } from '../test/patient'
 import { server } from '../test/server'
 import { OutLinkHint } from './OutLinkHint'
 import { nav, outKind, startOutLinks } from './outLinks'
@@ -89,6 +90,42 @@ test('окно бота на Android с выбранным WhatsApp Business: op
   openLink(whatsappUrl('996700000029', 'Здравствуйте'))
   const page = (text: string) => `${window.location.origin}/call.html#${new URLSearchParams({ wa: '996700000029', text, app: 'business' })}`
   expect(opened).toEqual([page('Здравствуйте +'), page('Здравствуйте')])
+})
+
+/** Окно бота есть, а Telegram страницу не слышит (lib/telegramBridge): любая его команда в тесте — ошибка. */
+function deafMiniApp() {
+  const lost = vi.fn()
+  const opened = vi.spyOn(window, 'open').mockReturnValue(null)
+  const answer = deafTelegram({ openLink: lost, openTelegramLink: lost })
+  return { opened: () => opened.mock.calls.map(([url]) => String(url)), lost, answer }
+}
+
+test('Telegram не слышит страницу, iPhone: сайт, WhatsApp, чат и звонок — новой вкладкой, а не командой, которая пропадёт', () => {
+  device(IPHONE)
+  const app = deafMiniApp()
+  openLink('https://tish.test/c/abc')
+  for (const href of [PHONE, 'mailto:help@example.com', WA, TG, 'sms:+996700000029?&body=%D0%A2%D0%B5%D1%81%D1%82']) press(href)
+  expect(app.opened()).toEqual(['https://tish.test/c/abc', PHONE, 'mailto:help@example.com', WA, TG,
+    `${window.location.origin}/call.html#${new URLSearchParams({ sms: '996700000029', body: 'Тест' })}`])
+  expect(app.lost).not.toHaveBeenCalled()
+  expect(followed).toEqual([])
+  // Ответил — дальше снова его командами
+  app.answer()
+  openLink('https://tish.test/c/abc')
+  expect(app.lost).toHaveBeenCalledWith('https://tish.test/c/abc')
+})
+
+test('Telegram не слышит страницу, Android: звонилка — простым переходом, выбранный WhatsApp Business — через свою страницу', () => {
+  device(ANDROID)
+  setWaApp('business')
+  const app = deafMiniApp()
+  const go = vi.spyOn(nav, 'go').mockImplementation(() => {})
+  press(PHONE)
+  expect(go).toHaveBeenLastCalledWith(PHONE)
+  press(WA)
+  expect(app.opened()).toEqual([`${window.location.origin}/call.html#${new URLSearchParams({ wa: '996700000029', text: 'Здравствуйте +', app: 'business' })}`])
+  expect(app.lost).not.toHaveBeenCalled()
+  app.answer()
 })
 
 test('встроенный браузер Telegram на iPhone: подписи нет — WhatsApp и звонок зовём приложением, чат открывает сам Telegram', () => {

@@ -1,0 +1,20 @@
+/* «Начислено — получено — осталось» и ступенчатый график под ними */
+.money-flow { display: grid; gap: 10px; margin-top: 16px; }
+.money-flow dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.money-flow dt { font-size: .85rem; color: var(--hint); }
+.money-flow [data-line] dt::before { content: ''; display: inline-block; width: 12px; height: 3px; margin-right: 6px; border-radius: 2px;
+  vertical-align: middle; background: var(--text); }
+.money-flow [data-line=got] dt::before { height: 10px; background: var(--accent); }
+.money-flow dd { margin: 0; font: 700 1.25rem/1.3 var(--display); }
+.money-flow-plot { position: relative; height: 150px; border-bottom: 1px solid var(--line-strong); touch-action: pan-y; }
+.money-flow-plot svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.money-flow-plot path { fill: none; stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.money-flow-plot .fill { fill: var(--accent); opacity: .16; }
+.money-flow-plot .got { stroke: var(--accent); }
+.money-flow-plot .billed { stroke: var(--text); }
+.money-flow-at { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--hint); pointer-events: none; }
+.money-flow p { margin: 0; }
+@media (max-width: 480px) {
+  .money-flow dl { gap: 8px; }
+  .money-flow dd { font-size: 1.05rem; }
+}

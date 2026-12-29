@@ -247,7 +247,7 @@ test('только главное (2026-12-11): пустых «＋ Коммен�
     expect(within(panel).queryByRole('button', { name })).not.toBeInTheDocument()
   }
   expect(within(panel).queryByRole('group', { name: 'Откуда узнал о клинике' })).not.toBeInTheDocument()
-  expect(await cardMenu(panel)).toEqual(expect.arrayContaining(['Новая задача', 'Заказ в лабораторию', 'Показать пациенту',
+  expect(await cardMenu(panel)).toEqual(expect.arrayContaining(['Новая задача', 'Показать пациенту',
     'Комментарий к записи', 'Промокод', 'Попросить предоплату', 'В лист ожидания', 'Метки пациента', 'Откуда узнал о клинике']))
   // Каждое действие — в одном месте: пункт меню не повторяется
   const labels = screen.getAllByRole('menuitem').map((i) => i.querySelector('.menu-label')?.textContent)

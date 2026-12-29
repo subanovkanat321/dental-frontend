@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import type { Schemas } from '../api/client'
+import { givenByClinic } from '../lib/discount'
 import { somText } from '../lib/time'
 import { draftSom, type DiscountDraft } from './discountDraft'
 import { useDiscountRequest, useDiscountRequestActions } from './discountRequest'
@@ -54,7 +55,8 @@ export function DiscountApproval({ appointmentId, price, policy, discount, onUse
       </div>
     )
   }
-  if (!needAsk) return null
+  // Бонусы и сертификат клиники вычитают без согласия руководителя
+  if (!needAsk || givenByClinic(discount?.reason)) return null
   const rejected = r?.mine && r.status === 'REJECTED'
   if (!open) {
     return (

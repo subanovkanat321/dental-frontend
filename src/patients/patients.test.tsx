@@ -130,10 +130,12 @@ test('карточка пациента: визиты, неявки, долг; �
     .toEqual(['Позвонить', 'Написать в WhatsApp', 'Напомнить о долге', 'Пригласить в Telegram-бот'])
   await userEvent.click(screen.getByRole('menuitem', { name: /^Напомнить о долге/ }))
   expect(within(panel).getByRole('tab', { name: 'Деньги' })).toHaveAttribute('aria-selected', 'true')
-  // «Деньги»: долг по приёму и расходы по пациенту
+  // «Деньги»: долг по приёму, прежний расход на техника — в блоке «Лаборатория»
   expect(await within(panel).findByRole('button', { name: /Долг 1\s500 сом — приём/ })).toBeInTheDocument()
-  expect(await within(panel).findByText(/Расходы по пациенту/)).toHaveTextContent(/2\s000 сом/)
-  expect(within(panel).getByRole('list', { name: 'Расходы по пациенту' })).toHaveTextContent(/Зуботехническая лаборатория · 2\s000 сом/)
+  const lab = within(panel).getByRole('region', { name: 'Лаборатория пациента' })
+  expect(await within(lab).findByRole('list', { name: 'Расходы, записанные раньше' })).toHaveTextContent(/2 000 сом\s*Сделать заказом/)
+  // Блок один на всю карточку: во вкладке «Деньги» второго нет
+  expect(within(panel).getAllByRole('button', { name: '＋ Заказ в лабораторию' })).toHaveLength(1)
   await userEvent.click(within(panel).getByRole('button', { name: '＋ Записать' }))
   const form = await screen.findByRole('complementary', { name: 'Новая запись' })
   expect(within(form).getByText('Айгуль Т.')).toBeInTheDocument()

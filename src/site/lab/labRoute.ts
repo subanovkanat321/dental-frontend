@@ -12,6 +12,10 @@ export type LabRoute = {
   /** Номер наряда клиники Tish: у наряда нет одного id, он — «лаборатория в клинике + номер» */
   number?: number
   edit?: boolean
+  /** Бланк заказа — лист с QR для печати */
+  blank?: boolean
+  /** «Цены для клиники» */
+  prices?: boolean
   query: URLSearchParams
 }
 
@@ -21,12 +25,12 @@ const num = (s: string | undefined) => s && /^\d{1,15}$/.test(s) ? Number(s) : u
 
 export function labRoute(hash: string): LabRoute {
   const [path = '', search = ''] = hash.replace(/^#\/?/, '').split('?', 2)
-  const [head, a, b, c] = path.split('/')
+  const [head, a, b, c, d] = path.split('/')
   const page = PAGES.find((p) => p === head) ?? 'home'
   const query = new URLSearchParams(search)
   if (a === 'new' || a === 'preview') return { page, kind: a, query }
-  if (a === 'own') return num(b) == null ? { page, query } : { page, kind: 'own', id: num(b), edit: c === 'edit', query }
-  if (a === 'tish') return num(b) == null ? { page, query } : { page, kind: 'tish', id: num(b), number: num(c), query }
+  if (a === 'own') return num(b) == null ? { page, query } : { page, kind: 'own', id: num(b), edit: c === 'edit', blank: c === 'blank', prices: c === 'prices', query }
+  if (a === 'tish') return num(b) == null ? { page, query } : { page, kind: 'tish', id: num(b), number: num(c), blank: d === 'blank', query }
   return num(a) == null ? { page, query } : { page, id: num(a), query }
 }
 
@@ -35,7 +39,17 @@ export const isCabinet = (hash: string) => hash === '' || hash === '#' || hash.s
 
 export const ownOrderHref = (id: number) => `#/orders/own/${id}`
 export const tishOrderHref = (labId: number, number: number) => `#/orders/tish/${labId}/${number}`
+/** Что в QR бланка: адрес заказа в кабинете. Секрета в нём нет — без входа по номеру заказ не откроется. */
+export const orderLink = (href: string) => `${window.location.origin}/l${href}`
+
+/** Прочитали QR бланка → адрес заказа в кабинете; другой QR — null. */
+export function scannedOrder(text: string): string | null {
+  const found = /^https?:\/\/[^/?#]+\/l\/?(#\/orders\/(?:own\/\d{1,15}|tish\/\d{1,15}\/\d{1,15}))$/.exec(text.trim())
+  return found?.[1] ?? null
+}
+
 export const ownClinicHref = (id: number) => `#/clinics/own/${id}`
+export const clinicPricesHref = (id: number) => `${ownClinicHref(id)}/prices`
 export const tishClinicHref = (labId: number) => `#/clinics/tish/${labId}`
 export const techHref = (id: number) => `#/team/${id}`
 export const priceHref = (id: number) => `#/prices/${id}`

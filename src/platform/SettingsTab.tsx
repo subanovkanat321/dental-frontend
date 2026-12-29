@@ -8,7 +8,6 @@ import { platformModeInHash } from '../lib/route'
 import { AgreementPanel, AgreementsBlock } from './OwnerTabs'
 import { TariffsBlock } from './TariffsBlock'
 import { CityDirectoryBox } from './CityDirectoryBox'
-import { LabSitesBox } from './LabSitesBox'
 import { ProtocolsBox } from './ProtocolsBox'
 import { usePlatformInfo } from '../api/platform'
 import { PhoneInput } from '../clinic/PhoneInput'
@@ -61,7 +60,6 @@ export function SettingsTab({ header, onPanel }: { header: ReactNode; onPanel: (
         <InfoBox info={info} />
         <AccessBox info={info} />
         <CityDirectoryBox />
-        <LabSitesBox />
         <ProtocolsBox id={anchorId('protocols')} />
       </section>
       {opened != null && <AgreementPanel id={opened} onClose={close} />}
@@ -148,8 +146,8 @@ function InfoForm({ info }: { info: Info }) {
 
 function AccessBox({ info }: { info: InfoQuery }) {
   return (
-    <InfoCard label="Ваши входы в клиники" info={info} title={<>Ваши входы в клиники<HelpHint title="Ваши входы в клиники">По договору (п. 3.6) клиника знает
-      о каждом вашем входе. На пилоте можно выключить — включите, когда подключаете другие клиники.</HelpHint></>}>
+    <InfoCard label="Ваши входы в клиники и лаборатории" info={info} title={<>Ваши входы в клиники и лаборатории<HelpHint title="Ваши входы">По договору
+      (п. 3.6) клиника знает о каждом вашем входе. На пилоте можно выключить — включите, когда подключаете другие клиники.</HelpHint></>}>
       {(data) => <AccessToggles info={data} />}
     </InfoCard>
   )
@@ -170,7 +168,7 @@ function AccessToggles({ info }: { info: Info }) {
   return (
     <div className="form narrow">
       {box('log', 'Записывать мои входы в клиники — руководитель видит журнал в «Помощь → Конфиденциальность»')}
-      {box('alert', 'Сообщать руководителям клиники в бот о каждом моём входе')}
+      {box('alert', 'Сообщать руководителям клиники или лаборатории в бот о каждом моём входе')}
       {box('grant', 'Входить только по разрешению клиники — без него только аварийный вход (всегда в журнал и с сообщением). Клиника №1 — без разрешения')}
       {set.error && <p className="error" role="alert">{set.error.message}</p>}
     </div>

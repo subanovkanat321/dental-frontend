@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { api, unwrap, type ApiError, type Schemas } from '../api/client'
 import { ask } from '../lib/confirm'
 import { telegram } from '../lib/telegram'
+import { telegramHears } from '../lib/telegramBridge'
 import type { Lang } from './i18n'
 import { disablePush } from './patientPush'
 import './deleteMyData.css'
@@ -69,8 +70,8 @@ export function DeleteMyData({ lang, className }: { lang: Lang; className: strin
   })
   const submit = () => void ask(t.sure, { ok: t.yes, cancel: t.cancel, danger: true }).then((ok) => { if (ok) leave.mutate() })
   const close = () => {
-    const app = telegram()
-    if (app?.initData) app.close?.()
+    const app = telegramHears() ? telegram() : null
+    if (app) app.close?.()
     else window.location.assign('/')
   }
   if (leave.data) {

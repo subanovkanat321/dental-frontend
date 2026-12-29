@@ -1,7 +1,7 @@
 import { PhoneInput } from '../../clinic/PhoneInput'
-import { DateInput } from '../../layout/DateInput'
+import { BirthInput } from '../../layout/BirthInput'
 import { LineIcon } from '../../layout/LineIcon'
-import { formatPhone, todayIn } from '../../lib/time'
+import { formatPhone } from '../../lib/time'
 import { bookingsOf, RELATIONS, type Ctx, type NewRelative, type Who } from './model'
 
 /** Поля «кого записываем»: одни и те же у записи, у «Подберите мне время» и у «Добавить близкого». */
@@ -52,7 +52,8 @@ export function RelativeFields({ ctx, value, errors, onChange }: {
       </div>
       {errors.relRelation && <p className="error" role="alert">{errors.relRelation}</p>}
       <label className="field"><span>{t('relativeBirth')}</span>
-        <DateInput birth locale={ctx.lang} min="1900-01-01" max={todayIn()} value={value.birthDate} onChange={(e) => onChange({ ...value, birthDate: e.target.value })} /></label>
+        <BirthInput label={t('relativeBirth')} locale={ctx.lang} value={value.birthDate}
+          onChange={(e) => onChange({ ...value, birthDate: e.target.value, birthUnfinished: e.unfinished })} /></label>
       {errors.relBirth && <p className="error" role="alert">{errors.relBirth}</p>}
       <label className="field"><span>{t('relativePhone')}</span>
         {/* Код страны — списком (KG, KZ, RU, UZ, TJ, TR, AE, US, другая): родственник может жить не в Кыргызстане */}

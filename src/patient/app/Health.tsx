@@ -1,6 +1,8 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 
 import { api, unwrap, type Schemas } from '../../api/client'
+import { openLink, telegram } from '../../lib/telegram'
+import { telegramHears } from '../../lib/telegramBridge'
 import { dateOf } from '../../lib/time'
 import type { CT } from '../cabinet/texts'
 import { dateYear, type Lang } from '../i18n'
@@ -29,8 +31,7 @@ function HealthCard({ c, many, t, lang }: { c: Card; many: boolean; t: CT; lang:
     mutationFn: () => unwrap(api.POST('/api/patient/health/{patientId}/update-link', { params: { path: { patientId: c.patientId } } })),
     onSuccess: ({ url }) => {
       // В Mini App — своим окном Telegram, в браузере — новой вкладкой
-      const telegram = window.Telegram?.WebApp
-      if (telegram?.openLink) telegram.openLink(url)
+      if (telegram() && telegramHears()) openLink(url)
       else window.location.assign(url) // после запроса новая вкладка блокируется (iOS Safari, PWA) — открываем в этой
     },
   })
