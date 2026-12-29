@@ -566,7 +566,7 @@ html .doc-preview > .segments.segments > button { white-space: nowrap; }
 .print-sheet .plan-tooth-pics .tooth-glyph { width: 100%; max-width: 56px; margin: 0 auto; }
 .print-sheet .plan-tooth-pics figcaption { margin: 0 -6px; font-size: 0.8em; color: #555; white-space: nowrap; }
 /* Зуба сейчас нет — бледный контур, «после» рядом — уже настоящий */
-.print-sheet .plan-tooth-pics .missing .tooth-glyph:not(.row-tooth) { opacity: 0.25; }
+.print-sheet .plan-tooth-pics .missing .tooth-glyph:not(.real) { opacity: 0.25; }
 .print-sheet .plan-tooth-arrow { color: #555; font-size: 1.1em; }
 /* Одинаковые зубы одной карточкой: под рисунком — номера всех, нарисованный выделен */
 .print-sheet .plan-tooth-numbers {

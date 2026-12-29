@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { ToothFormula } from './ToothFormula'
 import { ToothFigure, ToothGlyph, ToothPreview } from './ToothGlyph'
 import type { ToothState } from './toothStates'
-import { setSpriteStatusForTest } from './toothSprites'
+import { setTeethStatusForTest } from './toothSprites'
 
 // Карта вымышленного пациента: состояние — прямо на рисунке зуба
 const chart: Record<number, ToothState> = { 16: 'CARIES', 36: 'FILLING', 11: 'CROWN', 46: 'IMPLANT', 48: 'MISSING', 14: 'TREATING' }
@@ -44,7 +44,7 @@ test('формула: 32 зуба рисунками, состояние — н�
   // Здоровый зуб — картинка без пометок
   const healthy = glyph('Зуб 21: HEALTHY')
   expect(healthy.querySelector('[data-part=tooth] image')).not.toBeNull()
-  expect(healthy.querySelector('[data-part=caries], [data-part=filling], mask')).toBeNull()
+  expect(healthy.querySelector('[data-part=caries], [data-part=filling], clipPath')).toBeNull()
 
   await userEvent.click(screen.getByRole('button', { name: 'Зуб 36: FILLING' }))
   expect(screen.getByRole('button', { name: 'Зуб 36: FILLING' })).toHaveAttribute('aria-pressed', 'true')
@@ -63,31 +63,31 @@ test('картинка по типу зуба: форма, верх/низ и з
     unmount()
     return r
   }
-  expect(look(16)).toEqual({ shape: 'molarUpper', mirrored: false, hidden: 'true' })
-  expect(look(26)).toMatchObject({ shape: 'molarUpper', mirrored: true })
-  expect(look(36)).toMatchObject({ shape: 'molarLower', mirrored: false })
-  expect(look(46)).toMatchObject({ shape: 'molarLower', mirrored: true })
-  expect(look(14).shape).toBe('premolarUpper')
-  expect(look(45).shape).toBe('premolarLower')
-  expect(look(13).shape).toBe('canineUpper')
-  expect(look(11).shape).toBe('incisorUpperCentral')
-  expect(look(12).shape).toBe('incisorUpperLateral')
-  expect(look(31).shape).toBe('incisorLower')
+  expect(look(16)).toEqual({ shape: 'u6', mirrored: false, hidden: 'true' })
+  expect(look(26)).toMatchObject({ shape: 'u6', mirrored: true })
+  expect(look(36)).toMatchObject({ shape: 'l6', mirrored: false })
+  expect(look(46)).toMatchObject({ shape: 'l6', mirrored: true })
+  expect(look(14).shape).toBe('u4')
+  expect(look(45).shape).toBe('l5')
+  expect(look(13).shape).toBe('u3')
+  expect(look(11).shape).toBe('u1')
+  expect(look(12).shape).toBe('u2')
+  expect(look(31).shape).toBe('l1')
 })
 
 test('пометки обрезаны по силуэту картинки; картинки не загрузились — схематичный зуб', () => {
   const { container, unmount } = render(<ToothGlyph number={36} state="CARIES" surfaces={['M', 'O']} />)
   const marks = container.querySelector('.rt-marks')!
-  expect(marks.getAttribute('mask')).toMatch(/^url\(#m/)
+  expect(marks.getAttribute('clip-path')).toMatch(/^url\(#t/)
   expect([...marks.querySelectorAll('[data-surface]')].map((x) => x.getAttribute('data-surface'))).toEqual(['O', 'M'])
   unmount()
-  act(() => setSpriteStatusForTest('failed'))
+  act(() => setTeethStatusForTest('failed'))
   try {
     const fallback = render(<ToothGlyph number={16} />)
     expect(fallback.container.querySelectorAll('.tg-root')).toHaveLength(3)
     expect(fallback.container.querySelector('image')).toBeNull()
   } finally {
-    act(() => setSpriteStatusForTest('loading'))
+    act(() => setTeethStatusForTest('loading'))
   }
 })
 

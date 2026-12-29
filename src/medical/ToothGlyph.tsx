@@ -1,21 +1,19 @@
-import { memo, useId, type ReactNode } from 'react'
+import { memo, useId } from 'react'
 
-import { canalDepth, canalPath, formatMm, layoutCanals, type Canal, type RootRole } from './canals'
+import { canalDepth, canalPath, formatMm, layoutCanals, type Canal } from './canals'
 import { isPrimaryTooth } from './dentition'
 import { afterPlan, type ToothWork } from './planKinds'
 import { SurfaceDiagram } from './SurfaceDiagram'
 import { ToothSchematic } from './ToothSchematic'
 import { hasCanals, hasSurfaces, type Surface, type ToothEndo, type ToothState } from './toothStates'
-import {
-  isMirrored, isUpperJaw as isUpperTooth, SIDE_CELL, SIDE_URL, SPRITE_CANALS, SPRITE_COUNT, SPRITE_META, spriteIndex, spriteScale, spriteShape,
-  useSpritesOk,
-} from './toothSprites'
+import { isMirrored, isUpperJaw as isUpperTooth, toothArt, useTeethOk, type ToothArt } from './toothSprites'
 import './toothGlyph.css'
 
 /**
- * Зуб «как настоящий»: картинка из 3D-атласа (эмаль, тени, корни по типу зуба — scripts/tooth-sprites.mjs),
- * а состояние из карты — пометками поверх неё (SVG): кариес, пломба, коронка, имплант, «лечится», поверхности.
- * Пометки обрезаны по силуэту зуба (маска по прозрачности картинки) и по коронке — не вылезают на фон.
+ * Зуб «как настоящий» (2026-12-29, образец владельца): белая коронка и корни цвета слоновой кости — картинка из 3D-модели, у
+ * каждого места в челюсти своя (toothSprites.ts), один рисунок на карте, в приёме, в плане, на печати и у пациента. Состояние —
+ * пометками поверх (SVG): кариес, пломба и коронка окрашивают эмаль, а не закрывают её — блики и тени остаются видны; имплант —
+ * винт вместо корня. Пометки обрезаны по контуру зуба и по коронке.
  *
  * Рисунок 40 × 72: верхний зуб — коронкой вниз (корни вверх), нижний — коронкой вверх, как в бумажной формуле.
  * Зубы чётных четвертей — зеркало картинки. Не загрузились картинки — схематичный зуб (ToothSchematic).
@@ -23,16 +21,8 @@ import './toothGlyph.css'
 
 const W = 40
 const H = 72
-
-/** Картинка формы из полосы: вложенный svg с viewBox на свою клетку обрезает соседей. */
-function Sprite({ index, className }: { index: number; className?: string }) {
-  return (
-    <svg className={className} x="0" y="0" width={W} height={H} viewBox={`${index * SIDE_CELL.w} 0 ${SIDE_CELL.w} ${SIDE_CELL.h}`}
-      preserveAspectRatio="none">
-      <image href={SIDE_URL} width={SIDE_CELL.w * SPRITE_COUNT} height={SIDE_CELL.h} />
-    </svg>
-  )
-}
+/** Середина коронки — ровно посередине рисунка. */
+const CX = 20
 
 type Crown = { neck: number; tip: number; cx: number; hw: number }
 
@@ -61,49 +51,41 @@ export function SurfaceMarks({ m, upper, surfaces }: { m: Crown; upper: boolean;
   )
 }
 
-/** Винт импланта вместо корня: тело с резьбой от шейки к верхушке, металл с бликом. */
-function Implant({ m, gradient }: { m: Crown; gradient: string }) {
-  const dir = m.tip > m.neck ? -1 : 1 // куда растут корни: вверх у верхнего зуба, вниз у нижнего
-  const len = 25
-  const end = m.neck + dir * len
-  const w = Math.max(3.4, m.hw * 0.5)
-  const y0 = Math.min(m.neck, end), y1 = Math.max(m.neck, end)
-  const threads = Array.from({ length: 6 }, (_, i) => {
-    const y = m.neck + dir * (5 + i * 3.4)
-    return `M${m.cx - w} ${y + 1}L${m.cx + w} ${y - 1}`
-  }).join('')
-  // Верхушка винта скруглена
-  const apex = dir < 0 ? `M${m.cx - w} ${y1}L${m.cx - w} ${y0 + 3}Q${m.cx} ${y0 - 2} ${m.cx + w} ${y0 + 3}L${m.cx + w} ${y1}Z`
-    : `M${m.cx - w} ${y0}L${m.cx - w} ${y1 - 3}Q${m.cx} ${y1 + 2} ${m.cx + w} ${y1 - 3}L${m.cx + w} ${y0}Z`
-  return (
-    <g data-part="implant">
-      <path className="tg-screw" d={apex} fill={`url(#${gradient})`} />
-      <path className="tg-thread" d={threads} />
-      <rect className="tg-screw" x={m.cx - w * 0.75} y={Math.min(m.neck, m.neck + dir * 3)} width={w * 1.5} height={3} fill={`url(#${gradient})`} />
-    </g>
-  )
+type Side = { art: ToothArt; /** Куда смотрит коронка: 1 — вниз (верхний зуб), −1 — вверх */ dir: 1 | -1 }
+
+/** Уровень по оси зуба: 0 — шейка, плюс — к краю коронки, минус — к верхушке корня. */
+const level = ({ art, dir }: Side, k: number) => art.neck + dir * k
+
+/** Коронка до края эмали: он дугой — посередине зуба ниже, к соседям выше, как на картинке. */
+function crownPath(s: Side): string {
+  const { hw, tip, edge: [mid, arc] } = s.art
+  const side = level(s, mid + arc), end = tip + s.dir * 6
+  return `M${CX - hw - 8} ${side}H${CX - hw}Q${CX} ${level(s, mid - arc)} ${CX + hw} ${side}H${CX + hw + 8}V${end}H${CX - hw - 8}Z`
 }
 
-/**
- * Каналы (V296) по корням этой картинки (SPRITE_CANALS — их считает scripts/tooth-sprites.mjs по самой модели):
- * «Пульпа удалена» — тонкая фиолетовая пунктирная линия по оси каждого канала, «Каналы запломбированы» — канал
- * сплошной толстой фиолетовой линией. Обрезаны по силуэту зуба.
- */
-function Canals({ shape, endo }: { shape: keyof typeof SPRITE_CANALS; endo: ToothEndo }) {
-  return (
-    <g className="tg-endo" data-part={endo === 'CANALS_FILLED' ? 'canals-filled' : 'pulp-removed'} data-endo={endo}>
-      {SPRITE_CANALS[shape].map((c, i) => <path key={i} d={canalPath(c)} />)}
-    </g>
-  )
+/** Имплант: винт сужается к верхушке, по бокам — резьба. Радиус — по ширине зуба. */
+function fixture(s: Side): { body: string; threads: string } {
+  const top = Math.min(5, Math.max(3.5, s.art.hw * 0.44)), turns = 9, pitch = 2.45
+  const r = (k: number) => top * (1 - 0.34 * (k / (turns * pitch)) ** 1.6)
+  const at = (x: number, k: number) => `${(CX + x).toFixed(1)} ${level(s, -k).toFixed(1)}`
+  const start = 1.6, end = start + turns * pitch
+  const steps = Array.from({ length: turns }, (_, i) => start + i * pitch)
+  const right = steps.map((k) => `L${at(r(k), k)}L${at(r(k) + 0.95, k + pitch * 0.45)}L${at(r(k), k + pitch * 0.8)}`).join('')
+  const left = [...steps].reverse().map((k) => `L${at(-r(k), k + pitch * 0.8)}L${at(-r(k) - 0.95, k + pitch * 0.45)}L${at(-r(k), k)}`).join('')
+  const tipR = r(turns * pitch)
+  return {
+    body: `M${at(-top * 0.8, -1.4)}L${at(top * 0.8, -1.4)}L${at(top, 0.6)}${right}L${at(tipR, end)}Q${at(tipR * 0.7, end + 2)} ${at(0, end + 2)}Q${at(-tipR * 0.7, end + 2)} ${at(-tipR, end)}${left}L${at(-top, 0.6)}Z`,
+    threads: steps.map((k) => `M${at(-r(k) - 0.95, k + pitch * 0.45)}Q${at(0, k + pitch * 1.05)} ${at(r(k) + 0.95, k + pitch * 0.45)}`).join(''),
+  }
 }
+
+/** Точки далеко за рисунком: без них у окрашенной пломбы и коронки видна тонкая линия — по границе вырезанной области. */
+const FAR = 'M-40 -40h.01v.01zM80 112h.01v.01z'
+
+/** Металл винта с бликом; по плану — тем же красным, что вся несделанная работа. */
+const METAL = { real: ['#74868c', '#f6f9fa', '#bccace', '#74868c'], plan: ['#c0402f', '#ffeae6', '#f0a396', '#c0402f'] }
 
 type Pt = readonly [number, number]
-
-/** Какой корень какой на картинке (порядок — как в SPRITE_CANALS): верхний зуб — 1-я четверть, мезиальная сторона справа; нижний — 3-я, мезиальная слева. */
-const SPRITE_ROOTS: Record<keyof typeof SPRITE_CANALS, readonly RootRole[]> = {
-  incisorUpperCentral: ['c'], incisorUpperLateral: ['c'], canineUpper: ['c'], premolarUpper: ['b', 'l'], molarUpper: ['p', 'db', 'mb'],
-  incisorLower: ['c'], canineLower: ['c'], premolarLower: ['c'], molarLower: ['m', 'd'],
-}
 
 /** Ось «между корнями» — для «К» у рисунка с несколькими корнями: средняя по точкам. */
 function middlePath(paths: readonly (readonly Pt[])[]): Pt[] {
@@ -146,10 +128,9 @@ function cutPath(points: readonly Pt[], y: number): Pt[] {
 /** Сколько рисовать в длину (без РДЗ — до ~60 % корня от шейки): общая часть для рисунка и подписей. */
 type CanalLine = { canal: Canal; d: string; end: Pt; measured: boolean; shared: boolean; root: number; apex: Pt }
 
-function canalLines(number: number, shape: keyof typeof SPRITE_CANALS, canals: readonly Canal[]): CanalLine[] {
-  const m = SPRITE_META[shape]
-  const roots = SPRITE_CANALS[shape]
-  const place = layoutCanals(number, canals, SPRITE_ROOTS[shape])
+function canalLines(number: number, m: ToothArt, canals: readonly Canal[]): CanalLine[] {
+  const roots = m.canals
+  const place = layoutCanals(number, canals, m.roots)
   return canals.map((canal, i) => {
     const { root, slot, of } = place[i]!
     const base = root < 0 ? middlePath(roots) : roots[root]!
@@ -251,7 +232,7 @@ function CanalLabels({ lines, upper, at }: { lines: readonly CanalLine[]; upper:
   )
 }
 
-export const ToothGlyph = memo(function ToothGlyph({ number, state: base = 'HEALTHY', surfaces, endo: baseEndo, canals: named, labels = false, className, work }: {
+export const ToothGlyph = memo(function ToothGlyph({ number, state: base = 'HEALTHY', surfaces, endo: baseEndo, canals: named, labels = false, className, work, planned = false, crop = false }: {
   number: number
   state?: ToothState
   surfaces?: readonly Surface[]
@@ -264,97 +245,111 @@ export const ToothGlyph = memo(function ToothGlyph({ number, state: base = 'HEAL
   className?: string
   /** Работа по плану (planKinds): зуб рисуем «каким станет» — несделанное цветом плана, сделанное обычным цветом и ✓ */
   work?: ToothWork | null
+  /** Зуб в плане — бирюзовый контур (лист плана) */
+  planned?: boolean
+  /** Только коронка — значок в подписях */
+  crop?: boolean
 }) {
-  const ok = useSpritesOk()
+  const ok = useTeethOk()
+  const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
   const drawn = work ? afterPlan(base, baseEndo, work) : null
   const state = drawn?.state ?? base
   const endo = drawn ? drawn.endo : baseEndo
-  const planParts = drawn?.parts.length ? drawn.parts.join(' ') : undefined
-  const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
   const canals = endo && endo !== 'NONE' && hasCanals(state) ? endo : null
-  const lines = named?.length && hasCanals(state) && ok ? canalLines(number, spriteShape(number), named) : null
   if (!ok) return <ToothSchematic number={number} state={state} surfaces={surfaces} endo={canals} className={className} />
 
-  const shape = spriteShape(number)
-  const m = SPRITE_META[shape]
+  const art = toothArt(number)
   const upper = isUpperTooth(number)
-  const scale = spriteScale(number)
-  const sx = (isMirrored(number) ? -1 : 1) * scale
-  // Зеркало и масштаб — вокруг середины рисунка (молочные мельче)
-  const transform = `translate(${W / 2} ${H / 2}) scale(${sx} ${scale}) translate(${-W / 2} ${-H / 2})`
-  const implant = state === 'IMPLANT'
+  const s: Side = { art, dir: upper ? 1 : -1 }
+  const { hw, tip, neck, scale, outline } = art
+  const lines = named?.length && hasCanals(state) ? canalLines(number, art, named) : null
   const parts = hasSurfaces(state) && surfaces?.length ? surfaces : null
-  // Полоса коронки: от чуть ниже шейки до чуть дальше кончика
-  const crownTop = Math.min(m.neck, m.tip) - 3, crownH = Math.abs(m.tip - m.neck) + 6
-  const neckBand = upper ? { y: m.neck - 1.2, h: H } : { y: -1, h: m.neck + 2.2 }
-  const marks: ReactNode[] = []
-  if (parts) marks.push(<SurfaceMarks key="s" m={m} upper={upper} surfaces={parts} />)
-  if (state === 'CARIES' && !parts) {
-    marks.push(
-      <g key="c" data-part="caries">
-        <ellipse className="tg-caries" cx={m.cx + m.hw * 0.22} cy={along(m, 0.62)} rx={m.hw * 0.36} ry={Math.abs(m.tip - m.neck) * 0.15} />
-        <circle className="tg-caries" cx={m.cx - m.hw * 0.42} cy={along(m, 0.82)} r={1.4} />
-      </g>,
-    )
-  }
-  if (state === 'FILLING' && !parts) {
-    marks.push(<ellipse key="f" className="tg-filling" data-part="filling" cx={m.cx} cy={along(m, 0.98)} rx={m.hw * 0.78} ry={Math.abs(m.tip - m.neck) * 0.26} />)
-  }
-  if (state === 'CROWN') {
-    marks.push(<rect key="k" className="tg-crown-tint" data-part="crown-cap" x="0" y={crownTop} width={W} height={crownH} />)
-  }
-  const masked = marks.length > 0 || canals != null || lines != null
+  const implant = state === 'IMPLANT' ? fixture(s) : null
+  const gone = state === 'MISSING'
+  // Корня нет: имплант или зуб моста на месте удалённого
+  const crownOnly = implant != null || (base === 'MISSING' && state === 'CROWN')
+  const high = Math.abs(tip - neck)
+  const on = (f: number) => level(s, high * f)
+  const sx = (isMirrored(number) ? -1 : 1) * scale
+  const url = (id: string) => `url(#${id}${uid})`
+  const crown = crownPath(s)
+  const cross = Math.min(hw, 11), tick = Math.min(1, hw / 8)
+  const filling = state === 'FILLING' && !parts, caries = state === 'CARIES' && !parts
+  const marked = parts != null || filling || caries || state === 'CROWN'
   const withLabels = labels && lines != null
   // Точка картинки → точка рисунка (то же зеркало и масштаб, что у группы): подписи не зеркалим
   const at = (p: Pt): Pt => [W / 2 + sx * (p[0] - W / 2), H / 2 + scale * (p[1] - H / 2)]
+  const viewBox = crop ? `3 ${upper ? H - 40 : 6} 34 34` : withLabels ? `-10 ${upper ? -27 : 0} ${W + 20} ${H + 27}` : `0 0 ${W} ${H}`
 
   return (
-    <svg className={`tooth-glyph real${withLabels ? ' labeled' : ''}${className ? ` ${className}` : ''}`}
-      viewBox={withLabels ? `-10 ${upper ? -27 : 0} ${W + 20} ${H + 27}` : `0 0 ${W} ${H}`} data-state={state} data-endo={canals ?? undefined}
-      data-canals={lines?.length || undefined} data-plan={planParts} data-done={drawn?.done || undefined}
-      data-shape={shape} data-primary={isPrimaryTooth(number) || undefined} aria-hidden="true" focusable="false">
+    <svg className={`tooth-glyph real${withLabels ? ' labeled' : ''}${crop ? ' crop' : ''}${className ? ` ${className}` : ''}`} viewBox={viewBox}
+      data-state={state} data-endo={canals ?? undefined} data-canals={lines?.length || undefined}
+      data-plan={drawn?.parts.length ? drawn.parts.join(' ') : undefined} data-done={drawn?.done || undefined}
+      data-shape={art.shape} data-primary={isPrimaryTooth(number) || undefined} aria-hidden="true" focusable="false">
       <defs>
-        {masked && (
-          <mask id={`m${uid}`} maskUnits="userSpaceOnUse" x="0" y="0" width={W} height={H} style={{ maskType: 'alpha' }}>
-            <Sprite index={spriteIndex(shape)} />
-          </mask>
+        {(marked || canals || lines) && <clipPath id={`t${uid}`}><path d={outline + FAR} /></clipPath>}
+        {(marked || crownOnly) && <clipPath id={`k${uid}`}><path d={crown} /></clipPath>}
+        {/* Контур плана — только снаружи зуба */}
+        {planned && <clipPath id={`o${uid}`}><path clipRule="evenodd" d={`M-20 -20H60V92H-20Z${outline}`} /></clipPath>}
+        {caries && (
+          <radialGradient id={`c${uid}`}>
+            <stop offset="0" stopColor="#4a2a12" /><stop offset=".5" stopColor="#6f4319" stopOpacity=".95" /><stop offset="1" stopColor="#a3713c" stopOpacity="0" />
+          </radialGradient>
         )}
-        {(masked || implant) && <clipPath id={`k${uid}`}><rect x="0" y={crownTop} width={W} height={crownH} /></clipPath>}
-        {implant && <clipPath id={`n${uid}`}><rect x="0" y={neckBand.y} width={W} height={neckBand.h} /></clipPath>}
         {implant && (
-          <linearGradient id={`g${uid}`} x1="0" x2="1" y1="0" y2="0">
-            <stop offset="0" stopColor="var(--tooth-metal-line)" />
-            <stop offset=".35" stopColor="#FFFFFF" />
-            <stop offset=".6" stopColor="var(--tooth-metal)" />
-            <stop offset="1" stopColor="var(--tooth-metal-line)" />
+          <linearGradient id={`m${uid}`}>
+            {METAL[drawn?.parts.includes('implant') ? 'plan' : 'real'].map((color, i) => <stop key={i} offset={[0, 0.3, 0.58, 1][i]} stopColor={color} />)}
           </linearGradient>
         )}
       </defs>
-      <g transform={transform}>
-        {implant && <Implant m={m} gradient={`g${uid}`} />}
-        <g className="rt-body" data-part="tooth" clipPath={implant ? `url(#n${uid})` : undefined}>
-          <Sprite index={spriteIndex(shape)} />
-        </g>
-        {marks.length > 0 && <g className="rt-marks" mask={`url(#m${uid})`} clipPath={`url(#k${uid})`}>{marks}</g>}
-        {/* Каналы — поверх пломбы и коронки: под ними они и есть */}
-        {lines ? <g mask={`url(#m${uid})`}><NamedCanals lines={lines} endo={canals} /></g>
-          : canals && <g mask={`url(#m${uid})`}><Canals shape={shape} endo={canals} /></g>}
-        {state === 'CROWN' && (
-          <path className="tg-crown-margin" d={`M${m.cx - m.hw * 1.05} ${m.neck}Q${m.cx} ${m.neck + (upper ? 2.4 : -2.4)} ${m.cx + m.hw * 1.05} ${m.neck}`} />
+      {/* Зеркало и масштаб — вокруг середины рисунка (молочные мельче) */}
+      <g transform={`translate(${W / 2} ${H / 2}) scale(${sx} ${scale}) translate(${-W / 2} ${-H / 2})`}>
+        {planned && (
+          <g className="tg-glow" data-part="glow">
+            <g clipPath={crownOnly ? url('k') : undefined}><g clipPath={url('o')}>{[9, 6, 2.6].map((w) => <path key={w} d={outline} strokeWidth={w} />)}</g></g>
+            {implant && [6, 2.6].map((w) => <path key={w} d={implant.body} strokeWidth={w} />)}
+          </g>
         )}
-        {state === 'TREATING' && !parts && <circle className="tg-mark" data-part="treating" cx={m.cx} cy={along(m, 0.55)} r="3.4" />}
-        {drawn?.parts.includes('other') && <circle className="tg-plan-other" data-part="plan-other" cx={m.cx} cy={along(m, 0.55)} r="4" />}
-      </g>
-      {/* Удаление по плану — красный крест поверх бледного зуба (не зеркалим: крест симметричен) */}
-      {drawn?.parts.includes('extract') && (
-        <path className="tg-plan-extract" data-part="plan-extract" d={`M7 ${crownTop}L33 ${crownTop + crownH}M33 ${crownTop}L7 ${crownTop + crownH}`} />
-      )}
-      {drawn?.done && (
-        <g className="tg-done" data-part="done">
-          <circle cx={34} cy={upper ? 66 : 6} r={5.2} />
-          <path d={`M31.6 ${upper ? 66 : 6}l1.7 1.8 3.2-3.6`} />
+        {implant && (
+          <g data-part="implant"><path className="tg-screw" d={implant.body} fill={url('m')} /><path className="tg-thread" d={implant.threads} /></g>
+        )}
+        <g className="rt-body" data-part={gone ? 'missing' : 'tooth'} clipPath={crownOnly ? url('k') : undefined}>
+          <image href={art.url} width={W} height={H} preserveAspectRatio="none" />
+          {gone && <path className="tg-ghost" d={outline} />}
         </g>
-      )}
+        {marked && (
+          <g className="rt-marks" clipPath={url('t')}>
+            <g clipPath={url('k')}>
+              {parts && <SurfaceMarks m={{ neck, tip, cx: CX, hw }} upper={upper} surfaces={parts} />}
+              {caries && (
+                <g data-part="caries" fill={url('c')}>
+                  <ellipse cx={CX + hw * 0.2} cy={on(0.66)} rx={hw * 0.5} ry={high * 0.2} /><circle cx={CX - hw * 0.45} cy={on(0.82)} r={2.3} />
+                </g>
+              )}
+              {filling && <ellipse className="tg-filling" data-part="filling" cx={CX} cy={on(0.98)} rx={hw * 0.72} ry={high * 0.3} />}
+              {state === 'CROWN' && <path className="tg-crown-tint" data-part="crown-cap" d={crown} />}
+            </g>
+          </g>
+        )}
+        {/* Каналы — поверх пломбы и коронки: под ними они и есть */}
+        {lines ? <g clipPath={url('t')}><NamedCanals lines={lines} endo={canals} /></g> : canals && (
+          <g className="tg-endo" data-part={canals === 'CANALS_FILLED' ? 'canals-filled' : 'pulp-removed'} data-endo={canals} clipPath={url('t')}>
+            {[0, 1].map((k) => art.canals.map((c, i) => <path key={`${k}${i}`} className={k ? undefined : 'halo'} d={canalPath(c)} />))}
+          </g>
+        )}
+        {state === 'TREATING' && !parts && <circle className="tg-mark" data-part="treating" cx={CX} cy={on(0.55)} r="3" />}
+        {drawn?.parts.includes('other') && <circle className="tg-plan-other" data-part="plan-other" cx={CX} cy={on(0.55)} r="3.8" />}
+        {/* Удаление по плану — красный крест на коронке бледного зуба */}
+        {drawn?.parts.includes('extract') && [0, 1].map((k) => (
+          <path key={k} className={`tg-plan-extract${k ? '' : ' halo'}`} data-part={k ? 'plan-extract' : undefined}
+            d={`M${CX - cross} ${on(0.02)}L${CX + cross} ${on(1.06)}M${CX + cross} ${on(0.02)}L${CX - cross} ${on(1.06)}`} />
+        ))}
+        {drawn?.done && (
+          <g className="tg-done" data-part="done" transform={`translate(${CX} ${on(0.56)}) scale(${sx < 0 ? -tick : tick} ${tick})`}>
+            <circle r="4.6" /><path d="M-2.2 .1l1.6 1.7 2.9-3.4" />
+          </g>
+        )}
+      </g>
       {withLabels && <CanalLabels lines={lines} upper={upper} at={at} />}
     </svg>
   )
@@ -367,19 +362,14 @@ export const ToothGlyph = memo(function ToothGlyph({ number, state: base = 'HEAL
  * @param ring кружок поверхностей под рисунком (медкарта, «На весь экран»): у каждого зуба, чтобы ряды
  *   стояли ровно; закрашен — где отмечены поверхности
  */
-export function ToothFigure({ number, state, surfaces, endo, canals, ring = false, schematic = false, work }: {
+export function ToothFigure({ number, state, surfaces, endo, canals, ring = false, work }: {
   number: number; state?: ToothState; surfaces?: readonly Surface[]; endo?: ToothEndo | null; ring?: boolean
   /** Каналы с РДЗ (V332) — линиями в корнях */
   canals?: readonly Canal[] | null
-  /** Прежний схематичный рисунок вместо «живого» — в плане лечения (владелец 2026-12-02: «в плане зубы были нормальные — верни») */
-  schematic?: boolean
   /** Работа по плану: зуб «каким станет» (planKinds) */
   work?: ToothWork | null
 }) {
-  const drawn = schematic && work ? afterPlan(state, endo, work) : null
-  const glyph = schematic
-    ? <ToothSchematic number={number} state={drawn?.state ?? state} surfaces={surfaces} endo={drawn ? drawn.endo : endo} />
-    : <ToothGlyph number={number} state={state} surfaces={surfaces} endo={endo} canals={canals} work={work} />
+  const glyph = <ToothGlyph number={number} state={state} surfaces={surfaces} endo={endo} canals={canals} work={work} />
   const label = <span className="tooth-number">{number}</span>
   const circle = ring && (
     <SurfaceDiagram className="tooth-ring" number={number} value={hasSurfaces(state) ? (surfaces ?? []) : []} state={state} />
@@ -389,10 +379,10 @@ export function ToothFigure({ number, state, surfaces, endo, canals, ring = fals
 }
 
 /** Легенда карты: тот же рисунок зуба (первый моляр), что и в формуле. */
-export function ToothLegendItem({ state, endo, label, schematic = false }: { state: ToothState; endo?: ToothEndo; label: string; schematic?: boolean }) {
+export function ToothLegendItem({ state, endo, label }: { state: ToothState; endo?: ToothEndo; label: string }) {
   return (
     <span className="tooth-legend-item">
-      {schematic ? <ToothSchematic number={36} state={state} endo={endo} className="mini" /> : <ToothGlyph number={36} state={state} endo={endo} className="mini" />}
+      <ToothGlyph number={36} state={state} endo={endo} crop={!endo} className="mini" />
       {label}
     </span>
   )

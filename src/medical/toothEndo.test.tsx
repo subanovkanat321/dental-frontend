@@ -2,7 +2,7 @@ import { act, render } from '@testing-library/react'
 
 import { ToothCorners, ToothGlyph } from './ToothGlyph'
 import { stateText, visitToothText } from './toothStates'
-import { setSpriteStatusForTest } from './toothSprites'
+import { setTeethStatusForTest } from './toothSprites'
 
 // Вымышленный пациент: каналы (V296) рисуются по корням картинки, уголки клетки — план и записи
 
@@ -29,13 +29,13 @@ test('каналы по корням: моляр верхний — 3, нижн�
 })
 
 test('картинки не загрузились — каналы на схеме, по её корням', () => {
-  act(() => setSpriteStatusForTest('failed'))
+  act(() => setTeethStatusForTest('failed'))
   try {
     const { container } = render(<ToothGlyph number={17} endo="CANALS_FILLED" />)
     expect(container.querySelector('svg.tooth-glyph.real')).toBeNull()
     expect(canals(container, 'canals-filled')).toBe(3)
   } finally {
-    act(() => setSpriteStatusForTest('loading'))
+    act(() => setTeethStatusForTest('loading'))
   }
 })
 

@@ -34,20 +34,30 @@
 .tooth-glyph[data-state=TREATING] .tg-surf-ring { stroke: var(--tooth-treat); }
 
 /*
- * Зуб картинкой (ToothGlyph, .real): пометки поверх картинки — полупрозрачные, чтобы эмаль и тени под ними
- * читались; лёгкая тень отделяет светлый зуб от белой карточки.
+ * Зуб картинкой (ToothGlyph, .real): пломба, коронка, кариес и поверхности окрашивают эмаль (multiply), а не закрывают её — блики
+ * и тени читаются. Картинка белая в обеих темах, поэтому и краски пометок свои, а не токены темы.
  */
-.tooth-glyph.real { filter: drop-shadow(0 .6px .8px rgb(15 42 48 / .22)); }
-.tooth-glyph.real .tg-caries { fill: var(--tooth-caries); opacity: .9; }
-.tooth-glyph.real .tg-filling { fill: var(--tooth-filling); opacity: .82; stroke: none; }
-.tooth-glyph.real .tg-crown-tint { fill: var(--tooth-crown); mix-blend-mode: multiply; opacity: .9; }
-.tooth-glyph.real .tg-crown-margin { stroke: var(--tooth-crown-line); stroke-width: 1.4; }
-.tooth-glyph.real .tg-mark { fill: var(--tooth-treat); stroke: #FFFFFF; stroke-width: 1.2; }
-.tooth-glyph.real .tg-screw { stroke: var(--tooth-metal-line); stroke-width: .8; }
-.tooth-glyph.real .tg-surf { opacity: .85; }
-/* Удалён — бледная тень зуба: место видно, зуба нет */
-.tooth-glyph.real[data-state=MISSING] { filter: grayscale(1); }
-.tooth-glyph.real[data-state=MISSING] .rt-body { opacity: .2; }
+.tooth-glyph.real { --mark-caries: #7d4c22; --mark-filling: #3fb4b6; --mark-treat: #eda64a; --mark-plan: #ea5140; filter: drop-shadow(0 .5px .7px rgb(15 42 48 / .2)); }
+.tooth-glyph.crop { overflow: hidden; }
+.rt-marks { mix-blend-mode: multiply; }
+.tooth-glyph.real .tg-filling { fill: var(--mark-filling); stroke: none; }
+.tooth-glyph.real .tg-crown-tint { fill: #f8dc9b; }
+.tooth-glyph.real .tg-surf { fill: var(--mark-caries); }
+.tooth-glyph.real .tg-surf-ring { fill: none; stroke: var(--mark-caries); }
+.tooth-glyph.real[data-state=FILLING] .tg-surf { fill: var(--mark-filling); }
+.tooth-glyph.real[data-state=FILLING] .tg-surf-ring { fill: none; stroke: var(--mark-filling); }
+.tooth-glyph.real[data-state=TREATING] .tg-surf { fill: var(--mark-treat); }
+.tooth-glyph.real[data-state=TREATING] .tg-surf-ring { fill: none; stroke: var(--mark-treat); }
+.tooth-glyph.real .tg-mark { fill: var(--tooth-treat); stroke: #FFFFFF; stroke-width: 1.1; }
+.tooth-glyph.real .tg-screw { stroke: #5f7378; stroke-width: .5; }
+.tooth-glyph.real .tg-thread { stroke: #5f7378; stroke-width: .7; opacity: .75; }
+/* Удалён — бледная тень зуба с пунктиром: место видно, зуба нет */
+.tooth-glyph.real[data-state=MISSING] { filter: none; }
+.tooth-glyph.real[data-state=MISSING] image { opacity: .3; }
+.tg-ghost { fill: none; stroke: #9db5b2; stroke-width: 1.2; stroke-dasharray: 2 1.9; }
+/* Зуб в плане: контур снаружи */
+.tg-glow path { fill: none; stroke: #12a396; opacity: .16; }
+.tg-glow path:last-child { opacity: 1; }
 :root[data-theme=dark] .tooth-glyph.real:not([data-state=MISSING]) { filter: drop-shadow(0 .6px 1px rgb(0 0 0 / .5)) brightness(.94); }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) .tooth-glyph.real:not([data-state=MISSING]) { filter: drop-shadow(0 .6px 1px rgb(0 0 0 / .5)) brightness(.94); }
@@ -62,8 +72,9 @@
 
 /* Каналы (V296): «Пульпа удалена» — тонкий пунктир по каналам, «Каналы запломбированы» — сплошной толстый канал */
 .tg-endo path { fill: none; stroke: var(--tooth-endo); stroke-linecap: round; stroke-linejoin: round; }
-.tg-endo[data-endo=PULP_REMOVED] path { stroke-width: 1.5; stroke-dasharray: 2.6 1.9; }
-.tg-endo[data-endo=CANALS_FILLED] path { stroke-width: 3; }
+.tg-endo[data-endo=PULP_REMOVED] path { stroke-width: 1.2; stroke-dasharray: 2.4 2; }
+.tg-endo[data-endo=CANALS_FILLED] path { stroke-width: 1.8; }
+.tg-endo path.halo { stroke: #fff; stroke-width: 3.2; stroke-dasharray: none; opacity: .75; }
 .tooth-glyph.mini .tg-endo[data-endo=PULP_REMOVED] path { stroke-width: 1.2; stroke-dasharray: none; }
 .tooth-glyph.mini .tg-endo[data-endo=CANALS_FILLED] path { stroke-width: 2.2; }
 
@@ -110,17 +121,15 @@
  * Зуб «каким станет после плана» (2026-12-10, planKinds): несделанная работа — красным цветом плана --tooth-work
  * (как в бумажной одонтограмме: план красным, сделанное — обычными цветами), сделанная — обычными цветами и ✓.
  */
-.tooth-glyph.real[data-plan~=filling] .tg-filling, .tooth-glyph.real[data-plan~=filling] .tg-surf,
-.tooth-glyph[data-plan~=filling] .tg-surf { fill: var(--tooth-work); opacity: .85; }
-.tooth-glyph[data-plan~=filling] .tg-surf-ring { fill: none; stroke: var(--tooth-work); }
-.tooth-glyph.real[data-plan~=crown] .tg-crown-tint { fill: var(--tooth-work); mix-blend-mode: normal; opacity: .42; }
-.tooth-glyph.real[data-plan~=crown] .tg-crown-margin { stroke: var(--tooth-work); stroke-width: 1.8; }
-.tooth-glyph[data-plan~=endo] .tg-endo path, .tooth-glyph[data-plan~=endo] .tg-canals .tg-cl { stroke: var(--tooth-work); }
-.tooth-glyph.real[data-plan~=implant] .tg-screw { fill: color-mix(in srgb, var(--tooth-work) 30%, var(--tooth-enamel)); stroke: var(--tooth-work); stroke-width: 1; }
-.tooth-glyph.real[data-plan~=implant] .tg-thread { stroke: var(--tooth-work); }
-.tooth-glyph.real[data-plan~=extract] .rt-body { opacity: .38; }
-.tg-plan-extract { fill: none; stroke: var(--tooth-work); stroke-width: 2.2; stroke-linecap: round; }
-.tg-plan-other { fill: none; stroke: var(--tooth-work); stroke-width: 1.8; stroke-dasharray: 2.4 1.8; }
+.tooth-glyph.real[data-plan~=filling] .tg-filling, .tooth-glyph.real[data-plan~=filling] .tg-surf { fill: var(--mark-plan); }
+.tooth-glyph.real[data-plan~=filling] .tg-surf-ring { fill: none; stroke: var(--mark-plan); }
+.tooth-glyph.real[data-plan~=crown] .tg-crown-tint { fill: #f19484; }
+.tooth-glyph[data-plan~=endo] .tg-endo path:not(.halo), .tooth-glyph[data-plan~=endo] .tg-canals .tg-cl { stroke: var(--tooth-work); }
+.tooth-glyph.real[data-plan~=implant] .tg-screw, .tooth-glyph.real[data-plan~=implant] .tg-thread { stroke: #a32c1c; }
+.tooth-glyph.real[data-plan~=extract] .rt-body { opacity: .5; }
+.tg-plan-extract { fill: none; stroke: var(--tooth-work); stroke-width: 1.9; stroke-linecap: round; }
+.tg-plan-extract.halo { stroke: #FFFFFF; stroke-width: 3.6; opacity: .85; }
+.tg-plan-other { fill: none; stroke: var(--tooth-work); stroke-width: 1.5; stroke-dasharray: 2.4 1.9; }
 .tg-done circle { fill: var(--tooth-done); stroke: var(--card, #FFFFFF); stroke-width: 1; }
 .tg-done path { fill: none; stroke: #FFFFFF; stroke-width: 1.5; }
 

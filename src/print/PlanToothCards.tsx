@@ -10,7 +10,7 @@ import { PLAN_STORY_TEXT, toothName, type StoryStep } from '../medical/bigToothT
 import { canalCount, canalCountKy } from '../medical/canals'
 import { totalsOf } from '../medical/stepDiscount'
 import { TOOTH_STATES } from '../medical/toothStates'
-import { SheetTooth } from './PlanRowTooth'
+import { ToothGlyph } from '../medical/ToothGlyph'
 import { alikeCards, storyOf, type CardGroup } from './planCards'
 
 type Step = Schemas['TreatmentStepView']
@@ -86,13 +86,13 @@ function ToothCard({ group, prices, many, lang }: { group: CardGroup; prices: bo
         <div className="plan-tooth-pic">
           <div className="plan-tooth-pics" aria-hidden="true">
             <figure className={state === 'MISSING' ? 'missing' : undefined}>
-              <SheetTooth number={tooth} state={state} surfaces={now?.surfaces} endo={now?.endo} bed />
+              <ToothGlyph number={tooth} state={state} surfaces={now?.surfaces} endo={now?.endo} />
               <figcaption>{x.before}</figcaption>
             </figure>
             <span className="plan-tooth-arrow">→</span>
             <figure>
-              <SheetTooth number={tooth} state={story.look.state ?? undefined} surfaces={story.look.surfaces ?? undefined}
-                endo={story.look.endo} bed />
+              <ToothGlyph number={tooth} state={story.look.state ?? undefined} surfaces={story.look.surfaces ?? undefined}
+                endo={story.look.endo} />
               <figcaption>{x.after}</figcaption>
             </figure>
           </div>
