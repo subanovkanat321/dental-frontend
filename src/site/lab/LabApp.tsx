@@ -160,7 +160,7 @@ export function LabApp({ lang, onLang, data, offline, load, patch, onLogout }: {
           {support && <LabSupportBar onLeave={logout} />}
           {offline && <p className="lab-offline" role="status">{tr('offline')}</p>}
           {!support && (page === 'home' || page === 'mine' && route.id == null) && <LabInstallNote />}
-          <Screen key={`${page}/${route.kind ?? ''}/${route.id ?? ''}/${route.number ?? ''}${route.edit ? '/edit' : route.blank ? '/blank' : ''}`} route={{ ...route, page }} items={items} name={name} about={about} onLogout={logout} onLang={onLang} />
+          <Screen key={`${page}/${route.kind ?? ''}/${route.id ?? ''}/${route.number ?? ''}${route.edit ? '/edit' : route.blank ? '/blank' : route.prices ? '/prices' : ''}`} route={{ ...route, page }} items={items} name={name} about={about} onLogout={logout} onLang={onLang} />
         </main>
         <LabTabs items={items} page={page} add={lab || !data.cabinet.technician} badge={data.techs.reduce((n, t) => n + t.proposed, 0) > 0} />
         {toast && (
@@ -186,7 +186,7 @@ function Screen({ route, items, name, about, onLogout, onLang }: { route: LabRou
       if (route.kind === 'own' && route.id != null) return route.blank ? <OwnBlank id={route.id} /> : <OwnOrderPage id={route.id} edit={route.edit ?? false} />
       if (route.kind === 'tish' && route.id != null && route.number != null) return route.blank ? <TishBlank labId={route.id} number={route.number} /> : <TishOrderPage labId={route.id} number={route.number} />
       return <LabOrders query={route.query} />
-    case 'clinics': return route.id != null && (route.kind === 'own' || route.kind === 'tish') ? <LabClinicPage kind={route.kind} id={route.id} /> : <LabClinics />
+    case 'clinics': return route.id != null && (route.kind === 'own' || route.kind === 'tish') ? <LabClinicPage kind={route.kind} id={route.id} prices={route.prices} /> : <LabClinics />
     case 'team': return route.id == null ? <LabTeam /> : <TechPage id={route.id} />
     case 'money': return <LabMoney />
     case 'prices': return route.id == null ? <LabPrices /> : <LabPricePage id={route.id} />

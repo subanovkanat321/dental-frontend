@@ -3,8 +3,8 @@ import type { Own } from './labData'
 import type { OwnOrder } from './labOwnTexts'
 
 export type PriceRow = Own['prices'][number]
-/** Цена единицы работы — зуба, челюсти или работы целиком: price — из прайса, client — прошлая, этой же клинике. */
-export type UnitPrice = { from: 'price' | 'client'; each: number }
+/** Цена единицы работы — зуба, челюсти или работы целиком: price — из прайса, client — прошлая, этой же клинике, own — назначенная ей (V582). */
+export type UnitPrice = { from: 'price' | 'client' | 'own'; each: number }
 
 export const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
@@ -22,11 +22,13 @@ function paidEach(o: OwnOrder, work: string, per: Per): number | null {
 }
 
 /**
- * Сколько стоит единица этой работы этой клинике — первой та цена, которую подставить. Прайс и прошлая цена клиники расходятся —
+ * Сколько стоит единица этой работы этой клинике — первой та цена, которую подставить. Назначенная клинике цена важнее прошлой. Прайс и прошлая цена клиники расходятся —
  * верна названная позже: посчитали ей иначе уже после прайса — это её цена; прайс обновили после того заказа — новая цена для всех.
  */
 export function unitPrices(own: Own, clientId: number | null, work: string): UnitPrice[] {
   const row = priceRow(own, work)
+  const agreed = row && own.clients.find((c) => c.id === clientId)?.prices.find((p) => p.priceId === row.id)
+  if (agreed) return [{ from: 'own', each: agreed.som }, ...(row.priceSom != null && row.priceSom !== agreed.som ? [{ from: 'price' as const, each: row.priceSom }] : [])]
   const each = (o: OwnOrder) => paidEach(o, work, row?.per ?? 'UNIT')
   const last = own.orders.reduce<OwnOrder | null>((a, o) => o.clientId === clientId && (!a || o.id > a.id) && each(o) != null ? o : a, null)
   const price: UnitPrice | null = row?.priceSom != null ? { from: 'price', each: row.priceSom } : null

@@ -22,6 +22,9 @@ const CHIPS = 6
 /** Чего касаться пальцем, пока нет своего прайса. */
 const WORKS = { ru: ['Коронка', 'Мост', 'Винир', 'Вкладка', 'Протез', 'Капа'], ky: ['Коронка', 'Көпүрө', 'Винир', 'Вкладка', 'Протез', 'Капа'] }
 
+const BY = { price: 'byPrice', client: 'byClient', own: 'byOwn' } as const
+const USE = { price: 'usePrice', client: 'useClient', own: 'useOwn' } as const
+
 type Shared = { lang: LinkLang; line: Line; counted: Counted }
 
 /**
@@ -74,13 +77,13 @@ export function LabWorkFields({ lang, line: l, counted: c, own, clientId, title,
           {errorLine('units')}
           {errorLine('unitSom')}
           {(c.som != null || (l.som == null && c.chosen)) && (
-            <p className="lab-sumline"><span className="hint small">{l.som == null && c.chosen && tr(c.chosen.from === 'price' ? 'byPrice' : 'byClient')}</span>{c.som != null && c.units > 1 && <strong className="num">= {somText(c.som)}</strong>}</p>
+            <p className="lab-sumline"><span className="hint small">{l.som == null && c.chosen && tr(BY[c.chosen.from])}</span>{c.som != null && c.units > 1 && <strong className="num">= {somText(c.som)}</strong>}</p>
           )}
           {/* Другая известная цена — одним нажатием: прайс, когда подставили прошлую, и наоборот */}
           {other.length > 0 && (
             <div className="lab-flags">
               {other.map((p) => (
-                <button key={p.from} type="button" className="btn small lab-chip" onClick={() => onChange({ som: null, second: p === c.prices[0] ? undefined : aboutPrice(clientId, l.work) })}>{tr(p.from === 'price' ? 'usePrice' : 'useClient', { som: somText(Math.round(p.each)) })}</button>
+                <button key={p.from} type="button" className="btn small lab-chip" onClick={() => onChange({ som: null, second: p === c.prices[0] ? undefined : aboutPrice(clientId, l.work) })}>{tr(USE[p.from], { som: somText(Math.round(p.each)) })}</button>
               ))}
             </div>
           )}

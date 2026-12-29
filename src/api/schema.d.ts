@@ -100,6 +100,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/web/l/own/clients/{id}/prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["prices_1"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/waitlist/{id}": {
         parameters: {
             query?: never;
@@ -4084,6 +4100,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/web/l/own/clients/{id}/reminded": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reminded"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/web/l/own/clients/{id}/pay": {
         parameters: {
             query?: never;
@@ -4239,6 +4271,22 @@ export interface paths {
         put?: never;
         post: operations["start_2"];
         delete: operations["logout_1"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/web/l/expenses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["spend"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -5501,7 +5549,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["reminded"];
+        post: operations["reminded_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6315,7 +6363,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["prices_1"];
+        get: operations["prices_2"];
         put?: never;
         post: operations["applyPrices"];
         delete?: never;
@@ -9709,7 +9757,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["spend"];
+        post: operations["spend_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -11076,6 +11124,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/web/l/prices.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["pdf_3"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/web/l/own": {
         parameters: {
             query?: never;
@@ -11627,7 +11691,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["prices_2"];
+        get: operations["prices_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -14123,7 +14187,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["pdf_3"];
+        get: operations["pdf_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -14955,7 +15019,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["pdf_4"];
+        get: operations["pdf_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -15828,6 +15892,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/web/l/prices/{id}/own": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["samePrice"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/web/l/own/orders/{id}/messages/{message}": {
         parameters: {
             query?: never;
@@ -15903,6 +15983,22 @@ export interface paths {
         put?: never;
         post?: never;
         delete: operations["remove_12"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/web/l/expenses/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["forget_4"];
         options?: never;
         head?: never;
         patch?: never;
@@ -16359,6 +16455,8 @@ export interface components {
             /** Format: date-time */
             since: string;
             stages: components["schemas"]["LabPriceViewsStage"][];
+            /** Format: int32 */
+            materialSom?: number;
         };
         LabPriceViewsPrices: {
             prices: components["schemas"]["LabPriceViewsPriceRow"][];
@@ -16372,6 +16470,8 @@ export interface components {
             /** Format: int32 */
             days?: number;
             stages?: components["schemas"]["LabPriceViewsStage"][];
+            /** Format: int32 */
+            materialSom?: number;
         };
         LabPageViewsDraft: {
             name?: string;
@@ -16408,6 +16508,45 @@ export interface components {
         };
         LabPageViewsOrder: {
             ids?: number[];
+        };
+        LabMoneyViewsOwnPrice: {
+            /** Format: int64 */
+            priceId: number;
+            /** Format: int32 */
+            som: number;
+        };
+        LabMoneyViewsOwnPrices: {
+            prices: components["schemas"]["LabMoneyViewsOwnPrice"][];
+        };
+        LabClientViewsClient: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            phone: string;
+            url?: string;
+            /** Format: int32 */
+            open: number;
+            /** Format: int64 */
+            dueSom: number;
+            /** Format: date-time */
+            seenAt?: string;
+            inTish: boolean;
+            /** @enum {string} */
+            link?: "ASKED" | "JOINED" | "DECLINED";
+            clinicName?: string;
+            match?: components["schemas"]["LabClientViewsTishClinic"];
+            prices: components["schemas"]["LabMoneyViewsOwnPrice"][];
+            /** Format: date-time */
+            dueSince?: string;
+            /** Format: date-time */
+            remindedAt?: string;
+        };
+        LabClientViewsTishClinic: {
+            code: string;
+            name: string;
+            city?: string;
+            address?: string;
+            doctors: string[];
         };
         WaitlistControllerUpdate: {
             /** Format: int64 */
@@ -20913,6 +21052,7 @@ export interface components {
             note?: string;
             works?: components["schemas"]["LabClientViewsWorkDraft"][];
             clinicCode?: string;
+            priceReason?: string;
         };
         LabClientViewsWorkDraft: {
             /** Format: int32 */
@@ -20960,6 +21100,24 @@ export interface components {
             works: components["schemas"]["LabClientViewsWork"][];
             /** Format: int32 */
             unread: number;
+            cost?: components["schemas"]["LabMoneyViewsCost"];
+            priceChanges?: components["schemas"]["LabMoneyViewsPriceChange"][];
+        };
+        LabMoneyViewsCost: {
+            /** Format: int64 */
+            materialSom?: number;
+            materialsFull: boolean;
+            /** Format: int64 */
+            techsSom: number;
+        };
+        LabMoneyViewsPriceChange: {
+            /** Format: int32 */
+            wasSom: number;
+            /** Format: int32 */
+            som?: number;
+            reason?: string;
+            /** Format: date-time */
+            at: string;
         };
         LabStepViewsNow: {
             name: string;
@@ -21053,31 +21211,6 @@ export interface components {
             labName?: string;
             clinicCode?: string;
         };
-        LabClientViewsClient: {
-            /** Format: int64 */
-            id: number;
-            name: string;
-            phone: string;
-            url?: string;
-            /** Format: int32 */
-            open: number;
-            /** Format: int64 */
-            dueSom: number;
-            /** Format: date-time */
-            seenAt?: string;
-            inTish: boolean;
-            /** @enum {string} */
-            link?: "ASKED" | "JOINED" | "DECLINED";
-            clinicName?: string;
-            match?: components["schemas"]["LabClientViewsTishClinic"];
-        };
-        LabClientViewsTishClinic: {
-            code: string;
-            name: string;
-            city?: string;
-            address?: string;
-            doctors: string[];
-        };
         LabClientViewsUnpay: {
             /** Format: date-time */
             paidAt?: string;
@@ -21096,6 +21229,26 @@ export interface components {
             /** @enum {string} */
             state: "none" | "waiting" | "done";
             link?: string;
+        };
+        LabMoneyViewsExpenseDraft: {
+            /** Format: date */
+            spentOn?: string;
+            /** Format: int32 */
+            som?: number;
+            /** @enum {string} */
+            category?: "MATERIALS" | "RENT" | "EQUIPMENT" | "DELIVERY" | "TAX" | "OTHER";
+            note?: string;
+        };
+        LabMoneyViewsExpense: {
+            /** Format: int64 */
+            id: number;
+            /** Format: date */
+            spentOn: string;
+            /** Format: int32 */
+            som: number;
+            /** @enum {string} */
+            category: "MATERIALS" | "RENT" | "EQUIPMENT" | "DELIVERY" | "TAX" | "OTHER";
+            note?: string;
         };
         InviteControllerTokenRequest: {
             token?: string;
@@ -24757,10 +24910,13 @@ export interface components {
             gotSom: number;
             /** Format: int64 */
             techsSom: number;
+            /** Format: int64 */
+            spentSom: number;
         };
         LabClientViewsMoneyPage: {
             months: components["schemas"]["LabClientViewsMoneyMonth"][];
             receipts: components["schemas"]["LabClientViewsReceipt"][];
+            expenses: components["schemas"]["LabMoneyViewsExpense"][];
         };
         LabClientViewsReceipt: {
             /** Format: int64 */
@@ -29727,6 +29883,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LabPageViewsMine"];
+                };
+            };
+        };
+    };
+    prices_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabMoneyViewsOwnPrices"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabClientViewsClient"];
                 };
             };
         };
@@ -38597,6 +38779,28 @@ export interface operations {
             };
         };
     };
+    reminded: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabClientViewsClient"];
+                };
+            };
+        };
+    };
     payClient: {
         parameters: {
             query?: never;
@@ -38968,6 +39172,30 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    spend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabMoneyViewsExpenseDraft"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabMoneyViewsExpense"];
+                };
             };
         };
     };
@@ -41490,7 +41718,7 @@ export interface operations {
             };
         };
     };
-    reminded: {
+    reminded_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -43065,7 +43293,7 @@ export interface operations {
             };
         };
     };
-    prices_1: {
+    prices_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -49559,7 +49787,7 @@ export interface operations {
             };
         };
     };
-    spend: {
+    spend_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -51995,6 +52223,29 @@ export interface operations {
             };
         };
     };
+    pdf_3: {
+        parameters: {
+            query?: {
+                client?: number;
+                lang?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+        };
+    };
     own_1: {
         parameters: {
             query?: never;
@@ -52732,7 +52983,7 @@ export interface operations {
             };
         };
     };
-    prices_2: {
+    prices_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -56257,7 +56508,7 @@ export interface operations {
             };
         };
     };
-    pdf_3: {
+    pdf_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -57373,7 +57624,7 @@ export interface operations {
             };
         };
     };
-    pdf_4: {
+    pdf_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -58618,6 +58869,26 @@ export interface operations {
             };
         };
     };
+    samePrice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     remove_8: {
         parameters: {
             query?: never;
@@ -58733,6 +59004,26 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["LabTalkViewsTalk"];
                 };
+            };
+        };
+    };
+    forget_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

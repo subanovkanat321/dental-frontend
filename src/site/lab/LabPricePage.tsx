@@ -8,7 +8,9 @@ import { somNumber, somText } from '../../lib/time'
 import { sendSite } from '../web'
 import { useKept, useLab } from './labContext'
 import { LabIcon } from './LabIcon'
+import { moneyText } from './labMoneyTexts'
 import type { PriceRow } from './labPrice'
+import { clinicPricesHref } from './labRoute'
 import { LabSaveBar } from './LabSaveBar'
 import { chainsFor, chainText, MAX_STAGES, priceBody, priceDraft, readyChains, stageDraft, techsCost, type PriceDraft, type Stage, type StageDraft } from './labStages'
 import { stageText, type StageText } from './labStageTexts'
@@ -31,6 +33,7 @@ export function LabPricePage({ id }: { id: number }) {
 function PriceForm({ row }: { row: PriceRow }) {
   const { lang, tr, data, reload, toast, go } = useLab()
   const t = stageText(lang)
+  const money = moneyText(lang)
   const sections = useId()
   const [kept, setKept] = useKept<PriceDraft>(`price/${row.id}`)
   const [busy, setBusy] = useState(false)
@@ -69,8 +72,17 @@ function PriceForm({ row }: { row: PriceRow }) {
     go('#/prices', true)
     toast({ text: t('removed') })
   }
+  const own = data.own.clients.flatMap((c) => c.prices.filter((p) => p.priceId === row.id).map((p) => ({ client: c, som: p.som })))
+  const same = async () => {
+    if (!await ask(money('sameAsk', { name: row.name }), { ok: money('sameOk'), cancel: money('cancel') })) return
+    setBusy(true)
+    const { status, problem: failed } = await sendSite('DELETE', `/web/l/prices/${row.id}/own`)
+    if (status === 204) await reload()
+    else toast({ bad: true, text: status === 0 ? tr('noData') : failed?.detail ?? tr('failed') })
+    setBusy(false)
+  }
   const known = [...new Set(data.own.prices.map((p) => p.section).filter((s): s is string => Boolean(s)))]
-  const fields = ['name', 'priceSom', 'days', 'section']
+  const fields = ['name', 'priceSom', 'days', 'section', 'materialSom']
   return (
     <LabPage title={row.name} back={{ href: '#/prices', label: t('backPrices') }}>
       <form className="lab-prices" noValidate onSubmit={(e) => void save(e)}>
@@ -89,6 +101,10 @@ function PriceForm({ row }: { row: PriceRow }) {
                 </label>
                 <LabSwitch label={t('per')} value={draft.per} options={pers(t)} onChange={(per: Per) => set({ per })} />
               </div>
+              <label className="field"><span>{money('material')}</span>
+                <SomInput value={draft.material} max={7} aria-invalid={problem?.field === 'materialSom' || undefined} onChange={(material) => set({ material })} />{bad('materialSom')}
+                <span className="hint small">{money('materialHint')}</span>
+              </label>
               <label className="field"><span>{t('days')}</span>
                 <input value={draft.days} inputMode="numeric" aria-invalid={problem?.field === 'days' || undefined} onChange={(e) => set({ days: e.target.value.replace(/\D/g, '').slice(0, 2) })} />{bad('days')}
               </label>
@@ -100,6 +116,12 @@ function PriceForm({ row }: { row: PriceRow }) {
                 )}
               </div>
             </LabCard>
+            {own.length > 0 && (
+              <LabCard title={money('ownTitle')} count={own.length}>
+                <ul className="lab-lines">{own.map(({ client, som }) => <li key={client.id}><a href={clinicPricesHref(client.id)}><span>{client.name}</span><strong className="num">{somText(som)}</strong></a></li>)}</ul>
+                <button type="button" className="btn lab-start-btn" disabled={busy} onClick={() => void same()}>{money('same')}</button>
+              </LabCard>
+            )}
             <button type="button" className="btn lab-quiet" disabled={busy} onClick={() => void remove()}>{t('remove')}</button>
           </div>
         </div>
@@ -173,7 +195,7 @@ function Stages({ draft, own, problem, onChange }: { draft: PriceDraft; own: num
       )}
       <p className="lab-stages-cost" role="status">
         {cost == null ? <span className="hint">{t('noRates')}</span> : (
-          <><strong>{t(`cost${per}`, { som: somText(cost) })}</strong>{draft.price !== '' && <span className="hint"> · {t('left', { som: somText(Number(draft.price) - cost) })}</span>}</>
+          <><strong>{t(`cost${per}`, { som: somText(cost) })}</strong>{draft.price !== '' && <span className="hint"> · {t(draft.material === '' ? 'left' : 'leftAll', { som: somText(Number(draft.price) - cost - Number(draft.material)) })}</span>}</>
         )}
       </p>
     </LabCard>

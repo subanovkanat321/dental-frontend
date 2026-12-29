@@ -307,6 +307,43 @@
         }
       }
     },
+    "/web/l/own/clients/{id}/prices" : {
+      "put" : {
+        "tags" : [ "lab-money-controller" ],
+        "operationId" : "prices_1",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabMoneyViewsOwnPrices"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabClientViewsClient"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/waitlist/{id}" : {
       "put" : {
         "tags" : [ "waitlist-controller" ],
@@ -11415,6 +11452,33 @@
         }
       }
     },
+    "/web/l/own/clients/{id}/reminded" : {
+      "post" : {
+        "tags" : [ "lab-money-controller" ],
+        "operationId" : "reminded",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabClientViewsClient"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/l/own/clients/{id}/pay" : {
       "post" : {
         "tags" : [ "lab-client-controller" ],
@@ -11896,6 +11960,34 @@
         "responses" : {
           "200" : {
             "description" : "OK"
+          }
+        }
+      }
+    },
+    "/web/l/expenses" : {
+      "post" : {
+        "tags" : [ "lab-money-controller" ],
+        "operationId" : "spend",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabMoneyViewsExpenseDraft"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabMoneyViewsExpense"
+                }
+              }
+            }
           }
         }
       }
@@ -15019,7 +15111,7 @@
     "/api/platform/outreach/{id}/reminded" : {
       "post" : {
         "tags" : [ "outreach-controller" ],
-        "operationId" : "reminded",
+        "operationId" : "reminded_1",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -17081,7 +17173,7 @@
     "/api/patients/{patientId}/plan/prices" : {
       "get" : {
         "tags" : [ "chart-controller" ],
-        "operationId" : "prices_1",
+        "operationId" : "prices_2",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -25270,7 +25362,7 @@
     "/api/appointments/{id}/supplies/{supplyId}" : {
       "post" : {
         "tags" : [ "supply-controller" ],
-        "operationId" : "spend",
+        "operationId" : "spend_1",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -28407,6 +28499,42 @@
         }
       }
     },
+    "/web/l/prices.pdf" : {
+      "get" : {
+        "tags" : [ "lab-money-controller" ],
+        "operationId" : "pdf_3",
+        "parameters" : [ {
+          "name" : "client",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "lang",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "ru"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/pdf" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/l/own" : {
       "get" : {
         "tags" : [ "lab-client-controller" ],
@@ -29349,7 +29477,7 @@
     "/api/supplies/{id}/prices" : {
       "get" : {
         "tags" : [ "purchase-controller" ],
-        "operationId" : "prices_2",
+        "operationId" : "prices_3",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -33838,7 +33966,7 @@
     "/api/lab-orders/{id}/pdf" : {
       "get" : {
         "tags" : [ "lab-controller" ],
-        "operationId" : "pdf_3",
+        "operationId" : "pdf_4",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -35266,7 +35394,7 @@
     "/api/clinic/agreement/pdf" : {
       "get" : {
         "tags" : [ "agreement-controller" ],
-        "operationId" : "pdf_4",
+        "operationId" : "pdf_5",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -37040,6 +37168,26 @@
         }
       }
     },
+    "/web/l/prices/{id}/own" : {
+      "delete" : {
+        "tags" : [ "lab-money-controller" ],
+        "operationId" : "samePrice",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      }
+    },
     "/web/l/own/orders/{id}/messages/{message}" : {
       "delete" : {
         "tags" : [ "lab-talk-controller" ],
@@ -37232,6 +37380,26 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/web/l/expenses/{id}" : {
+      "delete" : {
+        "tags" : [ "lab-money-controller" ],
+        "operationId" : "forget_4",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
           }
         }
       }
@@ -38004,6 +38172,10 @@
             "items" : {
               "$ref" : "#/components/schemas/LabPriceViewsStage"
             }
+          },
+          "materialSom" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         },
         "required" : [ "id", "name", "per", "since", "stages" ]
@@ -38043,6 +38215,10 @@
             "items" : {
               "$ref" : "#/components/schemas/LabPriceViewsStage"
             }
+          },
+          "materialSom" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },
@@ -38149,6 +38325,110 @@
             }
           }
         }
+      },
+      "LabMoneyViewsOwnPrice" : {
+        "properties" : {
+          "priceId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "som" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "priceId", "som" ]
+      },
+      "LabMoneyViewsOwnPrices" : {
+        "properties" : {
+          "prices" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabMoneyViewsOwnPrice"
+            }
+          }
+        },
+        "required" : [ "prices" ]
+      },
+      "LabClientViewsClient" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          },
+          "url" : {
+            "type" : "string"
+          },
+          "open" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "dueSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "seenAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "inTish" : {
+            "type" : "boolean"
+          },
+          "link" : {
+            "type" : "string",
+            "enum" : [ "ASKED", "JOINED", "DECLINED" ]
+          },
+          "clinicName" : {
+            "type" : "string"
+          },
+          "match" : {
+            "$ref" : "#/components/schemas/LabClientViewsTishClinic"
+          },
+          "prices" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabMoneyViewsOwnPrice"
+            }
+          },
+          "dueSince" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "remindedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "dueSom", "id", "inTish", "name", "open", "phone", "prices" ]
+      },
+      "LabClientViewsTishClinic" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "city" : {
+            "type" : "string"
+          },
+          "address" : {
+            "type" : "string"
+          },
+          "doctors" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "code", "doctors", "name" ]
       },
       "WaitlistControllerUpdate" : {
         "properties" : {
@@ -49493,6 +49773,9 @@
           },
           "clinicCode" : {
             "type" : "string"
+          },
+          "priceReason" : {
+            "type" : "string"
           }
         }
       },
@@ -49603,9 +49886,54 @@
           "unread" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "cost" : {
+            "$ref" : "#/components/schemas/LabMoneyViewsCost"
+          },
+          "priceChanges" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabMoneyViewsPriceChange"
+            }
           }
         },
         "required" : [ "clientId", "createdAt", "id", "number", "paidSom", "rework", "status", "unread", "work", "works" ]
+      },
+      "LabMoneyViewsCost" : {
+        "properties" : {
+          "materialSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "materialsFull" : {
+            "type" : "boolean"
+          },
+          "techsSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "materialsFull", "techsSom" ]
+      },
+      "LabMoneyViewsPriceChange" : {
+        "properties" : {
+          "wasSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "som" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "at" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "at", "wasSom" ]
       },
       "LabStepViewsNow" : {
         "properties" : {
@@ -49849,72 +50177,6 @@
           }
         }
       },
-      "LabClientViewsClient" : {
-        "properties" : {
-          "id" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "name" : {
-            "type" : "string"
-          },
-          "phone" : {
-            "type" : "string"
-          },
-          "url" : {
-            "type" : "string"
-          },
-          "open" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "dueSom" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "seenAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "inTish" : {
-            "type" : "boolean"
-          },
-          "link" : {
-            "type" : "string",
-            "enum" : [ "ASKED", "JOINED", "DECLINED" ]
-          },
-          "clinicName" : {
-            "type" : "string"
-          },
-          "match" : {
-            "$ref" : "#/components/schemas/LabClientViewsTishClinic"
-          }
-        },
-        "required" : [ "dueSom", "id", "inTish", "name", "open", "phone" ]
-      },
-      "LabClientViewsTishClinic" : {
-        "properties" : {
-          "code" : {
-            "type" : "string"
-          },
-          "name" : {
-            "type" : "string"
-          },
-          "city" : {
-            "type" : "string"
-          },
-          "address" : {
-            "type" : "string"
-          },
-          "doctors" : {
-            "type" : "array",
-            "items" : {
-              "type" : "string"
-            }
-          }
-        },
-        "required" : [ "code", "doctors", "name" ]
-      },
       "LabClientViewsUnpay" : {
         "properties" : {
           "paidAt" : {
@@ -49959,6 +50221,49 @@
           }
         },
         "required" : [ "state" ]
+      },
+      "LabMoneyViewsExpenseDraft" : {
+        "properties" : {
+          "spentOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "som" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "category" : {
+            "type" : "string",
+            "enum" : [ "MATERIALS", "RENT", "EQUIPMENT", "DELIVERY", "TAX", "OTHER" ]
+          },
+          "note" : {
+            "type" : "string"
+          }
+        }
+      },
+      "LabMoneyViewsExpense" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "spentOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "som" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "category" : {
+            "type" : "string",
+            "enum" : [ "MATERIALS", "RENT", "EQUIPMENT", "DELIVERY", "TAX", "OTHER" ]
+          },
+          "note" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "category", "id", "som", "spentOn" ]
       },
       "InviteControllerTokenRequest" : {
         "properties" : {
@@ -59157,9 +59462,13 @@
           "techsSom" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "spentSom" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         },
-        "required" : [ "doneSom", "gotSom", "month", "techsSom", "tishSom", "works" ]
+        "required" : [ "doneSom", "gotSom", "month", "spentSom", "techsSom", "tishSom", "works" ]
       },
       "LabClientViewsMoneyPage" : {
         "properties" : {
@@ -59174,9 +59483,15 @@
             "items" : {
               "$ref" : "#/components/schemas/LabClientViewsReceipt"
             }
+          },
+          "expenses" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabMoneyViewsExpense"
+            }
           }
         },
-        "required" : [ "months", "receipts" ]
+        "required" : [ "expenses", "months", "receipts" ]
       },
       "LabClientViewsReceipt" : {
         "properties" : {

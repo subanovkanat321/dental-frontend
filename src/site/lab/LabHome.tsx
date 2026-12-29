@@ -1,5 +1,6 @@
 import { minutesOf, somText } from '../../lib/time'
 import { useLab } from './labContext'
+import { debtorsOf } from './labOwnTexts'
 import { dayTitle, greeting, weekday } from './labAppTexts'
 import { making, toTell, weekLoad, whenOf, type Work } from './labData'
 import { LabDebtors } from './LabDebtors'
@@ -27,7 +28,7 @@ export function LabHome() {
   const tell = works.filter(toTell)
   // Клиника спросила — работа может стоять, пока ей не ответят
   const asked = works.filter((w) => w.unread > 0)
-  const debtors = data.own.clients.filter((c) => c.dueSom > 0).sort((a, b) => b.dueSom - a.dueSom)
+  const debtors = debtorsOf(data.own.clients)
   const busyTechs = [...data.techs].sort((a, b) => b.open - a.open)
   const most = Math.max(1, ...busyTechs.map((t) => t.open))
   const { money } = data.own

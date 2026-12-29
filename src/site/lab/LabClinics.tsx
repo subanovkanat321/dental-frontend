@@ -13,14 +13,16 @@ import { useLab } from './labContext'
 import { making, unpaid, type Work } from './labData'
 import { LabGroup, LabSearch } from './LabList'
 import { matches, SEARCH_FROM } from './labListTexts'
+import { LabClientPrices } from './LabClientPrices'
 import { LabClinicPick } from './LabClinicPick'
 import { pickedName, type Picked } from './labClinicPick'
 import { LabIcon } from './LabIcon'
+import { moneyText, pdfHref } from './labMoneyTexts'
 import { LabOwnPay } from './LabOwnPay'
 import { LabPeople } from './LabPeople'
 import { pageText } from './labPageTexts'
 import { billMessage, inviteMessage, ownText, type OwnClient } from './labOwnTexts'
-import { ownClinicHref, tishClinicHref } from './labRoute'
+import { clinicPricesHref, ownClinicHref, tishClinicHref } from './labRoute'
 import { LabCard, LabEmpty, LabPage } from './LabUi'
 import { WorkRow } from './LabWorks'
 
@@ -105,13 +107,14 @@ function NewClinic({ onCancel }: { onCancel: () => void }) {
 }
 
 /** Одна клиника: её заказы; у своей — деньги, оплаты, ссылка на страницу и контакты. */
-export function LabClinicPage({ kind, id }: { kind: 'own' | 'tish'; id: number }) {
+export function LabClinicPage({ kind, id, prices = false }: { kind: 'own' | 'tish'; id: number; prices?: boolean }) {
   const { lang, tr, data, works } = useLab()
   const own = ownText(lang)
   const back = { href: '#/clinics', label: tr('clinics') }
   const client = kind === 'own' ? data.own.clients.find((c) => c.id === id) : undefined
   const board = kind === 'tish' ? data.cabinet.clinics.find((c) => c.labId === id)?.board : undefined
   if (!client && !board) return <LabPage title={tr('clinics')} back={back}><LabEmpty icon="clinics" title={tr('gone')} /></LabPage>
+  if (client && prices) return <LabClientPrices client={client} />
   const name = client?.name ?? board!.clinicName
   const phone = client?.phone ?? board!.clinicPhone
   const mine = works.filter((w) => w.clinicKey === `${kind}-${id}`)
@@ -138,6 +141,7 @@ export function LabClinicPage({ kind, id }: { kind: 'own' | 'tish'; id: number }
 function ClientSide({ client: c }: { client: OwnClient }) {
   const { lang, tr, data, busy, act, toast, go } = useLab()
   const own = ownText(lang)
+  const money = moneyText(lang)
   const lab = data.own.labName ?? ''
   const path = `/web/l/own/clients/${c.id}`
   const [paying, setPaying] = useState(false)
@@ -174,9 +178,10 @@ function ClientSide({ client: c }: { client: OwnClient }) {
         ) : (all > 0 || c.dueSom > 0) && (
           <div className="lab-btns is-stack">
             <button type="button" className={c.dueSom > 0 ? 'btn primary' : 'btn'} disabled={busy} onClick={() => setPaying(true)}>{own('takePay')}</button>
-            {c.dueSom > 0 && <a className="btn" target="_blank" rel="noopener noreferrer" href={whatsappUrl(c.phone, billMessage(lang, lab, data.own.orders, c))}><LabIcon name="whatsapp" size={18} />{own('bill')}</a>}
+            {c.dueSom > 0 && <a className="btn" target="_blank" rel="noopener noreferrer" href={whatsappUrl(c.phone, billMessage(lang, lab, data.own.orders, c))} onClick={() => void act(() => sendSite('POST', `${path}/reminded`))}><LabIcon name="whatsapp" size={18} />{own('bill')}</a>}
           </div>
         )}
+        {c.dueSom > 0 && c.remindedAt && <p className="hint small">{money('reminded', { date: linkDayText(lang, dateOf(c.remindedAt)) })}</p>}
         {payments.length > 0 && (
           <div className="lab-payments" role="group" aria-label={own('payments')}>
             <p className="hint small">{own('payments')}</p>
@@ -190,6 +195,15 @@ function ClientSide({ client: c }: { client: OwnClient }) {
           </div>
         )}
       </LabCard>
+      {data.own.prices.length > 0 && (
+        <LabCard title={money('title')}>
+          <p className="hint">{c.prices.length > 0 ? money('some', { n: c.prices.length }) : money('none')}</p>
+          <div className="lab-btns">
+            <a className="btn" href={clinicPricesHref(c.id)}><LabIcon name="edit" size={18} />{money('set')}</a>
+            <a className="btn" href={pdfHref(lang, c.id)} target="_blank" rel="noopener noreferrer"><LabIcon name="orders" size={18} />{money('pdf')}</a>
+          </div>
+        </LabCard>
+      )}
       {c.url && (
         <LabCard title={tr('page')} hint={tr('pageHint')}>
           <p className="hint small lab-cap">{c.seenAt ? own('seen', { date: linkDayText(lang, dateOf(c.seenAt)) }) : own('notSeen')}</p>

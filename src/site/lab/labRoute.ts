@@ -14,6 +14,8 @@ export type LabRoute = {
   edit?: boolean
   /** Бланк заказа — лист с QR для печати */
   blank?: boolean
+  /** «Цены для клиники» */
+  prices?: boolean
   query: URLSearchParams
 }
 
@@ -27,7 +29,7 @@ export function labRoute(hash: string): LabRoute {
   const page = PAGES.find((p) => p === head) ?? 'home'
   const query = new URLSearchParams(search)
   if (a === 'new' || a === 'preview') return { page, kind: a, query }
-  if (a === 'own') return num(b) == null ? { page, query } : { page, kind: 'own', id: num(b), edit: c === 'edit', blank: c === 'blank', query }
+  if (a === 'own') return num(b) == null ? { page, query } : { page, kind: 'own', id: num(b), edit: c === 'edit', blank: c === 'blank', prices: c === 'prices', query }
   if (a === 'tish') return num(b) == null ? { page, query } : { page, kind: 'tish', id: num(b), number: num(c), blank: d === 'blank', query }
   return num(a) == null ? { page, query } : { page, id: num(a), query }
 }
@@ -47,6 +49,7 @@ export function scannedOrder(text: string): string | null {
 }
 
 export const ownClinicHref = (id: number) => `#/clinics/own/${id}`
+export const clinicPricesHref = (id: number) => `${ownClinicHref(id)}/prices`
 export const tishClinicHref = (labId: number) => `#/clinics/tish/${labId}`
 export const techHref = (id: number) => `#/team/${id}`
 export const priceHref = (id: number) => `#/prices/${id}`
