@@ -2,7 +2,6 @@
  * Превью зубного ряда листа «План лечения» (после node scripts/tooth-row.mjs): обычный план, все состояния, сменный и молочный
  * прикус. Открыть: npx vite → /tools/tooth-sprites/plan.html (?only=plan — один вариант). Данные вымышленные.
  */
-/* eslint-disable react-refresh/only-export-components -- служебная страница, не модуль с компонентами */
 import { createRoot } from 'react-dom/client'
 
 import '../../src/tokens.css'
