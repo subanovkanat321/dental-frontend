@@ -541,6 +541,11 @@ export async function telegramChangeStatus(): Promise<TelegramConnectStatus> {
   return await webRequest<TelegramConnectStatus>('GET', '/web/telegram-change/status') ?? { state: 'none', secondsLeft: 0 }
 }
 
+/** Пациент меняет Telegram: что ответили в новом аккаунте. По номеру ссылки, без входа — старый вход уже погашен. */
+export async function patientTelegramMoveStatus(nonce: string): Promise<Schemas['PatientTelegramMoveControllerStatus'] | null> {
+  return webRequest<Schemas['PatientTelegramMoveControllerStatus']>('POST', '/web/patient-telegram-move/status', { nonce })
+}
+
 /** Ждём «✅ Да, это я»: linked — подключён, сервер выдал новую cookie-сессию (прежняя больше не действует). */
 export async function telegramConnectStatus(): Promise<TelegramConnectStatus> {
   return await webRequest<TelegramConnectStatus>('GET', '/web/telegram-connect/status') ?? { state: 'none', secondsLeft: 0 }

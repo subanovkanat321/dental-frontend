@@ -20,6 +20,7 @@ export const HELP_SCREENS: Record<string, string> = {
   'nachalo/vhod-bez-telegram-login': 's:clinic/staff|m:me/profile',
   'nachalo/moy-profil-o-sebe': 'm:me/profile',
   'nachalo/moi-cifry-i-celi': 'm:me/stats',
+  'nachalo/moya-zarplata-registrature-i': 'm:me/salary',
   'nachalo/moy-profil-vracha-i': 'm:me/profile',
   'nachalo/smenit-telegram': 'm:me/profile',
   'nachalo/vhod-po-otpechatku': 'm:me/profile',

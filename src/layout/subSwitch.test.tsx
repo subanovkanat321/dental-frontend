@@ -215,15 +215,18 @@ test('телефон: «Ещё» и страница раздела не отк�
   expect(await screen.findByRole('region', { name: 'Раздел «Касса»' })).toBeInTheDocument()
   expect(screen.queryByRole('region', { name: 'Ещё разделы' })).not.toBeInTheDocument()
 })
-test('телефон: у «Кассы» без подразделов (регистратура без денег) — сразу переход, без листа', async () => {
+test('телефон: «Касса» регистратуры — сразу «К оплате», повторное нажатие — лист с «Кассой дня»', async () => {
   server.use(http.get('*/api/patient/me', () => HttpResponse.json({ ...me, admin: false, reception: true, doctorId: undefined })))
   window.location.hash = '/schedule'
   renderApp()
   const cash = await navButton('Касса')
   expect(cash).not.toHaveAttribute('aria-haspopup')
   await userEvent.click(cash)
-  expect(window.location.hash).toBe('#/cash')
+  expect(window.location.hash).toMatch(/^#\/cash/)
   noSheet()
+  expect(screen.queryByRole('region', { name: 'Раздел «Касса»' })).not.toBeInTheDocument()
+  await userEvent.click(await navButton('Касса'))
+  expect(await screen.findByText('Касса дня')).toBeInTheDocument()
 })
 
 test('телефон: «Настройки» из «Ещё» — мини-приложение: «‹ Настройки» и список пунктов, без полосы вкладок', async () => {

@@ -113,10 +113,34 @@ test('касса дня: первый раз — «впишите остаток
   expect(within(block).getByText('вписан')).toBeInTheDocument()
 })
 
-test('«Касса дня» — только тому, кто видит деньги всей клиники: не регистратуре и не врачу', () => {
+test('«Касса дня» — руководителю и регистратуре; врачу нет, а где врачи работают отдельно — и регистратуре', () => {
   expect(subsOf('cash', me).map((s) => s.key)).toContain('day')
   expect(subsOf('cash', { ...me, admin: false, doctorId: 1 }).map((s) => s.key)).not.toContain('day')
-  expect(subsOf('cash', { ...me, admin: false, reception: true, doctorId: undefined })).toEqual([])
+  const desk = { ...me, admin: false, reception: true, doctorId: undefined }
+  expect(subsOf('cash', desk).map((s) => s.title)).toEqual(['К оплате', 'Касса дня'])
+  expect(subsOf('cash', { ...desk, clinic: { ...me.clinic!, independentDoctors: true } })).toEqual([])
+})
+
+test('регистратура: видит, сколько должно быть, и закрывает день; положить, забрать, исправить и открыть — нет', async () => {
+  let current = view()
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json({ ...me, admin: false, reception: true, doctorId: undefined })),
+    http.get('*/api/cash-day', () => HttpResponse.json(current)),
+    http.post('*/api/cash-day/close', () => {
+      current = view({ closed: true, closedAt: new Date().toISOString(), closedBy: 'Жанара', closedSom: 5600 })
+      return HttpResponse.json(current)
+    }),
+  )
+  const user = userEvent.setup()
+  renderApp()
+  await user.click(await findSub('Касса дня'))
+  const block = await screen.findByRole('region', { name: 'Касса дня' })
+  expect(await within(block).findByRole('definition', { name: 'Остаток на конец' })).toHaveTextContent(/5\s600 сом/)
+  expect(within(block).queryByRole('group', { name: 'Действия с кассой' })).not.toBeInTheDocument()
+  await user.click(within(block).getByRole('button', { name: 'Закрыть день' }))
+  await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Закрыть день' }))
+  expect(await within(block).findByText(/День закрыт/)).toHaveTextContent(/Жанара/)
+  expect(within(block).queryByRole('button', { name: 'Открыть день' })).not.toBeInTheDocument()
 })
 
 test('касса дня: возврат аванса и денег за приём наличными — расход ящика, переводом — только для сведения', async () => {

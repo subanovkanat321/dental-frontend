@@ -1,6 +1,6 @@
 import type { Schemas } from '../api/client'
 import { hasCalendarFeed } from '../lib/calendarFeed'
-import { isAssistant, seesAllMoney } from '../lib/roles'
+import { isAssistant, seesAllMoney, seesOwnSalary } from '../lib/roles'
 
 type Me = Schemas['BookingViewsMe']
 
@@ -203,6 +203,8 @@ export const ME_ITEMS: SettingsItem[] = [
   // «Мои цифры» (2026-12-14): всего приёмов и пациентов, цели месяца от Tish, вехи — врачу со своим приёмом
   item('stats', 'Мои цифры', 'Сколько у меня приёмов и пациентов, цели месяца от Tish, достижения',
     (me) => me.doctorId != null && !isAssistant(me)),
+  // «Моя зарплата» (2026-12-29): регистратуре и ассистенту — своё начисление и выплаты; у врача для этого «Касса → Мой заработок»
+  item('salary', 'Моя зарплата', 'Сколько начислено за месяц, что уже выплатили, табель', seesOwnSalary),
   // «Цели врачей» (2026-12-14, владелец: «цели покажи и мне»): руководителю, который видит всех врачей, — все врачи клиники
   item('goals', 'Цели врачей', 'Цели месяца от Tish по каждому врачу: приёмы, новые пациенты, сколько выполнено',
     (me) => Boolean(me.admin) && seesAllMoney(me)),

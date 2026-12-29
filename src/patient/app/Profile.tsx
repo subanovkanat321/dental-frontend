@@ -10,6 +10,7 @@ import { haptic, inTelegram } from '../../lib/telegram'
 import { formatPhone } from '../../lib/time'
 import { cabinetText } from '../cabinet/texts'
 import { DeleteMyData } from '../DeleteMyData'
+import { MoveTelegram } from '../MoveTelegram'
 import type { T } from '../i18n'
 import { PatientPushCard } from '../PatientPushCard'
 import { disablePush } from '../patientPush'
@@ -60,6 +61,7 @@ export function ProfileScreen({ ctx }: { ctx: Ctx }) {
               <button type="button" className="btn danger" disabled={everywhere.isPending} onClick={leaveAll}>{t('logoutAll')}</button>
             </div>
             <p className="pa-hint" role="status">{everywhere.isSuccess && !web ? ct('logoutAllDone') : t('logoutAllHint')}</p>
+            <MoveTelegram lang={lang} />
             {everywhere.error && <p className="error" role="alert">{errorText(t, everywhere.error, me.clinicContact)}</p>}
           </PaCard>
           <AboutTish t={t} />

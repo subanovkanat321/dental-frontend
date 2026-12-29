@@ -126,7 +126,7 @@ test('истории по правам: ассистенту — без «Поз
   expect(titles(assistant, 'patients')).toEqual(['Напоминания', 'Дни рождения', 'Без бота → в бот', 'Лист ожидания', 'План лечения'])
   expect(titles(assistant, 'cash')).toEqual([])
   expect(titles(reception, 'patients')).not.toContain('План лечения')
-  // Регистратура без кресла: у «Кассы» нет подразделов — нет и страницы с историями
+  // Регистратура без кресла: у «Кассы» два подраздела, страницы раздела нет — нет и историй
   expect(titles(reception, 'cash')).toEqual([])
   const cash = sectionHowto(doctor, 'cash')
   expect(cash.find((s) => s.id === 'hub-c-goal')?.slides.map((s) => s.key)).toEqual(['mine'])

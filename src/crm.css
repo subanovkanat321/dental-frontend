@@ -3395,6 +3395,7 @@ a.menu-item { box-sizing: border-box; text-decoration: none; }
 .menu-item[data-icon=profile] .menu-ico { color: var(--ico-patients); }
 .menu-item[data-icon=appearance] .menu-ico { color: var(--ico-appearance); }
 .menu-item[data-icon=notifications] .menu-ico { color: var(--ico-stock); }
+.menu-item[data-icon=salary] .menu-ico { color: var(--ico-stock); }
 .menu-item[data-icon=calendar] .menu-ico { color: var(--ico-schedule); }
 .menu-item[data-icon=install] .menu-ico { color: var(--ico-learn); }
 .menu-item[data-icon=logout] .menu-ico { color: var(--ico-logout); }

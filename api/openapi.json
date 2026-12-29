@@ -10017,6 +10017,42 @@
         }
       }
     },
+    "/web/patient-telegram-move/status" : {
+      "post" : {
+        "tags" : [ "patient-telegram-move-controller" ],
+        "operationId" : "status_1",
+        "parameters" : [ {
+          "name" : "X-Dental-Web",
+          "in" : "header",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PatientTelegramMoveControllerAsk"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientTelegramMoveControllerStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/logout" : {
       "post" : {
         "tags" : [ "web-auth-controller" ],
@@ -11741,7 +11777,7 @@
     "/web/l/my/{lab}/{number}/status" : {
       "post" : {
         "tags" : [ "lab-cabinet-controller" ],
-        "operationId" : "status_1",
+        "operationId" : "status_2",
         "parameters" : [ {
           "name" : "lab",
           "in" : "path",
@@ -11915,7 +11951,7 @@
     "/web/l/login" : {
       "get" : {
         "tags" : [ "lab-cabinet-controller" ],
-        "operationId" : "status_2",
+        "operationId" : "status_3",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -19163,6 +19199,24 @@
         }
       }
     },
+    "/api/patient/telegram-move" : {
+      "post" : {
+        "tags" : [ "patient-telegram-move-controller" ],
+        "operationId" : "start_5",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PatientTelegramMoveControllerStarted"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patient/relatives" : {
       "post" : {
         "tags" : [ "patient-booking-controller" ],
@@ -19258,7 +19312,7 @@
     "/api/patient/push/status" : {
       "post" : {
         "tags" : [ "patient-push-controller" ],
-        "operationId" : "status_3",
+        "operationId" : "status_4",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -20731,7 +20785,7 @@
     "/api/me/telegram-connect" : {
       "post" : {
         "tags" : [ "telegram-connect-controller" ],
-        "operationId" : "start_5",
+        "operationId" : "start_6",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -20749,7 +20803,7 @@
     "/api/me/telegram-change" : {
       "post" : {
         "tags" : [ "telegram-change-controller" ],
-        "operationId" : "start_6",
+        "operationId" : "start_7",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -21101,7 +21155,7 @@
     "/api/leads/{id}/status" : {
       "post" : {
         "tags" : [ "lead-controller" ],
-        "operationId" : "status_4",
+        "operationId" : "status_5",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -21499,7 +21553,7 @@
     "/api/lab-orders/{id}/status" : {
       "post" : {
         "tags" : [ "lab-controller" ],
-        "operationId" : "status_5",
+        "operationId" : "status_6",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -27180,7 +27234,7 @@
     "/web/l/own/orders/{id}/status" : {
       "patch" : {
         "tags" : [ "lab-client-controller" ],
-        "operationId" : "status_6",
+        "operationId" : "status_7",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -27688,7 +27742,7 @@
     "/web/telegram-connect/status" : {
       "get" : {
         "tags" : [ "telegram-connect-controller" ],
-        "operationId" : "status_7",
+        "operationId" : "status_8",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -27706,7 +27760,7 @@
     "/web/telegram-change/status" : {
       "get" : {
         "tags" : [ "telegram-change-controller" ],
-        "operationId" : "status_8",
+        "operationId" : "status_9",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -28169,7 +28223,7 @@
     "/web/login/telegram/status" : {
       "get" : {
         "tags" : [ "telegram-login-controller" ],
-        "operationId" : "status_9",
+        "operationId" : "status_10",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -28221,7 +28275,7 @@
     "/web/login/patient/status" : {
       "get" : {
         "tags" : [ "patient-login-controller" ],
-        "operationId" : "status_10",
+        "operationId" : "status_11",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -29945,6 +29999,32 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/TimesheetControllerQrView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/salaries/mine" : {
+      "get" : {
+        "tags" : [ "salary-controller" ],
+        "operationId" : "mine_5",
+        "parameters" : [ {
+          "name" : "month",
+          "in" : "query",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SalaryCalculatorOwnSalary"
                 }
               }
             }
@@ -33185,7 +33265,7 @@
     "/api/patient/bonuses" : {
       "get" : {
         "tags" : [ "cashback-controller" ],
-        "operationId" : "mine_5",
+        "operationId" : "mine_6",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -33594,7 +33674,7 @@
     "/api/me/telegram" : {
       "get" : {
         "tags" : [ "telegram-change-controller" ],
-        "operationId" : "mine_6",
+        "operationId" : "mine_7",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -33684,7 +33764,7 @@
     "/api/me/net-month" : {
       "get" : {
         "tags" : [ "net-month-controller" ],
-        "operationId" : "mine_7",
+        "operationId" : "mine_8",
         "parameters" : [ {
           "name" : "doctorId",
           "in" : "query",
@@ -34948,7 +35028,7 @@
     "/api/clinic/whatsapp/mine" : {
       "get" : {
         "tags" : [ "whats-app-controller" ],
-        "operationId" : "mine_8",
+        "operationId" : "mine_9",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -48962,6 +49042,25 @@
         },
         "required" : [ "paid", "reported" ]
       },
+      "PatientTelegramMoveControllerAsk" : {
+        "properties" : {
+          "nonce" : {
+            "type" : "string"
+          }
+        }
+      },
+      "PatientTelegramMoveControllerStatus" : {
+        "properties" : {
+          "state" : {
+            "type" : "string",
+            "enum" : [ "WAITING", "MOVED", "CANCELLED", "FAILED", "EXPIRED" ]
+          },
+          "reason" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "state" ]
+      },
       "ProblemDetail" : {
         "properties" : {
           "type" : {
@@ -54153,6 +54252,21 @@
           }
         },
         "required" : [ "id", "part", "patientId" ]
+      },
+      "PatientTelegramMoveControllerStarted" : {
+        "properties" : {
+          "link" : {
+            "type" : "string"
+          },
+          "nonce" : {
+            "type" : "string"
+          },
+          "secondsLeft" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "link", "nonce", "secondsLeft" ]
       },
       "PatientBookingControllerNewFamilyMember" : {
         "properties" : {
@@ -61766,6 +61880,9 @@
           },
           "clinicMapUrl" : {
             "type" : "string"
+          },
+          "clinicInstagram" : {
+            "type" : "string"
           }
         },
         "required" : [ "doctorPhones", "reminderContact" ]
@@ -61900,6 +62017,84 @@
           }
         },
         "required" : [ "secondsLeft" ]
+      },
+      "SalaryCalculatorOwnPayment" : {
+        "properties" : {
+          "paidOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "amountSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "amountSom", "paidOn" ]
+      },
+      "SalaryCalculatorOwnSalary" : {
+        "properties" : {
+          "telegramId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "month" : {
+            "type" : "string"
+          },
+          "position" : {
+            "type" : "string"
+          },
+          "noTerms" : {
+            "type" : "boolean"
+          },
+          "baseSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "byTimesheet" : {
+            "type" : "boolean"
+          },
+          "workedDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "normDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "baseAccruedSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "percent" : {
+            "type" : "number"
+          },
+          "percentOf" : {
+            "type" : "string"
+          },
+          "percentSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "earnedSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "paidSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "leftSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "payments" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/SalaryCalculatorOwnPayment"
+            }
+          }
+        },
+        "required" : [ "baseAccruedSom", "baseSom", "byTimesheet", "earnedSom", "leftSom", "noTerms", "paidSom", "payments", "percent", "percentSom", "position", "telegramId" ]
       },
       "PatientReferralsInviter" : {
         "properties" : {

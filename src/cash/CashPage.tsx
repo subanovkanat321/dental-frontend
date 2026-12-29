@@ -354,7 +354,7 @@ export function CashPage({ me, onOpenPatient, initialMonth }: {
         {/* Регистратуре — на её экране «Кассы»: кто просрочил платёж по графику и у кого он на этой неделе */}
         {!money && me.reception && <InstallmentsDue me={me} enabled onOpenPatient={onOpenPatient} />}
 
-        {/* Подарочные сертификаты (V465): у регистратуры без своего кресла подразделов нет — блок на её экране «Кассы» */}
+        {/* Подарочные сертификаты (V465): у регистратуры без своего кресла своего подраздела для них нет — блок на экране «К оплате» */}
         {!money && me.reception && <GiftCertificatesTab me={me} />}
 
         {!money && !toPayShown && (

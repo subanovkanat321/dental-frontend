@@ -252,7 +252,9 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
   const phone = useMedia('(max-width: 760px)')
   // Страница раздела (телефон): тот же шаг «назад», что у листа (sheet), но на весь экран вместо листа — у «Пациентов»,
   // «Кассы» и «Склада», пока человек в этом разделе
-  const hub = phone && sheet != null && sheet === page && HUB_SECTIONS.has(sheet) ? sheet : null
+  // Два подраздела (касса регистратуры: «К оплате» и «Касса дня») — страница из двух строк лишняя: сразу экран, выбор — листом
+  const hubbed = (key: Page) => HUB_SECTIONS.has(key) && (subsBy[key]?.length ?? 0) > 2
+  const hub = phone && sheet != null && sheet === page && hubbed(sheet) ? sheet : null
   useHubScroll(hub)
   // UI v2: в нижнем меню телефона — залитые иконки (docs/ui-v2.md); подписи и роли кнопок прежние
   const filled = phone && isUiV2()
@@ -487,7 +489,7 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
       setMenu(null)
       // «Пациенты», «Касса», «Склад» (владелец 2026-12-10, «пусть сразу открывается эти страницы»): нажатие — сразу
       // страница раздела (SectionHub) со списком подразделов, из любого места; повторное нажатие её не закрывает
-      if (HUB_SECTIONS.has(key)) {
+      if (hubbed(key)) {
         if (key === page) {
           setSheet(key)
           return
@@ -635,7 +637,7 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
                     aria-current={s.key === page ? 'page' : undefined}
                     aria-label={narrow ? (total > 0 ? `${s.title} · ${countLabel(s.key, null, s.title, total).slice(s.title.length + 2)}` : s.title) : undefined}
                     {...(subs.length ? {} : tipOn(s.title))}
-                    {...(sheetable(s.key) && s.key === page ? { ...(HUB_SECTIONS.has(s.key) ? {} : { 'aria-haspopup': 'menu' as const }), 'aria-expanded': sheet === s.key } : {})}
+                    {...(sheetable(s.key) && s.key === page ? { ...(hubbed(s.key) ? {} : { 'aria-haspopup': 'menu' as const }), 'aria-expanded': sheet === s.key } : {})}
                     onPointerDown={(e) => { pointer.current = e.pointerType }}
                     onKeyDown={(e) => flyKey(s.key, e)}
                     onClick={(e) => {

@@ -1,6 +1,6 @@
 import type { Schemas } from '../api/client'
 import type { Page } from '../lib/route'
-import { isAssistant, seesAllMoney, seesOwnEarnings, seesOwnPurchases, seesRatings, takesAdvance } from '../lib/roles'
+import { isAssistant, seesAllMoney, seesCashDay, seesOwnEarnings, seesOwnPurchases, seesRatings, takesAdvance } from '../lib/roles'
 import { COMEBACK_CARDS, slugOf } from '../patients/comebackCards'
 import { CLINIC_ITEMS, SETTINGS_GROUPS, type SettingsItem, type SettingsTab } from '../settings/items'
 import { WORK_VIEWS, workViewInHash } from '../settings/workViews'
@@ -136,17 +136,19 @@ function rawSubsOf(page: Page, me: Me): Sub[] {
         ...(seesRatings(me) ? [{ key: 'ratings', title: 'Оценки', group: reply }] : [])]
     }
     case 'cash': {
-      // Без денег (регистратура без кресла) у «Кассы» один экран — «К оплате на кассе»
-      if (!seesAllMoney(me) && me.doctorId == null) return []
+      // Без денег (регистратура без кресла) — «К оплате на кассе» и, с 2026-12-29, «Касса дня»: ящик у неё
+      if (!seesAllMoney(me) && me.doctorId == null) {
+        return seesCashDay(me) ? [{ key: 'money', title: 'К оплате', hint: 'Кто платит сейчас' }, { key: 'day', title: 'Касса дня' }] : []
+      }
       // «Касса дня» (шаг 3Б) — наличные в ящике за день: деньги всей клиники, как выручка клиники (сервер: seesAllDoctors)
       const subs: Sub[] = [{ key: 'money', title: 'Деньги' }, { key: 'day', title: 'Касса дня' }, { key: 'earnings', title: 'Мой заработок' }, { key: 'analytics', title: 'Аналитика' },
         { key: 'expenses', title: 'Расходы' }, { key: 'debtors', title: 'Должники' }, { key: 'gifts', title: 'Сертификаты' }, { key: 'salary', title: 'Зарплата' },
         { key: 'report', title: 'Приёмы за месяц' }, { key: 'month', title: 'Отчёт за месяц' }]
       // «Мой заработок» — у врача со своим креслом (заработок других врачей руководитель смотрит из «Зарплаты» —
-      // «Как видит врач»). «Касса дня» и «Отчёт за месяц» (2026-12-05) —
-      // деньги всей клиники, руководителю и платформе (сервер: Staff.seesAllDoctors)
+      // «Как видит врач»). «Отчёт за месяц» (2026-12-05) —
+      // деньги всей клиники, руководителю и платформе (сервер: Staff.seesAllDoctors); «Касса дня» — ещё и регистратуре
       return subs
-        .filter((s) => (s.key !== 'earnings' || seesOwnEarnings(me)) && ((s.key !== 'day' && s.key !== 'month') || seesAllMoney(me))
+        .filter((s) => (s.key !== 'earnings' || seesOwnEarnings(me)) && (s.key !== 'day' || seesCashDay(me)) && (s.key !== 'month' || seesAllMoney(me))
           // «Сертификаты» (V465) — продают регистратура и руководитель (сервер: как «Внести аванс»)
           && (s.key !== 'gifts' || takesAdvance(me)))
     }

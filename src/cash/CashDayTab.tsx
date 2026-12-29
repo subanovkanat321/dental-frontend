@@ -28,7 +28,8 @@ const signed = (n: number) => (n < 0 ? `−${somText(-n)}` : somText(n))
 /**
  * «Касса → Касса дня» (шаг 3Б): наличные в ящике за выбранный день — остаток на начало, приход по способам (в ящик —
  * только наличные), расходы из кассы, внесение и изъятие, остаток на конец. Считает сервер (GET /api/cash-day);
- * руководитель вписывает остаток, записывает внесение/изъятие с причиной, закрывает и открывает день.
+ * руководитель вписывает остаток, записывает внесение/изъятие с причиной, закрывает и открывает день. Регистратура — у неё
+ * ящик — видит день, вечером пересчитывает наличные и закрывает; остальное за неё не делает и сервер (403).
  */
 export function CashDayTab({ me }: { me: Me }) {
   const today = todayIn()
@@ -39,6 +40,7 @@ export function CashDayTab({ me }: { me: Me }) {
     queryFn: () => unwrap(api.GET('/api/cash-day', { params: { query: { day } } })),
   })
   const admin = Boolean(me.admin)
+  const closes = admin || Boolean(me.reception)
   const [form, setForm] = useState<Kind | 'OPENING' | null>(null)
   const [expense, setExpense] = useState(false)
   const [printing, setPrinting] = useState(false)
@@ -135,10 +137,10 @@ export function CashDayTab({ me }: { me: Me }) {
                 'Открыть день снова? Можно будет исправить внесения, изъятия и остаток, потом закройте день ещё раз.', { ok: 'Открыть день' })
                 .then((ok) => ok && reopen.mutate())}>Открыть день</button>}
             </div>
-          ) : admin && (
+          ) : closes && (
             <>
               {/* Понятные действия с подписью «когда» вместо «Внесение / Изъятие» (2026-11-20, просьба владельца) */}
-              <div className="cash-day-actions" role="group" aria-label="Действия с кассой">
+              {admin && <div className="cash-day-actions" role="group" aria-label="Действия с кассой">
                 <button type="button" className="cash-act" onClick={() => setForm('IN')}>
                   <span className="cash-act-title">+ Положить в кассу</span><span className="cash-act-hint">размен, деньги руководителя</span></button>
                 <button type="button" className="cash-act" onClick={() => setForm('OUT')}>
@@ -149,7 +151,7 @@ export function CashDayTab({ me }: { me: Me }) {
                   <button type="button" className="cash-act" onClick={() => setForm('OPENING')}>
                     <span className="cash-act-title">✎ Было утром</span><span className="cash-act-hint">исправить сумму на начало дня</span></button>
                 )}
-              </div>
+              </div>}
               <div className="cash-day-close">
                 <button type="button" className="btn primary" disabled={close.isPending} onClick={() => void ask(
                   `Закрыть кассу за ${docDate(`${day}T12:00:00Z`)}? В кассе должно быть ${signed(d.closingSom)} — пересчитайте наличные. Закрытый день не правят, пока руководитель не откроет его снова.`,

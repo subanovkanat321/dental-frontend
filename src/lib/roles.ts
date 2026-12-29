@@ -71,6 +71,14 @@ export function seesPatientMoney(me: Me): boolean {
   return Boolean(me.reception) || seesAllMoney(me) || me.doctorId != null
 }
 
+/**
+ * «Касса дня»: кто видит деньги всей клиники и регистратура (наличные в ящике — у неё). Врачи независимы — у каждого своя
+ * касса, регистратуре общей нет. На сервере — CashDayController.requireSees.
+ */
+export function seesCashDay(me: Me): boolean {
+  return seesAllMoney(me) || Boolean(me.reception && !me.clinic?.independentDoctors)
+}
+
 /** «Ждут оплаты на кассе» (/to-pay): только в клинике с регистратурой и тем, кому сервер его отдаст. */
 export function seesToPay(me: Me): boolean {
   return Boolean(me.reception || me.hasReception) && (Boolean(me.reception) || seesAllMoney(me) || me.doctorId != null)
@@ -101,6 +109,11 @@ export const PRICES_BY_HEAD = 'Цены и часы клиники меняет 
  */
 export function seesOwnEarnings(me: Me): boolean {
   return me.doctorId != null && !isAssistant(me)
+}
+
+/** «Я → Моя зарплата»: регистратура и ассистент без своего кресла (сервер: SalaryController /mine). */
+export function seesOwnSalary(me: Me): boolean {
+  return !me.platform && !me.admin && me.doctorId == null && (Boolean(me.reception) || isAssistant(me))
 }
 
 /**

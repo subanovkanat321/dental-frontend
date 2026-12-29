@@ -1,0 +1,13 @@
+/* «Моя зарплата» (#/me/salary): главная сумма крупно, рядом выплачено и остаток, ниже — строки «что · сколько» */
+.my-salary { display: grid; gap: 12px; max-width: 640px; }
+.my-salary h3 { margin: 8px 0 0; }
+.my-salary-sums { display: flex; flex-wrap: wrap; gap: 12px 28px; margin: 0; }
+.my-salary-sums .main { flex: 1 1 100%; }
+.my-salary-sums dt { color: var(--text-muted); font-size: 13px; }
+.my-salary-sums dd { margin: 2px 0 0; font: 700 18px/1.25 var(--display); }
+.my-salary-sums .main dd { font-size: 30px; }
+.my-salary-list { list-style: none; margin: 0; padding: 0; }
+.my-salary-list li { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.my-salary-list li:last-child { border-bottom: 0; }
+.my-salary-list b { white-space: nowrap; }
+.my-salary > .link { justify-self: start; min-height: 44px; }

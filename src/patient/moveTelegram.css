@@ -1,0 +1,9 @@
+/* «Сменить Telegram» в «Профиле» пациента: код крупный — его снимают камерой второго телефона */
+.move-telegram { display: grid; gap: 10px; justify-items: start; }
+.move-telegram.is-open { justify-items: stretch; padding-top: 12px; border-top: 1px solid var(--separator); }
+.move-telegram p, .move-telegram ol { margin: 0; }
+.move-telegram ol { padding-left: 20px; display: grid; gap: 6px; }
+.move-telegram-qr { display: grid; place-items: center; width: 184px; height: 184px; margin: 4px auto; padding: 8px; border: 1px solid var(--separator); border-radius: 14px; background: #FFFFFF; color: #4C6268; }
+.move-telegram-qr svg { display: block; width: 100%; height: 100%; }
+.move-telegram-link { display: block; padding: 12px 0; overflow-wrap: anywhere; font-size: 13px; }
+.move-telegram-done { margin: 0; color: var(--ok-ink); font-weight: 600; }

@@ -45,7 +45,7 @@ test('поле сразу с полным сообщением, которое �
   // Предпросмотр — ровно стандартный текст бота: адрес и подпись по одному разу
   const telegram = screen.getByRole('figure', { name: 'Telegram' })
   const bubble = telegram.querySelector('.reminder-bubble')!.textContent
-  expect(bubble).toBe('Здравствуйте, Айгуль! 👋 Напоминаем: завтра в 10:00 приём у стоматолога 🦷 Нажмите кнопку ниже: «Приду» или «Нужно перенести».'
+  expect(bubble).toBe('Здравствуйте, Айгуль! 👋 Напоминаем: 12.11.2026 10:00 приём у стоматолога 🦷 Нажмите кнопку ниже: «Приду» или «Нужно перенести».'
     + '\n📍 Адрес: Бишкек, ул. Тестовая 1\nСтоматология «Тест»')
   // В WhatsApp кнопок нет: {кнопки} пустая, вместо неё «Ответьте 1 — приду…»
   expect(screen.getByRole('figure', { name: 'WhatsApp' })).not.toHaveTextContent('Нажмите кнопку')
@@ -112,7 +112,7 @@ test('«Текст напоминания»: стандартный текст, 
   expect(field.value).toBe(FULL_RU)
   const telegram = screen.getByRole('figure', { name: 'Telegram' })
   // Стандартный текст бота — с «Нажмите кнопку ниже» и адресом с подписью
-  expect(telegram).toHaveTextContent('Здравствуйте, Айгуль! 👋 Напоминаем: завтра в 10:00 приём у стоматолога 🦷 Нажмите кнопку ниже')
+  expect(telegram).toHaveTextContent('Здравствуйте, Айгуль! 👋 Напоминаем: 12.11.2026 10:00 приём у стоматолога 🦷 Нажмите кнопку ниже')
   expect(telegram).toHaveTextContent('📍 Адрес: Бишкек, ул. Тестовая 1')
   expect(telegram).toHaveTextContent('👍 Приду')
 
@@ -122,7 +122,7 @@ test('«Текст напоминания»: стандартный текст, 
   field.setSelectionRange(9, 9)
   await userEvent.click(within(screen.getByRole('group', { name: 'Вставить переменную' })).getByRole('button', { name: '＋ когда' }))
   expect(field.value).toBe('Ждём вас {когда} у врача {врач}.')
-  expect(telegram).toHaveTextContent('Ждём вас завтра в 10:00 у врача Айгерим Садыкова.')
+  expect(telegram).toHaveTextContent('Ждём вас 12.11.2026 10:00 у врача Айгерим Садыкова.')
   const whatsapp = screen.getByRole('figure', { name: 'WhatsApp' })
   expect(whatsapp).toHaveTextContent('Ответьте 1 — приду, 2 — перенести.')
   expect(whatsapp).toHaveTextContent('https://t.me/test_bot?start=c_test')
@@ -143,7 +143,7 @@ test('«Напоминание о приёме»: для справки — по
   expect(within(others).getByRole('figure', { name: 'За 2 часа до приёма' }))
     .toHaveTextContent('⏰ Ждём вас сегодня в 10:00 на приёме у стоматолога 😊 📍 Адрес: Бишкек, ул. Тестовая 1')
   expect(within(others).getByRole('figure', { name: 'Повторное напоминание' }))
-    .toHaveTextContent('Здравствуйте, Айгуль! 👋 Ещё раз напоминаем о приёме у стоматолога 🦷 🗓 Завтра, 10:00 👨‍⚕️ Врач:')
+    .toHaveTextContent('Здравствуйте, Айгуль! 👋 Ещё раз напоминаем о приёме у стоматолога 🦷 🗓 12.11.2026 10:00 👨‍⚕️ Врач:')
 })
 
 test('неизвестная переменная — ошибка и сохранить нельзя; без {когда} — предупреждение', async () => {
@@ -182,7 +182,7 @@ test('«Вернуть стандартный текст» — сохраняе�
   expect(screen.getByRole('textbox', { name: 'Текст по-кыргызски' })).toHaveValue('')
   expect(screen.getByText('Кыргызоязычным пациентам уйдёт русский текст клиники.')).toBeInTheDocument()
   // Пусто по-кыргызски — бот шлёт русский текст клиники, и {когда} по-русски
-  expect(screen.getByRole('figure', { name: 'Telegram' })).toHaveTextContent('Ждём завтра в 10:00')
+  expect(screen.getByRole('figure', { name: 'Telegram' })).toHaveTextContent('Ждём 12.11.2026 10:00')
   expect(screen.getByRole('figure', { name: 'Telegram' })).toHaveTextContent('👍 Келем')
 
   await userEvent.click(screen.getByRole('button', { name: 'Русский' }))

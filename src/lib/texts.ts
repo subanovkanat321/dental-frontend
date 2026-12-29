@@ -162,7 +162,7 @@ export const REPLY_LINE = 'Ответьте 1 — приду, 2 — перене
 /** Что из /api/settings нужно для напоминания: подпись, бот и свой текст клиники с её данными. */
 export type ReminderSettings = Partial<Pick<Schemas['SettingsControllerSettings'],
   'clinicSignature' | 'botUrl' | 'reminderTemplate' | 'clinicName' | 'clinicAddress' | 'clinicPhone' | 'paymentDetails'
-  | 'depositPayUrl' | 'reminderContact' | 'doctorPhones' | 'clinicMapUrl'>>
+  | 'depositPayUrl' | 'reminderContact' | 'doctorPhones' | 'clinicMapUrl' | 'clinicInstagram'>>
 
 /**
  * Чей телефон в сообщении о приёме — то же правило, что ClinicLinks.contactFor бэкенда (V252): «Номер в напоминаниях» =
@@ -191,6 +191,9 @@ export function contactLines(settings?: ReminderSettings | null, template?: stri
   if (phone && !(template && usesVariable(template, 'телефон'))) lines.push(`📞 Телефон: ${phone}`)
   const map = settings?.clinicMapUrl?.trim()
   if (map) lines.push(`🗺 ${lang === 'ky' ? 'Кантип жетүү' : 'Как добраться'}: ${map}`)
+  // Instagram клиники — если она не вписала его в свой текст сама
+  const instagram = settings?.clinicInstagram?.trim()
+  if (instagram && !(template && /instagram/i.test(template))) lines.push(`📷 Instagram: ${instagram}`)
   return lines
 }
 
@@ -219,7 +222,7 @@ export function depositLines(a: ReminderAppointment, settings?: ReminderSettings
 }
 
 /**
- * {когда} в своём тексте — как у бота (Lang.when бэкенда): «сегодня в 10:00», «завтра в 10:00»
+ * Время в «Ждём вас» за 2 часа до приёма — как у бота (Lang.when бэкенда): «сегодня в 10:00», «завтра в 10:00»
  * или «понедельник, 26 октября, в 10:00».
  */
 export function whenAt(startAt: string, now = new Date()): string {
@@ -233,22 +236,12 @@ export function whenAt(startAt: string, now = new Date()): string {
   return `${date}, ${time}`
 }
 
-/** «Сегодня, 19:00», «Завтра, 10:00», «Понедельник, 26 октября, 10:00» — первой строкой карточки приёма. */
-function dayAt(startAt: string, now: Date, lang: 'ru' | 'ky'): string {
-  const day = dateOf(startAt)
-  const today = todayIn(now)
-  const time = timeOf(startAt)
-  if (lang === 'ky') {
-    if (day === today) return `Бүгүн, саат ${time}`
-    if (day === addDays(today, 1)) return `Эртең, саат ${time}`
-    const date = new Date(`${day}T00:00:00Z`)
-    return `${date.getUTCDate()}-${KY_MONTHS[date.getUTCMonth()]}, ${KY_WEEKDAYS[date.getUTCDay()]}, саат ${time}`
-  }
-  if (day === today) return `Сегодня, ${time}`
-  if (day === addDays(today, 1)) return `Завтра, ${time}`
-  const text = new Intl.DateTimeFormat('ru-RU', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long' })
-    .format(new Date(`${day}T00:00:00Z`))
-  return `${text.charAt(0).toUpperCase()}${text.slice(1)}, ${time}`
+/**
+ * «30.12.2026 11:30» — в напоминании о приёме (как Lang.stamp бэкенда; решение владельца 2026-12-29): сообщение читают и на
+ * следующий день, и «завтра» тогда значит уже другой день. Одинаково по-русски и по-кыргызски.
+ */
+export function stampAt(startAt: string): string {
+  return `${dateOf(startAt).split('-').reverse().join('.')} ${timeOf(startAt)}`
 }
 
 /**
@@ -257,7 +250,7 @@ function dayAt(startAt: string, now: Date, lang: 'ru' | 'ky'): string {
  * как ответить — каждый вариант своей строкой. Название клиники — в строке «где», поэтому подписи в конце нет.
  */
 function visitCard(a: ReminderAppointment, settings: ReminderSettings | null | undefined, doctor: string | null | undefined,
-  now: Date, lang: 'ru' | 'ky', repeat: boolean): string {
+  lang: 'ru' | 'ky', repeat: boolean): string {
   const ky = lang === 'ky'
   const guardian = a.patient.guardian?.fullName
   const greet = guardian ?? a.patient.fullName
@@ -272,11 +265,12 @@ function visitCard(a: ReminderAppointment, settings: ReminderSettings | null | u
     : guardian ? `${repeat ? 'Ещё раз напоминаем: з' : 'З'}апись ребёнка ${a.patient.fullName} к стоматологу 🦷`
       : repeat ? 'Ещё раз напоминаем о приёме у стоматолога 🦷' : 'Напоминаем о приёме у стоматолога 🦷'
   const facts = [
-    `🗓 ${dayAt(a.startAt, now, lang)}`,
+    `🗓 ${stampAt(a.startAt)}`,
     doctor ? `👨‍⚕️ ${ky ? 'Дарыгер' : 'Врач'}: ${doctor}` : null,
     where ? `📍 ${where}` : null,
     map ? `🗺 Карта: ${map}` : null,
     phone ? `📞 ${phone}` : null,
+    settings?.clinicInstagram ? `📷 Instagram: ${settings.clinicInstagram}` : null,
     ...depositLines(a, settings, lang),
   ].filter(Boolean)
   const reply = ky ? 'Цифра менен жооп бериңиз:\n1 — келем\n2 — жылдыруу керек' : 'Ответьте цифрой:\n1 — приду\n2 — перенести'
@@ -297,8 +291,7 @@ function visitCard(a: ReminderAppointment, settings: ReminderSettings | null | u
  * У ребёнка с представителем (V164) пишем представителю (как PatientReminders бэкенда): «Здравствуйте, Айгуль!
  * Запись ребёнка Аружан: …»; в своём тексте {имя} — имя представителя, первой строкой «👶 Запись ребёнка Аружан».
  */
-export function reminderText(a: ReminderAppointment, settings?: ReminderSettings | null, doctor?: string | null,
-  now = new Date()): string {
+export function reminderText(a: ReminderAppointment, settings?: ReminderSettings | null, doctor?: string | null): string {
   const template = settings?.reminderTemplate?.trim()
   const botUrl = settings?.botUrl
   const signature = settings?.clinicSignature
@@ -307,9 +300,9 @@ export function reminderText(a: ReminderAppointment, settings?: ReminderSettings
   const address = settings?.clinicAddress?.trim() ? `📍 Адрес: ${settings.clinicAddress.trim()}` : null
   const guardian = a.patient.guardian?.fullName
   const greet = guardian ?? a.patient.fullName
-  if (!template) return visitCard(a, settings, doctor, now, 'ru', false)
+  if (!template) return visitCard(a, settings, doctor, 'ru', false)
   const filled = applyTemplate(template, {
-    имя: greet, когда: whenAt(a.startAt, now), врач: doctor, услуга: a.serviceName,
+    имя: greet, когда: stampAt(a.startAt), врач: doctor, услуга: a.serviceName,
     клиника: settings?.clinicName, адрес: settings?.clinicAddress, телефон: settings?.clinicPhone, бот: botUrl,
     // {кнопки} — подсказка про кнопки бота; в WhatsApp кнопок нет, вместо неё строка «Ответьте 1 — приду…» ниже
     кнопки: '',
@@ -325,9 +318,6 @@ export function reminderText(a: ReminderAppointment, settings?: ReminderSettings
   return usesVariable(template, 'бот') ? text : invite(text)
 }
 
-const KY_MONTHS = ['январь', 'февраль', 'март', 'апрель', 'май', 'июнь', 'июль', 'август', 'сентябрь', 'октябрь', 'ноябрь', 'декабрь']
-const KY_WEEKDAYS = ['жекшемби', 'дүйшөмбү', 'шейшемби', 'шаршемби', 'бейшемби', 'жума', 'ишемби']
-
 /**
  * Повторное напоминание в WhatsApp/SMS (уже напоминали) — другим текстом, чтобы пациент не получил то же
  * сообщение дважды; как PatientReminders.repeatText бэкенда (reminder.repeat). Всегда системный текст:
@@ -336,8 +326,8 @@ const KY_WEEKDAYS = ['жекшемби', 'дүйшөмбү', 'шейшемби',
  * на бота — как у первого.
  */
 export function repeatReminderText(a: ReminderAppointment, settings?: ReminderSettings | null, doctor?: string | null,
-  now = new Date(), lang: 'ru' | 'ky' = 'ru'): string {
-  return visitCard(a, settings, doctor, now, lang, true)
+  lang: 'ru' | 'ky' = 'ru'): string {
+  return visitCard(a, settings, doctor, lang, true)
 }
 
 /** «⏰ Ждём вас» за 2 часа до приёма — soon.text бэкенда (SoonReminders); клиника его не меняет. */

@@ -1,6 +1,6 @@
 import { howToPay, STANDARD_DEBT } from './debt'
 import { applyTemplate, brokenBraces, DEBT_VARIABLES, unknownVariables, usesVariable } from './reminderTemplate'
-import { appointmentPhone, forAppointment, quoteClinic, reminderText, soonText, whenAt } from './texts'
+import { appointmentPhone, forAppointment, quoteClinic, reminderText, repeatReminderText, soonText, stampAt, whenAt } from './texts'
 
 /**
  * Те же примеры, что ReminderTemplateTests бэкенда: бот и WhatsApp из CRM собирают текст одинаково.
@@ -51,48 +51,53 @@ describe('напоминание в WhatsApp/SMS', () => {
     clinicAddress: 'Бишкек, ул. Тестовая 1', clinicPhone: '+996 555 000 000',
   }
 
-  test('{когда} — как у бота', () => {
+  test('{когда} — число и время, как у бота; «Ждём вас» — словами', () => {
+    expect(stampAt('2026-12-30T05:30:00Z')).toBe('30.12.2026 11:30')
     expect(whenAt(tomorrow10, now)).toBe('завтра в 10:00')
     expect(whenAt('2026-11-03T04:00:00Z', now)).toBe('сегодня в 10:00')
     expect(whenAt('2026-11-09T04:00:00Z', now)).toBe('понедельник, 9 ноября, в 10:00')
   })
 
   test('без своего текста — карточка: о чём, по строке на факт (когда, врач, где, карта, телефон), как ответить, ссылка на бота', () => {
-    expect(reminderText(a, { ...settings, clinicMapUrl: 'https://2gis.kg/bishkek/geo/1' }, 'Асель', now)).toBe([
+    expect(reminderText(a, { ...settings, clinicMapUrl: 'https://2gis.kg/bishkek/geo/1' }, 'Асель')).toBe([
       'Здравствуйте, Айгуль! 👋', 'Напоминаем о приёме у стоматолога 🦷', '',
-      '🗓 Завтра, 10:00', '👨‍⚕️ Врач: Асель', '📍 Стоматология «Тест», Бишкек, ул. Тестовая 1', '🗺 Карта: https://2gis.kg/bishkek/geo/1',
+      '🗓 04.11.2026 10:00', '👨‍⚕️ Врач: Асель', '📍 Стоматология «Тест», Бишкек, ул. Тестовая 1', '🗺 Карта: https://2gis.kg/bishkek/geo/1',
       '📞 +996 555 000 000', '', 'Ответьте цифрой:', '1 — приду', '2 — перенести', '',
       '📲 Записываться самим и получать напоминания можно в Telegram: https://t.me/test_bot?start=c_test',
     ].join('\n'))
     // Чего нет в «О клинике» и врача нет — строк нет; пациенту из бота ссылка не нужна
     expect(reminderText({ ...a, patient: { fullName: 'Айгуль', telegram: true } },
-      { clinicName: 'Стоматология «Тест»' }, null, new Date('2026-11-03T06:00:00Z'))).toBe(
-      'Здравствуйте, Айгуль! 👋\nНапоминаем о приёме у стоматолога 🦷\n\n🗓 Завтра, 10:00\n📍 Стоматология «Тест»\n\nОтветьте цифрой:\n1 — приду\n2 — перенести')
-    // Дальний день — днём недели и датой
-    expect(reminderText(a, settings, null, new Date('2026-10-30T06:00:00Z'))).toContain('🗓 Среда, 4 ноября, 10:00')
+      { clinicName: 'Стоматология «Тест»' }, null)).toBe(
+      'Здравствуйте, Айгуль! 👋\nНапоминаем о приёме у стоматолога 🦷\n\n🗓 04.11.2026 10:00\n📍 Стоматология «Тест»\n\nОтветьте цифрой:\n1 — приду\n2 — перенести')
+    // Instagram из «О клинике» — строкой; в своём тексте — тоже, если клиника не вписала его сама
+    const instagram = { ...settings, clinicInstagram: 'https://instagram.com/test.kg' }
+    expect(reminderText(a, instagram, null)).toContain('\n📞 +996 555 000 000\n📷 Instagram: https://instagram.com/test.kg\n\nОтветьте')
+    expect(repeatReminderText(a, instagram, null, 'ky')).toContain('🗓 04.11.2026 10:00\n')
+    expect(reminderText(a, { ...instagram, reminderTemplate: 'Ждём {когда}' })).toContain('\n📷 Instagram: https://instagram.com/test.kg\n')
+    expect(reminderText(a, { ...instagram, reminderTemplate: 'Ждём {когда}. Наш Instagram: test.kg' })).not.toContain('📷')
   })
 
   test('свой текст: подстановка, «Ответьте 1…», подпись и ссылка на бота отдельной строкой', () => {
-    expect(reminderText(a, { ...settings, reminderTemplate: '{имя}, ждём вас {когда} у врача {врач} ({услуга}).' }, 'Асель Маратовна', now))
-      .toBe('Айгуль, ждём вас завтра в 10:00 у врача Асель Маратовна (Чистка).\nОтветьте 1 — приду, 2 — перенести.\n📍 Адрес: Бишкек, ул. Тестовая 1\n📞 Телефон: +996 555 000 000\nСтоматология «Тест»'
+    expect(reminderText(a, { ...settings, reminderTemplate: '{имя}, ждём вас {когда} у врача {врач} ({услуга}).' }, 'Асель Маратовна'))
+      .toBe('Айгуль, ждём вас 04.11.2026 10:00 у врача Асель Маратовна (Чистка).\nОтветьте 1 — приду, 2 — перенести.\n📍 Адрес: Бишкек, ул. Тестовая 1\n📞 Телефон: +996 555 000 000\nСтоматология «Тест»'
         + '\n\n📲 Записываться самим и получать напоминания можно в Telegram: https://t.me/test_bot?start=c_test')
   })
 
   test('полный стандартный текст из редактора в WhatsApp: {кнопки} пусто, адрес и подпись по разу', () => {
     const full = 'Здравствуйте, {имя}! 👋 Напоминаем: {когда} приём у стоматолога 🦷 {кнопки}\n📍 Адрес: {адрес}\n{клиника}'
-    expect(reminderText({ ...a, patient: { fullName: 'Айгуль', telegram: true } }, { ...settings, reminderTemplate: full }, null, now))
-      .toBe('Здравствуйте, Айгуль! 👋 Напоминаем: завтра в 10:00 приём у стоматолога 🦷\n📍 Адрес: Бишкек, ул. Тестовая 1\nСтоматология «Тест»'
+    expect(reminderText({ ...a, patient: { fullName: 'Айгуль', telegram: true } }, { ...settings, reminderTemplate: full }, null))
+      .toBe('Здравствуйте, Айгуль! 👋 Напоминаем: 04.11.2026 10:00 приём у стоматолога 🦷\n📍 Адрес: Бишкек, ул. Тестовая 1\nСтоматология «Тест»'
         + '\nОтветьте 1 — приду, 2 — перенести.\n📞 Телефон: +996 555 000 000')
   })
 
   test('{клиника} и {бот} в тексте — подпись и ссылку не дублируем; пациенту из бота ссылка не нужна', () => {
     const own = { ...settings, reminderTemplate: 'Ждём {когда}. {клиника}\nОтветить в Telegram: {бот}' }
-    expect(reminderText(a, own, null, now)).toBe('Ждём завтра в 10:00. Стоматология «Тест»\nОтветить в Telegram: https://t.me/test_bot?start=c_test'
+    expect(reminderText(a, own, null)).toBe('Ждём 04.11.2026 10:00. Стоматология «Тест»\nОтветить в Telegram: https://t.me/test_bot?start=c_test'
       + '\nОтветьте 1 — приду, 2 — перенести.\n📍 Адрес: Бишкек, ул. Тестовая 1\n📞 Телефон: +996 555 000 000')
     // {адрес} в тексте — отдельной строкой не дублируем
-    expect(reminderText(a, { ...settings, reminderTemplate: 'Ждём {когда}, {адрес}' }, null, now)).not.toContain('📍')
-    expect(reminderText({ ...a, patient: { fullName: 'Айгуль', telegram: true } }, { ...settings, reminderTemplate: 'Ждём {когда}' }, null, now))
-      .toBe('Ждём завтра в 10:00\nОтветьте 1 — приду, 2 — перенести.\n📍 Адрес: Бишкек, ул. Тестовая 1\n📞 Телефон: +996 555 000 000\nСтоматология «Тест»')
+    expect(reminderText(a, { ...settings, reminderTemplate: 'Ждём {когда}, {адрес}' }, null)).not.toContain('📍')
+    expect(reminderText({ ...a, patient: { fullName: 'Айгуль', telegram: true } }, { ...settings, reminderTemplate: 'Ждём {когда}' }, null))
+      .toBe('Ждём 04.11.2026 10:00\nОтветьте 1 — приду, 2 — перенести.\n📍 Адрес: Бишкек, ул. Тестовая 1\n📞 Телефон: +996 555 000 000\nСтоматология «Тест»')
   })
 })
 
@@ -118,10 +123,9 @@ test('«Номер в напоминаниях»: клиники по умолч
   expect(soonText('2026-10-23T06:00:00Z', forAppointment({ ...clinic, reminderContact: 'DOCTOR' }, 1), new Date('2026-10-23T03:00:00Z')))
     .toContain('позвоните, пожалуйста: +996 700 123 456')
   const a = { startAt: '2026-10-24T04:00:00Z', patient: { fullName: 'Айгуль', telegram: true } }
-  expect(reminderText(a, forAppointment({ ...clinic, reminderContact: 'DOCTOR', reminderTemplate: 'Ждём {когда}. {телефон}' }, 1), null,
-    new Date('2026-10-23T03:00:00Z'))).toContain('Ждём завтра в 10:00. +996 700 123 456')
+  expect(reminderText(a, forAppointment({ ...clinic, reminderContact: 'DOCTOR', reminderTemplate: 'Ждём {когда}. {телефон}' }, 1), null)).toContain('Ждём 24.10.2026 10:00. +996 700 123 456')
   // Стандартный текст: «📞 Телефон:» — номер врача приёма, если так выбрано, и не клиники
-  const std = reminderText(a, forAppointment({ ...clinic, reminderContact: 'DOCTOR' }, 1), null, new Date('2026-10-23T03:00:00Z'))
+  const std = reminderText(a, forAppointment({ ...clinic, reminderContact: 'DOCTOR' }, 1), null)
   expect(std).toContain('📞 +996 700 123 456')
   expect(std).not.toContain('+996 555 000 000')
 })

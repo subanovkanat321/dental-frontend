@@ -29,6 +29,7 @@ import { useItemsList } from '../layout/itemPages'
 import { getWaApp, isAndroid, setWaApp, type WaApp } from '../lib/whatsappApp'
 import { useVisitLayout, VISIT_LAYOUTS } from '../lib/visitLayout'
 import { MyStatsPage } from '../more/MyStats'
+import { MySalaryPage } from '../more/MySalary'
 import { ClinicGoalsPage } from '../more/DoctorGoals'
 
 // Экраны пунктов — своими чанками: список «Настроек» открывается сразу (~10 КБ вместо ~110 КБ),
@@ -126,6 +127,7 @@ const RENDER: Record<string, (title: string) => Render> = {
   // «Выйти на всех устройствах» — внизу «Моего профиля» (обычный «Выйти» — в блоке «Я»)
   profile: () => (me, back) => <ProfilePage me={me} onBack={back} footer={<LogoutSection />} />,
   appearance: (t) => (_me, back) => <AppearancePage title={t} onBack={back} />,
+  salary: (t) => (_me, back) => <div className="settings mine-page"><SubHeader title={t} onBack={back} /><MySalaryPage /></div>,
   stats: (t) => (me, back) => <div className="settings mine-page"><SubHeader title={t} onBack={back} /><MyStatsPage me={me} /></div>,
   goals: (t) => (_me, back) => <div className="settings mine-page"><SubHeader title={t} onBack={back} /><ClinicGoalsPage /></div>,
   notifications: (t) => (_me, back) => <div className="settings mine-page"><SubHeader title={t} onBack={back} /><Notifications /></div>,

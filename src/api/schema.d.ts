@@ -3540,6 +3540,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/web/patient-telegram-move/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["status_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/web/logout": {
         parameters: {
             query?: never;
@@ -4221,7 +4237,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["status_1"];
+        post: operations["status_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4267,7 +4283,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["status_2"];
+        get: operations["status_3"];
         put?: never;
         post: operations["start_2"];
         delete: operations["logout_1"];
@@ -7092,6 +7108,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patient/telegram-move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["start_5"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patient/relatives": {
         parameters: {
             query?: never;
@@ -7149,7 +7181,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["status_3"];
+        post: operations["status_4"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7885,7 +7917,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["start_5"];
+        post: operations["start_6"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7901,7 +7933,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["start_6"];
+        post: operations["start_7"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8109,7 +8141,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["status_4"];
+        post: operations["status_5"];
         delete?: never;
         options?: never;
         head?: never;
@@ -8237,7 +8269,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["status_5"];
+        post: operations["status_6"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10497,7 +10529,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch: operations["status_6"];
+        patch: operations["status_7"];
         trace?: never;
     };
     "/web/l/own/clients/{id}": {
@@ -10651,7 +10683,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["status_7"];
+        get: operations["status_8"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10667,7 +10699,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["status_8"];
+        get: operations["status_9"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10955,7 +10987,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["status_9"];
+        get: operations["status_10"];
         put?: never;
         post?: never;
         delete?: never;
@@ -10987,7 +11019,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["status_10"];
+        get: operations["status_11"];
         put?: never;
         post?: never;
         delete?: never;
@@ -11916,6 +11948,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["qr_3"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/salaries/mine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["mine_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13723,7 +13771,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["mine_5"];
+        get: operations["mine_6"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13963,7 +14011,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["mine_6"];
+        get: operations["mine_7"];
         put?: never;
         post?: never;
         delete?: never;
@@ -14027,7 +14075,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["mine_7"];
+        get: operations["mine_8"];
         put?: never;
         post?: never;
         delete?: never;
@@ -14731,7 +14779,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["mine_8"];
+        get: operations["mine_9"];
         put?: never;
         post?: never;
         delete?: never;
@@ -20734,6 +20782,14 @@ export interface components {
             paid: boolean;
             reported: boolean;
         };
+        PatientTelegramMoveControllerAsk: {
+            nonce?: string;
+        };
+        PatientTelegramMoveControllerStatus: {
+            /** @enum {string} */
+            state: "WAITING" | "MOVED" | "CANCELLED" | "FAILED" | "EXPIRED";
+            reason?: string;
+        };
         ProblemDetail: {
             /** Format: uri */
             type?: string;
@@ -22826,6 +22882,12 @@ export interface components {
             /** Format: int64 */
             patientId: number;
             patientName?: string;
+        };
+        PatientTelegramMoveControllerStarted: {
+            link: string;
+            nonce: string;
+            /** Format: int64 */
+            secondsLeft: number;
         };
         PatientBookingControllerNewFamilyMember: {
             consent: boolean;
@@ -25766,6 +25828,7 @@ export interface components {
                 [key: string]: string;
             };
             clinicMapUrl?: string;
+            clinicInstagram?: string;
         };
         ServiceSuppliesCost: {
             /** Format: int64 */
@@ -25818,6 +25881,39 @@ export interface components {
             /** Format: int32 */
             secondsLeft: number;
             today?: components["schemas"]["TimesheetControllerArrivalView"][];
+        };
+        SalaryCalculatorOwnPayment: {
+            /** Format: date */
+            paidOn: string;
+            /** Format: int64 */
+            amountSom: number;
+        };
+        SalaryCalculatorOwnSalary: {
+            /** Format: int64 */
+            telegramId: number;
+            month?: string;
+            position: string;
+            noTerms: boolean;
+            /** Format: int64 */
+            baseSom: number;
+            byTimesheet: boolean;
+            /** Format: int32 */
+            workedDays?: number;
+            /** Format: int32 */
+            normDays?: number;
+            /** Format: int64 */
+            baseAccruedSom: number;
+            percent: number;
+            percentOf?: string;
+            /** Format: int64 */
+            percentSom: number;
+            /** Format: int64 */
+            earnedSom: number;
+            /** Format: int64 */
+            paidSom: number;
+            /** Format: int64 */
+            leftSom: number;
+            payments: components["schemas"]["SalaryCalculatorOwnPayment"][];
         };
         PatientReferralsInviter: {
             /** Format: int64 */
@@ -37689,6 +37785,32 @@ export interface operations {
             };
         };
     };
+    status_1: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Dental-Web"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PatientTelegramMoveControllerAsk"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientTelegramMoveControllerStatus"];
+                };
+            };
+        };
+    };
     logout: {
         parameters: {
             query?: never;
@@ -39022,7 +39144,7 @@ export interface operations {
             };
         };
     };
-    status_1: {
+    status_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -39129,7 +39251,7 @@ export interface operations {
             };
         };
     };
-    status_2: {
+    status_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -44810,6 +44932,26 @@ export interface operations {
             };
         };
     };
+    start_5: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientTelegramMoveControllerStarted"];
+                };
+            };
+        };
+    };
     addRelative: {
         parameters: {
             query?: never;
@@ -44884,7 +45026,7 @@ export interface operations {
             };
         };
     };
-    status_3: {
+    status_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -46116,7 +46258,7 @@ export interface operations {
             };
         };
     };
-    start_5: {
+    start_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -46136,7 +46278,7 @@ export interface operations {
             };
         };
     };
-    start_6: {
+    start_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -46498,7 +46640,7 @@ export interface operations {
             };
         };
     };
-    status_4: {
+    status_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -46772,7 +46914,7 @@ export interface operations {
             };
         };
     };
-    status_5: {
+    status_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -51192,7 +51334,7 @@ export interface operations {
             };
         };
     };
-    status_6: {
+    status_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -51551,7 +51693,7 @@ export interface operations {
             };
         };
     };
-    status_7: {
+    status_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -51571,7 +51713,7 @@ export interface operations {
             };
         };
     };
-    status_8: {
+    status_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -51960,7 +52102,7 @@ export interface operations {
             };
         };
     };
-    status_9: {
+    status_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -52020,7 +52162,7 @@ export interface operations {
             };
         };
     };
-    status_10: {
+    status_11: {
         parameters: {
             query?: never;
             header?: never;
@@ -53348,6 +53490,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TimesheetControllerQrView"];
+                };
+            };
+        };
+    };
+    mine_5: {
+        parameters: {
+            query: {
+                month: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalaryCalculatorOwnSalary"];
                 };
             };
         };
@@ -55884,7 +56048,7 @@ export interface operations {
             };
         };
     };
-    mine_5: {
+    mine_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -56206,7 +56370,7 @@ export interface operations {
             };
         };
     };
-    mine_6: {
+    mine_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -56306,7 +56470,7 @@ export interface operations {
             };
         };
     };
-    mine_7: {
+    mine_8: {
         parameters: {
             query?: {
                 doctorId?: number;
@@ -57261,7 +57425,7 @@ export interface operations {
             };
         };
     };
-    mine_8: {
+    mine_9: {
         parameters: {
             query?: never;
             header?: never;

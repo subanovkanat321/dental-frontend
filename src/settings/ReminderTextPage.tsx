@@ -5,7 +5,7 @@ import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { useSettings } from '../api/settings'
 import { SaveBar } from '../layout/SaveBar'
 import { applyTemplate, templateProblems, usesVariable, VARIABLES, type Variable } from '../lib/reminderTemplate'
-import { appointmentPhone, forAppointment, reminderText, repeatReminderText, soonText, type ReminderSettings } from '../lib/texts'
+import { appointmentPhone, forAppointment, reminderText, repeatReminderText, soonText, stampAt, type ReminderSettings } from '../lib/texts'
 import { addDays, todayIn } from '../lib/time'
 import { useDirty } from '../lib/unsaved'
 import { SubHeader } from './SubHeader'
@@ -55,8 +55,9 @@ function normalize(text: string): string {
 
 const NAMES = VARIABLES.map(([name]) => name)
 
-/** Вымышленный пациент предпросмотра: завтра в 10:00. */
-const SAMPLE = { name: 'Айгуль', service: 'Осмотр и консультация', when: { ru: 'завтра в 10:00', ky: 'эртең саат 10:00' } }
+/** Вымышленный пациент предпросмотра: завтра в 10:00 по Бишкеку. */
+const SAMPLE = { name: 'Айгуль', service: 'Осмотр и консультация' }
+const sampleAt = () => `${addDays(todayIn(), 1)}T04:00:00Z`
 
 /**
  * Свой шаблон из поля: пусто или полный стандартный — null (стандартный текст). Кыргызский стандартный при своём русском
@@ -70,7 +71,7 @@ function own(lang: Lang, text: string, standard: string, ownRu: string | null = 
 
 /**
  * Что пришлёт бот (как PatientReminders.reminderText бэкенда): свой ky → он; нет — свой русский
- * (и {когда} по-русски); нет и его — стандартный. Адрес строкой — если нет {адрес}, подпись — если
+ * (и «Адрес» по-русски); нет и его — стандартный. Адрес строкой — если нет {адрес}, подпись — если
  * нет {клиника}. {бот} в боте пустой.
  */
 function botPreview(lang: Lang, ru: string | null, ky: string | null, s: ReminderSettings, doctor: string): string {
@@ -80,7 +81,7 @@ function botPreview(lang: Lang, ru: string | null, ky: string | null, s: Reminde
   // Стандартный — тот же полный шаблон, что в поле: адрес и подпись в нём уже есть, второй раз не дописываются
   const template = own ?? standardTemplate(lang, s)
   const values: Partial<Record<Variable, string | null | undefined>> = {
-    имя: SAMPLE.name, когда: SAMPLE.when[textLang], врач: doctor, услуга: SAMPLE.service,
+    имя: SAMPLE.name, когда: stampAt(sampleAt()), врач: doctor, услуга: SAMPLE.service,
     клиника: s.clinicName, адрес: s.clinicAddress, телефон: s.clinicPhone, кнопки: BUTTONS_HINT[textLang], бот: '',
   }
   let text = applyTemplate(template, values)
@@ -139,11 +140,11 @@ function Editor({ me, settings }: { me: Me; settings: Settings }) {
   // Неизвестная переменная или незакрытая скобка в любом из двух текстов: сервер всё равно не сохранит (422)
   const invalid = templateProblems(texts.ru, NAMES).invalid || templateProblems(texts.ky, NAMES).invalid
   const serverError = save.error && (save.error.fieldErrors.reminderTemplate ?? save.error.fieldErrors.reminderTemplateKy ?? save.error.message)
-  const tomorrow10 = `${addDays(todayIn(), 1)}T04:00:00Z` // 10:00 по Бишкеку
+  const tomorrow10 = sampleAt()
   const whatsapp = reminderText({ startAt: tomorrow10, serviceName: SAMPLE.service, patient: { fullName: SAMPLE.name, telegram: false } },
     { ...preview, reminderTemplate: ru ?? undefined }, doctor)
   const values: Record<string, string | null | undefined> = {
-    имя: SAMPLE.name, когда: SAMPLE.when[lang], врач: doctor, услуга: SAMPLE.service,
+    имя: SAMPLE.name, когда: stampAt(tomorrow10), врач: doctor, услуга: SAMPLE.service,
     клиника: preview.clinicName, адрес: preview.clinicAddress, телефон: preview.clinicPhone, кнопки: BUTTONS_HINT[lang], бот: 't.me/…',
   }
 
@@ -172,6 +173,7 @@ function Editor({ me, settings }: { me: Me; settings: Settings }) {
                 <p className="reminder-bubble">{botPreview(lang, ru, ky, preview, doctor)}</p>
                 <div className="reminder-buttons" aria-hidden="true">
                   {BUTTONS[lang].map((b) => <span key={b}>{b}</span>)}
+                  {settings.clinicInstagram && <span className="is-wide">📷 Instagram: @{settings.clinicInstagram.split('/').pop()}</span>}
                 </div>
               </figure>
               <figure className="reminder-preview" aria-label="WhatsApp">

@@ -116,7 +116,7 @@ test('уже напоминали — «Уже напоминали: сегод�
   await pickContact(panel, 'Напомнить о приёме в WhatsApp')
   await waitForSlow(() => expect(opened).toHaveLength(1))
   const text = decodeURIComponent(opened[0]!)
-  expect(text).toContain('Ещё раз напоминаем о приёме у стоматолога 🦷\n\n🗓 Сегодня, 23:30\n👨‍⚕️ Врач: ')
+  expect(text).toContain('Ещё раз напоминаем о приёме у стоматолога 🦷\n\n🗓 11.11.2026 23:30\n👨‍⚕️ Врач: ')
   expect(text).toContain('Ответьте цифрой:\n1 — приду\n2 — перенести')
   await waitForSlow(() => expect(calls).toEqual(['opened']))
   vi.restoreAllMocks()
@@ -210,7 +210,7 @@ test('свой текст напоминания клиники — в WhatsApp:
   const panel = screen.getByRole('complementary', { name: 'Карточка приёма' })
   await pickContact(panel, 'Напомнить о приёме в WhatsApp')
   const text = decodeURIComponent(opened[0]!)
-  expect(text).toMatch(/Бакыт М\., ждём вас (сегодня|завтра) в 23:30: Айгерим Садыкова, Чистка\. Стоматология «Тест»\nОтветьте 1 — приду, 2 — перенести\./)
+  expect(text).toMatch(/Бакыт М\., ждём вас 11\.11\.2026 23:30: Айгерим Садыкова, Чистка\. Стоматология «Тест»\nОтветьте 1 — приду, 2 — перенести\./)
   // {клиника} в тексте — подпись второй раз не ставим
   expect(text.split('Стоматология «Тест»')).toHaveLength(2)
   expect(text).toContain('📲 Записываться самим и получать напоминания можно в Telegram: https://t.me/test_bot?start=c_test')

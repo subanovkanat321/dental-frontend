@@ -169,7 +169,8 @@ export function sectionHowto(me: Me, page: Page): StorySet[] {
   }
   if (page === 'cash') {
     // Страница «Кассы» есть только у тех, кто видит деньги (nav.ts: без денег у «Кассы» нет подразделов); ассистенту — нет
-    if (!has(me, 'cash') || subsOf('cash', me).length === 0) return []
+    // Регистратуре — два подраздела («К оплате», «Касса дня») без страницы раздела: и историй нет
+    if (!has(me, 'cash') || subsOf('cash', me).length <= 2) return []
     const all = seesAllMoney(me)
     const sets: StorySet[] = [
       {
