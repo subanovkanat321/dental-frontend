@@ -7,7 +7,7 @@ import type { Schemas } from '../../api/client'
 import { LabInvite } from '../../lab/LabInvite'
 import { labInvite } from '../../lib/labInvite'
 import { addDays, somNumber, todayIn } from '../../lib/time'
-import { fakeLab, LAB_TOKEN, labClient, labMenu, labOrder, openLab, plain, warmLab, workRow } from '../../test/lab'
+import { fakeLab, LAB_TOKEN, labClient, labMenu, labOrder, labPrice, openLab, plain, warmLab, workRow } from '../../test/lab'
 import { server } from '../../test/server'
 import { waitForSlow } from '../../test/wait'
 
@@ -362,4 +362,13 @@ test('Клиника ещё не ответила — видно в её кар�
   await user.click(await screen.findByRole('button', { name: 'Связать' }))
   expect(await screen.findByText(/видит ваши заказы у себя в Tish/)).toBeInTheDocument()
   expect(calls).toEqual(['unlink', 'aa11'])
+})
+
+test('Сервер ещё прежней версии и не прислал «свои цены» клиники — «Новый заказ» открывается и считает по прайсу', async () => {
+  const old = { ...labClient(), prices: undefined as never }
+  fakeLab({ own: { clients: [old], prices: [labPrice('Коронка', 6000)] } })
+  const { user } = openLab('#/orders/new?client=3')
+  await user.click(await screen.findByRole('button', { name: 'Коронка' }))
+  expect(await screen.findByRole('button', { name: 'Сохранить' })).toBeEnabled()
+  expect([...document.querySelectorAll('input')].map((i) => plain(`${i.value} ${i.placeholder}`)).join(' ')).toContain('6 000')
 })
