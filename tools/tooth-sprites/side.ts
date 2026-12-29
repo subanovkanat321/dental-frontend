@@ -121,9 +121,38 @@ function toothGeometry(fdi: number, meshes: Map<string, RealMesh>, pose: Pose = 
   const canals = findCanals(at, geo.getIndex()!.array, sign, jaw, crown, root)
   const tooth: Tooth = {
     neck, tip: round(neck - (sign * crown) / MM), hw: round(width / 2 / MM), edge: [round((-DIP * ARC[pos]!) / MM), round(ARC[pos]! / MM)],
-    roots: canals.map((c) => c.role), canals: canals.map((c) => c.line.map(([x, y]) => draw(x, y))), outline: '',
+    roots: canals.map((c) => c.role), canals: spreadCanals(canals.map((c) => c.line.map(([x, y]) => draw(x, y)))), outline: '',
   }
   return { geo, tooth, jaw }
+}
+
+/** Ближе этого, единицы рисунка, две линии каналов сливаются в одну. */
+const CANAL_GAP = 3
+
+/**
+ * Корни спереди и сзади (премоляр, верхние моляры) на рисунке почти совпадают — и каналы сливались бы в одну линию. Раздвигаем:
+ * порядок слева направо — по средней точке канала, от устья к верхушке зазор набирается плавно.
+ */
+function spreadCanals(lines: Pt[][]): Pt[][] {
+  const xAt = (line: Pt[], y: number) => {
+    const i = line.findIndex((p, k) => k > 0 && (p[1] - y) * (line[k - 1]![1] - y) <= 0)
+    if (i < 0) return Math.abs(line[0]![1] - y) < Math.abs(line.at(-1)![1] - y) ? line[0]![0] : line.at(-1)![0]
+    const [a, b] = [line[i - 1]!, line[i]!]
+    return a[1] === b[1] ? a[0] : a[0] + ((b[0] - a[0]) * (y - a[1])) / (b[1] - a[1])
+  }
+  const mean = (line: Pt[]) => line.reduce((sum, p) => sum + p[0], 0) / line.length
+  const order = lines.map((_, i) => i).sort((a, b) => mean(lines[a]!) - mean(lines[b]!))
+  return lines.map((line, own) => line.map(([, y], k) => {
+    const gap = CANAL_GAP * smooth(0, 0.4, k / (line.length - 1))
+    const xs = order.map((i) => xAt(lines[i]!, y))
+    for (let pass = 0; pass < 12; pass++) {
+      for (let i = 1; i < xs.length; i++) {
+        const push = (gap - (xs[i]! - xs[i - 1]!)) / 2
+        if (push > 0) { xs[i - 1]! -= push; xs[i]! += push }
+      }
+    }
+    return [round(xs[order.indexOf(own)]!), y]
+  }))
 }
 
 type Slice = { x: number; z: number; area: number; loop: Pt[]; up: Slice | null; down: Slice[]; h: number }
