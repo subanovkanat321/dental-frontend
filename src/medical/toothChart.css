@@ -117,7 +117,8 @@
 .sd-bg { fill: var(--sunken); }
 .surface-diagram.photo .sd-seg { fill: transparent; stroke: rgb(255 255 255 / .85); stroke-width: 1.5; }
 .surface-diagram.photo [data-on] > .sd-seg { fill: var(--sd-on); fill-opacity: .62; stroke: #FFFFFF; }
-.surface-diagram.photo .sd-letter { fill: var(--text); stroke: rgb(255 255 255 / .9); stroke-width: 3.5px; paint-order: stroke; }
+/* Буквы лежат на белом зубе — тёмные в обеих темах */
+.surface-diagram.photo .sd-letter { fill: #0F2A30; stroke: rgb(255 255 255 / .9); stroke-width: 3.5px; paint-order: stroke; }
 .surface-diagram.photo [data-on] > .sd-letter { fill: #FFFFFF; stroke: rgb(0 0 0 / .35); }
 .surface-diagram.photo [role=button]:hover > .sd-seg { stroke: var(--accent); stroke-width: 2.5; }
 .surface-diagram.photo { width: 150px; height: 150px; }
@@ -133,7 +134,7 @@
 .canal-ready { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .canal-ready > .hint { flex: 0 0 auto; margin-right: 4px; }
 .canal-ready .chip { min-height: 44px; min-width: 56px; padding: 0 12px; border: 1px solid var(--line-strong); background: var(--card); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
-.canal-ready .chip[aria-pressed=true] { border-color: var(--primary); background: var(--primary-soft); color: var(--primary-ink); }
+.canal-ready .chip[aria-pressed=true] { border-color: var(--accent); background: var(--accent-soft); color: var(--text); }
 
 /* Каналы с рабочей длиной (V332): строка на канал — название, РДЗ, мастер-файл, ×; ориентир — второй строкой.
    Телефон: поля 44px и шрифт 16px (iPhone не приближает), цифры — tabular, чтобы длины стояли столбиком. */
@@ -165,6 +166,7 @@
   .canal-ref-add { display: none; }
 }
 .canal-error { grid-column: 1 / -1; margin: 0; }
+@media (max-width: 480px) { .canal-ready > .hint { flex-basis: 100%; } }
 
 /* Чипы выбранных зубов «14 ✕ 13 ✕ 12 ✕» и «＋ Услуга на выбранные» (2026-12-09) */
 .tooth-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
