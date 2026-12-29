@@ -1,5 +1,5 @@
 import { LOWER_ROW, UPPER_ROW } from '../../medical/dentition'
-import { isUpperJaw, SPRITE_META, spriteScale, spriteShape } from '../../medical/toothSprites'
+import { isUpperJaw, toothArt } from '../../medical/toothSprites'
 import { shadeColor } from './labShades'
 import { shownTeeth, type LabJaw } from './labTeethCodes'
 
@@ -68,7 +68,7 @@ export function jawOf(teeth: readonly number[]): LabJaw | 'both' {
 const EDGE = 3
 const GAP = 9
 /** Половина ширины коронки на рисунке: соседние касаются, как во рту. */
-const half = (n: number) => SPRITE_META[spriteShape(n)].hw * spriteScale(n)
+const half = (n: number) => toothArt(n).hw * toothArt(n).scale
 
 export interface Span { from: number; to: number; teeth: { n: number; at: number }[] }
 

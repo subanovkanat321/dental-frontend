@@ -1,8 +1,8 @@
 import { lazy, Suspense, useId, useState, type CSSProperties } from 'react'
 
 import { hasWebGL } from '../../atlas/webgl'
-import { ImplantScrew, Sprite } from '../../medical/ToothGlyph'
-import { isMirrored, isUpperJaw, spriteIndex, SPRITE_META, spriteScale, spriteShape, useSpritesOk } from '../../medical/toothSprites'
+import { crownPath, CX, FAR, fixture, level, METAL, type Side } from '../../medical/toothShape'
+import { isMirrored, isUpperJaw, toothArt, useTeethOk } from '../../medical/toothSprites'
 import type { LinkLang } from '../linkPage'
 import { shownTeeth } from './labTeethCodes'
 import { drawnWorks, layout, segments, WORK_COLOR, type DrawnWork, type TeethWork } from './labTeethModel'
@@ -76,7 +76,7 @@ function CloseUp({ lang, works }: { lang: LinkLang; works: DrawnWork[] }) {
 const H = 72
 /** Зубы одной челюсти: подряд — вплотную, через пропуск — с зазором. */
 function JawStrip({ groups, work: w }: { groups: number[][]; work: DrawnWork }) {
-  const ok = useSpritesOk()
+  const ok = useTeethOk()
   const id = useId().replace(/[^a-zA-Z0-9]/g, '')
   const upper = isUpperJaw(groups[0]![0]!)
   const { spans, width } = layout(groups)
@@ -95,35 +95,36 @@ function JawStrip({ groups, work: w }: { groups: number[][]; work: DrawnWork }) 
   )
 }
 
-/** Зуб с будущей работой: картинка из 3D-атласа, поверх — сама работа, обрезанная по форме зуба. */
+/** Зуб с будущей работой: та же картинка, что в карте зубов, поверх — сама работа, обрезанная по форме зуба. */
 function Tooth({ id, n, at, work: { look, color, pontics }, sprite }: { id: string; n: number; at: number; work: DrawnWork; sprite: boolean }) {
-  const shape = spriteShape(n)
-  const m = SPRITE_META[shape]
-  const upper = isUpperJaw(n)
-  const scale = spriteScale(n)
-  // Коронка: от шейки до чуть дальше кончика
-  const top = upper ? m.neck : m.tip - 3, height = Math.abs(m.tip - m.neck) + 3
-  const at01 = (f: number) => m.neck + (m.tip - m.neck) * f
-  const implant = look === 'implant'
+  const art = toothArt(n)
+  const { neck, tip, hw, scale, edge: [mid, arc] } = art
+  const s: Side = { art, dir: isUpperJaw(n) ? 1 : -1 }
+  const high = Math.abs(tip - neck)
+  const crown = crownPath(s)
+  const implant = look === 'implant' ? fixture(s) : null
   const floating = look === 'denture' || pontics.includes(n)
   const fill = color ?? WORK_COLOR
   const whole = !['tray', 'ortho', 'veneer', 'inlay'].includes(look)
   return (
-    <g transform={`translate(${at} ${H / 2}) scale(${isMirrored(n) ? -scale : scale} ${scale}) translate(${-m.cx} ${-H / 2})`} data-tooth={n} data-pontic={pontics.includes(n) || undefined}>
+    <g transform={`translate(${at} ${H / 2}) scale(${isMirrored(n) ? -scale : scale} ${scale}) translate(${-CX} ${-H / 2})`} data-tooth={n} data-pontic={pontics.includes(n) || undefined}>
       <defs>
-        <mask id={`m${id}`} maskUnits="userSpaceOnUse" x="0" y="0" width="40" height={H} style={{ maskType: 'alpha' }}><Sprite index={spriteIndex(shape)} /></mask>
-        <clipPath id={`k${id}`}><rect x="0" y={top} width="40" height={height} /></clipPath>
-        {implant && <linearGradient id={`g${id}`} x1="0" x2="1" y1="0" y2="0"><stop offset="0" stopColor="#5F7378" /><stop offset=".35" stopColor="#fff" /><stop offset=".6" stopColor="#C5D0D3" /><stop offset="1" stopColor="#5F7378" /></linearGradient>}
+        <clipPath id={`t${id}`}><path d={art.outline + FAR} /></clipPath>
+        <clipPath id={`k${id}`}><path d={crown} /></clipPath>
+        {implant && <linearGradient id={`g${id}`}>{METAL.real.map((c, i) => <stop key={i} offset={[0, 0.3, 0.58, 1][i]} stopColor={c} />)}</linearGradient>}
       </defs>
-      {implant && <ImplantScrew m={m} gradient={`g${id}`} />}
-      {sprite ? <g clipPath={implant || floating ? `url(#k${id})` : undefined}><Sprite index={spriteIndex(shape)} /></g>
-        : <rect className="lt-plain" x={m.cx - m.hw} y={Math.min(m.neck, m.tip)} width={m.hw * 2} height={Math.abs(m.tip - m.neck)} rx={5} />}
-      <g className={sprite ? 'lt-paint' : undefined} mask={sprite ? `url(#m${id})` : undefined} clipPath={`url(#k${id})`}>
-        {whole && <rect x="0" y={top} width="40" height={height} fill={fill} />}
-        {look === 'veneer' && <ellipse className="lt-edge" cx={m.cx} cy={at01(0.55)} rx={m.hw * 0.86} ry={Math.abs(m.tip - m.neck) * 0.47} fill={fill} />}
-        {look === 'inlay' && <ellipse className="lt-edge" cx={m.cx} cy={at01(0.95)} rx={m.hw * 0.66} ry={Math.abs(m.tip - m.neck) * 0.36} fill={fill} />}
+      {implant && <g data-part="implant"><path className="lt-screw" d={implant.body} fill={`url(#g${id})`} /><path className="lt-thread" d={implant.threads} /></g>}
+      {sprite ? <g clipPath={implant || floating ? `url(#k${id})` : undefined}><image href={art.url} width="40" height={H} preserveAspectRatio="none" /></g>
+        : <rect className="lt-plain" x={CX - hw} y={Math.min(neck, tip)} width={hw * 2} height={high} rx={5} />}
+      <g className={sprite ? 'lt-paint' : undefined} clipPath={sprite ? `url(#t${id})` : undefined}>
+        <g clipPath={`url(#k${id})`}>
+          {whole && <path d={crown} fill={fill} />}
+          {look === 'veneer' && <ellipse className="lt-edge" cx={CX} cy={level(s, high * 0.55)} rx={hw * 0.86} ry={high * 0.47} fill={fill} />}
+          {look === 'inlay' && <ellipse className="lt-edge" cx={CX} cy={level(s, high * 0.95)} rx={hw * 0.66} ry={high * 0.36} fill={fill} />}
+        </g>
       </g>
-      {whole && !floating && <path className="lt-margin" d={`M${m.cx - m.hw} ${m.neck}Q${m.cx} ${m.neck + (upper ? 2.4 : -2.4)} ${m.cx + m.hw} ${m.neck}`} />}
+      {/* Уступ — по краю эмали, той же дугой, что и окрашенная коронка */}
+      {whole && !floating && <path className="lt-margin" d={`M${CX - hw} ${level(s, mid + arc)}Q${CX} ${level(s, mid - arc)} ${CX + hw} ${level(s, mid + arc)}`} />}
     </g>
   )
 }
