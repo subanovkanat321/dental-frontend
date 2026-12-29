@@ -2,6 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { lazy, Suspense, useState } from 'react'
 
 import { api, unwrap, type Schemas } from '../../api/client'
+import { ElasticMap } from '../../medical/ElasticMap'
+import { parseHooks } from '../../medical/elasticHooks'
 import { LineIcon } from '../../layout/LineIcon'
 import { todayIn } from '../../lib/time'
 import { dateYear, type Lang } from '../i18n'
@@ -84,6 +86,7 @@ function BracesCard({ c, many, t, lang }: { c: Card; many: boolean; t: CT; lang:
               <li key={i}>
                 <strong>{p.jaw ? `${w.jaw[p.jaw]}: ` : ''}{partTitle(p, lang)}</strong>
                 {partNote(p, lang) && <span className="pa-hint">{partNote(p, lang)}</span>}
+                {p.hooks && <><ElasticMap hooks={parseHooks(p.hooks)} mirror lang={lang} /><span className="pa-hint">{t('elasticHint')}</span></>}
                 <span className="pa-hint">{t('bracesSince', { date: dateYear(lang, p.placedOn) })} · {w.days(days)}</span>
               </li>
             )

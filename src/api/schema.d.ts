@@ -1172,6 +1172,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{patientId}/ortho/retention": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["retention"];
+        put: operations["saveRetention"];
+        post?: never;
+        delete: operations["removeRetention"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{patientId}/ortho/plan": {
         parameters: {
             query?: never;
@@ -18205,6 +18221,33 @@ export interface components {
             /** Format: date-time */
             examinedAt: string;
         };
+        OrthoRetentionRetentionRequest: {
+            /** Format: date */
+            removedOn?: string;
+            /** @enum {string} */
+            upper?: "BONDED" | "PLATE" | "ALIGNER";
+            /** @enum {string} */
+            lower?: "BONDED" | "PLATE" | "ALIGNER";
+        };
+        OrthoRetentionCheck: {
+            /** Format: int32 */
+            months: number;
+            /** Format: date */
+            day: string;
+            done: boolean;
+        };
+        OrthoRetentionRetention: {
+            /** Format: date */
+            removedOn: string;
+            /** @enum {string} */
+            upper?: "BONDED" | "PLATE" | "ALIGNER";
+            /** @enum {string} */
+            lower?: "BONDED" | "PLATE" | "ALIGNER";
+            checks: components["schemas"]["OrthoRetentionCheck"][];
+        };
+        OrthoRetentionView: {
+            retention?: components["schemas"]["OrthoRetentionRetention"];
+        };
         OrthoPlansPlanRequest: {
             /** Format: date */
             startedOn?: string;
@@ -22255,6 +22298,7 @@ export interface components {
             note?: string;
             /** Format: int64 */
             appointmentId?: number;
+            hooks?: string;
         };
         OrthoItemsItem: {
             /** Format: int64 */
@@ -22286,6 +22330,7 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             removedAt?: string;
+            hooks?: string;
         };
         OrthoItemsLog: {
             items: components["schemas"]["OrthoItemsItem"][];
@@ -22735,6 +22780,7 @@ export interface components {
             detail?: string;
             force?: string;
             side?: string;
+            hooks?: string;
         };
         PatientBracesPose: {
             /** Format: double */
@@ -28431,6 +28477,8 @@ export interface components {
             urgent: number;
             invitedAuto: boolean;
             guardianName?: string;
+            /** Format: int32 */
+            retentionMonths?: number;
         };
         ComebacksResult: {
             /** Format: int32 */
@@ -32120,6 +32168,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PerioCard"];
+                };
+            };
+        };
+    };
+    retention: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrthoRetentionView"];
+                };
+            };
+        };
+    };
+    saveRetention: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrthoRetentionRetentionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrthoRetentionView"];
+                };
+            };
+        };
+    };
+    removeRetention: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrthoRetentionView"];
                 };
             };
         };

@@ -3538,6 +3538,93 @@
         }
       }
     },
+    "/api/patients/{patientId}/ortho/retention" : {
+      "get" : {
+        "tags" : [ "ortho-controller" ],
+        "operationId" : "retention",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrthoRetentionView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "ortho-controller" ],
+        "operationId" : "saveRetention",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OrthoRetentionRetentionRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrthoRetentionView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "ortho-controller" ],
+        "operationId" : "removeRetention",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrthoRetentionView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/{patientId}/ortho/plan" : {
       "get" : {
         "tags" : [ "ortho-controller" ],
@@ -42612,6 +42699,68 @@
         },
         "required" : [ "bleeding", "depths", "examinedAt", "mobility", "number" ]
       },
+      "OrthoRetentionRetentionRequest" : {
+        "properties" : {
+          "removedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "upper" : {
+            "type" : "string",
+            "enum" : [ "BONDED", "PLATE", "ALIGNER" ]
+          },
+          "lower" : {
+            "type" : "string",
+            "enum" : [ "BONDED", "PLATE", "ALIGNER" ]
+          }
+        }
+      },
+      "OrthoRetentionCheck" : {
+        "properties" : {
+          "months" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "day" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "done" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "day", "done", "months" ]
+      },
+      "OrthoRetentionRetention" : {
+        "properties" : {
+          "removedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "upper" : {
+            "type" : "string",
+            "enum" : [ "BONDED", "PLATE", "ALIGNER" ]
+          },
+          "lower" : {
+            "type" : "string",
+            "enum" : [ "BONDED", "PLATE", "ALIGNER" ]
+          },
+          "checks" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/OrthoRetentionCheck"
+            }
+          }
+        },
+        "required" : [ "checks", "removedOn" ]
+      },
+      "OrthoRetentionView" : {
+        "properties" : {
+          "retention" : {
+            "$ref" : "#/components/schemas/OrthoRetentionRetention"
+          }
+        }
+      },
       "OrthoPlansPlanRequest" : {
         "properties" : {
           "startedOn" : {
@@ -52763,6 +52912,9 @@
           "appointmentId" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "hooks" : {
+            "type" : "string"
           }
         },
         "required" : [ "kind" ]
@@ -52831,6 +52983,9 @@
           "removedAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "hooks" : {
+            "type" : "string"
           }
         },
         "required" : [ "createdAt", "id", "kind", "placedOn" ]
@@ -53965,6 +54120,9 @@
             "type" : "string"
           },
           "side" : {
+            "type" : "string"
+          },
+          "hooks" : {
             "type" : "string"
           }
         },
@@ -68550,6 +68708,10 @@
           },
           "guardianName" : {
             "type" : "string"
+          },
+          "retentionMonths" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         },
         "required" : [ "invitedAuto", "invites", "patientId", "planSom", "telegram", "urgent" ]

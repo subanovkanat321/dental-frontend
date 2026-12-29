@@ -10,10 +10,13 @@ import {
   SIDES, SPRING_MATERIALS, SPRINGS, WIRE_MATERIALS,
   type Force, type Jaw, type Material, type OrthoItem, type OrthoKind, type OrthoLog, type Side, type Variant, type WireSize,
 } from './ortho'
+import { ElasticMap } from './ElasticMap'
+import { hooksText, parseHooks, toggleHook, usualHooks, type Hooks } from './elasticHooks'
 import { OrthoCephSection } from './OrthoCeph'
 import { OrthoExpanderSection } from './OrthoExpander'
 import { OrthoModelsSection } from './OrthoModels'
 import { OrthoPlanSection } from './OrthoPlan'
+import { OrthoRetentionSection } from './OrthoRetention'
 import { PhotoProtocolSection } from './PhotoProtocol'
 import './ortho.css'
 
@@ -71,6 +74,7 @@ export function OrthoBlock({ patientId, readOnly, hint, appointmentId, offered =
         <PhotoProtocolSection patientId={patientId} readOnly={readOnly} />
         <OrthoModelsSection patientId={patientId} readOnly={readOnly} />
         <OrthoCephSection patientId={patientId} readOnly={readOnly} />
+        <OrthoRetentionSection patientId={patientId} readOnly={readOnly} />
       </div>
       <OrthoHistory items={items} patientId={patientId} readOnly={readOnly} />
     </section>
@@ -161,6 +165,9 @@ function OrthoForm({ kind, patientId, items, appointmentId, onKind, onDone }: {
   const [detail, setDetail] = useState(kind === 'LIGATURE' ? last?.detail ?? '' : '')
   const [force, setForce] = useState<Force | ''>(last?.force ?? '')
   const [side, setSide] = useState<Side | ''>(last?.side ?? (kind === 'ELASTIC' ? 'BOTH' : ''))
+  // Свои зацепы врача; null — обычная схема выбранной тяги
+  const [ownHooks, setOwnHooks] = useState<Hooks | null>(null)
+  const hooks = ownHooks ?? usualHooks(variant, side)
   const [note, setNote] = useState('')
   const [placedOn, setPlacedOn] = useState(todayIn())
 
@@ -182,6 +189,7 @@ function OrthoForm({ kind, patientId, items, appointmentId, onKind, onDone }: {
         detail: detail.trim() || undefined,
         force: force || undefined, side: side || undefined,
         note: note.trim() || undefined,
+        hooks: kind === 'ELASTIC' ? hooksText(hooks) || undefined : undefined,
       },
     })),
     onSuccess: (fresh) => {
@@ -200,6 +208,7 @@ function OrthoForm({ kind, patientId, items, appointmentId, onKind, onDone }: {
     setDetail(last.detail ?? '')
     setForce(last.force ?? '')
     setSide(last.side ?? '')
+    setOwnHooks(last.hooks ? parseHooks(last.hooks) : null)
   }
   const error = save.error ? Object.values(save.error.fieldErrors)[0] ?? save.error.message : null
   /** Группа кнопок-вариантов с подписью сверху («Размер», «Сила»…): без подписи «1/8″» и «Средние» непонятно, к чему. */
@@ -277,10 +286,16 @@ function OrthoForm({ kind, patientId, items, appointmentId, onKind, onDone }: {
       )}
       {kind === 'ELASTIC' && (
         <>
-          {chips('Резинки', ELASTICS, variant, setVariant, false, 'Тяга')}
+          {chips('Резинки', ELASTICS, variant, (v) => { setVariant(v); setOwnHooks(null) }, false, 'Тяга')}
           {chips('Размер резинок', ELASTIC_SIZES.map((s) => [s, `${s}″`] as [string, string]), size, setSize, true, 'Размер')}
           {chips('Сила', FORCES, force, setForce)}
-          {chips('Сторона', SIDES, side, setSide)}
+          {chips('Сторона', SIDES, side, (v) => { setSide(v); setOwnHooks(null) })}
+          {variant && side && (
+            <div className="ortho-group">
+              <span className="ortho-caption">За какие зубы цеплять. Нажмите на зуб, чтобы поменять: пациент увидит эту схему</span>
+              <ElasticMap hooks={hooks} onToggle={(tooth) => setOwnHooks(toggleHook(hooks, tooth))} />
+            </div>
+          )}
           <label className="field"><span>Как носить</span>
             <input list="ortho-wearing" maxLength={60} value={detail} onChange={(e) => setDetail(e.target.value)} placeholder="Например, круглосуточно" />
             <datalist id="ortho-wearing">{['круглосуточно', 'только ночью', 'вечером и ночью', 'снимать во время еды'].map((c) => <option key={c} value={c} />)}</datalist>

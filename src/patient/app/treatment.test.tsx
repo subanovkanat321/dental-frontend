@@ -89,7 +89,7 @@ test('«Моё здоровье»: своя анкета и «Что-то изм
 
 test('«Мои брекеты»: что стоит сейчас простыми словами и сколько раз меняли дугу', async () => {
   const card = await braces({
-    active: [wire('2026-11-05', '16'), { kind: 'ELASTIC', placedOn: '2026-11-05', variant: 'CLASS_II', detail: 'круглосуточно', force: 'LIGHT', side: 'BOTH' }],
+    active: [wire('2026-11-05', '16'), { kind: 'ELASTIC', placedOn: '2026-11-05', variant: 'CLASS_II', detail: 'круглосуточно', force: 'LIGHT', side: 'BOTH', hooks: '13-46,23-36' }],
     wires: [wire('2026-11-05', '16'), wire('2026-10-01', '14')],
   })
   expect(within(card).getByText(/Дуга 16, круглая/)).toBeInTheDocument()
