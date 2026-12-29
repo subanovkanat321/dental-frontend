@@ -11,7 +11,7 @@ import { patchJson, sendSite } from '../web'
 import { appText } from './labAppTexts'
 import { LabClinicPage, LabClinics } from './LabClinics'
 import { LabContext, useLab, type Act, type LabContextValue, type Toast } from './labContext'
-import { allWorks, holds, isLab, making, orderPath, unfinished, whenOf, withStage, type LabData, type Work } from './labData'
+import { allWorks, holds, isLab, making, orderPath, rightsOf, unfinished, whenOf, withStage, type LabData, type Work } from './labData'
 import { finishStages } from './labFinish'
 import { OwnBlank, TishBlank } from './LabBlank'
 import { LabHome } from './LabHome'
@@ -61,6 +61,7 @@ export function LabApp({ lang, onLang, data, offline, load, patch, onLogout }: {
   const route = labRoute(hash)
   const today = todayIn()
   const lab = isLab(data.cabinet)
+  const can = rightsOf(data.cabinet)
   const works = useMemo(() => allWorks(data.cabinet, data.own), [data.cabinet, data.own])
 
   useScroll(hash)
@@ -114,7 +115,7 @@ export function LabApp({ lang, onLang, data, offline, load, patch, onLogout }: {
     await load()
     return ok
   }
-  const value: LabContextValue = { lang, tr, data, works, lab, today, busy, reload: load, act, move, toast: setToast, go, kept }
+  const value: LabContextValue = { lang, tr, data, works, lab, can, today, busy, reload: load, act, move, toast: setToast, go, kept }
 
   const { support } = data.cabinet
   /** Команда Tish уходит из чужого кабинета: вход самой лаборатории в этом браузере не трогаем, поэтому и не спрашиваем. */
@@ -136,9 +137,9 @@ export function LabApp({ lang, onLang, data, offline, load, patch, onLogout }: {
       { page: 'orders', tone: 'orders', label: tr('orders'), badge: late, bad: true },
       { page: 'clinics', tone: 'clinics', label: tr('clinics') },
       { page: 'team', tone: 'team', label: tr('team'), badge: data.techs.reduce((n, t) => n + t.proposed, 0) },
-      { page: 'money', tone: 'money', label: tr('money') },
-      { page: 'prices', tone: 'prices', label: tr('prices') },
-      { page: 'page', tone: 'page', label: tr('myPage') },
+      ...(can.money ? [{ page: 'money', tone: 'money', label: tr('money') }] as const : []),
+      ...(can.money && can.setup ? [{ page: 'prices', tone: 'prices', label: tr('prices') }] as const : []),
+      ...(can.setup ? [{ page: 'page', tone: 'page', label: tr('myPage') }] as const : []),
     ] as const : []),
     ...(data.cabinet.technician ? [{ page: 'mine', tone: 'mine', label: tr('mine'), badge: fresh }, { page: 'earned', tone: 'money', label: tr('earned') }] as const : []),
     { page: 'settings', tone: 'settings', label: tr('settings') },
@@ -148,8 +149,9 @@ export function LabApp({ lang, onLang, data, offline, load, patch, onLogout }: {
   const name = tech?.name ?? data.own.labName ?? data.cabinet.clinics[0]?.board.labName ?? tr('title')
   const about = tech?.labs.join(', ') || formatPhone(data.cabinet.labPhone)
   // Номер подтверждён, а работы ещё нет ни своей, ни чужой: всё равно показываем кабинет лаборатории с первыми шагами
-  const page = !lab && (route.page === 'home' || !items.some((i) => i.page === route.page) && route.page !== 'more' && !(route.page === 'orders' && route.kind)) ? data.cabinet.technician ? 'mine' : 'home' : route.page
-  if (lab && route.page === 'page' && route.kind === 'preview') {
+  const closed = lab && (['money', 'prices', 'page'] as const).some((p) => p === route.page) && !items.some((i) => i.page === route.page)
+  const page = closed ? 'home' : !lab && (route.page === 'home' || !items.some((i) => i.page === route.page) && route.page !== 'more' && !(route.page === 'orders' && route.kind)) ? data.cabinet.technician ? 'mine' : 'home' : route.page
+  if (lab && page === 'page' && route.kind === 'preview') {
     return <LabContext.Provider value={value}><Suspense fallback={<Loading className="site-message" />}><LabPagePreview /></Suspense></LabContext.Provider>
   }
   return (
@@ -186,7 +188,7 @@ function Screen({ route, items, name, about, onLogout, onLang }: { route: LabRou
       if (route.kind === 'own' && route.id != null) return route.blank ? <OwnBlank id={route.id} /> : <OwnOrderPage id={route.id} edit={route.edit ?? false} />
       if (route.kind === 'tish' && route.id != null && route.number != null) return route.blank ? <TishBlank labId={route.id} number={route.number} /> : <TishOrderPage labId={route.id} number={route.number} />
       return <LabOrders query={route.query} />
-    case 'clinics': return route.id != null && (route.kind === 'own' || route.kind === 'tish') ? <LabClinicPage kind={route.kind} id={route.id} prices={route.prices} /> : <LabClinics />
+    case 'clinics': return route.id != null && (route.kind === 'own' || route.kind === 'tish') ? <LabClinicPage kind={route.kind} id={route.id} prices={route.prices && rightsOf(data.cabinet).money} /> : <LabClinics />
     case 'team': return route.id == null ? <LabTeam /> : <TechPage id={route.id} />
     case 'money': return <LabMoney />
     case 'prices': return route.id == null ? <LabPrices /> : <LabPricePage id={route.id} />

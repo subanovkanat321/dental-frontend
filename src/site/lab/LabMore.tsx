@@ -8,7 +8,7 @@ import { LabPage } from './LabUi'
 
 /** «Ещё» на телефоне: чей кабинет, три числа и все разделы плитками. Язык и выход — в «Настройках». */
 export function LabMore({ items, name, about }: { items: NavItem[]; name: string; about: string }) {
-  const { tr, works, data, lab } = useLab()
+  const { tr, works, data, lab, can } = useLab()
   return (
     <LabPage title={tr('more')}>
       <a className="lab-card lab-profile" href="#/settings">
@@ -20,7 +20,7 @@ export function LabMore({ items, name, about }: { items: NavItem[]; name: string
         <div className="lab-card lab-sums">
           <span><strong className="num">{works.filter(making).length}</strong>{tr('tileWorking')}</span>
           <span><strong className="num">{works.filter((w) => w.stage === 'DONE').length}</strong>{tr('tileReady')}</span>
-          <span><strong className="num">{somText(data.own.money.dueSom)}</strong>{tr('tileOwed')}</span>
+          {can.money && <span><strong className="num">{somText(data.own.money.dueSom)}</strong>{tr('tileOwed')}</span>}
         </div>
       )}
       <LabNavTiles items={items.filter((i) => lab ? !['home', 'orders', 'clinics'].includes(i.page) : i.page !== 'mine' && i.page !== 'earned')} />

@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import type { Schemas } from '../../api/client'
 import { somNumber, somText } from '../../lib/time'
+import { useMoney } from './labContext'
 import { monthText, teamText } from './labTeamTexts'
 import { LabCard } from './LabUi'
 import type { LinkLang } from '../linkPage'
@@ -12,11 +13,12 @@ import type { LinkLang } from '../linkPage'
  */
 export function LabStats({ stats, lang }: { stats: Schemas['LabTeamViewsStats']; lang: LinkLang }) {
   const tr = teamText(lang)
+  const money = useMoney()
   const [picked, setPicked] = useState(stats.months.length - 1)
   const max = Math.max(...stats.months.map((m) => m.units))
   if (max <= 0) return null
   const month = stats.months[picked] ?? stats.months.at(-1)!
-  const words = (m: Schemas['LabTeamViewsMonth']) => `${monthText(lang, m.month)}: ${tr('unitsN', { n: somNumber(m.units) })} · ${somText(m.som)}`
+  const words = (m: Schemas['LabTeamViewsMonth']) => `${monthText(lang, m.month)}: ${tr('unitsN', { n: somNumber(m.units) })}${money ? ` · ${somText(m.som)}` : ''}`
   return (
     <LabCard title={tr('stats')}>
       {stats.done > 0 && (

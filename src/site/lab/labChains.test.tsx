@@ -13,7 +13,7 @@ afterEach(() => window.history.replaceState(null, '', '/'))
 
 type OrderTasks = Schemas['LabTeamViewsOrderTasks']
 const techs = [labTech({ id: 7, name: 'Азамат' }), labTech({ id: 8, name: 'Бакыт', phone: '996700000983' })]
-const choices = [{ id: 7, name: 'Азамат' }, { id: 8, name: 'Бакыт' }]
+const choices = [{ id: 7, name: 'Азамат', courier: false }, { id: 8, name: 'Бакыт', courier: false }]
 const agree = async (user: ReturnType<typeof openLab>['user'], name: string) => user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name }))
 
 test('Прайс → работа: готовая цепочка, ставка и техник, раздел; сохранили — в прайсе видно число этапов', async () => {
@@ -100,7 +100,7 @@ test('Заказ: путь работы — кто делает сейчас и 
 })
 
 test('Наряд без этапов: разложить по работе прайса, подходящая уже выбрана', async () => {
-  const works = [{ id: 31, name: 'Коронка металлокерамическая' }, { id: 32, name: 'Коронка циркониевая' }]
+  const works = [{ id: 31, name: 'Коронка металлокерамическая', courier: false }, { id: 32, name: 'Коронка циркониевая', courier: false }]
   fakeLab({ cabinet: { clinics: [tishClinic(5, 'Клиника-А', [{ number: 12, status: 'ACCEPTED' }])] }, techs, team: { techs: choices, works, unstaged: [{ line: 0, work: 'Коронка циркониевая 36, 37', priceId: 32 }] } })
   let body: unknown
   server.use(

@@ -5,6 +5,7 @@ import { DateInput } from '../../layout/DateInput'
 import { Select } from '../../layout/Select'
 import { SomInput } from '../../layout/SomInput'
 import { somText, todayIn } from '../../lib/time'
+import { useMoney } from './labContext'
 import { stageText } from './labStageTexts'
 import { teamText } from './labTeamTexts'
 import type { LinkLang } from '../linkPage'
@@ -23,17 +24,18 @@ function lastRate(rates: Rate[], techId: number | undefined, operation: string):
 
 /**
  * Отдать работу технику или поправить задание (was). Ставка подставляется прошлая — отдельного справочника цен нет; пока её не
- * трогали руками, она меняется вместе с техником и операцией.
+ * трогали руками, она меняется вместе с техником и операцией. delivery — курьеру (V583): что отвезти или забрать, без количества.
  */
-export function LabTaskForm({ lang, techs, rates, units: teeth, was, busy, onSave, onCancel }: {
-  lang: LinkLang; techs: Pick<Schemas['LabTeamViewsChoice'], 'id' | 'name'>[]; rates: Rate[]; units: number; was?: Schemas['LabTeamViewsTask']; busy: boolean
+export function LabTaskForm({ lang, techs, rates, units: teeth, was, busy, delivery = was?.kind === 'DELIVERY', onSave, onCancel }: {
+  lang: LinkLang; techs: Pick<Schemas['LabTeamViewsChoice'], 'id' | 'name'>[]; rates: Rate[]; units: number; was?: Schemas['LabTeamViewsTask']; busy: boolean; delivery?: boolean
   onSave: (draft: TaskDraft) => void; onCancel: () => void
 }) {
   const tr = teamText(lang)
   const list = useId()
+  const money = useMoney()
   const [techId, setTechId] = useState(was ? was.techId : techs[0]?.id)
-  const [operation, setOperation] = useState(was?.operation ?? '')
-  const [units, setUnits] = useState(String(was?.units ?? teeth))
+  const [operation, setOperation] = useState(was?.operation ?? (delivery ? tr('carry') : ''))
+  const [units, setUnits] = useState(String(was?.units ?? (delivery ? 1 : teeth)))
   const [typed, setTyped] = useState<string | null>(was && !was.proposed ? String(was.rateSom ?? '') : null)
   const [urgent, setUrgent] = useState(was?.urgent ?? false)
   // При правке показан действующий срок (свой или наряда): отправляем, только если его сменили, — иначе он отвязался бы от наряда
@@ -52,36 +54,37 @@ export function LabTaskForm({ lang, techs, rates, units: teeth, was, busy, onSav
       if (valid) onSave({ techId, operation: operation.trim() || undefined, units: n, rateSom: som ?? undefined, dueOn: due && due !== was?.dueOn ? due : undefined, urgent })
     }}>
       {was?.status !== 'DONE' && !was?.proposed && techs.length > 0 && (
-        <div className="field"><span>{tr('tech')}</span>
-          <Select aria-label={tr('tech')} locale={lang} value={techId ?? ''} onChange={(e) => setTechId(e.target.value === '' ? undefined : Number(e.target.value))}>
+        <div className="field"><span>{tr(delivery ? 'COURIER' : 'tech')}</span>
+          <Select aria-label={tr(delivery ? 'COURIER' : 'tech')} locale={lang} value={techId ?? ''} onChange={(e) => setTechId(e.target.value === '' ? undefined : Number(e.target.value))}>
             {free && <option value="">{stageText(lang)('anyone')}</option>}
             {techs.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </Select>
         </div>
       )}
+      {delivery && <div className="lab-flags">{(['carry', 'fetch', 'fetchCast'] as const).map((k) => <button key={k} type="button" className="btn small lab-chip" aria-pressed={operation === tr(k)} onClick={() => setOperation(tr(k))}>{tr(k)}</button>)}</div>}
       <label className="field"><span>{tr('operation')}</span>
         <input list={list} maxLength={60} value={operation} placeholder={tr('operationHint')} onChange={(e) => setOperation(e.target.value)} />
         <datalist id={list}>{operations.map((o) => <option key={o} value={o} />)}</datalist>
       </label>
-      <div className="lab-task-pair">
-        <label className="field"><span>{tr('units')}</span>
+      {(money || !delivery) && <div className={money && !delivery ? 'lab-task-pair' : undefined}>
+        {!delivery && <label className="field"><span>{tr('units')}</span>
           <input type="number" inputMode="numeric" min={1} max={99} value={units} onChange={(e) => setUnits(e.target.value)} />
-        </label>
-        <label className="field"><span>{tr('rate')}</span>
+        </label>}
+        {money && <label className="field"><span>{tr(delivery ? 'trip' : 'rate')}</span>
           <SomInput value={rate} max={7} onChange={setTyped} />
-        </label>
-      </div>
+        </label>}
+      </div>}
       {was?.status !== 'DONE' && (
         <div className="field"><span>{tr('due')}</span>
           <DateInput weekday locale={lang} aria-label={tr('due')} placeholder={tr('dueHint')} min={was?.dueOn && was.dueOn < today ? was.dueOn : today} value={due} onChange={(e) => setDue(e.target.value)} />
         </div>
       )}
       {was?.status !== 'DONE' && (
-        <label className="lab-urgent"><input type="checkbox" checked={urgent} onChange={(e) => setUrgent(e.target.checked)} /> <span>{tr('urgentHint')}</span></label>
+        <label className="lab-urgent"><input type="checkbox" checked={urgent} onChange={(e) => setUrgent(e.target.checked)} /> <span>{tr(delivery ? 'urgent' : 'urgentHint')}</span></label>
       )}
-      {valid && som != null && <p>{tr('total', { som: somText(som * n) })}</p>}
+      {money && !delivery && valid && som != null && <p>{tr('total', { som: somText(som * n) })}</p>}
       <div className="lab-task-actions">
-        <button type="submit" className="btn primary" disabled={busy || !valid}>{!was ? tr('give') : was.proposed ? tr('confirm') : tr('save')}</button>
+        <button type="submit" className="btn primary" disabled={busy || !valid}>{!was ? tr(delivery ? 'send' : 'give') : was.proposed ? tr('confirm') : tr('save')}</button>
         <button type="button" className="btn" onClick={onCancel}>{tr('cancel')}</button>
       </div>
     </form>

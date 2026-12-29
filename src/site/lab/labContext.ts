@@ -13,6 +13,9 @@ type Answer = { status: number; problem: SiteProblem | null }
 /** Действие, потом свежие данные; не вышло — почему, всплывающим сообщением. */
 export type Act = (run: () => Promise<Answer>) => Promise<boolean>
 
+/** owner — хозяин номера; setup — техники, прайс и страница; money — цены, оплаты, ставки и расходы. */
+export type Rights = { owner: boolean; setup: boolean; money: boolean }
+
 export type LabContextValue = {
   lang: LinkLang
   tr: AppText
@@ -20,6 +23,8 @@ export type LabContextValue = {
   works: Work[]
   /** false — вошёл техник, своей лаборатории у него нет */
   lab: boolean
+  /** Что можно вошедшему (V583 бэкенда): хозяин лаборатории может всё; сервер проверяет сам, здесь — только что показывать */
+  can: Rights
   today: string
   busy: boolean
   reload: () => Promise<void>
@@ -40,6 +45,9 @@ export function useLab(): LabContextValue {
   if (!value) throw new Error('LabContext пуст: экран кабинета нужно открывать внутри LabApp')
   return value
 }
+
+/** Показывать ли суммы: на страницах без входа (ссылка наряда) сервер лишнего не отдаёт сам. */
+export const useMoney = () => useContext(LabContext)?.can.money ?? true
 
 /** Черновик формы, который не пропадает, когда заглянули в другой раздел; undefined — черновика нет, показываем сохранённое. */
 export function useKept<T>(key: string): [T | undefined, (value: T | undefined) => void] {

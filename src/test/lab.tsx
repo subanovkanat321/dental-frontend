@@ -47,7 +47,7 @@ export const tishOrder = (over: Partial<Schemas['LabLinkViewsPage']> = {}): Sche
   works: [], rework: false, expiresAt: '2099-01-01T00:00:00Z', ...over,
 })
 
-export const labTech = (over: Partial<Tech> = {}): Tech => ({ id: 7, name: 'Азамат', phone: '996700000982', notified: false, open: 1, overdue: 0, dueSom: 0, noRate: 0, proposed: 0, done: 0, inTime: 0, ...over })
+export const labTech = (over: Partial<Tech> = {}): Tech => ({ id: 7, name: 'Азамат', phone: '996700000982', notified: false, open: 1, overdue: 0, dueSom: 0, noRate: 0, proposed: 0, done: 0, inTime: 0, role: 'TECHNICIAN', seesMoney: false, ...over })
 
 export const labTask = (over: Partial<Task> = {}): Task => ({
   id: 1, techId: 7, techName: 'Азамат', labId: 5, number: 12, clinicName: 'Клиника-А', work: 'Коронка 36', operation: 'Каркас', units: 3,
@@ -100,7 +100,7 @@ export type FakeLab = {
 export function fakeLab(over: { cabinet?: Partial<Cabinet>; own?: Partial<Own>; techs?: Tech[]; mine?: Partial<Schemas['LabTeamViewsMyTasks']>
   team?: Partial<Schemas['LabTeamViewsOrderTasks']>; money?: Schemas['LabClientViewsMoneyPage']; page?: Partial<Page>; files?: LabFile[]; talk?: Partial<Talk> } = {}): FakeLab {
   const state: FakeLab = {
-    cabinet: { labPhone: '996700000971', notified: true, technician: false, team: true, support: false, clinics: [], ...over.cabinet },
+    cabinet: { labPhone: '996700000971', notified: true, technician: false, team: true, support: false, role: 'OWNER', money: true, clinics: [], ...over.cabinet },
     own: { labName: 'Проба-Лаб', clients: [], orders: [], money: { dueSom: 0, monthSom: 0, workingSom: 0 }, payments: [], prices: [], ...over.own },
     techs: over.techs ?? [],
     mine: over.mine ? { labs: ['Проба-Лаб'], tasks: [], free: [], earnedSom: 0, payouts: [], stats: labStats(), ...over.mine } : null,
