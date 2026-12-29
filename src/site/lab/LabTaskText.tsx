@@ -1,6 +1,7 @@
 import type { Schemas } from '../../api/client'
 import { addDays, somText, todayIn } from '../../lib/time'
 import type { LinkLang } from '../linkPage'
+import { useMoney } from './labContext'
 import { stageText, taskTime } from './labStageTexts'
 import { dayText, teamText } from './labTeamTexts'
 
@@ -19,6 +20,7 @@ export function TaskText({ task, lang, title }: { task: LabTask; lang: LinkLang;
   const off = !task.live && task.status !== 'DONE'
   const active = !off && task.status !== 'DONE' && !task.waiting
   const today = todayIn()
+  const money = useMoney()
   const late = active && task.dueOn != null && task.dueOn < today
   const soon = active && (task.dueOn === today ? 'today' : task.dueOn === addDays(today, 1) ? 'tomorrow' : null)
   const time = off ? null : taskTime(lang, task)
@@ -37,7 +39,7 @@ export function TaskText({ task, lang, title }: { task: LabTask; lang: LinkLang;
       )}
       <span className="lab-board-work">{task.operation ? `${task.operation} · ${task.work}` : task.work}</span>
       <span className="hint">
-        {[task.proposed ? tr('unitsN', { n: task.units }) : task.amountSom == null ? tr('noSum') : task.units > 1 ? `${task.units} × ${somText(task.rateSom!)} = ${somText(task.amountSom)}` : somText(task.amountSom),
+        {[task.proposed ? tr('unitsN', { n: task.units }) : task.amountSom == null ? money && tr('noSum') : task.units > 1 ? `${task.units} × ${somText(task.rateSom!)} = ${somText(task.amountSom)}` : somText(task.amountSom),
           task.dueOn && tr('dueBy', { date: dayText(lang, task.dueOn) })].filter(Boolean).join(' · ')}
         {late && <span className="error"> · {tr('late')}</span>}
         {time && ` · ${time}`}

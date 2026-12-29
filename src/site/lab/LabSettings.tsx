@@ -8,11 +8,12 @@ import { getJson, sendSite, type Links } from '../web'
 import { useLab } from './labContext'
 import { LabIcon } from './LabIcon'
 import { LabInstallCard } from './LabInstall'
+import { teamText } from './labTeamTexts'
 import { LabCard, LabPage } from './LabUi'
 
 /** «Настройки» — только то, что лаборатория решает сама: подпись, уведомления, язык и выход. install — пришли за шагами установки: они первыми. */
 export function LabSettings({ install, onLogout, onLang }: { install: boolean; onLogout: () => void; onLang: (lang: LinkLang) => void }) {
-  const { lang, tr, data, lab, busy, act } = useLab()
+  const { lang, tr, data, lab, busy, act, can } = useLab()
   const { cabinet, own } = data
   const [support, setSupport] = useState<string | null>(null)
   useEffect(() => { void getJson<Links>('/web/links').then((r) => setSupport(r.data?.supportWhatsapp ?? null)) }, [])
@@ -21,7 +22,7 @@ export function LabSettings({ install, onLogout, onLang }: { install: boolean; o
       <div className="lab-cols is-even">
         <div className="lab-col">
           {install && !cabinet.support && <LabInstallCard />}
-          {lab && <LabCard title={tr('profile')}><LabName key={own.labName ?? ''} name={own.labName ?? ''} /></LabCard>}
+          {lab && can.setup && <LabCard title={tr('profile')}><LabName key={own.labName ?? ''} name={own.labName ?? ''} /></LabCard>}
           <LabCard title={tr('news')} hint={tr(lab ? 'newsLab' : 'newsTech')}>
             <div className="lab-setrow">
               <span className={cabinet.notified ? 'lab-stage is-DONE' : 'lab-stage is-SHIPPED'}>{tr(cabinet.notified ? 'on' : 'off')}</span>
@@ -31,7 +32,7 @@ export function LabSettings({ install, onLogout, onLang }: { install: boolean; o
           </LabCard>
         </div>
         <div className="lab-col">
-          <LabCard title={tr('account')} hint={lab ? tr('accountHint') : undefined}>
+          <LabCard title={tr('account')} hint={lab ? can.owner ? tr('accountHint') : teamText(lang)(cabinet.role as 'ADMIN' | 'MANAGER') : undefined}>
             <div className="lab-setrow">
               <strong className="num">{formatPhone(cabinet.labPhone)}</strong>
               <button type="button" className="btn" onClick={onLogout}><LabIcon name={cabinet.support ? 'back' : 'out'} size={18} />{tr(cabinet.support ? 'asTeamBack' : 'logout')}</button>

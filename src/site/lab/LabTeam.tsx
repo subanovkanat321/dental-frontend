@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import type { Schemas } from '../../api/client'
 import { phoneFromInput, phoneToInput } from '../../clinic/phone'
 import { PhoneInput } from '../../clinic/PhoneInput'
+import { Select } from '../../layout/Select'
 import { ask } from '../../lib/confirm'
 import { formatPhone, somText } from '../../lib/time'
 import { whatsappUrl } from '../../lib/texts'
@@ -21,11 +22,14 @@ import { getJson, patchJson, sendSite, type SiteProblem } from '../web'
 
 type Tech = Schemas['LabTeamViewsTech']
 type TechPageData = Schemas['LabTeamViewsTechPage']
+type Role = Tech['role']
+/** Входят в кабинет лаборатории, а не только в свои задания; заводит и меняет их только руководитель. */
+const isStaff = (role: Role) => role === 'ADMIN' || role === 'MANAGER'
 type Result = { status: number; problem: SiteProblem | null }
 
-/** «Техники» лаборатории (V554 бэкенда): кто сколько делает, что просрочено и сколько кому выплатить. */
+/** «Техники» лаборатории (V554 бэкенда), с V583 — и курьер, администратор, управляющий: кто сколько делает, что просрочено и сколько кому выплатить. */
 export function LabTeam() {
-  const { lang, tr, data, reload, go } = useLab()
+  const { lang, tr, data, reload, go, can } = useLab()
   const tt = teamText(lang)
   const [adding, setAdding] = useState(false)
   const techs = [...data.techs].sort((a, b) => b.open - a.open)
@@ -33,7 +37,7 @@ export function LabTeam() {
     setAdding(false)
     if (saved) void reload().then(() => go(techHref(saved.id)))
   }
-  const button = <button type="button" className="btn primary" onClick={() => setAdding(true)}><LabIcon name="plus" size={18} />{tt('add')}</button>
+  const button = can.setup && <button type="button" className="btn primary" onClick={() => setAdding(true)}><LabIcon name="plus" size={18} />{tt('add')}</button>
   return (
     <LabPage title={tr('team')} actions={techs.length > 0 && !adding && button}>
       {adding && <LabCard title={tt('add')} className="lab-narrow"><TechForm lang={lang} onDone={done} /></LabCard>}
@@ -41,8 +45,8 @@ export function LabTeam() {
       {techs.length > 0 && (
         <LabPeople people={techs.map((t) => ({
           key: String(t.id), href: techHref(t.id), name: t.name,
-          badge: t.proposed > 0 && <span className="lab-stage is-IN_WORK">{tr('waitN', { n: t.proposed })}</span>,
-          about: <><span>{t.open > 0 ? tr('load', { n: t.open }) : tr('free')}</span>{t.overdue > 0 && <b className="is-late">{tr('lateN', { n: t.overdue })}</b>}{t.done > 0 && <span title={tt('inTime', { n: t.inTime, all: t.done })}>{Math.round((t.inTime / t.done) * 100)}% {tr('onTime')}</span>}</>,
+          badge: <>{t.role !== 'TECHNICIAN' && <span className="lab-stage is-SHIPPED">{tt(t.role)}</span>}{t.proposed > 0 && <span className="lab-stage is-IN_WORK">{tr('waitN', { n: t.proposed })}</span>}</>,
+          about: <>{(t.open > 0 || !isStaff(t.role)) && <span>{t.open > 0 ? tr('load', { n: t.open }) : tr('free')}</span>}{t.overdue > 0 && <b className="is-late">{tr('lateN', { n: t.overdue })}</b>}{t.done > 0 && <span title={tt('inTime', { n: t.inTime, all: t.done })}>{Math.round((t.inTime / t.done) * 100)}% {tr('onTime')}</span>}</>,
           sum: t.dueSom > 0 ? { som: somText(t.dueSom), label: tr('payable') } : undefined,
         }))} />
       )}
@@ -54,11 +58,15 @@ function TechForm({ lang, was, onDone }: { lang: LinkLang; was?: Tech; onDone: (
   const tr = teamText(lang)
   const [name, setName] = useState(was?.name ?? '')
   const [phone, setPhone] = useState(phoneToInput(was?.phone))
+  const [role, setRole] = useState<Role>(was?.role ?? 'TECHNICIAN')
+  const [seesMoney, setSeesMoney] = useState(was?.seesMoney ?? false)
+  const { can } = useLab()
+  const roles: Role[] = can.owner ? ['TECHNICIAN', 'COURIER', 'ADMIN', 'MANAGER'] : ['TECHNICIAN', 'COURIER']
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const save = async () => {
     setBusy(true)
-    const body = { name: name.trim(), phone: phoneFromInput(phone) || undefined }
+    const body = { name: name.trim(), phone: phoneFromInput(phone) || undefined, role, seesMoney: isStaff(role) && seesMoney } satisfies Schemas['LabTeamViewsTechDraft']
     const r = was ? await patchJson<Tech>(`/web/l/team/${was.id}`, body) : await sendSite<Tech>('POST', '/web/l/team', body)
     setBusy(false)
     if (r.data) onDone(r.data)
@@ -67,13 +75,20 @@ function TechForm({ lang, was, onDone }: { lang: LinkLang; was?: Tech; onDone: (
   return (
     <form className="lab-task-form" onSubmit={(e) => { e.preventDefault(); void save() }}>
       <label className="field"><span>{tr('name')}</span><input required maxLength={60} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} /></label>
+      <div className="field"><span>{tr('role')}</span>
+        <Select aria-label={tr('role')} locale={lang} value={role} onChange={(e) => setRole(e.target.value as Role)}>
+          {roles.map((r) => <option key={r} value={r}>{tr(r)}</option>)}
+        </Select>
+        <span className="hint small">{tr(`role${role}`)}</span>
+      </div>
+      {isStaff(role) && <label className="lab-urgent"><input type="checkbox" checked={seesMoney} onChange={(e) => setSeesMoney(e.target.checked)} /> <span>{tr('seesMoney')}: <span className="hint">{tr('seesMoneyHint')}</span></span></label>}
       <div className="field"><span>{tr('phone')}</span>
         <PhoneInput label={tr('phone')} locale={lang} value={phone} onChange={setPhone} />
-        <span className="hint small">{tr('phoneHint')}</span>
+        <span className="hint small">{tr(isStaff(role) ? 'staffPhone' : 'phoneHint')}</span>
       </div>
       {error && <p className="error" role="alert">{error}</p>}
       <div className="lab-task-actions">
-        <button type="submit" className="btn primary" disabled={busy || !name.trim()}>{tr('save')}</button>
+        <button type="submit" className="btn primary" disabled={busy || !name.trim() || (isStaff(role) && !phone.trim())}>{tr('save')}</button>
         <button type="button" className="btn" onClick={() => onDone(null)}>{tr('cancel')}</button>
       </div>
     </form>
@@ -82,7 +97,7 @@ function TechForm({ lang, was, onDone }: { lang: LinkLang; was?: Tech; onDone: (
 
 /** Один техник: начислено и выплаты, что делает, что ждёт подтверждения, как успевает. */
 export function TechPage({ id }: { id: number }) {
-  const { lang, tr: at, data: { techs }, reload, go } = useLab()
+  const { lang, tr: at, data: { techs }, reload, go, can } = useLab()
   const tr = teamText(lang)
   const [data, setData] = useState<TechPageData | null>(null)
   const [editing, setEditing] = useState(false)
@@ -116,17 +131,20 @@ export function TechPage({ id }: { id: number }) {
   const remove = async () => {
     if (await ask(tr('removeAsk', { name: t.name }))) await run(() => sendSite('DELETE', `/web/l/team/${id}`), () => go('#/team', true))
   }
-  const invite = t.phone && !t.notified ? whatsappUrl(t.phone, tr('inviteText', { url: `${window.location.host}/l`, phone: formatPhone(t.phone) })) : null
+  const invite = t.phone && !t.notified ? whatsappUrl(t.phone, tr(isStaff(t.role) ? 'staffInvite' : 'inviteText', { url: `${window.location.host}/l`, phone: formatPhone(t.phone) })) : null
+  // Управляющий не меняет себя и других, кому открыт кабинет
+  const mayEdit = can.setup && (can.owner || !isStaff(t.role))
+  const choices = techs.map((x) => ({ id: x.id, name: x.name, courier: x.role === 'COURIER' }))
   const group = (label: string, tasks: LabTask[]) => tasks.length > 0 && (
     <LabCard title={label} count={tasks.length}>
       <ul className="lab-board">
-        {tasks.map((task) => <OwnerTask key={task.id} task={task} lang={lang} title={`№ ${task.number} · ${task.clinicName}`} techs={techs} rates={data.rates} onChanged={() => load().then(reload)} />)}
+        {tasks.map((task) => <OwnerTask key={task.id} task={task} lang={lang} title={`№ ${task.number} · ${task.clinicName}`} techs={choices} rates={data.rates} onChanged={() => load().then(reload)} />)}
       </ul>
     </LabCard>
   )
   return (
-    <LabPage title={t.name} sub={t.phone && <a href={`tel:+${t.phone}`} className="num">{formatPhone(t.phone)}</a>} back={back}
-      actions={!editing && <button type="button" className="btn" onClick={() => setEditing(true)}><LabIcon name="edit" size={18} />{tr('edit')}</button>}>
+    <LabPage title={t.name} sub={<>{t.role !== 'TECHNICIAN' && tr(t.role)}{t.role !== 'TECHNICIAN' && t.phone && ' · '}{t.phone && <a href={`tel:+${t.phone}`} className="num">{formatPhone(t.phone)}</a>}</>} back={back}
+      actions={mayEdit && !editing && <button type="button" className="btn" onClick={() => setEditing(true)}><LabIcon name="edit" size={18} />{tr('edit')}</button>}>
       {editing && <LabCard title={tr('edit')} className="lab-narrow"><TechForm lang={lang} was={t} onDone={(saved) => { setEditing(false); if (saved) void load().then(reload) }} /></LabCard>}
       {error && <p className="error" role="alert">{error}</p>}
       <div className="lab-cols is-tech">
@@ -137,12 +155,12 @@ export function TechPage({ id }: { id: number }) {
           {data.tasks.length === 0 && <LabEmpty icon="mine" title={tr('noOpen')} />}
         </div>
         <div className="lab-col">
-          <LabCard title={tr('earned')} className="is-pay">
+          {can.money && <LabCard title={tr('earned')} className="is-pay">
             <p className="lab-big num">{somText(t.dueSom)}</p>
             {t.noRate > 0 && <p className="error">{tr('noRate', { n: t.noRate })}</p>}
-            {t.dueSom > 0 ? <button type="button" className="btn primary" disabled={busy} onClick={() => void pay()}>{tr('pay', { som: somText(t.dueSom) })}</button>
+            {t.dueSom > 0 ? can.setup && <button type="button" className="btn primary" disabled={busy} onClick={() => void pay()}>{tr('pay', { som: somText(t.dueSom) })}</button>
               : <p className="hint">{tr('nothing')}</p>}
-          </LabCard>
+          </LabCard>}
           {t.phone && (
             <LabCard title={at('account')} className={t.notified ? undefined : 'is-first'}>
               <p className="hint">{tr(t.notified ? 'notified' : 'notYet')}</p>
@@ -150,8 +168,8 @@ export function TechPage({ id }: { id: number }) {
             </LabCard>
           )}
           <LabStats stats={data.stats} lang={lang} />
-          <Payouts lang={lang} payouts={data.payouts} onUndo={(p) => void undo(p)} />
-          <button type="button" className="btn lab-quiet" disabled={busy} onClick={() => void remove()}>{tr('remove')}</button>
+          <Payouts lang={lang} payouts={data.payouts} onUndo={can.setup ? (p) => void undo(p) : undefined} />
+          {mayEdit && <button type="button" className="btn lab-quiet" disabled={busy} onClick={() => void remove()}>{tr('remove')}</button>}
         </div>
       </div>
     </LabPage>

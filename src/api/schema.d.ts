@@ -20798,6 +20798,9 @@ export interface components {
         LabTeamViewsTechDraft: {
             name?: string;
             phone?: string;
+            /** @enum {string} */
+            role?: "TECHNICIAN" | "COURIER" | "ADMIN" | "MANAGER";
+            seesMoney?: boolean;
         };
         LabTeamViewsTech: {
             /** Format: int64 */
@@ -20819,6 +20822,9 @@ export interface components {
             done: number;
             /** Format: int32 */
             inTime: number;
+            /** @enum {string} */
+            role: "TECHNICIAN" | "COURIER" | "ADMIN" | "MANAGER";
+            seesMoney: boolean;
         };
         LabTeamViewsUnpay: {
             /** Format: date-time */
@@ -20884,7 +20890,7 @@ export interface components {
             /** Format: date-time */
             paidAt?: string;
             /** @enum {string} */
-            kind: "WORK" | "FITTING";
+            kind: "WORK" | "FITTING" | "DELIVERY";
             /** Format: int32 */
             line: number;
             /** Format: int32 */
@@ -20975,11 +20981,16 @@ export interface components {
             open: boolean;
             current: boolean;
         };
+        LabTeamViewsAddress: {
+            address?: string;
+            phone?: string;
+        };
         LabTeamViewsMyTask: {
             task: components["schemas"]["LabTeamViewsTask"];
             order?: components["schemas"]["LabLinkViewsPage"];
             own?: components["schemas"]["LabTeamViewsOwnWork"];
             stages: components["schemas"]["LabStepViewsMate"][];
+            address?: components["schemas"]["LabTeamViewsAddress"];
         };
         LabTeamViewsOwnWork: {
             work: string;
@@ -21156,6 +21167,7 @@ export interface components {
             /** Format: int64 */
             id: number;
             name: string;
+            courier: boolean;
         };
         LabTeamViewsOrderTasks: {
             tasks: components["schemas"]["LabTeamViewsTask"][];
@@ -24870,6 +24882,9 @@ export interface components {
             technician: boolean;
             team: boolean;
             support: boolean;
+            /** @enum {string} */
+            role: "OWNER" | "MANAGER" | "ADMIN";
+            money: boolean;
         };
         LabLinkViewsCabinetClinic: {
             /** Format: int64 */

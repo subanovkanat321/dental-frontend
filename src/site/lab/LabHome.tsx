@@ -19,7 +19,7 @@ const SHOWN = 5
  * кто должен и кто из техников загружен. Каждое число открывает список, из которого оно посчитано.
  */
 export function LabHome() {
-  const { lang, tr, data, works, today, lab } = useLab()
+  const { lang, tr, data, works, today, lab, can } = useLab()
   const active = works.filter(making)
   const urgent = active.filter((w) => ['late', 'today', 'tomorrow'].includes(whenOf(w.dueOn, today)) && w.stage !== 'NEW' && !toTell(w))
   const fresh = works.filter((w) => w.stage === 'NEW')
@@ -44,7 +44,7 @@ export function LabHome() {
             {data.cabinet.clinics.length > 0 && <LabTile href={ordersHref({ show: 'NEW' })} icon="inbox" tone="clinics" value={fresh.length} label={tr('tileNew')} />}
             <LabTile href={ordersHref({ show: 'making' })} icon="clock" tone="orders" value={active.length} label={tr('tileWorking')} />
             <LabTile href={ordersHref({ show: 'DONE' })} icon="box" tone="money" value={ready.length} label={tr('tileReady')} />
-            <LabTile href="#/money" icon="money" tone="home" value={somText(money.monthSom)} label={tr('tileGot')} />
+            {can.money && <LabTile href="#/money" icon="money" tone="home" value={somText(money.monthSom)} label={tr('tileGot')} />}
           </div>
         </>
       )}
@@ -123,19 +123,20 @@ function Hero({ works }: { works: Work[] }) {
 
 /** «С чего начать»: пока не сделаны все шаги. Сделанный шаг остаётся с галочкой — видно, что осталось. */
 function Steps() {
-  const { tr, data, works } = useLab()
+  const { tr, data, works, can } = useLab()
   const [closed, close] = useClosed('tish.lab.page-later')
-  const steps: { done: boolean; href: string; icon: LabIconName; title: string; hint: string }[] = [
+  const all: { done: boolean; hidden?: boolean; href: string; icon: LabIconName; title: string; hint: string }[] = [
     { done: works.length > 0, href: '#/orders/new', icon: 'orders', title: tr('stepOrder'), hint: tr('stepOrderHint') },
-    { done: data.own.prices.some((p) => p.priceSom != null), href: '#/prices', icon: 'prices', title: tr('stepPrices'), hint: tr('stepPricesHint') },
-    { done: data.own.page != null, href: '#/page', icon: 'page', title: tr('stepPage'), hint: tr('stepPageHint') },
-    { done: data.techs.length > 0, href: '#/team', icon: 'team', title: tr('stepTeam'), hint: tr('stepTeamHint') },
+    { hidden: !can.money || !can.setup, done: data.own.prices.some((p) => p.priceSom != null), href: '#/prices', icon: 'prices', title: tr('stepPrices'), hint: tr('stepPricesHint') },
+    { hidden: !can.setup, done: data.own.page != null, href: '#/page', icon: 'page', title: tr('stepPage'), hint: tr('stepPageHint') },
+    { hidden: !can.setup, done: data.techs.length > 0, href: '#/team', icon: 'team', title: tr('stepTeam'), hint: tr('stepTeamHint') },
     { done: data.cabinet.notified, href: '#/settings', icon: 'bell', title: tr('stepNews'), hint: tr('stepNewsHint') },
   ]
+  const steps = all.filter((s) => !s.hidden)
   if (steps.every((s) => s.done)) return null
   // Работаете один — техники не нужны: после первых заказов список шагов уходит. Про свою страницу — одной строкой: о ней могли не знать
   if (works.length > 3) {
-    return data.own.page || closed ? null : <LabNote icon="page" text={tr('pageNote')} onClose={close}><a className="btn small" href="#/page">{tr('pageNoteGo')}</a></LabNote>
+    return data.own.page || closed || !can.setup ? null : <LabNote icon="page" text={tr('pageNote')} onClose={close}><a className="btn small" href="#/page">{tr('pageNoteGo')}</a></LabNote>
   }
   return (
     <LabCard title={tr('start')} hint={tr('startHint')} className="lab-start">

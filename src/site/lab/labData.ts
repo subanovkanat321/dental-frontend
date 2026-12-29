@@ -50,6 +50,8 @@ export type Work = {
 /** Кабинет руководителя лаборатории, а не только техника: есть клиники Tish, свои клиники, техники или регистрация. */
 export const isLab = (c: Cabinet) => c.clinics.length > 0 || c.team
 
+export const rightsOf = ({ role, money }: Cabinet) => ({ owner: role === 'OWNER', setup: role !== 'ADMIN', money })
+
 /** Заказ этой лаборатории? Нет — по бланку его открыл техник, который здесь работает: ему нужно своё задание. */
 export const holds = ({ own, cabinet }: LabData, { kind, id }: LabRoute) =>
   kind === 'own' ? own.orders.some((o) => o.id === id) : cabinet.clinics.some((c) => c.labId === id)
