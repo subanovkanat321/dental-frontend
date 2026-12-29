@@ -3044,7 +3044,7 @@ button.status-pill:focus-visible { outline: 2px solid var(--accent); outline-off
 @media (max-width: 350px) { .sub-bar .sub-bar-more { display: none; } }
 /* Недоступный пункт переключателя (карточка материала: «− Списать» при остатке 0) — бледно, чтобы не путать с обычным */
 .segments button:disabled { opacity: .45; cursor: not-allowed; }
-.sect-tip-close { flex: none; width: 28px; height: 28px; margin: -4px 0; border: 0; border-radius: 50%; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.sect-tip-close { flex: none; width: 44px; height: 44px; margin: -12px -12px -12px 0; border: 0; border-radius: 50%; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 @media (max-width: 760px) {
   .nav-item, .nav-row { display: contents; }
   .nav-item.extra .nav { display: none; }

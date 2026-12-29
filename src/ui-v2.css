@@ -403,3 +403,11 @@
   .ui-v2 .sidebar nav { gap: 2px; }
   .ui-v2 .sidebar .nav { min-height: 42px; padding-block: 5px; }
 }
+
+/* Узкий телефон (320–374px): подписи нижнего меню целиком — «Расписание», а не «Распи…» */
+@media (max-width: 374px) {
+  .ui-v2 .sidebar { left: 4px; right: 4px; padding: 5px 3px; }
+  .ui-v2 .sidebar .nav { gap: 2px; font-size: calc(11px / var(--text-scale, 1)); letter-spacing: -.03em; }
+  .ui-v2 .sidebar nav:has(> .center-tab) .nav[data-section=schedule] { flex-grow: 1.15; }
+  .ui-v2 .sidebar .nav.center-tab { flex-basis: 60px; }
+}

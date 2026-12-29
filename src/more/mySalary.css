@@ -1,5 +1,6 @@
 /* «Моя зарплата» (#/me/salary): главная сумма крупно, рядом выплачено и остаток, ниже — строки «что · сколько» */
 .my-salary { display: grid; gap: 12px; max-width: 640px; }
+.my-salary .month-picker { justify-self: start; }
 .my-salary h3 { margin: 8px 0 0; }
 .my-salary-sums { display: flex; flex-wrap: wrap; gap: 12px 28px; margin: 0; }
 .my-salary-sums .main { flex: 1 1 100%; }
