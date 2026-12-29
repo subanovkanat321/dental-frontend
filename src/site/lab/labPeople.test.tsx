@@ -59,13 +59,13 @@ test('Руководитель добавляет администратора: 
   await user.type(screen.getByRole('textbox', { name: 'Телефон' }), '700000984')
   await user.click(screen.getByRole('checkbox', { name: /Видит деньги/ }))
   await user.click(screen.getByRole('button', { name: 'Сохранить' }))
-  await waitForSlow(() => expect(sent).toEqual({ name: 'Нурия', phone: '+996700000984', role: 'ADMIN', seesMoney: true }))
+  await waitForSlow(() => expect(sent).toEqual({ name: 'Нурия', phone: '+996700000984', role: 'ADMIN', seesMoney: true, salarySom: 0 }))
 })
 
 test('Управляющий не меняет другого управляющего, а роли даёт только техника и курьера', async () => {
   const boss = labTech({ id: 8, name: 'Эльвира', role: 'MANAGER' })
   fakeLab({ cabinet: { role: 'MANAGER', money: true }, techs: [boss] })
-  server.use(http.get('*/web/l/team/8', () => HttpResponse.json({ tech: boss, tasks: [], payouts: [], stats: labStats(), rates: [] } satisfies Schemas['LabTeamViewsTechPage'])))
+  server.use(http.get('*/web/l/team/8', () => HttpResponse.json({ tech: boss, tasks: [], payouts: [], stats: labStats(), rates: [], advanceSom: 0, salaryMonths: [] } satisfies Schemas['LabTeamViewsTechPage'])))
   const { user } = openLab('#/team')
   await user.click(await screen.findByRole('button', { name: 'Добавить человека' }))
   await user.click(screen.getByRole('combobox', { name: 'Кто это' }))
@@ -103,4 +103,26 @@ test('Курьер видит, куда ехать и кому звонить', 
   expect(screen.getByRole('link', { name: 'На карте' })).toHaveAttribute('href', expect.stringContaining('2gis.kg/search/'))
   expect(screen.queryByText('ставка не указана')).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Добавить операцию' })).not.toBeInTheDocument()
+})
+
+test('Оклад с авансом: сколько удержат и сколько на руки; сдельная — за вычетом аванса', async () => {
+  const tech = labTech({ salarySom: 30000, dueSom: 7000 })
+  const page: Schemas['LabTeamViewsTechPage'] = { tech, tasks: [], payouts: [{ paidAt: '2026-11-05T05:00:00Z', tasks: 0, som: 5000, id: 4, kind: 'ADVANCE', note: 'до пятницы', advanceSom: 0 }], stats: labStats(), rates: [], advanceSom: 5000, salaryMonths: ['2026-10', '2026-11'] }
+  fakeLab({ techs: [tech] })
+  let sent: unknown
+  server.use(http.get('*/web/l/team/7', () => HttpResponse.json(page)), http.post('*/web/l/team/7/payouts', async ({ request }) => {
+    sent = await request.json()
+    return HttpResponse.json(page)
+  }))
+  const { user } = openLab('#/team/7')
+  const due = within(await screen.findByRole('region', { name: 'Начислено' }))
+  expect(due.getByRole('button', { name: /^Выплатить 2\s000 сом$/ })).toBeInTheDocument()
+  expect(screen.getByRole('region', { name: 'Выплаты' })).toHaveTextContent(/5\s000 сом.*Аванс · до пятницы/)
+  await user.click(due.getByRole('button', { name: 'Оклад, аванс, премия' }))
+  // 11 ноября: оклад обычно платят за прошлый месяц
+  expect(due.getByRole('combobox', { name: 'За какой месяц' })).toHaveTextContent('Октябрь')
+  expect(due.getByText(/Удержим аванс 5\s000 сом, на руки — 25\s000 сом/)).toBeInTheDocument()
+  await user.click(due.getByRole('button', { name: 'Сохранить' }))
+  await waitForSlow(() => expect(sent).toEqual({ kind: 'SALARY', som: 30000, month: '2026-10', advanceSom: 5000 }))
+  expect(await due.findByRole('button', { name: 'Оклад, аванс, премия' })).toBeInTheDocument()
 })

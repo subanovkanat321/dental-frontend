@@ -22,7 +22,7 @@ export function LabTasks() {
   const st = stageText(lang)
   const tasks = data.mine?.tasks.filter((t) => t.status !== 'DONE') ?? []
   const free = data.mine?.free ?? []
-  const earned = data.mine?.earnedSom ?? 0
+  const earned = (data.mine?.earnedSom ?? 0) - (data.mine?.advanceSom ?? 0)
   const today = todayIn()
   const active = tasks.filter((t) => !t.waiting)
   const waiting = tasks.filter((t) => t.waiting)

@@ -103,7 +103,7 @@ export function fakeLab(over: { cabinet?: Partial<Cabinet>; own?: Partial<Own>; 
     cabinet: { labPhone: '996700000971', notified: true, technician: false, team: true, support: false, role: 'OWNER', money: true, clinics: [], ...over.cabinet },
     own: { labName: 'Проба-Лаб', clients: [], orders: [], money: { dueSom: 0, monthSom: 0, workingSom: 0 }, payments: [], prices: [], ...over.own },
     techs: over.techs ?? [],
-    mine: over.mine ? { labs: ['Проба-Лаб'], tasks: [], free: [], earnedSom: 0, payouts: [], stats: labStats(), ...over.mine } : null,
+    mine: over.mine ? { labs: ['Проба-Лаб'], tasks: [], free: [], earnedSom: 0, advanceSom: 0, payouts: [], stats: labStats(), ...over.mine } : null,
     team: { tasks: [], techs: [], rates: [], unstaged: [], works: [], ...over.team },
     money: over.money ?? { months: [], receipts: [], expenses: [] },
     page: { name: 'Проба-Лаб', published: false, blocked: false, phone: '996700000971', photos: [], ...over.page },

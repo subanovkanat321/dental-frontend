@@ -3764,6 +3764,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/web/l/team/{id}/payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["payout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/web/l/team/{id}/pay": {
         parameters: {
             query?: never;
@@ -15940,6 +15956,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/web/l/team/{id}/payouts/{payout}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["removePayout"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/web/l/prices/{id}/own": {
         parameters: {
             query?: never;
@@ -20858,6 +20890,8 @@ export interface components {
             /** @enum {string} */
             role?: "TECHNICIAN" | "COURIER" | "ADMIN" | "MANAGER";
             seesMoney?: boolean;
+            /** Format: int32 */
+            salarySom?: number;
         };
         LabTeamViewsTech: {
             /** Format: int64 */
@@ -20882,6 +20916,8 @@ export interface components {
             /** @enum {string} */
             role: "TECHNICIAN" | "COURIER" | "ADMIN" | "MANAGER";
             seesMoney: boolean;
+            /** Format: int32 */
+            salarySom?: number;
         };
         LabTeamViewsUnpay: {
             /** Format: date-time */
@@ -20901,6 +20937,14 @@ export interface components {
             tasks: number;
             /** Format: int64 */
             som: number;
+            /** Format: int64 */
+            id?: number;
+            /** @enum {string} */
+            kind: "PIECE" | "SALARY" | "ADVANCE" | "BONUS";
+            month?: string;
+            note?: string;
+            /** Format: int64 */
+            advanceSom: number;
         };
         LabTeamViewsRate: {
             /** Format: int64 */
@@ -20970,10 +21014,25 @@ export interface components {
             payouts: components["schemas"]["LabTeamViewsPayout"][];
             stats: components["schemas"]["LabTeamViewsStats"];
             rates: components["schemas"]["LabTeamViewsRate"][];
+            /** Format: int64 */
+            advanceSom: number;
+            salaryMonths: string[];
+        };
+        LabTeamViewsPayoutDraft: {
+            /** @enum {string} */
+            kind?: "SALARY" | "ADVANCE" | "BONUS";
+            /** Format: int32 */
+            som?: number;
+            month?: string;
+            note?: string;
+            /** Format: int64 */
+            advanceSom?: number;
         };
         LabTeamViewsPay: {
             /** Format: int64 */
             som: number;
+            /** Format: int64 */
+            advanceSom?: number;
         };
         LabClientViewsWork: {
             work: string;
@@ -21077,6 +21136,8 @@ export interface components {
             free: components["schemas"]["LabTeamViewsTask"][];
             /** Format: int64 */
             earnedSom: number;
+            /** Format: int64 */
+            advanceSom: number;
             payouts: components["schemas"]["LabTeamViewsPayout"][];
             stats: components["schemas"]["LabTeamViewsStats"];
         };
@@ -38111,6 +38172,32 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["LabTeamViewsUnpay"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabTeamViewsTechPage"];
+                };
+            };
+        };
+    };
+    payout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabTeamViewsPayoutDraft"];
             };
         };
         responses: {
@@ -59045,6 +59132,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": Record<string, never>;
+                };
+            };
+        };
+    };
+    removePayout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                payout: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabTeamViewsTechPage"];
                 };
             };
         };

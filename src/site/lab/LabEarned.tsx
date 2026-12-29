@@ -4,7 +4,7 @@ import type { LinkLang } from '../linkPage'
 import { useLab } from './labContext'
 import { LabStats } from './LabStats'
 import type { LabTask } from './LabTaskText'
-import { dayText, tasksCount, teamText } from './labTeamTexts'
+import { dayText, monthText, tasksCount, teamText } from './labTeamTexts'
 import { LabCard, LabPage } from './LabUi'
 
 /** Выплаты списком: когда и за сколько заданий, сумма — ровным столбцом справа. onUndo — руководителю: там столбец узкий, сумма — первой строкой. */
@@ -14,13 +14,17 @@ export function Payouts({ lang, payouts, onUndo }: { lang: LinkLang; payouts: Sc
   return (
     <LabCard title={tr('payouts')}>
       <ul className="lab-board">
-        {payouts.map((p) => (
-          <li key={p.paidAt} className="lab-payout">
-            {onUndo ? <span><strong className="num">{somText(p.som)}</strong> <small className="hint">{dayText(lang, dateOf(p.paidAt))} · {tasksCount(lang, p.tasks)}</small></span>
-              : <span><strong>{dayText(lang, dateOf(p.paidAt))}</strong> <small className="hint">{tasksCount(lang, p.tasks)}</small></span>}
-            {onUndo ? <button type="button" className="btn small" onClick={() => onUndo(p)}>{tr('undo')}</button> : <strong className="num">{somText(p.som)}</strong>}
-          </li>
-        ))}
+        {payouts.map((p) => {
+          const about = [p.kind === 'PIECE' ? tasksCount(lang, p.tasks) : [tr(p.kind), p.month && monthText(lang, p.month)].filter(Boolean).join(' · '),
+            p.advanceSom > 0 && tr('heldShort', { som: somText(p.advanceSom) }), p.note].filter(Boolean).join(' · ')
+          return (
+            <li key={`${p.kind}-${p.id ?? p.paidAt}`} className="lab-payout">
+              {onUndo ? <span><strong className="num">{somText(p.som)}</strong> <small className="hint">{dayText(lang, dateOf(p.paidAt))} · {about}</small></span>
+                : <span><strong>{dayText(lang, dateOf(p.paidAt))}</strong> <small className="hint">{about}</small></span>}
+              {onUndo ? <button type="button" className="btn small" onClick={() => onUndo(p)}>{tr('undo')}</button> : <strong className="num">{somText(p.som)}</strong>}
+            </li>
+          )
+        })}
       </ul>
     </LabCard>
   )
@@ -37,7 +41,7 @@ export function LabEarned() {
     <LabPage title={at('earned')}>
       <div className="lab-cols is-even">
         <div className="lab-col">
-          <LabCard title={at('toPay')}><p className="lab-big num">{somText(mine.earnedSom)}</p>{done.length === 0 && <p className="hint">{tr('nothing')}</p>}</LabCard>
+          <LabCard title={at('toPay')}><p className="lab-big num">{somText(Math.max(0, mine.earnedSom - mine.advanceSom))}</p>{mine.advanceSom > 0 && <p className="hint">{tr('gotAdvance', { som: somText(mine.advanceSom) })}</p>}{done.length === 0 && <p className="hint">{tr('nothing')}</p>}</LabCard>
           {done.length > 0 && <LabCard title={tr('done')} count={done.length}><ul className="lab-board">{done.map((t) => <Done key={t.id} task={t} />)}</ul></LabCard>}
           <Payouts lang={lang} payouts={mine.payouts} />
         </div>
@@ -55,7 +59,7 @@ function Done({ task: t }: { task: LabTask }) {
     <li>
       <a className="lab-payout" href={`#/mine/${t.id}`}>
         <span><strong>{t.operation ?? t.work}</strong> <small className="hint">{[t.operation && t.work, `№ ${t.number}`, t.clinicName, t.doneAt && dayText(lang, dateOf(t.doneAt))].filter(Boolean).join(' · ')}</small></span>
-        {t.amountSom == null ? <small className="hint">{t.proposed ? tr('waiting') : tr('noSum')}</small> : <strong className="num">{somText(t.amountSom)}</strong>}
+        {t.amountSom == null ? <small className="hint">{t.proposed ? tr('waiting') : t.kind !== 'DELIVERY' && tr('noSum')}</small> : <strong className="num">{somText(t.amountSom)}</strong>}
       </a>
     </li>
   )

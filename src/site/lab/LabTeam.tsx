@@ -4,10 +4,12 @@ import type { Schemas } from '../../api/client'
 import { phoneFromInput, phoneToInput } from '../../clinic/phone'
 import { PhoneInput } from '../../clinic/PhoneInput'
 import { Select } from '../../layout/Select'
+import { SomInput } from '../../layout/SomInput'
 import { ask } from '../../lib/confirm'
 import { formatPhone, somText } from '../../lib/time'
 import { whatsappUrl } from '../../lib/texts'
 import { OwnerTask } from './LabOrderTeam'
+import { LabPayout } from './LabPayout'
 import { LabStats } from './LabStats'
 import { Payouts } from './LabEarned'
 import type { LabTask } from './LabTaskText'
@@ -60,13 +62,14 @@ function TechForm({ lang, was, onDone }: { lang: LinkLang; was?: Tech; onDone: (
   const [phone, setPhone] = useState(phoneToInput(was?.phone))
   const [role, setRole] = useState<Role>(was?.role ?? 'TECHNICIAN')
   const [seesMoney, setSeesMoney] = useState(was?.seesMoney ?? false)
+  const [salary, setSalary] = useState(was?.salarySom ? String(was.salarySom) : '')
   const { can } = useLab()
   const roles: Role[] = can.owner ? ['TECHNICIAN', 'COURIER', 'ADMIN', 'MANAGER'] : ['TECHNICIAN', 'COURIER']
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const save = async () => {
     setBusy(true)
-    const body = { name: name.trim(), phone: phoneFromInput(phone) || undefined, role, seesMoney: isStaff(role) && seesMoney } satisfies Schemas['LabTeamViewsTechDraft']
+    const body = { name: name.trim(), phone: phoneFromInput(phone) || undefined, role, seesMoney: isStaff(role) && seesMoney, ...(can.money ? { salarySom: Number(salary) } : {}) } satisfies Schemas['LabTeamViewsTechDraft']
     const r = was ? await patchJson<Tech>(`/web/l/team/${was.id}`, body) : await sendSite<Tech>('POST', '/web/l/team', body)
     setBusy(false)
     if (r.data) onDone(r.data)
@@ -86,6 +89,7 @@ function TechForm({ lang, was, onDone }: { lang: LinkLang; was?: Tech; onDone: (
         <PhoneInput label={tr('phone')} locale={lang} value={phone} onChange={setPhone} />
         <span className="hint small">{tr(isStaff(role) ? 'staffPhone' : 'phoneHint')}</span>
       </div>
+      {can.money && <label className="field"><span>{tr('salary')}</span><SomInput value={salary} onChange={setSalary} /><span className="hint small">{tr('salaryHint')}</span></label>}
       {error && <p className="error" role="alert">{error}</p>}
       <div className="lab-task-actions">
         <button type="submit" className="btn primary" disabled={busy || !name.trim() || (isStaff(role) && !phone.trim())}>{tr('save')}</button>
@@ -97,10 +101,11 @@ function TechForm({ lang, was, onDone }: { lang: LinkLang; was?: Tech; onDone: (
 
 /** Один техник: начислено и выплаты, что делает, что ждёт подтверждения, как успевает. */
 export function TechPage({ id }: { id: number }) {
-  const { lang, tr: at, data: { techs }, reload, go, can } = useLab()
+  const { lang, tr: at, data: { techs }, today, reload, go, can } = useLab()
   const tr = teamText(lang)
   const [data, setData] = useState<TechPageData | null>(null)
   const [editing, setEditing] = useState(false)
+  const [paying, setPaying] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const load = useCallback(() => getJson<TechPageData>(`/web/l/team/${id}`).then((r) => {
@@ -116,17 +121,22 @@ export function TechPage({ id }: { id: number }) {
     setError(failed)
     await (failed ? load() : then())
     void reload()
+    return !failed
   }
   const back = { href: '#/team', label: at('team') }
   if (!data) return <LabPage title={at('team')} back={back}>{error ? <p role="alert">{error}</p> : <p className="hint">{at('loading')}</p>}</LabPage>
   const t = data.tech
+  const held = Math.min(t.dueSom, data.advanceSom)
+  const net = t.dueSom - held
   const pay = async () => {
-    if (await ask(tr('payAsk', { som: somText(t.dueSom), name: t.name }), { ok: tr('pay', { som: '' }).trim() })) {
-      await run(() => sendSite('POST', `/web/l/team/${id}/pay`, { som: t.dueSom }))
+    if (await ask(tr('payAsk', { som: somText(net), name: t.name }), { ok: tr('pay', { som: '' }).trim() })) {
+      await run(() => sendSite('POST', `/web/l/team/${id}/pay`, { som: t.dueSom, advanceSom: held }))
     }
   }
   const undo = async (p: Schemas['LabTeamViewsPayout']) => {
-    if (await ask(tr('undoAsk', { som: somText(p.som) }))) await run(() => sendSite('POST', `/web/l/team/${id}/unpay`, { paidAt: p.paidAt }))
+    if (p.id != null) {
+      if (await ask(tr('undoPayout', { kind: tr(p.kind), som: somText(p.som) }))) await run(() => sendSite('DELETE', `/web/l/team/${id}/payouts/${p.id}`))
+    } else if (await ask(tr('undoAsk', { som: somText(p.som + p.advanceSom) }))) await run(() => sendSite('POST', `/web/l/team/${id}/unpay`, { paidAt: p.paidAt }))
   }
   const remove = async () => {
     if (await ask(tr('removeAsk', { name: t.name }))) await run(() => sendSite('DELETE', `/web/l/team/${id}`), () => go('#/team', true))
@@ -146,7 +156,7 @@ export function TechPage({ id }: { id: number }) {
     <LabPage title={t.name} sub={<>{t.role !== 'TECHNICIAN' && tr(t.role)}{t.role !== 'TECHNICIAN' && t.phone && ' · '}{t.phone && <a href={`tel:+${t.phone}`} className="num">{formatPhone(t.phone)}</a>}</>} back={back}
       actions={mayEdit && !editing && <button type="button" className="btn" onClick={() => setEditing(true)}><LabIcon name="edit" size={18} />{tr('edit')}</button>}>
       {editing && <LabCard title={tr('edit')} className="lab-narrow"><TechForm lang={lang} was={t} onDone={(saved) => { setEditing(false); if (saved) void load().then(reload) }} /></LabCard>}
-      {error && <p className="error" role="alert">{error}</p>}
+      {error && !paying && <p className="error" role="alert">{error}</p>}
       <div className="lab-cols is-tech">
         <div className="lab-col">
           {group(tr('waiting'), data.tasks.filter((x) => x.proposed))}
@@ -158,8 +168,12 @@ export function TechPage({ id }: { id: number }) {
           {can.money && <LabCard title={tr('earned')} className="is-pay">
             <p className="lab-big num">{somText(t.dueSom)}</p>
             {t.noRate > 0 && <p className="error">{tr('noRate', { n: t.noRate })}</p>}
-            {t.dueSom > 0 ? can.setup && <button type="button" className="btn primary" disabled={busy} onClick={() => void pay()}>{tr('pay', { som: somText(t.dueSom) })}</button>
+            {data.advanceSom > 0 && <p className="hint">{tr('openAdvance', { som: somText(data.advanceSom) })}</p>}
+            {t.dueSom > 0 ? mayEdit && !paying && <button type="button" className="btn primary" disabled={busy} onClick={() => void pay()}>{net > 0 ? tr('pay', { som: somText(net) }) : tr('closeAdvance')}</button>
               : <p className="hint">{tr('nothing')}</p>}
+            {mayEdit && (paying ? <LabPayout lang={lang} page={data} today={today} busy={busy} error={error} onCancel={() => setPaying(false)}
+              onSave={(draft) => void run(() => sendSite('POST', `/web/l/team/${id}/payouts`, draft)).then((ok) => { if (ok) setPaying(false) })} />
+              : <button type="button" className="btn lab-start-btn" onClick={() => setPaying(true)}><LabIcon name="plus" size={18} />{tr('other')}</button>)}
           </LabCard>}
           {t.phone && (
             <LabCard title={at('account')} className={t.notified ? undefined : 'is-first'}>
@@ -168,7 +182,7 @@ export function TechPage({ id }: { id: number }) {
             </LabCard>
           )}
           <LabStats stats={data.stats} lang={lang} />
-          <Payouts lang={lang} payouts={data.payouts} onUndo={can.setup ? (p) => void undo(p) : undefined} />
+          <Payouts lang={lang} payouts={data.payouts} onUndo={mayEdit ? (p) => void undo(p) : undefined} />
           {mayEdit && <button type="button" className="btn lab-quiet" disabled={busy} onClick={() => void remove()}>{tr('remove')}</button>}
         </div>
       </div>
