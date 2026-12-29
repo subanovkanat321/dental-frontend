@@ -5,6 +5,7 @@ import { SomInput } from '../../layout/SomInput'
 import { somText } from '../../lib/time'
 import type { LinkLang } from '../linkPage'
 import type { Own } from './labData'
+import { useMoney } from './labContext'
 import { LabIcon } from './LabIcon'
 import { aboutPrice, type Counted, type Line } from './labLines'
 import { ownText, workSum } from './labOwnTexts'
@@ -39,6 +40,7 @@ export function LabWorkFields({ lang, line: l, counted: c, own, clientId, title,
   const tr = ownText(lang)
   const st = stageText(lang)
   const card = useRef<HTMLDivElement>(null)
+  const money = useMoney()
   useEffect(() => { if (fresh) card.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' }) }, [fresh])
   const errorLine = (field: Parameters<typeof error>[0]) => error(field) && <span className="error" role="alert">{error(field)}</span>
   const bad = (field: Parameters<typeof error>[0]) => error(field) ? true : undefined
@@ -70,17 +72,17 @@ export function LabWorkFields({ lang, line: l, counted: c, own, clientId, title,
             <label className="field"><span>{tr('qty')}</span>
               <input type="number" inputMode="numeric" min={1} max={99} value={l.units ?? String(c.units)} aria-invalid={bad('units')} onChange={(e) => onChange({ units: e.target.value })} onBlur={() => { if (!Number(l.units)) onChange({ units: null }) }} />
             </label>
-            <label className="field"><span>{c.row ? tr('eachPer', { per: st(c.per) }) : tr('each')}</span>
+            {money && <label className="field"><span>{c.row ? tr('eachPer', { per: st(c.per) }) : tr('each')}</span>
               <SomInput value={l.som ?? (c.each == null ? '' : String(c.each))} placeholder={tr('optional')} aria-invalid={bad('unitSom')} onChange={(som) => onChange({ som })} />
-            </label>
+            </label>}
           </div>
           {errorLine('units')}
           {errorLine('unitSom')}
-          {(c.som != null || (l.som == null && c.chosen)) && (
+          {money && (c.som != null || (l.som == null && c.chosen)) && (
             <p className="lab-sumline"><span className="hint small">{l.som == null && c.chosen && tr(BY[c.chosen.from])}</span>{c.som != null && c.units > 1 && <strong className="num">= {somText(c.som)}</strong>}</p>
           )}
           {/* Другая известная цена — одним нажатием: прайс, когда подставили прошлую, и наоборот */}
-          {other.length > 0 && (
+          {money && other.length > 0 && (
             <div className="lab-flags">
               {other.map((p) => (
                 <button key={p.from} type="button" className="btn small lab-chip" onClick={() => onChange({ som: null, second: p === c.prices[0] ? undefined : aboutPrice(clientId, l.work) })}>{tr(USE[p.from], { som: somText(Math.round(p.each)) })}</button>

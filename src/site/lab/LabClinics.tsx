@@ -139,7 +139,7 @@ export function LabClinicPage({ kind, id, prices = false }: { kind: 'own' | 'tis
 
 /** Правая колонка своей клиники: долг и оплаты, её страница, приглашение в Tish, контакты. */
 function ClientSide({ client: c }: { client: OwnClient }) {
-  const { lang, tr, data, busy, act, toast, go } = useLab()
+  const { lang, tr, data, busy, act, toast, go, can } = useLab()
   const own = ownText(lang)
   const money = moneyText(lang)
   const lab = data.own.labName ?? ''
@@ -171,7 +171,7 @@ function ClientSide({ client: c }: { client: OwnClient }) {
           )}
         </LabCard>
       )}
-      <LabCard title={tr('payment')} className="is-pay">
+      {can.money && <LabCard title={tr('payment')} className="is-pay">
         <p className={c.dueSom > 0 ? 'lab-big num is-owed' : 'lab-big num'}>{c.dueSom > 0 ? somText(c.dueSom) : tr('noDebt')}</p>
         {paying ? (
           <LabOwnPay lang={lang} som={c.dueSom} max={all} hint={own('payHint')} busy={busy} onCancel={() => setPaying(false)} onPay={(som) => void act(() => sendSite('POST', `${path}/pay`, { som })).then((ok) => { if (ok) setPaying(false) })} />
@@ -194,8 +194,8 @@ function ClientSide({ client: c }: { client: OwnClient }) {
             {!allPayments && payments.length > 1 && <button type="button" className="lab-more" onClick={() => setAllPayments(true)}>{tr('allPayments', { n: payments.length })}<LabIcon name="next" size={16} /></button>}
           </div>
         )}
-      </LabCard>
-      {data.own.prices.length > 0 && (
+      </LabCard>}
+      {can.money && data.own.prices.length > 0 && (
         <LabCard title={money('title')}>
           <p className="hint">{c.prices.length > 0 ? money('some', { n: c.prices.length }) : money('none')}</p>
           <div className="lab-btns">
@@ -237,7 +237,7 @@ function ClientSide({ client: c }: { client: OwnClient }) {
           </>
         )}
       </LabCard>
-      {c.open === 0 && c.dueSom === 0 && <button type="button" className="btn lab-quiet" disabled={busy}
+      {can.money && c.open === 0 && c.dueSom === 0 && <button type="button" className="btn lab-quiet" disabled={busy}
         onClick={() => void sure(own('removeClientAsk', { name: quoteClinic(c.name) }), own('removeClient'), () => sendSite('DELETE', path), true).then((ok) => { if (ok) go('#/clinics', true) })}>{own('removeClient')}</button>}
     </div>
   )

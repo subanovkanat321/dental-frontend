@@ -4,6 +4,7 @@ import { DateInput } from '../../layout/DateInput'
 import { SomInput } from '../../layout/SomInput'
 import { addDays, somText, todayIn } from '../../lib/time'
 import { linkDayText, type LinkLang } from '../linkPage'
+import { useMoney } from './labContext'
 import { LabIcon } from './LabIcon'
 import { orderText } from './labOrderTexts'
 import { LabCard } from './LabUi'
@@ -15,6 +16,7 @@ export function LabOrderForm({ order, lang }: { order: ReturnType<typeof useLabO
   const { page, due, setDue, price, setPrice, busy, saved, error, save } = order
   const [editing, setEditing] = useState(false)
   const today = todayIn()
+  const money = useMoney()
   if (!page) return null
   const open = page.state === 'OPEN'
   const empty = !page.labDueOn && page.priceSom == null
@@ -48,10 +50,12 @@ export function LabOrderForm({ order, lang }: { order: ReturnType<typeof useLabO
           </div>
           <DateInput weekday locale={lang} aria-label={tr('otherDay')} placeholder={tr('otherDay')} min={today} value={due} onChange={(e) => setDue(e.target.value)} />
         </div>
-        <label className="field">
-          <span>{tr('price')}</span>
-          <SomInput value={price} placeholder={tr('optional')} onChange={setPrice} />
-        </label>
+        {money && (
+          <label className="field">
+            <span>{tr('price')}</span>
+            <SomInput value={price} placeholder={tr('optional')} onChange={setPrice} />
+          </label>
+        )}
         {error && <p className="error" role="alert">{error}</p>}
         <div className="lab-task-actions">
           <button type="submit" className="btn primary" disabled={busy}>{tr('save')}</button>

@@ -80,7 +80,7 @@ test('Срочное и просроченное — первыми; отмен�
 })
 
 test('Руководитель отдаёт работу: прошлая ставка и число зубов подставлены, сумма видна', async () => {
-  const techs = [{ id: 7, name: 'Азамат' }, { id: 8, name: 'Бакыт' }]
+  const techs = [{ id: 7, name: 'Азамат', courier: false }, { id: 8, name: 'Бакыт', courier: false }]
   const rates = [{ techId: 8, operation: 'Каркас', rateSom: 400 }, { techId: 7, operation: 'Каркас', rateSom: 350 }]
   fakeLab({ cabinet: { clinics: [tishClinic(5, 'Клиника-А', [{ number: 12, dueOn: '2099-02-10', status: 'ACCEPTED', makers: 'Бакыт ✓' }])] }, team: { techs, rates } })
   let body: unknown
@@ -121,14 +121,14 @@ test('Техников ещё нет: из заказа — в раздел «Т
     http.get('*/web/l/team/7', () => HttpResponse.json(techPage({ tech: lab.techs[0]! }))),
   )
   const { user } = openLab('#/orders/own/9')
-  await user.click(await screen.findByRole('button', { name: 'Добавить техника' }))
+  await user.click(await screen.findByRole('button', { name: 'Добавить человека' }))
   expect(await screen.findByText('Техников пока нет')).toBeInTheDocument()
-  await user.click(screen.getByRole('button', { name: 'Добавить техника' }))
+  await user.click(screen.getByRole('button', { name: 'Добавить человека' }))
   await user.type(screen.getByLabelText('Имя'), 'Азамат')
   await user.type(screen.getByLabelText('Телефон'), '0700 000 982')
   await user.click(screen.getByRole('button', { name: 'Сохранить' }))
   expect(await screen.findByRole('heading', { level: 1, name: 'Азамат' })).toBeInTheDocument()
-  expect(sent).toEqual({ name: 'Азамат', phone: '0700000982' })
+  expect(sent).toEqual({ name: 'Азамат', phone: '0700000982', role: 'TECHNICIAN', seesMoney: false })
   // Ещё не входил — приглашение в WhatsApp на его номер, без данных нарядов
   const invite = decodeURIComponent((await screen.findByRole('link', { name: 'Пригласить в WhatsApp' })).getAttribute('href')!)
   expect(invite).toContain('996700000982')

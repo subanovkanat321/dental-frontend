@@ -6,6 +6,7 @@ import { ask } from '../../lib/confirm'
 import { somText } from '../../lib/time'
 import type { LinkLang } from '../linkPage'
 import { getJson, patchJson, sendSite, type SiteProblem } from '../web'
+import { useMoney } from './labContext'
 import { LabIcon } from './LabIcon'
 import { stageText, taskTime } from './labStageTexts'
 import { LabTaskForm, type TaskDraft } from './LabTaskForm'
@@ -14,7 +15,9 @@ import { teamError, teamText } from './labTeamTexts'
 import { LabCard } from './LabUi'
 
 type Result = { status: number; problem: SiteProblem | null }
-type Choice = Pick<Schemas['LabTeamViewsChoice'], 'id' | 'name'>
+type Choice = Pick<Schemas['LabTeamViewsChoice'], 'id' | 'name' | 'courier'>
+/** Доставку передают курьеру, работу — технику. */
+const suited = (techs: Choice[], t: LabTask) => techs.filter((x) => x.courier === (t.kind === 'DELIVERY'))
 type OrderTasks = Schemas['LabTeamViewsOrderTasks']
 type TaskProps = { task: LabTask; lang: LinkLang; techs: Choice[]; rates: Schemas['LabTeamViewsRate'][]; onChanged: () => unknown }
 
@@ -52,7 +55,7 @@ export function OwnerTask({ title, ...props }: TaskProps & { title: string }) {
   return (
     <li className="lab-task">
       <TaskText task={task} lang={lang} title={title} />
-      {editing ? <LabTaskForm lang={lang} techs={techs} rates={rates} units={task.units} was={task} busy={busy} onCancel={() => setEditing(false)} onSave={save} /> : task.proposed ? (
+      {editing ? <LabTaskForm lang={lang} techs={suited(techs, task)} rates={rates} units={task.units} was={task} busy={busy} onCancel={() => setEditing(false)} onSave={save} /> : task.proposed ? (
         <>
           <span className="hint">{tr('proposedBy')}</span>
           <div className="lab-task-actions">
@@ -81,6 +84,7 @@ function StepTask({ n, ...props }: TaskProps & { n: number }) {
   const st = stageText(lang)
   const { editing, setEditing, busy, error, status, save, remove } = useTask(props)
   const [more, setMore] = useState(false)
+  const money = useMoney()
   const done = t.status === 'DONE'
   const fitting = t.kind === 'FITTING'
   const name = t.operation ?? t.work
@@ -90,12 +94,12 @@ function StepTask({ n, ...props }: TaskProps & { n: number }) {
       <span className="lab-step-dot" role="img" aria-label={done ? tr('DONE') : String(n)}>{done ? <LabIcon name="check" size={16} /> : n}</span>
       <div className="lab-path-body">
         <div className="lab-path-head">
-          <span className="lab-stage-text"><strong>{name}</strong><small>{fitting ? st('atClinic') : <>{t.techName ?? st('free')} · <span>{t.amountSom == null ? tr('noSum') : somText(t.amountSom)}</span></>}
+          <span className="lab-stage-text"><strong>{name}</strong><small>{fitting ? st('atClinic') : <>{t.techName ?? st('free')}{t.amountSom != null ? <> · <span>{somText(t.amountSom)}</span></> : money && <> · <span>{tr('noSum')}</span></>}</>}
             {time && <> · <span>{time}</span></>}</small></span>
           {!t.waiting && !fitting && !done && <TaskBadge task={t} lang={lang} />}
           {!t.paidAt && <button type="button" className="lab-iconbtn" aria-expanded={more} aria-label={st('details', { name })} title={st('details', { name })} onClick={() => setMore(!more)}><LabIcon name="more" /></button>}
         </div>
-        {editing ? <LabTaskForm lang={lang} techs={techs} rates={rates} units={t.units} was={t} busy={busy} onCancel={() => setEditing(false)} onSave={save} /> : (more || (!done && !t.waiting)) && !t.paidAt && (
+        {editing ? <LabTaskForm lang={lang} techs={suited(techs, t)} rates={rates} units={t.units} was={t} busy={busy} onCancel={() => setEditing(false)} onSave={save} /> : (more || (!done && !t.waiting)) && !t.paidAt && (
           <div className="lab-task-actions">
             {!done && !t.waiting && <button type="button" className="btn small" disabled={busy} onClick={() => status('DONE')}><LabIcon name="check" size={17} />{fitting ? st('fitted') : tr('markDone')}</button>}
             {more && done && <button type="button" className="btn small" disabled={busy} onClick={() => status('IN_WORK')}>{tr('reopen')}</button>}
@@ -134,7 +138,7 @@ export function OrderTeam({ path, lang, units, open, stamp, onTeam }: { path: st
   const tr = teamText(lang)
   const st = stageText(lang)
   const [data, setData] = useState<OrderTasks | null>(null)
-  const [adding, setAdding] = useState<'give' | 'stages' | null>(null)
+  const [adding, setAdding] = useState<'give' | 'courier' | 'stages' | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const load = useCallback(() => getJson<OrderTasks>(`${path}/tasks`).then((r) => { if (r.data) setData(r.data) }), [path])
@@ -153,6 +157,8 @@ export function OrderTeam({ path, lang, units, open, stamp, onTeam }: { path: st
   const byHand = data.tasks.filter((t) => t.step == null)
   const lines = [...new Set(staged.map((t) => t.line))]
   const task = { lang, techs: data.techs, rates: data.rates, onChanged: load }
+  const makers = data.techs.filter((t) => !t.courier)
+  const couriers = data.techs.filter((t) => t.courier)
   const canLay = data.unstaged.length > 0 && data.works.length > 0
   return (
     <LabCard title={tr('who')} className={data.tasks.length > 0 ? 'lab-who is-going' : 'lab-who'}>
@@ -173,13 +179,14 @@ export function OrderTeam({ path, lang, units, open, stamp, onTeam }: { path: st
       )}
       {open && data.tasks.length > 0 && data.tasks.every((t) => t.status === 'DONE') && <p className="lab-ok">{tr('allDone')}</p>}
       {open && adding === 'stages' && data.unstaged.map((line) => <LayOut key={line.line} line={line} works={data.works} lang={lang} busy={busy} onStart={(priceId) => void send('stages', { line: line.line, priceId })} />)}
-      {open && adding === 'give' && <LabTaskForm lang={lang} techs={data.techs} rates={data.rates} units={units} busy={busy} onSave={(d) => void send('tasks', d)} onCancel={() => setAdding(null)} />}
-      {open && adding !== 'give' && (
+      {open && (adding === 'give' || adding === 'courier') && <LabTaskForm key={adding} delivery={adding === 'courier'} lang={lang} techs={adding === 'courier' ? couriers : makers} rates={data.rates} units={units} busy={busy} onSave={(d) => void send('tasks', d)} onCancel={() => setAdding(null)} />}
+      {open && adding !== 'give' && adding !== 'courier' && (
         <>
           {data.tasks.length === 0 && data.techs.length === 0 && <p className="hint">{tr('teamEmpty')}</p>}
           <div className="lab-task-actions">
             {canLay && adding === null && <button type="button" className="btn" onClick={() => setAdding('stages')}><LabIcon name="layers" size={18} />{st('layOut')}</button>}
-            {data.techs.length > 0 && <button type="button" className="btn" onClick={() => setAdding('give')}><LabIcon name="plus" size={18} />{tr('give')}</button>}
+            {makers.length > 0 && <button type="button" className="btn" onClick={() => setAdding('give')}><LabIcon name="plus" size={18} />{tr('give')}</button>}
+            {couriers.length > 0 && <button type="button" className="btn" onClick={() => setAdding('courier')}><LabIcon name="truck" size={18} />{tr('byCourier')}</button>}
             {data.techs.length === 0 && data.tasks.length === 0 && <button type="button" className="btn" onClick={onTeam}><LabIcon name="plus" size={18} />{tr('add')}</button>}
           </div>
           {data.tasks.length === 0 && data.techs.length > 0 && data.works.length === 0 && <p className="hint small">{st('layOutTip')} <a className="lab-textlink" href="#/prices">{st('toPrices')}</a></p>}

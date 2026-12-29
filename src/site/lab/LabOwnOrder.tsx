@@ -51,7 +51,7 @@ export function LabNewOrder({ query, was }: { query?: URLSearchParams; was?: Own
 
 /** Карточка своего заказа: слева — состояние, кто делает и сама работа; справа — сообщение клинике, деньги и редкие действия. */
 export function OwnOrderPage({ id, edit }: { id: number; edit: boolean }) {
-  const { lang, tr, data, works, act, move, busy, today, go, reload } = useLab()
+  const { lang, tr, data, works, act, move, busy, today, go, reload, can } = useLab()
   const own = ownText(lang)
   const [paying, setPaying] = useState(false)
   const [returning, setReturning] = useState(false)
@@ -95,7 +95,7 @@ export function OwnOrderPage({ id, edit }: { id: number; edit: boolean }) {
             <LabTalk io={siteTalk(`${path}/messages`)} lang={lang} side="lab" onRead={() => void reload()}
               tell={client.url && whatsappUrl(client.phone, talkText(lang)('told', { n: o.number, url: client.url }))} />
           </LabCard>
-          <LabCard title={tr('payment')} className="is-pay">
+          {can.money && <LabCard title={tr('payment')} className="is-pay">
             {o.priceSom ? (
               <>
                 <div className="lab-pay"><span>{tr('total')}<strong className="num">{somText(o.priceSom)}</strong></span><span>{tr('received')}<strong className="num">{somText(o.paidSom)}</strong></span><span>{tr('left')}<strong className={rest(o) > 0 ? 'num is-owed' : 'num'}>{somText(rest(o))}</strong></span></div>
@@ -112,8 +112,8 @@ export function OwnOrderPage({ id, edit }: { id: number; edit: boolean }) {
               </>
             ) : <><p className="hint">{tr('noPrice')}</p><a className="btn" href={`${ownOrderHref(o.id)}/edit`}>{tr('setPrice')}</a></>}
             <LabPriceChanges order={o} />
-          </LabCard>
-          <LabOrderCost order={o} />
+          </LabCard>}
+          {can.money && <LabOrderCost order={o} />}
           {!o.paidSom && <button type="button" className="btn lab-quiet" disabled={busy} onClick={() => void ask(own('removeAsk', { n: o.number }), { ok: own('remove'), cancel: own('cancel'), danger: true })
             .then(async (yes) => { if (yes && await act(() => sendSite('DELETE', path))) go('#/orders', true) })}>{own('remove')}</button>}
         </div>

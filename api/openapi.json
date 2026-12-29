@@ -49117,6 +49117,13 @@
           },
           "phone" : {
             "type" : "string"
+          },
+          "role" : {
+            "type" : "string",
+            "enum" : [ "TECHNICIAN", "COURIER", "ADMIN", "MANAGER" ]
+          },
+          "seesMoney" : {
+            "type" : "boolean"
           }
         }
       },
@@ -49162,9 +49169,16 @@
           "inTime" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "role" : {
+            "type" : "string",
+            "enum" : [ "TECHNICIAN", "COURIER", "ADMIN", "MANAGER" ]
+          },
+          "seesMoney" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "done", "dueSom", "id", "inTime", "name", "noRate", "notified", "open", "overdue", "proposed" ]
+        "required" : [ "done", "dueSom", "id", "inTime", "name", "noRate", "notified", "open", "overdue", "proposed", "role", "seesMoney" ]
       },
       "LabTeamViewsUnpay" : {
         "properties" : {
@@ -49311,7 +49325,7 @@
           },
           "kind" : {
             "type" : "string",
-            "enum" : [ "WORK", "FITTING" ]
+            "enum" : [ "WORK", "FITTING", "DELIVERY" ]
           },
           "line" : {
             "type" : "integer",
@@ -49555,6 +49569,16 @@
         },
         "required" : [ "current", "mine", "name", "open", "status" ]
       },
+      "LabTeamViewsAddress" : {
+        "properties" : {
+          "address" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          }
+        }
+      },
       "LabTeamViewsMyTask" : {
         "properties" : {
           "task" : {
@@ -49571,6 +49595,9 @@
             "items" : {
               "$ref" : "#/components/schemas/LabStepViewsMate"
             }
+          },
+          "address" : {
+            "$ref" : "#/components/schemas/LabTeamViewsAddress"
           }
         },
         "required" : [ "stages", "task" ]
@@ -50022,9 +50049,12 @@
           },
           "name" : {
             "type" : "string"
+          },
+          "courier" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "id", "name" ]
+        "required" : [ "courier", "id", "name" ]
       },
       "LabTeamViewsOrderTasks" : {
         "properties" : {
@@ -59369,9 +59399,16 @@
           },
           "support" : {
             "type" : "boolean"
+          },
+          "role" : {
+            "type" : "string",
+            "enum" : [ "OWNER", "MANAGER", "ADMIN" ]
+          },
+          "money" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "clinics", "labPhone", "notified", "support", "team", "technician" ]
+        "required" : [ "clinics", "labPhone", "money", "notified", "role", "support", "team", "technician" ]
       },
       "LabLinkViewsCabinetClinic" : {
         "properties" : {

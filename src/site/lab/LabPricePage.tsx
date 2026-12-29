@@ -182,7 +182,7 @@ function Stages({ draft, own, problem, onChange }: { draft: PriceDraft; own: num
       <datalist id={names}>{known.map((n) => <option key={n} value={n} />)}</datalist>
       <ol className="lab-stage-list">
         {stages.map((s, i) => (
-          <StageRow key={s.key} n={i} last={i === stages.length - 1} stage={s} per={per} techs={data.techs} names={names} open={open === s.key} error={Number(wrong) === i ? problem!.text : null}
+          <StageRow key={s.key} n={i} last={i === stages.length - 1} stage={s} per={per} techs={data.techs.filter((t) => t.role !== 'COURIER')} names={names} open={open === s.key} error={Number(wrong) === i ? problem!.text : null}
             onOpen={() => setOpen(open === s.key ? null : s.key)} onChange={(part) => change(s.key, part)} onMove={(by) => swap(i, i + by)}
             onRemove={() => { onChange(stages.filter((x) => x.key !== s.key)); setOpen(null) }} />
         ))}

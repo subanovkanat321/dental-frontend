@@ -73,13 +73,14 @@ export function LabTaskPage({ id }: { id: number }) {
             <LabCard title={free ? st('freeOne') : tr('yours')} className="is-status">
               {mine != null && task.operation && <p className="lab-worktitle">{task.work}</p>}
               <About task={task} />
+              {one.address && <Address address={one.address} />}
               {task.live ? <Steps task={task} busy={busy} onSend={(what, status) => void send(what, status)} /> : task.status !== 'DONE' && <p role="status">{tr('goneOrder')}</p>}
               {task.live && task.proposed && <button type="button" className="btn lab-quiet" disabled={busy} onClick={() => void giveBack(tr('withdrawAsk', { name: task.operation ?? '' }), tr('withdraw'))}>{tr('withdraw')}</button>}
               {task.live && !free && task.step != null && task.status !== 'DONE' && <button type="button" className="btn lab-quiet" disabled={busy} onClick={() => void giveBack(st('giveBackAsk'), st('giveBackOk'))}>{st('giveBack')}</button>}
             </LabCard>
             {one.stages.length > 1 && <Path stages={one.stages} />}
             {task.live && !free && <LabFiles path={`/web/l/tasks/${id}`} />}
-            {task.live && !free && !task.waiting && <OwnOperation id={id} lang={lang} onDone={onBack} />}
+            {task.live && !free && !task.waiting && task.kind !== 'DELIVERY' && <OwnOperation id={id} lang={lang} onDone={onBack} />}
           </div>
           {(one.order || one.own) && <div className="lab-col">{one.order && <LabWork page={one.order} lang={lang} mine={mine} />}{one.own && <LabOwnWork lang={lang} job={one.own} mine={mine} />}</div>}
         </div>
@@ -98,7 +99,7 @@ function About({ task: t }: { task: LabTask }) {
     <>
       <p className="lab-mine-sum">
         {t.amountSom != null && <strong className="num">{somText(t.amountSom)}</strong>}
-        <span className="hint">{t.proposed ? tr('unitsN', { n: t.units }) : t.amountSom == null ? tr('noSum') : t.units > 1 && `${t.units} × ${somText(t.rateSom!)}`}</span>
+        <span className="hint">{t.proposed ? tr('unitsN', { n: t.units }) : t.amountSom == null ? t.kind !== 'DELIVERY' && tr('noSum') : t.units > 1 && `${t.units} × ${somText(t.rateSom!)}`}</span>
       </p>
       <p className="lab-flags">
         {active && t.urgent && <span className="lab-flag is-urgent">{tr('urgent')}</span>}
@@ -108,6 +109,22 @@ function About({ task: t }: { task: LabTask }) {
         {t.waiting && t.waitsFor && <span className="lab-waits">{stageText(lang)('waitsFor', { name: t.waitsFor })}</span>}
       </p>
       {t.proposed && <p className="hint">{tr('proposedMine')}</p>}
+    </>
+  )
+}
+
+/** Курьеру: куда ехать и кому звонить. Адреса нет — только телефон. */
+function Address({ address: a }: { address: Schemas['LabTeamViewsAddress'] }) {
+  const { lang } = useLab()
+  const tr = teamText(lang)
+  if (!a.address && !a.phone) return null
+  return (
+    <>
+      <p>{a.address ?? <span className="hint">{tr('noAddress')}</span>}</p>
+      <div className="lab-btns">
+        {a.phone && <a className="btn" href={`tel:+${a.phone}`}><LabIcon name="phone" size={18} />{tr('callClinic')}</a>}
+        {a.address && <a className="btn" href={`https://2gis.kg/search/${encodeURIComponent(a.address)}`} target="_blank" rel="noopener noreferrer"><LabIcon name="external" size={18} />{tr('onMap')}</a>}
+      </div>
     </>
   )
 }
