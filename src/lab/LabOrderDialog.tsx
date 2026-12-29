@@ -29,6 +29,8 @@ import { orthoName } from './ortho'
 import { LAB_MARK, clinicName, dayText, fittingText, named, orderText, seesLabMoney, technicianPhone, tishInvite, worksOf } from './text'
 import { WorkEditor } from './LabWorks'
 import { FromExpense, WherePick } from './ShortOrder'
+import { usePatientImplants } from '../implants/api'
+import { implantLines, withImplants } from './implantNote'
 import { newWork, quantityOf, type WorkDraft } from './workDraft'
 import { SendDialog, SendToTechnician } from './LabSend'
 import { PayDialog } from './LabDialogs'
@@ -146,6 +148,10 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
   const pricedDays = daysOf(works)
   const promised = pricedDays == null ? addDays(today, 7) : addDays(sentOn, pricedDays)
   const dueOn = ownDue ?? (promised < today ? today : promised)
+  // Коронка на имплант: систему и размер техник видит сразу, врач их не переписывает. В старом заказе они уже в комментарии
+  const [tellImplant, setTellImplant] = useState(true)
+  const known = usePatientImplants(patient?.id ?? 0, Boolean(me.implants && !order && patient && atLab))
+  const implants = implantLines(works, known.data?.implants ?? [])
   const dirty = useChanged([patient?.id, ownWorks, sentOn, ownDue, dueAt, ownPrice, note, labNote, patientHint, contactPhone])
   const save = useSaveOrder()
   // Новая лаборатория, набранная в форме, но ещё не добавленная: «Сохранить» сохранит её сам
@@ -179,7 +185,7 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
         fittingAppointmentId: fitting === '' || (!order && where === 'FITTED') ? undefined : fitting,
         ...(order ? {} : { status: where, paid: asksPaid ? !payLater : undefined, expenseId: source?.id, appointmentId: preset?.appointment?.id }),
         priceSom: money && !source && price.trim() ? Number(price) : undefined, note: note.trim() || undefined,
-        labNote: labNote.trim() || undefined, patientHint: patientHint.trim() || undefined, contactPhone: phoneFromInput(contactPhone) || undefined,
+        labNote: (tellImplant ? withImplants(labNote, implants) : labNote.trim()) || undefined, patientHint: patientHint.trim() || undefined, contactPhone: phoneFromInput(contactPhone) || undefined,
         more: rest.map((w) => ({ kind: w.kind!, kindNote: w.kindNote.trim() || undefined, teeth: w.teeth.trim() || undefined,
           shade: w.shade.trim() || undefined, quantity: quantityOf(w) })),
       },
@@ -310,6 +316,10 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
         <button type="button" className="btn lab-add-work" onClick={addWork}>＋ Ещё работа</button>
       )}
       {err('more') && <p className="error">{err('more')}</p>}
+      {implants.length > 0 && (
+        <label className="check lab-implant"><input type="checkbox" checked={tellImplant} onChange={(e) => setTellImplant(e.target.checked)} />
+          <span>Написать технику об импланте{' '}{implants.map((line) => <span key={line} className="hint small">{line}</span>)}</span></label>
+      )}
     </div>
   )
   // Оплаченный заказ: расход в кассе меняется вместе с ценой. Оплатили без расхода — цену сначала освобождает «Отменить оплату»

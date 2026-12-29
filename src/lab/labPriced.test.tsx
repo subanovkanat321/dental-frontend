@@ -9,6 +9,7 @@ import { keepLabInvite, labInvite } from '../lib/labInvite'
 import { me } from '../test/fixtures'
 import { server } from '../test/server'
 import { waitForSlow } from '../test/wait'
+import { withImplants } from './implantNote'
 import { LabInvite } from './LabInvite'
 import { LabOrderDialog } from './LabOrderDialog'
 
@@ -125,4 +126,31 @@ test('Со страницы лаборатории в CRM: предложени�
   expect(await screen.findByText(/«Дент-Арт Проба» добавлена/)).toBeInTheDocument()
   expect(bodies).toEqual([{ code: 'dent-art' }])
   expect(labInvite()).toBeNull()
+})
+
+test('Коронка на имплант — система, размер и платформа уходят технику сами; партия — нет; можно не писать', async () => {
+  const sent = backend()
+  const implant = (tooth: number, stage: Schemas['ImplantView']['stage']): Schemas['ImplantView'] => ({
+    id: tooth, tooth, system: 'Osstem TS III', article: 'TS3S4510S', lot: 'FTS21K118', platform: 'Regular', diameterMm: 4.5, lengthMm: 10,
+    elsewhere: false, crown: '', note: '', doctorName: 'Хирургов Болот', createdName: 'Хирургов Болот', stage, crownDue: false, canDelete: false,
+  })
+  server.use(http.get('*/api/patients/10/implants', () => HttpResponse.json({
+    implants: [implant(36, 'OPENED'), implant(46, 'REMOVED')], unrecorded: [], systems: [], healingUpperDays: 183, healingLowerDays: 91,
+  } satisfies Schemas['ImplantsOfPatient'])))
+  const user = open(<LabOrderDialog me={{ ...me, implants: true }} preset={{ patient: { id: 10, fullName: 'Бакыт Тестов' } }} onClose={() => {}} />)
+  await screen.findByRole('button', { name: /^Коронка циркониевая/ })
+  await user.type(screen.getByLabelText('Зубы'), '36, 46')
+  const line = 'Имплант 36: Osstem TS III · Ø 4,5 × 10 мм · платформа Regular · арт. TS3S4510S'
+  const tell = await screen.findByRole('checkbox', { name: /^Написать технику об импланте/ })
+  expect(tell).toBeChecked()
+  expect(screen.getByText(line)).toBeInTheDocument()
+  expect(screen.queryByText(/Имплант 46/)).toBeNull()
+  await user.click(screen.getByRole('button', { name: /Сохранить$/ }))
+  await waitForSlow(() => expect(sent[0]?.labNote).toBe(line))
+})
+
+test('Комментарий врача остаётся, повтора нет, длинный — не обрезаем', () => {
+  expect(withImplants(' Слепок верх ', ['Имплант 36: А'])).toBe('Слепок верх\nИмплант 36: А')
+  expect(withImplants('Имплант 36: А', ['Имплант 36: А'])).toBe('Имплант 36: А')
+  expect(withImplants('я'.repeat(495), ['Имплант 36: А'])).toBe('я'.repeat(495))
 })

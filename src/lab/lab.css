@@ -188,3 +188,7 @@
 .lab-ask-actions { display: flex; flex-wrap: wrap; gap: 8px; } .lab-ask-actions .btn { min-height: 44px; }
 .lab-card span.lab-card-open { cursor: default; }
 .tish-lab-picks { display: grid; gap: 6px; margin-bottom: 12px; } .tish-lab-picks p { margin: 0; } .tish-lab-picks .chip.chip { min-height: 44px; border-radius: 999px; }
+
+/* Имплант под работой: строка на каждый зуб — это уйдёт технику */
+.lab-implant.check { align-items: flex-start; }
+.lab-implant .hint { display: block; }
