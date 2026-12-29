@@ -4,6 +4,7 @@ import { dayTitle } from './labAppTexts'
 import { useLab } from './labContext'
 import { LabIcon } from './LabIcon'
 import { LabScanButton } from './LabScanButton'
+import { LabShift } from './LabShift'
 import { DueBadge } from './LabStage'
 import { stageText, taskTime } from './labStageTexts'
 import { useTaskDone } from './labTaskDone'
@@ -33,7 +34,7 @@ export function LabTasks() {
     </LabCard>
   )
   return (
-    <LabPage title={at('mine')} sub={dayTitle(lang, today)} actions={<LabScanButton />}>
+    <LabPage title={at('mine')} sub={dayTitle(lang, today)} actions={<><LabShift /><LabScanButton /></>}>
       {earned > 0 && (
         <a className="lab-card lab-earnline" href="#/earned"><span className="lab-tile-ico tone-money"><LabIcon name="earned" /></span><span>{at('toPay')}</span><strong className="num">{somText(earned)}</strong><LabIcon name="next" size={18} /></a>
       )}

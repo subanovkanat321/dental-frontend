@@ -27,14 +27,18 @@ import { orderMessage, ownText, type OwnStatus } from './labOwnTexts'
 import { LabPricePage } from './LabPricePage'
 import { LabPrices } from './LabPrices'
 import { labRoute, type LabRoute } from './labRoute'
+import { LabReports } from './LabReports'
 import { LabScanned } from './LabScanned'
 import { LabSettings } from './LabSettings'
+import { LabStock } from './LabStock'
+import { stockText } from './labStockTexts'
 import { LabSupportBar } from './LabSupportBar'
 import { LabEarned } from './LabEarned'
 import { LabTaskPage } from './LabTaskPage'
 import { LabTasks } from './LabTasks'
 import { LabTeam, TechPage } from './LabTeam'
 import { TishOrderPage } from './LabTishOrder'
+import { LabWall } from './LabWall'
 
 const TOAST_MS = 7000
 
@@ -138,10 +142,12 @@ export function LabApp({ lang, onLang, data, offline, load, patch, onLogout }: {
       { page: 'clinics', tone: 'clinics', label: tr('clinics') },
       { page: 'team', tone: 'team', label: tr('team'), badge: data.techs.reduce((n, t) => n + t.proposed, 0) },
       ...(can.money ? [{ page: 'money', tone: 'money', label: tr('money') }] as const : []),
+      ...(data.own.stockLow != null ? [{ page: 'stock', tone: 'stock', label: stockText(lang)('title'), badge: data.own.stockLow }] as const : []),
       ...(can.money && can.setup ? [{ page: 'prices', tone: 'prices', label: tr('prices') }] as const : []),
       ...(can.setup ? [{ page: 'page', tone: 'page', label: tr('myPage') }] as const : []),
     ] as const : []),
-    ...(data.cabinet.technician ? [{ page: 'mine', tone: 'mine', label: tr('mine'), badge: fresh }, { page: 'earned', tone: 'money', label: tr('earned') }] as const : []),
+    ...(data.cabinet.technician ? [{ page: 'mine', tone: 'mine', label: tr('mine'), badge: fresh }] as const : []),
+    ...(data.cabinet.technician || data.cabinet.paid ? [{ page: 'earned', tone: 'money', label: tr('earned') }] as const : []),
     { page: 'settings', tone: 'settings', label: tr('settings') },
   ]
   // Кто вошёл: у лаборатории — её название, у техника — он сам и где работает
@@ -149,22 +155,25 @@ export function LabApp({ lang, onLang, data, offline, load, patch, onLogout }: {
   const name = tech?.name ?? data.own.labName ?? data.cabinet.clinics[0]?.board.labName ?? tr('title')
   const about = tech?.labs.join(', ') || formatPhone(data.cabinet.labPhone)
   // Номер подтверждён, а работы ещё нет ни своей, ни чужой: всё равно показываем кабинет лаборатории с первыми шагами
-  const closed = lab && (['money', 'prices', 'page'] as const).some((p) => p === route.page) && !items.some((i) => i.page === route.page)
+  const closed = lab && (route.page === 'reports' ? !can.money : (['money', 'prices', 'page', 'earned'] as const).some((p) => p === route.page) && !items.some((i) => i.page === route.page))
   const page = closed ? 'home' : !lab && (route.page === 'home' || !items.some((i) => i.page === route.page) && route.page !== 'more' && !(route.page === 'orders' && route.kind)) ? data.cabinet.technician ? 'mine' : 'home' : route.page
   if (lab && page === 'page' && route.kind === 'preview') {
     return <LabContext.Provider value={value}><Suspense fallback={<Loading className="site-message" />}><LabPagePreview /></Suspense></LabContext.Provider>
   }
+  if (lab && page === 'wall') return <LabContext.Provider value={value}><LabWall offline={offline} /></LabContext.Provider>
+  // Внутренние страницы «Денег» — без своего пункта меню
+  const at = page === 'reports' || page === 'stock' && data.own.stockLow == null ? 'money' : page
   return (
     <LabContext.Provider value={value}>
       <div className="lab-app">
-        <LabNav items={items} page={page} name={name} about={about} add={lab || !data.cabinet.technician ? tr('add') : undefined} />
+        <LabNav items={items} page={at} name={name} about={about} add={lab || !data.cabinet.technician ? tr('add') : undefined} />
         <main className="lab-main">
           {support && <LabSupportBar onLeave={logout} />}
           {offline && <p className="lab-offline" role="status">{tr('offline')}</p>}
           {!support && (page === 'home' || page === 'mine' && route.id == null) && <LabInstallNote />}
           <Screen key={`${page}/${route.kind ?? ''}/${route.id ?? ''}/${route.number ?? ''}${route.edit ? '/edit' : route.blank ? '/blank' : route.prices ? '/prices' : ''}`} route={{ ...route, page }} items={items} name={name} about={about} onLogout={logout} onLang={onLang} />
         </main>
-        <LabTabs items={items} page={page} add={lab || !data.cabinet.technician} badge={data.techs.reduce((n, t) => n + t.proposed, 0) > 0} />
+        <LabTabs items={items} page={at} add={lab || !data.cabinet.technician} badge={data.techs.reduce((n, t) => n + t.proposed, 0) > 0} />
         {toast && (
           <div className={toast.bad ? 'lab-toast is-bad' : 'lab-toast'} role={toast.bad ? 'alert' : 'status'}>
             <span>{toast.text}</span>
@@ -191,6 +200,8 @@ function Screen({ route, items, name, about, onLogout, onLang }: { route: LabRou
     case 'clinics': return route.id != null && (route.kind === 'own' || route.kind === 'tish') ? <LabClinicPage kind={route.kind} id={route.id} prices={route.prices && rightsOf(data.cabinet).money} /> : <LabClinics />
     case 'team': return route.id == null ? <LabTeam /> : <TechPage id={route.id} />
     case 'money': return <LabMoney />
+    case 'reports': return <LabReports />
+    case 'stock': return <LabStock selling={route.query.has('sell')} />
     case 'prices': return route.id == null ? <LabPrices /> : <LabPricePage id={route.id} />
     case 'page': return <LabMyPage />
     case 'mine': return route.id == null ? <LabTasks /> : <LabTaskPage id={route.id} />

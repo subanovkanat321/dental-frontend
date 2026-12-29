@@ -5,9 +5,9 @@ import { LabIcon, type LabIconName } from './LabIcon'
 import type { LabPageName } from './labRoute'
 import { LOGO } from '../../lib/logo'
 
-export type NavItem = { page: Exclude<LabPageName, 'more'>; tone: string; label: string; badge?: number; bad?: boolean }
+export type NavItem = { page: Exclude<LabPageName, 'more' | 'reports' | 'wall'>; tone: string; label: string; badge?: number; bad?: boolean }
 
-const HREF: Record<LabPageName, string> = { home: '#/', orders: '#/orders', clinics: '#/clinics', team: '#/team', money: '#/money', prices: '#/prices', page: '#/page', mine: '#/mine', earned: '#/earned', settings: '#/settings', more: '#/more' }
+const HREF: Record<LabPageName, string> = { home: '#/', orders: '#/orders', clinics: '#/clinics', team: '#/team', money: '#/money', reports: '#/reports', stock: '#/stock', wall: '#/wall', prices: '#/prices', page: '#/page', mine: '#/mine', earned: '#/earned', settings: '#/settings', more: '#/more' }
 
 function Badge({ item }: { item: NavItem }) {
   return item.badge ? <span className={item.bad ? 'lab-badge is-bad' : 'lab-badge'}>{item.badge > 99 ? '99+' : item.badge}</span> : null

@@ -11,7 +11,9 @@ import { LabExpenses } from './LabExpenses'
 import { LabIcon } from './LabIcon'
 import { moneyText } from './labMoneyTexts'
 import { debtorsOf } from './labOwnTexts'
+import { reportText } from './labReportTexts'
 import { ownClinicHref } from './labRoute'
+import { stockText } from './labStockTexts'
 import { monthText } from './labTeamTexts'
 import { LabCard, LabPage, LabSwitch, LabTile } from './LabUi'
 
@@ -45,7 +47,7 @@ export function LabMoney() {
   const techs = data.techs.reduce((sum, t) => sum + t.dueSom, 0)
   const now = page?.months.at(-1)
   return (
-    <LabPage title={tr('money')}>
+    <LabPage title={tr('money')} actions={<><a className="btn" href="#/reports"><LabIcon name="trend" size={18} />{reportText(lang)('title')}</a>{data.own.stockLow == null && <a className="btn" href="#/stock"><LabIcon name="stock" size={18} />{stockText(lang)('title')}</a>}</>}>
       <div className="lab-tilerow">
         <LabTile icon="receipt" tone="team" value={somText(money.dueSom)} label={tr('tileOwed')} />
         <LabTile icon="money" tone="money" value={somText(money.monthSom)} label={tr('tileGot')} />

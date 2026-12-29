@@ -41,7 +41,7 @@ export function LabEarned() {
     <LabPage title={at('earned')}>
       <div className="lab-cols is-even">
         <div className="lab-col">
-          <LabCard title={at('toPay')}><p className="lab-big num">{somText(Math.max(0, mine.earnedSom - mine.advanceSom))}</p>{mine.advanceSom > 0 && <p className="hint">{tr('gotAdvance', { som: somText(mine.advanceSom) })}</p>}{done.length === 0 && <p className="hint">{tr('nothing')}</p>}</LabCard>
+          <LabCard title={at('toPay')}><p className="lab-big num">{somText(Math.max(0, mine.earnedSom - mine.advanceSom))}</p>{mine.salarySom > 0 && <p className="hint">{tr('mySalary', { som: somText(mine.salarySom) })}</p>}{mine.advanceSom > 0 && <p className="hint">{tr('gotAdvance', { som: somText(mine.advanceSom) })}</p>}{done.length === 0 && mine.salarySom === 0 && <p className="hint">{tr('nothing')}</p>}</LabCard>
           {done.length > 0 && <LabCard title={tr('done')} count={done.length}><ul className="lab-board">{done.map((t) => <Done key={t.id} task={t} />)}</ul></LabCard>}
           <Payouts lang={lang} payouts={mine.payouts} />
         </div>

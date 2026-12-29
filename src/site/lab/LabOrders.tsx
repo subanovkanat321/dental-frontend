@@ -55,7 +55,7 @@ export function LabOrders({ query }: { query: URLSearchParams }) {
   }
   const dirty = Boolean(f.clinic || f.tech || f.q || f.day || f.show)
   return (
-    <LabPage title={tr('orders')} fill={view === 'board' && found.length > 0}>
+    <LabPage title={tr('orders')} actions={<a className="btn lab-only-pc" href="#/wall"><LabIcon name="tv" size={18} />{tr('wall')}</a>} fill={view === 'board' && found.length > 0}>
       <div className="lab-tools">
         <div className="lab-searchrow"><LabSearch lang={lang} value={f.q ?? ''} onChange={(q) => set({ q })} /><LabScanButton /></div>
         <LabSwitch label={tr('view')} value={view} onChange={pick} options={[{ value: 'list', label: tr('list'), icon: 'list' }, { value: 'board', label: tr('board'), icon: 'board' }, { value: 'week', label: tr('calendar'), icon: 'week' }]} />

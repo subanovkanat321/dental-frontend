@@ -18,7 +18,7 @@ const technician = { technician: true, team: false }
 const nobody = { labName: undefined }
 
 /** Страница техника у руководителя. */
-const techPage = (over: Partial<Schemas['LabTeamViewsTechPage']> = {}): Schemas['LabTeamViewsTechPage'] => ({ tech: labTech(), tasks: [], payouts: [], stats: labStats(), rates: [], advanceSom: 0, salaryMonths: [], ...over })
+const techPage = (over: Partial<Schemas['LabTeamViewsTechPage']> = {}): Schemas['LabTeamViewsTechPage'] => ({ tech: labTech(), tasks: [], payouts: [], stats: labStats(), rates: [], advanceSom: 0, shifts: [], salaryMonths: [], ...over })
 
 test('Техник: сразу «Мои задания», начал прямо в списке, сдал — и снова список; за что начислено — в «Заработке»', async () => {
   const lab = fakeLab({ cabinet: technician, own: nobody, mine: { name: 'Азамат', tasks: [labTask()] } })

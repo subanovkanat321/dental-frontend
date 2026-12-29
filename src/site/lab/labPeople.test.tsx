@@ -65,7 +65,7 @@ test('Руководитель добавляет администратора: 
 test('Управляющий не меняет другого управляющего, а роли даёт только техника и курьера', async () => {
   const boss = labTech({ id: 8, name: 'Эльвира', role: 'MANAGER' })
   fakeLab({ cabinet: { role: 'MANAGER', money: true }, techs: [boss] })
-  server.use(http.get('*/web/l/team/8', () => HttpResponse.json({ tech: boss, tasks: [], payouts: [], stats: labStats(), rates: [], advanceSom: 0, salaryMonths: [] } satisfies Schemas['LabTeamViewsTechPage'])))
+  server.use(http.get('*/web/l/team/8', () => HttpResponse.json({ tech: boss, tasks: [], payouts: [], stats: labStats(), rates: [], advanceSom: 0, shifts: [], salaryMonths: [] } satisfies Schemas['LabTeamViewsTechPage'])))
   const { user } = openLab('#/team')
   await user.click(await screen.findByRole('button', { name: 'Добавить человека' }))
   await user.click(screen.getByRole('combobox', { name: 'Кто это' }))
@@ -107,7 +107,7 @@ test('Курьер видит, куда ехать и кому звонить', 
 
 test('Оклад с авансом: сколько удержат и сколько на руки; сдельная — за вычетом аванса', async () => {
   const tech = labTech({ salarySom: 30000, dueSom: 7000 })
-  const page: Schemas['LabTeamViewsTechPage'] = { tech, tasks: [], payouts: [{ paidAt: '2026-11-05T05:00:00Z', tasks: 0, som: 5000, id: 4, kind: 'ADVANCE', note: 'до пятницы', advanceSom: 0 }], stats: labStats(), rates: [], advanceSom: 5000, salaryMonths: ['2026-10', '2026-11'] }
+  const page: Schemas['LabTeamViewsTechPage'] = { tech, tasks: [], payouts: [{ paidAt: '2026-11-05T05:00:00Z', tasks: 0, som: 5000, id: 4, kind: 'ADVANCE', note: 'до пятницы', advanceSom: 0 }], stats: labStats(), rates: [], advanceSom: 5000, shifts: [], salaryMonths: ['2026-10', '2026-11'] }
   fakeLab({ techs: [tech] })
   let sent: unknown
   server.use(http.get('*/web/l/team/7', () => HttpResponse.json(page)), http.post('*/web/l/team/7/payouts', async ({ request }) => {

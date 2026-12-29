@@ -77,7 +77,7 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 .lab-tip h2 { font-size: 1rem; }
 
 /* Цветные плитки разделов — как в меню клиники */
-.tone-home { --tone: #0E8A80; } .tone-orders { --tone: #B7791F; } .tone-clinics { --tone: #3A66C4; } .tone-team { --tone: #6E5F9E; } .tone-money { --tone: #2E8B57; } .tone-prices { --tone: #C2602A; } .tone-page { --tone: #4F55B8; } .tone-mine { --tone: #1F7FA6; } .tone-settings { --tone: #5A6F87; }
+.tone-home { --tone: #0E8A80; } .tone-orders { --tone: #B7791F; } .tone-clinics { --tone: #3A66C4; } .tone-team { --tone: #6E5F9E; } .tone-money { --tone: #2E8B57; } .tone-stock { --tone: #8A5A2B; } .tone-prices { --tone: #C2602A; } .tone-page { --tone: #4F55B8; } .tone-mine { --tone: #1F7FA6; } .tone-settings { --tone: #5A6F87; }
 .lab-nav-ico, .lab-tile-ico { display: inline-grid; place-items: center; flex: none; color: #fff; background: linear-gradient(150deg, transparent 30%, rgba(0, 0, 0, .2)), var(--tone); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22); }
 .lab-nav-ico { width: 30px; height: 30px; border-radius: 9px; }
 .lab-badge { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--tone, var(--accent)); color: #fff; font: 700 .75rem var(--ui); }
@@ -541,7 +541,7 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 }
 @media (min-width: 1000px) {
   .lab-note.is-phone { display: none; }
-  .lab-app:not(.lab-entry):not(.lab-link) { display: grid; grid-template-columns: 248px minmax(0, 1fr); }
+  .lab-app:not(.lab-entry):not(.lab-link):not(.lab-wall) { display: grid; grid-template-columns: 248px minmax(0, 1fr); }
   .lab-side { position: sticky; top: 0; display: flex; flex-direction: column; gap: 14px; height: 100vh; padding: 20px 14px 16px; background: #fff; border-right: 1px solid var(--separator); overflow-y: auto; }
   .lab-brand { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; padding: 0 6px; } .lab-brand span { display: grid; min-width: 0; } .lab-brand strong { font: 700 1.05rem/1.25 var(--display); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } .lab-brand small { color: var(--hint); font-size: .87rem; font-variant-numeric: tabular-nums; }
   .lab-side nav { display: grid; gap: 6px; }
@@ -611,3 +611,32 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 .lab-pick-row { cursor: pointer; } .lab-pick-row:hover { border-color: var(--accent); background: var(--accent-soft); } .lab-pick-row svg { flex: none; color: var(--accent-ink); }
 .lab-pick-row > span, .lab-picked-row > span { min-width: 0; overflow-wrap: anywhere; } .lab-pick-row small, .lab-picked-row small { display: block; color: var(--hint); font-size: .88rem; }
 .lab-picked { display: grid; gap: 10px; } .lab-picked-row .lab-tish { margin: 0; } .lab-picked > p { margin: 0; } .lab-picked-row { border-color: var(--accent); background: var(--accent-soft); } .lab-picked-row .btn { flex: none; }
+
+/* Склад: позиция — строка, нажали — под ней действия */
+.lab-stock > li { border-top: 1px solid var(--separator); } .lab-stock > li:first-child { border-top: 0; } .lab-stock > li.is-open { padding-bottom: 14px; }
+.lab-stock-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 54px; padding: 6px 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.lab-stock-row > span { min-width: 0; overflow-wrap: anywhere; } .lab-stock-row strong { font-weight: 600; } .lab-stock-row small { display: block; font-size: .87rem; }
+.lab-stock-qty { display: flex; flex: none; align-items: center; gap: 10px; white-space: nowrap; } .lab-stock-qty b { font: 700 1.1rem var(--display); } .lab-stock-qty .is-late { padding: 2px 9px; border-radius: 999px; background: var(--s-late-bg); color: var(--s-late); font-weight: 600; }
+.lab-stock-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.lab-sale { display: grid; gap: 16px; } .lab-sale-lines { display: grid; gap: 14px; } .lab-sale-lines > li { display: grid; gap: 10px; } .lab-sale-lines > li + li { padding-top: 14px; border-top: 1px solid var(--separator); } .lab-sale-lines > li > .btn { justify-self: start; }
+
+/* Отчёты */
+.lab-report { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; } .lab-report[aria-busy=true] { opacity: .55; }
+@media (min-width: 700px) { .lab-report > .lab-tilerow { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.lab-period .lab-stock-pair { max-width: 460px; }
+.lab-table.is-report :is(th, td):first-child { min-width: 130px; white-space: normal; overflow-wrap: anywhere; }
+
+/* «Я на работе» */
+.lab-shift { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+
+/* Табло на стене: крупно, читают с нескольких метров. Высота карточки — та же, что в LabWall.tsx */
+.lab-app.lab-wall { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 16px; height: 100vh; padding: 20px 24px; background: #0E2329; color: #fff; }
+.lab-wall header { display: flex; align-items: center; gap: 14px; } .lab-app.lab-wall h1 { flex: 1; background: none; color: #fff; font-size: 2.1rem; } .lab-wall h1::first-letter { text-transform: uppercase; }
+.lab-wall header > strong { font: 700 2.6rem/1 var(--display); } .lab-wall header > p { color: #FFC27A; font-weight: 600; } .lab-wall header .btn { border-color: transparent; background: rgba(255, 255, 255, .12); color: #fff; }
+.lab-wall-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; min-height: 0; } .lab-wall section { min-width: 0; }
+.lab-app.lab-wall h2 { display: flex; align-items: center; gap: 10px; height: 44px; margin-bottom: 12px; font-size: 1.6rem; } .lab-wall h2 span { padding: 0 12px; border-radius: 999px; background: rgba(255, 255, 255, .14); } .lab-wall h2 small { margin-left: auto; color: #B9CBD0; font: 600 1rem var(--ui); }
+.lab-wall .is-late h2 span { background: #D63A3A; } .lab-wall .is-today h2 span { background: #0E8A80; } .lab-wall section > p { color: #B9CBD0; font-size: 1.2rem; }
+.lab-wall li { display: grid; align-content: center; gap: 2px; height: 114px; margin-bottom: 10px; padding: 8px 16px; border-left: 5px solid #5A6F87; border-radius: 14px; background: #19343C; } .lab-wall .is-late li { border-color: #FF6B6B; } .lab-wall .is-today li { border-color: #2CC4B5; }
+.lab-wall li p { overflow: hidden; color: #D5E2E5; font-size: 1.15rem; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
+.lab-wall li p:first-child { display: flex; gap: 10px; color: #fff; font-size: 1.35rem; } .lab-wall li p:first-child span { flex: 1; overflow: hidden; text-overflow: ellipsis; } .lab-wall li p:first-child strong { color: #FFD08A; } .lab-wall li em { margin-right: 10px; color: #8FE0D6; font-style: normal; font-weight: 600; }
+@media (max-width: 899px) { .lab-app.lab-wall { height: auto; padding: 14px 16px; } .lab-wall header { flex-wrap: wrap; } .lab-app.lab-wall h1 { flex-basis: 100%; font-size: 1.5rem; } .lab-wall header > strong { flex: 1; } .lab-wall-cols { grid-template-columns: minmax(0, 1fr); } }

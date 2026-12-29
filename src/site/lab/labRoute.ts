@@ -2,7 +2,7 @@
  * Адреса кабинета лаборатории — всё после «#/»: «Назад» браузера и телефона работает сам, вкладку можно обновить и открыть
  * заказ в соседней. Личного в адресе нет — только номера записей. Ссылки без «/» (#<секрет>, #c.…, #all.…) — страницы по ссылке.
  */
-export type LabPageName = 'home' | 'orders' | 'clinics' | 'team' | 'money' | 'prices' | 'page' | 'mine' | 'earned' | 'settings' | 'more'
+export type LabPageName = 'home' | 'orders' | 'clinics' | 'team' | 'money' | 'reports' | 'stock' | 'wall' | 'prices' | 'page' | 'mine' | 'earned' | 'settings' | 'more'
 
 export type LabRoute = {
   page: LabPageName
@@ -19,7 +19,7 @@ export type LabRoute = {
   query: URLSearchParams
 }
 
-const PAGES: readonly LabPageName[] = ['home', 'orders', 'clinics', 'team', 'money', 'prices', 'page', 'mine', 'earned', 'settings', 'more']
+const PAGES: readonly LabPageName[] = ['home', 'orders', 'clinics', 'team', 'money', 'reports', 'stock', 'wall', 'prices', 'page', 'mine', 'earned', 'settings', 'more']
 
 const num = (s: string | undefined) => s && /^\d{1,15}$/.test(s) ? Number(s) : undefined
 

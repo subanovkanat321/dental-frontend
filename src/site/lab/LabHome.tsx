@@ -5,6 +5,7 @@ import { dayTitle, greeting, weekday } from './labAppTexts'
 import { making, toTell, weekLoad, whenOf, type Work } from './labData'
 import { LabDebtors } from './LabDebtors'
 import { LabIcon, type LabIconName } from './LabIcon'
+import { LabShift } from './LabShift'
 import { ordersHref, techHref } from './labRoute'
 import { stageText } from './labStageTexts'
 import { LabCard, LabNote, LabPage, LabTile } from './LabUi'
@@ -35,7 +36,7 @@ export function LabHome() {
   const empty = works.length === 0
   const list = (items: Work[]) => <ul>{items.slice(0, SHOWN).map((w) => <WorkRow key={w.key} work={w} />)}</ul>
   return (
-    <LabPage title={greeting(tr, minutesOf(new Date().toISOString()))} sub={dayTitle(lang, today)}>
+    <LabPage title={greeting(tr, minutesOf(new Date().toISOString()))} sub={dayTitle(lang, today)} actions={!data.cabinet.technician && <LabShift />}>
       <Steps />
       {!empty && (
         <>
