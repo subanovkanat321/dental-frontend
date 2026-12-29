@@ -6,7 +6,7 @@ import { setTeethStatusForTest } from './toothSprites'
 
 // Вымышленный пациент: каналы (V296) рисуются по корням картинки, уголки клетки — план и записи
 
-const canals = (c: HTMLElement, part: string) => c.querySelectorAll(`[data-part=${part}] path`).length
+const canals = (c: HTMLElement, part: string) => c.querySelectorAll(`[data-part=${part}] path:not(.halo)`).length
 
 test('каналы по корням: моляр верхний — 3, нижний — 2, верхний премоляр — 2, резец — 1; поверх коронки и пломбы', () => {
   const { container } = render(<>

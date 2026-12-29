@@ -49,6 +49,7 @@
 .tooth-glyph.real[data-state=TREATING] .tg-surf { fill: var(--mark-treat); }
 .tooth-glyph.real[data-state=TREATING] .tg-surf-ring { fill: none; stroke: var(--mark-treat); }
 .tooth-glyph.real .tg-mark { fill: var(--tooth-treat); stroke: #FFFFFF; stroke-width: 1.1; }
+.tooth-glyph.mini.real .tg-mark { stroke: none; }
 .tooth-glyph.real .tg-screw { stroke: #5f7378; stroke-width: .5; }
 .tooth-glyph.real .tg-thread { stroke: #5f7378; stroke-width: .7; opacity: .75; }
 /* Удалён — бледная тень зуба с пунктиром: место видно, зуба нет */

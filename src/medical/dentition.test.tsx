@@ -80,15 +80,15 @@ test('бейдж ребёнка: до 18 лет по дате рождения',
 test('молочный зуб рисуется меньше и формой ближайшего постоянного: 4–5 — моляры', () => {
   const { container, unmount } = render(<ToothGlyph number={54} />)
   const svg = container.querySelector('svg')!
-  expect(svg).toHaveAttribute('data-shape', 'molarUpper')
+  expect(svg).toHaveAttribute('data-shape', 'u6')
   expect(svg).toHaveAttribute('data-primary', 'true')
-  expect(container.querySelector('svg > g')!.getAttribute('transform')).toContain('scale(0.78 0.78)')
+  expect(container.querySelector('svg > g')!.getAttribute('transform')).toContain('scale(0.68 0.68)')
   unmount()
   const lower = render(<ToothGlyph number={83} />)
-  expect(lower.container.querySelector('svg')).toHaveAttribute('data-shape', 'canineLower')
+  expect(lower.container.querySelector('svg')).toHaveAttribute('data-shape', 'l3')
   lower.unmount()
   const permanent = render(<ToothGlyph number={14} />)
-  expect(permanent.container.querySelector('svg')).toHaveAttribute('data-shape', 'premolarUpper')
+  expect(permanent.container.querySelector('svg')).toHaveAttribute('data-shape', 'u4')
   expect(permanent.container.querySelector('svg')).not.toHaveAttribute('data-primary')
 })
 
