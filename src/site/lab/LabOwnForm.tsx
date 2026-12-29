@@ -15,6 +15,7 @@ import { LabClinicPick } from './LabClinicPick'
 import { pickedName, type Picked } from './labClinicPick'
 import { LabIcon } from './LabIcon'
 import { counted, emptyLine, likeLines, MAX_WORKS, totalOf, wasLines, workDraft, type Line } from './labLines'
+import { moneyText } from './labMoneyTexts'
 import { hourOf, ownText, type OwnOrder } from './labOwnTexts'
 import { LabCard } from './LabUi'
 import { LabWorkFields, LabWorkLine } from './LabWorkFields'
@@ -37,9 +38,10 @@ export function LabOwnForm({ lang, own, was, like, client: given, busy, problem,
   onSave: (draft: OrderDraft) => void; onCancel: () => void
 }) {
   const tr = ownText(lang)
+  const money = moneyText(lang)
   const latest = own.orders.reduce<OwnOrder | null>((a, o) => !a || o.id > a.id ? o : a, null)
   const [client, setClient] = useState(String((was ?? like)?.clientId ?? given ?? latest?.clientId ?? own.clients[0]?.id ?? ''))
-  const [f, setF] = useState({ clientName: '', clientPhone: '', labName: '', mark: was?.mark ?? '', note: was?.note ?? '' })
+  const [f, setF] = useState({ clientName: '', clientPhone: '', labName: '', mark: was?.mark ?? '', note: was?.note ?? '', priceReason: '' })
   const [clinic, setClinic] = useState<Picked | null>(null)
   const [picked, setPicked] = useState<string | null>(was ? was.dueOn ?? '' : null)
   const [hour, setHour] = useState(was?.dueAt ? hourOf(was.dueAt) : '')
@@ -53,6 +55,7 @@ export function LabOwnForm({ lang, own, was, like, client: given, busy, problem,
   const clientId = client === '' ? null : Number(client)
   const works = lines.map((l) => counted(own, clientId, l))
   const total = totalOf(works)
+  const repriced = was?.priceSom != null && total !== was.priceSom
   const days = Math.max(0, ...works.map((c) => c.row?.days ?? 0))
   const due = picked ?? (days ? addDays(today, days) : '')
   const isNew = !was && client === ''
@@ -71,7 +74,7 @@ export function LabOwnForm({ lang, own, was, like, client: given, busy, problem,
   const wrong = refused.map((e) => WORK_FIELD.exec(e.field)).find((m) => m != null)
   const shown = wrong && open.after !== problem ? lines[Number(wrong[1])]?.key ?? open.key : open.key
   const toOpen = (key: number | null, fresh = false) => setOpen({ key, fresh, after: problem })
-  const known = (field: string) => ['clientName', 'clientPhone', 'labName', 'mark', 'note', 'dueOn'].includes(field) || WORK_FIELD.test(field)
+  const known = (field: string) => ['clientName', 'clientPhone', 'labName', 'mark', 'note', 'dueOn', 'priceReason'].includes(field) || WORK_FIELD.test(field)
 
   const text = (key: keyof typeof f, label: string, max: number, hint?: string, more: Record<string, unknown> = {}) => (
     <label className="field"><span>{label}</span>
@@ -113,7 +116,7 @@ export function LabOwnForm({ lang, own, was, like, client: given, busy, problem,
       ...(was ? {} : isNew ? clinic ? { clinicCode: clinic.clinic.code, clientName: pickedName(clinic), ...(f.clientPhone.trim() ? { clientPhone: phoneFromInput(f.clientPhone) } : {}) }
         : { clientName: f.clientName.trim(), clientPhone: phoneFromInput(f.clientPhone) } : { clientId: Number(client) }),
       ...(askLab ? { labName: f.labName.trim() } : {}),
-      mark: f.mark.trim() || undefined, dueOn: due || undefined, dueAt: due && hour ? hour : undefined, note: f.note.trim() || undefined,
+      mark: f.mark.trim() || undefined, dueOn: due || undefined, dueAt: due && hour ? hour : undefined, note: f.note.trim() || undefined, ...(repriced && f.priceReason.trim() ? { priceReason: f.priceReason.trim() } : {}),
       works: lines.map((l, i) => workDraft(l, works[i]!)),
     })
   }
@@ -154,6 +157,12 @@ export function LabOwnForm({ lang, own, was, like, client: given, busy, problem,
           {lines.length < MAX_WORKS && <button type="button" className="btn" onClick={add}><LabIcon name="plus" size={18} />{tr('addWork')}</button>}
           {lines.length > 1 && total != null && <p><span className="hint">{tr('total')}</span><strong className="num">{somText(total)}</strong></p>}
         </div>
+        {repriced && (
+          <LabCard title={money('reason')} hint={money('reasonHint')}>
+            <div className="lab-flags">{(['r1', 'r2', 'r3'] as const).map((k) => <button key={k} type="button" className="btn small lab-chip" aria-pressed={f.priceReason === money(k)} onClick={() => set({ priceReason: money(k) })}>{money(k)}</button>)}</div>
+            <label className="field"><input value={f.priceReason} maxLength={100} aria-label={money('reason')} placeholder={money('aboutPh')} onChange={(e) => set({ priceReason: e.target.value })} />{errorLine('priceReason')}</label>
+          </LabCard>
+        )}
       </div>
       <div className="lab-draft-col is-side">
         <LabCard title={tr('whenHow')}>

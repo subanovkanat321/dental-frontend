@@ -7,7 +7,7 @@ import type { Per } from './labUnits'
 export type Stage = PriceRow['stages'][number]
 /** Этап в форме: числа — как набраны; key — чтобы правка не прыгала на соседний этап, когда их меняют местами. */
 export type StageDraft = { key: number; name: string; kind: Stage['kind']; rate: string; per: Per; together: boolean; techs: { techId: number; rate: string }[] }
-export type PriceDraft = { name: string; price: string; per: Per; days: string; section: string; stages: StageDraft[] }
+export type PriceDraft = { name: string; price: string; per: Per; days: string; section: string; material: string; stages: StageDraft[] }
 
 /** Больше сервер не примет (LabPrices.MAX_STAGES). */
 export const MAX_STAGES = 20
@@ -21,11 +21,11 @@ export const stageDraft = (key: number, s: Partial<Stage> & { name: string }, pe
 })
 
 export const priceDraft = (p: PriceRow): PriceDraft => ({
-  name: p.name, price: text(p.priceSom), per: p.per, days: text(p.days), section: p.section ?? '', stages: p.stages.map((s, i) => stageDraft(i, s)),
+  name: p.name, price: text(p.priceSom), per: p.per, days: text(p.days), section: p.section ?? '', material: text(p.materialSom), stages: p.stages.map((s, i) => stageDraft(i, s)),
 })
 
 export const priceBody = (d: PriceDraft): Schemas['LabPriceViewsDraft'] => ({
-  name: d.name.trim(), priceSom: number(d.price), per: d.per, days: number(d.days), section: d.section.trim() || undefined,
+  name: d.name.trim(), priceSom: number(d.price), per: d.per, days: number(d.days), section: d.section.trim() || undefined, materialSom: number(d.material),
   stages: d.stages.map((s, i) => s.kind === 'FITTING' ? { name: s.name.trim(), kind: s.kind, per: 'WORK', withPrev: false, techs: [] }
     : { name: s.name.trim(), kind: s.kind, rateSom: number(s.rate), per: s.per, withPrev: i > 0 && s.together, techs: s.techs.map((t) => ({ techId: t.techId, rateSom: number(t.rate) })) }),
 })

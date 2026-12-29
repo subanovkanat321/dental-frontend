@@ -24,7 +24,7 @@ type Talk = Schemas['LabTalkViewsTalk']
 export const LAB_TOKEN = 'a'.repeat(43)
 
 export const labClient = (over: Partial<Schemas['LabClientViewsClient']> = {}): Schemas['LabClientViewsClient'] => ({
-  id: 3, name: 'Улыбка', phone: '996700000973', url: `https://tish.test/l#c.${LAB_TOKEN}`, open: 1, dueSom: 0, inTish: false, ...over,
+  id: 3, name: 'Улыбка', phone: '996700000973', url: `https://tish.test/l#c.${LAB_TOKEN}`, open: 1, dueSom: 0, inTish: false, prices: [], ...over,
 })
 
 /** Заказ своей клиники. works — все работы; не назвали — одна, без расшифровки суммы, как у записанных до V567. */
@@ -105,7 +105,7 @@ export function fakeLab(over: { cabinet?: Partial<Cabinet>; own?: Partial<Own>; 
     techs: over.techs ?? [],
     mine: over.mine ? { labs: ['Проба-Лаб'], tasks: [], free: [], earnedSom: 0, payouts: [], stats: labStats(), ...over.mine } : null,
     team: { tasks: [], techs: [], rates: [], unstaged: [], works: [], ...over.team },
-    money: over.money ?? { months: [], receipts: [] },
+    money: over.money ?? { months: [], receipts: [], expenses: [] },
     page: { name: 'Проба-Лаб', published: false, blocked: false, phone: '996700000971', photos: [], ...over.page },
     files: over.files ?? [],
     talk: { messages: [], told: true, ...over.talk },

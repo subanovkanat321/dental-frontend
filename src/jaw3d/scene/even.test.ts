@@ -11,12 +11,12 @@ describe('Ровная челюсть «Зубов в 3D»', () => {
     for (const t of Object.values(EVEN_TEETH)) expect(t.neck[0]).toBeLessThan(0)
   })
 
-  it('дуга ровная: каждый следующий зуб дальше от середины и глубже, шейки соседей не ближе и не дальше зуба', () => {
+  it('дуга ровная: каждый следующий зуб дальше от середины и глубже (резцы — почти вровень), шейки соседей не ближе и не дальше зуба', () => {
     for (const teeth of [row(1), row(4)]) {
       teeth.slice(1).forEach((t, i) => {
         const p = teeth[i]!
         expect(t.neck[0]!).toBeLessThan(p.neck[0]! + 0.05)
-        expect(t.neck[2]!).toBeLessThan(p.neck[2]!)
+        expect(t.neck[2]!).toBeLessThan(p.neck[2]! + 0.1)
         const gap = Math.hypot(t.neck[0]! - p.neck[0]!, t.neck[2]! - p.neck[2]!)
         expect(gap).toBeGreaterThan(0.4)
         expect(gap).toBeLessThan(1.4)

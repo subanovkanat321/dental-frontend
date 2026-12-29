@@ -6,6 +6,7 @@ import { sendSite } from '../web'
 import { useKept, useLab } from './labContext'
 import type { Own } from './labData'
 import { LabIcon } from './LabIcon'
+import { moneyText, pdfHref } from './labMoneyTexts'
 import { orthoWorks } from './labOrtho'
 import { pageText, workList } from './labPageTexts'
 import { same, sectionsOf } from './labPrice'
@@ -115,7 +116,8 @@ export function LabPrices() {
     )
   }
   return (
-    <LabPage title={tr('prices')} sub={t('pricesSub')}>
+    <LabPage title={tr('prices')} sub={t('pricesSub')}
+      actions={data.own.prices.length > 0 && <a className="btn" href={pdfHref(lang)} target="_blank" rel="noopener noreferrer"><LabIcon name="orders" size={18} />{moneyText(lang)('pdf')}</a>}>
       <form className="lab-prices" onSubmit={(e) => void save(e)} onKeyDown={enter} noValidate>
         {rows.length === 0 ? (
           <LabEmpty icon="prices" title={t('pricesEmpty')} hint={t('pricesEmptyHint')}>

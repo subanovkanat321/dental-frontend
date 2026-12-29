@@ -184,9 +184,9 @@ test('Оплаты клиники: видна последняя, остальн
 })
 
 test('Деньги: по месяцам — одна величина за раз и таблицей; кто должен; история оплат', async () => {
-  const months = Array.from({ length: 12 }, (_, i) => ({ month: `2026-${String(i + 1).padStart(2, '0')}`, works: i, doneSom: i * 1000, tishSom: i === 11 ? 3000 : 0, gotSom: i * 500, techsSom: i * 100 }))
+  const months = Array.from({ length: 12 }, (_, i) => ({ month: `2026-${String(i + 1).padStart(2, '0')}`, works: i, doneSom: i * 1000, tishSom: i === 11 ? 3000 : 0, gotSom: i * 500, techsSom: i * 100, spentSom: i * 10 }))
   const receipts = Array.from({ length: 10 }, (_, i) => ({ clientId: i === 0 ? undefined : 3, clientName: i === 0 ? 'Прежняя клиника' : 'Улыбка', paidAt: `2026-11-${String(10 - i).padStart(2, '0')}T05:00:00Z`, som: 1000 + i, orders: [i + 1] }))
-  fakeLab({ own: { clients: [labClient({ dueSom: 6000 })], orders: [labOrder({ status: 'DONE' })], money: { dueSom: 6000, monthSom: 5500, workingSom: 0 } }, techs: [labTech({ dueSom: 1200 }), labTech({ id: 8, dueSom: 300 })], money: { months, receipts } })
+  fakeLab({ own: { clients: [labClient({ dueSom: 6000 })], orders: [labOrder({ status: 'DONE' })], money: { dueSom: 6000, monthSom: 5500, workingSom: 0 } }, techs: [labTech({ dueSom: 1200 }), labTech({ id: 8, dueSom: 300 })], money: { months, receipts, expenses: [] } })
   const { user } = openLab('#/money')
   const chart = within(await screen.findByRole('region', { name: 'По месяцам' }))
   expect(chart.getByText('Декабрь · Сколько клиники заплатили').parentElement).toHaveTextContent(/^5\s500 сом/)
@@ -194,7 +194,7 @@ test('Деньги: по месяцам — одна величина за ра�
   await user.click(chart.getByRole('button', { name: /^Ноябрь: 10\s000 сом$/ }))
   expect(chart.getByText('Ноябрь · На какую сумму сдали работ').parentElement).toHaveTextContent(/^10\s000 сом/)
   await user.click(chart.getByRole('button', { name: 'Таблицей' }))
-  expect(within(chart.getByRole('row', { name: /Декабрь 2026/ })).getAllByRole('cell').map((c) => c.textContent!.replace(/\s/g, ' '))).toEqual(['11', '11 000', '5 500', '1 100'])
+  expect(within(chart.getByRole('row', { name: /Декабрь 2026/ })).getAllByRole('cell').map((c) => c.textContent!.replace(/\s/g, ' '))).toEqual(['11', '11 000', '5 500', '1 100', '110', '4 290'])
   // Оплату нарядов Tish отмечает сама клиника — иначе «Сдано» и «Получено» не сходились бы без объяснения
   expect(screen.getByText(/Из сданного в этом месяце 3\s000 сом — работы клиник Tish/)).toBeInTheDocument()
   expect(screen.getByRole('link', { name: /^1\s500 сомВыплатить техникам$/ })).toHaveAttribute('href', '#/team')
@@ -204,5 +204,5 @@ test('Деньги: по месяцам — одна величина за ра�
   expect(history.getAllByRole('link')).toHaveLength(7)
   await user.click(history.getByRole('button', { name: 'Показать ещё 2' }))
   expect(history.getAllByRole('listitem')).toHaveLength(10)
-  expect(region(/^Кто должен/).getByRole('link', { name: 'Напомнить' })).toBeInTheDocument()
+  expect(region(/^Кому напомнить об оплате/).getByRole('link', { name: 'Напомнить' })).toBeInTheDocument()
 })

@@ -13,6 +13,7 @@ import { blankText } from './labBlankTexts'
 import { useLab } from './labContext'
 import { LabFiles } from './LabFiles'
 import { LabIcon } from './LabIcon'
+import { LabOrderCost, LabPriceChanges } from './LabOrderCost'
 import { LabOwnForm, type OrderDraft } from './LabOwnForm'
 import { OrderTeam } from './LabOrderTeam'
 import { LabOwnPay } from './LabOwnPay'
@@ -110,7 +111,9 @@ export function OwnOrderPage({ id, edit }: { id: number; edit: boolean }) {
                 )}
               </>
             ) : <><p className="hint">{tr('noPrice')}</p><a className="btn" href={`${ownOrderHref(o.id)}/edit`}>{tr('setPrice')}</a></>}
+            <LabPriceChanges order={o} />
           </LabCard>
+          <LabOrderCost order={o} />
           {!o.paidSom && <button type="button" className="btn lab-quiet" disabled={busy} onClick={() => void ask(own('removeAsk', { n: o.number }), { ok: own('remove'), cancel: own('cancel'), danger: true })
             .then(async (yes) => { if (yes && await act(() => sendSite('DELETE', path))) go('#/orders', true) })}>{own('remove')}</button>}
         </div>
