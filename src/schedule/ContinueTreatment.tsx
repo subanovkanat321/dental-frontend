@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { api, unwrap, type Schemas } from '../api/client'
 import { Fold } from '../layout/Fold'
 import { shortDate } from '../lib/time'
+import { canalsLeft } from '../medical/canals'
 import { visitToothText } from '../medical/toothStates'
 
 type Appointment = Schemas['AppointmentView']
@@ -48,7 +49,15 @@ export function ContinueTreatment({ appointment: a, onMedical, open = false }: {
     enabled,
     retry: false,
   })
+  // Карта зубов: каналы готовы не все — их долечивают первыми
+  const chart = useQuery({
+    queryKey: ['teeth', patientId],
+    queryFn: () => unwrap(api.GET('/api/patients/{patientId}/teeth', { params: { path: { patientId: patientId } } })),
+    enabled,
+    retry: false,
+  })
   if (!enabled) return null
+  const unfinished = (chart.data ?? []).filter((t) => canalsLeft(t.canals))
 
   // Последняя заметка до этого приёма — «что сделали в прошлый раз»
   const before = a.startAt ? Date.parse(a.startAt) : Infinity
@@ -63,12 +72,18 @@ export function ContinueTreatment({ appointment: a, onMedical, open = false }: {
     .filter((v) => v.appointmentId !== a.id && v.startAt && Date.parse(v.startAt) < before && v.teeth?.length)
     .sort((x, y) => Date.parse(y.startAt!) - Date.parse(x.startAt!))[0]
   const left = (plan.data ?? []).filter((s) => !s.doneAt)
-  if (!last && !lastTeeth && left.length === 0) return null
+  if (!last && !lastTeeth && left.length === 0 && unfinished.length === 0) return null
 
   return (
     <Fold title="Продолжение лечения" defaultOpen={open}
-      meta={left.length ? `по плану ещё ${left.length}` : last ? `были ${shortDate(last.startAt!)}` : undefined}>
+      meta={unfinished.length ? `не закончен ${unfinished.map((t) => t.number).join(', ')}` : left.length ? `по плану ещё ${left.length}` : last ? `были ${shortDate(last.startAt!)}` : undefined}>
     <div className="continue">
+      {unfinished.length > 0 && (
+        <div>
+          <span className="hint">Каналы закончены не все</span>
+          <ul>{unfinished.map((t) => <li key={t.number}><span className="num">{t.number} — </span>{canalsLeft(t.canals)}</li>)}</ul>
+        </div>
+      )}
       {last && (
         <div>
           <span className="hint">В прошлый раз — {shortDate(last.startAt!)}{last.editable === false && last.visitDoctorName ? `, Врач: ${last.visitDoctorName}` : last.doctorName ? `, ${last.doctorName}` : ''}</span>

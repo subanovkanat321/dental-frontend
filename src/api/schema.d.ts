@@ -18094,6 +18094,7 @@ export interface components {
             /** Format: int32 */
             fileSize?: number;
             reference?: string;
+            done?: boolean;
         };
         ToothImplant: {
             /** @enum {string} */

@@ -31,7 +31,7 @@ import { MultiToothPanel } from './MultiTeeth'
 import { useLongPress } from './longPress'
 import { EndoPicker } from './EndoPicker'
 import { CanalsEditor } from './CanalsEditor'
-import { canalsDetail, draftError, fromDrafts, sameCanals, toDrafts } from './canals'
+import { canalsDetail, doneByEndo, draftError, fromDrafts, sameCanals, toDrafts } from './canals'
 import type { Step } from './planMarks'
 import { toothWork, type PlanKind } from './planKinds'
 import { ToothFullscreen } from './ToothFullscreen'
@@ -691,8 +691,8 @@ function ToothEditor({ patientId, number, tooth, phone, planned = [], planWork, 
       </div>
       {hasSurfaces(state) && <SurfacePicker number={number} value={surfaces} onChange={setSurfaces} state={state} />}
       {state === 'IMPLANT' && <ImplantFields number={number} value={implant} onChange={setImplant} />}
-      {hasCanals(state) && <EndoPicker value={endo} onChange={setEndo} />}
-      {hasCanals(state) && <CanalsEditor number={number} value={canals} onChange={setCanals} expanded={sentEndo !== 'NONE'} />}
+      {hasCanals(state) && <EndoPicker value={endo} onChange={(e) => { setEndo(e); setCanals(doneByEndo(canals, e)) }} />}
+      {hasCanals(state) && <CanalsEditor number={number} value={canals} onChange={setCanals} endo={endo} onEndo={setEndo} expanded={sentEndo !== 'NONE'} />}
       <label className="field"><span>Заметка</span>
         <textarea rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
       </label>

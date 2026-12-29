@@ -2,13 +2,16 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
+import { useState } from 'react'
 
 import type { Schemas } from '../api/client'
 import { createQueryClient } from '../api/queryClient'
 import { appointment, me, openMedicalTab, openVisitTeeth, renderApp } from '../test/fixtures'
 import { server } from '../test/server'
-import { canalCount, canalPresets, canalsDetail, canalsText, fromDrafts, parseMm } from './canals'
+import { canalCount, canalPresets, canalsDetail, canalsText, doneByEndo, endoByDone, fromDrafts, parseMm, toDrafts, type CanalDraft } from './canals'
+import { CanalsEditor } from './CanalsEditor'
 import { TeethHistory } from './TeethHistory'
+import type { ToothEndo } from './toothStates'
 
 // Каналы с рабочей длиной (РДЗ, V332) — идея врача клиники. Пациенты вымышленные
 
@@ -161,4 +164,37 @@ test('история по визитам: что намерили на како�
   const items = within(block).getAllByRole('listitem')
   expect(items[0]).toHaveTextContent(/26 · Коронка$/)
   expect(items[1]).toHaveTextContent('26 · Лечится, пульпа удалена · 3 канала · МВ 20,5 · ДВ 20 · Н 22 мм')
+})
+
+test('каналы готовы не все: «2 из 3 (осталось D)» — в тексте и длинах; готовы все — как обычно', () => {
+  const two = [{ name: 'MB', lengthMm: 20.5, done: true }, { name: 'ML', done: true }, { name: 'D' }]
+  expect(canalsText(two).replaceAll('\u00a0', ' ')).toBe('каналы 2 из 3 (осталось D) · MB 20,5 мм')
+  expect(canalsText(two.map(({ name, done }) => ({ name, done })))).toBe('каналы 2 из 3 (осталось D)')
+  expect(canalsText(two.map((c) => ({ ...c, done: true }))).replaceAll('\u00a0', ' ')).toMatch(/^3 канала/)
+  const drafts = toDrafts(two)
+  expect(fromDrafts(drafts)[2]).toEqual({ name: 'D' })
+  expect(endoByDone(drafts, 'NONE')).toBe('PULP_REMOVED')
+  expect(endoByDone(doneByEndo(drafts, 'CANALS_FILLED'), 'NONE')).toBe('CANALS_FILLED')
+  // Уже начатое лечение: нажали «Пульпа удалена» ещё раз — галочки не пропали
+  expect(doneByEndo(drafts, 'PULP_REMOVED')).toBe(drafts)
+})
+
+test('чипы «готовы»: последний канал — «Каналы запломбированы» само, сняли — снова не закончен', async () => {
+  function Editor() {
+    const [endo, setEndo] = useState<ToothEndo>('PULP_REMOVED')
+    const [value, setValue] = useState<CanalDraft[]>(() => toDrafts([{ name: 'MB' }, { name: 'ML' }, { name: 'D' }]))
+    return <><output>{endo}</output><CanalsEditor number={36} value={value} onChange={setValue} endo={endo} onEndo={setEndo} expanded /></>
+  }
+  render(<Editor />)
+  const ready = screen.getByRole('group', { name: 'Какие каналы готовы' })
+  const chip = (name: string) => within(ready).getByRole('button', { name })
+  await userEvent.click(chip('MB'))
+  await userEvent.click(chip('ML'))
+  expect(ready).toHaveTextContent('Готовы 2 из 3')
+  expect(screen.getByRole('status')).toHaveTextContent('PULP_REMOVED')
+  await userEvent.click(chip('D'))
+  expect(screen.getByRole('status')).toHaveTextContent('CANALS_FILLED')
+  await userEvent.click(chip('ML'))
+  expect(chip('ML')).toHaveAttribute('aria-pressed', 'false')
+  expect(screen.getByRole('status')).toHaveTextContent('PULP_REMOVED')
 })

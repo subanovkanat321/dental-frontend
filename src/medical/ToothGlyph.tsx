@@ -111,16 +111,17 @@ function canalLines(number: number, m: ToothArt, canals: readonly Canal[]): Cana
  * Каналы с названиями и РДЗ (V332) — вместо общих каналов картинки: каждый в своём корне (по названию: МВ — мезиальный
  * щёчный и т. п.), длина — по РДЗ к типичной длине зуба (не дальше верхушки); РДЗ не измерена — пунктир до середины
  * корня. «Каналы запломбированы» — сплошной толстой линией, иначе (пульпа удалена) — пустой канал: контур.
+ * Готова часть (`done`) — сплошные только они.
  */
 function NamedCanals({ lines, endo }: { lines: readonly CanalLine[]; endo: ToothEndo | null }) {
-  const filled = endo === 'CANALS_FILLED'
+  const all = endo === 'CANALS_FILLED'
   return (
-    <g className="tg-canals" data-part="canal-lines" data-endo={filled ? 'CANALS_FILLED' : 'OPEN'}>
+    <g className="tg-canals" data-part="canal-lines" data-endo={all ? 'CANALS_FILLED' : 'OPEN'}>
       {lines.map((l, i) => (
-        <g key={i} data-canal={l.canal.name} data-measured={l.measured} className={l.shared ? 'shared' : undefined}>
+        <g key={i} data-canal={l.canal.name} data-measured={l.measured} data-ready={all || Boolean(l.canal.done)} className={l.shared ? 'shared' : undefined}>
           <path className="tg-cl" d={l.d} />
           {/* Пустой канал контуром — только когда линия в корне одна: рядом две контурные сливаются */}
-          {!filled && l.measured && !l.shared && <path className="tg-cl-in" d={l.d} />}
+          {!all && !l.canal.done && l.measured && !l.shared && <path className="tg-cl-in" d={l.d} />}
         </g>
       ))}
     </g>

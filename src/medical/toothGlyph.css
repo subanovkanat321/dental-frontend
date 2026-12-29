@@ -105,9 +105,11 @@
 .tg-canals .tg-cl { stroke: var(--tooth-endo); stroke-width: 2.8; }
 .tg-canals .tg-cl-in { stroke: var(--tooth-enamel); stroke-width: 1.1; }
 .tg-canals .shared .tg-cl { stroke-width: 1.4; }
-.tg-canals[data-endo=CANALS_FILLED] .shared .tg-cl { stroke-width: 2; }
+.tg-canals .shared[data-ready=true] .tg-cl { stroke-width: 2; }
 .tg-canals [data-measured=false] .tg-cl { stroke-width: 1.6; stroke-dasharray: 2.4 2; stroke-linecap: butt; }
-.tg-canals[data-endo=CANALS_FILLED] [data-measured=false] .tg-cl { stroke-width: 2.2; }
+.tg-canals [data-measured=false][data-ready=true] .tg-cl { stroke-width: 2.2; }
+/* Готов, а длину не записали — сплошной, но рядом с пунктиром недоделанного видно, какой закончен */
+.tg-canals[data-endo=OPEN] [data-measured=false][data-ready=true] .tg-cl { stroke-width: 2.6; stroke-dasharray: none; }
 .tg-canals .shared[data-measured=false] .tg-cl { stroke-width: 1.3; }
 /* Подписи у крупного зуба в окне: «МВ» и РДЗ под ним; тонкая выноска к концу канала */
 .tg-canal-labels text { font-size: 5.2px; fill: var(--text); font-variant-numeric: tabular-nums; }

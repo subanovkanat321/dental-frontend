@@ -16,7 +16,7 @@ import { ToothFigure } from '../medical/ToothGlyph'
 import { TOOTH_STATES, hasCanals, hasSurfaces, stateText, visitToothText, withCanals, type Surface, type ToothEndo, type ToothState } from '../medical/toothStates'
 import { EndoPicker } from '../medical/EndoPicker'
 import { CanalsEditor } from '../medical/CanalsEditor'
-import { draftError, fromDrafts, sameCanals, toDrafts, type Canal } from '../medical/canals'
+import { doneByEndo, draftError, fromDrafts, sameCanals, toDrafts, type Canal } from '../medical/canals'
 import { EditButton } from '../layout/EditButton'
 import { revealOnMount } from '../lib/reveal'
 import { contactPhone } from '../lib/guardian'
@@ -354,8 +354,8 @@ export function VisitToothEditor({ appointmentId, number, marked, patientId, pho
         </p>
       )}
       {hasSurfaces(state) && <SurfacePicker number={number} value={surfaces} onChange={setSurfaces} state={state} />}
-      {state && hasCanals(state) && <EndoPicker value={endo} onChange={setEndo} />}
-      {state && hasCanals(state) && <CanalsEditor number={number} value={canals} onChange={setCanals} expanded={sentEndo !== 'NONE'} />}
+      {state && hasCanals(state) && <EndoPicker value={endo} onChange={(e) => { setEndo(e); setCanals(doneByEndo(canals, e)) }} />}
+      {state && hasCanals(state) && <CanalsEditor number={number} value={canals} onChange={setCanals} endo={endo} onEndo={setEndo} expanded={sentEndo !== 'NONE'} />}
       <label className="field"><span>Заметка (необязательно): например, материал пломбы</span>
         <input maxLength={500} value={note} placeholder="Материал" onChange={(e) => setNote(e.target.value)} />
       </label>

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
-import { canalCount, canalPresets, draftError, type CanalDraft } from './canals'
+import { canalCount, canalPresets, draftError, endoByDone, type CanalDraft } from './canals'
+import type { ToothEndo } from './toothStates'
 
 const empty = (name: string): CanalDraft => ({ name, mm: '', file: '', ref: '' })
 
@@ -13,16 +14,31 @@ const empty = (name: string): CanalDraft => ({ name, mm: '', file: '', ref: '' }
  * Телефон: поля высокие (44px), шрифт 16px — iPhone не приближает страницу; РДЗ — цифровая клавиатура с запятой
  * (inputmode=decimal), «20,5» и «20.5» — одно и то же.
  */
-export function CanalsEditor({ number, value, onChange, expanded }: {
+export function CanalsEditor({ number, value, onChange: onDrafts, endo, onEndo, expanded }: {
   number: number
   value: CanalDraft[]
   onChange: (drafts: CanalDraft[]) => void
+  /** Отметка зуба: галочки «готов» её меняют — часть каналов ещё лечим, все — запломбированы */
+  endo: ToothEndo
+  onEndo: (endo: ToothEndo) => void
   /** Показать блок сразу: каналы уже есть или отмечена эндодонтия */
   expanded: boolean
 }) {
   const [opened, setOpened] = useState(false)
   // Строки, где врач нажал «＋ ориентир» (по номеру строки)
   const [refOpen, setRefOpen] = useState<Set<number>>(() => new Set())
+  const onChange = (next: CanalDraft[]) => {
+    onDrafts(next)
+    if (next.some((d) => d.done) || value.some((d) => d.done)) onEndo(endoByDone(next, endo))
+  }
+  // «Каналы запломбированы» без галочек (записали раньше) — готовы все
+  const allReady = endo === 'CANALS_FILLED' && !value.some((d) => d.done)
+  const ready = (d: CanalDraft) => Boolean(d.done) || allReady
+  const toggle = (i: number) => {
+    const next = value.map((d, k) => ({ ...d, done: k === i ? !ready(d) : ready(d) }))
+    onDrafts(next)
+    onEndo(endoByDone(next, endo))
+  }
   const refShown = (i: number) => refOpen.has(i) || Boolean(value[i]?.ref.trim())
   const { names, start } = canalPresets(number)
   if (!expanded && !opened && value.length === 0) {
@@ -48,6 +64,16 @@ export function CanalsEditor({ number, value, onChange, expanded }: {
         ))}
         <button type="button" className="chip" onClick={() => onChange([...value, empty('')])}>＋ Свой</button>
       </div>
+      {named > 1 && (
+        <div className="canal-ready" role="group" aria-label="Какие каналы готовы">
+          <span className="hint small">Готовы {value.filter((d) => d.name.trim() && ready(d)).length} из {named}</span>
+          {value.map((d, i) => d.name.trim() && (
+            <button key={i} type="button" className="chip" aria-pressed={ready(d)} onClick={() => toggle(i)}>
+              <span aria-hidden="true">{ready(d) ? '✓ ' : ''}</span>{d.name.trim()}
+            </button>
+          ))}
+        </div>
+      )}
       {value.map((d, i) => {
         const label = d.name.trim() || `канал ${i + 1}`
         const error = draftError(d)

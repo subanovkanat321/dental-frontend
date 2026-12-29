@@ -4,7 +4,7 @@ import type { Schemas } from '../api/client'
 export type Canal = Schemas['ToothCanal']
 
 /** Строка редактора: всё строками, как ввёл врач («20,5»), — в число переводим при сохранении. */
-export type CanalDraft = { name: string; mm: string; file: string; ref: string }
+export type CanalDraft = { name: string; mm: string; file: string; ref: string; done?: boolean }
 
 /** Пределы — те же, что проверяет сервер (ToothCanals): РДЗ 8–35 мм шагом 0,5, размеры файлов по ISO. */
 /**
@@ -62,6 +62,7 @@ export function parseMm(text: string): number | undefined {
 export function toDrafts(canals?: readonly Canal[] | null): CanalDraft[] {
   return (canals ?? []).map((c) => ({
     name: c.name ?? '', mm: c.lengthMm != null ? formatMm(c.lengthMm) : '', file: c.fileSize != null ? String(c.fileSize) : '', ref: c.reference ?? '',
+    ...(c.done ? { done: true } : {}),
   }))
 }
 
@@ -77,6 +78,7 @@ export function fromDrafts(drafts: readonly CanalDraft[]): Canal[] {
         ...(mm != null ? { lengthMm: mm } : {}),
         ...(file != null ? { fileSize: file } : {}),
         ...(d.ref.trim() ? { reference: d.ref.trim() } : {}),
+        ...(d.done ? { done: true } : {}),
       }
     })
 }
@@ -97,11 +99,39 @@ export function sameCanals(a: readonly CanalDraft[], b: readonly CanalDraft[]): 
 }
 
 /**
+ * Зуб долечили не до конца (врач, 2026-12-28: «два канала полечили, третий не успели») — «каналы 2 из 3 (осталось D)».
+ * Готовых не отмечали или готовы все — ''.
+ */
+export function canalsLeft(canals?: readonly Canal[] | null): string {
+  const left = (canals ?? []).filter((c) => !c.done)
+  const all = canals?.length ?? 0
+  if (left.length === 0 || left.length === all) return ''
+  return `каналы ${all - left.length} из ${all} (осталось ${left.map((c) => c.name).join(', ')})`
+}
+
+/** Галочки «готов» решают отметку зуба — то же правило, что на сервере: все — запломбированы, часть — ещё лечим. */
+export function endoByDone<E extends string>(drafts: readonly CanalDraft[], endo: E): E | 'CANALS_FILLED' | 'PULP_REMOVED' {
+  const named = drafts.filter((d) => d.name.trim())
+  const done = named.filter((d) => d.done).length
+  if (done) return done === named.length ? 'CANALS_FILLED' : 'PULP_REMOVED'
+  return endo === 'CANALS_FILLED' ? 'PULP_REMOVED' : endo
+}
+
+/** Нажали отметку зуба — галочки за ней (как на сервере): «Каналы запломбированы» — готовы все; сняли её — ни одного. */
+export function doneByEndo(drafts: CanalDraft[], endo: string): CanalDraft[] {
+  const done = drafts.filter((d) => d.done).length
+  if (!done || (endo === 'PULP_REMOVED' && done < drafts.length)) return drafts
+  return drafts.map((d) => ({ ...d, done: endo === 'CANALS_FILLED' }))
+}
+
+/**
  * Коротко — в истории по визитам и карточке приёма: «3 канала · МВ 20,5 · ДВ 20 · Н 22 мм».
- * Без длин — «2 канала · Щ, Н». Пусто — ''.
+ * Без длин — «2 канала · Щ, Н». Пусто — ''. Лечение не закончено — впереди «каналы 2 из 3 (осталось D)».
  */
 export function canalsText(canals?: readonly Canal[] | null): string {
   if (!canals?.length) return ''
+  const part = canalsLeft(canals)
+  if (part) return canals.some((c) => c.lengthMm != null) ? `${part} · ${canals.filter((c) => c.lengthMm != null).map((c) => `${c.name}\u00a0${formatMm(c.lengthMm!)}`).join(' · ')}\u00a0мм` : part
   const anyMm = canals.some((c) => c.lengthMm != null)
   if (!anyMm) return `${canalCount(canals.length)} · ${canals.map((c) => c.name).join(', ')}`
   return `${canalCount(canals.length)} · ${canals.map((c) => (c.lengthMm != null ? `${c.name}\u00a0${formatMm(c.lengthMm)}` : c.name)).join(' · ')}\u00a0мм`
@@ -110,7 +140,7 @@ export function canalsText(canals?: readonly Canal[] | null): string {
 /** Подробно — в медкарте: «3 канала: MB 20,5 мм #25 (щёчный бугор) · DB 20 мм · P 22 мм». */
 export function canalsDetail(canals?: readonly Canal[] | null): string {
   if (!canals?.length) return ''
-  return `${canalCount(canals.length)}: ${canals.map((c) => [c.name, c.lengthMm != null ? `${formatMm(c.lengthMm)}\u00a0мм` : '',
+  return `${canalsLeft(canals) || canalCount(canals.length)}: ${canals.map((c) => [c.name, c.lengthMm != null ? `${formatMm(c.lengthMm)}\u00a0мм` : '',
     c.fileSize != null ? `#${c.fileSize}` : '', c.reference ? `(${c.reference})` : ''].filter(Boolean).join(' ')).join(' · ')}`
 }
 

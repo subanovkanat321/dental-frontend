@@ -118,7 +118,7 @@ test('каналы на карте зуба — число по карте', asy
 })
 
 test('ориентир канала свёрнут: «＋ ориентир» раскрывает поле, заполненный виден сразу', async () => {
-  render(<CanalsEditor number={26} expanded value={[{ name: 'МВ', mm: '', file: '', ref: 'щёчный бугор' }, { name: 'ДВ', mm: '', file: '', ref: '' }]}
+  render(<CanalsEditor number={26} endo="NONE" onEndo={() => {}} expanded value={[{ name: 'МВ', mm: '', file: '', ref: 'щёчный бугор' }, { name: 'ДВ', mm: '', file: '', ref: '' }]}
     onChange={() => {}} />)
   expect(screen.getByLabelText('Ориентир МВ')).not.toHaveClass('collapsed')
   expect(screen.queryByRole('button', { name: 'Добавить ориентир МВ' })).not.toBeInTheDocument()

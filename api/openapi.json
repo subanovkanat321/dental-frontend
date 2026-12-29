@@ -42331,6 +42331,9 @@
           },
           "reference" : {
             "type" : "string"
+          },
+          "done" : {
+            "type" : "boolean"
           }
         }
       },

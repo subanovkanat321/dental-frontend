@@ -52,6 +52,19 @@ test('следующий визит: что сделали в прошлый р�
   expect(within(list).getByText('Старая заметка')).toBeInTheDocument()
 })
 
+test('каналы готовы не все — «не закончен 36» в заголовке и что осталось', async () => {
+  setup([], [])
+  server.use(http.get('*/api/patients/:id/teeth', () => HttpResponse.json([
+    { number: 36, state: 'TREATING', endo: 'PULP_REMOVED', canals: [{ name: 'MB', done: true }, { name: 'ML', done: true }, { name: 'D' }] },
+    { number: 26, state: 'FILLING', endo: 'CANALS_FILLED', canals: [{ name: 'MB', done: true }] },
+  ])))
+  renderApp()
+  const region = await within(await card()).findByRole('region', { name: 'Продолжение лечения' })
+  expect(region).toHaveTextContent('не закончен 36')
+  const block = await expand(region)
+  expect(within(block).getByText(/каналы 2 из 3 \(осталось D\)/)).toBeInTheDocument()
+})
+
 test('первый визит — ни заметок, ни плана: блока нет', async () => {
   const asked: string[] = []
   setup([], [])

@@ -129,6 +129,12 @@
 .tooth-keys { margin-top: 2px; }
 .tooth-key { gap: 6px; }
 
+/* «Готовы 2 из 3»: чип на канал — нажали, канал запломбирован; остальные долечат в следующий раз */
+.canal-ready { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.canal-ready > .hint { flex: 0 0 auto; margin-right: 4px; }
+.canal-ready .chip { min-height: 44px; min-width: 56px; padding: 0 12px; border: 1px solid var(--line-strong); background: var(--card); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+.canal-ready .chip[aria-pressed=true] { border-color: var(--primary); background: var(--primary-soft); color: var(--primary-ink); }
+
 /* Каналы с рабочей длиной (V332): строка на канал — название, РДЗ, мастер-файл, ×; ориентир — второй строкой.
    Телефон: поля 44px и шрифт 16px (iPhone не приближает), цифры — tabular, чтобы длины стояли столбиком. */
 .canals-open { justify-self: start; }
