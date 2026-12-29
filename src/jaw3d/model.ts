@@ -18,7 +18,7 @@ export const JAW_PAINT: Record<JawLook, JawPaint> = {
   treating: { color: '#ff9a3c' },
   treated: { color: '#a98bff' },
   crown: { color: '#f2d38a', metal: true },
-  implant: { color: '#b9c3cd', metal: true },
+  implant: { color: '#b9c3cd', metal: true, implant: true },
   watch: { color: '#ffe14d' },
   // В плане лечения, а на карте зуб пока здоров: лечить собираемся — бирюзовый отличается и от кариеса, и от «лечится»
   planned: { color: '#37d6c8' },
@@ -79,29 +79,34 @@ export function jawLayers(slots: ReadonlyMap<number, JawSlot>): { layer: JawLaye
 export interface Jaw3dTexts {
   layers: string
   close: string
-  colors: string
   roots: string
-  view: string
   hint: string
   pick: string
   loading: string
   noGl: string
   legend: string
+  jaws: string
+  upper: string
+  both: string
+  lower: string
+  mouth: string
 }
 
 /** Тексты окна. Кыргызские — черновик (проверить владельцу). */
 export const JAW3D_TEXTS: Record<JawLang, Jaw3dTexts> = {
   ru: {
     layers: 'Что показать на модели',
-    close: 'Закрыть', colors: 'По карте', roots: 'Корни и каналы', view: 'Как показать челюсть',
+    close: 'Закрыть', roots: 'Корни и каналы',
     hint: 'Поверните пальцем, нажмите зуб', pick: 'Нажмите зуб на модели — здесь появится, что на нём',
     loading: 'Строим 3D-модель…', noGl: '3D на этом устройстве не открывается — ниже те же зубы списком.', legend: 'Цвета зубов',
+    jaws: 'Какую челюсть показать', upper: 'Верх', both: 'Обе', lower: 'Низ', mouth: 'Открыть рот',
   },
   ky: {
     layers: 'Моделде эмнени көрсөтүү',
-    close: 'Жабуу', colors: 'Түстөр', roots: 'Тамыр, каналдар', view: 'Жаакты кантип көрсөтүү',
+    close: 'Жабуу', roots: 'Тамыр, каналдар',
     hint: 'Манжаңыз менен буруңуз, тишти басыңыз', pick: 'Моделдеги тишти басыңыз — бул жерде анда эмне бар экени чыгат',
     loading: '3D-модель түзүлүүдө…', noGl: 'Бул түзмөктө 3D ачылбайт — төмөндө ошол эле тиштер тизме менен.', legend: 'Тиштердин түстөрү',
+    jaws: 'Кайсы жаакты көрсөтүү', upper: 'Үстүнкү', both: 'Экөө', lower: 'Астынкы', mouth: 'Оозду ачуу',
   },
 }
 

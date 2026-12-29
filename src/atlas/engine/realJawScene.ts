@@ -14,6 +14,8 @@ import { cloneSurface } from './surface'
 export interface JawPaint {
   color: string
   metal?: boolean
+  /** Стоит имплант: в «Корнях» вместо корня виден винт. */
+  implant?: boolean
   hidden?: boolean
   canals?: boolean
   /** Слой «3D-карты» (шаг 3, фишки «Пломбы и коронки», «Каналы»…): зуб не из слоя — бледное стекло, без цвета и каналов (и в «Корнях»). */

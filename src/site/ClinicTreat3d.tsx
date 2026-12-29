@@ -82,7 +82,7 @@ const TEXTS: Record<Lang, {
       whole: 'Бүтүн тиш', cut: 'Кесилиши', view: 'Тишти кантип көрсөтөбүз', built: 'Чогултулган', apart: 'Бөлүктөрү', of: (n, t) => `${n} / ${t}` },
     parts: {
       visible: 'Ооздо көрүнөт', crown: 'Таажы', implantCrown: 'Имплантагы таажы', gum: 'Бүйлө', root: 'Тамыры — сөөктө',
-      implant: 'Тамырдын ордуна имплант', nerve: 'Нерв', canalsFilled: 'Каналдар пломбаланган', nerveRemoved: 'Нерв алынган', abutment: 'Абатмент — өткөргүч',
+      implant: 'Тамырдын ордуна имплант', nerve: 'Нерв', canalsFilled: 'Каналдар пломбаланган', nerveRemoved: 'Нерв алынган', abutment: 'Абатмент — өткөргүч', screw: 'Абатменттин винти',
     },
   },
   en: {
@@ -108,7 +108,7 @@ const TEXTS: Record<Lang, {
       whole: 'Whole tooth', cut: 'Cross-section', view: 'How to show the tooth', built: 'Assembled', apart: 'Exploded view', of: (n, t) => `${n} of ${t}` },
     parts: {
       visible: 'Visible in the mouth', crown: 'Crown', implantCrown: 'Crown on implant', gum: 'Gum', root: 'Root — in the bone',
-      implant: 'Implant instead of root', nerve: 'Nerve', canalsFilled: 'Canals filled', nerveRemoved: 'Nerve removed', abutment: 'Abutment — the connector',
+      implant: 'Implant instead of root', nerve: 'Nerve', canalsFilled: 'Canals filled', nerveRemoved: 'Nerve removed', abutment: 'Abutment — the connector', screw: 'Abutment screw',
     },
   },
 }

@@ -7,44 +7,25 @@
  *   - основание срезано ровно, с круглой кромкой, за последним зубом — круглый конец.
  * Внутри зубов десна сплошная: у удалённого зуба видно гладкую сомкнутую десну, а не дырку.
  */
-import { realTooth, type RealMesh } from '../../src/atlas/geometry/realJaw'
-import { realToothGeometry } from '../../src/atlas/engine/realParts'
 import { makeGrid, surfaceNets, type Grid, type MeshData } from '../../src/atlas/geometry/mesher'
+import { dot, LINE_END, lineAt, type ArchTooth, type Jaw, type V3 } from './arch'
 
-export type V3 = [number, number, number]
 const add = (a: V3, b: V3): V3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]]
 const sub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]]
 const mul = (a: V3, k: number): V3 => [a[0] * k, a[1] * k, a[2] * k]
-const dot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
-const cross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
-const norm = (a: V3): V3 => mul(a, 1 / (Math.hypot(...a) || 1))
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t
-const mix = (a: V3, b: V3, t: number): V3 => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]
 const step = (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
 /** Плавное объединение и пересечение тел: k — на какой ширине скругляется стык. */
 const smin = (a: number, b: number, k: number) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25 }
 const smax = (a: number, b: number, k: number) => -smin(-a, -b, k)
 
-/** Плоскость смыкания в модели наклонена вниз к губам; этот поворот вокруг оси x (радианы) кладёт её горизонтально. */
-export const LEVEL = 0.213
-export const levelY = (p: V3) => p[1] * Math.cos(LEVEL) + p[2] * Math.sin(LEVEL)
-
-const ORDER = { upper: [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28], lower: [48, 47, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36, 37, 38] } as const
-export type Jaw = keyof typeof ORDER
-
 /** Сечение зуба: радиус от оси по высоте (от шейки, к коронке — плюс) и углу (0 — вдоль дуги, 90° — к губе). */
 const H0 = -2.4, DH = 0.08, HN = 48, AN = 36
 type Tooth = { n: V3; a: V3; o: V3; d: V3; r: Float32Array; crown: number; root: number; pos: number; out: number; in: number; left: number; right: number }
 
-function toothOf(fdi: number, prev: V3, next: V3, meshes: Map<string, RealMesh>): Tooth {
-  const t = realTooth(fdi)!
-  const a = norm(t.axis), n = t.neck
-  const raw = sub(next, prev)
-  const d = norm(sub(raw, mul(a, dot(raw, a))))
-  let o = cross(a, d)
-  if (dot(o, sub(n, [0, n[1], -3.2])) < 0) o = mul(o, -1)
-  const geo = realToothGeometry(fdi, meshes)!
-  const p = geo.getAttribute('position'), idx = geo.getIndex()!
+function toothOf(t: ArchTooth): Tooth {
+  // Вдоль дуги — справа налево у пациента, одинаково с обеих сторон
+  const a = t.axis, n = t.neck, o = t.out, d = t.along[0] < 0 || (Math.abs(t.along[0]) < 1e-3 && n[0] < 0) ? mul(t.along, -1) : t.along
   const r = new Float32Array(HN * AN)
   const put = (q: V3) => {
     const e = sub(q, n), h = dot(e, a), u = dot(e, d), v = dot(e, o)
@@ -53,9 +34,9 @@ function toothOf(fdi: number, prev: V3, next: V3, meshes: Map<string, RealMesh>)
     const ai = Math.round((Math.atan2(v, u) / (2 * Math.PI)) * AN + AN) % AN
     r[hi * AN + ai] = Math.max(r[hi * AN + ai]!, Math.hypot(u, v))
   }
-  const at = (i: number): V3 => [p.getX(i), p.getY(i), p.getZ(i)]
-  for (let i = 0; i < idx.count; i += 3) {
-    const [A, B, C] = [at(idx.getX(i)), at(idx.getX(i + 1)), at(idx.getX(i + 2))]
+  const at = (i: number): V3 => [t.positions[i * 3]!, t.positions[i * 3 + 1]!, t.positions[i * 3 + 2]!]
+  for (let i = 0; i < t.indices.length; i += 3) {
+    const [A, B, C] = [at(t.indices[i]!), at(t.indices[i + 1]!), at(t.indices[i + 2]!)]
     const k = Math.max(1, Math.ceil(Math.max(Math.hypot(...sub(A, B)), Math.hypot(...sub(B, C)), Math.hypot(...sub(C, A))) / 0.04))
     for (let s = 0; s <= k; s++) for (let q = 0; q <= k - s; q++) put(add(add(mul(A, s / k), mul(B, q / k)), mul(C, (k - s - q) / k)))
   }
@@ -71,7 +52,7 @@ function toothOf(fdi: number, prev: V3, next: V3, meshes: Map<string, RealMesh>)
   }
   const at2 = (h: number, deg: number) => r[Math.round((h - H0) / DH) * AN + (Math.round((deg / 360) * AN) % AN)]!
   return {
-    n, a, o, d, r, crown: t.crownH, root: t.rootLen, pos: fdi % 10, out: at2(-0.12, 90), in: at2(-0.12, 270),
+    n, a, o, d, r, crown: t.crown, root: t.root, pos: t.pos, out: at2(-0.12, 90), in: at2(-0.12, 270),
     right: Math.max(at2(0.3, 0), at2(0.45, 0)), left: Math.max(at2(0.3, 180), at2(0.45, 180)),
   }
 }
@@ -82,57 +63,51 @@ const radius = (t: Tooth, h: number, ang: number) => {
   return (t.r[x0 * AN + y0]! * (1 - fy) + t.r[x0 * AN + y1]! * fy) * (1 - fx) + (t.r[(x0 + 1) * AN + y0]! * (1 - fy) + t.r[(x0 + 1) * AN + y1]! * fy) * fx
 }
 
-/** Точка дуги между зубами: рамка, ширина валика и насколько поднят сосочек (b: 0 — середина зуба, 1 — контакт). */
-type Sample = { n: V3; a: V3; o: V3; d: V3; out: number; in: number; b: number; lift: number; base: number }
-const PER = 14
-/** Высота сосочка — доля коронки: у передних выше. */
-const LIFT = [0.46, 0.46, 0.44, 0.38, 0.36, 0.34, 0.32, 0.3]
+/** Высота сосочка между зубами — доля коронки от края, до которой он доходит. */
+const PAPILLA = [0.5, 0.52, 0.54, 0.58, 0.6, 0.64, 0.66]
 /** На сколько край десны заходит на коронку у середины зуба. */
-const MARGIN = 0.05
+const MARGIN = 0.1
+/** Насколько высока десна: от плоскости смыкания до основания. */
+const BASE = 2.5
+/** Запас десны за последним зубом. */
+const TAIL = 0.22
 
-const catmull = (p: V3[], i: number, t: number): V3 => {
-  const [a, b, c, d] = [p[Math.max(0, i - 1)]!, p[i]!, p[i + 1]!, p[Math.min(p.length - 1, i + 2)]!]
-  return [0, 1, 2].map((k) => 0.5 * (2 * b[k]! + (c[k]! - a[k]!) * t + (2 * a[k]! - 5 * b[k]! + 4 * c[k]! - d[k]!) * t * t + (3 * b[k]! - a[k]! - 3 * c[k]! + d[k]!) * t ** 3)) as V3
+/** Разрез десны поперёк дуги в точке s: ширина наружу и внутрь, высота шеек и край (всё — от плоскости смыкания). */
+interface Cut { x: number; z: number; ox: number; oz: number; s: number; out: number; in: number; neck: number; top: number; b: number }
+
+/** Среднее по соседям с весом по расстоянию вдоль дуги: зубы разные, а десна идёт ровно. */
+const along = (teeth: readonly ArchTooth[], values: readonly number[], s: number, width: number) => {
+  let sum = 0, w = 0
+  teeth.forEach((t, i) => { const k = Math.exp(-(((s - t.s) / width) ** 2)); sum += values[i]! * k; w += k })
+  return sum / w
 }
 
-function samplesOf(teeth: Tooth[], jaw: Jaw): Sample[] {
-  const necks = teeth.map((t) => t.n)
-  // Основание: чуть дальше самых длинных корней рядом, плавно вдоль дуги
-  const reach = teeth.map((t) => { const apex = add(t.n, mul(t.a, -t.root)); return jaw === 'upper' ? levelY(apex) : -levelY(apex) })
-  const soft = reach.map((_, i) => { let s = 0, w = 0; for (let j = 0; j < reach.length; j++) { const k = Math.exp(-((i - j) ** 2) / 8); s += reach[j]! * k; w += k } return s / w })
-  const out: Sample[] = []
-  const push = (n: V3, a: V3, d: V3, s: Omit<Sample, 'n' | 'a' | 'o' | 'd'>) => {
-    const A = norm(a), D = norm(sub(d, mul(A, dot(d, A))))
-    let O = cross(A, D)
-    if (dot(O, sub(n, [0, n[1], -3.2])) < 0) O = mul(O, -1)
-    out.push({ n, a: A, o: O, d: D, ...s })
+function cutsOf(list: readonly ArchTooth[], teeth: readonly Tooth[]): { cuts: Cut[]; end: number } {
+  const halfOf = list.map((t) => { let u0 = Infinity, u1 = -Infinity; for (let v = 0; v < t.positions.length; v += 3) { if (Math.abs(t.positions[v + 1]!) > t.crown * 0.6) continue; const u = (t.positions[v]! - t.line[0]) * t.along[0] + (t.positions[v + 2]! - t.line[2]) * t.along[2]; u0 = Math.min(u0, u); u1 = Math.max(u1, u) } return (u1 - u0) / 2 })
+  // Середина шейки относительно линии краёв — насколько она глубже
+  const deep = list.map((t) => dot([t.neck[0] - t.line[0], 0, t.neck[2] - t.line[2]], t.out))
+  const last = list[list.length - 1]!, end = last.s + halfOf[halfOf.length - 1]! + TAIL
+  const contact = list.slice(0, -1).map((t, i) => t.s + (list[i + 1]!.s - t.s) * (halfOf[i]! / (halfOf[i]! + halfOf[i + 1]!)))
+  const cuts: Cut[] = [], N = 360, far = end + 0.9
+  for (let i = 0; i <= N; i++) {
+    const s = -far + (2 * far * i) / N, r = lineAt(Math.abs(s), 0), over = Math.max(0, Math.abs(s) - LINE_END)
+    const at = add(r.at, mul(r.along, over)), side = s > 0 ? -1 : 1
+    const d = along(list, deep, s, 0.9), o: V3 = [r.out[0] * side, 0, r.out[2]]
+    let k = contact.findIndex((c) => s < c)
+    if (k < 0) k = list.length - 1
+    const t = list[k]!, left = k ? contact[k - 1]! : t.s - halfOf[k]!, right = k < contact.length ? contact[k]! : t.s + halfOf[k]!
+    const mid = (left + right) / 2, b = Math.min(1, Math.abs(s - mid) / ((right - left) / 2)) ** 2.4
+    const next = list[s > mid ? Math.min(k + 1, list.length - 1) : Math.max(k - 1, 0)]!
+    // Высота сосочка общая для обоих соседей, у последнего зуба край просто опускается
+    const edge = (s > mid && k === list.length - 1) || (s < mid && !k)
+    const tip = (PAPILLA[Math.min(t.pos, next.pos) - 1] ?? 0.66) * (t.crown + next.crown) / 2, base = t.crown - MARGIN
+    cuts.push({
+      x: at[0] * side + o[0] * d, z: at[2] + o[2] * d, ox: o[0], oz: o[2], s, b: edge ? 0 : b,
+      out: along(list, teeth.map((q) => q.out), s, 0.7), in: along(list, teeth.map((q) => q.in), s, 0.7),
+      neck: along(list, list.map((q) => q.crown), s, 0.45), top: edge ? base : lerp(base, tip, b),
+    })
   }
-  for (let i = 0; i < teeth.length - 1; i++) {
-    const p = teeth[i]!, q = teeth[i + 1]!
-    const contact = p.right / (p.right + q.left)
-    for (let k = 0; k < PER; k++) {
-      const t = k / PER
-      const e = step(0, 1, t)
-      const b = t < contact ? (t / contact) ** 2.3 : ((1 - t) / (1 - contact)) ** 2.3
-      push(catmull(necks, i, t), mix(p.a, q.a, e), mix(p.d, q.d, t), {
-        out: lerp(p.out, q.out, e), in: lerp(p.in, q.in, e), b, lift: lerp(LIFT[p.pos - 1]! * p.crown, LIFT[q.pos - 1]! * q.crown, e), base: lerp(soft[i]!, soft[i + 1]!, e),
-      })
-    }
-  }
-  const last = teeth[teeth.length - 1]!
-  push(last.n, last.a, last.d, { out: last.out, in: last.in, b: 0, lift: LIFT[7]! * last.crown, base: soft[soft.length - 1]! })
-  // Направления и ширину сгладить вдоль дуги: наклон соседних зубов бывает разным, десна между ними переходит плавно
-  for (let pass = 0; pass < 6; pass++) {
-    const c = out.map((s) => ({ ...s }))
-    for (let i = 1; i < out.length - 1; i++) {
-      const [a, b, d] = [c[i - 1]!, c[i]!, c[i + 1]!]
-      const of = (k: 'out' | 'in' | 'base') => (a[k] + 2 * b[k] + d[k]) / 4
-      const A = norm(add(add(a.a, mul(b.a, 2)), d.a)), D0 = add(add(a.d, mul(b.d, 2)), d.d), D = norm(sub(D0, mul(A, dot(D0, A))))
-      let O = cross(A, D); if (dot(O, b.o) < 0) O = mul(O, -1)
-      out[i] = { ...b, a: A, d: D, o: O, out: of('out'), in: of('in'), base: of('base') }
-    }
-  }
-  return out
+  return { cuts, end }
 }
 
 /** Размыть поле (1-2-1 по каждой оси): мелкие складки уходят, край и сосочки остаются. */
@@ -150,61 +125,43 @@ function blur(g: Grid, f: Float32Array, times: number) {
 
 export interface GumStats { teeth: number; nodes: number; ms: number }
 
-export function buildGum(jaw: Jaw, meshes: Map<string, RealMesh>, h = 0.045): { mesh: MeshData; stats: GumStats } {
+export function buildGum(jaw: Jaw, list: readonly ArchTooth[], h = 0.045): { mesh: MeshData; stats: GumStats } {
   const t0 = performance.now()
-  const order = ORDER[jaw]
-  const teeth = order.map((fdi, i) => toothOf(fdi, realTooth(order[Math.max(0, i - 1)]!)!.neck, realTooth(order[Math.min(15, i + 1)]!)!.neck, meshes))
-  const S = samplesOf(teeth, jaw)
-  const END = 0.62
-  const field = (p: V3, j0: number, j1: number): number => {
-    let best = Infinity, js = 0
-    for (let j = j0; j <= j1; j++) {
-      const s = S[j]!, e = sub(p, s.n), k = Math.abs(dot(e, s.d)) + 0.12 * Math.abs(dot(e, s.o))
-      if (k < best) { best = k; js = j }
-    }
-    const s = S[js]!, e = sub(p, s.n)
-    const along = dot(e, s.d)
-    // Плавно между соседними точками дуги: и размеры, и сама рамка — иначе по десне идут складки
-    const s2 = S[Math.min(S.length - 1, Math.max(0, js + (along > 0 ? 1 : -1)))]!, e2 = sub(p, s2.n)
-    const far = Math.abs(dot(e2, s2.d)), f = s2 === s ? 0 : Math.abs(along) / (Math.abs(along) + far || 1)
-    const hh = lerp(dot(e, s.a), dot(e2, s2.a), f), v = lerp(dot(e, s.o), dot(e2, s2.o), f)
-    const of = (k: 'out' | 'in' | 'b' | 'lift' | 'base') => lerp(s[k], s2[k], f)
-    const b = of('b'), lift = Math.max(0.02, of('lift')), top = MARGIN + lift * b
-    const deep = -hh
-    const flare = 0.02 + 0.13 * step(0.05, 0.8, deep) + 0.12 * step(0.7, 2, deep)
-    const groove = 0.08 * b * step(-0.05, 0.35, deep) * (1 - step(1, 1.9, deep))
-    // У середины зуба валик под краем прячется внутрь зуба (край делает воротничок), между зубами — сужается к сосочку
-    const hide = 0.16 * (1 - b) * step(-0.4, 0.02, hh), narrow = 1 - 0.5 * step(0, 1, hh / lift)
-    const body = Math.max(v - (of('out') + flare - groove - hide) * narrow, -v - (of('in') + flare - groove - hide) * narrow)
-    let near = Infinity
-    for (const t of teeth) {
+  const teeth = list.map(toothOf), up = jaw === 'upper' ? 1 : -1
+  const { cuts, end } = cutsOf(list, teeth)
+  const field = (p: V3, c: Cut, v: number, near: readonly Tooth[]): number => {
+    const y = p[1] * up, deep = y - c.neck
+    const flare = 0.03 + 0.1 * step(0.05, 0.7, deep) + 0.08 * step(0.6, 1.5, deep)
+    // У середины зуба валик под краем прячется внутрь зуба (край делает воротничок), между зубами сужается к сосочку
+    const hide = 0.16 * (1 - c.b) * (1 - step(-0.02, 0.4, deep)), narrow = 1 - 0.5 * step(0, 0.5, -deep)
+    let g = Math.max(v - (c.out + flare - hide) * narrow, -v - (c.in + flare - hide) * narrow)
+    let collar = Infinity
+    for (const t of near) {
       const q = sub(p, t.n), hi = dot(q, t.a), u = dot(q, t.d), w = dot(q, t.o), rho = Math.hypot(u, w)
       if (rho > 1.4 || hi > 1 || hi < -1.2) continue
-      const r = radius(t, Math.max(hi, -0.35), Math.atan2(w, u)) + 0.045 + 0.03 * step(0, 0.5, -hi)
-      near = near === Infinity ? rho - r : smin(near, rho - r, 0.2)
+      const r = radius(t, Math.max(hi, -0.35), Math.atan2(w, u)) + 0.045 + 0.03 * step(0, 0.4, -hi) - 0.5 * step(0.1, 1.2, -hi)
+      collar = collar === Infinity ? rho - r : smin(collar, rho - r, 0.2)
     }
-    let g = near === Infinity ? body : smin(body, near, 0.14)
-    g = smax(g, hh - top, 0.06)
-    const lv = levelY(p)
-    g = smax(g, (jaw === 'upper' ? lv : -lv) - of('base') - 0.12, 0.22)
-    if (js === 0 || js === S.length - 1) g = smax(g, (js === 0 ? -along : along) - END, 0.5)
-    return g
+    if (collar !== Infinity) g = smin(g, collar, 0.28)
+    g = smax(g, c.top - y, 0.06)
+    g = smax(g, y - BASE, 0.18)
+    return smax(g, Math.abs(c.s) - end, 0.4)
   }
   // Сетка поля — по зубам с запасом
   const lo: V3 = [Infinity, Infinity, Infinity], hi: V3 = [-Infinity, -Infinity, -Infinity]
-  for (const t of teeth) for (const q of [add(t.n, mul(t.a, 0.7)), add(t.n, mul(t.a, -t.root))]) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k]!, q[k]! - 1); hi[k] = Math.max(hi[k]!, q[k]! + 1) }
+  for (const t of teeth) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k]!, t.n[k]! - 1.3); hi[k] = Math.max(hi[k]!, t.n[k]! + 1.3) }
+  if (up > 0) hi[1] = BASE + 0.2
+  else lo[1] = -BASE - 0.2
   const g: Grid = makeGrid(lo, hi, h)
   const data = new Float32Array(g.nx * g.ny * g.nz)
   for (let k = 0; k < g.nz; k++) for (let i = 0; i < g.nx; i++) {
     const x = g.ox + i * h, z = g.oz + k * h
-    // Ближайшие точки дуги для этого столбца — чтобы не перебирать все на каждой высоте
-    let a0 = Infinity, a1 = -Infinity, close = false
-    for (let j = 0; j < S.length; j++) {
-      const s = S[j]!
-      const dx = Math.hypot(x - s.n[0], z - s.n[2])
-      if (dx < 1.9) { close = true; if (j < a0) a0 = j; if (j > a1) a1 = j }
-    }
-    for (let y = 0; y < g.ny; y++) data[i + g.nx * (y + g.ny * k)] = close ? field([x, g.oy + y * h, z], a0, a1) : 1
+    // Ближайший разрез — один на весь столбец: десна тянется строго вверх, поэтому без складок
+    let c = cuts[0]!, best = Infinity
+    for (const q of cuts) { const d = (x - q.x) ** 2 + (z - q.z) ** 2; if (d < best) { best = d; c = q } }
+    const v = (x - c.x) * c.ox + (z - c.z) * c.oz
+    const near = teeth.filter((t) => Math.hypot(x - t.n[0], z - t.n[2]) < 1.5)
+    for (let y = 0; y < g.ny; y++) data[i + g.nx * (y + g.ny * k)] = best < 2.6 ? field([x, g.oy + y * h, z], c, v, near) : 1
   }
   blur(g, data, 3)
   const mesh = surfaceNets(g, data)

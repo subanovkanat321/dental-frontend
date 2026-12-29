@@ -254,7 +254,7 @@ const TEXTS: Record<WebLang, Record<string, string>> = {
     plan3dPartNerve: 'Нерв',
     plan3dPartCanals: 'Каналы запломбированы',
     plan3dPartNerveRemoved: 'Нерв удалён',
-    plan3dPartAbutment: 'Абатмент — переходник',
+    plan3dPartAbutment: 'Абатмент — переходник', plan3dPartScrew: 'Винт абатмента',
     teethArchHint: 'Нажмите на зуб — его история',
     // Протез на всю дугу (All-on-4/6, V442) — полосой на дуге, строкой под рисунком и в карточке зуба
     archProsthesis: 'Протез на имплантах',
@@ -907,7 +907,7 @@ const TEXTS: Record<WebLang, Record<string, string>> = {
     plan3dPartNerve: 'Нерв',
     plan3dPartCanals: 'Каналдар пломбаланган',
     plan3dPartNerveRemoved: 'Нерв алынган',
-    plan3dPartAbutment: 'Абатмент — өткөргүч',
+    plan3dPartAbutment: 'Абатмент — өткөргүч', plan3dPartScrew: 'Абатменттин винти',
     teethArchHint: 'Тишти басыңыз — анын тарыхы',
     archProsthesis: 'Импланттагы протез',
     archProsthesis_FIXED_TEMPORARY: 'Импланттагы убактылуу чечилбес протез',

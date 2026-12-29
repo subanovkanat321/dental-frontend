@@ -17,7 +17,7 @@
 .lt-tray { fill: rgba(120, 200, 225, .38); stroke: #2B87A3; stroke-width: 1; }
 .lt-wire { fill: none; stroke: #6B7B80; stroke-width: 1.8; stroke-linecap: round; }
 .lt-plain { fill: #F6F1E4; stroke: #B9AE95; stroke-width: 1; }
-.lab-3d .jaw3d-view { --stage-soft: #A9B8C4; width: 100%; height: min(52vh, 420px, 84vw); background: radial-gradient(ellipse at 50% 42%, #33414f 0%, #1f2a35 45%, #10161d 100%); }
+.lab-3d .jaw3d-view { --stage-soft: #4C6268; width: 100%; height: min(52vh, 420px, 84vw); background: radial-gradient(ellipse at 50% 40%, #f3fafa 0%, #e0f0f1 55%, #cde5e7 100%); }
 .lab-views .lab-switch { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
 .lab-stl .jaw3d-stage { min-height: 100%; grid-template-rows: auto minmax(0, 1fr) auto auto; border-radius: 0; }
 .lab-stl { height: 100%; }
