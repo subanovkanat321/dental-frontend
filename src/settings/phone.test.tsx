@@ -96,7 +96,7 @@ test('«Подтвердить через Telegram» на сайте — ссы�
   const button = await within(section).findByRole('button', { name: 'Подтвердить через Telegram' })
   await waitForSlow(async () => {
     await user.click(button)
-    expect(open).toHaveBeenCalledWith('https://t.me/tish_test_bot?start=phone', '_blank', 'noopener,noreferrer')
+    expect(open).toHaveBeenCalledWith('https://t.me/tish_test_bot?start=phone', '_blank', 'noopener')
   })
   expect(within(section).getByRole('status')).toHaveTextContent('«📱 Поделиться номером»')
 })
@@ -115,7 +115,7 @@ test('номер есть, с Telegram: «Взять номер из Telegram» 
   expect(within(section).queryByRole('button', { name: 'Изменить' })).not.toBeInTheDocument()
   await waitForSlow(async () => {
     await user.click(within(section).getByRole('button', { name: 'Взять номер из Telegram' }))
-    expect(open).toHaveBeenCalledWith('https://t.me/tish_test_bot?start=phone', '_blank', 'noopener,noreferrer')
+    expect(open).toHaveBeenCalledWith('https://t.me/tish_test_bot?start=phone', '_blank', 'noopener')
   })
   const asked = vi.spyOn(window, 'confirm').mockReturnValue(true)
   await user.click(within(section).getByRole('button', { name: 'Ещё действия с номером' }))

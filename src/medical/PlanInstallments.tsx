@@ -23,7 +23,11 @@ const STATUS: Record<Installment['status'], string> = {
  * график) по порядку дат; деньги приняли мимо кассы — «Отметить оплаченным» руками. Пациент видит график в своём плане
  * (ссылка и Mini App). Ассистенту не показываем — он денег не видит (readOnly).
  */
-export function PlanInstallments({ patientId, planSom }: { patientId: number; planSom: number }) {
+export function PlanInstallments({ patientId, planSom, addable = true }: {
+  patientId: number; planSom: number
+  /** Графика нет — предложить «💳 График платежей»; false — его заводят в «Смете» */
+  addable?: boolean
+}) {
   const client = useQueryClient()
   const key = ['plan-installments', patientId]
   const schedule = useQuery({
@@ -45,7 +49,7 @@ export function PlanInstallments({ patientId, planSom }: { patientId: number; pl
     return <ScheduleForm patientId={patientId} schedule={data} planSom={planSom} onDone={() => setEditing(false)} />
   }
   if (list.length === 0) {
-    return planSom > 0 ? (
+    return addable && planSom > 0 ? (
       <div className="plan-installments-add">
         <button type="button" className="btn" onClick={() => setEditing(true)}>💳 График платежей</button>
         <span className="hint small">рассрочка: даты и суммы — пациент увидит их в плане</span>

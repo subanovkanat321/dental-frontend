@@ -1,12 +1,14 @@
 import { inAppBrowser } from './inAppBrowser'
 import { formatPhone } from './phone'
-import { isWhatsAppIntent, plainWhatsApp, preferredWhatsApp, whatsappParts, whatsappScheme } from './whatsappApp'
+import { telegramHears } from './telegramBridge'
+import { isAndroid, isWhatsAppIntent, plainWhatsApp, preferredWhatsApp, whatsappParts, whatsappScheme } from './whatsappApp'
 
 /**
  * Ссылки «наружу»: звонок, SMS, почта, WhatsApp, Telegram и календарь. Страницу Tish открывают в разных местах, и одна и та же ссылка
  * ведёт себя там по-разному (владелец 2026-12-28: «кнопки позвонить, написать в тг, в вотсап не работают»):
  *
- * — окно бота (Mini App): tel: не открывает звонилку, а wa.me грузится прямо в окне — открываем через сам Telegram;
+ * — окно бота (Mini App): tel: не открывает звонилку, а wa.me грузится прямо в окне — открываем через сам Telegram; не слышит
+ *   он страницу (lib/telegramBridge) — новой вкладкой: её Telegram отдаёт звонилке, WhatsApp, чату или браузеру сам;
  * — встроенный браузер Telegram (обычная ссылка из чата). Подписи бота там нет, и страница считала себя обычным браузером;
  *   узнаём его по мостику TelegramWebviewProxy. На iPhone wa.me открывается там страницей, а не чатом, — зовём приложение сразу;
  * — обычный браузер — ссылка работает сама; только на Android с двумя WhatsApp открываем выбранный (whatsappApp.ts).
@@ -78,11 +80,29 @@ function callPage({ kind, url }: OutLink): string {
   return `${window.location.origin}/call.html${document.documentElement.lang === 'ky' ? '?lang=ky' : ''}#${target}`
 }
 
+/** Окно бота, а Telegram страницу не слышит: команд нет — открываем новой вкладкой, дальше ссылку ведёт он сам. */
+function openWithoutCommands(link: OutLink): void {
+  const { kind, url } = link
+  // На Android звонилка открывается и простым переходом — без пустой вкладки
+  if (kind === 'call' && isAndroid()) {
+    nav.go(url)
+    return
+  }
+  const chosen = kind === 'whatsapp' ? preferredWhatsApp(url) : url
+  // Номер и почту iPhone отдаёт звонилке и «Почте» прямо из новой вкладки; остальному нужна страница в браузере
+  const direct = kind === 'telegram' || (kind === 'whatsapp' && !isWhatsAppIntent(chosen)) || ((kind === 'call' || kind === 'mail') && isApple())
+  window.open(direct ? plainWhatsApp(url) : callPage({ kind, url: chosen }), '_blank', 'noopener')
+}
+
 /** Открыть так, как умеет место, где открыта страница. false — обычный переход по ссылке сработает сам. */
 export function openOut(link: OutLink): boolean {
   watch(link)
   const { kind, url } = link
   const where = place()
+  if (where === 'miniapp' && !telegramHears()) {
+    openWithoutCommands(link)
+    return true
+  }
   const app = window.Telegram?.WebApp
   // Адрес tg:// openLink не примет — его обычной ссылкой поймает сам Telegram
   if (where === 'miniapp' && app?.openLink && !/^tg:/i.test(url)) {
@@ -149,7 +169,7 @@ const onPhone = () => window.matchMedia?.('(pointer: coarse)').matches ?? false
  * а окно при этом может остаться на экране), на компьютере — звонок и SMS (звонить нечем).
  */
 function mayStick(kind: OutKind): boolean {
-  if (kind === 'telegram' && place() === 'miniapp') return false
+  if (kind === 'telegram' && place() === 'miniapp' && telegramHears()) return false
   return place() !== 'browser' || inAppBrowser() !== null || ((kind === 'call' || kind === 'sms') && !onPhone())
 }
 

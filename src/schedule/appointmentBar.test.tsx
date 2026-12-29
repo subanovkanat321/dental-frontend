@@ -71,7 +71,7 @@ test('телефон: «🗓️ Перенести» — в строке ста�
   expect(within(panel).queryByRole('group', { name: 'Другие действия' })).not.toBeInTheDocument()
   await userEvent.click(within(bar).getByRole('button', { name: 'Ещё действия' }))
   const labels = screen.getAllByRole('menuitem').map((i) => i.querySelector('.menu-label')?.textContent)
-  expect(labels).toEqual(expect.arrayContaining(['Новая задача', 'Заказ в лабораторию', 'Показать пациенту']))
+  expect(labels).toEqual(expect.arrayContaining(['Новая задача', 'Показать пациенту']))
   expect(labels.some((l) => l?.startsWith('Перенести'))).toBe(false)
   await userEvent.keyboard('{Escape}')
   await userEvent.click(move)

@@ -8,6 +8,7 @@ import type { MouseEvent } from 'react'
 
 import { nav, openOut, outKind } from './outLinks'
 import { isLoginPath } from './route'
+import { askTelegram, telegramHears } from './telegramBridge'
 
 type BackButton = { show(): void; hide(): void; onClick(cb: () => void): void; offClick(cb: () => void): void }
 
@@ -67,7 +68,11 @@ export type LocationManager = {
 
 declare global {
   interface Window {
-    Telegram?: { WebApp?: WebApp }
+    Telegram?: {
+      WebApp?: WebApp
+      /** Сам мостик скрипта Telegram: сырые команды и ответы (lib/telegramBridge) */
+      WebView?: { onEvent?(event: string, cb: () => void): void; postEvent?(event: string): void }
+    }
   }
 }
 
@@ -107,6 +112,7 @@ export async function startDevLogin(): Promise<void> {
 export function startTelegram(): void {
   const app = telegram()
   if (!app) return
+  askTelegram()
   app.ready()
   app.expand()
   // Свайп вниз/вверх в Telegram сворачивает Mini App и тянет всё окно: при прокрутке «плыло» нижнее
@@ -159,8 +165,9 @@ export function holdVerticalSwipes(): () => void {
 }
 
 /**
- * Внешняя ссылка: в Telegram — его браузером (Mini App не уходит со страницы), иначе — новая вкладка. Звонок, SMS, почта,
- * WhatsApp и Telegram — по общему правилу lib/outLinks: у каждого места, где открыта страница, свой способ их открыть.
+ * Внешняя ссылка: в Telegram — его браузером (Mini App не уходит со страницы), иначе — новая вкладка. Telegram страницу не
+ * слышит (lib/telegramBridge) — тоже новая вкладка: её он откроет сам. Звонок, SMS, почта, WhatsApp и Telegram — по общему
+ * правилу lib/outLinks: у каждого места, где открыта страница, свой способ их открыть.
  */
 export function openLink(rawUrl: string): void {
   const url = rawUrl.trim()
@@ -168,7 +175,7 @@ export function openLink(rawUrl: string): void {
   // Ссылки приходят и из данных клиник: открываем только обычные (javascript:, data:, чужие intent: и прочее — нет)
   if (!kind && !/^https?:/i.test(url)) return
   if (kind && openOut({ kind, url })) return
-  const app = telegram()
+  const app = telegramHears() ? telegram() : null
   if (app?.openLink) app.openLink(url)
   else if (kind && kind !== 'whatsapp' && kind !== 'telegram') nav.go(url)
   else window.open(url, '_blank', 'noopener')

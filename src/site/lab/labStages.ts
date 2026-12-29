@@ -1,5 +1,6 @@
 import type { Schemas } from '../../api/client'
 import type { LinkLang } from '../linkPage'
+import { orthoChain } from './labOrtho'
 import type { PriceRow } from './labPrice'
 import type { Per } from './labUnits'
 
@@ -38,7 +39,7 @@ export function techsCost(stages: StageDraft[]): number | null {
 /** «Каркас → Примерка → Керамика»; делают одновременно — через «+». */
 export const chainText = (stages: readonly Pick<Stage, 'name' | 'withPrev'>[]) => stages.map((s, i) => (i === 0 ? '' : s.withPrev ? ' + ' : ' → ') + s.name).join('')
 
-const FITTING = { ru: 'Примерка', ky: 'Кийип көрүү' }
+const FITTING = { ru: 'Примерка', ky: 'Ченөө' }
 /** Готовые цепочки: ставки и исполнителей у каждой лаборатории свои — их не подсказываем. null — примерка. */
 const CHAINS: Record<LinkLang, { label: string; stages: (string | null)[] }[]> = {
   ru: [
@@ -53,6 +54,14 @@ const CHAINS: Record<LinkLang, { label: string; stages: (string | null)[] }[]> =
   ],
 }
 
-export const readyChains = (lang: LinkLang): { label: string; stages: Stage[] }[] => CHAINS[lang].map((c) => ({
+type Chain = { label: string; stages: Stage[] }
+
+export const readyChains = (lang: LinkLang): Chain[] => CHAINS[lang].map((c) => ({
   label: c.label, stages: c.stages.map((name) => ({ name: name ?? FITTING[lang], kind: name ? 'WORK' : 'FITTING', per: 'UNIT', withPrev: false, techs: [] })),
 }))
+
+/** Какие готовые этапы предложить работе: узнали аппарат ортодонта — его, иначе общие. */
+export function chainsFor(lang: LinkLang, work: string): Chain[] {
+  const ortho = orthoChain(lang, work)
+  return ortho ? [ortho] : readyChains(lang)
+}

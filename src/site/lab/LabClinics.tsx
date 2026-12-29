@@ -2,7 +2,7 @@ import { useState } from 'react'
 
 import { phoneFromInput, phoneToInput } from '../../clinic/phone'
 import { PhoneInput } from '../../clinic/PhoneInput'
-import { quoteClinic } from '../../lib/clinicName'
+import { labCalled, quoteClinic } from '../../lib/clinicName'
 import { ask } from '../../lib/confirm'
 import { labUrl } from '../../lib/labSite'
 import { whatsappUrl } from '../../lib/texts'
@@ -13,6 +13,8 @@ import { useLab } from './labContext'
 import { making, unpaid, type Work } from './labData'
 import { LabGroup, LabSearch } from './LabList'
 import { matches, SEARCH_FROM } from './labListTexts'
+import { LabClinicPick } from './LabClinicPick'
+import { pickedName, type Picked } from './labClinicPick'
 import { LabIcon } from './LabIcon'
 import { LabOwnPay } from './LabOwnPay'
 import { LabPeople } from './LabPeople'
@@ -55,7 +57,7 @@ export function LabClinics() {
           {found.length === 0 ? <LabEmpty icon="search" title={tr('emptyFilter')} /> : (
             <LabPeople people={found.map((r) => ({
               key: r.key, href: r.href, name: r.name, about: about(r.works),
-              badge: !r.own && <span className="lab-tish" title={tr('viaTish')}>{tr('tishBadge')}</span>,
+              badge: (!r.own || r.own.link === 'JOINED') && <span className="lab-tish" title={tr('viaTish')}>{tr('tishBadge')}</span>,
               sum: r.own && r.own.dueSom > 0 ? { som: somText(r.own.dueSom), label: tr('debt'), owed: true } : undefined,
             }))} />
           )}
@@ -73,24 +75,29 @@ function NewClinic({ onCancel }: { onCancel: () => void }) {
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [labName, setLabName] = useState('')
+  const [clinic, setClinic] = useState<Picked | null>(null)
+  const [needPhone, setNeedPhone] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const save = async () => {
     setBusy(true)
-    const { status, data: saved, problem } = await sendSite<OwnClient>('POST', '/web/l/own/clients', { name: name.trim(), phone: phoneFromInput(phone), labName: labName.trim() || undefined })
+    const { status, data: saved, problem } = await sendSite<OwnClient>('POST', '/web/l/own/clients', {
+      ...(clinic ? { clinicCode: clinic.clinic.code, name: pickedName(clinic), phone: phone.trim() ? phoneFromInput(phone) : undefined } : { name: name.trim(), phone: phoneFromInput(phone) }), labName: labName.trim() || undefined,
+    })
     if (saved) await reload()
     setBusy(false)
     if (saved) return go(ownClinicHref(saved.id))
+    setNeedPhone(Boolean(problem?.errors?.some((e) => e.field === 'clientPhone')))
     setError(status === 0 ? tr('noData') : problem?.errors?.[0]?.message ?? problem?.detail ?? tr('failed'))
   }
   return (
     <form className="lab-task-form" onSubmit={(e) => { e.preventDefault(); void save() }}>
-      <label className="field"><span>{own('name')}</span><input value={name} maxLength={80} autoComplete="off" onChange={(e) => setName(e.target.value)} /></label>
-      <div className="field"><span>{own('phone')}</span><PhoneInput label={own('phone')} locale={lang} value={phone} onChange={setPhone} /><span className="hint small">{own('phoneHint')}</span></div>
+      <LabClinicPick lang={lang} name={name} picked={clinic} onName={setName} onPick={setClinic} />
+      {(!clinic || needPhone) && <div className="field"><span>{own('phone')}</span><PhoneInput label={own('phone')} locale={lang} value={phone} onChange={setPhone} /><span className="hint small">{own('phoneHint')}</span></div>}
       {!data.own.labName && <label className="field"><span>{own('labName')}</span><input value={labName} maxLength={80} autoComplete="organization" onChange={(e) => setLabName(e.target.value)} /><span className="hint small">{own('labNameHint')}</span></label>}
       {error && <p className="error" role="alert">{error}</p>}
       <div className="lab-task-actions">
-        <button type="submit" className="btn primary" disabled={busy || !name.trim() || !phone.trim() || (!data.own.labName && !labName.trim())}>{own('save')}</button>
+        <button type="submit" className="btn primary" disabled={busy || (!clinic && (!name.trim() || !phone.trim())) || (!data.own.labName && !labName.trim())}>{own('save')}</button>
         <button type="button" className="btn" onClick={onCancel}>{own('cancel')}</button>
       </div>
     </form>
@@ -145,6 +152,21 @@ function ClientSide({ client: c }: { client: OwnClient }) {
   const copy = () => void navigator.clipboard.writeText(c.url ?? '').then(() => toast({ text: tr('copied') }), () => toast({ bad: true, text: tr('failed') }))
   return (
     <div className="lab-col">
+      {(c.link || c.match) && (
+        <LabCard title={own('linkTitle')}>
+          {c.match ? (
+            <>
+              <p className="hint">{own('linkMatch', { name: quoteClinic(c.match.name) })}</p>
+              <button type="button" className="btn primary" disabled={busy} onClick={() => void act(() => sendSite('POST', `${path}/clinic`, { code: c.match!.code }))}>{own('linkIt')}</button>
+            </>
+          ) : (
+            <>
+              <p className="hint">{own(`link${c.link!}`, { name: quoteClinic(c.clinicName ?? c.name) })}</p>
+              {c.link === 'ASKED' && <button type="button" className="lab-more" disabled={busy} onClick={() => void act(() => sendSite('DELETE', `${path}/clinic`))}>{own('linkCancel')}</button>}
+            </>
+          )}
+        </LabCard>
+      )}
       <LabCard title={tr('payment')} className="is-pay">
         <p className={c.dueSom > 0 ? 'lab-big num is-owed' : 'lab-big num'}>{c.dueSom > 0 ? somText(c.dueSom) : tr('noDebt')}</p>
         {paying ? (
@@ -174,10 +196,10 @@ function ClientSide({ client: c }: { client: OwnClient }) {
           <div className="lab-btns">
             <button type="button" className="btn" onClick={copy}><LabIcon name="link" size={18} />{tr('copy')}</button>
             <a className="btn" href={c.url} target="_blank" rel="noopener noreferrer"><LabIcon name="external" size={18} />{tr('openPage')}</a>
-            <button type="button" className="btn" disabled={busy} onClick={() => void sure(own('newLinkAsk'), own('newLink'), () => sendSite('POST', `${path}/link`))}><LabIcon name="refresh" size={18} />{own('newLink')}</button>
-            {!c.inTish && <a className="btn" target="_blank" rel="noopener noreferrer" href={whatsappUrl(c.phone, inviteMessage(lang, lab, c.url))}><LabIcon name="whatsapp" size={18} />{own('invite')}</a>}
+            {!c.inTish && <a className="btn is-wide" target="_blank" rel="noopener noreferrer" href={whatsappUrl(c.phone, inviteMessage(lang, lab, c.url))}><LabIcon name="whatsapp" size={18} />{own('invite')}</a>}
           </div>
           {c.inTish && <p className="hint">{own('inTish')}</p>}
+          <button type="button" className="lab-more" disabled={busy} onClick={() => void sure(own('newLinkAsk'), own('newLink'), () => sendSite('POST', `${path}/link`))}><LabIcon name="refresh" size={16} />{own('newLink')}</button>
         </LabCard>
       )}
       <LabCard title={tr('contacts')}>
@@ -191,12 +213,14 @@ function ClientSide({ client: c }: { client: OwnClient }) {
             </div>
           </form>
         ) : (
-          <div className="lab-btns">
-            <a className="btn" href={`tel:+${c.phone}`}><LabIcon name="phone" size={18} />{own('call')}</a>
-            <a className="btn" href={whatsappUrl(c.phone, own('hello', { lab }))} target="_blank" rel="noopener noreferrer"><LabIcon name="whatsapp" size={18} />{tr('write')}</a>
-            {data.own.page && <a className="btn" href={whatsappUrl(c.phone, pageText(lang)('shareText', { name: lab, url: labUrl(data.own.page) }))} target="_blank" rel="noopener noreferrer"><LabIcon name="prices" size={18} />{own('sendPrices')}</a>}
-            <button type="button" className="btn" onClick={() => setEdit(true)}><LabIcon name="edit" size={18} />{own('edit')}</button>
-          </div>
+          <>
+            <div className="lab-btns">
+              <a className="btn" href={`tel:+${c.phone}`}><LabIcon name="phone" size={18} />{own('call')}</a>
+              <a className="btn" href={whatsappUrl(c.phone, own('hello', { lab }))} target="_blank" rel="noopener noreferrer"><LabIcon name="whatsapp" size={18} />{tr('write')}</a>
+              {data.own.page && <a className="btn is-wide" href={whatsappUrl(c.phone, pageText(lang)('shareText', { name: labCalled(lab), url: labUrl(data.own.page) }))} target="_blank" rel="noopener noreferrer"><LabIcon name="prices" size={18} />{own('sendPrices')}</a>}
+            </div>
+            <button type="button" className="lab-more" onClick={() => setEdit(true)}><LabIcon name="edit" size={16} />{own('edit')}</button>
+          </>
         )}
       </LabCard>
       {c.open === 0 && c.dueSom === 0 && <button type="button" className="btn lab-quiet" disabled={busy}

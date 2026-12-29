@@ -53,7 +53,7 @@ test('заказ-наряд технику: «✈️ В Telegram» и «📄 PDF
   const order: Order = {
     id: 3, patientId: 10, patientName: 'Бакыт Тестов', doctorId: 1, doctorName: 'Айгерим Садыкова', labId: 5, labName: 'Дент-Лаб',
     labPhone: '996555111222', kind: 'CROWN', teeth: '36', work: 'Коронка 36', sentOn: '2026-11-04', dueOn: '2026-11-14', status: 'SENT',
-    reworkCount: 0, overdue: false, canMoney: true, canDelete: true, createdAt: '2026-11-04T05:00:00Z', number: 3, patientCode: 'П-0003', works: [],
+    reworkCount: 0, unread: 0, overdue: false, canMoney: true, canDelete: true, createdAt: '2026-11-04T05:00:00Z', number: 3, patientCode: 'П-0003', works: [],
   }
   const client = createQueryClient({ queries: { retry: false } })
   render(<QueryClientProvider client={client}><SendToTechnician order={order} me={me} url="https://tish.kg/l#x" /></QueryClientProvider>)

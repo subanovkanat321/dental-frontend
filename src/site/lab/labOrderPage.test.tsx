@@ -5,7 +5,7 @@ import { http, HttpResponse } from 'msw'
 import type { Schemas } from '../../api/client'
 import { labInvite } from '../../lib/labInvite'
 import { addDays, todayIn } from '../../lib/time'
-import { fakeLab, LAB_TOKEN, labOrder, openLab, tishClinic, tishOrder, warmLab } from '../../test/lab'
+import { fakeLab, LAB_TOKEN, labOrder, openLab, plain, tishClinic, tishOrder, warmLab, talkHandlers } from '../../test/lab'
 import { server } from '../../test/server'
 import { waitForSlow } from '../../test/wait'
 
@@ -17,11 +17,14 @@ type Page = Schemas['LabLinkViewsPage']
 
 const page = tishOrder({
   clinicName: 'Стоматология «Тест»', clinicAddress: 'ул. Тестовая, 1', clinicPhone: '996312000111', doctorName: 'Эрмек Лабов', sentOn: '2026-11-06',
-  teeth: '36', material: 'цирконий', shade: 'A2', dueOn: '2026-11-13', fittings: ['2026-11-12T04:00:00Z'], note: 'Прикус в воске',
+  teeth: '36', material: 'цирконий', shade: 'A2', dueOn: '2026-11-13', dueAt: '15:00:00', fittings: ['2026-11-12T04:00:00Z'], note: 'Прикус в воске',
   works: [{ work: 'Коронка', teeth: '36', material: 'цирконий', shade: 'A2' }],
 })
 
-beforeEach(() => localStorage.clear())
+beforeEach(() => {
+  localStorage.clear()
+  server.use(...talkHandlers('*/web/l/:token/messages', { talk: { messages: [], told: true }, sent: [] }))
+})
 afterEach(() => window.history.replaceState(null, '', '/'))
 
 const change = (hash: string) => act(() => {
@@ -34,6 +37,7 @@ function backend(start: Page, path = `/web/l/${LAB_TOKEN}`) {
   const state = { page: start, sent: [] as { body: Schemas['LabLinkViewsUpdate']; web: string | null }[] }
   server.use(
     http.get(`*${path}`, () => HttpResponse.json(state.page)),
+    ...talkHandlers(`*${path}/messages`, { talk: { messages: [], told: true }, sent: [] }),
     http.patch(`*${path}`, async ({ request }) => {
       const body = await request.json() as Schemas['LabLinkViewsUpdate']
       state.sent.push({ body, web: request.headers.get('X-Dental-Web') })
@@ -57,7 +61,8 @@ test('/l#<секрет>: наряд без входа — клиника, вра
   expect(work).toHaveTextContent('Пациент: П-0012')
   expect(work).toHaveTextContent('Зубы (FDI): 36')
   expect(work).toHaveTextContent('Материал: цирконий')
-  expect(work).toHaveTextContent('Цвет (VITA): A2')
+  expect(work).toHaveTextContent('Цвет: A2')
+  expect(work).toHaveTextContent('Срок клиники: 13 ноября, 15:00')
   expect(work).toHaveTextContent('Срок клиники: 13 ноября')
   expect(work).toHaveTextContent('Примерка: 12 ноября, 10:00')
   expect(work).toHaveTextContent('Данных пациента здесь нет')
@@ -74,7 +79,7 @@ test('несколько работ в наряде — списком: зубы
   const works = await screen.findByRole('region', { name: 'Работы: 3' })
   const items = within(works).getAllByRole('listitem')
   expect(items).toHaveLength(3)
-  expect(items[0]).toHaveTextContent('КоронкаЗубы (FDI): 36, 46Количество: 2 шт.Материал: цирконийЦвет (VITA): A2')
+  expect(items[0]).toHaveTextContent('КоронкаЗубы (FDI): 36, 46Количество: 2 шт.Материал: цирконийЦвет: A2')
   expect(items[1]).toHaveTextContent('Винир')
   expect(items[1]).toHaveTextContent('Количество: 2 шт.')
   expect(items[2]).toHaveTextContent('Зубы (FDI): на всю челюсть')
@@ -82,7 +87,7 @@ test('несколько работ в наряде — списком: зубы
   expect(works).toHaveTextContent('Данных пациента здесь нет')
 })
 
-test('Состояние сохраняется сразу с заголовком сайта; срок, сумма и комментарий — «Сохранить»', async () => {
+test('Состояние сохраняется сразу с заголовком сайта; срок и сумма — «Сохранить»', async () => {
   const { sent } = backend({ ...page, doctorPhone: '996555123771', patientHint: 'Ж, 40–50' })
   const { user } = openLab(`#${LAB_TOKEN}`)
   expect(await screen.findByRole('link', { name: 'Позвонить врачу' })).toHaveAttribute('href', 'tel:+996555123771')
@@ -94,17 +99,15 @@ test('Состояние сохраняется сразу с заголовко
   await waitForSlow(() => expect(steps().getByRole('button', { name: /В работе/ })).toHaveAttribute('aria-pressed', 'true'))
   expect(sent).toEqual(['ACCEPTED', 'IN_WORK'].map((status) => ({ web: '1', body: { status, dueOn: null, priceSom: null, comment: null } })))
 
-  // Срок, сумму и комментарий вписывают по кнопке, а сохранённое видно строками
+  // Срок и сумму вписывают по кнопке, а сохранённое видно строками
   await user.click(screen.getByRole('button', { name: 'Указать' }))
   await user.click(screen.getByRole('button', { name: 'Через 3 дня' }))
   await user.type(screen.getByLabelText('Сумма за работу, сом'), '4500')
-  await user.type(screen.getByLabelText('Ваш комментарий клинике'), 'Нужен новый слепок')
   await user.click(screen.getByRole('button', { name: 'Сохранить' }))
   expect(await screen.findByRole('status')).toHaveTextContent('Сохранено — клиника видит.')
-  expect(sent[2]!.body).toEqual({ status: null, dueOn: addDays(todayIn(), 3), priceSom: 4500, comment: 'Нужен новый слепок' })
+  expect(sent[2]!.body).toEqual({ status: null, dueOn: addDays(todayIn(), 3), priceSom: 4500, comment: null })
   const answer = within(screen.getByRole('region', { name: 'Срок и сумма' }))
   expect(answer.getByText('Сумма').parentElement).toHaveTextContent(/4\s500 сом/)
-  expect(answer.getByText('Нужен новый слепок')).toBeInTheDocument()
   // «Отмена» возвращает сохранённое
   await user.click(answer.getByRole('button', { name: 'Изменить' }))
   await user.clear(screen.getByLabelText('Сумма за работу, сом'))
@@ -144,6 +147,8 @@ test('по-кыргызски; отменённый — «Заказ отмен�
   server.use(http.get(`*/web/l/${LAB_TOKEN}`, () => HttpResponse.json({ status: 404 }, { status: 404 })))
   openLab(`#${LAB_TOKEN}`)
   expect(await screen.findByRole('alert')).toHaveTextContent('Ссылка устарелаПопросите клинику прислать наряд снова.')
+  // Не тупик: наряды есть и в кабинете лаборатории
+  expect(screen.getByRole('link', { name: 'Открыть кабинет' })).toHaveAttribute('href', '/l')
 })
 
 test('Нет связи — не «ссылка устарела»: «Повторить» открывает наряд; обрезанная ссылка — сразу «устарела»', async () => {
@@ -183,16 +188,17 @@ test('/l#all.<секрет>: все наряды лаборатории — в �
   const state = backend(page, `/web/l/all/${LAB_TOKEN}/12`)
   server.use(http.get(`*/web/l/all/${LAB_TOKEN}`, () => HttpResponse.json({
     clinicName: 'Стоматология «Тест»', clinicPhone: '996312000111', labName: 'Дент-Лаб', orders: [
-      { number: 12, work: 'Коронка 36', shade: 'A2', doctorName: 'Эрмек Лабов', dueOn: '2026-11-10', status: state.page.status, received: false, rework: false },
-      { number: 9, work: 'Винир 11', doctorName: 'Эрмек Лабов', dueOn: '2026-11-05', status: 'DONE', received: true, rework: false, priceSom: 4500 },
+      { number: 12, work: 'Коронка 36', shade: 'A2', doctorName: 'Эрмек Лабов', dueOn: '2026-11-10', status: state.page.status, received: false, rework: false, unread: 1 },
+      { number: 9, work: 'Винир 11', doctorName: 'Эрмек Лабов', dueOn: '2026-11-05', status: 'DONE', received: true, rework: false, unread: 0, priceSom: 4500 },
     ],
   } satisfies Schemas['LabLinkViewsBoard'])))
   const { user } = openLab(`#all.${LAB_TOKEN}`)
-  expect(await screen.findByRole('heading', { level: 1, name: 'Наряды для «Дент-Лаб»' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { level: 1, name: 'Наряды от клиники' })).toBeInTheDocument()
+  expect(screen.getByText(/для лаборатории «Дент-Лаб»/)).toBeInTheDocument()
   const active = within(screen.getByRole('region', { name: 'В работе' }))
   expect(active.getByText('Новый')).toBeInTheDocument()
   expect(active.getByText('10 ноя')).toHaveTextContent('Просрочено · 10 ноя')
-  expect(within(screen.getByRole('region', { name: 'Сдано' })).getByText('Винир 11')).toBeInTheDocument()
+  expect(within(screen.getByRole('region', { name: 'Отдано' })).getByText('Винир 11')).toBeInTheDocument()
   await user.click(active.getByRole('link', { name: /№ 12/ }))
   await screen.findByRole('heading', { level: 1, name: 'Наряд № 12' })
   await user.click(steps().getByRole('button', { name: /В работе/ }))
@@ -205,17 +211,21 @@ test('Клиника по ссылке: сколько к оплате, что �
   server.use(http.get(`*/web/l/client/${LAB_TOKEN}`, () => HttpResponse.json({
     clientName: 'Улыбка', labName: 'Проба-Лаб', labPhone: '996700000971', dueSom: 6000,
     orders: [
-      { number: 4, work: 'Коронка', teeth: '36', priceSom: 6000, paidSom: 0, paid: false, status: 'DONE', statusAt: '2026-11-10T06:00:00Z' },
-      { number: 5, work: 'Мост', dueOn: '2026-11-12', priceSom: 9000, paidSom: 0, paid: false, status: 'IN_WORK', statusAt: '2026-11-10T06:00:00Z' },
-      { number: 3, work: 'Винир', priceSom: 5000, paidSom: 5000, paid: true, status: 'SHIPPED', statusAt: '2026-11-08T06:00:00Z' },
+      { number: 4, work: 'Коронка', teeth: '36', priceSom: 6000, paidSom: 0, paid: false, unread: 0, status: 'DONE', statusAt: '2026-11-10T06:00:00Z', works: [{ work: 'Коронка', teeth: '36' }] },
+      { number: 5, work: 'Мост', mark: 'К-7', dueOn: '2026-11-12', dueAt: '15:00:00', priceSom: 26000, paidSom: 0, paid: false, unread: 0, status: 'IN_WORK', statusAt: '2026-11-10T06:00:00Z',
+        works: [{ work: 'Мост', teeth: '35, 36, 37', shade: 'A2', units: 3, unitSom: 7000 }, { work: 'Винир', teeth: '11', units: 1, unitSom: 5000 }] },
+      { number: 3, work: 'Винир', priceSom: 5000, paidSom: 5000, paid: true, unread: 0, status: 'SHIPPED', statusAt: '2026-11-08T06:00:00Z', works: [{ work: 'Винир' }] },
     ],
   } satisfies Schemas['LabClientViewsClientPage'])))
   openLab(`#c.${LAB_TOKEN}`)
-  expect(await screen.findByText('Лаборатория «Проба-Лаб» для «Улыбка»')).toBeInTheDocument()
+  expect(await screen.findByText('Лаборатория «Проба-Лаб» · «Улыбка»')).toBeInTheDocument()
   expect(screen.getByRole('region', { name: 'К оплате' })).toHaveTextContent(/6\s000 сом/)
   expect(screen.getByRole('region', { name: 'Готово — можно забрать' })).toHaveTextContent(/Коронка, 36.*6\s000 сом · не оплачено/)
   // За то, что ещё делают, денег пока не просим
-  expect(screen.getByRole('region', { name: 'В работе' })).toHaveTextContent(/Мост.*Завтра.*9\s000 сом(?! · не)/)
+  const working = screen.getByRole('region', { name: 'В работе' })
+  expect(working).toHaveTextContent(/Завтра, 15:00.*26\s000 сом(?! · не)/)
+  // Несколько работ — строками, с расчётом: из чего сложилась сумма
+  expect(within(working).getAllByRole('listitem').slice(1).map((li) => plain(li.textContent!))).toEqual(['К-7', 'Мост, 35, 36, 37, A23 × 7 000 = 21 000 сом', 'Винир, 115 000 сом'])
   expect(screen.getByRole('region', { name: 'Отдано' })).toHaveTextContent(/5\s000 сом · оплачено/)
   const join = screen.getByRole('link', { name: 'Подключить клинику' })
   expect(join).toHaveAttribute('href', '/start?from=lab')

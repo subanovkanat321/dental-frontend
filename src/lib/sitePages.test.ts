@@ -14,6 +14,8 @@ test('npm run dev: короткие адреса сайта открывают �
   expect(sitePageFor('/r/abc')).toBe('/site/review.html')
   expect(sitePageFor('/pay/tok')).toBe('/site/pay.html')
   expect(sitePageFor('/about')).toBe('/site/about.html')
+  expect(sitePageFor('/labs')).toBe('/site/labs.html')
+  expect(sitePageFor('/lab/dent-art')).toBe('/site/lab.html')
   expect(sitePageFor('/compare')).toBe('/site/compare.html')
   expect(sitePageFor('/x')).toBe('/site/x.html')
   expect(sitePageFor('/doc')).toBe('/site/doc.html')

@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 
-import { fakeLab, labClient, labMenu, labPhoto, labPrice, labReady, openLab, plain, warmLab } from '../../test/lab'
+import { choose, fakeLab, labClient, labMenu, labPhoto, labPrice, labReady, openLab, plain, warmLab } from '../../test/lab'
 import { server } from '../../test/server'
 import { waitForSlow } from '../../test/wait'
 
@@ -21,7 +21,7 @@ test('Прайс с нуля: готовый список, цена и срок,
   const lab = fakeLab()
   const { user } = openLab('#/prices')
   await user.click(await screen.findByRole('button', { name: 'Взять готовый список работ' }))
-  expect(names()).toHaveLength(16)
+  expect(names()).toHaveLength(22)
   // Готовый список ещё не сохранён — сохранить предлагает полоса внизу
   expect(screen.getByText('Правки не сохранены')).toBeInTheDocument()
   while (names().length > 2) await user.click(screen.getAllByRole('button', { name: /— удалить$/ })[2]!)
@@ -42,6 +42,35 @@ test('Прайс с нуля: готовый список, цена и срок,
   // Сохранено: полосы больше нет, пустая строка ушла
   await waitForSlow(() => expect(screen.queryByText('Правки не сохранены')).toBeNull())
   expect(names()).toEqual(['Коронка циркониевая', 'Коронка металлокерамическая'])
+})
+
+test('Работы ортодонта: в готовом списке — сразу с этапами; в свой прайс добавляются одной кнопкой', async () => {
+  const lab = fakeLab({ own: { prices: [labPrice('Коронка', 7000, 5, undefined, { section: 'Керамика' }), labPrice('Модель челюсти', 500, 1, undefined, { section: 'Керамика' })] } })
+  const { user } = openLab('#/prices')
+  await user.click(await screen.findByRole('button', { name: /^Работы для ортодонта/ }))
+  // Модель уже есть — второй такой не будет
+  expect(names()).toEqual(['Коронка', 'Модель челюсти', 'Пластинка съёмная', 'Расширитель с винтом', 'Капа-ретейнер', 'Ретейнер проволочный', 'Элайнеры (комплект)'])
+  const plate = within(screen.getByRole('region', { name: 'Ортодонтия' })).getAllByRole('listitem')[0]!
+  expect(plate).toHaveTextContent('4 этапа · за челюсть')
+  expect(screen.queryByRole('button', { name: /^Работы для ортодонта/ })).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'Сохранить' }))
+  expect(await toast('Прайс сохранён')).toBeInTheDocument()
+  const prices = lab.sent[0]!.body as { name: string; per: string; stages?: { name: string; kind: string }[] }[]
+  expect(prices.slice(0, 2).map((p) => p.stages)).toEqual([undefined, undefined])
+  expect(prices[2]).toMatchObject({ name: 'Пластинка съёмная', per: 'JAW', section: 'Ортодонтия', stages: [{ name: 'Модель', kind: 'WORK' }, { name: 'Кламмеры и дуга' }, { name: 'Пластмасса и винт' }, { name: 'Полировка' }] })
+})
+
+test('Прайс без разделов им и остаётся: работы ортодонта встают в конец; уже есть своя — не предлагаем', async () => {
+  fakeLab({ own: { prices: [labPrice('Коронка', 7000, 5)] } })
+  const { user, view } = openLab('#/prices')
+  await user.click(await screen.findByRole('button', { name: /^Работы для ортодонта/ }))
+  expect(names().slice(0, 2)).toEqual(['Коронка', 'Пластинка съёмная'])
+  expect(screen.queryByRole('region', { name: 'Ортодонтия' })).toBeNull()
+  view.unmount()
+  fakeLab({ own: { prices: [labPrice('Коронка', 7000, 5), labPrice('Пластинка с винтом', 4000)] } })
+  openLab('#/prices')
+  await screen.findByRole('textbox', { name: 'Работа 2' })
+  expect(screen.queryByRole('button', { name: /^Работы для ортодонта/ })).toBeNull()
 })
 
 test('Правки прайса переживают переход в другой раздел; «Отменить правки» возвращает сохранённое', async () => {
@@ -81,15 +110,16 @@ test('Моя страница: чего не хватает — кнопками
   const lab = fakeLab({ own: { labName: undefined }, page: { name: undefined } })
   const { user } = openLab('#/page')
   const state = within(await screen.findByRole('region', { name: 'Страница пока закрыта' }))
-  expect(state.getByText('Заполнено на 0%')).toBeInTheDocument()
+  // Часы и рассказ о себе уже вписаны, но не сохранены
+  expect(state.getByText('Заполнено на 29%')).toBeInTheDocument()
+  expect(screen.getByLabelText('Часы работы')).toHaveValue('Пн–Сб, 9:00–18:00')
   await user.click(state.getByRole('button', { name: 'адрес' }))
   expect(screen.getByLabelText('Адрес')).toHaveFocus()
   await user.click(state.getByRole('button', { name: 'Открыть страницу' }))
   expect(screen.getByRole('alert')).toHaveTextContent('Сначала впишите название лаборатории.')
   expect(screen.getByLabelText(/^Название/)).toHaveFocus()
   await user.keyboard('Дент-Арт Проба')
-  await user.selectOptions(screen.getByLabelText('Город'), 'Ош')
-  await user.click(screen.getByRole('button', { name: 'Взять готовый текст' }))
+  await choose(user, 'Город', 'Ош')
   expect(screen.getByLabelText('Рассказ о себе')).toHaveValue('Зуботехническая лаборатория в Оше. Клиника в любой момент видит по ссылке, что с её работой.')
   // Правки не сохранены — «Открыть страницу» сначала сохранит их
   await user.click(state.getByRole('button', { name: 'Открыть страницу' }))
@@ -97,11 +127,11 @@ test('Моя страница: чего не хватает — кнопками
   await agree(user, 'Открыть')
   expect(await toast('Страница открыта — отправьте ссылку клиникам')).toBeInTheDocument()
   expect(lab.sent.map((s) => s.what)).toEqual(['PUT page', 'PUT published'])
-  expect(lab.sent[0]!.body).toMatchObject({ name: 'Дент-Арт Проба', city: 'Ош' })
+  expect(lab.sent[0]!.body).toMatchObject({ name: 'Дент-Арт Проба', city: 'Ош', hours: 'Пн–Сб, 9:00–18:00' })
   const open = within(screen.getByRole('region', { name: 'Страница открыта' }))
   expect(open.getByRole('link', { name: /\/lab\/proba-lab$/ })).toHaveAttribute('href', `${window.location.origin}/lab/proba-lab`)
   const text = decodeURIComponent(open.getByRole('link', { name: 'Отправить в WhatsApp' }).getAttribute('href')!)
-  expect(text).toContain(`лаборатории Дент-Арт Проба: ${window.location.origin}/lab/proba-lab`)
+  expect(text).toContain(`лаборатории «Дент-Арт Проба»: ${window.location.origin}/lab/proba-lab`)
   await user.click(open.getByRole('button', { name: 'QR-код' }))
   expect(await open.findByRole('img', { name: 'QR-код' })).toBeInTheDocument()
   await user.click(open.getByRole('button', { name: 'Скрыть страницу' }))
@@ -182,7 +212,7 @@ test('Прайс есть, страница открыта: клинике её 
   const link = await screen.findByRole('link', { name: 'Отправить прайс' })
   const href = decodeURIComponent(link.getAttribute('href')!)
   expect(href).toContain('996700000973')
-  expect(href).toContain(`Прайс и фото работ лаборатории Проба-Лаб: ${window.location.origin}/lab/proba-lab`)
+  expect(href).toContain(`Прайс и фото работ лаборатории «Проба-Лаб»: ${window.location.origin}/lab/proba-lab`)
   await user.click(labMenu().getByRole('link', { name: 'Сегодня' }))
   await labReady()
   const steps = within(await screen.findByRole('region', { name: 'С чего начать' }))

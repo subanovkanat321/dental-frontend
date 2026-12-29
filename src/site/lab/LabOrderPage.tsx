@@ -41,7 +41,7 @@ export function LabOrder({ path, listHref }: { path: string | null; listHref?: s
   const tr = orderText(lang)
   const order = useLabOrder(path, lang)
   return (
-    <LabLink lang={lang} onLang={setLang} state={order.state} gone={tr('gone')} onRetry={order.retry}>
+    <LabLink lang={lang} onLang={setLang} state={order.state} gone={tr('gone')} home="cabinet" onRetry={order.retry}>
       {order.page && <LabOrderScreen page={order.page} order={order} lang={lang} back={listHref ? { href: listHref, label: tr('all') } : undefined}><LabCabinetPromo lang={lang} /></LabOrderScreen>}
     </LabLink>
   )

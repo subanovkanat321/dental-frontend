@@ -6,12 +6,13 @@ import { somText } from '../../lib/time'
 import type { LinkLang } from '../linkPage'
 import { getJson, sendSite } from '../web'
 import { useLab } from './labContext'
+import { LabFiles } from './LabFiles'
 import { LabIcon } from './LabIcon'
 import { LabOwnWork } from './LabOwnWork'
 import { DueBadge } from './LabStage'
-import { stageText } from './labStageTexts'
+import { stageText, taskTime } from './labStageTexts'
 import { useTaskDone } from './labTaskDone'
-import { TaskTime, type LabTask } from './LabTaskText'
+import type { LabTask } from './LabTaskText'
 import { teamError, teamText } from './labTeamTexts'
 import { LabCard, LabPage } from './LabUi'
 import { LabWork } from './LabWork'
@@ -59,6 +60,9 @@ export function LabTaskPage({ id }: { id: number }) {
   }
   const task = one?.task
   const free = task != null && task.techId == null
+  // Этап — это одна работа заказа: когда их несколько, говорим, какая
+  const several = (one?.own?.works ?? one?.order?.works ?? []).length > 1
+  const mine = several && task?.step != null ? task.line : undefined
   return (
     <LabPage title={task ? task.operation ?? task.work : at('mine')} sub={task && `№ ${task.number} · ${task.clinicName}`} back={{ href: '#/mine', label: tr('backMine') }}>
       {!one && !error && <p className="hint">{at('loading')}</p>}
@@ -67,15 +71,17 @@ export function LabTaskPage({ id }: { id: number }) {
         <div className="lab-cols is-even is-task">
           <div className="lab-col">
             <LabCard title={free ? st('freeOne') : tr('yours')} className="is-status">
+              {mine != null && task.operation && <p className="lab-worktitle">{task.work}</p>}
               <About task={task} />
               {task.live ? <Steps task={task} busy={busy} onSend={(what, status) => void send(what, status)} /> : task.status !== 'DONE' && <p role="status">{tr('goneOrder')}</p>}
               {task.live && task.proposed && <button type="button" className="btn lab-quiet" disabled={busy} onClick={() => void giveBack(tr('withdrawAsk', { name: task.operation ?? '' }), tr('withdraw'))}>{tr('withdraw')}</button>}
               {task.live && !free && task.step != null && task.status !== 'DONE' && <button type="button" className="btn lab-quiet" disabled={busy} onClick={() => void giveBack(st('giveBackAsk'), st('giveBackOk'))}>{st('giveBack')}</button>}
             </LabCard>
             {one.stages.length > 1 && <Path stages={one.stages} />}
+            {task.live && !free && <LabFiles path={`/web/l/tasks/${id}`} />}
             {task.live && !free && !task.waiting && <OwnOperation id={id} lang={lang} onDone={onBack} />}
           </div>
-          {(one.order || one.own) && <div className="lab-col">{one.order && <LabWork page={one.order} lang={lang} />}{one.own && <LabOwnWork lang={lang} job={one.own} />}</div>}
+          {(one.order || one.own) && <div className="lab-col">{one.order && <LabWork page={one.order} lang={lang} mine={mine} />}{one.own && <LabOwnWork lang={lang} job={one.own} mine={mine} />}</div>}
         </div>
       )}
     </LabPage>
@@ -87,6 +93,7 @@ function About({ task: t }: { task: LabTask }) {
   const { lang, today } = useLab()
   const tr = teamText(lang)
   const active = t.live && t.status !== 'DONE'
+  const time = taskTime(lang, t)
   return (
     <>
       <p className="lab-mine-sum">
@@ -96,8 +103,8 @@ function About({ task: t }: { task: LabTask }) {
       <p className="lab-flags">
         {active && t.urgent && <span className="lab-flag is-urgent">{tr('urgent')}</span>}
         {t.proposed && <span className="lab-flag">{tr('waiting')}</span>}
-        {active && t.dueOn && <DueBadge lang={lang} today={today} dueOn={t.dueOn} />}
-        {t.startedAt && <span className="hint"><TaskTime task={t} lang={lang} /></span>}
+        {active && t.dueOn && <DueBadge lang={lang} today={today} dueOn={t.dueOn} dueAt={t.dueAt} />}
+        {time && <span className="hint">{time}</span>}
         {t.waiting && t.waitsFor && <span className="lab-waits">{stageText(lang)('waitsFor', { name: t.waitsFor })}</span>}
       </p>
       {t.proposed && <p className="hint">{tr('proposedMine')}</p>}

@@ -1,6 +1,7 @@
 import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../api/client'
+import { askTelegram } from '../lib/telegramBridge'
 import { addDays, slotInstant, todayIn } from '../lib/time'
 import { server } from './server'
 
@@ -66,6 +67,18 @@ export function patientServer({ me = patientMe(), smile = patientSmile(), plans 
 /** Пациент внутри Telegram: подпись запуска; без неё — браузер. */
 export function inTelegram(extra: Record<string, unknown> = {}) {
   window.Telegram = { WebApp: { initData: 'query_id=1&user=%7B%22id%22%3A222%7D&hash=abc', ready() {}, expand() {}, ...extra } }
+}
+
+/**
+ * Окно бота, которое не слышит страницу (lib/telegramBridge): скрипт Telegram есть, ответов нет.
+ * @return Telegram ответил — дальше снова слышит (звать в конце теста: состояние одно на файл)
+ */
+export function deafTelegram(extra: Record<string, unknown> = {}): () => void {
+  inTelegram(extra)
+  const waiting: (() => void)[] = []
+  window.Telegram!.WebView = { onEvent: (_event, cb) => { waiting.push(cb) }, postEvent() {} }
+  askTelegram()
+  return () => waiting.forEach((heard) => heard())
 }
 
 /** Открыть приложение по адресу: «/me#/visits», «/?screen=cabinet». */

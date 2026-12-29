@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 
 import { api, unwrap } from '../api/client'
+import { labCalled } from '../lib/clinicName'
 import { dropLabInvite, labInvite } from '../lib/labInvite'
 import { getJson } from '../site/web'
 import { LAB } from './api'
@@ -50,7 +51,7 @@ export function LabInvite() {
       <div className="notice tone-info">
         <span className="notice-ico" aria-hidden="true">🦷</span>
         <span className="notice-text">
-          {done ? `Лаборатория «${done}» добавлена: наряды из Tish сразу придут ей.` : `Лаборатория «${lab}» ведёт ваши заказы в Tish. Добавить её, чтобы отправлять наряды отсюда?`}
+          {done ? `Лаборатория ${labCalled(done)} добавлена: наряды из Tish сразу придут ей.` : `Лаборатория ${labCalled(lab ?? '')} ведёт ваши заказы в Tish. Добавить её, чтобы отправлять наряды отсюда?`}
           {error && <span className="error" role="alert"> Не получилось — попробуйте ещё раз.</span>}
         </span>
         {!done && <button type="button" className="btn small primary" disabled={busy} onClick={() => void add()}>Добавить</button>}

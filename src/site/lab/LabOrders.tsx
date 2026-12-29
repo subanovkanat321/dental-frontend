@@ -9,6 +9,7 @@ import { LabGroup, LabSearch } from './LabList'
 import { LabIcon } from './LabIcon'
 import { ownText, type OwnStatus } from './labOwnTexts'
 import { ordersHref } from './labRoute'
+import { LabScanButton } from './LabScanButton'
 import { LabEmpty, LabPage, LabSwitch } from './LabUi'
 import { DayCard, WorkCard, WorkRow } from './LabWorks'
 
@@ -56,7 +57,7 @@ export function LabOrders({ query }: { query: URLSearchParams }) {
   return (
     <LabPage title={tr('orders')} fill={view === 'board' && found.length > 0}>
       <div className="lab-tools">
-        <LabSearch lang={lang} value={f.q ?? ''} onChange={(q) => set({ q })} />
+        <div className="lab-searchrow"><LabSearch lang={lang} value={f.q ?? ''} onChange={(q) => set({ q })} /><LabScanButton /></div>
         <LabSwitch label={tr('view')} value={view} onChange={pick} options={[{ value: 'list', label: tr('list'), icon: 'list' }, { value: 'board', label: tr('board'), icon: 'board' }, { value: 'week', label: tr('calendar'), icon: 'week' }]} />
         {(clinics.length > 1 || data.techs.length > 0) && <button type="button" className={f.clinic || f.tech ? 'btn lab-filter is-on' : 'btn lab-filter'} aria-expanded={open} aria-label={tr('filterBy')} onClick={() => setOpen(!open)}><LabIcon name="filter" size={18} /><span>{tr('filterBy')}</span></button>}
       </div>

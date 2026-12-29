@@ -5,7 +5,6 @@ import { http, HttpResponse } from 'msw'
 import type { Schemas } from '../api/client'
 import { slotInstant, todayIn, addDays } from '../lib/time'
 import { renderApp } from '../test/fixtures'
-import { pickDate } from '../test/date'
 import { server } from '../test/server'
 import { pickSlot } from '../test/wizard'
 import { waitForSlow } from '../test/wait'
@@ -90,7 +89,12 @@ test('у мамы своя запись: «Записать ещё» → «Ко�
   await user.type(screen.getByRole('textbox', { name: 'Имя и фамилия' }), 'Бекзат Асанов')
   expect(within(screen.getByRole('group', { name: 'Кем приходится вам' })).getByRole('button', { name: 'Ребёнок' }))
     .toHaveAttribute('aria-pressed', 'true')
-  await pickDate(screen.getByLabelText('Дата рождения (необязательно)'), '2020-03-15')
+  // Дату набрали не до конца — запись не уходит молча без неё
+  const birth = screen.getByRole('textbox', { name: 'Дата рождения (необязательно)' })
+  await user.type(birth, '1503')
+  await user.click(screen.getByRole('button', { name: 'Записаться' }))
+  expect(await screen.findByText('Допишите дату: ДД.ММ.ГГГГ')).toBeInTheDocument()
+  await user.type(birth, '2020')
   await user.click(screen.getByRole('checkbox', { name: /Я законный представитель: Бекзат Асанов/ }))
   await user.click(screen.getByRole('button', { name: 'Записаться' }))
 

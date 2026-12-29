@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
-import type { AtlasEngine } from '../atlas/engine/engine'
+import type { AtlasEngine, JawLook } from '../atlas/engine/engine'
 import type { JawPaint } from '../atlas/engine/realJawScene'
 import { realToothTip } from '../atlas/geometry/realJaw'
 
@@ -9,7 +9,7 @@ import { realToothTip } from '../atlas/geometry/realJaw'
  * Ленивый чанк вместе с three.js — открывают через React.lazy (Jaw3dDialog). Нажали зуб — onPick(место 11–48);
  * над выбранным зубом — табличка «номер · что на нём» (2026-12-17), едет за моделью. Не вышло (нет WebGL, модель не загрузилась) — onFail.
  */
-export default function JawViewer({ paint, selected, label, roots, onPick, onFail, loadingText }: {
+export default function JawViewer({ paint, selected, label, roots, look = null, alt = 'Челюсть в 3D, зубы цветом по карте', onPick, onFail, loadingText }: {
   paint: ReadonlyMap<number, JawPaint>
   /** Выбранное место челюсти (11–48) или null. */
   selected: number | null
@@ -17,6 +17,9 @@ export default function JawViewer({ paint, selected, label, roots, onPick, onFai
   label: { number: string; text: string; color: string } | null
   /** «Корни и каналы»: кость и зубы прозрачнее, видны все каналы и нерв. */
   roots: boolean
+  /** Откуда смотреть и какая челюсть (заказ лаборатории); нет — спереди, обе */
+  look?: JawLook | null
+  alt?: string
   onPick: (slot: number) => void
   onFail: () => void
   loadingText: string
@@ -66,6 +69,7 @@ export default function JawViewer({ paint, selected, label, roots, onPick, onFai
 
   useEffect(() => { engine?.setChart(paint) }, [engine, paint])
   useEffect(() => { engine?.setRoots(roots) }, [engine, roots])
+  useEffect(() => { if (look) engine?.setJawLook(look) }, [engine, look])
   useEffect(() => {
     if (!engine) return
     engine.setTooth(selected)
@@ -74,7 +78,7 @@ export default function JawViewer({ paint, selected, label, roots, onPick, onFai
 
   return (
     <div className="jaw3d-view">
-      <canvas ref={canvas} className="jaw3d-canvas" role="img" aria-label="Челюсть в 3D, зубы цветом по карте" />
+      <canvas ref={canvas} className="jaw3d-canvas" role="img" aria-label={alt} />
       <div className="jaw3d-pins" aria-hidden="true">
         {selected != null && label && (
           <span ref={pin} className="jaw3d-pin" data-below={selected < 30 ? '' : undefined} hidden>

@@ -11,9 +11,9 @@ export function giftFrom(comment?: string | null): string | null {
 
 /**
  * Лист сертификата. code и until — у сертификата «на предъявителя» (V465, «Касса» → «Сертификаты»): код с листа вводят
- * при погашении; у аванса-подарка (первый этап) их нет.
+ * при погашении; у аванса-подарка (первый этап) их нет. free — подарок самой клиники: сумма вычитается из счёта.
  */
-export type Gift = { amountSom: number; to: string; from: string; date: string; code?: string; until?: string }
+export type Gift = { amountSom: number; to: string; from: string; date: string; code?: string; until?: string; free?: boolean }
 
 /** «KM7P4XQA» → «KM7P-4XQA»: на листе и в списке — двумя четвёрками, читать вслух легче. */
 export function codeText(code: string): string {

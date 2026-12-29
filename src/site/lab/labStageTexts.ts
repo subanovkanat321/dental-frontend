@@ -1,3 +1,4 @@
+import type { Schemas } from '../../api/client'
 import { plural } from '../../lib/plural'
 import { translator, type LinkLang } from '../linkPage'
 
@@ -26,15 +27,15 @@ const TEXTS = {
     UNIT: 'бир тишке', WORK: 'бүт ишке', JAW: 'бир жаакка', section: 'Баалардын бөлүмү', sectionHint: 'Мисалы, «Алынма протездер»', noSection: 'Бөлүмсүз', sectionUp: '«{name}» бөлүмү — жогору', addTo: '«{name}» бөлүмүнө жумуш кошуу',
     stages: 'Этаптар', stagesHint: 'Бир этап бүтсө — жумуш өзү кийинкисине өтөт. Ар бир жаңы заказ ушул этаптар менен жүрөт.', addStages: 'Этаптар', stagesOf: '{name}: этаптары жана чоо-жайы',
     none: 'Жумушту этаптарга бөлүңүз', noneHint: 'Жаңы заказ техниктерге өзү бөлүнөт: биринчиси бүтүрсө — экинчиси жумушту дароо өзүнөн көрөт. Ал эми сиз жумуш азыр кимде экенин дайыма билесиз.', take: 'Даярын алуу', copyFrom: 'Башка жумуштан көчүрүү', copyPick: 'Жумушту тандаңыз',
-    addStage: 'Этап', addFitting: 'Кийип көрүү', fitting: 'Кийип көрүү', stage: 'Этаптын аталышы', stagePh: 'Мисалы, «Каркас»', stageN: '{n}-этап',
+    addStage: 'Этап', addFitting: 'Ченөө', fitting: 'Ченөө', stage: 'Этаптын аталышы', stagePh: 'Мисалы, «Каркас»', stageN: '{n}-этап',
     rate: 'Техниктин акысы, сом', ratePer: 'Акы эмне үчүн', noRate: 'акысы жок', rateOf: 'Акысы: {name}', ownRates: 'Ар биринин өз акысы',
     who: 'Ким жасайт', anyone: 'каалаган техник', whoHint: 'Бирөө болсо — жумуш дароо ага. Бир нече болсо — бош турганы алат. Эч ким тандалбаса — каалаган техник.', noTechs: 'Техниктер азырынча жок — этаптарды өзүңүз белгилейсиз.', addTechs: 'Техниктерди кошуу',
-    together: 'Мурунку этап менен бир убакта жасалат', togetherTag: 'мурункусу менен бирге', fittingHint: 'Кийип көрүүгө жетти — клиникага айтууну эскертебиз. Кийип көрүү өттү деп белгилесеңиз, кийинки этап ачылат.',
+    together: 'Мурунку этап менен бир убакта жасалат', togetherTag: 'мурункусу менен бирге', fittingHint: 'Ченөөгө жетти — клиникага айтууну эскертебиз. Ченөө өттү деп белгилесеңиз, кийинки этап ачылат.',
     up: 'Жогору', down: 'Төмөн', drop: 'Этапты алып салуу', dropAsk: '«{name}» этабын бул заказдан алып саласызбы?',
     costUNIT: 'Бир тиш үчүн техниктерге — {som}', costWORK: 'Бүт иш үчүн техниктерге — {som}', costJAW: 'Бир жаак үчүн техниктерге — {som}', left: 'сизге калат {som}, материалсыз', noRates: 'Акыларды жазыңыз — техниктерге канча кетерин эсептейбиз.',
     saved: 'Сакталды', remove: 'Жумушту баалардан өчүрүү', removeAsk: '«{name}» жумушун баалардан өчүрөсүзбү? Иштеп жаткан заказдар өзгөрбөйт.', removeOk: 'Өчүрүү', removed: 'Жумуш баалардан өчүрүлдү',
     chain: 'Этаптар менен жүрөт: {list}', layOut: 'Этаптарга бөлүү', layOutWork: '«{work}» — кайсы этаптар менен?', layOutTip: 'Жумуш техниктен техникке өзү өтүшү үчүн баалардан ага этаптарды кошуңуз.', toPrices: 'Бааларды ачуу',
-    free: 'бош жумуш', nobody: 'бош', waitsFor: 'мындан кийин: {name}', fitted: 'Кийип көрүү өттү', atClinic: 'клиникада', spent: 'кетти {time}', going: 'иштелүүдө {time}', paused: 'тыныгуу', PAUSED: 'Тыныгууда', more: 'Дагы иштер', details: '{name}: чоо-жайы',
+    free: 'бош жумуш', nobody: 'бош', waitsFor: 'мындан кийин: {name}', fitted: 'Ченөө өттү', atClinic: 'клиникада', spent: 'кетти {time}', going: 'иштелүүдө {time}', paused: 'тыныгуу', PAUSED: 'Тыныгууда', more: 'Дагы иштер', details: '{name}: чоо-жайы',
     pause: 'Тыныгуу', goOn: 'Улантуу', begin: 'Баштоо', takeIt: 'Өзүмө алуу', freeList: 'Бош жумуштар', freeOne: 'Бош жумуш', freeHint: 'Биринчи баскан техник алат.', waitList: 'Жакында сизде', giveBack: 'Бош жумуштарга кайтаруу', giveBackAsk: 'Жумушту кайтарасызбы? Аны башка техник ала алат.', giveBackOk: 'Кайтаруу', took: 'Жумуш сиздики', doneToast: '{name} — даяр', path: 'Жумуштун этаптары', you: 'сиз',
     finishAsk: 'Бардык этаптар белгилене элек. Аларды даяр деп белгилейлиби — техниктерге акысы эсептелет?', finishOk: 'Даяр деп белгилөө', finishNo: 'Белгилебөө', ready: 'Клиникага айтыңыз', stepOf: '{total} ичинен {done}',
     h: '{h} с', min: '{m} мүн', lessMin: 'бир мүнөттөн аз',
@@ -54,4 +55,12 @@ export function spentText(lang: LinkLang, minutes: number): string {
   if (minutes < 1) return t('lessMin')
   const h = Math.floor(minutes / 60), m = minutes % 60
   return [h > 0 && t('h', { h }), (m > 0 || h === 0) && t('min', { m })].filter(Boolean).join(' ')
+}
+
+/** Сколько ушло на задание: «в работе 1 ч 20 мин», «пауза · 40 мин», «заняло 2 ч». Не начинали или отметили сразу — null. */
+export function taskTime(lang: LinkLang, t: Pick<Schemas['LabTeamViewsTask'], 'startedAt' | 'spentMin' | 'status' | 'running'>): string | null {
+  if (!t.startedAt || (t.spentMin === 0 && t.status === 'DONE')) return null
+  const st = stageText(lang)
+  const time = spentText(lang, t.spentMin)
+  return t.status === 'DONE' ? st('spent', { time }) : t.running ? st('going', { time }) : `${st('paused')} · ${time}`
 }

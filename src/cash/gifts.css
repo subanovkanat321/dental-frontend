@@ -1,0 +1,3 @@
+/* «Подарить от клиники»: срок и количество рядом, на узком телефоне — друг под другом */
+.gift-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: end; }
+@media (max-width: 420px) { .gift-row { grid-template-columns: minmax(0, 1fr); } }

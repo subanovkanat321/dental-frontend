@@ -74,3 +74,4 @@
 @media (prefers-reduced-motion: reduce) {
   .vis-3d-stage::before, .vis-3d-tag::before, .vis-3d-tag > span, .vis-3d-caption { animation: none; }
 }
+@media (max-width: 999px) { .vis-3d-chips button { min-height: 44px; } .vis-3d-chips .vis-3d-play { width: 44px; } }

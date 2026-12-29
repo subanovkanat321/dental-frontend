@@ -5,6 +5,13 @@ import { api, unwrap } from '../api/client'
 import { timeOf, workHours } from '../lib/time'
 import { TimeInput } from '../layout/TimeInput'
 
+/** Части дня в сетке времени: до обеда, после обеда, после работы. */
+const PARTS = [
+  { name: 'Утро', from: '00:00', to: '12:00' },
+  { name: 'День', from: '12:00', to: '17:00' },
+  { name: 'Вечер', from: '17:00', to: '24:00' },
+]
+
 function endText(time: string, duration: number): string {
   const [h, m] = time.split(':').map(Number)
   const end = (h ?? 0) * 60 + (m ?? 0) + duration
@@ -20,7 +27,7 @@ function endText(time: string, duration: number): string {
  * {@code notBefore} — раньше нельзя (2026-11-30: запись и перенос в прошлое — нет, earliestTime): прошедшие начала не
  * предлагаем; '24:00' — день прошёл, выбрать нечего.
  */
-export function TimePicker({ date, doctorId, duration, exclude, value, onChange, error, notBefore }: {
+export function TimePicker({ date, doctorId, duration, exclude, value, onChange, error, notBefore, grid = false }: {
   date: string
   doctorId: number
   duration: number
@@ -30,6 +37,8 @@ export function TimePicker({ date, doctorId, duration, exclude, value, onChange,
   error?: string | null
   /** 'HH:MM' — раньше выбрать нельзя; '24:00' — день уже прошёл */
   notBefore?: string
+  /** Свободное время сразу кнопками по частям дня — «Новая запись» на компьютере, где есть место (2026-12-28) */
+  grid?: boolean
 }) {
   const slots = useQuery({
     queryKey: ['slots', date, doctorId, duration, exclude ?? null],
@@ -52,7 +61,20 @@ export function TimePicker({ date, doctorId, duration, exclude, value, onChange,
         <TimeInput aria-label="Время" value={value} onChange={onChange} min={notBefore} className="time-small"
           hours={dayOff ? undefined : workHours(slots.data?.workStart, slots.data?.workEnd)} free={starts} />
       )}
-      {!dayPast && (
+      {grid && !dayPast && starts.length > 0 && (
+        <div className="time-grid">
+          <p className="hint small time-free">Свободно: выберите время</p>
+          {PARTS.map(({ name, from, to }) => ({ name, times: starts.filter((t) => t >= from && t < to) })).filter((p) => p.times.length).map((p) => (
+            <div key={p.name}>
+              <span id={`tg-${p.name}`}>{p.name}</span>
+              <div role="group" aria-labelledby={`tg-${p.name}`}>
+                {p.times.map((t) => <button key={t} type="button" className="chip num" aria-pressed={t === value} onClick={() => onChange(t)}>{t}</button>)}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      {!dayPast && !(grid && starts.length > 0) && (
         slots.isPending ? null
           : slots.error ? <p className="error">{slots.error.message}</p>
             : <p className="hint small time-free">{starts.length > 0

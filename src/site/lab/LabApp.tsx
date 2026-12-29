@@ -3,15 +3,17 @@ import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRe
 import { ConfirmHost } from '../../layout/Confirm'
 import { Loading } from '../../layout/Loading'
 import { ask } from '../../lib/confirm'
+import { nav } from '../../lib/outLinks'
 import { formatPhone, todayIn } from '../../lib/time'
 import { whatsappUrl } from '../../lib/texts'
 import type { LinkLang } from '../linkPage'
 import { patchJson, sendSite } from '../web'
 import { appText } from './labAppTexts'
 import { LabClinicPage, LabClinics } from './LabClinics'
-import { LabContext, type Act, type LabContextValue, type Toast } from './labContext'
-import { allWorks, isLab, making, orderPath, unfinished, whenOf, withStage, type LabData, type Work } from './labData'
+import { LabContext, useLab, type Act, type LabContextValue, type Toast } from './labContext'
+import { allWorks, holds, isLab, making, orderPath, unfinished, whenOf, withStage, type LabData, type Work } from './labData'
 import { finishStages } from './labFinish'
+import { OwnBlank, TishBlank } from './LabBlank'
 import { LabHome } from './LabHome'
 import { LabIcon } from './LabIcon'
 import { LabInstallNote } from './LabInstall'
@@ -25,7 +27,9 @@ import { orderMessage, ownText, type OwnStatus } from './labOwnTexts'
 import { LabPricePage } from './LabPricePage'
 import { LabPrices } from './LabPrices'
 import { labRoute, type LabRoute } from './labRoute'
+import { LabScanned } from './LabScanned'
 import { LabSettings } from './LabSettings'
+import { LabSupportBar } from './LabSupportBar'
 import { LabEarned } from './LabEarned'
 import { LabTaskPage } from './LabTaskPage'
 import { LabTasks } from './LabTasks'
@@ -33,6 +37,9 @@ import { LabTeam, TechPage } from './LabTeam'
 import { TishOrderPage } from './LabTishOrder'
 
 const TOAST_MS = 7000
+
+/** Откуда команда Tish заходит в кабинеты — туда и возвращается. */
+const PLATFORM_LABS = '/#/platform/labs'
 
 // Сайт лаборатории — со своими стилями и шрифтом: в кабинете нужен, только когда открыли предпросмотр
 const LabPagePreview = lazy(() => import('./LabPagePreview').then((m) => ({ default: m.LabPagePreview })))
@@ -98,7 +105,7 @@ export function LabApp({ lang, onLang, data, offline, load, patch, onLogout }: {
       setToast({
         text: tr('moved', { n: w.number, status: ownText(lang)(stage) }),
         // Состояние сменили без сообщения (доска, шаги) — предложить написать клинике
-        action: w.own && client && !told && stage !== 'IN_WORK' ? { label: tr('tell'), href: whatsappUrl(client.phone, orderMessage(lang, data.own.labName ?? '', w.own, stage, client.url)), told: () => void move({ ...w, stage }, stage, true) } : undefined,
+        action: w.own && client && !told && stage !== 'IN_WORK' ? { label: tr('tell'), href: whatsappUrl(client.phone, orderMessage(lang, data.own.labName ?? '', w.own, stage, client.url, !client.inTish)), told: () => void move({ ...w, stage }, stage, true) } : undefined,
       })
     } else {
       if (w.stage !== 'NEW') patch((d) => withStage(d, w, w.stage as OwnStatus))
@@ -109,7 +116,16 @@ export function LabApp({ lang, onLang, data, offline, load, patch, onLogout }: {
   }
   const value: LabContextValue = { lang, tr, data, works, lab, today, busy, reload: load, act, move, toast: setToast, go, kept }
 
-  const logout = () => void ask(tr('logoutAsk'), { ok: tr('logout'), cancel: tr('cancel'), danger: false }).then(async (yes) => {
+  const { support } = data.cabinet
+  /** Команда Tish уходит из чужого кабинета: вход самой лаборатории в этом браузере не трогаем, поэтому и не спрашиваем. */
+  const leave = async () => {
+    setBusy(true)
+    const { status, problem } = await sendSite('DELETE', '/web/l/login')
+    if (status === 204) return nav.go(PLATFORM_LABS)
+    setBusy(false)
+    fail(status, problem?.detail)
+  }
+  const logout = () => support ? void leave() : void ask(tr('logoutAsk'), { ok: tr('logout'), cancel: tr('cancel'), danger: false }).then(async (yes) => {
     if (yes && !await onLogout()) fail(0)
   })
   const late = works.filter((w) => making(w) && whenOf(w.dueOn, today) === 'late').length
@@ -141,9 +157,10 @@ export function LabApp({ lang, onLang, data, offline, load, patch, onLogout }: {
       <div className="lab-app">
         <LabNav items={items} page={page} name={name} about={about} add={lab || !data.cabinet.technician ? tr('add') : undefined} />
         <main className="lab-main">
+          {support && <LabSupportBar onLeave={logout} />}
           {offline && <p className="lab-offline" role="status">{tr('offline')}</p>}
-          {(page === 'home' || page === 'mine' && route.id == null) && <LabInstallNote />}
-          <Screen key={`${page}/${route.kind ?? ''}/${route.id ?? ''}/${route.number ?? ''}${route.edit ? '/edit' : ''}`} route={{ ...route, page }} items={items} name={name} about={about} onLogout={logout} onLang={onLang} />
+          {!support && (page === 'home' || page === 'mine' && route.id == null) && <LabInstallNote />}
+          <Screen key={`${page}/${route.kind ?? ''}/${route.id ?? ''}/${route.number ?? ''}${route.edit ? '/edit' : route.blank ? '/blank' : ''}`} route={{ ...route, page }} items={items} name={name} about={about} onLogout={logout} onLang={onLang} />
         </main>
         <LabTabs items={items} page={page} add={lab || !data.cabinet.technician} badge={data.techs.reduce((n, t) => n + t.proposed, 0) > 0} />
         {toast && (
@@ -161,11 +178,13 @@ export function LabApp({ lang, onLang, data, offline, load, patch, onLogout }: {
 }
 
 function Screen({ route, items, name, about, onLogout, onLang }: { route: LabRoute; items: NavItem[]; name: string; about: string; onLogout: () => void; onLang: (lang: LinkLang) => void }) {
+  const { data } = useLab()
   switch (route.page) {
     case 'orders':
       if (route.kind === 'new') return <LabNewOrder query={route.query} />
-      if (route.kind === 'own' && route.id != null) return <OwnOrderPage id={route.id} edit={route.edit ?? false} />
-      if (route.kind === 'tish' && route.id != null && route.number != null) return <TishOrderPage labId={route.id} number={route.number} />
+      if (route.kind != null && data.cabinet.technician && !holds(data, route)) return <LabScanned route={route} />
+      if (route.kind === 'own' && route.id != null) return route.blank ? <OwnBlank id={route.id} /> : <OwnOrderPage id={route.id} edit={route.edit ?? false} />
+      if (route.kind === 'tish' && route.id != null && route.number != null) return route.blank ? <TishBlank labId={route.id} number={route.number} /> : <TishOrderPage labId={route.id} number={route.number} />
       return <LabOrders query={route.query} />
     case 'clinics': return route.id != null && (route.kind === 'own' || route.kind === 'tish') ? <LabClinicPage kind={route.kind} id={route.id} /> : <LabClinics />
     case 'team': return route.id == null ? <LabTeam /> : <TechPage id={route.id} />

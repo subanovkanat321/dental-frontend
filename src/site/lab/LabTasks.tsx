@@ -3,10 +3,11 @@ import { sendSite } from '../web'
 import { dayTitle } from './labAppTexts'
 import { useLab } from './labContext'
 import { LabIcon } from './LabIcon'
+import { LabScanButton } from './LabScanButton'
 import { DueBadge } from './LabStage'
-import { stageText } from './labStageTexts'
+import { stageText, taskTime } from './labStageTexts'
 import { useTaskDone } from './labTaskDone'
-import { TaskTime, type LabTask } from './LabTaskText'
+import type { LabTask } from './LabTaskText'
 import { teamText } from './labTeamTexts'
 import { LabCard, LabEmpty, LabPage } from './LabUi'
 
@@ -32,7 +33,7 @@ export function LabTasks() {
     </LabCard>
   )
   return (
-    <LabPage title={at('mine')} sub={dayTitle(lang, today)}>
+    <LabPage title={at('mine')} sub={dayTitle(lang, today)} actions={<LabScanButton />}>
       {earned > 0 && (
         <a className="lab-card lab-earnline" href="#/earned"><span className="lab-tile-ico tone-money"><LabIcon name="earned" /></span><span>{at('toPay')}</span><strong className="num">{somText(earned)}</strong><LabIcon name="next" size={18} /></a>
       )}
@@ -53,10 +54,11 @@ function Row({ task: t, today }: { task: LabTask; today: string }) {
   const { lang } = useLab()
   const tr = teamText(lang)
   const step = t.live && !t.waiting
+  const time = t.live ? taskTime(lang, t) : null
   return (
     <li className={step ? 'lab-mytask has-step' : 'lab-mytask'}>
       <a href={`#/mine/${t.id}`}>
-        <span className="lab-mytask-top"><strong>{t.operation ?? t.work}</strong>{step && t.dueOn && <DueBadge lang={lang} today={today} dueOn={t.dueOn} />}</span>
+        <span className="lab-mytask-top"><strong>{t.operation ?? t.work}</strong>{step && t.dueOn && <DueBadge lang={lang} today={today} dueOn={t.dueOn} dueAt={t.dueAt} />}</span>
         {t.operation && <span>{t.work}</span>}
         {(t.urgent || t.proposed || !t.live) && (
           <span className="lab-flags">
@@ -67,7 +69,7 @@ function Row({ task: t, today }: { task: LabTask; today: string }) {
         )}
         <span className="lab-mytask-foot hint">
           <span>№ {t.number} · {t.clinicName}</span>
-          <span>{t.amountSom != null && <b className="num">{somText(t.amountSom)}</b>}{t.live && t.startedAt && <> <TaskTime task={t} lang={lang} /></>}</span>
+          <span>{t.amountSom != null && <b className="num">{somText(t.amountSom)}</b>}{time && ` ${time}`}</span>
           {t.waiting && t.waitsFor && <span className="lab-waits">{stageText(lang)('waitsFor', { name: t.waitsFor })}</span>}
         </span>
       </a>

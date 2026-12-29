@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
@@ -69,4 +71,13 @@ test('дата рождения: пустое поле открывается н
   await userEvent.keyboard('{Escape}')
   await pickDate(field, '1978-07-21')
   expect(field).toHaveTextContent('21 июля 1978')
+})
+
+test('выбранный день: его классы не заняты общими правилами CRM — голое «.chosen» прижимало число к краю клетки', async () => {
+  render(<DateInput aria-label="День" value="2026-11-11" onChange={() => {}} />)
+  await userEvent.click(screen.getByRole('button', { name: /День/ }))
+  const day = document.querySelector('.date-day[data-date="2026-11-11"]')!
+  expect([...day.classList]).toEqual(['date-day', 'is-picked', 'today'])
+  const css = ['src/tokens.css', 'src/crm.css', 'src/site/site.css', 'src/patient/patient.css'].map((f) => readFileSync(f, 'utf8')).join('\n')
+  for (const name of [...day.classList].slice(1)) expect(css).not.toMatch(new RegExp(`(^|[,}\\s])\\.${name}\\s*[{,]`, 'm'))
 })

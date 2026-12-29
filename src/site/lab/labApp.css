@@ -32,7 +32,7 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 .lab-app .field .phone > input { min-height: 46px; border-radius: 0 13px 13px 0; }
 .lab-app .phone .ui-select.ui-select { min-height: 46px; padding-left: 14px !important; border-radius: 13px 0 0 13px; font-size: 16px; }
 .lab-app .field > .ui-select, .lab-app .date-input { width: 100%; min-height: 48px; padding-left: 14px; border-radius: 14px; background-color: #fff !important; font-size: 16px; }
-.lab-app .field [aria-invalid=true], .lab-app .phone:has([aria-invalid=true]) { border-color: var(--s-late); }
+.lab-app .field [aria-invalid=true] { border-color: var(--s-late); } .lab-app .phone:has([aria-invalid=true]) { border-color: var(--s-late); }
 .lab-app .field > .error { color: var(--s-late); font-size: .9rem; }
 .lab-app .field > .lab-label { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; } .lab-label b { color: var(--accent-ink); font-weight: 600; }
 .lab-app .is-owed { color: var(--s-late); }
@@ -51,6 +51,10 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 .lab-head-actions .btn:not(.primary) { gap: 6px; min-height: 42px; padding: 6px 13px; font-size: .94rem; }
 .lab-only-pc { display: none !important; }
 .lab-offline { padding: 10px 14px; border-radius: 14px; background: var(--s-work-bg); color: var(--s-work); font-weight: 600; }
+/* Кабинет открыла команда Tish: полоса на каждом экране, с дорогой назад */
+.lab-asteam { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; padding: 8px 8px 8px 16px; border-radius: 14px; background: var(--s-new-bg); color: var(--s-new); font-weight: 600; }
+.lab-asteam p { margin: 0; }
+.lab-asteam .btn { gap: 6px; }
 
 /* Карточки */
 .lab-card { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 12px; padding: 18px; border: 0; border-radius: 20px; background: #fff; box-shadow: var(--lab-shadow); }
@@ -68,7 +72,7 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 .lab-empty-ico { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 20px; background: var(--accent-soft); color: var(--accent); }
 .lab-big { font: 700 2rem/1.15 var(--display) !important; }
 .lab-start-btn { justify-self: start; }
-.lab-app .lab-quiet { justify-self: start; border-color: transparent; background: none; color: var(--s-late); }
+.lab-app .lab-quiet { justify-self: start; border-color: transparent; background: none; color: var(--s-late); } .lab-workcard .lab-quiet { margin-left: -16px; }
 .lab-tip { background: rgba(255, 255, 255, .6); box-shadow: none; border: 1px dashed var(--line-strong); }
 .lab-tip h2 { font-size: 1rem; }
 
@@ -160,6 +164,8 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 /* «Заказы»: поиск, вид, состояния */
 .lab-tools { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
 .lab-tools .lab-switch .lab-ico, .lab-filter > span { display: none; }
+.lab-searchrow { grid-column: 1 / -1; position: relative; min-width: 0; } .lab-searchrow .lab-search { padding-right: 54px; } .lab-searchrow .lab-scanbtn { position: absolute; top: 2px; right: 6px; }
+.lab-scanbtn { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--accent-ink); cursor: pointer; } .lab-head-actions .lab-scanbtn { width: 48px; height: 48px; background: #fff; box-shadow: var(--lab-shadow); }
 .lab-app .lab-search { grid-column: 1 / -1; width: 100%; min-height: 48px; padding: 0 16px; border: 1px solid transparent; border-radius: 999px; background: #fff; box-shadow: var(--lab-shadow); color: inherit; font: inherit; font-size: 16px; }
 .lab-app .lab-search:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
 .lab-switch { display: flex; padding: 4px; border-radius: 999px; background: #fff; box-shadow: var(--lab-shadow); }
@@ -239,6 +245,7 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 .lab-order-works { display: grid; counter-reset: lab-work; }
 .lab-order-works li { display: grid; gap: 2px; padding: 10px 0; border-top: 1px solid var(--separator); counter-increment: lab-work; overflow-wrap: anywhere; } .lab-order-works li:first-child { border-top: 0; }
 .lab-order-works li strong::before { content: counter(lab-work) ". "; } .lab-order-works li span { color: var(--hint); }
+.lab-order-works li[aria-current] { margin: 0 -12px; padding-inline: 12px; border-color: transparent; border-radius: 14px; background: var(--accent-soft); } .lab-order-works li[aria-current] + li { border-color: transparent; } .lab-order-works li[aria-current] span { color: inherit; }
 
 /* Задания техников (V554) и выплаты */
 .lab-board { display: grid; } .lab-board li + li { border-top: 1px solid var(--separator); }
@@ -288,8 +295,9 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 .lab-setrow { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; min-height: 46px; }
 .lab-app .lang-switch { display: inline-flex; padding: 3px; border-radius: 999px; background: #EEF3F2; justify-self: start; } .lab-app .lang-switch button { min-height: 38px; padding: 4px 14px; border: 0; border-radius: 999px; background: none; color: var(--hint); font: inherit; font-weight: 600; font-size: .92rem; cursor: pointer; } .lab-app .lang-switch button[aria-pressed=true] { background: #fff; color: var(--accent-ink); box-shadow: 0 1px 3px rgba(15, 42, 48, .16); }
 
-/* Три действия в шапке заказа — в одну строку: значки тут лишние */
+/* Три действия в шапке заказа — в одну строку: значки тут лишние; четыре — плитками, значок над словом */
 @media (max-width: 480px) {
+  .lab-head-actions:has(> .btn:nth-child(4)) { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; } .lab-head-actions .btn:first-child:nth-last-child(4), .lab-head-actions .btn:first-child:nth-last-child(4) ~ .btn { flex: 1 1 0; flex-direction: column; gap: 3px; min-height: 60px; padding: 8px 2px; border-color: transparent; border-radius: 18px; box-shadow: var(--lab-shadow); font-size: .85rem; line-height: 1.2; }
   .lab-head-actions .btn:first-child:nth-last-child(3) .lab-ico, .lab-head-actions .btn:first-child:nth-last-child(3) ~ .btn .lab-ico { display: none; }
 }
 /* Самые узкие телефоны (320–374) */
@@ -297,13 +305,14 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
   .lab-app h1 { font-size: 1.6rem; }
   .lab-item .lab-late-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .lab-app .lab-switch button { padding: 4px 6px; font-size: .88rem; }
+  .lab-head-actions:has(> .btn:nth-child(4)) { gap: 6px; } .lab-head-actions .btn:first-child:nth-last-child(4), .lab-head-actions .btn:first-child:nth-last-child(4) ~ .btn { padding-inline: 0; font-size: .78rem; }
 }
 /* Телефон и планшет: пальцем — не меньше 44; колонки сливаются в одну, и первым идёт то, что решают, — сообщение и деньги, а не подробности */
 @media (max-width: 999px) {
   .lab-app .btn.small, .lab-app .source-chip, .lab-app .arch-quick .source-chip, .lab-more { min-height: 44px; } .lab-switch button, .lab-app .lang-switch button { min-height: 42px; } .li-meta { height: 44px; line-height: 44px; }
-  .lab-cols:is(.is-order, .is-clinic, .is-tech, .is-task) > .lab-col { display: contents; }
+  .lab-cols:is(.is-order, .is-clinic, .is-tech, .is-task, .is-money) > .lab-col { display: contents; } .lab-cols.is-money .is-history { order: 1; }
   .lab-cols.is-task > .lab-col > * { order: 5; } .lab-cols.is-task > .lab-col:last-child:not(:first-child) > * { order: 2; } .lab-cols.is-task > .lab-col > .is-status { order: 1; }
-  .lab-cols.is-order > .lab-col > * { order: 5; } .lab-cols.is-order > .lab-col > :is(.is-status, .is-going) { order: 1; } .lab-cols.is-order > .lab-col > .is-wa { order: 2; } .lab-cols.is-order > .lab-col > .is-pay { order: 3; } .lab-cols.is-order > .lab-col > .lab-quiet { order: 9; }
+  .lab-cols.is-order > .lab-col > * { order: 5; } .lab-cols.is-order > .lab-col > :is(.is-status, .is-going) { order: 1; } .lab-cols.is-order > .lab-col > .is-wa { order: 2; } .lab-cols.is-order > .lab-col > .is-pay { order: 3; } .lab-cols.is-order > .lab-col > .is-talk:has(.lab-talk-feed) { order: 2; } .lab-cols.is-order > .lab-col > .lab-quiet { order: 9; }
   .lab-cols:is(.is-clinic, .is-tech) > .lab-col > .is-pay { order: -1; } .lab-cols.is-tech > .lab-col > .is-first { order: -2; }
 }
 
@@ -313,9 +322,10 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 .lab-note-close { display: grid; place-items: center; width: 40px; height: 44px; border: 0; background: none; color: var(--hint); cursor: pointer; }
 .lab-app .lab-steps-list { display: grid; gap: 6px; padding-left: 20px; list-style: decimal; }
 
-/* Нижнее меню телефона */
-.lab-tabbar { position: fixed; z-index: 30; left: 10px; right: 10px; bottom: max(8px, calc(env(safe-area-inset-bottom) - 12px)); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: center; padding: 6px; border-radius: 32px; background: #fff; box-shadow: var(--lab-float); }
-.lab-tab { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 56px; border-radius: 26px; color: var(--hint) !important; font-size: .83rem; font-weight: 600; }
+/* Нижнее меню телефона. min-content: длинное слово («Клиникалар») раздвигает свою кнопку, а не вылезает из неё */
+.lab-tabbar { position: fixed; z-index: 30; left: 10px; right: 10px; bottom: max(8px, calc(env(safe-area-inset-bottom) - 12px)); display: grid; grid-auto-flow: column; grid-auto-columns: minmax(min-content, 1fr); align-items: center; padding: 6px; border-radius: 32px; background: #fff; box-shadow: var(--lab-float); }
+.lab-tab { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 56px; padding: 0 6px; border-radius: 26px; text-align: center; color: var(--hint) !important; font-size: .83rem; font-weight: 600; }
+@media (max-width: 374px) { .lab-tab { padding: 0 1px; font-size: .78rem; } }
 .lab-tab[aria-current] { background: var(--accent-soft); color: var(--accent-ink) !important; }
 .lab-tab-ico { position: relative; display: grid; } .lab-tab-ico .lab-badge { position: absolute; top: -7px; left: 14px; }
 .lab-dot { position: absolute; top: -2px; right: -4px; width: 9px; height: 9px; border-radius: 50%; background: #C62F2F; }
@@ -333,7 +343,7 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 .lab-urgent { display: flex; align-items: center; gap: 10px; min-height: 44px; } .lab-urgent input { flex: none; width: 22px; height: 22px; accent-color: var(--accent); }
 .lab-days { display: grid; grid-template-columns: repeat(3, auto); gap: 8px; } .lab-days.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .lab-app .lab-days .btn { min-height: 46px; padding: 4px 8px; font-size: .92rem; line-height: 1.2; } .lab-days + .date-input { margin-top: 8px; }
-.lab-btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .lab-app .lab-btns .btn { padding: 6px 10px; line-height: 1.2; } .lab-btns .btn:last-child:nth-child(odd) { grid-column: 1 / -1; } .lab-btns.is-stack { grid-template-columns: minmax(0, 1fr); }
+.lab-btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .lab-app .lab-btns .btn { padding: 6px 10px; line-height: 1.2; } .lab-btns .btn:last-child:nth-child(odd), .lab-btns .btn.is-wide { grid-column: 1 / -1; } .lab-card > button.lab-more { justify-self: start; gap: 6px; } .lab-btns.is-stack { grid-template-columns: minmax(0, 1fr); }
 .lab-draft, .lab-draft-col { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 16px; } .lab-draft .lab-card { gap: 14px; }
 .lab-app .lab-chip { min-height: 42px; background: #F4F8F7; border-color: transparent; }
 /* Зубы — дугой врача: своя у каждой челюсти (компьютер) или с переключателем (телефон) */
@@ -347,8 +357,24 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 .lab-shade-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 6px; }
 .lab-shade-row button { min-height: 44px; padding: 0; border: 1px solid rgba(90, 70, 30, .18); border-radius: 11px; background: linear-gradient(165deg, rgba(255, 255, 255, .55), transparent 55%), var(--shade); color: #4A3B1E; font: 600 .87rem var(--ui); cursor: pointer; }
 .lab-shade-row button[aria-pressed=true] { border-color: transparent; outline: 3px solid var(--accent); color: #0F2A30; font-weight: 700; }
+.lab-shade-row.is-plastic { display: flex; flex-wrap: wrap; } .lab-shade-row.is-plastic button { padding: 0 14px; color: #0F2A30; }
 
+/* Несколько работ в заказе (V567): открыта одна, остальные — строками; итог — под ними */
+.lab-workcard { scroll-margin-top: 84px; }
+.lab-sections { display: flex; gap: 6px; margin: 0 -18px; padding: 2px 18px; overflow-x: auto; scrollbar-width: none; } .lab-sections::-webkit-scrollbar { display: none; }
+.lab-sections button { flex: none; min-height: 40px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: var(--hint); font: 600 .95rem var(--ui); cursor: pointer; }
+.lab-sections button[aria-pressed=true] { background: var(--accent-soft); color: var(--accent-ink); }
 .lab-sum { display: grid; gap: 8px; }
+.lab-sumline { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px; } .lab-sumline strong { margin-left: auto; font-size: 1.05rem; }
+.lab-workline { display: grid; grid-template: "n name edit" auto "n foot edit" auto / auto minmax(0, 1fr) auto; align-items: center; gap: 3px 12px; width: 100%; border: 0; color: inherit; font: inherit; line-height: 1.35; text-align: start; cursor: pointer; }
+.lab-workline .lab-step-dot { grid-area: n; background: var(--accent-soft); color: var(--accent-ink); } .lab-workline .lab-ico { grid-area: edit; color: var(--hint); } .lab-workline > strong { grid-area: name; font-weight: 600; overflow-wrap: anywhere; }
+.lab-workline-foot { grid-area: foot; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 14px; font-size: .95rem; } .lab-workline-foot .num { margin-left: auto; font-weight: 600; }
+@media (hover: hover) { .lab-workline:hover { background: #F8FBFA; } .lab-workline:hover .lab-ico { color: var(--accent-ink); } }
+.lab-worksfoot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; } .lab-worksfoot p { display: flex; align-items: baseline; gap: 10px; margin-left: auto; } .lab-worksfoot strong { font: 700 1.35rem/1.2 var(--display); }
+.lab-when { display: grid; grid-template-columns: minmax(0, 1fr) 100px; gap: 8px; margin-top: 8px; }
+.lab-forwhom { font: 700 1.2rem/1.3 var(--display); overflow-wrap: anywhere; }
+.lab-jobnote { display: grid; gap: 2px; padding: 12px 14px; border-radius: 14px; background: var(--s-work-bg); } .lab-jobnote small { color: var(--s-work); font-weight: 600; font-size: .87rem; }
+.lab-worklines { display: grid; gap: 4px; } .lab-worklines li { overflow-wrap: anywhere; } .lab-worklines .hint { font-weight: 400; } .lab-worklines small { display: block; color: var(--hint); font-weight: 400; font-size: .92rem; }
 .lab-savebar { position: sticky; z-index: 20; bottom: calc(88px + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; padding: 10px 10px 10px 18px; border-radius: 20px; background: #fff; box-shadow: var(--lab-float); }
 .lab-savebar strong { flex: 1 1 160px; } .lab-savebar.is-form { padding: 10px; } .lab-savebar.is-form .btn { flex: 1; } .lab-savebar.is-form .primary { flex-grow: 2; }
 .lab-iconbtn { display: grid; place-items: center; flex: none; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--hint); cursor: pointer; }
@@ -362,6 +388,8 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 .lab-price-row:first-child { border-top: 0; }
 .lab-price-row.is-head { display: none; }
 .lab-price-group .lab-card-top { min-height: 44px; margin-bottom: -6px; }
+.lab-more-works { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; color: inherit; font: inherit; text-align: start; cursor: pointer; } .lab-more-works .lab-ico { color: var(--accent-ink); }
+.lab-more-works > span { display: grid; gap: 2px; } .lab-more-works strong { font-weight: 600; } .lab-more-works small { color: var(--hint); font-size: .93rem; } @media (hover: hover) { .lab-more-works:hover { background: #F8FBFA; } }
 /* Этапы работы — ссылкой: на телефоне своей строкой под ценой, на компьютере столбцом */
 .lab-price-stages { order: 1; grid-column: 1 / -1; display: inline-flex; align-items: center; justify-self: start; gap: 7px; min-height: 40px; padding: 4px 14px 4px 11px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink) !important; font-weight: 600; font-size: .93rem; }
 .lab-price-stages.is-none { background: #F4F8F7; color: var(--hint) !important; } .lab-price-stages.is-new { min-height: 0; padding: 0; background: none; color: var(--hint) !important; }
@@ -434,6 +462,17 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 .lab-mysite-fill { display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid var(--separator); }
 .lab-mysite-fill .lab-flags { align-items: center; }
 .lab-mysite-qr { display: grid; grid-template-columns: 132px minmax(0, 1fr); align-items: center; gap: 16px; } .lab-mysite-qr svg { width: 132px; height: 132px; border: 1px solid var(--separator); border-radius: 14px; } .lab-mysite-qr > div { display: grid; gap: 10px; justify-items: start; }
+/* «Фото и файлы» заказа: снимки — мелкой сеткой, остальное — строками на скачивание; добавить — двумя крупными кнопками */
+.lab-shots { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 10px; } .lab-shots li { display: grid; align-content: start; gap: 4px; min-width: 0; }
+.lab-shots button { display: block; width: 100%; padding: 0; border: 0; border-radius: 16px; background: #EEF3F2; overflow: hidden; cursor: zoom-in; } .lab-shots button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lab-shots img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; } .lab-shots span { overflow: hidden; color: var(--hint); font-size: .84rem; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+.lab-shots .is-seen { color: var(--s-done); font-weight: 600; }
+.lab-link .lab-item:last-child > .lab-item-link:not(:last-child) { padding-bottom: 14px; } .lab-rowtalk { display: grid; gap: 12px; padding: 0 0 14px; } .lab-rowtalk > .btn { justify-self: start; min-height: 44px; }
+.lab-filelist li { display: flex; align-items: center; gap: 4px; min-height: 60px; } .lab-filelist li + li { border-top: 1px solid var(--separator); }
+.lab-filelist a { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; flex: 1; min-width: 0; min-height: 52px; color: var(--text); } .lab-filelist a .lab-ico { color: var(--accent-ink); }
+.lab-filelist a span { display: grid; gap: 2px; min-width: 0; } .lab-filelist strong { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; } .lab-filelist small { color: var(--hint); font-size: .87rem; }
+.lab-fileadd { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .lab-fileadd .btn { position: relative; min-height: 48px; cursor: pointer; } .lab-fileadd .btn:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; } .lab-fileadd .btn.is-off { opacity: .55; cursor: default; }
+
 .lab-photos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; }
 .lab-photos > li { display: grid; align-content: start; gap: 6px; min-width: 0; }
 .lab-photos img, .lab-photo-add { width: 100%; aspect-ratio: 4 / 3; border-radius: 16px; object-fit: cover; background: #EEF3F2; }
@@ -457,6 +496,9 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 .lab-hero-sum { display: grid; gap: 2px; font-weight: 600; } .lab-hero-sum strong { font: 700 2.4rem/1.15 var(--display); }
 .lab-hero-chips { display: flex; flex-wrap: wrap; gap: 8px; } .lab-hero-chips span { padding: 4px 12px; border-radius: 999px; background: rgba(255, 255, 255, .18); font-weight: 600; font-size: .93rem; }
 .lab-promo .btn { justify-self: start; text-align: left; }
+/* Работа строкой: номер и состояние сверху, под ними — что и срок; шире телефона — состояние справа, как в кабинете */
+.lab-link .lab-item-link { grid-template: "n stage" auto "work work" auto "meta meta" auto / minmax(0, 1fr) auto; align-items: center; gap: 3px 12px; }
+.lab-link .li-n { grid-area: n; } .lab-link .li-clinic { grid-area: work; } .lab-link .li-meta { grid-area: meta; } .lab-link .lab-item .lab-stage { grid-area: stage; }
 .lab-link .lab-item:first-child > .lab-item-link { padding-top: 4px; } .lab-link .lab-item:last-child > .lab-item-link { padding-bottom: 2px; }
 .li-meta b { font-weight: 600; }
 
@@ -469,20 +511,23 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 .lab-entry-main { display: grid; align-content: start; gap: 14px; margin-top: -78px; padding: 0 16px 40px; }
 .lab-entry-main > .lang-switch { background: #fff; box-shadow: var(--lab-shadow); }
 .lab-entry-card { display: grid; gap: 14px; padding: 22px 18px; border-radius: 24px; background: #fff; box-shadow: var(--lab-float); } .lab-entry-card .btn { min-height: 52px; } .lab-entry-card hr { width: 100%; margin: 4px 0; border: 0; border-top: 1px solid var(--separator); }
+.lab-entry-about { display: inline-flex; align-items: center; justify-self: start; gap: 4px; min-height: 44px; margin: -8px 0; color: #fff !important; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.lab-entry-qr { display: grid; grid-template-columns: 148px minmax(0, 1fr); align-items: center; gap: 16px; padding-top: 16px; border-top: 1px solid var(--separator); } .lab-entry-qr svg { width: 148px; height: 148px; border: 1px solid var(--line-strong); border-radius: 14px; }
 .lab-entry-free { display: flex; align-items: center; gap: 6px; color: var(--s-done); font-weight: 600; }
 
+@media (min-width: 560px) { .lab-link .lab-item-link { grid-template: "n work stage" auto "n meta stage" auto / 58px minmax(0, 1fr) auto; } .lab-link .li-n { align-self: start; line-height: 1.35; } }
 @media (max-width: 699px) { .lab-tile:last-child:nth-child(odd) { grid-column: 1 / -1; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; } }
 @media (min-width: 700px) {
   .lab-kcol { flex-basis: 300px; }
   .lab-tilerow { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); } .lab-tile { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 14px; }
   .lab-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); padding: 24px 28px; } .lab-hero-text > a { justify-content: flex-end; flex-direction: row-reverse; } .lab-hero-text > a strong { font-size: 4rem; } .lab-hero-bar { height: 76px; }
   .lab-latecards { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
-  .lab-tools { grid-template-columns: minmax(220px, 1fr) auto auto; } .lab-app .lab-search { grid-column: auto; } .lab-tools .lab-switch .lab-ico { display: block; } .lab-filter > span { display: inline; } .lab-app .lab-filter { width: auto; padding: 0 18px; }
+  .lab-tools { grid-template-columns: minmax(220px, 1fr) auto auto; } .lab-app .lab-search, .lab-searchrow { grid-column: auto; } .lab-tools .lab-switch .lab-ico { display: block; } .lab-filter > span { display: inline; } .lab-app .lab-filter { width: auto; padding: 0 18px; }
   .lab-steps-row { grid-template-columns: repeat(5, minmax(0, 1fr)); } .lab-steps-row button { grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; gap: 6px; padding: 10px 4px; text-align: center; line-height: 1.25; } .lab-steps-row button:not(:last-child)::after { left: calc(50% + 20px); top: 25px; width: calc(100% - 40px); height: 2px; }
   .confirm-backdrop { align-items: center; }
   .lab-toast { left: auto; right: 24px; max-width: 460px; }
   .lab-photos { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
-  .lab-price-row { grid-template-columns: minmax(0, 1fr) 150px 104px auto auto; padding: 10px 0; } .lab-price-name { grid-column: auto; } .lab-price-row.is-head { display: grid; padding: 0 0 4px; border: 0; color: var(--hint); font-size: .92rem; font-weight: 600; } .lab-price-row.is-head::after { content: ''; width: 94px; grid-column: 4 / -1; }
+  .lab-price-row { grid-template-columns: minmax(0, 1fr) 150px 104px auto auto; padding: 10px 0; } .lab-price-name { grid-column: auto; } .lab-price-row.is-head { display: grid; margin-bottom: -10px; padding: 0; border: 0; color: var(--hint); font-size: .92rem; font-weight: 600; } .lab-price-row.is-head::after { content: ''; width: 94px; grid-column: 4 / -1; }
 }
 /* Этапы работы — в той же строке, где на неё хватает места */
 @media (min-width: 1120px) {
@@ -520,3 +565,43 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
   .lab-page > .lab-group .li-n { grid-area: n; } .lab-page > .lab-group .li-clinic { grid-area: clinic; } .lab-page > .lab-group .li-work { grid-area: work; } .lab-page > .lab-group .li-due { grid-area: due; } .lab-page > .lab-group .li-maker { grid-area: maker; min-width: 0; color: var(--hint); font-size: .93rem; } .lab-page > .lab-group .li-sum { grid-area: sum; justify-self: end; } .lab-page > .lab-group .lab-stage { grid-area: stage; }
   .lab-page > .lab-group .lab-item:hover { background: linear-gradient(90deg, transparent, #F4F8F7 6%, #F4F8F7 94%, transparent); }
 }
+
+/* Сканируют телефоном и планшетом; у компьютера с мышью камеры под рукой нет — там номер набирают */
+@media (hover: hover) and (pointer: fine) { .lab-app .lab-scanbtn { display: none; } .lab-searchrow .lab-search { padding-right: 16px; } }
+
+/* Сканер бланка: камера во весь экран, рамка — куда навести, снизу — что делать и QR с фото */
+.lab-scan { position: fixed; z-index: 60; inset: 0; display: grid; place-items: center; background: #0B1D21; color: #fff; }
+.lab-scan video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .lab-scan video[hidden] { display: none; }
+.lab-scan-frame { position: relative; width: min(68vw, 300px); aspect-ratio: 1; margin-bottom: 120px; border: 3px solid #fff; border-radius: 28px; box-shadow: 0 0 0 200vmax rgba(5, 20, 24, .5); }
+.lab-scan-close { position: absolute; z-index: 2; top: max(12px, env(safe-area-inset-top)); right: 12px; display: grid; place-items: center; width: 48px; height: 48px; border: 0; border-radius: 50%; background: rgba(5, 20, 24, .55); color: #fff; cursor: pointer; }
+.lab-scan-foot { position: absolute; z-index: 2; left: 16px; right: 16px; bottom: max(24px, calc(env(safe-area-inset-bottom) + 12px)); display: grid; justify-items: center; gap: 14px; max-width: 420px; margin: 0 auto; text-align: center; }
+.lab-scan.is-off .lab-scan-foot { position: static; padding: 0 24px; } .lab-scan-foot > .lab-ico { opacity: .7; }
+.lab-scan-foot p { font-weight: 600; font-size: 1.1rem; line-height: 1.35; text-wrap: balance; } .lab-scan-foot .btn { position: relative; background: #fff; color: #0F2A30; } .lab-scan-foot .btn.primary { background: var(--lab-grad); color: #fff; } .lab-scan-foot .btn:focus-within { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* Бланк заказа: лист, который ездит с работой. Печатается как есть — и на чёрно-белом принтере: важное держится на рамках и словах, а не на фоне */
+.lab-sheet { display: grid; gap: 16px; width: 100%; max-width: 760px; padding: 24px; border-radius: 16px; background: #fff; box-shadow: var(--lab-shadow); color: #0F2A30; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.lab-sheet header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: start; } .lab-sheet header > div { display: grid; gap: 2px; min-width: 0; } .lab-sheet header > div > strong { font-size: 1.05rem; overflow-wrap: anywhere; } .lab-sheet header > div > span { color: var(--hint); font-size: .92rem; }
+.lab-app .lab-sheet h2 { margin-top: 10px; font-size: 1.9rem; line-height: 1.15; } .lab-app .lab-sheet h3 { margin: 0; font: 700 1rem/1.3 var(--display); } .lab-sheet .lab-comment + h3, .lab-sheet ol + h3 { margin-top: 12px; }
+.lab-app .lab-sheet-due { display: grid; margin-top: 8px; padding: 8px 14px; border: 2px solid #0F2A30; border-radius: 12px; justify-self: start; line-height: 1.3; } .lab-sheet-due span { font-size: .87rem; } .lab-sheet-due strong { font: 700 1.2rem/1.25 var(--display); }
+.lab-sheet figure { display: grid; justify-items: center; gap: 4px; width: 124px; margin: 0; } .lab-sheet figure svg { width: 124px; height: 124px; } .lab-sheet figcaption { color: var(--hint); font-size: .8rem; line-height: 1.25; text-align: center; }
+.lab-sheet dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 16px; padding: 12px 0; border-block: 1px solid #C9D5D7; } .lab-sheet dt { color: var(--hint); font-size: .85rem; } .lab-app .lab-sheet dd { font-weight: 600; overflow-wrap: anywhere; }
+.lab-sheet-works { display: grid; gap: 16px; } .lab-sheet-works section { display: grid; align-content: start; gap: 6px; min-width: 0; } .lab-sheet ol { display: grid; gap: 10px; counter-reset: work; } .lab-sheet li { display: flex; flex-wrap: wrap; gap: 2px 12px; counter-increment: work; } .lab-sheet li strong { flex-basis: 100%; } .lab-sheet li strong::before { content: counter(work) ". "; } .lab-sheet li:only-child strong::before { content: none; }
+.lab-sheet .lab-toothmap { max-width: 260px; margin: 0 auto; }
+.lab-sheet table { width: 100%; border-collapse: collapse; } .lab-sheet :is(th, td) { height: 34px; padding: 5px 10px; border: 1px solid #9FB0B4; text-align: start; vertical-align: middle; overflow-wrap: anywhere; } .lab-sheet thead th { width: 33%; font-size: .87rem; } .lab-sheet tbody th { border-bottom-width: 2px; } .lab-sheet td .lab-ico { vertical-align: -3px; }
+@media (min-width: 620px) { .lab-sheet-works.has-map { grid-template-columns: minmax(0, 1fr) 260px; } }
+@media (max-width: 480px) { .lab-sheet { padding: 18px 16px; } .lab-sheet figure, .lab-sheet figure svg { width: 96px; } .lab-sheet figure svg { height: 96px; } .lab-app .lab-sheet h2 { font-size: 1.6rem; } }
+@media print {
+  @page { margin: 10mm; }
+  .lab-app { background: #fff; } html:has(.lab-app), html:has(.lab-app) body { background: #fff; }
+  .lab-side, .lab-tabbar, .lab-toast, .lab-offline, .lab-noprint, .lab-page.is-sheet > .lab-head { display: none !important; }
+  .lab-app .lab-main { display: block; margin: 0; padding: 0; } .lab-sheet { max-width: none; padding: 0 1px; border-radius: 0; box-shadow: none; font-size: 11pt; break-inside: avoid; }
+  .lab-sheet-works.has-map { grid-template-columns: minmax(0, 1fr) 58mm; } .lab-sheet .lab-toothmap { max-width: 58mm; } .lab-sheet figure, .lab-sheet figure svg { width: 32mm; } .lab-sheet figure svg { height: 32mm; } .lab-sheet tr { break-inside: avoid; }
+}
+
+/* Подсказка клиник Tish под «Клиника или врач» и выбранная клиника (LabClinicPick) */
+.lab-pick { display: grid; gap: 8px; }
+.lab-pick-list { display: grid; gap: 6px; } .lab-pick-list > p { margin: 0; }
+.lab-pick-row, .lab-picked-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 52px; padding: 8px 14px; border: 1px solid var(--separator); border-radius: 14px; background: var(--card); color: var(--text); font: 400 1rem/1.35 var(--ui); text-align: left; }
+.lab-pick-row { cursor: pointer; } .lab-pick-row:hover { border-color: var(--accent); background: var(--accent-soft); } .lab-pick-row svg { flex: none; color: var(--accent-ink); }
+.lab-pick-row > span, .lab-picked-row > span { min-width: 0; overflow-wrap: anywhere; } .lab-pick-row small, .lab-picked-row small { display: block; color: var(--hint); font-size: .88rem; }
+.lab-picked { display: grid; gap: 10px; } .lab-picked-row .lab-tish { margin: 0; } .lab-picked > p { margin: 0; } .lab-picked-row { border-color: var(--accent); background: var(--accent-soft); } .lab-picked-row .btn { flex: none; }

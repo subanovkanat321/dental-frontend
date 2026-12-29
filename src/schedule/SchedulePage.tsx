@@ -31,7 +31,7 @@ import { OffDaysHint } from './OffDaysHint'
 import './doctorChips.css'
 import { colorOf as doctorColor, specialtyOf } from '../lib/avatars'
 import { NewAppointmentPanel, type Slot } from './NewAppointmentPanel'
-import { BookedToast, NoteToast } from './BookedToast'
+import { BookedToast, MarkedToast, NoteToast, type Marked } from './BookedToast'
 import { RequestsBanner } from './RequestsBanner'
 import { useRequestCount } from '../patients/requestCount'
 import { QuickMenu } from './QuickMenu'
@@ -170,6 +170,9 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
   // «Не записался» в «Новой записи» — тост «Сохранено: перезвонить завтра»
   const [note, setNote] = useState<string | null>(null)
   const hideNote = useCallback(() => setNote(null), [])
+  // Отметили из меню «⋯» в сетке — «Вернуть», если ошиблись блоком
+  const [marked, setMarked] = useState<Marked | null>(null)
+  const hideMarked = useCallback(() => setMarked(null), [])
   // Ассистент видит только своих врачей (V68): чужие расписания ему не нужны
   const clinicDoctors = (me.doctors ?? []).filter((d) => d.active !== false && (!isAssistant(me) || me.assistantOf!.includes(d.id)))
   // Порядок колонок, чипов и выбора врача: свой на устройстве (окно «Порядок врачей»), а если его нет —
@@ -882,10 +885,11 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
           onLeadSaved={(text) => { setSide(null); setNote(text) }} />
       )}
       {note && <NoteToast text={note} onClose={hideNote} />}
+      {marked && <MarkedToast key={`${marked.appointment.id}-${marked.appointment.version}`} marked={marked} onClose={hideMarked} />}
       {booked && <BookedToast appointment={booked} onClose={hideBooked}
         onOpen={() => { setSide({ kind: 'appointment', id: booked.id, fallback: booked }); setBooked(null) }} />}
       {quick && (
-        <QuickMenu key={quick.a.id} appointment={withCarried.find((x) => x.id === quick.a.id) ?? week.data?.find((x) => x.id === quick.a.id) ?? quick.a} me={me} at={quick.at} onClose={closeQuick}
+        <QuickMenu key={quick.a.id} appointment={withCarried.find((x) => x.id === quick.a.id) ?? week.data?.find((x) => x.id === quick.a.id) ?? quick.a} me={me} at={quick.at} onClose={closeQuick} onMarked={setMarked}
           onOpen={(a, intent) => setSide({ kind: 'appointment', id: a.id, fallback: a, intent })}
           onOpenPatient={onOpenPatient} onBook={(slot, patient) => setSide({ kind: 'new', slot: { ...slot, next: true }, patient })} />
       )}

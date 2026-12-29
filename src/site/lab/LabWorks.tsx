@@ -1,3 +1,4 @@
+import { TalkBadge } from '../../labtalk/LabTalk'
 import { whatsappUrl } from '../../lib/texts'
 import { somText } from '../../lib/time'
 import { appText, stageName } from './labAppTexts'
@@ -5,14 +6,14 @@ import { useLab } from './labContext'
 import { making, nextStage, type Work } from './labData'
 import { LabIcon } from './LabIcon'
 import { shortClinic, shortNames } from './labName'
-import { orderMessage, ownText } from './labOwnTexts'
+import { hourOf, orderMessage, ownText } from './labOwnTexts'
 import { DueBadge, StageBadge } from './LabStage'
 import { stageText } from './labStageTexts'
 
 /** Срок строки. Готовой работе он уже не важен. */
 function DueChip({ work: w }: { work: Work }) {
   const { lang, today } = useLab()
-  return making(w) ? <DueBadge lang={lang} today={today} dueOn={w.dueOn} /> : null
+  return making(w) ? <DueBadge lang={lang} today={today} dueOn={w.dueOn} dueAt={w.dueAt} /> : null
 }
 
 /** Следующий шаг одним нажатием. Своему заказу — сразу с набранным сообщением клинике в WhatsApp, наряду Tish — клиника увидит сама. */
@@ -28,7 +29,7 @@ export function NextStep({ work: w }: { work: Work }) {
   const client = o && data.own.clients.find((c) => c.id === o.clientId)
   if (o && client) {
     return (
-      <a className="btn small lab-next" href={whatsappUrl(client.phone, orderMessage(lang, data.own.labName ?? '', o, next, client.url))} target="_blank" rel="noopener noreferrer"
+      <a className="btn small lab-next" href={whatsappUrl(client.phone, orderMessage(lang, data.own.labName ?? '', o, next, client.url, !client.inTish))} target="_blank" rel="noopener noreferrer"
         aria-label={`№ ${w.number}: ${own(`write${next}`)}`} title={own(`write${next}`)} onClick={() => void move(w, next, true)}><LabIcon name="whatsapp" size={17} />{text}</a>
     )
   }
@@ -83,7 +84,7 @@ function ClinicName({ work: w }: { work: Work }) {
 export function WorkRow({ work: w, clinic = true }: { work: Work; clinic?: boolean }) {
   const { lang } = useLab()
   const sum = sumText(w, lang)
-  const what = <><span className="li-cut">{w.work}</span>{w.rework && <em className="lab-rework">{ownText(lang)('reworked')}</em>}</>
+  const what = <><span className="li-cut" title={w.work === w.brief ? undefined : w.work}>{w.brief}</span>{w.rework && <em className="lab-rework">{ownText(lang)('reworked')}</em>}<TalkBadge n={w.unread} lang={lang} /></>
   return (
     <li className={nextStage(w) || (w.steps && making(w)) ? 'lab-item' : 'lab-item is-closed'}>
       <a className="lab-item-link" href={w.href}>
@@ -114,7 +115,7 @@ export function DayCard({ work: w }: { work: Work }) {
       <a href={w.href}>
         <span className="lab-kcard-clinic">{w.clinic}</span>
         <span>{w.work}</span>
-        <span className="lab-daycard-foot"><span className="num">№ {w.number}</span><span className="lab-daycard-stage">{stageName(lang, w.stage, true)}</span></span>
+        <span className="lab-daycard-foot"><span className="num">№ {w.number}{w.dueAt && ` · ${hourOf(w.dueAt)}`}</span><span className="lab-daycard-stage">{stageName(lang, w.stage, true)}</span></span>
       </a>
     </li>
   )
@@ -128,7 +129,7 @@ export function WorkCard({ work: w, dragged, onDrag }: { work: Work; dragged: bo
       <a href={w.href} draggable={false}>
         <span className="lab-kcard-top"><strong className="num"><LabIcon name="grip" size={16} />№ {w.number}</strong><DueChip work={w} /></span>
         <span className="lab-kcard-clinic"><ClinicName work={w} /></span>
-        <span>{w.work}{w.rework && <em className="lab-rework">{ownText(lang)('reworked')}</em>}</span>
+        <span>{w.work}{w.rework && <em className="lab-rework">{ownText(lang)('reworked')}</em>}<TalkBadge n={w.unread} lang={lang} /></span>
         {(w.makers || w.steps || w.priceSom != null) && <span className="lab-kcard-meta">{(w.makers || w.steps) && <span><Maker work={w} /></span>}{w.priceSom != null && <span className="num">{somText(w.priceSom)}</span>}</span>}
       </a>
       <NextStep work={w} />

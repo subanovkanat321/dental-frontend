@@ -23,6 +23,15 @@ export function useCategories() {
   return useQuery({ queryKey: ['expense-categories'], queryFn: () => unwrap(api.GET('/api/expenses/categories')), staleTime: 10 * 60_000 })
 }
 
+/** Расходы, записанные за пациента: врачу свои, руководителю все. */
+export function usePatientExpenses(patientId: number, enabled = true) {
+  return useQuery({
+    queryKey: ['expenses', 'patient', patientId],
+    queryFn: () => unwrap(api.GET('/api/patients/{patientId}/expenses', { params: { path: { patientId } } })),
+    enabled,
+    retry: false,
+  })
+}
 
 /**
  * Значение поля «Чей расход»: '' — клиника, иначе id врача. По умолчанию — fallback (врач из фильтра кассы
@@ -41,9 +50,12 @@ export function ownerDoctorId(me: Schemas['BookingViewsMe'], owner: string): num
   return owner ? Number(owner) : undefined
 }
 
-/** Расход записан: перечитать всё, где он считается — списки, прибыль, «Чистыми», «Зарплату» (техник), «Кассу дня». */
+/**
+ * Расход записан, исправлен или удалён: перечитать всё, где он считается — списки, прибыль, «Чистыми», «Зарплату» (техник),
+ * «Кассу дня» и «Лабораторию»: сумма расхода технику — это и цена его работы.
+ */
 export function refreshExpenses(client: QueryClient) {
-  for (const key of ['expenses', 'expense-categories', 'spending', 'net-month', 'cash-day', 'salaries']) {
+  for (const key of ['expenses', 'expense-categories', 'spending', 'net-month', 'cash-day', 'salaries', 'lab']) {
     void client.invalidateQueries({ queryKey: [key] })
   }
 }

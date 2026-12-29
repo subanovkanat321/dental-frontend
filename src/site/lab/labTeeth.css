@@ -1,0 +1,29 @@
+/* Зубы заказа в разном виде: «Схема · Вблизи · 3D» */
+.lab-views, .lab-3d { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.lab-close { display: grid; gap: 8px; margin: 0; }
+.lab-close > div { display: grid; justify-items: center; gap: 10px; padding: 14px 10px; border-radius: 18px; background: #EEF3F2; }
+/* Один зуб — крупно, вся челюсть — во всю ширину */
+.lab-strip { display: block; width: calc(var(--w) * 2.6px); max-width: 100%; height: auto; overflow: visible; }
+.lab-strip text { font: 700 8px var(--display); fill: var(--text); }
+.lab-close figcaption { display: grid; justify-items: center; gap: 4px; text-align: center; overflow-wrap: anywhere; }
+.lab-close-shade { display: inline-flex; align-items: center; gap: 8px; }
+.lab-close-shade i { width: 22px; height: 22px; border: 1px solid rgba(15, 42, 48, .35); border-radius: 7px; }
+/* Цвет работы ложится на картинку зуба умножением: блики и бугры остаются видны */
+.lt-paint { mix-blend-mode: multiply; }
+.lt-edge { stroke: #0C6F66; stroke-width: 1; }
+.lt-margin { fill: none; stroke: #0C6F66; stroke-width: 1.3; stroke-linecap: round; }
+.lt-bar { fill: #D9CDB4; stroke: #8A7B5C; stroke-width: .6; }
+.lt-gum { fill: #F2A3B0; stroke: #C96E80; stroke-width: .7; }
+.lt-tray { fill: rgba(120, 200, 225, .38); stroke: #2B87A3; stroke-width: 1; }
+.lt-wire { fill: none; stroke: #6B7B80; stroke-width: 1.8; stroke-linecap: round; }
+.lt-plain { fill: #F6F1E4; stroke: #B9AE95; stroke-width: 1; }
+.lab-3d .jaw3d-view { --stage-soft: #A9B8C4; width: 100%; height: min(52vh, 420px, 84vw); background: radial-gradient(ellipse at 50% 42%, #33414f 0%, #1f2a35 45%, #10161d 100%); }
+.lab-views .lab-switch { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.lab-stl .jaw3d-stage { min-height: 100%; grid-template-rows: auto minmax(0, 1fr) auto auto; border-radius: 0; }
+.lab-stl { height: 100%; }
+.lab-stl .jaw3d-view { width: 100%; height: 100%; }
+.lab-stl .jaw3d-bar h2 { overflow-wrap: anywhere; }
+.lab-stl .jaw3d-loading { padding: 0 24px; text-align: center; color: #EEF4F6; }
+.lab-stl .jaw3d-hint { text-align: center; }
+.lab-filelist .lab-see3d { flex: none; min-height: 44px; }
+@media (max-width: 480px) { .lab-filelist li { flex-wrap: wrap; } .lab-filelist .lab-see3d { order: 3; margin: 0 0 10px 34px; } }

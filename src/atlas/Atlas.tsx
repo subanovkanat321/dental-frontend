@@ -13,6 +13,7 @@ import { ARCH_CHIPS, ARCH_INFO, ARCH_STEPS, BRACES_STEPS, MOVE_CALLOUTS, MOVE_KE
 import { keyAt } from './geometry/movementModel'
 import { atlasLabels, infoText, spreadLabels, type LabelBox, type ShownLabel } from './labels'
 import { AtlasMenu } from './AtlasMenu'
+import { FdiPicker } from './FdiPicker'
 import { Schematic } from './Schematic'
 import { hasWebGL } from './webgl'
 import { telegram } from '../lib/telegram'
@@ -34,18 +35,11 @@ export interface AtlasProps {
 
 type Status = 'loading' | 'ready' | 'nogl' | 'error'
 
-/** Верхний ряд FDI (справа у пациента — слева на экране) и нижний — как в зубной формуле. */
-const UPPER_ROW = [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28]
-const LOWER_ROW = [48, 47, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36, 37, 38]
-
 /**
  * 3D-атлас для показа пациенту: зуб в разрезе с номерами частей и роликами лечения, челюсть с выделением
  * зуба, положения зуба мудрости. three.js грузится отдельным чанком только здесь (import() в эффекте) —
  * основной бандл CRM не растёт. Без WebGL — плоская схема.
  */
-/** Подписи челюстей над формулой (ru/ky). */
-const JAWS: Record<'ru' | 'ky', [string, string]> = { ru: ['Верхняя челюсть', 'Нижняя челюсть'], ky: ['Үстүңкү жаак', 'Астыңкы жаак'] }
-
 export function Atlas({ initialView, initialMode, initialTooth, lang: initialLang = 'ru', onClose, fullscreen = false }: AtlasProps) {
   const startTooth = initialTooth != null && isFdi(initialTooth) ? initialTooth : null
   const [view, setView] = useState<AtlasView>(startTooth != null ? 'jaw' : initialView ?? 'tooth')
@@ -331,25 +325,7 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
             </button>
           </div>
         )}
-        {view === 'jaw' && fdiOpen && (
-          // Зубная формула как у стоматологов: верх 18…11 | 21…28, низ 48…41 | 31…38 (правая сторона пациента —
-          // слева). Половины челюсти — группами по 8: на телефоне каждая своей строкой. Открывается «Зуб по номеру»
-          <div className="atlas-fdi">
-            {[UPPER_ROW, LOWER_ROW].map((row, r) => (
-              <div key={r} className="atlas-fdi-row" role="group" aria-label={JAWS[lang][r]}>
-                <span className="atlas-fdi-jaw" aria-hidden="true">{JAWS[lang][r]}</span>
-                {[row.slice(0, 8), row.slice(8)].map((half, h) => (
-                  <div key={h} className={h === 1 ? 'atlas-fdi-half mid' : 'atlas-fdi-half'}>
-                    {half.map((code) => (
-                      <button key={code} type="button" className={fdi === code ? 'active' : undefined} aria-pressed={fdi === code}
-                        onClick={() => chooseTooth(code)}>{code}</button>
-                    ))}
-                  </div>
-                ))}
-              </div>
-            ))}
-          </div>
-        )}
+        {view === 'jaw' && fdiOpen && <FdiPicker lang={lang} value={fdi} onPick={chooseTooth} />}
         <div className="atlas-controls">
           {view === 'tooth' && (
             <>

@@ -372,3 +372,36 @@ test('suggestTime: сегодня — вверх до 5 минут (22:43 → 22
   expect(suggestTime('2026-11-03', '08:30:00', 5, now)).toBe('08:30')
   expect(suggestTime('2026-11-03', undefined, 5, now)).toBe('09:00')
 })
+
+test('clearable: выбранное время убирают кнопкой «Очистить»; пусто или поле обязательное — кнопки нет', async () => {
+  const user = userEvent.setup()
+  const Due = ({ clearable = true }: { clearable?: boolean }) => {
+    const [time, setTime] = useState('15:00')
+    return <><TimeInput clearable={clearable} aria-label="К какому часу" value={time} onChange={setTime} /><output>{time}</output></>
+  }
+  const { unmount } = render(<Due />)
+  await user.click(screen.getByLabelText('К какому часу'))
+  await user.click(screen.getByRole('button', { name: 'Очистить' }))
+  expect(screen.getByRole('status')).toBeEmptyDOMElement()
+  expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  // пустое убирать незачем
+  await user.click(screen.getByLabelText('К какому часу'))
+  expect(screen.queryByRole('button', { name: 'Очистить' })).not.toBeInTheDocument()
+  unmount()
+  render(<Due clearable={false} />)
+  await user.click(screen.getByLabelText('К какому часу'))
+  expect(screen.queryByRole('button', { name: 'Очистить' })).not.toBeInTheDocument()
+})
+
+test('на кыргызском: подсказка, барабаны и кнопки — кыргызча', async () => {
+  const user = userEvent.setup()
+  render(<TimeInput clearable locale="ky" aria-label="Саат канчага" value="" onChange={() => {}} />)
+  const field = screen.getByLabelText('Саат канчага')
+  expect(field).toHaveAttribute('placeholder', 'сс:мм')
+  await user.click(field)
+  const panel = screen.getByRole('dialog', { name: 'Саат канчага: убакыт тандоо' })
+  expect(within(panel).getByRole('listbox', { name: 'Саат' })).toBeInTheDocument()
+  expect(within(panel).getByRole('listbox', { name: 'Мүнөт' })).toBeInTheDocument()
+  expect(within(panel).getByRole('button', { name: 'Даяр' })).toBeInTheDocument()
+  expect(panel).not.toHaveTextContent(/Время|Другие часы|Готово/)
+})

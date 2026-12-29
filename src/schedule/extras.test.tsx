@@ -84,7 +84,7 @@ test('передать другому врачу — /transfer с врачом',
   await userEvent.click(within(panel).getByRole('button', { name: 'Перенести или передать врачу' }))
   const form = within(panel).getByRole('form', { name: 'Перенос записи' })
   server.use(http.get('*/api/slots', () => HttpResponse.json({ workingDay: true, starts: [new Date(`${todayIn()}T15:00:00+06:00`).toISOString()] })))
-  await userEvent.click(within(within(form).getByRole('group', { name: 'Врач' })).getByRole('button', { name: 'Дастан Т.' }))
+  await userEvent.click(within(within(form).getByRole('group', { name: 'Врач' })).getByRole('button', { name: /^Дастан Т\./ }))
   expect(within(form).getByText(/Новому врачу придёт уведомление/)).toBeInTheDocument()
   // Другой врач — время выбирают заново, по его сетке свободного
   await pickTime(form, '15:00')

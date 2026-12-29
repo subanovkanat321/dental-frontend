@@ -48,16 +48,11 @@ export function LabMoney() {
         {data.techs.length > 0 && <LabTile href="#/team" icon="team" tone="clinics" value={somText(techs)} label={tr('techsOwed')} />}
       </div>
       {error && !page && <p className="error" role="alert">{tr('noData')}</p>}
-      <div className="lab-cols">
+      <div className="lab-cols is-money">
         <div className="lab-col">
           {page && <Months months={page.months} />}
           {now != null && now.tishSom > 0 && <p className="hint small">{tr('tishMoney', { som: somText(now.tishSom) })}</p>}
-        </div>
-        <div className="lab-col">
-          <LabCard title={tr('debtorsTitle')} count={debtors.length || undefined}>
-            {debtors.length === 0 ? <p className="hint">{tr('noDebts')}</p> : <LabDebtors clients={debtors} />}
-          </LabCard>
-          <LabCard title={tr('history')}>
+          <LabCard title={tr('history')} className="is-history">
             {!page?.receipts.length ? <p className="hint">{page ? tr('noHistory') : tr('loading')}</p> : (
               <>
                 <ul className="lab-lines">
@@ -70,6 +65,11 @@ export function LabMoney() {
                 {!all && page.receipts.length > SHOWN && <button type="button" className="btn lab-start-btn" onClick={() => setAll(true)}>{tr('moreN', { n: page.receipts.length - SHOWN })}</button>}
               </>
             )}
+          </LabCard>
+        </div>
+        <div className="lab-col">
+          <LabCard title={tr('debtorsTitle')} count={debtors.length || undefined}>
+            {debtors.length === 0 ? <p className="hint">{tr('noDebts')}</p> : <LabDebtors clients={debtors} />}
           </LabCard>
         </div>
       </div>

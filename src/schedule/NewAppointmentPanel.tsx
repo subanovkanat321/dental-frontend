@@ -19,9 +19,12 @@ import { ChairTimeHint } from './ChairTimeHint'
 import { useChairChoice } from './chairChoice'
 import { DurationField } from './DurationField'
 import { TimePicker } from './TimePicker'
+import { DoctorChoice } from './DoctorChoice'
 import { NearestBySpecialty } from './NearestBySpecialty'
+import { WeekDays } from './WeekDays'
 import { refreshAppointmentData } from './useAppointmentAction'
 import { editableDoctors, isAssistant, seesAllMoney } from '../lib/roles'
+import { BirthInput } from '../layout/BirthInput'
 import { DateInput } from '../layout/DateInput'
 import { useFreeDays } from '../lib/freeDays'
 import { TimeInput } from '../layout/TimeInput'
@@ -37,6 +40,7 @@ import { NoBookingNote } from '../patients/NoBooking'
 import { BookingContext } from './BookingContext'
 import { Fold } from '../layout/Fold'
 import { shortName } from '../lab/text'
+import { useMedia } from '../lib/useMedia'
 import { ageYears, yearsText } from '../lib/age'
 import { contactPhone, GUARDIAN_RELATION } from '../lib/guardian'
 import { activeUpcoming, treatingDoctorId, usePatientCard } from './patientCard'
@@ -203,6 +207,8 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
   // Месяц, открытый в календаре «День», — для зелёных дней врача (useFreeDays, кэш по месяцу)
   const [calMonth, setCalMonth] = useState(slot.date.slice(0, 7))
   const freeDays = useFreeDays(doctorId, calMonth, duration)
+  // Компьютер: неделя кружками и время сеткой сразу в форме; телефон — те же поля, что были
+  const wide = useMedia('(min-width: 1000px)')
   // Несколько услуг на запись (шаг 5А): первая — главная; serviceId — она (подстановки этапа плана, «Записать снова»)
   const [serviceIds, setServiceIds] = useState<number[]>(slot.serviceId != null ? [slot.serviceId] : [])
   // Сменили врача, а он не делает выбранную услугу — она снята; почему — пишем под полем «Услуга»
@@ -781,7 +787,7 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
               <ContactPick onContact={applyContact} picker={false} />
               {/* Дата рождения — сразу на виду (владелец, 2026-12-25), необязательная */}
               <label className="field"><span>Дата рождения</span>
-                <DateInput birth min="1900-01-01" max={todayIn()} value={birthDate} placeholder="Не указана" onChange={(e) => setBirthDate(e.target.value)} /></label>
+                <BirthInput label="Дата рождения" value={birthDate} onChange={(e) => setBirthDate(e.target.value)} /></label>
               {fieldError('birthDate') && <p className="error">{fieldError('birthDate')}</p>}
               {/* Остальное о новом пациенте — свёрнуто (2026-11-30, владелец: «программа должна быть простой»). Что выбрано —
                   видно справа в строке */}
@@ -932,14 +938,13 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
         {/* Врач — до дня и времени: свободное время зависит от врача (UX-аудит 2026-11-20) */}
         {/* До шести врачей — чипами (одно касание на телефоне), больше — списком */}
         {doctors.length <= DOCTOR_CHIPS ? (
-          <div className="field"><span>Врач</span>
-            <div className="price-hints doctor-pick" role="group" aria-label="Врач">
-              {doctors.map((d) => (
-                <button key={d.id} type="button" className="chip" aria-pressed={d.id === doctorId} title={d.fullName}
-                  onClick={() => pickDoctor(d.id)}>{shortName(d.fullName ?? '')}</button>
-              ))}
-            </div>
-          </div>
+          <DoctorChoice doctors={doctors} value={doctorId} duration={duration} nearest={!walkIn} onPick={(id, free) => {
+            pickDoctor(id)
+            if (!free || time) return
+            touch('time')
+            setDate(free.date)
+            setTime(free.time)
+          }} />
         ) : (
           <label className="field">
             <span>Врач</span>
@@ -948,8 +953,8 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
             </Select>
           </label>
         )}
-        {/* «Ближайшие свободные» у врачей (по специальности) — ссылкой, раскрывается по нажатию: врач, день и время сразу */}
-        {!walkIn && doctors.length > 1 && (
+        {/* Врачей много — «Ближайшие свободные» по специальности ссылкой; до шести — время уже на кнопках врачей */}
+        {!walkIn && doctors.length > DOCTOR_CHIPS && (
           <NearestBySpecialty duration={duration} doctors={doctors}
             onPick={(id, day, t) => { pickDoctor(id); touch('time'); setDate(day); setTime(t); reveal(submitRef.current, true) }} />
         )}
@@ -976,10 +981,12 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
             {durationField}
           </div>
         )}
+        {!walkIn && wide && <WeekDays value={date} doctorId={doctorId} duration={duration}
+          onPick={(d) => { if (d !== date) { touch('time'); setDate(d); setTime('') } }} />}
 
         {durationHint}
         {!walkIn && (
-          <div ref={timeRef}><TimePicker key={`${date}-${doctorId}`} date={date} doctorId={doctorId} duration={duration} value={time} notBefore={earliestTime(date)}
+          <div ref={timeRef}><TimePicker key={`${date}-${doctorId}`} grid={wide} date={date} doctorId={doctorId} duration={duration} value={time} notBefore={earliestTime(date)}
             onChange={(t) => { touch('time'); setTime(t); if (t) reveal(submitRef.current, true) }} error={fieldError('startAt') ?? (create.error?.code === 'time-taken' ? create.error.message : null)} /></div>
         )}
         {walkIn && fieldError('startAt') && <p className="error">{fieldError('startAt')}</p>}

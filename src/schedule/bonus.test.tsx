@@ -74,6 +74,23 @@ test('бонусов меньше предела — списывается ве
   expect(within(form).getByRole('button', { name: /^Сохранить оплату · 10\s000 сом/ })).toBeInTheDocument()
 })
 
+test('сертификат от клиники (V576): вычитается не больше цены приёма, остаток виден; на сервер — скидка GIFT, денег 0', async () => {
+  const sent = backend(appointment(10, 1, '10:00', 'Бакыт М.', { status: 'DONE', servicePriceSom: 2000, version: 1 }), me)
+  server.use(http.get('*/api/patients/:id/advance', ({ params }) => HttpResponse.json({ patientId: Number(params.id), balanceSom: 0, members: [], entries: [],
+    gifts: { leftSom: 5000, items: [{ id: 3, amountSom: 5000, leftSom: 5000, expiresOn: '2027-12-28' }] } } satisfies Schemas['AdvancesView'])))
+  renderApp()
+  await userEvent.click(await screen.findByRole('button', { name: /Бакыт М\./ }))
+  const form = await openPay(screen.getByRole('complementary', { name: 'Карточка приёма' }))
+  const note = await within(form).findByRole('note', { name: 'Сертификат клиники' })
+  expect(note).toHaveTextContent(/5\s000 сом · до 28\.12\.2027/)
+  await userEvent.click(within(note).getByRole('button', { name: /^Вычесть 2\s000 сом/ }))
+  expect(within(form).getByRole('note', { name: 'Сертификат клиники' })).toHaveTextContent(/останется 3\s000 сом/)
+  expect(within(form).queryByText('Чем заплатил')).not.toBeInTheDocument()
+  await userEvent.click(within(form).getByRole('button', { name: /^Сохранить/ }))
+  await waitForSlow(() => expect(sent).toHaveLength(1))
+  expect(sent[0]).toMatchObject({ amountSom: 0, priceSom: 2000, discount: { som: 2000, reason: 'GIFT' } })
+})
+
 test('«Настройки → Привлечение пациентов → Бонусы»: включить и проценты — сохраняются сразу', async () => {
   const puts: Schemas['CashbackSettings'][] = []
   let state: Schemas['CashbackSettings'] = { enabled: false, earnPercent: 5, spendPercent: 30 }

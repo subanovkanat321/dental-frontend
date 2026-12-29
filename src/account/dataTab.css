@@ -10,7 +10,7 @@
 .data-chapter > summary:hover strong { color: var(--link); }
 .data-chapter-body { padding: 0 20px 18px; }
 /* Внутри главы — уже без своей карточки и заголовка: заголовок у главы */
-.data-chapter-body > .card-block { padding: 0; background: none; box-shadow: none; border: 0; }
+.data-chapter-body > .card-block, .ui-v3 .shell .data-chapter .data-chapter-body > .card-block.card-block { padding: 0; background: none; box-shadow: none; border: 0; animation: none; }
 .data-chapter-body > .card-block > h2, .data-chapter-body > .card-block > .block-head > h2 { display: none; }
 .data-chapter-body > .card-block > .block-head { justify-content: flex-end; }
 @media (max-width: 760px) {

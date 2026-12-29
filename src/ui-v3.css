@@ -181,7 +181,10 @@
     box-shadow: 0 0 0 1px var(--v3-line), var(--v3-shadow); }
 }
 @media (max-width: 760px) {
-  .ui-v3 .shell .patient-card > .panel-head { border-bottom-color: var(--v3-line); }
+  /* На телефоне держится только строка с именем (crm.css) — заливка у неё; она непрозрачная: под ней прокручивается карточка */
+  .ui-v3 .shell .patient-card .patient-head-top { padding-bottom: 10px; border-bottom: 1px solid var(--v3-line); box-shadow: none;
+    background: linear-gradient(150deg, color-mix(in srgb, var(--v2-card) 90%, var(--v3-a)), color-mix(in srgb, var(--v2-card) 86%, var(--v3-b))); }
+  .ui-v3 .shell .patient-card > .panel-head::after { content: none; }
 }
 
 /* Карта зубов: зуб под мышью приподнимается, выбранный — цветное кольцо в два цвета программы */
@@ -231,7 +234,8 @@
 .ui-v3 .shell .empty-state:not(.compact):not(.fill) { min-height: 440px; }
 /* На компьютере пустой день — до низа экрана, зуб крупно (владелец, 2026-12-18) */
 @media (min-width: 761px) {
-  .ui-v3 .shell .empty-state:not(.compact):not(.fill) { min-height: max(440px, calc(100dvh - 270px)); }
+  /* И `fill` тоже: общие 260px выше перебивали его «до низа окна», и в «Лаборатории» зуб был мелким (владелец, 2026-12-28) */
+  .ui-v3 .shell .empty-state:not(.compact) { min-height: max(440px, calc(100dvh - 270px)); }
 }
 /* зуб не нужен: зуб за фразой и так говорит «здесь пока пусто» (владелец, 2026-12-16) */
 .ui-v3 .shell .empty-state:not(.compact) .empty-mark { display: none; }

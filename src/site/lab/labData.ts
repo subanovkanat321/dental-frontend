@@ -1,8 +1,8 @@
 import type { Schemas } from '../../api/client'
 import { addDays } from '../../lib/time'
-import { ownClinicHref, ownOrderHref, tishClinicHref, tishOrderHref } from './labRoute'
+import { ownClinicHref, ownOrderHref, tishClinicHref, tishOrderHref, type LabRoute } from './labRoute'
 import { matches } from './labListTexts'
-import { rest, STATUSES, workLine, type OwnOrder, type OwnStatus } from './labOwnTexts'
+import { rest, STATUSES, workBrief, workLine, type OwnOrder, type OwnStatus } from './labOwnTexts'
 
 export type Cabinet = Schemas['LabLinkViewsCabinet']
 export type Own = Schemas['LabClientViewsOwn']
@@ -25,15 +25,22 @@ export type Work = {
   clinic: string
   clinicHref: string
   href: string
+  /** Всё, что в заказе, — для карточек и поиска */
   work: string
+  /** То же одной короткой строкой: первая работа и «+1» */
+  brief: string
   doctor?: string
   dueOn?: string
+  /** К какому часу — если записали */
+  dueAt?: string
   stage: Stage
   rework: boolean
   makers?: string
   /** Этапы работы (V566 бэкенда): где она сейчас и сколько уже готово; нет — раздают руками */
   steps?: Schemas['LabStepViewsSteps']
   priceSom?: number
+  /** Сообщения клиники, которые ещё не открывали */
+  unread: number
   /** Свой заказ: оплата и сообщение клинике */
   own?: OwnOrder
   /** Наряд клиники Tish: номер лаборатории в той клинике */
@@ -43,22 +50,30 @@ export type Work = {
 /** Кабинет руководителя лаборатории, а не только техника: есть клиники Tish, свои клиники, техники или регистрация. */
 export const isLab = (c: Cabinet) => c.clinics.length > 0 || c.team
 
+/** Заказ этой лаборатории? Нет — по бланку его открыл техник, который здесь работает: ему нужно своё задание. */
+export const holds = ({ own, cabinet }: LabData, { kind, id }: LabRoute) =>
+  kind === 'own' ? own.orders.some((o) => o.id === id) : cabinet.clinics.some((c) => c.labId === id)
+
 export function allWorks(cabinet: Cabinet, own: Own): Work[] {
   const names = new Map(own.clients.map((c) => [c.id, c.name]))
   const mine = own.orders.filter((o) => names.has(o.clientId)).map((o): Work => ({
     key: `own-${o.id}`, number: o.number, clinicKey: `own-${o.clientId}`, clinic: names.get(o.clientId)!, clinicHref: ownClinicHref(o.clientId), href: ownOrderHref(o.id),
-    work: workLine(o), dueOn: o.dueOn, stage: o.status, rework: o.rework, makers: o.makers, steps: o.steps, priceSom: o.priceSom, own: o,
+    work: workLine(o), brief: workBrief(o), dueOn: o.dueOn, dueAt: o.dueAt, stage: o.status, rework: o.rework, makers: o.makers, steps: o.steps, priceSom: o.priceSom, unread: o.unread, own: o,
   }))
   const tish = cabinet.clinics.flatMap(({ labId, board }) => board.orders.map((o): Work => ({
+    brief: [o.work, o.shade].filter(Boolean).join(' · '),
     key: `tish-${labId}-${o.number}`, number: o.number, clinicKey: `tish-${labId}`, clinic: board.clinicName, clinicHref: tishClinicHref(labId), href: tishOrderHref(labId, o.number),
-    work: [o.work, o.shade].filter(Boolean).join(' · '), doctor: o.doctorName, dueOn: o.dueOn, rework: o.rework, makers: o.makers, steps: o.steps, priceSom: o.priceSom, labId,
+    work: [o.work, o.shade].filter(Boolean).join(' · '), doctor: o.doctorName, dueOn: o.dueOn, dueAt: o.dueAt, rework: o.rework, makers: o.makers, steps: o.steps, priceSom: o.priceSom, unread: o.unread, labId,
     // Клиника получила работу — для лаборатории она отдана, что бы ни стояло в отметке
     stage: o.received ? 'SHIPPED' : STATUSES.find((s) => s === o.status) ?? 'NEW',
   })))
   return [...tish, ...mine].sort(byDue)
 }
 
-const byDue = (a: Work, b: Work) => (a.dueOn ?? '9999').localeCompare(b.dueOn ?? '9999') || a.number - b.number
+type Dated = { dueOn?: string; dueAt?: string }
+/** Что сдавать раньше: по дню и часу; без часа — после тех, у кого он есть, без срока — в конце. */
+export const dueFirst = (a: Dated, b: Dated) => (a.dueOn ?? '9999').localeCompare(b.dueOn ?? '9999') || (a.dueAt ?? '99').localeCompare(b.dueAt ?? '99')
+const byDue = (a: Work, b: Work) => dueFirst(a, b) || a.number - b.number
 
 /** Ещё делаем: срок важен. Готовое и отданное просроченным не бывает. */
 export const making = (w: Pick<Work, 'stage'>) => w.stage !== 'DONE' && w.stage !== 'SHIPPED'

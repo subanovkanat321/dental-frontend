@@ -1,12 +1,18 @@
 import type { Schemas } from '../api/client'
+import { LAB_SIGNUP } from '../lib/brand'
+import { formatPhone } from '../lib/phone'
 import { isAssistant, seesAllMoney } from '../lib/roles'
 import { addDays, dateOf, timeOf, todayIn } from '../lib/time'
-import type { LabKind, LabOrder, LabStatus } from './api'
+import type { Lab, LabKind, LabOrder, LabStatus } from './api'
+import { isOrtho, orthoDetails, orthoJaws, orthoName } from './ortho'
 
 type Me = Schemas['BookingViewsMe']
 
 export const KINDS: [LabKind, string][] = [['CROWN', 'Коронка'], ['BRIDGE', 'Мост'], ['VENEER', 'Винир'], ['INLAY', 'Вкладка'],
-  ['DENTURE', 'Протез съёмный'], ['SPLINT', 'Капа'], ['OTHER', 'Другое']]
+  ['DENTURE', 'Протез съёмный'], ['SPLINT', 'Капа'], ['ORTHO', 'Ортодонтия'], ['OTHER', 'Другое']]
+
+/** Вида мало: без подписи технику непонятно, что делать (сервер — LabKind.named). */
+export const named = (kind: LabKind) => kind === 'ORTHO' || kind === 'OTHER'
 
 export const STATUS: Record<LabStatus, string> = { SENT: 'Отправлено', READY: 'Готово', FITTED: 'Установлено', REWORK: 'Переделка' }
 
@@ -64,6 +70,9 @@ export function dayText(date: string): string {
     .format(new Date(`${date}T00:00:00Z`)).replace(/\./g, '')
 }
 
+/** Срок в наряде: «24 нояб», с часом — «24 нояб, к 15:00». */
+export const dueDayText = (o: Pick<LabOrder, 'dueOn' | 'dueAt'>) => dayText(o.dueOn) + (o.dueAt ? `, к ${o.dueAt.slice(0, 5)}` : '')
+
 /** Примерка коротко: «сегодня 10:00», «завтра 10:00», «24 нояб, 10:00». */
 export function fittingText(at: string, now = new Date()): string {
   const day = dateOf(at)
@@ -100,8 +109,10 @@ export function labKindOf(title: string | undefined): LabKind | null {
   if (/мост/.test(t)) return 'BRIDGE'
   if (/винир/.test(t)) return 'VENEER'
   if (/вкладк|культев/.test(t)) return 'INLAY'
+  // Раньше протеза и капы: капа-ретейнер — работа ортодонта
+  if (isOrtho(t)) return 'ORTHO'
   if (/протез/.test(t)) return 'DENTURE'
-  if (/(^|[^а-яё])кап[аыу]?($|[^а-яё])|элайнер|сплинт/.test(t)) return 'SPLINT'
+  if (/(^|[^а-яё])кап[аыу]?($|[^а-яё])|сплинт/.test(t)) return 'SPLINT'
   return null
 }
 
@@ -111,11 +122,11 @@ export const VITA_SHADES = ['A1', 'A2', 'A3', 'A3.5', 'A4', 'B1', 'B2', 'B3', 'B
 export type LabWork = Schemas['LabWorkView']
 
 /**
- * Работа «за зуб» (V339): количество по умолчанию — число зубов (коронки, виниры, вкладки, мост — по единицам). Капа и
- * съёмный протез — на челюсть: по умолчанию 1.
+ * Работа «за зуб» (V339): количество по умолчанию — число зубов (коронки, виниры, вкладки, мост — по единицам). Капа,
+ * съёмный протез и аппарат ортодонта — на челюсть: по умолчанию 1.
  */
 export function perTooth(kind: LabKind): boolean {
-  return kind !== 'DENTURE' && kind !== 'SPLINT'
+  return kind !== 'DENTURE' && kind !== 'SPLINT' && kind !== 'ORTHO'
 }
 
 /** Номера зубов из «11, 21» / «11 21» — без повторов, по порядку ввода; не номер — пропускаем (сервер скажет точно). */
@@ -128,8 +139,9 @@ export function teethOf(text: string | null | undefined): number[] {
   return out
 }
 
-/** Количество по умолчанию: «за зуб» — число зубов (не меньше 1), иначе 1. */
-export function defaultQuantity(kind: LabKind, teeth: string): number {
+/** Количество по умолчанию: «за зуб» — число зубов (не меньше 1), аппараты на обе челюсти — два, иначе 1. */
+export function defaultQuantity(kind: LabKind, teeth: string, kindNote = ''): number {
+  if (kind === 'ORTHO') return Math.max(1, orthoJaws(kindNote).length)
   return perTooth(kind) ? Math.max(1, teethOf(teeth).length) : 1
 }
 
@@ -139,20 +151,24 @@ export function worksOf(o: LabOrder): LabWork[] {
   return [{ kind: o.kind, kindNote: o.kindNote, teeth: o.teeth, shade: o.shade, quantity: o.quantity, work: o.work }]
 }
 
+type Said = Pick<LabWork, 'kind' | 'kindNote'>
+
+/** Работа словами: «Коронка», у «Другое» — что именно, у ортодонтии — аппарат. */
+export function workName({ kind, kindNote }: Said): string {
+  if (kind === 'ORTHO' && kindNote) return orthoName(kindNote)
+  return (kind === 'OTHER' && kindNote) || KINDS.find(([k]) => k === kind)![1]
+}
+
+/** Материал, уточнение или с чем аппарат: «цирконий», «верх, винт». */
+export const workDetail = ({ kind, kindNote }: Said): string => kind === 'ORTHO' ? orthoDetails(kindNote ?? '').join(', ') : kind === 'OTHER' ? '' : kindNote ?? ''
+
 /** Работа строкой для техника: «Коронка, цирконий — зубы 34, 35 — 2 шт., цвет A2». */
 export function workLine(w: Pick<LabWork, 'kind' | 'kindNote' | 'teeth' | 'shade' | 'quantity'>): string {
-  const material = w.kind !== 'OTHER' && w.kindNote ? `, ${w.kindNote}` : ''
   return [
-    `${kindText(w)}${material}`,
+    [workName(w), workDetail(w)].filter(Boolean).join(', '),
     w.teeth ? `зубы ${w.teeth}` : null,
     w.quantity != null ? `${w.quantity} шт.${w.shade ? `, цвет ${w.shade}` : ''}` : w.shade ? `цвет ${w.shade}` : null,
   ].filter(Boolean).join(' — ')
-}
-
-/** Вид работы для техника: «Коронка», у «Другое» — что именно. */
-function kindText(o: Pick<LabOrder, 'kind' | 'kindNote'>): string {
-  if (o.kind === 'OTHER') return o.kindNote ?? 'Другое'
-  return KINDS.find(([k]) => k === o.kind)?.[1] ?? o.kind
 }
 
 /**
@@ -163,18 +179,20 @@ function kindText(o: Pick<LabOrder, 'kind' | 'kindNote'>): string {
  * Заметку к заказу не берём: в ней бывает своё, не для техника; для техника — «Комментарий для лаборатории».
  *
  * @param url ссылка лаборатории /l#… (есть сразу после создания и после «Новая ссылка»); нет — без строки со ссылкой
+ * @param invite в конце — приглашение в Tish ({@link tishInvite}); лаборатории, которая уже там, — ''
  */
-export function orderText(o: LabOrder, clinic: string | null | undefined, now = new Date(), url?: string | null): string {
+export function orderText(o: LabOrder, clinic: string | null | undefined, now = new Date(), url?: string | null, invite = ''): string {
   const works = worksOf(o)
   // Количество одной работы — только если оно не совпадает с числом зубов (коронка на 36 — и так одна)
-  const count = o.quantity != null && o.quantity !== Math.max(1, teethOf(o.teeth).length) ? o.quantity : null
+  const usual = o.kind === 'ORTHO' ? defaultQuantity('ORTHO', '', o.kindNote) : Math.max(1, teethOf(o.teeth).length)
+  const count = o.quantity != null && o.quantity !== usual ? o.quantity : null
   // Несколько работ (V339) — нумерованным списком, у каждой зубы, количество и цвет
   const workLines = works.length > 1 ? ['Работы:', ...works.map((w, i) => `${i + 1}. ${workLine(w)}`)] : [
-    `Работа: ${kindText(o)}`,
+    `Работа: ${workName(o)}`,
     o.teeth ? `Зубы (FDI): ${o.teeth}` : null,
     count != null ? `Количество: ${count}` : null,
-    o.shade ? `Цвет (VITA): ${o.shade}` : null,
-    o.kind !== 'OTHER' && o.kindNote ? `Уточнение: ${o.kindNote}` : null,
+    o.shade ? `${o.kind === 'ORTHO' ? 'Цвет пластмассы' : 'Цвет (VITA)'}: ${o.shade}` : null,
+    workDetail(o) ? `Уточнение: ${workDetail(o)}` : null,
   ]
   const lines = [
     `Здравствуйте! Заказ-наряд № ${o.number}`,
@@ -182,12 +200,30 @@ export function orderText(o: LabOrder, clinic: string | null | undefined, now = 
     `Врач: ${o.doctorName}`,
     `Пациент: ${o.patientCode}${o.patientHint ? ` (${o.patientHint})` : ''}`,
     ...workLines,
-    `Срок готовности: ${dayText(o.dueOn)}`,
+    `Срок готовности: ${dueDayText(o)}`,
     o.fittingAt && o.fittingStatus !== 'CANCELLED' ? `Примерка: ${fittingText(o.fittingAt, now)}` : null,
     o.labNote ? `Комментарий: ${o.labNote}` : null,
     url ? `\nНаряд № ${o.number} — посмотреть и отметить: ${url}` : null,
+    invite ? `\n${invite}` : null,
   ]
   return lines.filter(Boolean).join('\n')
+}
+
+/**
+ * Приглашение лаборатории в Tish — внизу письма с нарядом (владелец 2026-12-28: «ссылка на регистрацию и в двух словах, что есть; если
+ * лаборатория уже в Tish — не надо»). Номер в тексте — тот, что записан у клиники: по нему после входа и находится этот наряд.
+ *
+ * @param lab лаборатория из справочника; не выбрана — тоже приглашаем: в Tish ли она, неизвестно
+ * @return '' — лаборатория уже в Tish (сервер, LabView.inTish)
+ */
+export function tishInvite(lab: Pick<Lab, 'inTish' | 'phone' | 'whatsapp'> | undefined): string {
+  if (lab?.inTish) return ''
+  const phone = lab?.whatsapp ?? lab?.phone
+  const url = `${window.location.origin}${LAB_SIGNUP}`
+  return [
+    'Tish — бесплатный кабинет для лаборатории: все заказы, сроки, техники и оплаты в одном месте.',
+    phone ? `Зарегистрируйтесь по номеру ${formatPhone(phone)} — наши заказы уже там: ${url}` : `Регистрация: ${url}`,
+  ].join('\n')
 }
 
 /** Примерка записана и ещё впереди: приём не отменён и не прошёл. */

@@ -1,0 +1,23 @@
+/* Переписка внутри заказа: одни пузырьки в кабинете лаборатории, на странице по ссылке и в CRM клиники (светлая и тёмная тема). */
+.lab-talk { display: grid; gap: 10px; min-width: 0; }
+.lab-talk p, .lab-talk ul { margin: 0; }
+.lab-talk-empty, .lab-talk-hint { color: var(--hint); } .lab-talk-hint { font-size: .87rem; }
+.lab-talk-feed { display: flex; flex-direction: column; gap: 8px; max-height: min(420px, 60vh); padding: 2px; overflow-y: auto; list-style: none; -webkit-overflow-scrolling: touch; }
+.lab-talk-feed:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 12px; }
+.lab-talk-feed li { display: grid; gap: 4px; align-self: flex-start; max-width: 86%; padding: 9px 13px; border-radius: 16px 16px 16px 5px; background: var(--accent-soft); color: var(--text); overflow-wrap: anywhere; }
+.lab-talk-feed li.is-mine { align-self: flex-end; border-radius: 16px 16px 5px 16px; background: transparent; box-shadow: inset 0 0 0 1px var(--separator); }
+.lab-talk-feed b { color: var(--accent-ink); font-size: .87rem; font-weight: 600; } .lab-talk-feed p { white-space: pre-line; }
+.lab-talk-feed small { color: var(--hint); font-size: .82rem; } .lab-talk-feed li > small button { margin: -8px 0 -8px 8px; padding: 8px 4px; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
+.lab-talk .lab-talk-photo { display: block; width: 200px; max-width: 100%; height: 150px; padding: 0; border: 0; border-radius: 12px; background: var(--separator); overflow: hidden; cursor: zoom-in; } .lab-talk-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.lab-talk .lab-talk-doc { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; } .lab-talk-doc span { display: grid; min-width: 0; } .lab-talk-doc strong { font-weight: 600; } .lab-talk-doc svg { flex: none; color: var(--accent-ink); }
+.lab-talk-tell { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--hint); font-size: .92rem; }
+.lab-talk-write { display: grid; gap: 6px; }
+.lab-talk-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: end; gap: 8px; }
+.lab-talk .lab-talk-row textarea { min-height: 46px; max-height: 160px; padding: 11px 14px; border: 1px solid var(--separator); border-radius: 23px; background: transparent; color: var(--text); font: inherit; font-size: 16px; line-height: 1.4; resize: none; field-sizing: content; }
+.lab-talk .lab-talk-row textarea:focus { border-color: var(--accent); outline: 1px solid var(--accent); outline-offset: 0; }
+.lab-talk .lab-talk-btn { display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 1px solid var(--separator); border-radius: 50%; background: transparent; color: var(--accent-ink); cursor: pointer; }
+.lab-talk .lab-talk-btn:focus-within, .lab-talk .lab-talk-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.lab-talk .lab-talk-btn.is-send { border-color: transparent; background: var(--accent); color: #fff; } .lab-talk .lab-talk-btn.is-send:disabled { background: var(--separator); color: var(--hint); cursor: default; }
+.lab-talk-file { display: flex; align-items: center; gap: 10px; } .lab-talk-file img { width: 48px; height: 48px; border-radius: 10px; object-fit: cover; } .lab-talk-file span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lab-talk .lab-talk-file button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: var(--hint); cursor: pointer; }
+.lab-unread { display: inline-flex; flex: none; align-items: center; gap: 4px; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: var(--accent); color: #fff; font-size: .84rem; font-style: normal; font-weight: 600; white-space: nowrap; vertical-align: middle; }

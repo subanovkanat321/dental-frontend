@@ -44,7 +44,7 @@ test('«Настройки»: тарифы и договор с клиникам
   expect(within(tariffsForm).getByLabelText('В месяц: Кабинет')).toHaveValue(990)
   const contract = screen.getByRole('region', { name: 'Договор с клиниками' })
   expect(await within(contract).findByRole('button', { name: 'Версия 2 · Договор оферты' })).toBeInTheDocument()
-  for (const name of ['Оплата для клиник', 'Менеджеры платформы', 'Поддержка и сведения о платформе', 'Ваши входы в клиники']) {
+  for (const name of ['Оплата для клиник', 'Менеджеры платформы', 'Поддержка и сведения о платформе', 'Ваши входы в клиники и лаборатории']) {
     expect(screen.getByRole('heading', { name: new RegExp(name.replace('/', '\\/')) })).toBeInTheDocument()
   }
   expect(screen.queryByRole('link', { name: /во вкладке «Тарифы»/ })).not.toBeInTheDocument()
@@ -76,34 +76,4 @@ test.each([
   await screen.findByRole('region', { name: 'Договор с клиниками' })
   await waitForSlow(() => expect(scrolled).toContain(id))
   Element.prototype.scrollIntoView = before
-})
-
-test('«Страницы лабораторий»: раскрыли — список; неподходящую скрывают с вопросом и возвращают', async () => {
-  const user = userEvent.setup()
-  const lab = (code: string, name: string, over: Partial<Schemas['LabPageViewsModerated']> = {}): Schemas['LabPageViewsModerated'] => ({ code, name, works: 3, photos: 1, published: true, blocked: false, ...over })
-  let labs = [lab('dent-art', 'Дент-Арт Проба', { city: 'Бишкек' }), lab('new-lab', 'Новая Проба', { published: false })]
-  const sent: unknown[] = []
-  server.use(
-    http.get('*/api/platform/labs', () => HttpResponse.json(labs)),
-    http.put('*/api/platform/labs/:code/blocked', async ({ params, request }) => {
-      const { blocked } = await request.json() as Schemas['LabPageViewsBlocked']
-      sent.push([params.code, blocked])
-      labs = labs.map((l) => l.code === params.code ? { ...l, blocked } : l)
-      return HttpResponse.json(labs)
-    }),
-  )
-  window.location.hash = '/platform/settings'
-  renderApp()
-  await user.click(await screen.findByRole('button', { name: /Страницы лабораторий/ }))
-  const list = within(await screen.findByRole('list', { name: 'Страницы лабораторий' }))
-  expect(list.getByRole('link', { name: 'Дент-Арт Проба' })).toHaveAttribute('href', '/lab/dent-art')
-  // Закрытая самой лабораторией — без ссылки: по ней ничего не откроется
-  expect(list.queryByRole('link', { name: 'Новая Проба' })).toBeNull()
-  const row = () => within(list.getByText('Дент-Арт Проба').closest('li')!)
-  await user.click(row().getByRole('button', { name: 'Скрыть' }))
-  await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Скрыть' }))
-  expect(await row().findByText('скрыта нами')).toBeInTheDocument()
-  await user.click(row().getByRole('button', { name: 'Показать' }))
-  await waitForSlow(() => expect(row().queryByText('скрыта нами')).toBeNull())
-  expect(sent).toEqual([['dent-art', true], ['dent-art', false]])
 })

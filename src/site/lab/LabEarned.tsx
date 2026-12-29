@@ -7,7 +7,7 @@ import type { LabTask } from './LabTaskText'
 import { dayText, tasksCount, teamText } from './labTeamTexts'
 import { LabCard, LabPage } from './LabUi'
 
-/** Выплаты списком: когда и за сколько заданий, сумма — ровным столбцом справа; onUndo — только руководителю. */
+/** Выплаты списком: когда и за сколько заданий, сумма — ровным столбцом справа. onUndo — руководителю: там столбец узкий, сумма — первой строкой. */
 export function Payouts({ lang, payouts, onUndo }: { lang: LinkLang; payouts: Schemas['LabTeamViewsPayout'][]; onUndo?: (p: Schemas['LabTeamViewsPayout']) => void }) {
   const tr = teamText(lang)
   if (payouts.length === 0) return null
@@ -16,9 +16,9 @@ export function Payouts({ lang, payouts, onUndo }: { lang: LinkLang; payouts: Sc
       <ul className="lab-board">
         {payouts.map((p) => (
           <li key={p.paidAt} className="lab-payout">
-            <span><strong>{dayText(lang, dateOf(p.paidAt))}</strong> <small className="hint">{tasksCount(lang, p.tasks)}</small></span>
-            <strong className="num">{somText(p.som)}</strong>
-            {onUndo && <button type="button" className="btn small" onClick={() => onUndo(p)}>{tr('undo')}</button>}
+            {onUndo ? <span><strong className="num">{somText(p.som)}</strong> <small className="hint">{dayText(lang, dateOf(p.paidAt))} · {tasksCount(lang, p.tasks)}</small></span>
+              : <span><strong>{dayText(lang, dateOf(p.paidAt))}</strong> <small className="hint">{tasksCount(lang, p.tasks)}</small></span>}
+            {onUndo ? <button type="button" className="btn small" onClick={() => onUndo(p)}>{tr('undo')}</button> : <strong className="num">{somText(p.som)}</strong>}
           </li>
         ))}
       </ul>

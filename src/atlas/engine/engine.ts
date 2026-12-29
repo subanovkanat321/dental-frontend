@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 
 import type { AtlasMode, AtlasView, PartId, WisdomPosition } from '../content'
-import { ALL_FDI } from '../fdi'
+import { ALL_FDI, isUpper } from '../fdi'
 import type { BiteType } from '../geometry/bite'
 import { toothTip } from '../geometry/jawModel'
 import { watchVisible } from '../../lib/visibleLoop'
@@ -102,11 +102,19 @@ export interface AtlasEngine {
    * Только на настоящей анатомии; на схеме челюсть остаётся белой.
    */
   setChart(chart: ReadonlyMap<number, JawPaint> | null): void
+  /** Откуда смотреть на «Челюсть» и какую показать (заказ лаборатории); null — обычный вид. Только настоящая анатомия. */
+  setJawLook(look: JawLook | null): void
   /** Остановить или продолжить отрисовку (витрина на сайте: блок ушёл с экрана — не тратим батарею). */
   setRunning(on: boolean): void
   /** Витрина на сайте: медленное вращение модели (кнопка «▶ Автопоказ» снова включает его после касания). */
   setAutoRotate?(on: boolean): void
   dispose(): void
+}
+
+/** Ракурс челюсти: спереди, сбоку (left — слева на экране стоит лицо, видны зубы 1-й и 4-й четвертей) или на жевательную поверхность. */
+export interface JawLook {
+  from: 'front' | 'left' | 'right' | 'top'
+  jaw: 'upper' | 'lower' | 'both'
 }
 
 /** Своя сцена для setCustom: корень, кадр анимации (t — секунды с replay) и высота «пола» под тенью. */
@@ -295,6 +303,7 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
   let anchors: readonly (readonly [number, number, number])[] = []
   let custom: CustomScene | null = null
   let chart: ReadonlyMap<number, JawPaint> | null = null
+  let jawLook: JawLook | null = null
   let customStart = 0
   const t0 = performance.now()
   const now = () => (performance.now() - t0) / 1000
@@ -424,6 +433,7 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
     // С костью и нервом — тоже вполоборота (слева у пациента): канал под молярами спереди закрывают зубы
     const yaw = v === 'jaw' && !front ? (SIDE_BITES.includes(bite) ? SIDE_YAW : roots ? ROOTS_YAW : 0) : 0
     if (yaw) dir.applyAxisAngle(UP, yaw)
+    if (v === 'jaw' && jawLook) dir.copy(JAW_LOOK_DIR[jawLook.from]).setY(JAW_LOOK_DIR[jawLook.from].y * (jawLook.jaw === 'upper' ? -1 : 1))
     if (v === 'arch' && arch) dir.copy(arch.viewDir())
     const o = ortho()
     if (v === 'braces' && o) dir.copy(o.viewDir())
@@ -436,7 +446,8 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
     basis.y.crossVectors(basis.z, basis.x)
     const pts = model.map((p) => ({ p, label: false }))
     // Челюсть: метка — у выбранного зуба; берём вершины всех зубов, чтобы выбор зуба не двигал камеру
-    for (const a of v === 'jaw' ? JAW_TIPS[anatomy ? 'real' : 'schema'] : anchors) pts.push({ p: new THREE.Vector3(...a), label: true })
+    const tips = JAW_TIPS[anatomy ? 'real' : 'schema'].filter((_, i) => !jawLook || jawLook.jaw === 'both' || isUpper(ALL_FDI[i]!) === (jawLook.jaw === 'upper'))
+    for (const a of v === 'jaw' ? tips : anchors) pts.push({ p: new THREE.Vector3(...a), label: true })
     // Центр: середина размаха точек в плоскости экрана (метки сбоку тоже учтены)
     const center = box.setFromPoints(model).getCenter(new THREE.Vector3())
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity
@@ -578,6 +589,7 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
         if (real) {
           const rj = createRealJawScene(materials, real, { clean: opts.showcase })
           rj.setChart(chart)
+          rj.setJaws(jawLook?.jaw ?? 'both')
           jaw = rj
         } else jaw = createJawScene(materials, g!)
         jaw.select(tooth_fdi)
@@ -1001,6 +1013,12 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
       if (jaw && anatomy) (jaw as RealJawScene).setChart(next)
       busy(0.3)
     },
+    setJawLook(next) {
+      jawLook = next
+      if (jaw && anatomy) (jaw as RealJawScene).setJaws(next?.jaw ?? 'both')
+      userMoved = false
+      if (view === 'jaw' && jaw && !custom) flyTo('jaw')
+    },
     setAutoRotate(on) {
       if (opts.showcase) controls.autoRotate = on
     },
@@ -1050,6 +1068,11 @@ const UP = new THREE.Vector3(0, 1, 0)
  */
 const ORBIT: Partial<Record<AtlasView, { polar: [number, number]; azimuth: [number, number] }>> = {
   tooth: { polar: [0.7, 1.85], azimuth: [-0.15, 1.05] },
+}
+/** Куда от челюсти отойти камере; сверху — чуть спереди, иначе «верх» кадра не определён. У верхней челюсти смотрим снизу. */
+const JAW_LOOK_DIR: Record<JawLook['from'], THREE.Vector3> = {
+  front: new THREE.Vector3(0, 0.12, 1).normalize(), left: new THREE.Vector3(-1, 0.12, 0.35).normalize(),
+  right: new THREE.Vector3(1, 0.12, 0.35).normalize(), top: new THREE.Vector3(0, 1, 0.12).normalize(),
 }
 /** Прикусы, которые показываем вполоборота (сдвиг челюсти вперёд-назад спереди не виден), и угол поворота. */
 const SIDE_BITES: readonly BiteType[] = ['distal', 'mesial']

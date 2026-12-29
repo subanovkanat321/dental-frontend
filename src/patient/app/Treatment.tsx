@@ -11,6 +11,7 @@ import { Braces } from './Braces'
 import { Checkups } from './Checkups'
 import { usePlans, useSmile } from './data'
 import { Health } from './Health'
+import { Implants } from './Implants'
 import { errorText, type Ctx } from './model'
 import { PaIcon, PaPage, PaRow } from './ui'
 import { useBookNext } from './useBookNext'
@@ -19,8 +20,8 @@ import { Warranties } from './Warranties'
 type Plan = Schemas['PlanOffersPatientPlan']
 
 /**
- * «Лечение»: планы с ценами и сколько уже сделано, зубы на схеме, брекеты, гарантии, профилактические осмотры и анкета здоровья —
- * во всех клиниках, свои и детей. Чего у человека нет (брекетов, гарантий) — того на странице нет.
+ * «Лечение»: планы с ценами и сколько уже сделано, зубы на схеме, брекеты, импланты, гарантии, профилактические осмотры и анкета здоровья —
+ * во всех клиниках, свои и детей. Чего у человека нет (брекетов, имплантов, гарантий) — того на странице нет.
  */
 export function Treatment({ ctx }: { ctx: Ctx }) {
   const { me, t, lang } = ctx
@@ -45,6 +46,7 @@ export function Treatment({ ctx }: { ctx: Ctx }) {
         </div>
         <div className="pa-col">
           <Checkups ctx={ctx} />
+          <Implants ctx={ctx} t={ct} />
           <Warranties t={ct} lang={lang} />
           <Health t={ct} lang={lang} />
         </div>

@@ -87,7 +87,7 @@ function WarrantyRow({ w, onClaim, onVoid, onRestore, onDeleteClaim }: {
       </div>
       <p className="warranty-meta">
         {w.status === 'ACTIVE' && <><b>{leftText(w.daysLeft ?? 0)}</b> · </>}
-        работа {dayText(w.startsOn)}{w.doctorName ? ` · ${w.doctorName}` : ''} · гарантия {termText(w.months)}
+        работа {dayText(w.startsOn)}{w.doctorName ? ` · ${w.doctorName}` : ''} · <span className="nowrap">гарантия {termText(w.months)}</span>
       </p>
       {w.status === 'VOID' && (
         <p className="warranty-meta">

@@ -1,23 +1,28 @@
 import { useState } from 'react'
 
 import { Capsule } from '../../layout/Capsule'
+import { LabTalk } from '../../labtalk/LabTalk'
+import { siteTalk } from '../../labtalk/labTalkIo'
+import { talkText } from '../../labtalk/labTalkTexts'
 import { ask } from '../../lib/confirm'
 import { whatsappUrl } from '../../lib/texts'
 import { dateOf, somText } from '../../lib/time'
 import { linkDayText } from '../linkPage'
 import { patchJson, sendSite, type SiteProblem } from '../web'
+import { blankText } from './labBlankTexts'
 import { useLab } from './labContext'
+import { LabFiles } from './LabFiles'
 import { LabIcon } from './LabIcon'
 import { LabOwnForm, type OrderDraft } from './LabOwnForm'
 import { OrderTeam } from './LabOrderTeam'
 import { LabOwnPay } from './LabOwnPay'
 import { LabOwnRework } from './LabOwnRework'
 import { LabOwnWork } from './LabOwnWork'
-import { orderMessage, ownText, rest, type OwnOrder, type OwnStatus } from './labOwnTexts'
+import { orderMessage, ownText, rest, workLine, type OwnOrder, type OwnStatus } from './labOwnTexts'
 import { ownClinicHref, ownOrderHref } from './labRoute'
 import { Stepper } from './LabStage'
 import { LabCard, LabEmpty, LabPage } from './LabUi'
-import { unitsOf } from './labUnits'
+import { ownUnits } from './labUnits'
 
 /** «Новый заказ» и правка: одна форма (LabOwnForm). ?like=12 — повторить заказ, ?client=5 — сразу эта клиника. */
 export function LabNewOrder({ query, was }: { query?: URLSearchParams; was?: OwnOrder }) {
@@ -45,7 +50,7 @@ export function LabNewOrder({ query, was }: { query?: URLSearchParams; was?: Own
 
 /** Карточка своего заказа: слева — состояние, кто делает и сама работа; справа — сообщение клинике, деньги и редкие действия. */
 export function OwnOrderPage({ id, edit }: { id: number; edit: boolean }) {
-  const { lang, tr, data, works, act, move, busy, today, go } = useLab()
+  const { lang, tr, data, works, act, move, busy, today, go, reload } = useLab()
   const own = ownText(lang)
   const [paying, setPaying] = useState(false)
   const [returning, setReturning] = useState(false)
@@ -56,24 +61,26 @@ export function OwnOrderPage({ id, edit }: { id: number; edit: boolean }) {
   if (edit) return <LabNewOrder was={o} />
   const path = `/web/l/own/orders/${o.id}`
   const told = o.told === o.status
-  const message = orderMessage(lang, data.own.labName ?? '', o, o.status, client.url)
+  const message = orderMessage(lang, data.own.labName ?? '', o, o.status, client.url, !client.inTish)
   return (
     <LabPage title={own('order', { n: o.number })} sub={<a href={ownClinicHref(client.id)}>{client.name}</a>} back={{ href: '#/orders', label: tr('allOrders') }}
       actions={<>
         <a className="btn" href={`${ownOrderHref(o.id)}/edit`}><LabIcon name="edit" size={18} />{own('edit')}</a>
         <a className="btn" href={`#/orders/new?like=${o.id}`}><LabIcon name="repeat" size={18} />{tr('repeat')}</a>
         <a className="btn" href={`tel:+${client.phone}`}><LabIcon name="phone" size={18} />{own('call')}</a>
+        <a className="btn" href={`${ownOrderHref(o.id)}/blank`}><LabIcon name="qr" size={18} />{blankText(lang)('blank')}</a>
       </>}>
       <div className="lab-cols is-even is-order">
         <div className="lab-col">
           <LabCard title={own('status')} className="is-status">
-            <Stepper lang={lang} today={today} busy={busy} stage={o.status} dueOn={o.dueOn} onPick={(s) => void move(w, s)} />
+            <Stepper lang={lang} today={today} busy={busy} stage={o.status} dueOn={o.dueOn} dueAt={o.dueAt} onPick={(s) => void move(w, s)} />
             {(o.status === 'DONE' || o.status === 'SHIPPED' || o.status === 'FITTING_READY') && (returning
               ? <LabOwnRework lang={lang} busy={busy} onCancel={() => setReturning(false)} onSave={(dueOn) => void act(() => sendSite('POST', `${path}/rework`, { dueOn })).then((ok) => { if (ok) setReturning(false) })} />
               : <button type="button" className="btn lab-start-btn" onClick={() => setReturning(true)}><LabIcon name="comeback" size={18} />{own('rework')}</button>)}
           </LabCard>
-          <OrderTeam path={path} lang={lang} units={unitsOf(o)} open={o.status !== 'SHIPPED'} stamp={`${o.status}/${w.steps?.done}/${o.work}`} onTeam={() => go('#/team')} />
+          <OrderTeam path={path} lang={lang} units={ownUnits(o.works)} open={o.status !== 'SHIPPED'} stamp={`${o.status}/${w.steps?.done}/${workLine(o)}`} onTeam={() => go('#/team')} />
           <LabOwnWork lang={lang} job={o} more={[[tr('created'), linkDayText(lang, dateOf(o.createdAt))]]} />
+          <LabFiles path={path} />
         </div>
         <div className="lab-col">
           <LabCard title={own('message')} className="is-wa">
@@ -82,6 +89,10 @@ export function OwnOrderPage({ id, edit }: { id: number; edit: boolean }) {
             <a className={told ? 'btn' : 'btn primary is-wa'} href={whatsappUrl(client.phone, message)} target="_blank" rel="noopener noreferrer" onClick={() => void move(w, o.status, true)}>
               <LabIcon name="whatsapp" size={18} />{own(told ? 'again' : 'send')}</a>
             <p className="hint small">{o.told && o.toldAt ? own('told', { status: own(o.told as OwnStatus), date: linkDayText(lang, dateOf(o.toldAt)) }) : own('notTold')}</p>
+          </LabCard>
+          <LabCard title={talkText(lang)('title')} className="is-talk">
+            <LabTalk io={siteTalk(`${path}/messages`)} lang={lang} side="lab" onRead={() => void reload()}
+              tell={client.url && whatsappUrl(client.phone, talkText(lang)('told', { n: o.number, url: client.url }))} />
           </LabCard>
           <LabCard title={tr('payment')} className="is-pay">
             {o.priceSom ? (

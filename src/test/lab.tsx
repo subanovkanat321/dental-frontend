@@ -17,6 +17,8 @@ type Tech = Schemas['LabTeamViewsTech']
 type Item = Schemas['LabLinkViewsItem']
 type Page = Schemas['LabPageViewsMine']
 type PriceRow = Schemas['LabPriceViewsPriceRow']
+type LabFile = Schemas['LabFileViewsFile']
+type Talk = Schemas['LabTalkViewsTalk']
 
 /** Секрет ссылки: 43 символа, как у настоящей. */
 export const LAB_TOKEN = 'a'.repeat(43)
@@ -25,14 +27,18 @@ export const labClient = (over: Partial<Schemas['LabClientViewsClient']> = {}): 
   id: 3, name: 'Улыбка', phone: '996700000973', url: `https://tish.test/l#c.${LAB_TOKEN}`, open: 1, dueSom: 0, inTish: false, ...over,
 })
 
-export const labOrder = (over: Partial<Schemas['LabClientViewsOrder']> = {}): Schemas['LabClientViewsOrder'] => ({
-  id: 9, clientId: 3, number: 4, work: 'Коронка', teeth: '36', shade: 'A2', mark: 'К-12', dueOn: '2099-02-10', priceSom: 6000, status: 'ACCEPTED',
-  paidSom: 0, rework: false, createdAt: '2026-11-10T05:00:00Z', ...over,
-})
+/** Заказ своей клиники. works — все работы; не назвали — одна, без расшифровки суммы, как у записанных до V567. */
+export const labOrder = (over: Partial<Schemas['LabClientViewsOrder']> = {}): Schemas['LabClientViewsOrder'] => {
+  const o = { work: 'Коронка', teeth: '36', shade: 'A2', ...over.works?.[0], ...over }
+  return {
+    id: 9, clientId: 3, number: 4, mark: 'К-12', dueOn: '2099-02-10', priceSom: 6000, status: 'ACCEPTED', paidSom: 0, rework: false,
+    createdAt: '2026-11-10T05:00:00Z', works: [{ work: o.work, teeth: o.teeth, shade: o.shade }], unread: 0, ...o,
+  }
+}
 
 /** Клиника Tish, которая шлёт лаборатории наряды. */
 export const tishClinic = (labId: number, clinicName: string, orders: (Partial<Item> & { number: number })[]): Schemas['LabLinkViewsCabinetClinic'] => ({
-  labId, board: { clinicName, clinicPhone: '996312000111', labName: 'Проба-Лаб', orders: orders.map((o) => ({ work: 'Коронка 36', received: false, rework: false, ...o })) },
+  labId, board: { clinicName, clinicPhone: '996312000111', labName: 'Проба-Лаб', orders: orders.map((o) => ({ work: 'Коронка 36', received: false, rework: false, unread: 0, ...o })) },
 })
 
 /** Наряд клиники Tish целиком — страница наряда. */
@@ -61,6 +67,10 @@ export const labStage = (name: string, over: Partial<PriceRow['stages'][number]>
 
 export const labPhoto = (id: number, caption?: string): Schemas['LabSitesPhoto'] => ({ id, url: `/web/l/page/photos/${id}`, caption })
 
+export const labFile = (id: number, over: Partial<LabFile> = {}): LabFile => ({
+  id, name: `Работа ${id}.jpg`, photo: true, bytes: 348_160, url: `/web/l/files/${id}`, at: '2026-11-11T05:00:00Z', removable: true, ...over,
+})
+
 /** Статистика техника: units — сдано в последнем месяце, в предпоследнем — вдвое больше. */
 export const labStats = (units = 0): Schemas['LabTeamViewsStats'] => ({
   done: units ? 15 : 0, inTime: units ? 14 : 0,
@@ -76,6 +86,9 @@ export type FakeLab = {
   money: Schemas['LabClientViewsMoneyPage']
   /** «Моя страница» */
   page: Page
+  /** «Фото и файлы» — у любого заказа и задания */
+  files: LabFile[]
+  talk: Talk
   /** Что изменили на странице и в прайсе: «PUT /web/l/prices» и тело */
   sent: { what: string; body: unknown }[]
 }
@@ -85,15 +98,17 @@ export type FakeLab = {
  * и кабинет увидит новое, когда перечитает данные.
  */
 export function fakeLab(over: { cabinet?: Partial<Cabinet>; own?: Partial<Own>; techs?: Tech[]; mine?: Partial<Schemas['LabTeamViewsMyTasks']>
-  team?: Partial<Schemas['LabTeamViewsOrderTasks']>; money?: Schemas['LabClientViewsMoneyPage']; page?: Partial<Page> } = {}): FakeLab {
+  team?: Partial<Schemas['LabTeamViewsOrderTasks']>; money?: Schemas['LabClientViewsMoneyPage']; page?: Partial<Page>; files?: LabFile[]; talk?: Partial<Talk> } = {}): FakeLab {
   const state: FakeLab = {
-    cabinet: { labPhone: '996700000971', notified: true, technician: false, team: true, clinics: [], ...over.cabinet },
+    cabinet: { labPhone: '996700000971', notified: true, technician: false, team: true, support: false, clinics: [], ...over.cabinet },
     own: { labName: 'Проба-Лаб', clients: [], orders: [], money: { dueSom: 0, monthSom: 0, workingSom: 0 }, payments: [], prices: [], ...over.own },
     techs: over.techs ?? [],
     mine: over.mine ? { labs: ['Проба-Лаб'], tasks: [], free: [], earnedSom: 0, payouts: [], stats: labStats(), ...over.mine } : null,
     team: { tasks: [], techs: [], rates: [], unstaged: [], works: [], ...over.team },
     money: over.money ?? { months: [], receipts: [] },
     page: { name: 'Проба-Лаб', published: false, blocked: false, phone: '996700000971', photos: [], ...over.page },
+    files: over.files ?? [],
+    talk: { messages: [], told: true, ...over.talk },
     sent: [],
   }
   server.use(
@@ -107,8 +122,63 @@ export function fakeLab(over: { cabinet?: Partial<Cabinet>; own?: Partial<Own>; 
     http.get('*/web/l/my/:lab/:number/tasks', () => HttpResponse.json(state.team)),
     http.get('*/web/l/page', () => HttpResponse.json(state.page)),
     ...pageHandlers(state),
+    ...fileHandlers(state),
+    ...['own/orders/:id', 'my/:lab/:number'].flatMap((place) => talkHandlers(`*/web/l/${place}/messages`, state)),
   )
   return state
+}
+
+/** Сообщение ленты: чужое непрочитанное; своё — mine. */
+export const talkMessage = (id: number, text: string, over: Partial<Talk['messages'][number]> = {}): Talk['messages'][number] =>
+  ({ id, mine: false, text, at: '2026-11-11T05:00:00Z', read: false, ...over })
+
+/** Переписка заказа, как у сервера: ответ — вся лента, открыли — чужое прочитано. Что именно ушло формой — в state.sent. */
+export function talkHandlers(path: string, state: { talk: Talk; sent: { what: string; body: unknown }[] }) {
+  const list = () => HttpResponse.json(state.talk)
+  return [
+    http.get(path, () => {
+      const answer = HttpResponse.json(state.talk)
+      state.talk = { ...state.talk, messages: state.talk.messages.map((m) => m.mine ? m : { ...m, read: true }) }
+      return answer
+    }),
+    http.post(path, async ({ request }) => {
+      const raw = await request.text()
+      const text = /name="text"\r\n\r\n([\s\S]*?)\r\n--/.exec(raw)?.[1] ?? ''
+      const name = /filename="([^"]*)"/.exec(raw)?.[1]
+      state.sent.push({ what: `POST ${new URL(request.url).pathname}`, body: name ? { text, name } : { text } })
+      const id = Math.max(0, ...state.talk.messages.map((m) => m.id ?? 0)) + 1
+      state.talk = { ...state.talk, messages: [...state.talk.messages, talkMessage(id, text, { mine: true })] }
+      return list()
+    }),
+    http.delete(`${path}/:message`, ({ params }) => {
+      state.sent.push({ what: `DELETE message ${params.message}`, body: null })
+      state.talk = { ...state.talk, messages: state.talk.messages.filter((m) => m.id !== Number(params.message)) }
+      return list()
+    }),
+  ]
+}
+
+/** Фото и файлы: у заказа, наряда и задания — один список; добавленный получает номер по порядку. */
+function fileHandlers(state: FakeLab) {
+  const list = () => HttpResponse.json({ files: state.files, max: 20 } satisfies Schemas['LabFileViewsFiles'])
+  return ['own/orders/:id', 'my/:lab/:number', 'tasks/:id'].flatMap((place) => [
+    http.get(`*/web/l/${place}/files`, list),
+    http.post(`*/web/l/${place}/files`, ({ request }) => {
+      const id = Math.max(0, ...state.files.map((f) => f.id)) + 1
+      state.sent.push({ what: `POST ${new URL(request.url).pathname}`, body: null })
+      state.files = [...state.files, labFile(id)]
+      return list()
+    }),
+  ]).concat(http.patch('*/web/l/files/:id', async ({ request, params }) => {
+    const { shared } = await request.json() as Schemas['LabFileViewsShare']
+    state.sent.push({ what: `PATCH file ${params.id}`, body: { shared } })
+    state.files = state.files.map((f) => f.id === Number(params.id) ? { ...f, clinic: shared ? 'SHOWN' : 'HIDDEN' } : f)
+    return new HttpResponse(null, { status: 204 })
+  }), http.delete('*/web/l/files/:id', ({ params }) => {
+    state.sent.push({ what: `DELETE file ${params.id}`, body: null })
+    state.files = state.files.filter((f) => f.id !== Number(params.id))
+    return new HttpResponse(null, { status: 204 })
+  }))
 }
 
 /** Изменения прайса и страницы — как у сервера: ответ — новое состояние, название видно и в самом кабинете. */

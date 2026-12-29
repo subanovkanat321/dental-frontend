@@ -1,0 +1,63 @@
+/*
+ * /labs — страница для зуботехнических лабораторий. Всё построение — из about.css (страница для клиник); здесь только своё:
+ * шапка с языком и входом, живая сцена этапов и переписка с клиникой.
+ */
+
+/* Шапка: на телефоне — язык и «Войти» (регистрация — главная кнопка экрана и липкая снизу) */
+.labs .about-top-links { gap: 14px; }
+.labs .about-top-links .lang-switch { display: flex; gap: 4px; }
+.labs .about-top-links .lang-switch button { min-height: 40px; padding: 4px 11px; border: 1px solid var(--separator); border-radius: 999px; background: var(--card);
+  color: var(--text); font: 500 .9rem var(--ui); cursor: pointer; }
+.labs .about-top-links .lang-switch button[aria-pressed=true] { border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+@media (max-width: 1099px) { .labs .about-top-links a:not(.about-btn) { display: none; } }
+@media (max-width: 759px) {
+  .labs .labs-top-join { display: none; }
+  .labs .about-top-links { gap: 8px; }
+  .labs .about-top-links .lang-switch button, .labs .about-btn.small { min-height: 44px; }
+}
+@media (max-width: 379px) { .labs .about-brand { font-size: 0; gap: 0; } }
+
+/* Сцена «этапы»: заказ с пятью этапами, готовые отмечаются сами, снизу — что сообщил Tish */
+.stage-scene { display: grid; grid-template-rows: auto 1fr auto; min-height: 440px; border-radius: 28px; overflow: hidden; text-align: left; color: #10282B;
+  background: linear-gradient(180deg, #F2F9F7, #DDEEEA); border: 7px solid var(--frame); box-shadow: 0 24px 60px -14px rgba(6, 25, 28, .45); }
+.stage-head { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 14px 16px; background: #fff; }
+.stage-head strong { display: block; font: 700 1rem/1.25 var(--display); }
+.stage-head small, .stage-name small { color: #4A6A6D; font-size: .82rem; }
+.stage-ico { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 13px; background: linear-gradient(135deg, #0C8379, #08607A); color: #fff; }
+.stage-count { padding: 4px 10px; border-radius: 999px; background: #E0F2EF; color: #0B6E66; font-weight: 600; font-size: .85rem; }
+.stage-list { position: relative; display: grid; align-content: center; gap: 8px; margin: 0; padding: 16px; list-style: none; }
+/* Линия хода: серая вся, бирюзовая — по готовым этапам */
+.stage-list::before, .stage-list::after { content: ''; position: absolute; left: 41px; top: 44px; bottom: 44px; width: 3px; border-radius: 3px; background: #C6DBD7; }
+.stage-list::after { background: #0C8379; transform-origin: 50% 0; transform: scaleY(var(--done)); transition: transform .6s ease-out; }
+.stage-list li { position: relative; z-index: 1; display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 58px; padding: 8px 12px 8px 9px;
+  border: 1px solid transparent; border-radius: 16px; transition: background-color .3s ease-out, border-color .3s ease-out, box-shadow .3s ease-out; }
+.stage-list li[data-state=IN_WORK], .stage-list li[data-state=WAIT] { background: #fff; border-color: #BFE0DA; box-shadow: 0 8px 22px -10px rgba(6, 60, 58, .4); }
+.stage-dot { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 3px solid #E3F0ED; background: #fff; color: #4A6A6D; font: 700 .85rem var(--ui);
+  transition: background-color .3s ease-out, color .3s ease-out; }
+.stage-list li[data-state=DONE] .stage-dot { background: #0C8379; color: #fff; }
+.stage-list li[data-state=IN_WORK] .stage-dot { background: #D8ECFB; color: #0B5C93; border-color: #fff; }
+.stage-list li[data-state=WAIT] .stage-dot { background: #ECE6FF; color: #5A3FC0; border-color: #fff; }
+.stage-name { display: grid; line-height: 1.3; min-width: 0; }
+.stage-name strong { font-weight: 600; }
+.stage-state { padding: 4px 10px; border-radius: 999px; background: rgba(16, 40, 43, .07); color: #4A6A6D; font-size: .8rem; font-weight: 600; white-space: nowrap; }
+.stage-list li[data-state=DONE] .stage-state { background: #D9F2E3; color: #17653A; }
+.stage-list li[data-state=IN_WORK] .stage-state { background: #D8ECFB; color: #0B5C93; }
+.stage-list li[data-state=WAIT] .stage-state { background: #ECE6FF; color: #5A3FC0; }
+.about .stage-toast { display: grid; align-items: center; min-height: 60px; padding: 8px 16px; background: #10282B; color: #fff; font-size: .9rem; font-weight: 500; line-height: 1.35; }
+.stage-toast span { display: flex; align-items: center; gap: 10px; animation: bubble-in .4s cubic-bezier(.2, .8, .2, 1.2) both; }
+.stage-toast svg { flex: none; color: #7FE3D6; }
+
+/* Переписка с клиникой: сцена /about, вместо бота — лаборатория */
+.lab-chat { min-height: 440px; }
+.lab-chat .chat-row.note .chat-bubble { border-radius: 18px; text-align: center; }
+
+/* Две дороги дальше: клиникам и на главную */
+.labs .labs-back { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 28px; font: 500 1.05rem var(--ui); }
+.labs .labs-back a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+
+@media (max-width: 759px) {
+  .stage-scene, .lab-chat { min-height: 400px; }
+  .stage-list { padding: 12px 10px; }
+  .stage-list::before, .stage-list::after { left: 35px; }
+}
+@media (prefers-reduced-motion: reduce) { .stage-toast span { animation: none; } .stage-list::after, .stage-list li, .stage-dot { transition: none; } }

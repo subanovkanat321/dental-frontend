@@ -11,3 +11,11 @@ export function quoteClinic(name: string): string {
   const n = name.trim()
   return hasQuotes(n) ? n : `«${n}»`
 }
+
+const LAB = /^(?:(?:зуботехническая|стоматологическая)\s+)?лаборатория\s+/i
+
+/**
+ * Имя лаборатории для фразы, где слово «лаборатория» уже есть: «Лаборатория «Тест»» → «Тест», «Дент-Арт» → «Дент-Арт» в ёлочках.
+ * Многие так и называют себя — «Лаборатория …», и на странице клиники выходило «Лаборатория Лаборатория «Тест»».
+ */
+export const labCalled = (name: string): string => quoteClinic(name.trim().replace(LAB, ''))

@@ -22,6 +22,11 @@ function hoursOf({ from, to }: { from: number; to: number }): number[] {
   return from <= to ? ALL_HOURS.filter((h) => h >= from && h <= to) : [...ALL_HOURS.filter((h) => h >= from), ...ALL_HOURS.filter((h) => h <= to)]
 }
 
+const TEXT = {
+  ru: { pick: 'Выбор времени', pickFor: 'выбор времени', close: 'Закрыть без изменений', free: 'Свободно', or: 'Или выберите время', time: 'Время', more: 'Другие часы', hour: 'Час', minute: 'Минуты', clear: 'Очистить', done: 'Готово', empty: 'чч:мм' },
+  ky: { pick: 'Убакыт тандоо', pickFor: 'убакыт тандоо', close: 'Өзгөртпөй жабуу', free: 'Бош убакыт', or: 'Же убакытты тандаңыз', time: 'Убакыт', more: 'Башка сааттар', hour: 'Саат', minute: 'Мүнөт', clear: 'Тазалоо', done: 'Даяр', empty: 'сс:мм' },
+}
+
 /** Палец, а не мышь: поле только для чтения (без экранной клавиатуры), выбор — в листе снизу. */
 const TOUCH = '(pointer: coarse)'
 const isTouch = () => typeof window.matchMedia === 'function' && window.matchMedia(TOUCH).matches
@@ -42,7 +47,7 @@ const isTouch = () => typeof window.matchMedia === 'function' && window.matchMed
  *
  * Клавиатура: ↓ в поле — открыть панель; в барабане ↑/↓ — на шаг, Tab — к минутам; Enter — «Готово»; Esc — закрыть.
  */
-export function TimeInput({ value, onChange, step = 5, min, max, hours, free, disabled, required, name, id, className, ...aria }: {
+export function TimeInput({ value, onChange, step = 5, min, max, hours, free, disabled, required, clearable = false, locale = 'ru', name, id, className, ...aria }: {
   /** 'HH:MM' (или 'HH:MM:SS' — секунды не показываем); '' — пусто */
   value: string
   onChange: (value: string) => void
@@ -62,11 +67,15 @@ export function TimeInput({ value, onChange, step = 5, min, max, hours, free, di
   free?: string[]
   disabled?: boolean
   required?: boolean
+  /** Время можно и убрать — «Очистить» в панели: на телефоне поле только для чтения, стереть в нём нечем */
+  clearable?: boolean
+  locale?: keyof typeof TEXT
   name?: string
   id?: string
   className?: string
   'aria-label'?: string
 }) {
+  const tr = TEXT[locale]
   const shown = value.slice(0, 5)
   const [draft, setDraft] = useState<string | null>(null)
   const [open, setOpen] = useState(false)
@@ -186,17 +195,17 @@ export function TimeInput({ value, onChange, step = 5, min, max, hours, free, di
   }
 
   const panel = (
-    <div ref={pop} id={panelId} role="dialog" aria-modal={sheet || undefined} aria-label={aria['aria-label'] ? `${aria['aria-label']}: выбор времени` : 'Выбор времени'}
+    <div ref={pop} id={panelId} role="dialog" aria-modal={sheet || undefined} aria-label={aria['aria-label'] ? `${aria['aria-label']}: ${tr.pickFor}` : tr.pick}
       className={`ti-pop${sheet ? ' sheet' : ''}`} onKeyDown={onPanelKey}
       style={sheet || !place ? undefined : { left: place.left, top: place.top, bottom: place.bottom }}>
       {/* Шапка — как у листа Select: время крупно и «✕» (закрыть без изменений); потянуть лист вниз — тоже закрыть (useSwipeDown) */}
       <div className="ui-select-head ti-head" data-sheet-grip="">
         <span className="ti-preview num" aria-live="polite">{hour ?? '––'}:{doneMinute ?? '––'}</span>
-        <button type="button" className="ui-select-close" aria-label="Закрыть без изменений" onClick={() => close(!sheet)}>✕</button>
+        <button type="button" className="ui-select-close" aria-label={tr.close} onClick={() => close(!sheet)}>✕</button>
       </div>
       {freeTimes.length > 0 && (
         <>
-          <span className="ti-label" id={`${panelId}-f`}>Свободно</span>
+          <span className="ti-label" id={`${panelId}-f`}>{tr.free}</span>
           <div className="ti-free" role="group" aria-labelledby={`${panelId}-f`}>
             {freeTimes.map((t) => (
               <button key={t} type="button" className="ti-chip num" aria-pressed={t === shown} onClick={() => finish(t)}>{t}</button>
@@ -205,16 +214,17 @@ export function TimeInput({ value, onChange, step = 5, min, max, hours, free, di
         </>
       )}
       <div className="ti-label-row">
-        <span className="ti-label">{freeTimes.length > 0 ? 'Или выберите время' : 'Время'}</span>
-        {!allHours && <button type="button" className="link ti-more" onClick={() => setAllHours(true)}>Другие часы</button>}
+        <span className="ti-label">{freeTimes.length > 0 ? tr.or : tr.time}</span>
+        {!allHours && <button type="button" className="link ti-more" onClick={() => setAllHours(true)}>{tr.more}</button>}
       </div>
       <div className="ti-wheels">
-        <Wheel label="Час" items={hourItems} value={hour} onChange={setHour} onEnter={done} />
+        <Wheel label={tr.hour} items={hourItems} value={hour} onChange={setHour} onEnter={done} />
         <span className="ti-colon" aria-hidden="true">:</span>
-        <Wheel label="Минуты" items={minuteItems} value={doneMinute} onChange={setMinute} onEnter={done} />
+        <Wheel label={tr.minute} items={minuteItems} value={doneMinute} onChange={setMinute} onEnter={done} />
       </div>
       <div className="ti-actions">
-        <button type="button" className="btn primary" disabled={!hour || !doneMinute} onClick={done}>Готово</button>
+        {clearable && shown && <button type="button" className="btn" onClick={() => { commit(''); close() }}>{tr.clear}</button>}
+        <button type="button" className="btn primary" disabled={!hour || !doneMinute} onClick={done}>{tr.done}</button>
       </div>
     </div>
   )
@@ -222,7 +232,7 @@ export function TimeInput({ value, onChange, step = 5, min, max, hours, free, di
   return (
     <span className={['time-input', disabled ? 'disabled' : '', className].filter(Boolean).join(' ')}>
       <svg className="ti-ico" aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6"><circle cx="10" cy="10" r="7.2" /><path d="M10 6v4.2l2.8 1.8" /></svg>
-      <input ref={input} id={id} name={name} type="text" inputMode="numeric" autoComplete="off" placeholder="чч:мм" maxLength={5}
+      <input ref={input} id={id} name={name} type="text" inputMode="numeric" autoComplete="off" placeholder={tr.empty} maxLength={5}
         className="num" value={draft ?? shown} required={required} disabled={disabled} readOnly={touch}
         aria-label={aria['aria-label']} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? panelId : undefined}
         onClick={() => show()}

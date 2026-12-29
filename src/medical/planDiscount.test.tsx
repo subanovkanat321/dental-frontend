@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
@@ -143,12 +143,13 @@ test('нельзя давать скидку — цена ниже прайса 
 test('скидка на весь план и на выбранные зубы — процентом; «Снять скидку»', async () => {
   const sent = backend()
   await openPlan()
-  await userEvent.click(screen.getByRole('button', { name: '🏷 Скидка на весь план' }))
-  const form = screen.getByRole('form', { name: 'Скидка на весь план' })
-  expect(form).toHaveTextContent('2 этапа с ценой')
-  await userEvent.click(within(form).getByRole('button', { name: '15 %' }))
-  expect(form).toHaveTextContent(/7\s000 сом → 5\s950 сом, скидка 1\s050 сом/)
-  await userEvent.click(within(form).getByRole('button', { name: 'Применить' }))
+  // Скидка на весь план — в «Смете» (2026-12-28), отдельной кнопки больше нет
+  await userEvent.click(await screen.findByRole('button', { name: '🧾 Смета' }))
+  expect(screen.queryByRole('button', { name: '🏷 Скидка на весь план' })).toBeNull()
+  fireEvent.change(await screen.findByRole('slider', { name: 'Скидка' }), { target: { value: '15' } })
+  expect(screen.getByText('Итого', { selector: 'dt' }).nextElementSibling).toHaveTextContent(/5\s950 сом/)
+  await userEvent.click(screen.getByRole('button', { name: 'Сохранить в план' }))
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Смета' })).toBeNull())
   // Этап без цены не отправляем
   expect(sent).toContainEqual({ discount: { stepIds: [1, 2], discount: { percent: 15 } } })
   expect(await screen.findByRole('heading', { name: /План лечения/ })).toHaveTextContent(/скидка −1\s050 сом, к оплате 5\s950 сом/)

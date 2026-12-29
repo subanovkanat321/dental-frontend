@@ -9,6 +9,7 @@ import { keepLabInvite, labInvite } from '../lib/labInvite'
 import { me } from '../test/fixtures'
 import { server } from '../test/server'
 import { waitForSlow } from '../test/wait'
+import { withImplants } from './implantNote'
 import { LabInvite } from './LabInvite'
 import { LabOrderDialog } from './LabOrderDialog'
 
@@ -22,7 +23,7 @@ const site: Schemas['LabSitesSite'] = {
 const lab = (id: number, name: string, page?: string): Schemas['LabView'] => ({ id, name, phone: '996555111222', archived: false, boardLink: false, notified: false, page })
 const order: Order = {
   id: 60, patientId: 10, patientName: 'Бакыт Тестов', doctorId: 1, doctorName: 'Айгерим Садыкова', labId: 5, labName: 'Дент-Арт Проба', kind: 'CROWN', teeth: '36', work: 'Коронка 36; Винир 11',
-  sentOn: '2026-11-02', dueOn: '2026-11-18', status: 'SENT', reworkCount: 0, overdue: false, paid: false, canMoney: true, canDelete: true, createdAt: '2026-11-02T05:00:00Z', number: 12, patientCode: 'П-0012',
+  sentOn: '2026-11-02', dueOn: '2026-11-18', status: 'SENT', reworkCount: 0, unread: 0, overdue: false, paid: false, canMoney: true, canDelete: true, createdAt: '2026-11-02T05:00:00Z', number: 12, patientCode: 'П-0012',
   quantity: 1, priceSom: 20000, linkUrl: 'https://tish.kg/l#secret', works: [{ kind: 'CROWN', teeth: '36', quantity: 1, work: 'Коронка 36' }, { kind: 'VENEER', teeth: '11', quantity: 1, work: 'Винир 11' }],
 }
 
@@ -34,7 +35,7 @@ function backend(labs = [lab(5, 'Дент-Арт Проба', 'dent-art')]) {
   }
   server.use(
     http.get('*/api/labs', () => HttpResponse.json(labs)),
-    http.get('*/api/labs/recent', () => HttpResponse.json({ labId: 5 } satisfies Schemas['LabControllerRecentLab'])),
+    http.get('*/api/labs/recent', () => HttpResponse.json({ labId: 5, labIds: [5] } satisfies Schemas['LabControllerRecentLab'])),
     http.get('*/web/labs/:code', () => HttpResponse.json(site)),
     http.get('*/api/appointments/by-patient/:id', () => HttpResponse.json([])),
     http.post('*/api/lab-orders', save),
@@ -48,7 +49,7 @@ function open(ui: React.ReactElement) {
   return userEvent.setup()
 }
 const openNew = () => open(<LabOrderDialog me={me} preset={{ patient: { id: 10, fullName: 'Бакыт Тестов' } }} onClose={() => {}} />)
-const priceField = () => screen.getByLabelText('Цена технику, сом')
+const priceField = () => screen.getByLabelText('Цена, сом')
 const prices = () => within(screen.getByRole('group', { name: 'По прайсу лаборатории' }))
 
 test('Работу выбрали из прайса — материал, сумма и срок сами; вписали свою цену — она и остаётся', async () => {
@@ -68,7 +69,7 @@ test('Работу выбрали из прайса — материал, сум
   expect(priceField()).toHaveValue('')
   const second = within(screen.getByRole('group', { name: 'Работа 2' }))
   await user.click(second.getByRole('button', { name: 'Винир' }))
-  await user.click(second.getByRole('button', { name: /^Винир E-max/ }))
+  // Винир в прайсе один — цена сама
   expect(priceField()).toHaveValue('30000')
   await user.clear(priceField())
   await user.type(priceField(), '28000')
@@ -125,4 +126,31 @@ test('Со страницы лаборатории в CRM: предложени�
   expect(await screen.findByText(/«Дент-Арт Проба» добавлена/)).toBeInTheDocument()
   expect(bodies).toEqual([{ code: 'dent-art' }])
   expect(labInvite()).toBeNull()
+})
+
+test('Коронка на имплант — система, размер и платформа уходят технику сами; партия — нет; можно не писать', async () => {
+  const sent = backend()
+  const implant = (tooth: number, stage: Schemas['ImplantView']['stage']): Schemas['ImplantView'] => ({
+    id: tooth, tooth, system: 'Osstem TS III', article: 'TS3S4510S', lot: 'FTS21K118', platform: 'Regular', diameterMm: 4.5, lengthMm: 10,
+    elsewhere: false, crown: '', note: '', doctorName: 'Хирургов Болот', createdName: 'Хирургов Болот', stage, crownDue: false, canDelete: false,
+  })
+  server.use(http.get('*/api/patients/10/implants', () => HttpResponse.json({
+    implants: [implant(36, 'OPENED'), implant(46, 'REMOVED')], unrecorded: [], systems: [], healingUpperDays: 183, healingLowerDays: 91,
+  } satisfies Schemas['ImplantsOfPatient'])))
+  const user = open(<LabOrderDialog me={{ ...me, implants: true }} preset={{ patient: { id: 10, fullName: 'Бакыт Тестов' } }} onClose={() => {}} />)
+  await screen.findByRole('button', { name: /^Коронка циркониевая/ })
+  await user.type(screen.getByLabelText('Зубы'), '36, 46')
+  const line = 'Имплант 36: Osstem TS III · Ø 4,5 × 10 мм · платформа Regular · арт. TS3S4510S'
+  const tell = await screen.findByRole('checkbox', { name: /^Написать технику об импланте/ })
+  expect(tell).toBeChecked()
+  expect(screen.getByText(line)).toBeInTheDocument()
+  expect(screen.queryByText(/Имплант 46/)).toBeNull()
+  await user.click(screen.getByRole('button', { name: /Сохранить$/ }))
+  await waitForSlow(() => expect(sent[0]?.labNote).toBe(line))
+})
+
+test('Комментарий врача остаётся, повтора нет, длинный — не обрезаем', () => {
+  expect(withImplants(' Слепок верх ', ['Имплант 36: А'])).toBe('Слепок верх\nИмплант 36: А')
+  expect(withImplants('Имплант 36: А', ['Имплант 36: А'])).toBe('Имплант 36: А')
+  expect(withImplants('я'.repeat(495), ['Имплант 36: А'])).toBe('я'.repeat(495))
 })

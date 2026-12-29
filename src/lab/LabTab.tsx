@@ -15,9 +15,12 @@ import { Loading } from '../layout/Loading'
 import { DoctorFilter } from '../layout/DoctorFilter'
 import { doctorOptions } from '../layout/doctorOptions'
 import { Select } from '../layout/Select'
-import { useArchiveLab, useLabDebts, useLabOrder, useLabOrders, useLabs, type Lab } from './api'
+import { useArchiveLab, useExpensesWithoutWork, useLabDebts, useLabOrder, useLabOrders, useLabs, type Expense, type Lab } from './api'
 import { BoardLinkDialog } from './BoardLinkDialog'
+import { ExpenseLine } from './ExpenseLine'
+import { orderFrom } from './fromExpense'
 import { LabForm, LabOrderDialog } from './LabOrderDialog'
+import { LabIncoming } from './LabIncoming'
 import { LabRow } from './LabRow'
 import { groupOrders, seesLabMoney, type LabGroups } from './text'
 import { useLabActions } from './useLabActions'
@@ -29,6 +32,7 @@ type Me = Schemas['BookingViewsMe']
  * Раздел «Лаборатория» (LabPage; до 2026-12-03 — вкладка «Склада»): заказ-наряды технику спокойным списком — «Ждём» (по сроку, просроченные — красным),
  * «Готово — ждёт установки» (по примерке), свёрнуто «Установлено». Фильтры — лаборатория и врач (тем, кто видит
  * всех); сверху — «Должны лабораториям: N сом» (кто видит расходы). «Лаборатории» — справочник, «＋ Заказ» — новый.
+ * Расход технику записали, а работы нет (2026-12-28) — под долгом строка «Расходы на техника без заказа»: сделать заказом или связать.
  */
 export function LabTab({ me, initialOrder, onOpenPatient, onBook }: {
   me: Me
@@ -40,7 +44,9 @@ export function LabTab({ me, initialOrder, onOpenPatient, onBook }: {
 }) {
   const [labId, setLabId] = useState<number | ''>('')
   const [doctorId, setDoctorId] = useState<number | ''>(() => (me.admin || me.reception ? myDoctorDefault(me) ?? '' : ''))
-  const filter = { labId: labId === '' ? undefined : labId, doctorId: doctorId === '' ? undefined : doctorId }
+  // 0 — работы, у которых лаборатория не указана
+  const byLab = labId === '' ? {} : labId === 0 ? { noLab: true } : { labId }
+  const filter = { ...byLab, doctorId: doctorId === '' ? undefined : doctorId }
   const open = useLabOrders({ fitted: false, ...filter })
   const [showFitted, setShowFitted] = useState(false)
   // Архив грузим сразу: пустой — строки «Установлено» нет вовсе (под «Работ нет» она сбивала с толку)
@@ -48,6 +54,8 @@ export function LabTab({ me, initialOrder, onOpenPatient, onBook }: {
   const labs = useLabs()
   const money = seesLabMoney(me)
   const debts = useLabDebts(money)
+  const loose = useExpensesWithoutWork(money)
+  const [making, setMaking] = useState<Expense | null>(null)
   const { actions, dialogs, error, busyId } = useLabActions(me, onOpenPatient, onBook)
   const [creating, setCreating] = useState(false)
   const [directory, setDirectory] = useState<false | 'list' | 'new'>(false)
@@ -58,7 +66,7 @@ export function LabTab({ me, initialOrder, onOpenPatient, onBook }: {
   const groups = groupOrders(open.data ?? [])
   // Сколько работ у каждого врача — под именем в выборе врача: тот же запрос, что список при «Все врачи» (кэш общий)
   const pickDoctor = seesAll && doctors.length > 1
-  const everyone = useLabOrders({ fitted: false, labId: filter.labId }, pickDoctor)
+  const everyone = useLabOrders({ fitted: false, ...byLab }, pickDoctor)
   const workText = (orders: Schemas['LabOrderView'][] | undefined) => (orders ? labCountText(groupOrders(orders)) : undefined)
 
   // Пришли из бота («Открыть» под предупреждением) — сразу этот заказ; закрыли — больше не открываем
@@ -73,12 +81,13 @@ export function LabTab({ me, initialOrder, onOpenPatient, onBook }: {
   return (
     <div className="calm-stack lab">
       <HeadTools>
-        {(labs.data?.length ?? 0) > 1 && (
+        {(labs.data?.length ?? 0) > 1 || labId === 0 || (labs.data?.length === 1 && open.data?.some((o) => o.labId == null)) ? (
           <Select aria-label="Лаборатория" value={labId} onChange={(e) => setLabId(e.target.value === '' ? '' : Number(e.target.value))}>
             <option value="">Все лаборатории</option>
-            {labs.data!.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+            {(labs.data ?? []).map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+            <option value={0}>Не указана</option>
           </Select>
-        )}
+        ) : null}
         {pickDoctor && (
           <DoctorFilter label="Врач" value={doctorId === '' ? null : doctorId} onChange={(id) => setDoctorId(id ?? '')}
             options={doctorOptions(doctors, { me, sub: (d) => workText(everyone.data?.filter((o) => o.doctorId === d.id)) })}
@@ -89,18 +98,27 @@ export function LabTab({ me, initialOrder, onOpenPatient, onBook }: {
         <button type="button" className="btn primary head-end" onClick={() => setCreating(true)}>＋ Заказ</button>
       </HeadTools>
 
-      {money && debts.data && debts.data.totalSom > 0 && (
+      {money && debts.data && (debts.data.totalSom > 0 || (debts.data.comingSom ?? 0) > 0) && (
         <p className="lab-debts" role="status">
           Должны лабораториям: <strong className="num">{somText(debts.data.totalSom)}</strong>
           {debts.data.labs.length > 1 && (
-            <span className="hint"> · {debts.data.labs.map((l) => `${l.name} — ${somText(l.som)}`).join(', ')}</span>
+            <span className="hint"> · {debts.data.labs.map((l) => `${l.name ?? 'лаборатория не указана'} — ${somText(l.som)}`).join(', ')}</span>
           )}
+          {(debts.data.comingSom ?? 0) > 0 && <span className="hint"> · ещё {somText(debts.data.comingSom!)} за работы, которые у техника</span>}
         </p>
+      )}
+      {(loose.data?.length ?? 0) > 0 && (
+        <Fold title="Расходы на техника без заказа" meta={loose.data!.length} sub="записаны в расходы, а заказа здесь нет">
+          <ul className="lab-lines">
+            {loose.data!.map((x) => <li key={x.id}><ExpenseLine expense={x} showPatient onWork={() => setMaking(x)} /></li>)}
+          </ul>
+        </Fold>
       )}
       {labs.data?.length === 0 && (
         <p className="city-hint">Лабораторий в списке пока нет. <button type="button" className="city-link" onClick={() => setCity(true)}>Возьмите из справочника города</button></p>
       )}
       {error && <p className="error" role="alert">{error.message}</p>}
+      <LabIncoming />
       {open.isPending && <Loading />}
       {open.error && <p className="error">{open.error.message}</p>}
       {open.isSuccess && groups.waiting.length === 0 && groups.ready.length === 0 && (
@@ -128,6 +146,7 @@ export function LabTab({ me, initialOrder, onOpenPatient, onBook }: {
       )}
 
       {creating && <LabOrderDialog me={me} onClose={() => setCreating(false)} />}
+      {making && <LabOrderDialog me={me} preset={orderFrom(making, { id: making.patientId!, fullName: making.patient ?? 'Пациент' })} onClose={() => setMaking(null)} />}
       {linkedOrder && <LabOrderDialog key={linkedOrder.id} me={me} order={linkedOrder} onClose={() => setLinkClosed(true)} />}
       {directory && <LabsDialog admin={Boolean(me.admin)} onLink={(l) => { setDirectory(false); setLinkFor(l) }} onClose={() => setDirectory(false)} startNew={directory === 'new'}
         onCity={() => { setDirectory(false); setCity(true) }} />}

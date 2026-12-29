@@ -170,7 +170,9 @@ export const daysOf = (me: Me) => stripLength(me.daysAhead)
 export type Who = 'self' | 'new' | number
 
 /** Новый родственник — поля формы; телефон пустой — номер записывающего. */
-export type NewRelative = { fullName: string; birthDate: string; relation: Relation; phone: string }
+export type NewRelative = { fullName: string; birthDate: string; relation: Relation; phone: string
+  /** В поле даты набрано не всё: дата необязательна, но молча записать без неё нельзя */
+  birthUnfinished?: boolean }
 
 export const NO_RELATIVE: NewRelative = { fullName: '', birthDate: '', relation: 'CHILD', phone: '' }
 

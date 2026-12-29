@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../api/client'
-import { appointment, expand, me, renderApp, openPay } from '../test/fixtures'
+import { appointment, me, renderApp, openPay } from '../test/fixtures'
 import { addDays, todayIn } from '../lib/time'
 import { pickDate } from '../test/date'
 import { choose } from '../test/select'
@@ -263,72 +263,6 @@ test('«Снять отметку оплаты» — отдельной кноп
   await userEvent.click(within(form).getByRole('button', { name: 'Снять отметку оплаты' }))
   await waitForSlow(() => expect(sent).toEqual([{ path: 'payment', body: { method: 'CASH' } }]))
   confirm.mockRestore()
-})
-
-test('карточка приёма: «Расход по пациенту (техник)» — расход на врача приёма', async () => {
-  backend(appointment(10, 2, '10:00', 'Бакыт М.', { status: 'DONE', version: 1 }), () => ({}))
-  let expense: Record<string, unknown> | null = null
-  server.use(
-    http.get('*/api/patients/:id/expenses', () => HttpResponse.json(expense ? [{ id: 1, ...expense }] : [])),
-    http.post('*/api/expenses', async ({ request }) => {
-      expense = (await request.json()) as Record<string, unknown>
-      return HttpResponse.json({ id: 1, ...expense }, { status: 201 })
-    }),
-  )
-  renderApp()
-  const panel = await card()
-  // Руководитель на чужом приёме (врач — Дастан): «Приём» свёрнут строкой — раскрываем
-  await expand(await within(panel).findByRole('region', { name: 'Приём' }))
-  // Расход техника — врачу часто: строкой «Расход (техник, лаборатория)» в «Приёме», не под «Ещё»
-  await expand(await within(panel).findByRole('region', { name: 'Расход по пациенту (техник, лаборатория)' }))
-  await userEvent.click(await within(panel).findByRole('button', { name: '💸 Расход по пациенту (техник)' }))
-  const form = within(panel).getByRole('form', { name: 'Расход по пациенту' })
-  await userEvent.type(within(form).getByLabelText('Сумма, сом'), '4500')
-  await userEvent.type(within(form).getByLabelText(/Комментарий/), 'коронка')
-  // Чей расход — видно: по умолчанию врач приёма
-  expect(within(form).getByRole('combobox', { name: 'Чей расход' })).toHaveTextContent('Дастан Т.')
-  await userEvent.click(within(form).getByRole('button', { name: 'Добавить расход' }))
-  expect(await within(panel).findByText(/Расходы по пациенту:/)).toHaveTextContent(/4\s500 сом/)
-  expect(expense).toMatchObject({ amountSom: 4500, category: 'Зуботехническая лаборатория', comment: 'коронка', doctorId: 2 })
-})
-
-test('карточка приёма: расход техника отметили ошибочно — «изменить»: сумма и статья; «Удалить расход»', async () => {
-  backend(appointment(10, 2, '10:00', 'Бакыт М.', { status: 'DONE', version: 1 }), () => ({}))
-  let list = [{ id: 7, spentOn: '2026-11-04', amountSom: 45000, category: 'Зуботехническая лаборатория', comment: 'коронка', doctorId: 2, patientId: 10 }]
-  let sent: Record<string, unknown> | null = null
-  server.use(
-    http.get('*/api/patients/:id/expenses', () => HttpResponse.json(list)),
-    http.put('*/api/expenses/:id', async ({ request }) => {
-      sent = (await request.json()) as Record<string, unknown>
-      list = [{ ...list[0]!, ...(sent as object) }]
-      return HttpResponse.json(list[0])
-    }),
-    http.delete('*/api/expenses/:id', () => {
-      list = []
-      return new HttpResponse(null, { status: 204 })
-    }),
-  )
-  vi.spyOn(window, 'confirm').mockReturnValue(true)
-  renderApp()
-  const panel = await card()
-  await expand(await within(panel).findByRole('region', { name: 'Приём' }))
-  await expand(await within(panel).findByRole('region', { name: 'Расход по пациенту (техник, лаборатория)' }))
-  const expenses = await within(panel).findByRole('list', { name: 'Расходы по пациенту' })
-  expect(expenses).toHaveTextContent(/45\s000 сом/)
-  await userEvent.click(within(expenses).getByRole('button', { name: /^Изменить расход/ }))
-  const form = within(panel).getByRole('form', { name: 'Исправить расход' })
-  await userEvent.clear(within(form).getByLabelText('Сумма, сом'))
-  await userEvent.type(within(form).getByLabelText('Сумма, сом'), '4500')
-  await userEvent.clear(within(form).getByLabelText('Статья'))
-  await userEvent.type(within(form).getByLabelText('Статья'), 'Техник')
-  await userEvent.click(within(form).getByRole('button', { name: 'Сохранить' }))
-  expect(await within(panel).findByText(/Расходы по пациенту:/)).toHaveTextContent(/4\s500 сом/)
-  expect(sent).toMatchObject({ amountSom: 4500, category: 'Техник', comment: 'коронка' })
-
-  await userEvent.click(within(within(panel).getByRole('list', { name: 'Расходы по пациенту' })).getByRole('button', { name: /^Изменить расход/ }))
-  await userEvent.click(within(within(panel).getByRole('form', { name: 'Исправить расход' })).getByRole('button', { name: 'Удалить расход' }))
-  await waitForSlow(() => expect(within(panel).queryByText(/Расходы по пациенту:/)).not.toBeInTheDocument())
-  vi.restoreAllMocks()
 })
 
 test('не оплачено — одна строка: «Бесплатно» отмечает приём с суммой 0 после вопроса', async () => {

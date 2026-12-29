@@ -1,0 +1,48 @@
+/* «Смета»: слева лист с работами и графиком, справа — чем его меняют; на телефоне одной колонкой, итог и кнопка всегда внизу */
+.tool-sheet.wide:has(.est) { width: min(980px, calc(100vw - 32px)); max-width: none; }
+.est { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.est-sheet, .est-controls { display: grid; align-content: start; gap: 14px; min-width: 0; }
+.est-sheet { padding: 16px; border: 1px solid var(--separator); border-radius: 18px; }
+.est p { margin: 0; }
+.est-patient { display: flex; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--plate-accent); }
+.est-lines { margin: 0; padding: 0; list-style: none; }
+.est-lines li { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 7px 0; }
+.est-lines li + li { border-top: 1px solid var(--separator); }
+.est-lines li[data-changed] > :nth-child(2) { color: var(--accent-ink); font-weight: 600; }
+.est-tooth { display: grid; place-items: center; width: 40px; height: 34px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-ink); font-weight: 700; }
+.est-tooth[data-none] { background: var(--sunken); color: var(--hint); }
+.est-total { display: grid; gap: 4px; margin: 0; }
+.est-total > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.est-total dt { color: var(--hint); }
+.est-total dd { margin: 0; }
+.est-off dd { color: var(--ok-ink); }
+.est-pay dt { color: var(--text); font-weight: 600; }
+.est-pay dd { font: 700 1.75rem / 1.2 var(--display); letter-spacing: -.015em; }
+.est-schedule h4 { margin: 0 0 8px; font-size: 1rem; }
+.est-bar { display: flex; gap: 3px; height: 10px; }
+.est-bar span { flex: 1 1 0; min-width: 4px; border-radius: 5px; background: var(--accent); opacity: .45; }
+.est-bar span:first-child { opacity: 1; }
+.est-schedule ol { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px 14px; margin: 10px 0 0; padding: 0; list-style: none; }
+.est-schedule li { display: grid; font-size: .93rem; }
+.est-choice { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.est-choice legend { margin-bottom: 8px; padding: 0; font-weight: 600; }
+.est-option { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 8px 14px; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--card); cursor: pointer; }
+.est-option > :last-child { display: grid; justify-items: end; }
+.est-option[data-on] { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.est-option:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.est-slider { display: grid; gap: 0; }
+.est-slider > .hint { margin-top: -8px; }
+.est-slider-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.est-slider input[type=range] { width: 100%; height: 44px; margin: 0; padding: 0; accent-color: var(--accent); cursor: pointer; }
+.est-foot { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 12px 0 4px; border-top: 1px solid var(--separator); background: var(--card); }
+.est-foot p > b { font: 700 1.3rem / 1.2 var(--display); }
+.est-foot .error { flex-basis: 100%; }
+@media (min-width: 861px) {
+  .est { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 16px 24px; }
+  .est-foot { grid-column: 1 / -1; }
+}
+@media (max-width: 860px) {
+  /* Сначала — что выбираем, под этим лист: итог виден всегда, он в полосе снизу */
+  .est-controls { order: -1; }
+  .est-foot .btn { flex: 1 1 180px; }
+}

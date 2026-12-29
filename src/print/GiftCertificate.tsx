@@ -59,14 +59,14 @@ export function GiftSheet({ gift, clinic, onClose }: { gift: Gift; clinic: strin
           <p className="gift-sum num">{somText(gift.amountSom)}</p>
           <p className="brave-for">для</p>
           <p className="brave-child">{to.trim() || ' '}</p>
-          {from.trim() && <p className="brave-why">с любовью от {from.trim()}</p>}
+          {from.trim() ? <p className="brave-why">с любовью от {from.trim()}</p> : gift.free && <p className="brave-why">подарок от нашей клиники</p>}
           {gift.code && (
             <p className="gift-code">Код <b className="num">{codeText(gift.code)}</b>{gift.until ? ` · действует до ${dateText(gift.until)}` : ''}</p>
           )}
           <div className="brave-foot">
             <span>{gift.date}</span>
             <span className="brave-stars" aria-hidden="true">★ ★ ★</span>
-            <span>{gift.code ? 'Покажите код в клинике — сумма зачтётся в оплату лечения' : 'Сумма зачтётся в оплату лечения'}</span>
+            <span>{gift.free ? 'Покажите код в клинике — сумма вычтется из счёта за лечение' : gift.code ? 'Покажите код в клинике — сумма зачтётся в оплату лечения' : 'Сумма зачтётся в оплату лечения'}</span>
           </div>
         </div>
       </article>

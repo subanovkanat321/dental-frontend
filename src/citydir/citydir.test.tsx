@@ -44,7 +44,7 @@ function backend(o: { suppliers?: Schemas['PurchaseViewsSupplierView'][]; create
     http.get('*/api/purchases/count', () => HttpResponse.json({ count: 0 } satisfies Schemas['PurchaseViewsCount'])),
     http.get('*/api/suppliers', () => HttpResponse.json(o.suppliers ?? [])),
     http.get('*/api/labs', () => HttpResponse.json([] satisfies Schemas['LabView'][])),
-    http.get('*/api/lab-orders/debts', () => HttpResponse.json({ totalSom: 0, labs: [] } satisfies Schemas['LabControllerDebts'])),
+    http.get('*/api/lab-orders/debts', () => HttpResponse.json({ totalSom: 0, labs: [], comingSom: 0 } satisfies Schemas['LabControllerDebts'])),
     http.get('*/api/lab-orders', () => HttpResponse.json([] satisfies Schemas['LabOrderView'][])),
     http.get('*/api/directory/cities', () => HttpResponse.json(
       { city: 'Бишкек', clinicCity: 'Бишкек', cities: [{ city: 'Бишкек', entries: 3, delivery: 1 }] } satisfies Schemas['CityDirectoryViewsCities'])),

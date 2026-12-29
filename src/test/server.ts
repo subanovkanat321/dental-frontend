@@ -60,6 +60,8 @@ export const server = setupServer(
   http.get('*/web/links', () => HttpResponse.json({} satisfies Schemas['LinksControllerLinks'])),
   http.get('*/web/prices/clinic/:code', () => HttpResponse.json([] satisfies Schemas['TreatmentEstimate'][])),
   // «Сертификаты и награды» (V471): по умолчанию пусто
+  http.get('*/api/labs/incoming', () => HttpResponse.json([] satisfies Schemas['LabClientViewsIncoming'][])),
+  http.get('*/web/l/clinics', () => HttpResponse.json([] satisfies Schemas['LabClientViewsTishClinic'][])),
   http.get('*/api/labs/sites', () => HttpResponse.json([] satisfies Schemas['LabPageViewsCard'][])),
   http.get('*/api/clinic/awards', () => HttpResponse.json([] satisfies Schemas['ClinicAwardsAward'][])),
   // Склад не пустой: на пустом «Расходы на склад» и «Заказ» спрятаны (layout/nav.ts); пустой склад тест задаёт сам
@@ -337,16 +339,19 @@ export const server = setupServer(
   http.get('*/api/tasks/assignees', () => HttpResponse.json([] satisfies Schemas['TaskControllerAssignee'][])),
   http.get('*/api/tasks', () => HttpResponse.json([] satisfies Schemas['TaskView'][])),
   // Лаборатория (V221): по умолчанию ни работ, ни лабораторий, ни долгов
-  http.get('*/api/lab-orders/debts', () => HttpResponse.json({ totalSom: 0, labs: [] } satisfies Schemas['LabControllerDebts'])),
+  http.get('*/api/lab-orders/debts', () => HttpResponse.json({ totalSom: 0, labs: [], comingSom: 0 } satisfies Schemas['LabControllerDebts'])),
   http.get('*/api/lab-orders/visits', () => HttpResponse.json([] satisfies Schemas['LabControllerVisit'][])),
   // «Добавить в оплату» после «Установлено»: по умолчанию предлагать нечего — окно не появляется
   http.get('*/api/lab-orders/:id/bill', () => HttpResponse.json({ lines: [] } satisfies Schemas['LabBillingOffer'])),
-  http.get('*/api/labs/recent', () => HttpResponse.json({} satisfies Schemas['LabControllerRecentLab'])),
+  http.get('*/api/labs/recent', () => HttpResponse.json({ labIds: [] } satisfies Schemas['LabControllerRecentLab'])),
+  http.get('*/api/lab-orders/expenses', () => HttpResponse.json([] satisfies Schemas['ExpensesExpense'][])),
   http.get('*/api/lab-orders', () => HttpResponse.json([] satisfies Schemas['LabOrderView'][])),
   // «Гарантии на работы»: у пациента гарантий нет — блока в карточке и подсказки в приёме нет; в кабинете пациента — тоже пусто
   http.get('*/api/patients/:patientId/xrays', () => HttpResponse.json({ exams: [], yearUsv: 0, yearShots: 0, yearEstimated: false, presets: [] } satisfies Schemas['XrayLogPatientLog'])),
   http.get('*/api/patients/:patientId/warranties', () => HttpResponse.json([] satisfies Schemas['WarrantyView'][])),
   http.get('*/api/patient/warranties', () => HttpResponse.json({ cards: [] } satisfies Schemas['MyWarrantiesView'])),
+  http.get('*/api/patients/:patientId/implants', () => HttpResponse.json({ implants: [], unrecorded: [], systems: [], healingUpperDays: 183, healingLowerDays: 91 } satisfies Schemas['ImplantsOfPatient'])),
+  http.get('*/api/patient/implants', () => HttpResponse.json({ cards: [] } satisfies Schemas['MyImplantsView'])),
   // «Сообщество Tish»: число непрочитанного у раздела (Shell), каналы и «кто я» — пусто
   http.get('*/api/community/summary', () => HttpResponse.json({ unread: 0 } satisfies Schemas['CommunityControllerSummary'])),
   http.get('*/api/community/channels', () => HttpResponse.json([] satisfies Schemas['CommunityServiceChannelView'][])),
@@ -372,6 +377,7 @@ export const server = setupServer(
   // «Персонал»: по умолчанию сотрудников без кресла и приглашений нет — только врачи
   http.get('*/api/members', () => HttpResponse.json([] satisfies Schemas['StaffMembersMemberView'][])),
   http.get('*/api/members/invites', () => HttpResponse.json([] satisfies Schemas['StaffMembersInviteView'][])),
+  http.get('*/api/slots/nearest', () => HttpResponse.json({ specialties: [], slots: [] })),
   http.get('*/api/slots', () => HttpResponse.json({ workingDay: true, starts: [], free: [], breaks: [] })),
   // Свободные дни врача за месяц: по умолчанию отметок нет — календарь как обычный
   http.get('*/api/slots/month', () => HttpResponse.json([] satisfies Schemas['SlotServiceFreeDay'][])),
@@ -397,6 +403,10 @@ export const server = setupServer(
   http.get('*/api/patients/:id/prostheses', () => HttpResponse.json([] satisfies Schemas['ProsthesesView'][])),
   // Брекеты (V446): журнал пуст; кнопки размеров — обычная последовательность
   http.get('*/api/patients/:id/ortho/plan', () => HttpResponse.json({} satisfies Schemas['OrthoPlansView'])),
+  http.get('*/api/patients/:id/ortho/expander', () => HttpResponse.json({} satisfies Schemas['OrthoExpandersView'])),
+  http.get('*/api/patients/:id/ortho/retention', () => HttpResponse.json({} satisfies Schemas['OrthoRetentionView'])),
+  http.get('*/api/patients/:id/ortho/ceph', () => HttpResponse.json({ items: [] } satisfies Schemas['OrthoCephCephs'])),
+  http.get('*/api/patients/:id/ortho/models', () => HttpResponse.json({ items: [] } satisfies Schemas['OrthoModelsModels'])),
   http.get('*/api/patients/:id/ortho', () => HttpResponse.json({ items: [], active: [] } satisfies Schemas['OrthoItemsLog'])),
   http.get('*/api/ortho/wire-sizes', () => HttpResponse.json(([['0.012', '12'], ['0.014', '14'], ['0.016', '16'], ['0.018', '18'],
     ['0.016x0.022', '16×22'], ['0.017x0.025', '17×25'], ['0.019x0.025', '19×25']] as const)

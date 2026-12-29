@@ -2,21 +2,21 @@ import { useId, useState, type FormEvent } from 'react'
 
 import type { Schemas } from '../../api/client'
 import { Select } from '../../layout/Select'
+import { SomInput } from '../../layout/SomInput'
 import { ask } from '../../lib/confirm'
-import { somText } from '../../lib/time'
+import { somNumber, somText } from '../../lib/time'
 import { sendSite } from '../web'
 import { useKept, useLab } from './labContext'
 import { LabIcon } from './LabIcon'
 import type { PriceRow } from './labPrice'
 import { LabSaveBar } from './LabSaveBar'
-import { chainText, MAX_STAGES, priceBody, priceDraft, readyChains, stageDraft, techsCost, type PriceDraft, type Stage, type StageDraft } from './labStages'
+import { chainsFor, chainText, MAX_STAGES, priceBody, priceDraft, readyChains, stageDraft, techsCost, type PriceDraft, type Stage, type StageDraft } from './labStages'
 import { stageText, type StageText } from './labStageTexts'
 import { LabCard, LabPage, LabSwitch } from './LabUi'
 import type { Per } from './labUnits'
 
 type Tech = Schemas['LabTeamViewsTech']
 
-const digits = (s: string, max: number) => s.replace(/\D/g, '').slice(0, max)
 const pers = (t: StageText) => (['UNIT', 'WORK', 'JAW'] as const).map((value) => ({ value, label: t(value) }))
 
 /** «Прайс» → работа: цена и за что она, срок, раздел и этапы — кто что делает по очереди (V566 бэкенда). */
@@ -85,12 +85,12 @@ function PriceForm({ row }: { row: PriceRow }) {
               </label>
               <div className="lab-perprice">
                 <label className="field"><span>{t('price')}</span>
-                  <input value={draft.price} inputMode="numeric" aria-invalid={problem?.field === 'priceSom' || undefined} onChange={(e) => set({ price: digits(e.target.value, 8) })} />{bad('priceSom')}
+                  <SomInput value={draft.price} aria-invalid={problem?.field === 'priceSom' || undefined} onChange={(price) => set({ price })} />{bad('priceSom')}
                 </label>
                 <LabSwitch label={t('per')} value={draft.per} options={pers(t)} onChange={(per: Per) => set({ per })} />
               </div>
               <label className="field"><span>{t('days')}</span>
-                <input value={draft.days} inputMode="numeric" aria-invalid={problem?.field === 'days' || undefined} onChange={(e) => set({ days: digits(e.target.value, 2) })} />{bad('days')}
+                <input value={draft.days} inputMode="numeric" aria-invalid={problem?.field === 'days' || undefined} onChange={(e) => set({ days: e.target.value.replace(/\D/g, '').slice(0, 2) })} />{bad('days')}
               </label>
               <div className="field"><label htmlFor={`${sections}-s`}><span>{t('section')}</span></label>
                 <input id={`${sections}-s`} list={sections} value={draft.section} maxLength={40} placeholder={t('sectionHint')} aria-invalid={problem?.field === 'section' || undefined} onChange={(e) => set({ section: e.target.value })} />{bad('section')}
@@ -139,7 +139,7 @@ function Stages({ draft, own, problem, onChange }: { draft: PriceDraft; own: num
         <p className="lab-stages-lead">{t('none')}</p>
         <p className="hint">{t('noneHint')}</p>
         <div className="lab-chains" role="group" aria-label={t('take')}>
-          {readyChains(lang).map((c) => (
+          {chainsFor(lang, draft.name).map((c) => (
             <button key={c.label} type="button" className="lab-chain" onClick={() => take(c.stages)}><strong>{c.label}</strong><span>{chainText(c.stages)}</span></button>
           ))}
         </div>
@@ -215,7 +215,7 @@ function StageRow({ n, last, stage: s, per, techs, names, open, error, onOpen, o
           {fitting ? <p className="hint">{t('fittingHint')}</p> : (
             <>
               <div className="lab-perprice">
-                <label className="field"><span>{t('rate')}</span><input value={s.rate} inputMode="numeric" onChange={(e) => onChange({ rate: digits(e.target.value, 7) })} /></label>
+                <label className="field"><span>{t('rate')}</span><SomInput value={s.rate} max={7} onChange={(rate) => onChange({ rate })} /></label>
                 <LabSwitch label={t('ratePer')} value={s.per} options={pers(t)} onChange={(p: Per) => onChange({ per: p })} />
               </div>
               <div className="field"><span>{t('who')}</span>
@@ -232,8 +232,8 @@ function StageRow({ n, last, stage: s, per, techs, names, open, error, onOpen, o
                 <div className="lab-ownrates">
                   {chosen.map((x) => (
                     <label key={x.id} className="field"><span>{t('rateOf', { name: x.name })}</span>
-                      <input value={s.techs.find((y) => y.techId === x.id)?.rate ?? ''} inputMode="numeric" placeholder={s.rate || undefined}
-                        onChange={(e) => onChange({ techs: s.techs.map((y) => y.techId === x.id ? { ...y, rate: digits(e.target.value, 7) } : y) })} />
+                      <SomInput value={s.techs.find((y) => y.techId === x.id)?.rate ?? ''} max={7} placeholder={s.rate ? somNumber(Number(s.rate)) : undefined}
+                        onChange={(rate) => onChange({ techs: s.techs.map((y) => y.techId === x.id ? { ...y, rate } : y) })} />
                     </label>
                   ))}
                 </div>

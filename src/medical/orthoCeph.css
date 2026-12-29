@@ -1,0 +1,45 @@
+/* «Расчёт ТРГ»: снимок с точками и углы рядом; на телефоне — углы под снимком */
+.ceph-choose { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+.ceph-choose button {
+  display: grid; gap: 4px; width: 100%; padding: 8px; text-align: left; font: inherit; color: var(--text); cursor: pointer;
+  background: var(--card); border: 1px solid var(--separator); border-radius: 12px;
+}
+.ceph-choose button:hover { border-color: var(--accent); }
+.ceph-choose img { width: 100%; height: 100px; object-fit: cover; border-radius: 8px; }
+.ceph { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.ceph-main { display: grid; gap: 10px; min-width: 0; align-content: start; }
+.ceph-step { display: grid; gap: 2px; margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--accent-soft); color: var(--text); }
+.ceph-canvas { position: relative; justify-self: center; width: 100%; overflow: hidden; border-radius: 12px; background: #0b1214; cursor: crosshair; touch-action: none; user-select: none; -webkit-user-select: none; }
+.ceph-canvas[data-readonly] { cursor: default; touch-action: auto; }
+.ceph-canvas img { display: block; width: 100%; height: auto; -webkit-user-drag: none; }
+.ceph-canvas svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.ceph-canvas line { stroke: #37d6c3; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.ceph-canvas circle { fill: #ffd166; stroke: #0b1214; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.ceph-canvas circle[data-current] { fill: #ff8a5c; }
+.ceph-name {
+  position: absolute; margin: -20px 0 0 6px; padding: 0 4px; font-size: 12px; font-weight: 700; line-height: 16px; white-space: nowrap;
+  color: #fff; background: rgb(11 18 20 / .65); border-radius: 4px; pointer-events: none;
+}
+.ceph-lens { position: absolute; top: 8px; width: 120px; height: 120px; border-radius: 50%; border: 2px solid #fff; background-repeat: no-repeat; background-color: #0b1214; pointer-events: none; }
+.ceph-lens::before, .ceph-lens::after { content: ''; position: absolute; background: #ff8a5c; }
+.ceph-lens::before { left: 50%; top: 35%; width: 1px; height: 30%; }
+.ceph-lens::after { top: 50%; left: 35%; height: 1px; width: 30%; }
+.ceph-codes { display: flex; flex-wrap: wrap; gap: 6px; }
+.ceph-codes .chip[aria-pressed=true] { background: var(--accent); color: var(--on-accent, #fff); }
+.ceph-result { display: grid; gap: 10px; align-content: start; min-width: 0; }
+.ceph-result p { margin: 0; }
+.ceph-result table { width: 100%; border-collapse: collapse; }
+.ceph-result th, .ceph-result td { padding: 7px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--separator); font-weight: 600; }
+.ceph-result thead th { font-size: 13px; color: var(--hint); }
+.ceph-result tbody th span { display: block; font-weight: 400; }
+.ceph-result td { padding-left: 10px; white-space: nowrap; text-align: right; }
+.ceph-result thead th:not(:first-child) { text-align: right; padding-left: 10px; }
+.ceph-result td.hint { font-weight: 400; }
+.ceph-result td[data-off] { color: var(--bad-ink); }
+/* Компьютер: окно шире обычного — снимок крупно, углы справа */
+@media (min-width: 900px) {
+  .confirm.tool-sheet.wide:has(.ceph) { width: min(1080px, 94vw); max-width: none; }
+  .ceph { grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr); }
+  .ceph-canvas { width: auto; max-width: 100%; }
+  .ceph-canvas img { width: auto; max-width: 100%; max-height: 66vh; }
+}

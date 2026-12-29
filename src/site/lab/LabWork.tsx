@@ -2,15 +2,18 @@ import type { Schemas } from '../../api/client'
 import { dateOf, timeOf } from '../../lib/time'
 import { linkDayText as dayText, type LinkLang } from '../linkPage'
 import { orderText } from './labOrderTexts'
-import { shownTeeth } from './labTeethCodes'
-import { LabToothMap } from './LabToothMap'
+import { dueText } from './labOwnTexts'
+import { LabTeethViews } from './LabTeethViews'
 import { LabCard } from './LabUi'
 
-/** Что делать по наряду: переделка, работы, зубы, цвет, срок, примерка и комментарий клиники — лаборатории и её технику. */
-export function LabWork({ page, lang }: { page: Schemas['LabLinkViewsPage']; lang: LinkLang }) {
+/**
+ * Что делать по наряду: переделка, работы, зубы, цвет, срок, примерка и комментарий клиники — лаборатории и её технику. mine — какая
+ * из работ досталась технику: она выделена, и на картинках только её зубы.
+ */
+export function LabWork({ page, lang, mine }: { page: Schemas['LabLinkViewsPage']; lang: LinkLang; mine?: number }) {
   const tr = orderText(lang)
   const works = page.works ?? []
-  const teeth = shownTeeth([page.teeth, ...works.map((w) => w.teeth)].filter(Boolean).join(', '))
+  const drawn = mine != null ? works.filter((_, i) => i === mine) : works.length > 1 ? works : [{ work: page.work ?? '', teeth: page.teeth, material: page.material, shade: page.shade }]
   const row = (label: string, value: string | null | undefined) => value
     ? <p className="lab-order-row"><span className="hint">{label}:</span> <strong>{value}</strong></p>
     : null
@@ -25,7 +28,7 @@ export function LabWork({ page, lang }: { page: Schemas['LabLinkViewsPage']; lan
         {works.length > 1 ? (
           <ol className="lab-order-works">
             {works.map((w, i) => (
-              <li key={i}>
+              <li key={i} aria-current={i === mine || undefined}>
                 <strong>{w.work}</strong>
                 <span>{tr('teeth')}: {w.teeth ?? tr('wholeJaw')}</span>
                 {w.quantity != null && <span>{tr('quantity')}: {w.quantity} {tr('pcs')}</span>}
@@ -42,11 +45,11 @@ export function LabWork({ page, lang }: { page: Schemas['LabLinkViewsPage']; lan
             {row(tr('shade'), page.shade)}
           </>
         )}
-        {row(tr('due'), page.dueOn && dayText(lang, page.dueOn))}
+        {row(tr('due'), page.dueOn && dueText(lang, page.dueOn, page.dueAt))}
         {page.fittings.map((f) => (
           <p key={f} className="lab-order-row"><span className="hint">{tr('fitting')}:</span> <strong>{dayText(lang, dateOf(f))}, {timeOf(f)}</strong></p>
         ))}
-        {teeth.length > 0 && <LabToothMap lang={lang} teeth={teeth} />}
+        <LabTeethViews lang={lang} works={drawn} />
         <p className="hint small">{tr('privacy')}</p>
       </LabCard>
       {page.note && <LabCard title={tr('clinicNote')}><p className="lab-comment">{page.note}</p></LabCard>}

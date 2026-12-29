@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import type { Schemas } from '../../api/client'
-import { quoteClinic } from '../../lib/clinicName'
+import { TalkBadge } from '../../labtalk/LabTalk'
+import { labCalled } from '../../lib/clinicName'
 import { formatPhone, somText, todayIn } from '../../lib/time'
 import { translator } from '../linkPage'
 import { getJson, useSiteLang } from '../web'
@@ -10,7 +11,7 @@ import { LabCabinetPromo, LabLink, LinkRow, type LinkState } from './LabLink'
 import { LabGroup, LabSearch } from './LabList'
 import { listText, matches, SEARCH_FROM } from './labListTexts'
 import { LabOrder } from './LabOrderPage'
-import { STATUSES } from './labOwnTexts'
+import { ownText, STATUSES } from './labOwnTexts'
 import { DueBadge } from './LabStage'
 import { LabEmpty, LabPage } from './LabUi'
 
@@ -19,19 +20,19 @@ type Item = Schemas['LabLinkViewsItem']
 
 const TEXTS = {
   ru: {
-    title: 'Наряды для {lab}', call: 'Позвонить в клинику', active: 'В работе', done: 'Сдано', empty: 'Работ сейчас нет',
+    title: 'Наряды от клиники', forLab: 'для лаборатории {lab}', call: 'Позвонить в клинику', active: 'В работе', empty: 'Работ сейчас нет',
     gone: 'Попросите клинику прислать новую.',
     privacy: 'Данных пациентов здесь нет — только номера нарядов.', keep: 'Сохраните эту ссылку: новые наряды появятся здесь сами.',
   },
   ky: {
-    title: '{lab} үчүн наряддар', call: 'Клиникага чалуу', active: 'Иштелүүдө', done: 'Тапшырылды', empty: 'Азыр жумуш жок',
+    title: 'Клиниканын наряддары', forLab: '{lab} лабораториясы үчүн', call: 'Клиникага чалуу', active: 'Иштелүүдө', empty: 'Азыр жумуш жок',
     gone: 'Клиникадан жаңысын сураныңыз.',
     privacy: 'Бул жерде бейтаптардын маалыматы жок — наряддын номери гана.', keep: 'Бул шилтемени сактап коюңуз: жаңы наряддар ушул жерде чыгат.',
   },
 } as const
 
 /**
- * Все наряды лаборатории от одной клиники по постоянной ссылке /l#all.<секрет> (V546 бэкенда): «В работе» по сроку и «Сдано»;
+ * Все наряды лаборатории от одной клиники по постоянной ссылке /l#all.<секрет> (V546 бэкенда): «В работе» по сроку и «Отдано»;
  * нажали — тот же наряд, что по своей ссылке. Без входа и без пациентов.
  */
 export function LabBoard({ token, number }: { token: string; number: number | null }) {
@@ -63,7 +64,8 @@ export function LabBoard({ token, number }: { token: string; number: number | nu
   const row = (o: Item) => (
     <LinkRow key={o.number} lang={lang} number={o.number} work={[o.work, o.shade].filter(Boolean).join(' · ')} rework={o.rework} href={`#all.${token}/${o.number}`} onOpen={() => { place.current = window.scrollY }}
       stage={o.received ? 'SHIPPED' : STATUSES.find((s) => s === o.status) ?? 'NEW'}>
-      {!o.received && <DueBadge lang={lang} today={today} dueOn={o.dueOn} />}
+      <TalkBadge n={o.unread} lang={lang} />
+      {!o.received && <DueBadge lang={lang} today={today} dueOn={o.dueOn} dueAt={o.dueAt} />}
       {o.doctorName && <span>{o.doctorName}</span>}
       {o.makers && <span className="li-maker"><LabIcon name="user" size={14} />{o.makers}</span>}
       {o.priceSom != null && <span className="num">{somText(o.priceSom)}</span>}
@@ -71,16 +73,16 @@ export function LabBoard({ token, number }: { token: string; number: number | nu
   )
   const group = (label: string, list: Item[], fold = false) => <LabGroup lang={lang} label={label} list={list} row={row} fold={fold} />
   return (
-    <LabLink lang={lang} onLang={setLang} state={state} gone={tr('gone')} onRetry={() => void load()}>
+    <LabLink lang={lang} onLang={setLang} state={state} gone={tr('gone')} home="cabinet" onRetry={() => void load()}>
       {board && (
-        <LabPage title={tr('title', { lab: quoteClinic(board.labName) })} tab={`${board.clinicName} — ${board.labName}`} sub={<strong>{board.clinicName}</strong>}
+        <LabPage title={tr('title')} tab={`${board.clinicName} — ${board.labName}`} sub={<><strong>{board.clinicName}</strong> · {tr('forLab', { lab: labCalled(board.labName) })}</>}
           actions={board.clinicPhone && <a className="btn" href={`tel:+${board.clinicPhone}`} title={formatPhone(board.clinicPhone)}><LabIcon name="phone" size={18} />{tr('call')}</a>}>
           <div className="lab-cols">
             <div className="lab-col">
               {orders.length >= SEARCH_FROM && <LabSearch lang={lang} value={query} onChange={setQuery} />}
               {(searching ? found : active).length === 0 && <LabEmpty icon={searching ? 'search' : 'orders'} title={searching ? listText(lang)('nothing') : tr('empty')} />}
               {group(tr('active'), active)}
-              {group(tr('done'), done, !searching)}
+              {group(ownText(lang)('closed'), done, !searching)}
             </div>
             <div className="lab-col">
               <LabCabinetPromo lang={lang} />
