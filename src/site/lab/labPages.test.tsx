@@ -110,7 +110,9 @@ test('Моя страница: чего не хватает — кнопками
   const lab = fakeLab({ own: { labName: undefined }, page: { name: undefined } })
   const { user } = openLab('#/page')
   const state = within(await screen.findByRole('region', { name: 'Страница пока закрыта' }))
-  expect(state.getByText('Заполнено на 0%')).toBeInTheDocument()
+  // Часы и рассказ о себе уже вписаны, но не сохранены
+  expect(state.getByText('Заполнено на 29%')).toBeInTheDocument()
+  expect(screen.getByLabelText('Часы работы')).toHaveValue('Пн–Сб, 9:00–18:00')
   await user.click(state.getByRole('button', { name: 'адрес' }))
   expect(screen.getByLabelText('Адрес')).toHaveFocus()
   await user.click(state.getByRole('button', { name: 'Открыть страницу' }))
@@ -118,7 +120,6 @@ test('Моя страница: чего не хватает — кнопками
   expect(screen.getByLabelText(/^Название/)).toHaveFocus()
   await user.keyboard('Дент-Арт Проба')
   await choose(user, 'Город', 'Ош')
-  await user.click(screen.getByRole('button', { name: 'Взять готовый текст' }))
   expect(screen.getByLabelText('Рассказ о себе')).toHaveValue('Зуботехническая лаборатория в Оше. Клиника в любой момент видит по ссылке, что с её работой.')
   // Правки не сохранены — «Открыть страницу» сначала сохранит их
   await user.click(state.getByRole('button', { name: 'Открыть страницу' }))
@@ -126,7 +127,7 @@ test('Моя страница: чего не хватает — кнопками
   await agree(user, 'Открыть')
   expect(await toast('Страница открыта — отправьте ссылку клиникам')).toBeInTheDocument()
   expect(lab.sent.map((s) => s.what)).toEqual(['PUT page', 'PUT published'])
-  expect(lab.sent[0]!.body).toMatchObject({ name: 'Дент-Арт Проба', city: 'Ош' })
+  expect(lab.sent[0]!.body).toMatchObject({ name: 'Дент-Арт Проба', city: 'Ош', hours: 'Пн–Сб, 9:00–18:00' })
   const open = within(screen.getByRole('region', { name: 'Страница открыта' }))
   expect(open.getByRole('link', { name: /\/lab\/proba-lab$/ })).toHaveAttribute('href', `${window.location.origin}/lab/proba-lab`)
   const text = decodeURIComponent(open.getByRole('link', { name: 'Отправить в WhatsApp' }).getAttribute('href')!)

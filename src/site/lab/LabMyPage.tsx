@@ -39,8 +39,11 @@ export function LabMyPage() {
   const [problem, setProblem] = useState<SiteProblem | null>(null)
   if (!mine) return <LabPage title={tr('myPage')} sub={t('pageSub')}>{failed ? <LabEmpty icon="page" title={t('pageFailed')}><button type="button" className="btn" onClick={() => void load()}>{tr('retry')}</button></LabEmpty> : <p className="hint">{tr('loading')}</p>}</LabPage>
 
-  const form = draft ?? formOf(mine)
-  const changed = draft !== undefined && JSON.stringify(draftOf(draft)) !== JSON.stringify(draftOf(formOf(mine)))
+  // Страницу ещё не сохраняли — часы и рассказ о себе уже вписаны: поправить быстрее, чем начинать с пустого
+  const fresh = !mine.code && draft === undefined
+  const story = (city: string) => labAbout({ city: city || undefined, prices: data.own.prices }, lang)
+  const form = draft ?? (fresh ? { ...formOf(mine), hours: t('hoursPh'), about: story('') } : formOf(mine))
+  const changed = (fresh || draft !== undefined) && JSON.stringify(draftOf(form)) !== JSON.stringify(draftOf(formOf(mine)))
   const set = (part: Partial<Form>) => {
     setDraft({ ...form, ...part })
     setProblem(null)
@@ -91,10 +94,11 @@ export function LabMyPage() {
       <div className="lab-cols is-even">
         <div className="lab-col">
           <LabCard title={t('about')}>
+            {fresh && <p className="hint">{t('prefilled')}</p>}
             <form className="lab-task-form" onSubmit={(e) => void submit(e)} noValidate>
               {input('name', 80, { autoComplete: 'organization' })}
               <div className="field"><span>{t('city')}</span>
-                <Select id="lab-page-city" aria-label={t('city')} locale={lang} value={form.city} onChange={(e) => set({ city: e.target.value })}>
+                <Select id="lab-page-city" aria-label={t('city')} locale={lang} value={form.city} onChange={(e) => set({ city: e.target.value, about: form.about === story(form.city) ? story(e.target.value) : form.about })}>
                   <option value="">{t('noCity')}</option>
                   {CITIES.map((c) => <option key={c} value={c}>{cityName(c, lang)}</option>)}
                 </Select>
@@ -105,11 +109,11 @@ export function LabMyPage() {
                 <textarea id="lab-page-about" value={form.about} rows={5} maxLength={1000} placeholder={t('storyPh')} aria-invalid={error('about') ? true : undefined} onChange={(e) => set({ about: e.target.value })} />
                 {error('about') && <span className="error" role="alert">{error('about')}</span>}
               </label>
-              {!form.about.trim() && <button type="button" className="btn small lab-chip lab-start-btn" onClick={() => set({ about: labAbout({ city: form.city || undefined, prices }, lang) })}>{t('takeStory')}</button>}
+              {!form.about.trim() && <button type="button" className="btn small lab-chip lab-start-btn" onClick={() => set({ about: story(form.city) })}>{t('takeStory')}</button>}
               {input('instagram', 80, { placeholder: t('instagramPh'), autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false })}
               <p className="hint small">{t('phoneHint', { phone: formatPhone(mine.phone) })}</p>
               {problem && !problem.errors?.length && <p className="error" role="alert">{problem.detail ?? tr('failed')}</p>}
-              {changed && <LabSaveBar busy={busy} onUndo={() => { setDraft(undefined); setProblem(null) }} />}
+              {changed && <LabSaveBar busy={busy} onUndo={fresh ? undefined : () => { setDraft(undefined); setProblem(null) }} />}
             </form>
           </LabCard>
         </div>

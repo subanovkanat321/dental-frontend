@@ -126,7 +126,7 @@ function Steps() {
   const [closed, close] = useClosed('tish.lab.page-later')
   const steps: { done: boolean; href: string; icon: LabIconName; title: string; hint: string }[] = [
     { done: works.length > 0, href: '#/orders/new', icon: 'orders', title: tr('stepOrder'), hint: tr('stepOrderHint') },
-    { done: data.own.prices.length > 0, href: '#/prices', icon: 'prices', title: tr('stepPrices'), hint: tr('stepPricesHint') },
+    { done: data.own.prices.some((p) => p.priceSom != null), href: '#/prices', icon: 'prices', title: tr('stepPrices'), hint: tr('stepPricesHint') },
     { done: data.own.page != null, href: '#/page', icon: 'page', title: tr('stepPage'), hint: tr('stepPageHint') },
     { done: data.techs.length > 0, href: '#/team', icon: 'team', title: tr('stepTeam'), hint: tr('stepTeamHint') },
     { done: data.cabinet.notified, href: '#/settings', icon: 'bell', title: tr('stepNews'), hint: tr('stepNewsHint') },

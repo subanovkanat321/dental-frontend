@@ -124,7 +124,7 @@ export function LabPrices() {
           </LabEmpty>
         ) : (
           <>
-            <p className="hint">{t(data.own.prices.length === 0 ? 'taken' : 'priceHint')}</p>
+            <p className="hint">{t(data.own.prices.some((p) => p.priceSom != null) ? 'priceHint' : 'taken')}</p>
             {sections.map((section, n) => {
               const list = rows.filter((r) => r.section === section)
               const title = section || st('noSection')
