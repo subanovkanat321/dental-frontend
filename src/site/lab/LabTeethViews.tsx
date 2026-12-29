@@ -80,7 +80,7 @@ function JawStrip({ groups, work: w }: { groups: number[][]; work: DrawnWork }) 
   const id = useId().replace(/[^a-zA-Z0-9]/g, '')
   const upper = isUpperJaw(groups[0]![0]!)
   const { spans, width } = layout(groups)
-  const neck = upper ? 42.6 : 29.4
+  const { neck } = toothArt(groups[0]![0]!)
   // Линия середины коронок — для балки моста, дуги и капы
   const mid = upper ? 54 : 18
   return (
@@ -124,7 +124,7 @@ function Tooth({ id, n, at, work: { look, color, pontics }, sprite }: { id: stri
         </g>
       </g>
       {/* Уступ — по краю эмали, той же дугой, что и окрашенная коронка */}
-      {whole && !floating && <path className="lt-margin" d={`M${CX - hw} ${level(s, mid + arc)}Q${CX} ${level(s, mid - arc)} ${CX + hw} ${level(s, mid + arc)}`} />}
+      {whole && !floating && <path className="lt-margin" clipPath={`url(#t${id})`} d={`M${CX - hw} ${level(s, mid + arc)}Q${CX} ${level(s, mid - arc)} ${CX + hw} ${level(s, mid + arc)}`} />}
     </g>
   )
 }

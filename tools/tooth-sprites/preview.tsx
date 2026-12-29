@@ -12,6 +12,7 @@ import '../../src/crm.css'
 import { SurfacePicker } from '../../src/medical/SurfaceDiagram'
 import { ToothFigure, ToothLegendItem } from '../../src/medical/ToothGlyph'
 import { ToothFormula } from '../../src/medical/ToothFormula'
+import { LabTeethViews } from '../../src/site/lab/LabTeethViews'
 import { TOOTH_STATES, type Surface, type ToothState } from '../../src/medical/toothStates'
 
 const CHART: Record<number, [ToothState, Surface[]?]> = {
@@ -41,6 +42,11 @@ function Preview() {
         {[16, 26, 36, 46, 11].map((n) => <SurfacePicker key={n} number={n} value={surfaces} onChange={setSurfaces} state="CARIES" />)}
       </section>
       <p className="tooth-legend">{(Object.keys(TOOTH_STATES) as ToothState[]).map((s) => <ToothLegendItem key={s} state={s} label={TOOTH_STATES[s][0]} />)}</p>
+      {/* Работы лаборатории — «Вблизи»: тот же рисунок зуба */}
+      <section style={{ background: 'var(--card)', padding: 12, borderRadius: 12, maxWidth: 560 }}>
+        <LabTeethViews lang="ru" works={[{ work: 'Мост циркониевый', teeth: '14, 15, 16', shade: 'A2' }, { work: 'Винир', teeth: '11, 21', shade: 'BL2' },
+          { work: 'Вкладка', teeth: '36', shade: 'A3' }, { work: 'Коронка на имплант', teeth: '46', shade: 'B1' }, { work: 'Протез съёмный', teeth: '12, 11, 21, 22', shade: 'A3' }]} />
+      </section>
     </main>
   )
 }
