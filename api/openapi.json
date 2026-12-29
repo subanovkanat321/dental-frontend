@@ -10356,6 +10356,43 @@
         }
       }
     },
+    "/web/l/team/{id}/payouts" : {
+      "post" : {
+        "tags" : [ "lab-team-controller" ],
+        "operationId" : "payout",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabTeamViewsPayoutDraft"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabTeamViewsTechPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/l/team/{id}/pay" : {
       "post" : {
         "tags" : [ "lab-team-controller" ],
@@ -37168,6 +37205,41 @@
         }
       }
     },
+    "/web/l/team/{id}/payouts/{payout}" : {
+      "delete" : {
+        "tags" : [ "lab-team-controller" ],
+        "operationId" : "removePayout",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "payout",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabTeamViewsTechPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/l/prices/{id}/own" : {
       "delete" : {
         "tags" : [ "lab-money-controller" ],
@@ -49124,6 +49196,10 @@
           },
           "seesMoney" : {
             "type" : "boolean"
+          },
+          "salarySom" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },
@@ -49176,6 +49252,10 @@
           },
           "seesMoney" : {
             "type" : "boolean"
+          },
+          "salarySom" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         },
         "required" : [ "done", "dueSom", "id", "inTime", "name", "noRate", "notified", "open", "overdue", "proposed", "role", "seesMoney" ]
@@ -49217,9 +49297,27 @@
           "som" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "PIECE", "SALARY", "ADVANCE", "BONUS" ]
+          },
+          "month" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "advanceSom" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         },
-        "required" : [ "paidAt", "som", "tasks" ]
+        "required" : [ "advanceSom", "kind", "paidAt", "som", "tasks" ]
       },
       "LabTeamViewsRate" : {
         "properties" : {
@@ -49388,13 +49486,49 @@
             "items" : {
               "$ref" : "#/components/schemas/LabTeamViewsRate"
             }
+          },
+          "advanceSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "salaryMonths" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
           }
         },
-        "required" : [ "payouts", "rates", "stats", "tasks", "tech" ]
+        "required" : [ "advanceSom", "payouts", "rates", "salaryMonths", "stats", "tasks", "tech" ]
+      },
+      "LabTeamViewsPayoutDraft" : {
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "SALARY", "ADVANCE", "BONUS" ]
+          },
+          "som" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "month" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "advanceSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }
       },
       "LabTeamViewsPay" : {
         "properties" : {
           "som" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "advanceSom" : {
             "type" : "integer",
             "format" : "int64"
           }
@@ -49684,6 +49818,10 @@
             "type" : "integer",
             "format" : "int64"
           },
+          "advanceSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
           "payouts" : {
             "type" : "array",
             "items" : {
@@ -49694,7 +49832,7 @@
             "$ref" : "#/components/schemas/LabTeamViewsStats"
           }
         },
-        "required" : [ "earnedSom", "free", "labs", "payouts", "stats", "tasks" ]
+        "required" : [ "advanceSom", "earnedSom", "free", "labs", "payouts", "stats", "tasks" ]
       },
       "LabFileViewsFile" : {
         "properties" : {

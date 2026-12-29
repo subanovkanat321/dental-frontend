@@ -39,7 +39,7 @@ export function TaskText({ task, lang, title }: { task: LabTask; lang: LinkLang;
       )}
       <span className="lab-board-work">{task.operation ? `${task.operation} · ${task.work}` : task.work}</span>
       <span className="hint">
-        {[task.proposed ? tr('unitsN', { n: task.units }) : task.amountSom == null ? money && tr('noSum') : task.units > 1 ? `${task.units} × ${somText(task.rateSom!)} = ${somText(task.amountSom)}` : somText(task.amountSom),
+        {[task.proposed ? tr('unitsN', { n: task.units }) : task.amountSom == null ? money && task.kind !== 'DELIVERY' && tr('noSum') : task.units > 1 ? `${task.units} × ${somText(task.rateSom!)} = ${somText(task.amountSom)}` : somText(task.amountSom),
           task.dueOn && tr('dueBy', { date: dayText(lang, task.dueOn) })].filter(Boolean).join(' · ')}
         {late && <span className="error"> · {tr('late')}</span>}
         {time && ` · ${time}`}

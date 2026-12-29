@@ -18,7 +18,7 @@ const technician = { technician: true, team: false }
 const nobody = { labName: undefined }
 
 /** Страница техника у руководителя. */
-const techPage = (over: Partial<Schemas['LabTeamViewsTechPage']> = {}): Schemas['LabTeamViewsTechPage'] => ({ tech: labTech(), tasks: [], payouts: [], stats: labStats(), rates: [], ...over })
+const techPage = (over: Partial<Schemas['LabTeamViewsTechPage']> = {}): Schemas['LabTeamViewsTechPage'] => ({ tech: labTech(), tasks: [], payouts: [], stats: labStats(), rates: [], advanceSom: 0, salaryMonths: [], ...over })
 
 test('Техник: сразу «Мои задания», начал прямо в списке, сдал — и снова список; за что начислено — в «Заработке»', async () => {
   const lab = fakeLab({ cabinet: technician, own: nobody, mine: { name: 'Азамат', tasks: [labTask()] } })
@@ -128,7 +128,7 @@ test('Техников ещё нет: из заказа — в раздел «Т
   await user.type(screen.getByLabelText('Телефон'), '0700 000 982')
   await user.click(screen.getByRole('button', { name: 'Сохранить' }))
   expect(await screen.findByRole('heading', { level: 1, name: 'Азамат' })).toBeInTheDocument()
-  expect(sent).toEqual({ name: 'Азамат', phone: '0700000982', role: 'TECHNICIAN', seesMoney: false })
+  expect(sent).toEqual({ name: 'Азамат', phone: '0700000982', role: 'TECHNICIAN', seesMoney: false, salarySom: 0 })
   // Ещё не входил — приглашение в WhatsApp на его номер, без данных нарядов
   const invite = decodeURIComponent((await screen.findByRole('link', { name: 'Пригласить в WhatsApp' })).getAttribute('href')!)
   expect(invite).toContain('996700000982')
@@ -154,7 +154,7 @@ test('Выплата: отправляем увиденную сумму; изм
   await user.click(await screen.findByRole('button', { name: /^Выплатить 1\s200 сом$/ }))
   await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Выплатить' }))
   expect(await screen.findByRole('alert')).toHaveTextContent('Сумма изменилась')
-  expect(sent).toEqual({ som: 1200 })
+  expect(sent).toEqual({ som: 1200, advanceSom: 0 })
   expect(await screen.findByRole('button', { name: /^Выплатить 1\s500 сом$/ })).toBeInTheDocument()
 })
 
