@@ -7,7 +7,7 @@ import { dateOf } from '../../lib/time'
 import { resizePhoto } from '../../medical/thumb'
 import { linkDayText } from '../linkPage'
 import { PhotoLightbox } from '../PhotoLightbox'
-import { getJson, sendSite, type SiteProblem } from '../web'
+import { getJson, patchJson, sendSite, type SiteProblem } from '../web'
 import { useLab } from './labContext'
 import { fileText, MAX_BYTES, sizeText, suits } from './labFileTexts'
 import { teethText } from './labTeethTexts'
@@ -22,10 +22,10 @@ type LabFile = Files['files'][number]
 
 /**
  * «Фото и файлы» заказа: снимок работы с этапа, скан, PDF. path — заказ или задание техника (/web/l/own/orders/9, /web/l/my/5/12,
- * /web/l/tasks/7): список у них общий, кто что может удалить — говорит сервер. Фото с телефона ужимаем, файл уходит как есть.
+ * /web/l/tasks/7): список у них общий, кто что может удалить и что видит клиника — говорит сервер. Фото с телефона ужимаем, файл уходит как есть.
  */
 export function LabFiles({ path }: { path: string }) {
-  const { lang, tr, toast } = useLab()
+  const { lang, tr, toast, lab } = useLab()
   const t = fileText(lang)
   const [{ files, max }, setFiles] = useState<Files>({ files: [], max: Infinity })
   const [loading, setLoading] = useState<{ n: number; all: number } | null>(null)
@@ -39,13 +39,15 @@ export function LabFiles({ path }: { path: string }) {
   }, [path])
   const photos = files.filter((f) => f.photo)
   const shown = open == null ? undefined : photos[open]
-  const by = (f: LabFile) => [f.stage, f.tech ?? t('owner'), linkDayText(lang, dateOf(f.at))].filter(Boolean).join(' · ')
+  const by = (f: LabFile) => [f.stage, f.clinic === 'FROM' ? t('fromClinic') : f.tech ?? t('owner'), linkDayText(lang, dateOf(f.at)), (f.clinic === 'SHOWN' || f.clinic === 'SENT') && t('seen')].filter(Boolean).join(' · ')
   const failed = (status: number, problem: SiteProblem | null) => toast({ bad: true, text: status === 0 ? tr('noData') : problem?.errors?.[0]?.message ?? problem?.detail ?? tr('failed') })
   const add = async (e: ChangeEvent<HTMLInputElement>, photo: boolean) => {
     const picked = [...e.target.files ?? []]
     e.target.value = ''
     const wrong = (text: string) => toast({ bad: true, text })
-    let count = files.length
+    // Присланное клиникой место лаборатории не занимает
+    const own = (list: LabFile[]) => list.filter((f) => f.clinic !== 'FROM').length
+    let count = own(files)
     for (const [i, file] of picked.entries()) {
       if (count >= max) {
         wrong(t('tooMany', { max }))
@@ -64,7 +66,7 @@ export function LabFiles({ path }: { path: string }) {
         failed(status, problem)
         break
       }
-      count = data.files.length
+      count = own(data.files)
       setFiles(data)
     }
     setLoading(null)
@@ -76,6 +78,13 @@ export function LabFiles({ path }: { path: string }) {
     if (status === 204) setFiles((was) => ({ ...was, files: was.files.filter((x) => x.id !== f.id) }))
     else failed(status, problem)
   }
+  const share = async (f: LabFile) => {
+    const shared = f.clinic === 'HIDDEN'
+    const { status, problem } = await patchJson(f.url, { shared })
+    if (status >= 200 && status < 300) setFiles((was) => ({ ...was, files: was.files.map((x) => x.id === f.id ? { ...x, clinic: shared ? 'SHOWN' : 'HIDDEN' } : x) }))
+    else failed(status, problem)
+  }
+  const canShare = (f: LabFile) => f.clinic === 'SHOWN' || f.clinic === 'HIDDEN'
   const pick = (icon: LabIconName, label: string, photo: boolean) => (
     <label className={loading ? 'btn is-off' : 'btn'}>
       <LabIcon name={icon} size={20} />{label}
@@ -89,7 +98,8 @@ export function LabFiles({ path }: { path: string }) {
           {photos.map((f, i) => (
             <li key={f.id}>
               <button type="button" aria-label={`${t('photoN', { n: i + 1 })}: ${by(f)}`} onClick={() => setOpen(i)}><img src={f.url} alt="" loading="lazy" /></button>
-              <span>{f.stage ?? f.tech ?? linkDayText(lang, dateOf(f.at))}</span>
+              <span>{f.clinic === 'FROM' ? t('fromClinic') : f.stage ?? f.tech ?? linkDayText(lang, dateOf(f.at))}</span>
+              {(f.clinic === 'SHOWN' || f.clinic === 'SENT') && <span className="is-seen">{t('seen')}</span>}
             </li>
           ))}
         </ul>
@@ -100,6 +110,7 @@ export function LabFiles({ path }: { path: string }) {
             <li key={f.id}>
               <a href={f.url} download={f.name}><LabIcon name="doc" /><span><strong>{f.name}</strong><small>{sizeText(lang, f.bytes)} · {by(f)}</small></span></a>
               {/\.(stl|ply)$/i.test(f.name) && <button type="button" className="btn small lab-see3d" aria-label={teethText(lang)('open3dN', { name: f.name })} onClick={() => setScan(f)}>{teethText(lang)('open3d')}</button>}
+              {canShare(f) && <button type="button" className="btn small" aria-label={t(f.clinic === 'SHOWN' ? 'hideN' : 'showN', { name: f.name })} onClick={() => void share(f)}>{t(f.clinic === 'SHOWN' ? 'hide' : 'show')}</button>}
               {f.removable && <button type="button" className="lab-iconbtn" aria-label={t('removeN', { name: f.name })} onClick={() => void remove(f)}><LabIcon name="trash" /></button>}
             </li>
           ))}
@@ -107,11 +118,11 @@ export function LabFiles({ path }: { path: string }) {
       )}
       <div className="lab-fileadd">{pick('image', t('photo'), true)}{pick('doc', t('file'), false)}</div>
       {loading && <p className="hint" role="status">{t('uploading', loading)}</p>}
-      <p className="hint small">{t('rule')} {t('kinds')}</p>
+      <p className="hint small">{t(lab ? 'rule' : 'ruleTech')} {t('kinds')}</p>
       {scan && <Suspense fallback={null}><LabStl lang={lang} url={scan.url} name={scan.name} onClose={() => setScan(null)} /></Suspense>}
       {shown && open != null && (
         <PhotoLightbox photos={photos.map((f) => ({ id: f.id, url: f.url, caption: by(f) }))} index={open} onIndex={setOpen} onClose={() => setOpen(null)} lang={lang}
-          actions={shown.removable && <button type="button" onClick={() => void remove(shown)}>{t('remove')}</button>} />
+          actions={<>{canShare(shown) && <button type="button" onClick={() => void share(shown)}>{t(shown.clinic === 'SHOWN' ? 'hide' : 'show')}</button>}{shown.removable && <button type="button" onClick={() => void remove(shown)}>{t('remove')}</button>}</>} />
       )}
     </LabCard>
   )

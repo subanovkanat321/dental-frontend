@@ -25,6 +25,8 @@ export function LabHome() {
   const ready = works.filter((w) => w.stage === 'DONE')
   // Этапы дошли до примерки или кончились, а клиника ещё не знает
   const tell = works.filter(toTell)
+  // Клиника спросила — работа может стоять, пока ей не ответят
+  const asked = works.filter((w) => w.unread > 0)
   const debtors = data.own.clients.filter((c) => c.dueSom > 0).sort((a, b) => b.dueSom - a.dueSom)
   const busyTechs = [...data.techs].sort((a, b) => b.open - a.open)
   const most = Math.max(1, ...busyTechs.map((t) => t.open))
@@ -47,11 +49,12 @@ export function LabHome() {
       )}
       <div className="lab-cols">
         <div className="lab-col">
+          {asked.length > 0 && <LabCard title={tr('askedTitle')} count={asked.length}>{list(asked)}</LabCard>}
           {fresh.length > 0 && <LabCard title={tr('freshTitle')} count={fresh.length} more={fresh.length > SHOWN ? { href: ordersHref({ show: 'NEW' }), label: tr('allOrders') } : undefined}>{list(fresh)}</LabCard>}
           {tell.length > 0 && <LabCard title={stageText(lang)('ready')} count={tell.length} className="is-ready">{list(tell)}</LabCard>}
           {urgent.length > 0 && <LabCard title={tr('urgent')} count={urgent.length} hint={tr('urgentHint')} more={{ href: '#/orders', label: tr('allOrders') }}>{list(urgent)}</LabCard>}
           {ready.length > 0 && <LabCard title={tr('readyTitle')} count={ready.length} more={ready.length > SHOWN ? { href: ordersHref({ show: 'DONE' }), label: tr('allOrders') } : undefined}>{list(ready)}</LabCard>}
-          {!empty && urgent.length + fresh.length + ready.length + tell.length === 0 && (
+          {!empty && urgent.length + fresh.length + ready.length + tell.length + asked.length === 0 && (
             <LabCard title={tr('tileWorking')} count={active.length} more={{ href: '#/orders', label: tr('allOrders') }}>{active.length > 0 ? list(active) : <p className="hint">{tr('heroCalm')}</p>}</LabCard>
           )}
         </div>

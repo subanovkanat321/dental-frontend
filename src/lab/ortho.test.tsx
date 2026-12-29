@@ -24,7 +24,7 @@ const price = (name: string, priceSom?: number, per: LabPrice['per'] = 'JAW', se
 const prices = [price('Пластинка с винтом', 4500), price('Коронка циркониевая', 9000, 'UNIT', 'Керамика'), price('Дистализатор', 8000, 'WORK', 'Ортодонтия'), price('Капа ночная', 2500, 'WORK'), price('Модель', 500)]
 const order: Order = {
   id: 60, patientId: 10, patientName: 'Бакыт Тестов', doctorId: 1, doctorName: 'Айгерим Садыкова', labId: 5, labName: 'Дент-Арт Проба', kind: 'ORTHO', kindNote: 'Пластинка съёмная, верх, винт',
-  work: 'Пластинка съёмная', shade: 'розовый', sentOn: '2026-11-02', dueOn: '2026-11-18', dueAt: '15:00:00', status: 'SENT', reworkCount: 0, overdue: false, paid: false, canMoney: true, canDelete: true,
+  work: 'Пластинка съёмная', shade: 'розовый', sentOn: '2026-11-02', dueOn: '2026-11-18', dueAt: '15:00:00', status: 'SENT', reworkCount: 0, unread: 0, overdue: false, paid: false, canMoney: true, canDelete: true,
   createdAt: '2026-11-02T05:00:00Z', number: 12, patientCode: 'П-0012', quantity: 1, linkUrl: 'https://tish.kg/l#secret',
   works: [{ kind: 'ORTHO', kindNote: 'Пластинка съёмная, верх, винт', shade: 'розовый', quantity: 1, work: 'Пластинка съёмная' }],
 }

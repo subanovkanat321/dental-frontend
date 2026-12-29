@@ -1,6 +1,9 @@
 import { useState } from 'react'
 
 import { Capsule } from '../../layout/Capsule'
+import { LabTalk } from '../../labtalk/LabTalk'
+import { siteTalk } from '../../labtalk/labTalkIo'
+import { talkText } from '../../labtalk/labTalkTexts'
 import { ask } from '../../lib/confirm'
 import { whatsappUrl } from '../../lib/texts'
 import { dateOf, somText } from '../../lib/time'
@@ -47,7 +50,7 @@ export function LabNewOrder({ query, was }: { query?: URLSearchParams; was?: Own
 
 /** Карточка своего заказа: слева — состояние, кто делает и сама работа; справа — сообщение клинике, деньги и редкие действия. */
 export function OwnOrderPage({ id, edit }: { id: number; edit: boolean }) {
-  const { lang, tr, data, works, act, move, busy, today, go } = useLab()
+  const { lang, tr, data, works, act, move, busy, today, go, reload } = useLab()
   const own = ownText(lang)
   const [paying, setPaying] = useState(false)
   const [returning, setReturning] = useState(false)
@@ -86,6 +89,10 @@ export function OwnOrderPage({ id, edit }: { id: number; edit: boolean }) {
             <a className={told ? 'btn' : 'btn primary is-wa'} href={whatsappUrl(client.phone, message)} target="_blank" rel="noopener noreferrer" onClick={() => void move(w, o.status, true)}>
               <LabIcon name="whatsapp" size={18} />{own(told ? 'again' : 'send')}</a>
             <p className="hint small">{o.told && o.toldAt ? own('told', { status: own(o.told as OwnStatus), date: linkDayText(lang, dateOf(o.toldAt)) }) : own('notTold')}</p>
+          </LabCard>
+          <LabCard title={talkText(lang)('title')} className="is-talk">
+            <LabTalk io={siteTalk(`${path}/messages`)} lang={lang} side="lab" onRead={() => void reload()}
+              tell={client.url && whatsappUrl(client.phone, talkText(lang)('told', { n: o.number, url: client.url }))} />
           </LabCard>
           <LabCard title={tr('payment')} className="is-pay">
             {o.priceSom ? (

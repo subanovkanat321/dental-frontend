@@ -10,7 +10,7 @@ import { LabIncoming } from './LabIncoming'
 
 type Incoming = Schemas['LabClientViewsIncoming']
 
-const order: Schemas['LabClientViewsClientOrder'] = { number: 4, work: 'Коронка', paidSom: 0, paid: false, priceSom: 6000, status: 'DONE', statusAt: '2026-11-10T05:00:00Z', mark: 'К-12', works: [{ work: 'Коронка', teeth: '36' }] }
+const order: Schemas['LabClientViewsClientOrder'] = { number: 4, work: 'Коронка', paidSom: 0, paid: false, unread: 0, priceSom: 6000, status: 'DONE', statusAt: '2026-11-10T05:00:00Z', mark: 'К-12', works: [{ work: 'Коронка', teeth: '36' }] }
 const incoming = (more: Partial<Incoming> = {}): Incoming => ({ id: 7, labName: 'Дент-Арт Проба', clientName: 'Улыбка', joined: false, at: '2026-11-10T05:00:00Z', orders: [order], ...more })
 
 test('Лаборатория записала заказ: «Да, наша» — и заказы видны с состоянием', async () => {

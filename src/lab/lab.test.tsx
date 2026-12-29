@@ -9,6 +9,7 @@ import { readDeepLink } from '../lib/deepLink'
 import { addDays, todayIn } from '../lib/time'
 import { appointment, findSubs, me, renderApp } from '../test/fixtures'
 import { server } from '../test/server'
+import { talkHandlers, talkMessage } from '../test/lab'
 import { waitForSlow } from '../test/wait'
 import { choose } from '../test/select'
 import { LabOrderDialog } from './LabOrderDialog'
@@ -25,7 +26,7 @@ afterEach(() => {
 const lab: Schemas['LabView'] = { id: 5, name: 'Дент-Лаб', phone: '996555111222', archived: false, boardLink: false, notified: false }
 const base = {
   patientId: 10, patientName: 'Бакыт Тестов', doctorId: 1, doctorName: 'Айгерим Садыкова', labId: 5, labName: 'Дент-Лаб', labPhone: '996555111222',
-  kind: 'CROWN', teeth: '36', work: 'Коронка 36', sentOn: '2026-11-04', dueOn: '2026-11-14', status: 'SENT', reworkCount: 0, overdue: false,
+  kind: 'CROWN', teeth: '36', work: 'Коронка 36', sentOn: '2026-11-04', dueOn: '2026-11-14', status: 'SENT', reworkCount: 0, unread: 0, overdue: false,
   priceSom: 4500, paid: false, canMoney: true, canDelete: true, createdAt: '2026-11-04T05:00:00Z', number: 7, patientCode: 'П-0007',
   works: [] as Order['works'],
 } as const satisfies Partial<Order>
@@ -624,14 +625,13 @@ test('карточка пациента: у блока «Лаборатория�
 
 test('карточка наряда: отметки лаборатории и «Записать расход» — сумма подставлена, её можно поправить, уходит с оплатой', async () => {
   const calls = backend([])
-  const marked: Order = { ...late, labStatus: 'DONE', labDueOn: '2026-11-13', labPriceSom: 4300, labComment: 'Цвет подобрали по фото',
+  const marked: Order = { ...late, labStatus: 'DONE', labDueOn: '2026-11-13', labPriceSom: 4300,
     labAt: '2026-11-11T05:20:00Z', linkExpiresAt: '2027-01-10T00:00:00Z' }
   renderDialog(<LabOrderDialog me={me} order={marked} onClose={() => {}} />)
   const dialog = await screen.findByRole('dialog', { name: 'Заказ: Коронка 36' })
   const marks = within(dialog).getByRole('region', { name: 'От лаборатории' })
   expect(marks).toHaveTextContent('Наряд № 7 · П-0007')
   expect(marks).toHaveTextContent('Лаборатория: Готово · готово к 13 нояб · 4 300 сом')
-  expect(marks).toHaveTextContent('«Цвет подобрали по фото»')
   await userEvent.click(within(marks).getByRole('button', { name: /^Записать расход/ }))
   const pay = await screen.findByRole('dialog', { name: 'Записать расход' })
   const sum = within(pay).getByLabelText('Сумма за работу, сом')
@@ -643,6 +643,21 @@ test('карточка наряда: отметки лаборатории и «
   await waitForSlow(() => expect(calls).toContainEqual({ path: 'pay 1', body: { expense: true, priceSom: 4200 } }))
   // Заказ не пересохранялся: «Записать» не всплыло в форму наряда
   expect(calls.find((c) => c.path === 'create')).toBeUndefined()
+})
+
+test('карточка наряда: лаборатория написала — переписка открыта сразу; отвечаем здесь же, заказ при этом не сохраняется', async () => {
+  const calls = backend([])
+  const state = { talk: { messages: [talkMessage(1, 'Цвет точно A2?')], told: false }, sent: [] as { what: string; body: unknown }[] }
+  server.use(...talkHandlers('*/api/lab-orders/:id/messages', state))
+  renderDialog(<LabOrderDialog me={me} order={{ ...late, unread: 1 }} onClose={() => {}} />)
+  const talk = within(await screen.findByRole('region', { name: 'Переписка с лабораторией' }))
+  expect(await talk.findByText('Цвет точно A2?')).toBeInTheDocument()
+  await userEvent.type(talk.getByLabelText('Сообщение'), 'Да, A2')
+  await userEvent.click(talk.getByRole('button', { name: 'Отправить' }))
+  await waitForSlow(() => expect(state.sent).toEqual([{ what: 'POST /api/lab-orders/1/messages', body: { text: 'Да, A2' } }]))
+  // У лаборатории бот не подключён
+  expect(await talk.findByRole('link', { name: 'Сообщить в WhatsApp' })).toHaveAttribute('href', expect.stringContaining('996555111222'))
+  expect(calls.filter((c) => c.path !== 'pay 1')).toEqual([])
 })
 
 test('новый наряд: комментарий для лаборатории, пол/возраст и телефон врача уходят в заказ; по умолчанию о пациенте — ничего', async () => {

@@ -46,7 +46,7 @@ const paid = (id: number, extra: Partial<Schemas['ExpensesExpense']> = {}): Sche
   ({ id, amountSom: 2700, category: 'Зуботехническая лаборатория', comment: '24 зуба м.к', repeatMonthly: false, fromCash: false, ...extra })
 const work = (id: number, teeth: string, extra: Partial<Schemas['LabOrderView']> = {}): Schemas['LabOrderView'] => ({
   id, patientId: 10, patientName: 'Бакыт Тестов', doctorId: 1, doctorName: 'Айгерим Садыкова', kind: 'CROWN', teeth, work: `Коронка ${teeth}`,
-  sentOn: '2026-11-04', dueOn: '2026-11-14', status: 'SENT', reworkCount: 0, overdue: false, paid: false, canMoney: true, canDelete: true,
+  sentOn: '2026-11-04', dueOn: '2026-11-14', status: 'SENT', reworkCount: 0, unread: 0, overdue: false, paid: false, canMoney: true, canDelete: true,
   createdAt: '2026-11-04T05:00:00Z', number: id, patientCode: 'П-0001', works: [{ kind: 'CROWN', teeth, quantity: 1, work: `Коронка ${teeth}` }], ...extra,
 })
 

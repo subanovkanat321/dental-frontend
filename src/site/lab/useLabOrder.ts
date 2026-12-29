@@ -15,7 +15,6 @@ export function useLabOrder(path: string | null, lang: LinkLang) {
   const [state, setState] = useState<'loading' | 'ok' | 'gone' | 'offline'>(path ? 'loading' : 'gone')
   const [due, setDue] = useState('')
   const [price, setPrice] = useState('')
-  const [comment, setComment] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
@@ -24,7 +23,6 @@ export function useLabOrder(path: string | null, lang: LinkLang) {
     setPage(data)
     setDue(data.labDueOn ?? '')
     setPrice(data.priceSom == null ? '' : String(data.priceSom))
-    setComment(data.comment ?? '')
   }, [])
 
   const load = useCallback((from: string) => getJson<OrderPage>(from).then(({ status, data }) => {
@@ -35,14 +33,14 @@ export function useLabOrder(path: string | null, lang: LinkLang) {
 
   const priceValue = price === '' ? null : Number(price)
 
-  /** Все отметки разом: сервер хранит их вместе. Без status — только срок, сумма и комментарий. */
+  /** Все отметки разом: сервер хранит их вместе. Без status — только срок и сумма. Слова клинике — в переписке, прежний комментарий не трогаем. */
   const save = async (status?: OwnStatus): Promise<boolean> => {
     if (!page || !path) return false
     setBusy(true)
     setError(null)
     setSaved(false)
     const { status: code, data, problem } = await patchJson<OrderPage>(path, {
-      status: status ?? null, dueOn: due || null, priceSom: priceValue, comment: comment.trim() || null,
+      status: status ?? null, dueOn: due || null, priceSom: priceValue, comment: page.comment ?? null,
     })
     setBusy(false)
     if (data) {
@@ -58,5 +56,5 @@ export function useLabOrder(path: string | null, lang: LinkLang) {
     return false
   }
 
-  return { page, state, due, setDue, price, setPrice, comment, setComment, busy, error, saved, retry: () => { if (path) void load(path) }, save }
+  return { path, page, state, due, setDue, price, setPrice, busy, error, saved, retry: () => { if (path) void load(path) }, save }
 }

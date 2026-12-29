@@ -1,6 +1,7 @@
 import './labApp.css'
 import type { ReactNode } from 'react'
 
+import { ConfirmHost } from '../../layout/Confirm'
 import { LangSwitch } from '../LangSwitch'
 import type { LinkLang } from '../linkPage'
 import { appText } from './labAppTexts'
@@ -35,6 +36,7 @@ export function LabLink({ lang, onLang, state, gone, home = 'site', onRetry, chi
         {state === 'offline' && <div role="alert"><LabEmpty icon="refresh" title={tr('noNet')} hint={tr('noNetHint')}><button type="button" className="btn primary" onClick={onRetry}>{tr('retry')}</button></LabEmpty></div>}
         {state === 'ok' && children}
       </main>
+      <ConfirmHost />
     </div>
   )
 }
@@ -46,7 +48,7 @@ export function LabCabinetPromo({ lang }: { lang: LinkLang }) {
 }
 
 /** Работа строкой: что, в каком состоянии, срок и деньги. href — есть что открыть: у лаборатории это наряд, клинике хватает строки. */
-export function LinkRow({ lang, number, work, rework, stage, href, onOpen, children }: { lang: LinkLang; number: number; work: ReactNode; rework?: boolean; stage: Stage; href?: string; onOpen?: () => void; children: ReactNode }) {
+export function LinkRow({ lang, number, work, rework, stage, href, onOpen, below, children }: { lang: LinkLang; number: number; work: ReactNode; rework?: boolean; stage: Stage; href?: string; onOpen?: () => void; below?: ReactNode; children: ReactNode }) {
   const inside = (
     <>
       <span className="li-n num">№ {number}</span>
@@ -55,5 +57,5 @@ export function LinkRow({ lang, number, work, rework, stage, href, onOpen, child
       <StageBadge lang={lang} stage={stage} />
     </>
   )
-  return <li className="lab-item is-closed">{href ? <a className="lab-item-link" href={href} onClick={onOpen}>{inside}</a> : <div className="lab-item-link">{inside}</div>}</li>
+  return <li className="lab-item is-closed">{href ? <a className="lab-item-link" href={href} onClick={onOpen}>{inside}</a> : <div className="lab-item-link">{inside}</div>}{below}</li>
 }

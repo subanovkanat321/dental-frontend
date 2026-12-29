@@ -39,6 +39,8 @@ export type Work = {
   /** Этапы работы (V566 бэкенда): где она сейчас и сколько уже готово; нет — раздают руками */
   steps?: Schemas['LabStepViewsSteps']
   priceSom?: number
+  /** Сообщения клиники, которые ещё не открывали */
+  unread: number
   /** Свой заказ: оплата и сообщение клинике */
   own?: OwnOrder
   /** Наряд клиники Tish: номер лаборатории в той клинике */
@@ -56,12 +58,12 @@ export function allWorks(cabinet: Cabinet, own: Own): Work[] {
   const names = new Map(own.clients.map((c) => [c.id, c.name]))
   const mine = own.orders.filter((o) => names.has(o.clientId)).map((o): Work => ({
     key: `own-${o.id}`, number: o.number, clinicKey: `own-${o.clientId}`, clinic: names.get(o.clientId)!, clinicHref: ownClinicHref(o.clientId), href: ownOrderHref(o.id),
-    work: workLine(o), brief: workBrief(o), dueOn: o.dueOn, dueAt: o.dueAt, stage: o.status, rework: o.rework, makers: o.makers, steps: o.steps, priceSom: o.priceSom, own: o,
+    work: workLine(o), brief: workBrief(o), dueOn: o.dueOn, dueAt: o.dueAt, stage: o.status, rework: o.rework, makers: o.makers, steps: o.steps, priceSom: o.priceSom, unread: o.unread, own: o,
   }))
   const tish = cabinet.clinics.flatMap(({ labId, board }) => board.orders.map((o): Work => ({
     brief: [o.work, o.shade].filter(Boolean).join(' · '),
     key: `tish-${labId}-${o.number}`, number: o.number, clinicKey: `tish-${labId}`, clinic: board.clinicName, clinicHref: tishClinicHref(labId), href: tishOrderHref(labId, o.number),
-    work: [o.work, o.shade].filter(Boolean).join(' · '), doctor: o.doctorName, dueOn: o.dueOn, dueAt: o.dueAt, rework: o.rework, makers: o.makers, steps: o.steps, priceSom: o.priceSom, labId,
+    work: [o.work, o.shade].filter(Boolean).join(' · '), doctor: o.doctorName, dueOn: o.dueOn, dueAt: o.dueAt, rework: o.rework, makers: o.makers, steps: o.steps, priceSom: o.priceSom, unread: o.unread, labId,
     // Клиника получила работу — для лаборатории она отдана, что бы ни стояло в отметке
     stage: o.received ? 'SHIPPED' : STATUSES.find((s) => s === o.status) ?? 'NEW',
   })))

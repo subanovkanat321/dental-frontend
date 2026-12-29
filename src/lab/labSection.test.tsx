@@ -24,7 +24,7 @@ const lab = (id: number, name: string, extra: Partial<Schemas['LabView']> = {}):
   ({ id, name, phone: `99655511122${id}`, archived: false, boardLink: false, notified: false, ...extra })
 const crown: Order = {
   id: 9, patientId: 10, patientName: 'Бакыт Тестов', doctorId: 1, doctorName: 'Айгерим Садыкова', kind: 'CROWN', teeth: '36', work: 'Коронка 36',
-  sentOn: '2026-11-04', dueOn: '2026-11-14', status: 'SENT', reworkCount: 0, overdue: false, paid: false, canMoney: true, canDelete: true,
+  sentOn: '2026-11-04', dueOn: '2026-11-14', status: 'SENT', reworkCount: 0, unread: 0, overdue: false, paid: false, canMoney: true, canDelete: true,
   createdAt: '2026-11-04T05:00:00Z', number: 9, patientCode: 'П-0009', works: [{ kind: 'CROWN', teeth: '36', quantity: 1, work: 'Коронка 36' }],
 }
 const spent = (id: number, extra: Partial<Expense> = {}): Expense => ({

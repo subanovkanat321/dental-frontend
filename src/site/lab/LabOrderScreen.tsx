@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react'
 
+import { LabTalk } from '../../labtalk/LabTalk'
+import { siteTalk } from '../../labtalk/labTalkIo'
+import { talkText } from '../../labtalk/labTalkTexts'
 import { dateOf, formatPhone, timeOf, todayIn } from '../../lib/time'
 import { linkDayText, type LinkLang } from '../linkPage'
 import { appText } from './labAppTexts'
@@ -16,17 +19,19 @@ import { LabWork } from './LabWork'
 import type { OrderPage, useLabOrder } from './useLabOrder'
 
 /**
- * Наряд клиники Tish — один экран и по ссылке из WhatsApp, и в кабинете: слева шаги, кто делает и что сделать, справа срок, сумма и комментарий.
+ * Наряд клиники Tish — один экран и по ссылке из WhatsApp, и в кабинете: слева шаги, кто делает и что сделать, справа срок, сумма и переписка.
  * Пациента здесь нет — только код наряда. Статус сохраняется сразу, остальное — «Сохранить». Работу и сроки клиники лаборатория не
  * меняет; отменённый наряд — только слова об отмене, установленный — только чтение.
  */
-export function LabOrderScreen({ page, order, lang, back, clinicHref, blankHref, onSaved, steps, team, files, children }: {
+export function LabOrderScreen({ page, order, lang, back, clinicHref, blankHref, onSaved, onRead, steps, team, files, children }: {
   page: OrderPage; order: ReturnType<typeof useLabOrder>; lang: LinkLang; back?: { href: string; label: string }
   /** Кабинет: клиника — ссылкой на её страницу */
   clinicHref?: string
   /** Кабинет: бланк наряда с QR */
   blankHref?: string
   onSaved?: (status?: OwnStatus) => void
+  /** Прочитали сообщение клиники */
+  onRead?: () => void
   /** Кабинет: этапы работы подсказывают следующий шаг */
   steps?: Work['steps']
   /** Кабинет: кто из техников делает */
@@ -66,6 +71,7 @@ export function LabOrderScreen({ page, order, lang, back, clinicHref, blankHref,
           <div className="lab-col">
             <LabOrderForm order={{ ...order, save }} lang={lang} />
             {page.updatedAt && <p className="hint small">{ot('updated', { when: `${linkDayText(lang, dateOf(page.updatedAt))}, ${timeOf(page.updatedAt)}` })}</p>}
+            {order.path && <LabCard title={talkText(lang)('title')} className="is-talk"><LabTalk io={siteTalk(`${order.path}/messages`)} lang={lang} side="lab" onRead={onRead} /></LabCard>}
             {children}
           </div>
         </div>

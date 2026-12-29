@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import type { Schemas } from '../../api/client'
+import { TalkBadge } from '../../labtalk/LabTalk'
 import { labCalled } from '../../lib/clinicName'
 import { formatPhone, somText, todayIn } from '../../lib/time'
 import { translator } from '../linkPage'
@@ -63,6 +64,7 @@ export function LabBoard({ token, number }: { token: string; number: number | nu
   const row = (o: Item) => (
     <LinkRow key={o.number} lang={lang} number={o.number} work={[o.work, o.shade].filter(Boolean).join(' · ')} rework={o.rework} href={`#all.${token}/${o.number}`} onOpen={() => { place.current = window.scrollY }}
       stage={o.received ? 'SHIPPED' : STATUSES.find((s) => s === o.status) ?? 'NEW'}>
+      <TalkBadge n={o.unread} lang={lang} />
       {!o.received && <DueBadge lang={lang} today={today} dueOn={o.dueOn} dueAt={o.dueAt} />}
       {o.doctorName && <span>{o.doctorName}</span>}
       {o.makers && <span className="li-maker"><LabIcon name="user" size={14} />{o.makers}</span>}

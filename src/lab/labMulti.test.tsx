@@ -23,7 +23,7 @@ const lab: Schemas['LabView'] = { id: 5, name: 'Дент-Лаб', phone: '996555
 const base: Order = {
   id: 60, patientId: 10, patientName: 'Бакыт Тестов', doctorId: 1, doctorName: 'Айгерим Садыкова', labId: 5, labName: 'Дент-Лаб',
   labPhone: '996555111222', kind: 'CROWN', teeth: '36, 46', work: 'Коронка 36, 46; Винир 11, 21', sentOn: '2026-11-11', dueOn: '2026-11-18',
-  status: 'SENT', reworkCount: 0, overdue: false, paid: false, canMoney: true, canDelete: true, createdAt: '2026-11-11T05:00:00Z',
+  status: 'SENT', reworkCount: 0, unread: 0, overdue: false, paid: false, canMoney: true, canDelete: true, createdAt: '2026-11-11T05:00:00Z',
   number: 12, patientCode: 'П-0012', quantity: 2, kindNote: 'цирконий', shade: 'A2', linkUrl: 'https://tish.kg/l#secret',
   works: [
     { kind: 'CROWN', kindNote: 'цирконий', teeth: '36, 46', shade: 'A2', quantity: 2, work: 'Коронка 36, 46' },

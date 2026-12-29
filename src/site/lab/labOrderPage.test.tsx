@@ -5,7 +5,7 @@ import { http, HttpResponse } from 'msw'
 import type { Schemas } from '../../api/client'
 import { labInvite } from '../../lib/labInvite'
 import { addDays, todayIn } from '../../lib/time'
-import { fakeLab, LAB_TOKEN, labOrder, openLab, plain, tishClinic, tishOrder, warmLab } from '../../test/lab'
+import { fakeLab, LAB_TOKEN, labOrder, openLab, plain, tishClinic, tishOrder, warmLab, talkHandlers } from '../../test/lab'
 import { server } from '../../test/server'
 import { waitForSlow } from '../../test/wait'
 
@@ -21,7 +21,10 @@ const page = tishOrder({
   works: [{ work: 'Коронка', teeth: '36', material: 'цирконий', shade: 'A2' }],
 })
 
-beforeEach(() => localStorage.clear())
+beforeEach(() => {
+  localStorage.clear()
+  server.use(...talkHandlers('*/web/l/:token/messages', { talk: { messages: [], told: true }, sent: [] }))
+})
 afterEach(() => window.history.replaceState(null, '', '/'))
 
 const change = (hash: string) => act(() => {
@@ -34,6 +37,7 @@ function backend(start: Page, path = `/web/l/${LAB_TOKEN}`) {
   const state = { page: start, sent: [] as { body: Schemas['LabLinkViewsUpdate']; web: string | null }[] }
   server.use(
     http.get(`*${path}`, () => HttpResponse.json(state.page)),
+    ...talkHandlers(`*${path}/messages`, { talk: { messages: [], told: true }, sent: [] }),
     http.patch(`*${path}`, async ({ request }) => {
       const body = await request.json() as Schemas['LabLinkViewsUpdate']
       state.sent.push({ body, web: request.headers.get('X-Dental-Web') })
@@ -83,7 +87,7 @@ test('несколько работ в наряде — списком: зубы
   expect(works).toHaveTextContent('Данных пациента здесь нет')
 })
 
-test('Состояние сохраняется сразу с заголовком сайта; срок, сумма и комментарий — «Сохранить»', async () => {
+test('Состояние сохраняется сразу с заголовком сайта; срок и сумма — «Сохранить»', async () => {
   const { sent } = backend({ ...page, doctorPhone: '996555123771', patientHint: 'Ж, 40–50' })
   const { user } = openLab(`#${LAB_TOKEN}`)
   expect(await screen.findByRole('link', { name: 'Позвонить врачу' })).toHaveAttribute('href', 'tel:+996555123771')
@@ -95,17 +99,15 @@ test('Состояние сохраняется сразу с заголовко
   await waitForSlow(() => expect(steps().getByRole('button', { name: /В работе/ })).toHaveAttribute('aria-pressed', 'true'))
   expect(sent).toEqual(['ACCEPTED', 'IN_WORK'].map((status) => ({ web: '1', body: { status, dueOn: null, priceSom: null, comment: null } })))
 
-  // Срок, сумму и комментарий вписывают по кнопке, а сохранённое видно строками
+  // Срок и сумму вписывают по кнопке, а сохранённое видно строками
   await user.click(screen.getByRole('button', { name: 'Указать' }))
   await user.click(screen.getByRole('button', { name: 'Через 3 дня' }))
   await user.type(screen.getByLabelText('Сумма за работу, сом'), '4500')
-  await user.type(screen.getByLabelText('Ваш комментарий клинике'), 'Нужен новый слепок')
   await user.click(screen.getByRole('button', { name: 'Сохранить' }))
   expect(await screen.findByRole('status')).toHaveTextContent('Сохранено — клиника видит.')
-  expect(sent[2]!.body).toEqual({ status: null, dueOn: addDays(todayIn(), 3), priceSom: 4500, comment: 'Нужен новый слепок' })
+  expect(sent[2]!.body).toEqual({ status: null, dueOn: addDays(todayIn(), 3), priceSom: 4500, comment: null })
   const answer = within(screen.getByRole('region', { name: 'Срок и сумма' }))
   expect(answer.getByText('Сумма').parentElement).toHaveTextContent(/4\s500 сом/)
-  expect(answer.getByText('Нужен новый слепок')).toBeInTheDocument()
   // «Отмена» возвращает сохранённое
   await user.click(answer.getByRole('button', { name: 'Изменить' }))
   await user.clear(screen.getByLabelText('Сумма за работу, сом'))
@@ -186,8 +188,8 @@ test('/l#all.<секрет>: все наряды лаборатории — в �
   const state = backend(page, `/web/l/all/${LAB_TOKEN}/12`)
   server.use(http.get(`*/web/l/all/${LAB_TOKEN}`, () => HttpResponse.json({
     clinicName: 'Стоматология «Тест»', clinicPhone: '996312000111', labName: 'Дент-Лаб', orders: [
-      { number: 12, work: 'Коронка 36', shade: 'A2', doctorName: 'Эрмек Лабов', dueOn: '2026-11-10', status: state.page.status, received: false, rework: false },
-      { number: 9, work: 'Винир 11', doctorName: 'Эрмек Лабов', dueOn: '2026-11-05', status: 'DONE', received: true, rework: false, priceSom: 4500 },
+      { number: 12, work: 'Коронка 36', shade: 'A2', doctorName: 'Эрмек Лабов', dueOn: '2026-11-10', status: state.page.status, received: false, rework: false, unread: 1 },
+      { number: 9, work: 'Винир 11', doctorName: 'Эрмек Лабов', dueOn: '2026-11-05', status: 'DONE', received: true, rework: false, unread: 0, priceSom: 4500 },
     ],
   } satisfies Schemas['LabLinkViewsBoard'])))
   const { user } = openLab(`#all.${LAB_TOKEN}`)
@@ -209,10 +211,10 @@ test('Клиника по ссылке: сколько к оплате, что �
   server.use(http.get(`*/web/l/client/${LAB_TOKEN}`, () => HttpResponse.json({
     clientName: 'Улыбка', labName: 'Проба-Лаб', labPhone: '996700000971', dueSom: 6000,
     orders: [
-      { number: 4, work: 'Коронка', teeth: '36', priceSom: 6000, paidSom: 0, paid: false, status: 'DONE', statusAt: '2026-11-10T06:00:00Z', works: [{ work: 'Коронка', teeth: '36' }] },
-      { number: 5, work: 'Мост', mark: 'К-7', dueOn: '2026-11-12', dueAt: '15:00:00', priceSom: 26000, paidSom: 0, paid: false, status: 'IN_WORK', statusAt: '2026-11-10T06:00:00Z',
+      { number: 4, work: 'Коронка', teeth: '36', priceSom: 6000, paidSom: 0, paid: false, unread: 0, status: 'DONE', statusAt: '2026-11-10T06:00:00Z', works: [{ work: 'Коронка', teeth: '36' }] },
+      { number: 5, work: 'Мост', mark: 'К-7', dueOn: '2026-11-12', dueAt: '15:00:00', priceSom: 26000, paidSom: 0, paid: false, unread: 0, status: 'IN_WORK', statusAt: '2026-11-10T06:00:00Z',
         works: [{ work: 'Мост', teeth: '35, 36, 37', shade: 'A2', units: 3, unitSom: 7000 }, { work: 'Винир', teeth: '11', units: 1, unitSom: 5000 }] },
-      { number: 3, work: 'Винир', priceSom: 5000, paidSom: 5000, paid: true, status: 'SHIPPED', statusAt: '2026-11-08T06:00:00Z', works: [{ work: 'Винир' }] },
+      { number: 3, work: 'Винир', priceSom: 5000, paidSom: 5000, paid: true, unread: 0, status: 'SHIPPED', statusAt: '2026-11-08T06:00:00Z', works: [{ work: 'Винир' }] },
     ],
   } satisfies Schemas['LabClientViewsClientPage'])))
   openLab(`#c.${LAB_TOKEN}`)

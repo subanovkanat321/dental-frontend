@@ -1,3 +1,4 @@
+import { TalkBadge } from '../../labtalk/LabTalk'
 import { whatsappUrl } from '../../lib/texts'
 import { somText } from '../../lib/time'
 import { appText, stageName } from './labAppTexts'
@@ -83,7 +84,7 @@ function ClinicName({ work: w }: { work: Work }) {
 export function WorkRow({ work: w, clinic = true }: { work: Work; clinic?: boolean }) {
   const { lang } = useLab()
   const sum = sumText(w, lang)
-  const what = <><span className="li-cut" title={w.work === w.brief ? undefined : w.work}>{w.brief}</span>{w.rework && <em className="lab-rework">{ownText(lang)('reworked')}</em>}</>
+  const what = <><span className="li-cut" title={w.work === w.brief ? undefined : w.work}>{w.brief}</span>{w.rework && <em className="lab-rework">{ownText(lang)('reworked')}</em>}<TalkBadge n={w.unread} lang={lang} /></>
   return (
     <li className={nextStage(w) || (w.steps && making(w)) ? 'lab-item' : 'lab-item is-closed'}>
       <a className="lab-item-link" href={w.href}>
@@ -128,7 +129,7 @@ export function WorkCard({ work: w, dragged, onDrag }: { work: Work; dragged: bo
       <a href={w.href} draggable={false}>
         <span className="lab-kcard-top"><strong className="num"><LabIcon name="grip" size={16} />№ {w.number}</strong><DueChip work={w} /></span>
         <span className="lab-kcard-clinic"><ClinicName work={w} /></span>
-        <span>{w.work}{w.rework && <em className="lab-rework">{ownText(lang)('reworked')}</em>}</span>
+        <span>{w.work}{w.rework && <em className="lab-rework">{ownText(lang)('reworked')}</em>}<TalkBadge n={w.unread} lang={lang} /></span>
         {(w.makers || w.steps || w.priceSom != null) && <span className="lab-kcard-meta">{(w.makers || w.steps) && <span><Maker work={w} /></span>}{w.priceSom != null && <span className="num">{somText(w.priceSom)}</span>}</span>}
       </a>
       <NextStep work={w} />

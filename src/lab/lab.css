@@ -81,7 +81,7 @@
 .lab-marks-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; font-weight: 600; }
 .lab-marks-head .link { font-weight: 400; }
 .lab-mark { color: var(--accent-ink); }
-.lab-marks-comment { white-space: pre-line; overflow-wrap: anywhere; }
+.lab-talk-open { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; margin: -8px 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
 .lab-marks .btn { justify-self: start; }
 .lab-for-lab { display: grid; gap: 8px; margin: 0; padding: 10px 12px; border: 1px dashed var(--separator); border-radius: 12px; }
 .lab-for-lab legend { padding: 0 4px; font-weight: 600; }

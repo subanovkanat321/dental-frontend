@@ -22,7 +22,7 @@ const site: Schemas['LabSitesSite'] = {
 const lab = (id: number, name: string, page?: string): Schemas['LabView'] => ({ id, name, phone: '996555111222', archived: false, boardLink: false, notified: false, page })
 const order: Order = {
   id: 60, patientId: 10, patientName: 'Бакыт Тестов', doctorId: 1, doctorName: 'Айгерим Садыкова', labId: 5, labName: 'Дент-Арт Проба', kind: 'CROWN', teeth: '36', work: 'Коронка 36; Винир 11',
-  sentOn: '2026-11-02', dueOn: '2026-11-18', status: 'SENT', reworkCount: 0, overdue: false, paid: false, canMoney: true, canDelete: true, createdAt: '2026-11-02T05:00:00Z', number: 12, patientCode: 'П-0012',
+  sentOn: '2026-11-02', dueOn: '2026-11-18', status: 'SENT', reworkCount: 0, unread: 0, overdue: false, paid: false, canMoney: true, canDelete: true, createdAt: '2026-11-02T05:00:00Z', number: 12, patientCode: 'П-0012',
   quantity: 1, priceSom: 20000, linkUrl: 'https://tish.kg/l#secret', works: [{ kind: 'CROWN', teeth: '36', quantity: 1, work: 'Коронка 36' }, { kind: 'VENEER', teeth: '11', quantity: 1, work: 'Винир 11' }],
 }
 

@@ -1,11 +1,14 @@
+import { useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { api, unwrap, type ApiError, type Schemas } from '../api/client'
+import { LabTalk, TalkBadge } from '../labtalk/LabTalk'
 import { labCalled } from '../lib/clinicName'
 import { ask } from '../lib/confirm'
 import { plural } from '../lib/plural'
 import { shortDay, somText } from '../lib/time'
 import { LAB } from './api'
+import { incomingTalk } from './crmTalk'
 import { LAB_MARK } from './text'
 import { useIncoming } from './useIncoming'
 
@@ -59,8 +62,10 @@ export function LabIncoming() {
   )
 }
 
-/** Заказ лаборатории — только для чтения: состояние меняет она. Метка пациента — как её написала лаборатория. */
+/** Заказ лаборатории — только для чтения: состояние меняет она; спросить её можно тут же. Метка пациента — как её написала лаборатория. */
 function Row({ from, order: o }: { from: Incoming; order: Order }) {
+  const client = useQueryClient()
+  const [talking, setTalking] = useState(false)
   return (
     <li className="lab-card">
       <div className="lab-card-head">
@@ -71,6 +76,11 @@ function Row({ from, order: o }: { from: Incoming; order: Order }) {
         <span className={o.status === 'DONE' || o.status === 'FITTING_READY' ? 'lab-badge s-ready' : 'lab-badge s-sent'}>{LAB_MARK[o.status] ?? o.status}</span>
       </div>
       <p className="lab-in-work">{works(o)}{o.priceSom != null && <> · <span className="num nowrap">{somText(o.priceSom)}</span></>}</p>
+      <div className="lab-card-actions">
+        <button type="button" className="btn small" aria-expanded={talking} aria-label={`${talking ? 'Свернуть переписку' : 'Написать лаборатории'}: № ${o.number}`} onClick={() => setTalking(!talking)}>
+          {talking ? 'Свернуть' : 'Написать'}{!talking && <TalkBadge n={o.unread} lang="ru" />}</button>
+      </div>
+      {talking && <LabTalk io={incomingTalk(from.id, o.number)} lang="ru" side="clinic" onRead={() => void client.invalidateQueries({ queryKey: LAB })} />}
     </li>
   )
 }

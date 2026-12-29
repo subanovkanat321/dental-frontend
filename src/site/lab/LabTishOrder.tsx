@@ -25,7 +25,7 @@ export function TishOrderPage({ labId, number }: { labId: number; number: number
   }
   if (!page) return <LabPage title={orderText(lang)('order', { n: number })} back={back}>{state === 'loading' ? <p className="hint">{tr('loading')}</p> : <LabEmpty icon="orders" title={state === 'offline' ? tr('noData') : tr('gone')} />}</LabPage>
   return (
-    <LabOrderScreen page={page} order={order} lang={lang} back={back} clinicHref={tishClinicHref(labId)} blankHref={`${tishOrderHref(labId, number)}/blank`} onSaved={(status) => void saved(status)} steps={steps}
+    <LabOrderScreen page={page} order={order} lang={lang} back={back} clinicHref={tishClinicHref(labId)} blankHref={`${tishOrderHref(labId, number)}/blank`} onSaved={(status) => void saved(status)} onRead={() => void reload()} steps={steps}
       team={<OrderTeam path={path} lang={lang} units={unitsOf(page)} open={page.state === 'OPEN'} stamp={`${page.status}/${steps?.done}`} onTeam={() => go('#/team')} />} files={<LabFiles path={path} />} />
   )
 }

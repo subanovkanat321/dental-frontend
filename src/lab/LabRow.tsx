@@ -1,3 +1,4 @@
+import { TalkBadge } from '../labtalk/LabTalk'
 import { RowMenu, type MenuItem } from '../patients/CalmList'
 import { somText, todayIn } from '../lib/time'
 import type { LabOrder } from './api'
@@ -62,6 +63,7 @@ export function LabRow({ order: o, showPatient = true, showDoctor = true, compac
   const owed = compact && onPay && o.canMoney && !o.paid && !record
 
   const status = <span className={`lab-badge ${b.tone}`}>{b.text}</span>
+  const news = <TalkBadge n={o.unread} lang="ru" />
 
   const items: MenuItem[] = []
   if (onStatus && o.status === 'READY') items.push({ label: 'Ещё не пришла', onSelect: () => onStatus(o, 'SENT') })
@@ -86,7 +88,7 @@ export function LabRow({ order: o, showPatient = true, showDoctor = true, compac
           ))}
           <span className="lab-card-title">
             {compact ? <>{status} </> : <><strong className="num">{o.patientCode}</strong> · </>}
-            {lab}{when && <> · <span className="nowrap">{when}</span></>}
+            {lab}{when && <> · <span className="nowrap">{when}</span></>}{news}
           </span>
           {showPatient && <span className="lab-card-patient">{o.patientName}</span>}
         </button>

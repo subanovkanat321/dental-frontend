@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { useQueryClient } from '@tanstack/react-query'
 
 import type { Schemas } from '../api/client'
+import { LabTalk, TalkBadge } from '../labtalk/LabTalk'
+import { talkText } from '../labtalk/labTalkTexts'
 import { useBack } from '../lib/back'
 import { canEditDoctor } from '../lib/roles'
 import { addDays, dateOf, formatPhone, somText, timeOf, todayIn } from '../lib/time'
@@ -19,7 +22,8 @@ import { inTelegram, openLink } from '../lib/telegram'
 import { whatsappUrl } from '../lib/texts'
 import { labPath, labUrl } from '../lib/labSite'
 import { daysOf, totalOf, withPrices } from './labPriceList'
-import { useLabOrders, useLabs, useLabSite, usePay, useRecentLab, useSaveLab, useSaveOrder, useVisits, type Expense, type Lab, type LabKind, type LabOrder, type LabStatus } from './api'
+import { LAB, useLabOrders, useLabs, useLabSite, usePay, useRecentLab, useSaveLab, useSaveOrder, useVisits, type Expense, type Lab, type LabKind, type LabOrder, type LabStatus } from './api'
+import { orderTalk } from './crmTalk'
 import { matchOf, type ReadWork } from './fromExpense'
 import { orthoName } from './ortho'
 import { LAB_MARK, clinicName, dayText, fittingText, named, orderText, seesLabMoney, technicianPhone, tishInvite, worksOf } from './text'
@@ -349,6 +353,7 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
       {patientField}
       {err('patientId') && <p className="error">{err('patientId')}</p>}
       {order && <LabMarks order={order} onRecord={() => setRecording(true)} onLink={() => setLinking(true)} />}
+      {order?.labId != null && <OrderTalk order={order} />}
       {source && <FromExpense expense={source} match={match} busy={link.isPending}
         onLink={() => link.mutate({ id: match!.id, paid: true, expenseId: source.id }, { onSuccess: onClose })} />}
       {doctorField}
@@ -459,8 +464,22 @@ function FittingField({ patient, order, visits, value, onChange }: {
   )
 }
 
+/** Переписка с лабораторией внутри наряда: свёрнута строкой, есть новое — открыта сразу. */
+function OrderTalk({ order: o }: { order: LabOrder }) {
+  const client = useQueryClient()
+  const [open, setOpen] = useState(o.unread > 0)
+  const phone = o.labWhatsapp ?? o.labPhone
+  return (
+    <section className="lab-marks" aria-label="Переписка с лабораторией">
+      <button type="button" className="lab-talk-open" aria-expanded={open} onClick={() => setOpen(!open)}><span>Переписка с лабораторией{!open && <TalkBadge n={o.unread} lang="ru" />}</span><span className="hint">{open ? '▾' : '▸'}</span></button>
+      {open && <LabTalk io={orderTalk(o.id)} lang="ru" side="clinic" onRead={() => void client.invalidateQueries({ queryKey: LAB })}
+        tell={phone && whatsappUrl(phone, talkText('ru')('toldLab', { n: o.number }))} />}
+    </section>
+  )
+}
+
 /**
- * «От лаборатории» в карточке наряда: что отметила лаборатория по ссылке — статус, срок, сумма, комментарий и когда. Сумма
+ * «От лаборатории» в карточке наряда: что отметила лаборатория по ссылке — статус, срок, сумма и когда; слова — в переписке. Сумма
  * есть, работа не оплачена — «Записать расход» (сумма подставлена, сотрудник подтверждает). «Новая ссылка» — прежняя
  * перестаёт открываться.
  */
@@ -481,7 +500,6 @@ function LabMarks({ order: o, onRecord, onLink }: { order: LabOrder; onRecord: (
             {o.labPriceSom != null && <> · <span className="num">{somText(o.labPriceSom)}</span></>}
             {o.labAt && <span className="hint"> · {dayText(dateOf(o.labAt))}, {timeOf(o.labAt)}</span>}
           </p>
-          {o.labComment && <p className="lab-marks-comment">«{o.labComment}»</p>}
           {o.canMoney && o.labPriceSom != null && !o.paid && (
             <button type="button" className="btn small primary" onClick={onRecord}>Записать расход · {somText(o.labPriceSom)}</button>
           )}

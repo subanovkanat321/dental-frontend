@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 
 import type { Schemas } from '../../api/client'
+import { LabTalk, TalkBadge } from '../../labtalk/LabTalk'
+import { siteTalk } from '../../labtalk/labTalkIo'
+import { talkText } from '../../labtalk/labTalkTexts'
 import { signupLink } from '../../lib/brand'
 import { labCalled, quoteClinic } from '../../lib/clinicName'
 import { keepLabInvite } from '../../lib/labInvite'
@@ -33,7 +36,9 @@ export function LabClientPage({ token }: { token: string }) {
   const app = appText(lang)
   const [page, setPage] = useState<Page | null>(null)
   const [state, setState] = useState<LinkState>('loading')
+  const [talking, setTalking] = useState<number | null>(null)
   const today = todayIn()
+  const talk = talkText(lang)
   const load = useCallback(() => getJson<Page>(`/web/l/client/${token}`).then(({ status, data }) => {
     if (data) setPage(data)
     setState((was) => data ? 'ok' : status !== 0 ? 'gone' : was === 'ok' ? 'ok' : 'offline')
@@ -63,8 +68,20 @@ export function LabClientPage({ token }: { token: string }) {
       {o.works.map((w, i) => <li key={i}><span>{workText(w)}</span>{workSum(w) && <small className="num">{workSum(w)}</small>}</li>)}
     </ul>
   )
+  /** Спросить или ответить прямо под своей работой; открыта одна лента. */
+  const chat = (o: Order) => {
+    const open = talking === o.number
+    return (
+      <div className="lab-rowtalk">
+        <button type="button" className="btn small" aria-expanded={open} aria-label={`${talk(open ? 'hide' : 'open')}: № ${o.number}`} onClick={() => setTalking(open ? null : o.number)}>
+          <LabIcon name="chat" size={18} />{talk(open ? 'hide' : 'open')}{!open && <TalkBadge n={o.unread} lang={lang} />}</button>
+        {open && <LabTalk io={siteTalk(`/web/l/client/${token}/${o.number}/messages`)} lang={lang} side="clinic" onRead={() => void load()}
+          tell={page ? whatsappUrl(page.labPhone, talk('toldLab', { n: o.number })) : undefined} />}
+      </div>
+    )
+  }
   const row = (o: Order) => (
-    <LinkRow key={o.number} lang={lang} number={o.number} work={works(o)} stage={o.status}>
+    <LinkRow key={o.number} lang={lang} number={o.number} work={works(o)} stage={o.status} below={chat(o)}>
       {o.status === 'DONE' || o.status === 'SHIPPED' ? <span>{shortDay(lang, dateOf(o.statusAt))}</span> : <DueBadge lang={lang} today={today} dueOn={o.dueOn} dueAt={o.dueAt} />}
       {paid(o)}
     </LinkRow>
