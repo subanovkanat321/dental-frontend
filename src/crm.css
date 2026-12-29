@@ -4646,3 +4646,10 @@ button.history-link:hover .history-text { color: var(--link); }
 .checkin-list li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--line, #E0E8EA); }
 
 /* Ввод даты с клавиатуры в календаре: «15.03.1990», точки ставятся сами — без поиска года по окнам */
+
+/* Планшет: таблица шире карточки листается внутри неё, а не растягивает страницу. Прокрутка — только на этой ширине:
+   на компьютере карточка с overflow отобрала бы у шапки таблицы прилипание к окну */
+@media (min-width: 761px) and (max-width: 1100px) {
+  .card-block:has(> .table) { overflow-x: auto; }
+  .card-block > :is(div, form):has(> .table) { max-width: 100%; overflow-x: auto; }
+}

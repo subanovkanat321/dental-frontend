@@ -325,6 +325,10 @@ dd[aria-label="Чистыми"]:not(.tone-bad) { color: var(--accent-ink); }
 .doctor-link-status li > span:first-child { flex: none; width: 18px; height: 18px; border-radius: 50%; display: inline-grid; place-items: center; font-size: .75rem; font-weight: 700; }
 .doctor-link-status li.ok > span:first-child { background: var(--ok-bg); color: var(--ok-ink); }
 .visit-checklist { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+@media (min-width: 761px) and (max-width: 1100px) {
+.card-block:has(> .table) { overflow-x: auto; }
+.card-block > :is(div, form):has(> .table) { max-width: 100%; overflow-x: auto; }
+}
 
 /* ── из ui-v2.css ── */
 .ui-v2 body { background: var(--v2-page); }
