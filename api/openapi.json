@@ -43948,6 +43948,14 @@
           }
         }
       },
+      "AnamnesisSeen" : {
+        "properties" : {
+          "at" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        }
+      },
       "MedicalRecordControllerAnswers" : {
         "properties" : {
           "answers" : {
@@ -43955,6 +43963,9 @@
             "items" : {
               "$ref" : "#/components/schemas/AnamnesisAnswer"
             }
+          },
+          "seen" : {
+            "$ref" : "#/components/schemas/AnamnesisSeen"
           }
         }
       },
@@ -65537,9 +65548,16 @@
           },
           "bot" : {
             "type" : "boolean"
+          },
+          "filledAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "byPatient" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "bot", "needed", "old" ]
+        "required" : [ "bot", "byPatient", "needed", "old" ]
       },
       "FileLinksTarget" : {
         "properties" : {
