@@ -692,6 +692,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/platform/labs/shown": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["show"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/platform/info": {
         parameters: {
             query?: never;
@@ -17729,6 +17745,7 @@ export interface components {
             name?: string;
             city?: string;
             test: boolean;
+            shown: boolean;
             visited: boolean;
             /** Format: date-time */
             createdAt?: string;
@@ -17760,6 +17777,10 @@ export interface components {
             enters: boolean;
             /** Format: date-time */
             seenAt?: string;
+        };
+        LabPlatformViewsShown: {
+            phone?: string;
+            shown: boolean;
         };
         PlatformInfoControllerRequest: {
             legalName?: string;
@@ -28294,6 +28315,7 @@ export interface components {
             fromSom?: number;
             photo?: string;
             added: boolean;
+            test: boolean;
         };
         LabControllerRecentLab: {
             /** Format: int64 */
@@ -31428,6 +31450,30 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["LabPlatformViewsBlocked"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabPlatformViewsLab"][];
+                };
+            };
+        };
+    };
+    show: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabPlatformViewsShown"];
             };
         };
         responses: {

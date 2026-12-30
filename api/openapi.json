@@ -2020,6 +2020,37 @@
         }
       }
     },
+    "/api/platform/labs/shown" : {
+      "put" : {
+        "tags" : [ "lab-platform-controller" ],
+        "operationId" : "show",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabPlatformViewsShown"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/LabPlatformViewsLab"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/platform/info" : {
       "put" : {
         "tags" : [ "platform-info-controller" ],
@@ -41323,6 +41354,9 @@
           "test" : {
             "type" : "boolean"
           },
+          "shown" : {
+            "type" : "boolean"
+          },
           "visited" : {
             "type" : "boolean"
           },
@@ -41359,7 +41393,7 @@
             "$ref" : "#/components/schemas/LabPlatformViewsPage"
           }
         },
-        "required" : [ "clients", "clinics", "notified", "orders", "phone", "techs", "test", "visited" ]
+        "required" : [ "clients", "clinics", "notified", "orders", "phone", "shown", "techs", "test", "visited" ]
       },
       "LabPlatformViewsPage" : {
         "properties" : {
@@ -41401,6 +41435,17 @@
           }
         },
         "required" : [ "enters", "id", "name" ]
+      },
+      "LabPlatformViewsShown" : {
+        "properties" : {
+          "phone" : {
+            "type" : "string"
+          },
+          "shown" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "shown" ]
       },
       "PlatformInfoControllerRequest" : {
         "properties" : {
@@ -68113,9 +68158,12 @@
           },
           "added" : {
             "type" : "boolean"
+          },
+          "test" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "added", "code", "name", "works" ]
+        "required" : [ "added", "code", "name", "test", "works" ]
       },
       "LabControllerRecentLab" : {
         "properties" : {

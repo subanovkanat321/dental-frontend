@@ -14,7 +14,7 @@ import { labLine, type Lab } from './labs'
 const owner = { ...me, owner: true, platform: true }
 const manager = { ...me, owner: false, platform: true, admin: false }
 const lab = (phone: string, name: string | undefined, over: Partial<Lab> = {}): Lab => ({
-  phone, name, test: false, visited: true, seenAt: '2026-11-11T04:00:00Z', notified: true, clinics: 0, clients: 0, orders: 0, techs: [], ...over,
+  phone, name, test: false, shown: true, visited: true, seenAt: '2026-11-11T04:00:00Z', notified: true, clinics: 0, clients: 0, orders: 0, techs: [], ...over,
 })
 const page = (over: Partial<NonNullable<Lab['page']>> = {}) => ({ code: 'dent-art', published: true, blocked: false, works: 3, photos: 1, ...over })
 
@@ -50,6 +50,11 @@ function backend(labs: Lab[], who: object = owner) {
       const { phone } = await take('delete', request) as Schemas['LabPlatformViewsPhone']
       labs = labs.filter((l) => l.phone !== phone)
       return new HttpResponse(null, { status: 204 })
+    }),
+    http.put('*/api/platform/labs/shown', async ({ request }) => {
+      const { phone, shown } = await take('shown', request) as Schemas['LabPlatformViewsShown']
+      labs = labs.map((l) => l.phone === phone ? { ...l, shown } : l)
+      return HttpResponse.json(labs)
     }),
     http.put('*/api/platform/labs/:code/blocked', async ({ params, request }) => {
       const { blocked } = await take(`blocked ${String(params.code)}`, request) as Schemas['LabPlatformViewsBlocked']
@@ -163,6 +168,22 @@ test('лаборатория для проверки: создать с прим
   await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Лаборатория на платформе' })).toBeNull())
   expect(await screen.findByText('Лабораторий пока нет')).toBeInTheDocument()
   expect(sent).toEqual([{ what: 'create', body: { name: 'Моя Проба', sample: true } }, { what: 'delete', body: { phone: '996100000002' } }])
+})
+
+test('«Показывать клиникам»: скрыть и вернуть; страница ещё закрыта — сказано, когда появится', async () => {
+  const user = userEvent.setup()
+  const sent = backend([DENT, { ...TEST, shown: false }])
+  renderApp()
+  await user.click(await screen.findByRole('button', { name: 'Дент-Арт Проба' }))
+  const box = (await card()).getByRole('checkbox', { name: 'Показывать клиникам' })
+  expect(box).toBeChecked()
+  await user.click(box)
+  expect(await (await card()).findByText(/Кто уже добавил — работает с ней как раньше/)).toBeInTheDocument()
+  expect((await row('Дент-Арт Проба')).getByText('скрыта от клиник')).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Проба' }))
+  await user.click((await card()).getByRole('checkbox', { name: 'Показывать клиникам' }))
+  expect(await (await card()).findByText(/когда её страница будет открыта/)).toBeInTheDocument()
+  expect(sent.map((s) => s.body)).toEqual([{ phone: '996700000901', shown: false }, { phone: '996100000001', shown: true }])
 })
 
 test('настоящая — по номеру руководителя; такая уже есть — сообщение под полем', async () => {
