@@ -9,16 +9,22 @@ import { whatsappUrl } from '../../lib/texts'
 import type { LinkLang } from '../linkPage'
 import { patchJson, sendSite } from '../web'
 import { appText } from './labAppTexts'
+import { LabOrb } from './LabAskButton'
+import { LabBell } from './LabBell'
 import { LabClinicPage, LabClinics } from './LabClinics'
+import { LabCommunity } from './LabCommunity'
+import { communityText } from './labCommunityTexts'
 import { LabContext, useLab, type Act, type LabContextValue, type Toast } from './labContext'
 import { allWorks, holds, isLab, making, orderPath, rightsOf, unfinished, whenOf, withStage, type LabData, type Work } from './labData'
 import { finishStages } from './labFinish'
 import { OwnBlank, TishBlank } from './LabBlank'
+import { LabHelp } from './LabHelp'
 import { LabHome } from './LabHome'
 import { LabIcon } from './LabIcon'
 import { LabInstallNote } from './LabInstall'
 import { LabMoney } from './LabMoney'
 import { LabMore } from './LabMore'
+import { moreText } from './labMoreTexts'
 import { LabMyPage } from './LabMyPage'
 import { LabNav, LabTabs, type NavItem } from './LabNav'
 import { LabNewOrder, OwnOrderPage } from './LabOwnOrder'
@@ -39,12 +45,15 @@ import { LabTasks } from './LabTasks'
 import { LabTeam, TechPage } from './LabTeam'
 import { TishOrderPage } from './LabTishOrder'
 import { LabWall } from './LabWall'
+import { useLabChannels } from './useLabChannels'
 
 const TOAST_MS = 7000
 
 /** Откуда команда Tish заходит в кабинеты — туда и возвращается. */
 const PLATFORM_LABS = '/#/platform/labs'
 
+// Разбор фраз и голос нужны, только когда спросили
+const LabAsk = lazy(() => import('./LabAsk').then((m) => ({ default: m.LabAsk })))
 // Сайт лаборатории — со своими стилями и шрифтом: в кабинете нужен, только когда открыли предпросмотр
 const LabPagePreview = lazy(() => import('./LabPagePreview').then((m) => ({ default: m.LabPagePreview })))
 
@@ -62,6 +71,10 @@ export function LabApp({ lang, onLang, data, offline, load, patch, onLogout }: {
   const [busy, setBusy] = useState(false)
   const [toast, setToast] = useState<Toast | null>(null)
   const [kept] = useState(() => new Map<string, unknown>())
+  // n — каждое открытие новое окно: второй вопрос с полосы не остаётся с ответом первого
+  const [asking, setAsking] = useState<{ q?: string; n: number } | null>(null)
+  const [channels, reloadChannels] = useLabChannels()
+  const askAltron = useCallback((q?: string) => setAsking((was) => ({ q, n: (was?.n ?? 0) + 1 })), [])
   const route = labRoute(hash)
   const today = todayIn()
   const lab = isLab(data.cabinet)
@@ -119,7 +132,7 @@ export function LabApp({ lang, onLang, data, offline, load, patch, onLogout }: {
     await load()
     return ok
   }
-  const value: LabContextValue = { lang, tr, data, works, lab, can, today, busy, reload: load, act, move, toast: setToast, go, kept }
+  const value: LabContextValue = { lang, tr, data, works, lab, can, today, busy, reload: load, act, move, toast: setToast, go, channels, reloadChannels, ask: askAltron, kept }
 
   const { support } = data.cabinet
   /** Команда Tish уходит из чужого кабинета: вход самой лаборатории в этом браузере не трогаем, поэтому и не спрашиваем. */
@@ -142,12 +155,14 @@ export function LabApp({ lang, onLang, data, offline, load, patch, onLogout }: {
       { page: 'clinics', tone: 'clinics', label: tr('clinics') },
       { page: 'team', tone: 'team', label: tr('team'), badge: data.techs.reduce((n, t) => n + t.proposed, 0) },
       ...(can.money ? [{ page: 'money', tone: 'money', label: tr('money') }] as const : []),
-      ...(data.own.stockLow != null ? [{ page: 'stock', tone: 'stock', label: stockText(lang)('title'), badge: data.own.stockLow }] as const : []),
+      { page: 'stock', tone: 'stock', label: stockText(lang)('title'), badge: data.own.stockLow ?? 0 },
       ...(can.money && can.setup ? [{ page: 'prices', tone: 'prices', label: tr('prices') }] as const : []),
       ...(can.setup ? [{ page: 'page', tone: 'page', label: tr('myPage') }] as const : []),
     ] as const : []),
     ...(data.cabinet.technician ? [{ page: 'mine', tone: 'mine', label: tr('mine'), badge: fresh }] as const : []),
     ...(data.cabinet.technician || data.cabinet.paid ? [{ page: 'earned', tone: 'money', label: tr('earned') }] as const : []),
+    { page: 'community', tone: 'team', label: communityText(lang)('title'), badge: channels.reduce((n, c) => n + c.unread, 0) },
+    { page: 'help', tone: 'home', label: moreText(lang)('help') },
     { page: 'settings', tone: 'settings', label: tr('settings') },
   ]
   // Кто вошёл: у лаборатории — её название, у техника — он сам и где работает
@@ -156,13 +171,13 @@ export function LabApp({ lang, onLang, data, offline, load, patch, onLogout }: {
   const about = tech?.labs.join(', ') || formatPhone(data.cabinet.labPhone)
   // Номер подтверждён, а работы ещё нет ни своей, ни чужой: всё равно показываем кабинет лаборатории с первыми шагами
   const closed = lab && (route.page === 'reports' ? !can.money : (['money', 'prices', 'page', 'earned'] as const).some((p) => p === route.page) && !items.some((i) => i.page === route.page))
-  const page = closed ? 'home' : !lab && (route.page === 'home' || !items.some((i) => i.page === route.page) && route.page !== 'more' && !(route.page === 'orders' && route.kind)) ? data.cabinet.technician ? 'mine' : 'home' : route.page
+  const page = closed ? 'home' : !lab && (route.page === 'home' || !items.some((i) => i.page === route.page) && route.page !== 'more' && route.page !== 'bell' && !(route.page === 'orders' && route.kind)) ? data.cabinet.technician ? 'mine' : 'home' : route.page
   if (lab && page === 'page' && route.kind === 'preview') {
     return <LabContext.Provider value={value}><Suspense fallback={<Loading className="site-message" />}><LabPagePreview /></Suspense></LabContext.Provider>
   }
   if (lab && page === 'wall') return <LabContext.Provider value={value}><LabWall offline={offline} /></LabContext.Provider>
   // Внутренние страницы «Денег» — без своего пункта меню
-  const at = page === 'reports' || page === 'stock' && data.own.stockLow == null ? 'money' : page
+  const at = page === 'reports' ? 'money' : page
   return (
     <LabContext.Provider value={value}>
       <div className="lab-app">
@@ -172,7 +187,7 @@ export function LabApp({ lang, onLang, data, offline, load, patch, onLogout }: {
           {!support && (page === 'home' || page === 'mine' && route.id == null) && <LabInstallNote />}
           <Screen key={`${page}/${route.kind ?? ''}/${route.id ?? ''}/${route.number ?? ''}${route.edit ? '/edit' : route.blank ? '/blank' : route.prices ? '/prices' : ''}`} route={{ ...route, page }} items={items} name={name} about={about} onLogout={logout} onLang={onLang} />
         </main>
-        <LabTabs items={items} page={at} add={lab || !data.cabinet.technician} badge={data.techs.reduce((n, t) => n + t.proposed, 0) > 0} />
+        <LabTabs items={items} page={at} badge={data.techs.reduce((n, t) => n + t.proposed, 0) > 0} />
         {toast && (
           <div className={toast.bad ? 'lab-toast is-bad' : 'lab-toast'} role={toast.bad ? 'alert' : 'status'}>
             <span>{toast.text}</span>
@@ -181,6 +196,8 @@ export function LabApp({ lang, onLang, data, offline, load, patch, onLogout }: {
             <button type="button" className="lab-toast-close" aria-label={tr('close')} onClick={() => setToast(null)}><LabIcon name="close" size={18} /></button>
           </div>
         )}
+        {lab && page !== 'community' && <LabOrb corner />}
+        {asking && <Suspense><LabAsk key={asking.n} first={asking.q} onClose={() => setAsking(null)} /></Suspense>}
         <ConfirmHost />
       </div>
     </LabContext.Provider>
@@ -206,6 +223,9 @@ function Screen({ route, items, name, about, onLogout, onLang }: { route: LabRou
     case 'mine': return route.id == null ? <LabTasks /> : <LabTaskPage id={route.id} />
     case 'earned': return <LabEarned />
     case 'settings': return <LabSettings install={route.query.has('install')} onLogout={onLogout} onLang={onLang} />
+    case 'community': return <LabCommunity id={route.id} />
+    case 'bell': return <LabBell />
+    case 'help': return <LabHelp />
     case 'more': return <LabMore items={items} name={name} about={about} />
     default: return <LabHome />
   }

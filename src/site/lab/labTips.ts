@@ -6,7 +6,7 @@ import type { LabIconName } from './LabIcon'
 type Tip = { id: string; href: string; icon: LabIconName; need?: 'money' | 'setup'; ru: [title: string, text: string]; ky: [title: string, text: string] }
 
 const TIPS: readonly Tip[] = [
-  { id: 'altron', href: '#/?ask=1', icon: 'sparkles', ru: ['Спросите Альтрона', 'Скажите «что сдать завтра» или «запиши заказ» — ответит и заполнит сам.'], ky: ['Альтрондон сураңыз', '«Эртең эмне тапшыруу керек» деп сураңыз — ал дароо жооп берет.'] },
+  { id: 'altron', href: '', icon: 'sparkles', ru: ['Спросите Альтрона', 'Скажите «что сдать завтра» или «запиши заказ» — ответит и заполнит сам.'], ky: ['Альтрондон сураңыз', '«Эртең эмне тапшыруу керек» деп сураңыз — ал дароо жооп берет.'] },
   { id: 'steps', href: '#/prices', icon: 'prices', need: 'setup', ru: ['Этапы работы', 'Задайте этапы у работы в прайсе один раз — новые заказы сами разложатся по техникам.'], ky: ['Иштин этаптары', 'Баалар тизмесинде этаптарды бир жолу жазыңыз — жаңы заказдар техниктерге өзү бөлүнөт.'] },
   { id: 'techs', href: '#/team', icon: 'team', ru: ['Добавьте техников', 'Каждый войдёт по своему номеру и увидит только свои задания и заработок.'], ky: ['Техниктерди кошуңуз', 'Ар бири өз номери менен кирип, өз тапшырмаларын жана эмгек акысын гана көрөт.'] },
   { id: 'board', href: '#/orders', icon: 'board', ru: ['Заказы доской', 'Переключите «Заказы» на доску — на компьютере карточки двигают мышью между состояниями.'], ky: ['Заказдар тактада', '«Заказдарды» тактага которуңуз — компьютерде карточкаларды чычкан менен жылдырса болот.'] },
@@ -23,8 +23,12 @@ const TIPS: readonly Tip[] = [
 
 export type LabTip = { id: string; href: string; icon: LabIconName; title: string; text: string }
 
-export const labTips = (lang: LinkLang, can: Rights): LabTip[] =>
-  TIPS.filter((t) => !t.need || can[t.need]).map(({ id, href, icon, ...t }) => ({ id, href, icon, title: t[lang][0], text: t[lang][1] }))
+/** Технику без своей лаборатории — только общее: заказы, прайс и деньги лаборатории он не видит. */
+const FOR_TECH = ['community', 'news']
+
+/** Пустой href — открыть Альтрона. */
+export const labTips = (lang: LinkLang, can: Rights, lab: boolean): LabTip[] =>
+  TIPS.filter((t) => lab ? !t.need || can[t.need] : FOR_TECH.includes(t.id)).map(({ id, href, icon, ...t }) => ({ id, href, icon, title: t[lang][0], text: t[lang][1] }))
 
 /** Совет дня: завтра — следующий по списку. today — YYYY-MM-DD. */
 export function tipOfDay(tips: LabTip[], today: string): LabTip {

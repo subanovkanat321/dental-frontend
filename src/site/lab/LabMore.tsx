@@ -3,7 +3,7 @@ import { useLab } from './labContext'
 import { making } from './labData'
 import { LabIcon } from './LabIcon'
 import { initials } from './labName'
-import { LabNavTiles, type NavItem } from './LabNav'
+import { LabNavTiles, MAIN, type NavItem } from './LabNav'
 import { LabPage } from './LabUi'
 
 /** «Ещё» на телефоне: чей кабинет, три числа и все разделы плитками. Язык и выход — в «Настройках». */
@@ -23,7 +23,7 @@ export function LabMore({ items, name, about }: { items: NavItem[]; name: string
           {can.money && <span><strong className="num">{somText(data.own.money.dueSom)}</strong>{tr('tileOwed')}</span>}
         </div>
       )}
-      <LabNavTiles items={items.filter((i) => lab ? !['home', 'orders', 'clinics'].includes(i.page) : i.page !== 'mine' && i.page !== 'earned')} />
+      <LabNavTiles items={items.filter((i) => !MAIN(lab).includes(i.page))} />
     </LabPage>
   )
 }

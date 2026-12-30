@@ -4,9 +4,12 @@ import { debtorsOf } from './labOwnTexts'
 import { dayTitle, greeting, weekday } from './labAppTexts'
 import { making, toTell, weekLoad, whenOf, type Work } from './labData'
 import { LabDebtors } from './LabDebtors'
-import { LabAskButton } from './LabAskButton'
+import { LabAskBanner } from './LabAskButton'
+import { LabCommunityCard } from './LabCommunity'
+import { LabTipCard } from './LabHelp'
 import { LabIcon, type LabIconName } from './LabIcon'
 import { LabShift } from './LabShift'
+import { moreText } from './labMoreTexts'
 import { ordersHref, techHref } from './labRoute'
 import { stageText } from './labStageTexts'
 import { LabCard, LabNote, LabPage, LabTile } from './LabUi'
@@ -38,11 +41,13 @@ export function LabHome() {
   const list = (items: Work[]) => <ul>{items.slice(0, SHOWN).map((w) => <WorkRow key={w.key} work={w} />)}</ul>
   return (
     <LabPage title={greeting(tr, minutesOf(new Date().toISOString()))} sub={dayTitle(lang, today)} actions={!data.cabinet.technician && <LabShift />}>
+      {fresh.length > 0 && <a className="lab-incoming" href={ordersHref({ show: 'NEW' })}><LabIcon name="inbox" size={26} /><span><strong>{moreText(lang)('incoming', { n: fresh.length })}</strong><small>{moreText(lang)('incomingHint')}</small></span><span className="btn small">{moreText(lang)('look')}</span></a>}
       <Steps />
+      {empty && lab && <LabAskBanner />}
       {!empty && (
         <>
           <Hero works={active} />
-          {lab && <LabAskButton />}
+          {lab && <LabAskBanner />}
           <div className="lab-tilerow">
             {data.cabinet.clinics.length > 0 && <LabTile href={ordersHref({ show: 'NEW' })} icon="inbox" tone="clinics" value={fresh.length} label={tr('tileNew')} />}
             <LabTile href={ordersHref({ show: 'making' })} icon="clock" tone="orders" value={active.length} label={tr('tileWorking')} />
@@ -62,30 +67,30 @@ export function LabHome() {
             <LabCard title={tr('tileWorking')} count={active.length} more={{ href: '#/orders', label: tr('allOrders') }}>{active.length > 0 ? list(active) : <p className="hint">{tr('heroCalm')}</p>}</LabCard>
           )}
         </div>
-        {(money.dueSom > 0 || busyTechs.length > 0) && (
-          <div className="lab-col">
-            {money.dueSom > 0 && (
-              <LabCard title={tr('tileOwed')} more={{ href: '#/money', label: tr('allMoney') }}>
-                <p className="lab-big num">{somText(money.dueSom)}</p>
-                <LabDebtors clients={debtors.slice(0, SHOWN)} />
-              </LabCard>
-            )}
-            {busyTechs.length > 0 && (
-              <LabCard title={tr('loadTitle')} more={{ href: '#/team', label: tr('allTeam') }}>
-                <ul className="lab-loads">
-                  {busyTechs.slice(0, 6).map((t) => (
-                    <li key={t.id}>
-                      <a href={techHref(t.id)}>
-                        <span>{t.name}</span>{t.overdue > 0 ? <b className="error">{tr('lateOf', { n: t.overdue, all: t.open })}</b> : <span className="hint">{t.open > 0 ? tr('load', { n: t.open }) : tr('free')}</span>}
-                        <span className="lab-bar" aria-hidden="true"><i style={{ width: `${(t.open / most) * 100}%` }} /></span>
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </LabCard>
-            )}
-          </div>
-        )}
+        <div className="lab-col">
+          {money.dueSom > 0 && (
+            <LabCard title={tr('tileOwed')} more={{ href: '#/money', label: tr('allMoney') }}>
+              <p className="lab-big num">{somText(money.dueSom)}</p>
+              <LabDebtors clients={debtors.slice(0, SHOWN)} />
+            </LabCard>
+          )}
+          {busyTechs.length > 0 && (
+            <LabCard title={tr('loadTitle')} more={{ href: '#/team', label: tr('allTeam') }}>
+              <ul className="lab-loads">
+                {busyTechs.slice(0, 6).map((t) => (
+                  <li key={t.id}>
+                    <a href={techHref(t.id)}>
+                      <span>{t.name}</span>{t.overdue > 0 ? <b className="error">{tr('lateOf', { n: t.overdue, all: t.open })}</b> : <span className="hint">{t.open > 0 ? tr('load', { n: t.open }) : tr('free')}</span>}
+                      <span className="lab-bar" aria-hidden="true"><i style={{ width: `${(t.open / most) * 100}%` }} /></span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </LabCard>
+          )}
+          <LabCommunityCard />
+          <LabTipCard />
+        </div>
       </div>
       {!lab && data.cabinet.technician && <p className="hint">{tr('ownWorkHint')}</p>}
     </LabPage>

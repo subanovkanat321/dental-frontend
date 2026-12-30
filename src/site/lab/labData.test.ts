@@ -63,7 +63,9 @@ test('Новое состояние видно сразу — только у э
 })
 
 test('Кабинет лаборатории — если есть клиники или техники; сколько клиника может внести — за всё неоплаченное', () => {
-  expect(isLab(cabinet())).toBe(false)
+  // Ещё ничего не завёл — кабинет лаборатории целиком; только техник — его задания
+  expect(isLab(cabinet())).toBe(true)
+  expect(isLab(cabinet({ technician: true }))).toBe(false)
   expect(isLab(cabinet({ team: true }))).toBe(true)
   expect(isLab(cabinet({ clinics }))).toBe(true)
   const list = [labOrder({ status: 'DONE', paidSom: 1000 }), labOrder({ id: 10, priceSom: 2000 }), labOrder({ id: 11, paidAt: '2026-11-01T05:00:00Z' }), labOrder({ id: 12, clientId: 8 })]
