@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest'
 
 import { CANAL_STORIES } from './canal3d'
 import { CanalStoryView } from './CanalStoryView'
-import { rootLines } from './scene/canalScene'
+import { rootLines } from '../atlas/engine/rootLines'
 
 const show = vi.fn(), dispose = vi.fn()
 vi.mock('./scene/canalScene', async (real) => ({ ...await real<object>(), createCanalView: vi.fn(async () => ({ show, dispose })) }))

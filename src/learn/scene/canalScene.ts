@@ -3,6 +3,8 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 
+import { glassMaterial } from '../../atlas/engine/glass'
+import { rootLines } from '../../atlas/engine/rootLines'
 import { taperedTube } from '../../atlas/engine/realParts'
 import { bufferOf, loadEvenJaw, metaOf } from '../../jaw3d/scene/evenModel'
 import { watchVisible } from '../../lib/visibleLoop'
@@ -18,33 +20,6 @@ export interface CanalView {
 }
 
 const FDI = 46
-type Pt = THREE.Vector3
-
-/** Середины корней сверху вниз: на уровне ниже развилки точки сетки распадаются на два облака вдоль дуги. */
-export function rootLines(pos: ArrayLike<number>, root: number): [Pt[], Pt[]] {
-  const front: Pt[] = [], back: Pt[] = []
-  // Снизу вверх, пока корни стоят порознь: выше развилки щель в сетке — случайная
-  for (let k = 12; k >= 0; k--) {
-    const y = -root * (0.3 + (k / 12) * 0.64), band: [number, number][] = []
-    for (let i = 0; i < pos.length; i += 3) if (Math.abs(pos[i + 1]! - y) < 0.045) band.push([pos[i]!, pos[i + 2]!])
-    band.sort((a, b) => a[0] - b[0])
-    let cut = 0, gap = 0.07
-    for (let i = 1; i < band.length; i++) { const d = band[i]![0] - band[i - 1]![0]; if (d > gap) { gap = d; cut = i } }
-    if (!cut || Math.min(cut, band.length - cut) < 5) { if (front.length) break; continue }
-    const mid = (part: [number, number][]) => {
-      const lo = [Infinity, Infinity], hi = [-Infinity, -Infinity]
-      for (const p of part) for (const d of [0, 1] as const) { lo[d] = Math.min(lo[d]!, p[d]); hi[d] = Math.max(hi[d]!, p[d]) }
-      return new THREE.Vector3((lo[0]! + hi[0]!) / 2, y, (lo[1]! + hi[1]!) / 2)
-    }
-    back.unshift(mid(band.slice(0, cut)))
-    front.unshift(mid(band.slice(cut)))
-  }
-  // Середины по коробке дрожат — сглаживаем, концы на месте
-  for (const line of [front, back]) {
-    for (let n = 0; n < 10; n++) for (let i = 1; i < line.length - 1; i++) line[i]!.set((line[i - 1]!.x + line[i]!.x * 2 + line[i + 1]!.x) / 4, line[i]!.y, (line[i - 1]!.z + line[i]!.z * 2 + line[i + 1]!.z) / 4)
-  }
-  return [front, back]
-}
 
 export async function createCanalView(canvas: HTMLCanvasElement, onPin: (at: { x: number; y: number; side: number }) => void): Promise<CanalView> {
   const calm = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -78,20 +53,7 @@ export async function createCanalView(canvas: HTMLCanvasElement, onPin: (at: { x
   const box = body.boundingBox!, top = box.max.y, halfW = (box.max.x - box.min.x) / 2, halfD = (box.max.z - box.min.z) / 2
   const mid = new THREE.Vector3((box.max.x + box.min.x) / 2, 0, (box.max.z + box.min.z) / 2)
   const glass = (side: THREE.Side, order: number) => {
-    const mat = keep(new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.18, clearcoat: 0.8, clearcoatRoughness: 0.15, transparent: true, depthWrite: false, side }))
-    // Середина почти прозрачная, край плотнее: форма читается на светлом фоне, а каналы видны ясно
-    mat.onBeforeCompile = (sh) => {
-      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vUp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvUp = position.y;')
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vUp;')
-        .replace('#include <opaque_fragment>', `
-          float rim = pow(1.0 - clamp(abs(dot(normalize(vViewPosition), normal)), 0.0, 1.0), 1.7);
-          float crown = smoothstep(-0.1, 0.1, vUp);
-          diffuseColor.a = ${side === THREE.BackSide ? '0.10 + rim * 0.12' : 'mix(0.16, 0.34, crown) + rim * 0.75'};
-          outgoingLight = mix(outgoingLight, mix(vec3(0.50, 0.33, 0.14), vec3(0.20, 0.36, 0.42), crown), rim * 0.75 + 0.16 * (1.0 - crown));
-          #include <opaque_fragment>`)
-    }
-    mat.customProgramCacheKey = () => `canal-glass-${side}`
-    const mesh = new THREE.Mesh(body, mat)
+    const mesh = new THREE.Mesh(body, keep(glassMaterial(side)))
     mesh.renderOrder = order
     scene.add(mesh)
   }

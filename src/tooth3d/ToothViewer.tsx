@@ -9,10 +9,10 @@ import { createToothView, type ToothLook, type ToothPartTexts, type ToothView } 
  * three.js — открывают через React.lazy из окна зуба (medical/BigTooth.tsx). Не вышло (нет модели, WebGL отказал) —
  * onFail: окно покажет плоскую схему зуба.
  */
-export default function ToothViewer({ number, look, onFail, story, onStoryStep, onStoryEnd, parts, section = false }: {
+export default function ToothViewer({ number, look, onFail, story, onStoryStep, onStoryEnd, parts, clear = false }: {
   number: number; look: ToothLook; onFail: () => void
-  /** «В разрезе» (2026-12-17): половина зуба срезана — видны эмаль, дентин, нерв и каналы */
-  section?: boolean
+  /** «Насквозь»: зуб прозрачный — видны нерв и каналы */
+  clear?: boolean
   /** Подписи частей зуба на языке экрана (по умолчанию — по-русски) */
   parts?: ToothPartTexts
   /** «Как лечили»: новый token — рассказ сначала, 0 — остановить (зуб как на карте). */
@@ -46,11 +46,11 @@ export default function ToothViewer({ number, look, onFail, story, onStoryStep, 
     // story читаем через token: новый объект с тем же token рассказ не перезапускает
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token])
-  const cutRef = useRef(section)
+  const clearRef = useRef(clear)
   useEffect(() => {
-    cutRef.current = section
-    view.current?.setSection(section)
-  }, [section])
+    clearRef.current = clear
+    view.current?.setClear(clear)
+  }, [clear])
   const key = `${number}|${look.state ?? ''}|${(look.surfaces ?? []).join('')}|${look.endo ?? ''}`
 
   useEffect(() => {
@@ -62,7 +62,7 @@ export default function ToothViewer({ number, look, onFail, story, onStoryStep, 
     // Видеокарта сбросила WebGL (слабый телефон, много вкладок) — вместо белого квадрата плоская схема
     const lost = (e: Event) => { e.preventDefault(); if (!dead) fail.current() }
     el.addEventListener('webglcontextlost', lost)
-    createToothView(el, number, look, { section: cutRef.current }).then((v) => {
+    createToothView(el, number, look, { clear: clearRef.current }).then((v) => {
       if (dead) { v.dispose(); return }
       view.current = v
       const fit = () => v.resize(el.clientWidth, el.clientHeight)

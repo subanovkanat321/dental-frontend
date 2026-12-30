@@ -13,7 +13,7 @@ import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
  * - блик от большого вертикального софтбокса и узкий блик по краю (френель) — зуб «влажный», а не пластиковый;
  * - мягкое сжатие пересветов: белое не выгорает в плоское пятно.
  *
- * Изнанка (видна только в разрезе — см. {@link cutCap}) — плоская заливка цветом среза: так срез выглядит сплошным
+ * Изнанка (видна только на срезе) — плоская заливка цветом среза: так срез выглядит сплошным
  * слоем без отдельной «крышки».
  */
 export interface Porcelain {
@@ -134,29 +134,6 @@ export function smoothSurface(src: THREE.BufferGeometry, passes = 6): THREE.Buff
   geo.computeVertexNormals()
   geo.computeBoundingSphere()
   return geo
-}
-
-/**
- * Внутренний слой для разреза: та же поверхность, сдвинутая внутрь по нормалям — на `enamel` над шейкой (там под
- * эмалью дентин) и на волосок ниже (корень — дентин до самого края). Изнанка этого слоя в разрезе — дентин.
- */
-export function insetSurface(src: THREE.BufferGeometry, enamel: number): THREE.BufferGeometry {
-  const geo = src.clone()
-  const pos = geo.getAttribute('position') as THREE.BufferAttribute
-  const nor = geo.getAttribute('normal') as THREE.BufferAttribute
-  for (let i = 0; i < pos.count; i++) {
-    const y = pos.getY(i)
-    const d = 0.006 + enamel * THREE.MathUtils.smoothstep(y, -0.02, 0.14)
-    pos.setXYZ(i, pos.getX(i) - nor.getX(i) * d, y - nor.getY(i) * d, pos.getZ(i) - nor.getZ(i) * d)
-  }
-  pos.needsUpdate = true
-  geo.computeVertexNormals()
-  return geo
-}
-
-/** Плоская заливка без света — изнанка внутренних частей в разрезе (дентин, пульпа). */
-export function cutCap(color: THREE.ColorRepresentation): THREE.MeshBasicMaterial {
-  return new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide })
 }
 
 /**

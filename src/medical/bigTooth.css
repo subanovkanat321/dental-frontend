@@ -81,7 +81,7 @@
 .big-tooth-done { margin: 14px 0 4px; }
 .big-tooth-steps { margin: 0; padding-left: 1.3em; display: grid; gap: 3px; }
 
-/* «Сейчас / Как будем лечить» (2026-12-17) и «Целый / В разрезе»: переключатели над сценой */
+/* «Сейчас / Как будем лечить» (2026-12-17) и «Целый / Насквозь»: переключатели над сценой */
 .big-tooth-modes { position: relative; z-index: 1; display: flex; gap: 4px; justify-self: center; padding: 4px; border-radius: 999px; background: rgba(23, 48, 45, .07); }
 .big-tooth-modes button {
   min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; color: var(--stage-soft); font: inherit; font-weight: 600; cursor: pointer; background: transparent;

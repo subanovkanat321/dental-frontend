@@ -1,7 +1,7 @@
 import { lazy, Suspense, useState } from 'react'
 
 import { hasWebGL } from '../atlas/webgl'
-import { CUT_STEPS, legendOf, treatmentStory, type BigToothLook, type StoryStep } from './bigToothText'
+import { INNER_STEPS, legendOf, treatmentStory, type BigToothLook, type StoryStep } from './bigToothText'
 import type { AssemblyLang } from '../tooth3d/assemblyTexts'
 import type { ToothPartTexts } from '../tooth3d/scene'
 import { ToothPreview } from './ToothGlyph'
@@ -14,7 +14,7 @@ const ImplantAssembly = lazy(() => import('../tooth3d/ImplantAssembly'))
 /**
  * Сцена «большого зуба» (2026-12-16): зуб в 3D, «▶ Как лечили» с подписью шага, цвета и подсказка «поверните». Общая у
  * окна «Зуб крупно» врача и у страницы пациента по ссылке /t (2026-12-17). Светлый «студийный» фон — у обёртки
- * (`.big-tooth-stage`). «Целый зуб / В разрезе» — половина зуба срезана, видны слои: эмаль, дентин, нерв и каналы.
+ * (`.big-tooth-stage`). «Целый зуб / Насквозь» — зуб прозрачный, внутри нерв и каналы.
  * Нет WebGL или модель не загрузилась — тот же зуб плоской схемой (шаги лечения тогда показывают списком снаружи).
  *
  * @param invite подпись до запуска рассказа: врачу — «Покажите пациенту…», пациенту — «Посмотрите…»
@@ -38,12 +38,12 @@ export function ToothStage({ number, look, invite, story: ownSteps, labels: own,
   }))
   const playing = story.token > 0
   const storySteps = steps.map((s) => s.step)
-  // Разрез: у своего зуба есть что показать внутри; у отсутствующего и импланта — нет
-  const [section, setSection] = useState(false)
-  const canCut = !flat && look.state !== 'MISSING' && look.state !== 'IMPLANT'
-  // Рассказ сам включает разрез на шагах про нерв и каналы: переключатель показывает то, что на экране, и пока идёт рассказ — его держит рассказ
-  const storyCut = playing && storySteps[Math.max(0, story.at)] != null && CUT_STEPS.has(storySteps[Math.max(0, story.at)]!)
-  const cutShown = section || storyCut
+  // Насквозь: у своего зуба есть что показать внутри; у отсутствующего и импланта — нет
+  const [clear, setClear] = useState(false)
+  const canClear = !flat && look.state !== 'MISSING' && look.state !== 'IMPLANT'
+  // Лечили нерв и каналы — рассказ весь в прозрачном зубе: переключатель показывает то, что на экране, и пока идёт рассказ — его держит рассказ
+  const storyClear = playing && storySteps.some((s) => INNER_STEPS.has(s))
+  const clearShown = clear || storyClear
   // Имплант — «Собран / По частям»: вторая вкладка собирает его на глазах (ImplantAssembly)
   const [apart, setApart] = useState(false)
   const canApart = !flat && look.state === 'IMPLANT'
@@ -64,17 +64,17 @@ export function ToothStage({ number, look, invite, story: ownSteps, labels: own,
           <p key={story.at} className="big-tooth-callout" aria-live="polite"><b>{L.of(story.at + 1, steps.length)}</b>{steps[story.at]!.text}</p>
         )}
         <Suspense fallback={<div className="tooth3d"><p className="tooth3d-loading">{L.loading}</p></div>}>
-          <ToothViewer number={number} look={look} onFail={() => setFlat(true)} parts={own?.parts} section={canCut && section}
+          <ToothViewer number={number} look={look} onFail={() => setFlat(true)} parts={own?.parts} clear={canClear && clear}
             story={{ token: story.token, steps: storySteps }}
             onStoryStep={(i) => setStory((s) => ({ ...s, at: i }))}
             onStoryEnd={() => setStory({ token: 0, at: steps.length })} />
         </Suspense>
         </div>
       )}
-      {canCut && (
+      {canClear && (
         <div className="big-tooth-modes big-tooth-cut" role="group" aria-label={L.view}>
-          <button type="button" aria-pressed={!cutShown} disabled={playing} onClick={() => setSection(false)}>{L.whole}</button>
-          <button type="button" aria-pressed={cutShown} disabled={playing} onClick={() => setSection(true)}>{L.cut}</button>
+          <button type="button" aria-pressed={!clearShown} disabled={playing} onClick={() => setClear(false)}>{L.whole}</button>
+          <button type="button" aria-pressed={clearShown} disabled={playing} onClick={() => setClear(true)}>{L.inside}</button>
         </div>
       )}
       {canApart && (
@@ -105,8 +105,8 @@ export function ToothStage({ number, look, invite, story: ownSteps, labels: own,
 
 export interface StageLabels {
   play: string; stop: string; again: string; done: string; hint: string; loading: string
-  /** Переключатель «Целый зуб / В разрезе» и его название для чтения с экрана */
-  whole: string; cut: string; view: string
+  /** Переключатель «Целый зуб / Насквозь» и его название для чтения с экрана */
+  whole: string; inside: string; view: string
   /** Имплант: «Собран / По частям» */
   built: string; apart: string
   of: (n: number, total: number) => string
@@ -118,7 +118,7 @@ export interface StageLabels {
 const RU_LABELS: StageLabels = {
   play: '▶ Как лечили', stop: '■ Стоп', again: '↻ Ещё раз', done: 'Вот и всё — зуб сейчас такой',
   hint: 'Поверните пальцем — зуб со всех сторон', loading: 'Загружаем зуб…',
-  whole: 'Целый зуб', cut: 'В разрезе', view: 'Как показать зуб', built: 'Собран', apart: 'По частям', of: (n, total) => `${n} из ${total}`,
+  whole: 'Целый зуб', inside: 'Насквозь', view: 'Как показать зуб', built: 'Собран', apart: 'По частям', of: (n, total) => `${n} из ${total}`,
 }
 
 /** «Что делали» списком — те же шаги, что у рассказа: читается и без 3D. */
