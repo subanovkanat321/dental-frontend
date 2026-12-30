@@ -38,7 +38,7 @@ test('Прайс → работа: готовая цепочка, ставка �
   await user.click(screen.getByRole('button', { name: 'Сохранить' }))
   await waitForSlow(() => expect(lab.sent).toHaveLength(1))
   expect(lab.sent[0]).toEqual({ what: `PUT price ${crown.id}`, body: {
-    name: 'Коронка циркониевая', priceSom: 9000, per: 'UNIT', days: 5, section: 'Съёмные', stages: [
+    name: 'Коронка циркониевая', priceSom: 9000, per: 'UNIT', days: 5, section: 'Съёмные', norms: [], stages: [
       { name: 'Модель', kind: 'WORK', per: 'UNIT', withPrev: false, techs: [] }, { name: 'Каркас', kind: 'WORK', rateSom: 400, per: 'UNIT', withPrev: true, techs: [{ techId: 8 }] },
       { name: 'Примерка', kind: 'FITTING', per: 'WORK', withPrev: false, techs: [] }, { name: 'Керамика', kind: 'WORK', per: 'UNIT', withPrev: false, techs: [] }, { name: 'Глазурь', kind: 'WORK', per: 'UNIT', withPrev: false, techs: [] },
     ] } })
