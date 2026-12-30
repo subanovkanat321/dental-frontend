@@ -108,6 +108,68 @@
         }
       }
     },
+    "/web/l/recipes/{id}" : {
+      "put" : {
+        "tags" : [ "lab-recipe-controller" ],
+        "operationId" : "edit",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabRecipeViewsDraft"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabRecipeViewsRecipes"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "lab-recipe-controller" ],
+        "operationId" : "remove",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabRecipeViewsRecipes"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/l/prices" : {
       "put" : {
         "tags" : [ "lab-page-controller" ],
@@ -585,7 +647,7 @@
     "/web/l/community/messages/{id}" : {
       "put" : {
         "tags" : [ "lab-community-controller" ],
-        "operationId" : "edit",
+        "operationId" : "edit_1",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -712,7 +774,7 @@
       },
       "delete" : {
         "tags" : [ "waitlist-controller" ],
-        "operationId" : "remove",
+        "operationId" : "remove_1",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -6089,7 +6151,7 @@
       },
       "delete" : {
         "tags" : [ "my-email-controller" ],
-        "operationId" : "remove_1",
+        "operationId" : "remove_2",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -7159,7 +7221,7 @@
     "/api/community/messages/{id}" : {
       "put" : {
         "tags" : [ "community-controller" ],
-        "operationId" : "edit_1",
+        "operationId" : "edit_2",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -9560,7 +9622,7 @@
       },
       "delete" : {
         "tags" : [ "appointment-lines-controller" ],
-        "operationId" : "remove_2",
+        "operationId" : "remove_3",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -11447,6 +11509,50 @@
         }
       }
     },
+    "/web/l/recipes" : {
+      "get" : {
+        "tags" : [ "lab-recipe-controller" ],
+        "operationId" : "recipes",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabRecipeViewsRecipes"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "lab-recipe-controller" ],
+        "operationId" : "add_2",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabRecipeViewsDraft"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabRecipeViewsRecipes"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/l/page/photos" : {
       "post" : {
         "tags" : [ "lab-page-controller" ],
@@ -11492,7 +11598,7 @@
     "/web/l/own/orders" : {
       "post" : {
         "tags" : [ "lab-client-controller" ],
-        "operationId" : "add_2",
+        "operationId" : "add_3",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -13611,7 +13717,7 @@
       },
       "post" : {
         "tags" : [ "waitlist-controller" ],
-        "operationId" : "add_3",
+        "operationId" : "add_4",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -14813,7 +14919,7 @@
       },
       "post" : {
         "tags" : [ "sterilization-controller" ],
-        "operationId" : "add_4",
+        "operationId" : "add_5",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -14841,7 +14947,7 @@
     "/api/staff" : {
       "post" : {
         "tags" : [ "staff-controller" ],
-        "operationId" : "add_5",
+        "operationId" : "add_6",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -15532,7 +15638,7 @@
       },
       "post" : {
         "tags" : [ "promo-code-controller" ],
-        "operationId" : "add_6",
+        "operationId" : "add_7",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -16434,7 +16540,7 @@
       },
       "post" : {
         "tags" : [ "sales-controller" ],
-        "operationId" : "add_7",
+        "operationId" : "add_8",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -17350,7 +17456,7 @@
       },
       "post" : {
         "tags" : [ "xray-controller" ],
-        "operationId" : "add_8",
+        "operationId" : "add_9",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -18643,7 +18749,7 @@
     "/api/patients/{patientId}/ortho/items/{id}/remove" : {
       "post" : {
         "tags" : [ "ortho-controller" ],
-        "operationId" : "remove_3",
+        "operationId" : "remove_4",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -18793,7 +18899,7 @@
       },
       "post" : {
         "tags" : [ "implant-controller" ],
-        "operationId" : "add_9",
+        "operationId" : "add_10",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -21033,7 +21139,7 @@
       },
       "post" : {
         "tags" : [ "patient-tags-controller" ],
-        "operationId" : "add_10",
+        "operationId" : "add_11",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -21104,7 +21210,7 @@
       },
       "post" : {
         "tags" : [ "patient-sources-controller" ],
-        "operationId" : "add_11",
+        "operationId" : "add_12",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -23260,7 +23366,7 @@
       },
       "post" : {
         "tags" : [ "expense-controller" ],
-        "operationId" : "add_12",
+        "operationId" : "add_13",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -24319,7 +24425,7 @@
       },
       "post" : {
         "tags" : [ "clinic-photo-controller" ],
-        "operationId" : "add_13",
+        "operationId" : "add_14",
         "parameters" : [ {
           "name" : "caption",
           "in" : "query",
@@ -24945,7 +25051,7 @@
       },
       "post" : {
         "tags" : [ "clinic-document-controller" ],
-        "operationId" : "add_14",
+        "operationId" : "add_15",
         "parameters" : [ {
           "name" : "category",
           "in" : "query",
@@ -25133,7 +25239,7 @@
       },
       "post" : {
         "tags" : [ "clinic-award-controller" ],
-        "operationId" : "add_15",
+        "operationId" : "add_16",
         "parameters" : [ {
           "name" : "title",
           "in" : "query",
@@ -25531,7 +25637,7 @@
     "/api/cash-day/movements" : {
       "post" : {
         "tags" : [ "cash-day-controller" ],
-        "operationId" : "add_16",
+        "operationId" : "add_17",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -26621,7 +26727,7 @@
     "/api/appointments/{id}/services" : {
       "post" : {
         "tags" : [ "appointment-lines-controller" ],
-        "operationId" : "add_17",
+        "operationId" : "add_18",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -28169,7 +28275,7 @@
       },
       "delete" : {
         "tags" : [ "lab-team-controller" ],
-        "operationId" : "remove_4",
+        "operationId" : "remove_5",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -28187,7 +28293,7 @@
       },
       "patch" : {
         "tags" : [ "lab-team-controller" ],
-        "operationId" : "edit_2",
+        "operationId" : "edit_3",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -28272,7 +28378,7 @@
     "/web/l/stock/{id}" : {
       "delete" : {
         "tags" : [ "lab-stock-controller" ],
-        "operationId" : "remove_5",
+        "operationId" : "remove_6",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -28297,7 +28403,7 @@
       },
       "patch" : {
         "tags" : [ "lab-stock-controller" ],
-        "operationId" : "edit_3",
+        "operationId" : "edit_4",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -28334,7 +28440,7 @@
     "/web/l/own/orders/{id}" : {
       "delete" : {
         "tags" : [ "lab-client-controller" ],
-        "operationId" : "remove_6",
+        "operationId" : "remove_7",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -28352,7 +28458,7 @@
       },
       "patch" : {
         "tags" : [ "lab-client-controller" ],
-        "operationId" : "edit_4",
+        "operationId" : "edit_5",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -28585,7 +28691,7 @@
       },
       "delete" : {
         "tags" : [ "lab-file-controller" ],
-        "operationId" : "remove_7",
+        "operationId" : "remove_8",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -35156,7 +35262,7 @@
       },
       "delete" : {
         "tags" : [ "my-phone-controller" ],
-        "operationId" : "remove_8",
+        "operationId" : "remove_9",
         "responses" : {
           "204" : {
             "description" : "No Content"
@@ -38781,7 +38887,7 @@
     "/web/l/own/orders/{id}/messages/{message}" : {
       "delete" : {
         "tags" : [ "lab-talk-controller" ],
-        "operationId" : "remove_9",
+        "operationId" : "remove_10",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -38816,7 +38922,7 @@
     "/web/l/all/{token}/{number}/messages/{message}" : {
       "delete" : {
         "tags" : [ "lab-talk-controller" ],
-        "operationId" : "remove_10",
+        "operationId" : "remove_11",
         "parameters" : [ {
           "name" : "number",
           "in" : "path",
@@ -38858,7 +38964,7 @@
     "/web/l/my/{lab}/{number}/messages/{message}" : {
       "delete" : {
         "tags" : [ "lab-talk-controller" ],
-        "operationId" : "remove_11",
+        "operationId" : "remove_12",
         "parameters" : [ {
           "name" : "lab",
           "in" : "path",
@@ -38901,7 +39007,7 @@
     "/web/l/client/{token}/{number}/messages/{message}" : {
       "delete" : {
         "tags" : [ "lab-talk-controller" ],
-        "operationId" : "remove_12",
+        "operationId" : "remove_13",
         "parameters" : [ {
           "name" : "number",
           "in" : "path",
@@ -38943,7 +39049,7 @@
     "/web/l/{token}/messages/{message}" : {
       "delete" : {
         "tags" : [ "lab-talk-controller" ],
-        "operationId" : "remove_13",
+        "operationId" : "remove_14",
         "parameters" : [ {
           "name" : "token",
           "in" : "path",
@@ -39302,7 +39408,7 @@
     "/api/members/{telegramId}" : {
       "delete" : {
         "tags" : [ "staff-members-controller" ],
-        "operationId" : "remove_14",
+        "operationId" : "remove_15",
         "parameters" : [ {
           "name" : "telegramId",
           "in" : "path",
@@ -39424,7 +39530,7 @@
     "/api/lab-orders/{id}/messages/{message}" : {
       "delete" : {
         "tags" : [ "lab-talk-controller" ],
-        "operationId" : "remove_15",
+        "operationId" : "remove_16",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -39712,6 +39818,107 @@
           }
         },
         "required" : [ "coming" ]
+      },
+      "LabRecipeViewsDraft" : {
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "MIX", "METAL", "FIRE" ]
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "ratio" : {
+            "type" : "number"
+          },
+          "spareG" : {
+            "type" : "number"
+          },
+          "startC" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "dryMin" : {
+            "type" : "number"
+          },
+          "rateC" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "endC" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "holdMin" : {
+            "type" : "number"
+          },
+          "vacuum" : {
+            "type" : "boolean"
+          },
+          "note" : {
+            "type" : "string"
+          }
+        }
+      },
+      "LabRecipeViewsRecipe" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "MIX", "METAL", "FIRE" ]
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "ratio" : {
+            "type" : "number"
+          },
+          "spareG" : {
+            "type" : "number"
+          },
+          "startC" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "dryMin" : {
+            "type" : "number"
+          },
+          "rateC" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "endC" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "holdMin" : {
+            "type" : "number"
+          },
+          "vacuum" : {
+            "type" : "boolean"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "lab" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "kind", "name", "vacuum" ]
+      },
+      "LabRecipeViewsRecipes" : {
+        "properties" : {
+          "recipes" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabRecipeViewsRecipe"
+            }
+          }
+        },
+        "required" : [ "recipes" ]
       },
       "LabPriceViewsLine" : {
         "properties" : {

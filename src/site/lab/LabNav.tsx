@@ -9,9 +9,9 @@ import { LOGO } from '../../lib/logo'
 
 export type NavItem = { page: Exclude<LabPageName, 'more' | 'reports' | 'wall' | 'bell'>; tone: string; label: string; /** Короче — для узкого нижнего меню телефона. */ short?: string; badge?: number; bad?: boolean }
 
-const HREF: Record<LabPageName, string> = { community: '#/community', bell: '#/bell', help: '#/help', home: '#/', orders: '#/orders', clinics: '#/clinics', team: '#/team', money: '#/money', reports: '#/reports', stock: '#/stock', wall: '#/wall', prices: '#/prices', page: '#/page', mine: '#/mine', earned: '#/earned', settings: '#/settings', more: '#/more' }
+const HREF: Record<LabPageName, string> = { community: '#/community', bell: '#/bell', help: '#/help', home: '#/', orders: '#/orders', clinics: '#/clinics', team: '#/team', money: '#/money', reports: '#/reports', stock: '#/stock', tools: '#/tools', wall: '#/wall', prices: '#/prices', page: '#/page', mine: '#/mine', earned: '#/earned', settings: '#/settings', more: '#/more' }
 
-const ICON = (page: NavItem['page']): LabIconName => page === 'community' ? 'chat' : page
+const ICON = (page: NavItem['page']): LabIconName => page === 'community' ? 'chat' : page === 'tools' ? 'scale' : page
 
 /** Разделы, что видны внизу на телефоне: остальные — в «Ещё». */
 export const MAIN = (lab: boolean): readonly string[] => lab ? ['home', 'orders', 'community'] : ['mine', 'earned', 'community']

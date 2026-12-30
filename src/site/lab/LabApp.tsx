@@ -43,6 +43,8 @@ import { LabEarned } from './LabEarned'
 import { LabTaskPage } from './LabTaskPage'
 import { LabTasks } from './LabTasks'
 import { LabTeam, TechPage } from './LabTeam'
+import { LabTools } from './LabTools'
+import { toolText } from './labToolTexts'
 import { TishOrderPage } from './LabTishOrder'
 import { LabWall } from './LabWall'
 import { useLabChannels } from './useLabChannels'
@@ -161,6 +163,7 @@ export function LabApp({ lang, onLang, data, offline, load, patch, onLogout }: {
     ] as const : []),
     ...(data.cabinet.technician ? [{ page: 'mine', tone: 'mine', label: tr('mine'), short: tr('mineShort'), badge: fresh }] as const : []),
     ...(data.cabinet.technician || data.cabinet.paid ? [{ page: 'earned', tone: 'money', label: tr('earned'), short: tr('earnedShort') }] as const : []),
+    { page: 'tools', tone: 'stock', label: toolText(lang)('title') },
     { page: 'community', tone: 'team', label: communityText(lang)('title'), badge: channels.reduce((n, c) => n + c.unread, 0) },
     { page: 'help', tone: 'home', label: moreText(lang)('help') },
     { page: 'settings', tone: 'settings', label: tr('settings') },
@@ -218,6 +221,7 @@ function Screen({ route, items, name, about, onLogout, onLang }: { route: LabRou
     case 'money': return <LabMoney />
     case 'reports': return <LabReports />
     case 'stock': return <LabStock key={route.query.toString()} selling={route.query.has('sell')} draft={stockDraftOf(route.query)} />
+    case 'tools': return <LabTools />
     case 'prices': return route.id == null ? <LabPrices /> : <LabPricePage id={route.id} />
     case 'page': return <LabMyPage />
     case 'mine': return route.id == null ? <LabTasks /> : <LabTaskPage id={route.id} />
