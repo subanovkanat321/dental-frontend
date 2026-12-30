@@ -481,6 +481,7 @@ a.site-doctor-link:hover strong { color: var(--link); }
 .other-clinic p { margin: 0; }
 .other-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
 .other-actions .btn { flex: 1 1 auto; }
+.other-actions .other-book { flex-basis: 100%; }
 .other-ask { display: grid; gap: 10px; }
 .others-more { justify-self: center; min-width: 220px; }
 .catalog-site { justify-self: start; align-self: flex-start; font-weight: 600; color: var(--link); }

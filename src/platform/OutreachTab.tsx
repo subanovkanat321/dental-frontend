@@ -15,6 +15,7 @@ import { Loading } from '../layout/Loading'
 import { CITIES } from '../lib/clinicSearch'
 import { haptic, openLink } from '../lib/telegram'
 import { whatsappUrl } from '../lib/texts'
+import { plural } from '../lib/plural'
 import { formatPhone, shortDate, todayIn } from '../lib/time'
 import { useClose } from '../lib/useClose'
 import { useMedia } from '../lib/useMedia'
@@ -423,6 +424,7 @@ function LeadRow({ lead: l, template, selected, onSelect, onActive, onNext, onCl
         {g !== 'SENT' && l.contactedAt && <> · написали {shortDate(l.contactedAt)}</>}
         {l.remindedAt && <> · напомнили {shortDate(l.remindedAt)}</>}
         {l.catalogHidden && <> · убрана из каталога tish.kg</>}
+        {l.requests > 0 && <> · <span className="tone-ok">🙋 {l.requests} {plural(l.requests, 'заявка', 'заявки', 'заявок')} с tish.kg</span></>}
         {invited === 'registered' && <> · <span className="tone-ok">зарегистрировались по ссылке из {l.igOpenedAt ? 'Instagram (tish.kg/ig)' : 'сообщения'}</span></>}
         {invited === 'opened' && !l.igOpenedAt && <> · открыли ссылку {shortDate(l.inviteOpenedAt!)}</>}
         {l.igOpenedAt && invited !== 'registered' && <> · <span className="tone-ok">открыли ссылку из Instagram · {shortDate(l.igOpenedAt)}</span></>}</span>

@@ -13,7 +13,7 @@ type Lead = Schemas['SalesFunnelLead']
 /** Вымышленные клиники — настоящих в тестах не бывает. */
 function lead(id: number, clinicName: string, extra: Partial<Lead> = {}): Lead {
   return {
-    id, clinicName, phone: `99655500040${id}`, city: 'Бишкек', stage: 'LEAD', source: 'LIST', solo: false, catalogHidden: false,
+    id, clinicName, phone: `99655500040${id}`, city: 'Бишкек', stage: 'LEAD', source: 'LIST', solo: false, catalogHidden: false, requests: 0,
     createdAt: '2026-11-08T05:00:00Z', stageAt: '2026-11-08T05:00:00Z', ...extra,
   }
 }
@@ -34,7 +34,7 @@ function outreach(leads: Lead[]): Schemas['ClinicOutreachOutreach'] {
 
 let leads: Lead[]
 
-const CATALOG: Schemas['OtherClinicsState'] = { on: false, shown: 212, noAddress: 14, inTish: 3, hidden: 0 }
+const CATALOG: Schemas['OtherClinicsState'] = { on: false, shown: 212, noAddress: 14, inTish: 3, hidden: 0, requests: 0, confirmed: 0 }
 
 beforeEach(() => {
   window.location.hash = '/platform'

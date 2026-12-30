@@ -6,11 +6,14 @@ type Lang = 'ru' | 'ky' | 'en'
 
 const HELLO = { ru: 'Здравствуйте! Пишу с tish.kg.', ky: 'Саламатсызбы! tish.kg сайтынан жазып жатам.' }
 
+/** Просто написать клинике из каталога: первая строка готова, вопрос пациент дописывает сам. */
+export const waHello = (lang: Lang) => `${lang === 'ky' ? HELLO.ky : HELLO.ru} `
+
 /**
- * Просьба о записи в клинику, которой нет в Tish: свободного времени мы не знаем, поэтому пациент называет, что нужно и когда
- * удобно, а время подтверждает клиника ответом. Пустое в сообщение не попадает.
+ * Просьба о записи в клинику, которой нет в Tish: время пациент называет сам, а подтверждает клиника — по ссылке `link`
+ * одним нажатием, без входа (/z, V596 бэкенда). Пустое в сообщение не попадает.
  */
-export function waRequest(lang: Lang, r: { name?: string; what?: string | null; when?: string | null }): string {
+export function waRequest(lang: Lang, r: { name?: string; what?: string | null; when?: string | null; link?: string | null }): string {
   const ky = lang === 'ky'
   const name = r.name?.trim()
   return [
@@ -18,6 +21,7 @@ export function waRequest(lang: Lang, r: { name?: string; what?: string | null; 
     name && (ky ? `Атым: ${name}.` : `Меня зовут: ${name}.`),
     r.what && (ky ? `Эмне керек: ${r.what}.` : `Что нужно: ${r.what}.`),
     r.when && (ky ? `Ыңгайлуу убакыт: ${r.when}.` : `Удобно: ${r.when}.`),
-    ky ? 'Убактысын ырастап коюңузчу.' : 'Подтвердите, пожалуйста, время.',
+    r.link ? `${ky ? 'Убакытты бир басуу менен ырастаңыз' : 'Подтвердите время одним нажатием'}: ${r.link}`
+      : ky ? 'Убактысын ырастап коюңузчу.' : 'Подтвердите, пожалуйста, время.',
   ].filter(Boolean).join('\n')
 }

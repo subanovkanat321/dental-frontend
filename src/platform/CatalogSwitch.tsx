@@ -11,6 +11,7 @@ export function CatalogSwitch() {
   const turn = useCatalogTurn()
   if (!data) return null
   const clinics = `${data.shown} ${plural(data.shown, 'клиника', 'клиники', 'клиник')}`
+  // Записи считаем за 30 дней: старше сервер не хранит
   const without = [
     data.noAddress > 0 && `без адреса — ${data.noAddress}`,
     data.inTish > 0 && `уже в Tish — ${data.inTish}`,
@@ -22,6 +23,7 @@ export function CatalogSwitch() {
         <span className="toggle-row-text">
           <strong>Показывать эти клиники на tish.kg/clinics</strong>
           <span className="hint">{data.on ? `Видно: ${clinics}, после клиник Tish.` : `Появится ${clinics}, после клиник Tish: название, адрес, телефон.`}
+            {data.requests > 0 && ` Записались: ${data.requests}, клиники подтвердили — ${data.confirmed}.`}
             {without.length > 0 && ` Не показываем: ${without.join(', ')}.`} Попросили убрать — «⋯» у клиники.</span>
         </span>
         <input type="checkbox" role="switch" className="switch" aria-label="Показывать эти клиники на tish.kg/clinics" checked={data.on} disabled={turn.isPending}

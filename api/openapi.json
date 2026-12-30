@@ -10,6 +10,104 @@
     "description" : "Generated server url"
   } ],
   "paths" : {
+    "/web/z/{token}/time" : {
+      "put" : {
+        "tags" : [ "clinic-request-controller" ],
+        "operationId" : "time",
+        "parameters" : [ {
+          "name" : "token",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ClinicRequestControllerTime"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ClinicRequestControllerPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/z/{token}/decline" : {
+      "put" : {
+        "tags" : [ "clinic-request-controller" ],
+        "operationId" : "decline",
+        "parameters" : [ {
+          "name" : "token",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ClinicRequestControllerPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/z/{token}/coming" : {
+      "put" : {
+        "tags" : [ "clinic-request-controller" ],
+        "operationId" : "coming",
+        "parameters" : [ {
+          "name" : "token",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ClinicRequestControllerComing"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ClinicRequestControllerPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/l/prices" : {
       "put" : {
         "tags" : [ "lab-page-controller" ],
@@ -5121,6 +5219,46 @@
         "responses" : {
           "204" : {
             "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/patient/clinic-requests/{id}/coming" : {
+      "put" : {
+        "tags" : [ "clinic-request-controller" ],
+        "operationId" : "comingMine",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ClinicRequestControllerComing"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ClinicRequestsMine"
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -12612,6 +12750,43 @@
         }
       }
     },
+    "/web/clinics/others/{id}/requests" : {
+      "post" : {
+        "tags" : [ "clinic-request-controller" ],
+        "operationId" : "create",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ClinicRequestControllerForm"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ClinicRequestControllerCreated"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/clinic-applications" : {
       "post" : {
         "tags" : [ "join-controller" ],
@@ -13194,7 +13369,7 @@
       },
       "post" : {
         "tags" : [ "visit-template-controller" ],
-        "operationId" : "create",
+        "operationId" : "create_1",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -13262,7 +13437,7 @@
       },
       "post" : {
         "tags" : [ "time-off-controller" ],
-        "operationId" : "create_1",
+        "operationId" : "create_2",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -13401,7 +13576,7 @@
       },
       "post" : {
         "tags" : [ "task-controller" ],
-        "operationId" : "create_2",
+        "operationId" : "create_3",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -13559,7 +13734,7 @@
       },
       "post" : {
         "tags" : [ "support-controller" ],
-        "operationId" : "create_3",
+        "operationId" : "create_4",
         "parameters" : [ {
           "name" : "kind",
           "in" : "query",
@@ -13723,7 +13898,7 @@
       },
       "post" : {
         "tags" : [ "supply-controller" ],
-        "operationId" : "create_4",
+        "operationId" : "create_5",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -14364,7 +14539,7 @@
       },
       "post" : {
         "tags" : [ "shift-controller" ],
-        "operationId" : "create_5",
+        "operationId" : "create_6",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -14439,7 +14614,7 @@
       },
       "post" : {
         "tags" : [ "service-type-controller" ],
-        "operationId" : "create_6",
+        "operationId" : "create_7",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -15100,7 +15275,7 @@
       },
       "post" : {
         "tags" : [ "survey-controller" ],
-        "operationId" : "create_7",
+        "operationId" : "create_8",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -15623,7 +15798,7 @@
     "/api/platform/outreach/{id}/decline" : {
       "post" : {
         "tags" : [ "outreach-controller" ],
-        "operationId" : "decline",
+        "operationId" : "decline_1",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -15803,7 +15978,7 @@
       },
       "post" : {
         "tags" : [ "lab-platform-controller" ],
-        "operationId" : "create_8",
+        "operationId" : "create_9",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -15971,7 +16146,7 @@
     "/api/platform/finance/expenses" : {
       "post" : {
         "tags" : [ "platform-finance-controller" ],
-        "operationId" : "create_9",
+        "operationId" : "create_10",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -16161,7 +16336,7 @@
       },
       "post" : {
         "tags" : [ "platform-controller" ],
-        "operationId" : "create_10",
+        "operationId" : "create_11",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -16589,7 +16764,7 @@
       },
       "post" : {
         "tags" : [ "agreement-controller" ],
-        "operationId" : "create_11",
+        "operationId" : "create_12",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -16710,7 +16885,7 @@
       },
       "post" : {
         "tags" : [ "plan-template-controller" ],
-        "operationId" : "create_12",
+        "operationId" : "create_13",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -16759,7 +16934,7 @@
     "/api/patients" : {
       "post" : {
         "tags" : [ "patient-controller" ],
-        "operationId" : "create_13",
+        "operationId" : "create_14",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -17223,7 +17398,7 @@
       },
       "post" : {
         "tags" : [ "prosthesis-controller" ],
-        "operationId" : "create_14",
+        "operationId" : "create_15",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -17467,7 +17642,7 @@
       },
       "post" : {
         "tags" : [ "plan-variant-controller" ],
-        "operationId" : "create_15",
+        "operationId" : "create_16",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -18292,7 +18467,7 @@
     "/api/patients/{patientId}/home-sign" : {
       "post" : {
         "tags" : [ "home-sign-controller" ],
-        "operationId" : "create_16",
+        "operationId" : "create_17",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -19940,7 +20115,7 @@
       },
       "post" : {
         "tags" : [ "opinion-patient-controller" ],
-        "operationId" : "create_17",
+        "operationId" : "create_18",
         "parameters" : [ {
           "name" : "kind",
           "in" : "query",
@@ -20885,7 +21060,7 @@
       },
       "post" : {
         "tags" : [ "segment-controller" ],
-        "operationId" : "create_18",
+        "operationId" : "create_19",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -21682,7 +21857,7 @@
       },
       "post" : {
         "tags" : [ "lead-controller" ],
-        "operationId" : "create_19",
+        "operationId" : "create_20",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -22080,7 +22255,7 @@
       },
       "post" : {
         "tags" : [ "lab-controller" ],
-        "operationId" : "create_20",
+        "operationId" : "create_21",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -22809,7 +22984,7 @@
       },
       "post" : {
         "tags" : [ "doctor-controller" ],
-        "operationId" : "create_21",
+        "operationId" : "create_22",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -23826,7 +24001,7 @@
     "/api/clinic/pay/requests" : {
       "post" : {
         "tags" : [ "pay-controller" ],
-        "operationId" : "create_22",
+        "operationId" : "create_23",
         "parameters" : [ {
           "name" : "months",
           "in" : "query",
@@ -24832,7 +25007,7 @@
       },
       "post" : {
         "tags" : [ "chair-controller" ],
-        "operationId" : "create_23",
+        "operationId" : "create_24",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -25068,7 +25243,7 @@
       },
       "post" : {
         "tags" : [ "care-memo-controller" ],
-        "operationId" : "create_24",
+        "operationId" : "create_25",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -25603,7 +25778,7 @@
       },
       "post" : {
         "tags" : [ "appointment-controller" ],
-        "operationId" : "create_25",
+        "operationId" : "create_26",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -28168,10 +28343,36 @@
         }
       }
     },
+    "/web/z/{token}" : {
+      "get" : {
+        "tags" : [ "clinic-request-controller" ],
+        "operationId" : "page_4",
+        "parameters" : [ {
+          "name" : "token",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ClinicRequestControllerPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/x/{token}" : {
       "get" : {
         "tags" : [ "file-page-controller" ],
-        "operationId" : "page_4",
+        "operationId" : "page_5",
         "parameters" : [ {
           "name" : "token",
           "in" : "path",
@@ -28413,7 +28614,7 @@
     "/web/t/{token}" : {
       "get" : {
         "tags" : [ "tooth-history-controller" ],
-        "operationId" : "page_5",
+        "operationId" : "page_6",
         "parameters" : [ {
           "name" : "token",
           "in" : "path",
@@ -28642,7 +28843,7 @@
     "/web/prices/{slug}" : {
       "get" : {
         "tags" : [ "price-controller" ],
-        "operationId" : "page_6",
+        "operationId" : "page_7",
         "parameters" : [ {
           "name" : "slug",
           "in" : "path",
@@ -28787,7 +28988,7 @@
     "/web/pay/{token}" : {
       "get" : {
         "tags" : [ "pay-requisites-controller" ],
-        "operationId" : "page_7",
+        "operationId" : "page_8",
         "parameters" : [ {
           "name" : "token",
           "in" : "path",
@@ -29449,7 +29650,7 @@
     "/web/l/client/{token}" : {
       "get" : {
         "tags" : [ "lab-client-controller" ],
-        "operationId" : "page_8",
+        "operationId" : "page_9",
         "parameters" : [ {
           "name" : "token",
           "in" : "path",
@@ -29556,7 +29757,7 @@
     "/web/doctor" : {
       "get" : {
         "tags" : [ "doctor-page-controller" ],
-        "operationId" : "page_9",
+        "operationId" : "page_10",
         "parameters" : [ {
           "name" : "code",
           "in" : "query",
@@ -29590,7 +29791,7 @@
     "/web/doc/{token}" : {
       "get" : {
         "tags" : [ "doc-page-controller" ],
-        "operationId" : "page_10",
+        "operationId" : "page_11",
         "parameters" : [ {
           "name" : "token",
           "in" : "path",
@@ -30033,7 +30234,7 @@
     "/web/articles/{slug}" : {
       "get" : {
         "tags" : [ "article-controller" ],
-        "operationId" : "page_11",
+        "operationId" : "page_12",
         "parameters" : [ {
           "name" : "slug",
           "in" : "path",
@@ -33978,6 +34179,27 @@
         }
       }
     },
+    "/api/patient/clinic-requests" : {
+      "get" : {
+        "tags" : [ "clinic-request-controller" ],
+        "operationId" : "mine_6",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ClinicRequestsMine"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patient/braces" : {
       "get" : {
         "tags" : [ "my-braces-controller" ],
@@ -34089,7 +34311,7 @@
     "/api/patient/bonuses" : {
       "get" : {
         "tags" : [ "cashback-controller" ],
-        "operationId" : "mine_6",
+        "operationId" : "mine_7",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -34498,7 +34720,7 @@
     "/api/me/telegram" : {
       "get" : {
         "tags" : [ "telegram-change-controller" ],
-        "operationId" : "mine_7",
+        "operationId" : "mine_8",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -34588,7 +34810,7 @@
     "/api/me/net-month" : {
       "get" : {
         "tags" : [ "net-month-controller" ],
-        "operationId" : "mine_8",
+        "operationId" : "mine_9",
         "parameters" : [ {
           "name" : "doctorId",
           "in" : "query",
@@ -35852,7 +36074,7 @@
     "/api/clinic/whatsapp/mine" : {
       "get" : {
         "tags" : [ "whats-app-controller" ],
-        "operationId" : "mine_9",
+        "operationId" : "mine_10",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -38992,6 +39214,103 @@
   },
   "components" : {
     "schemas" : {
+      "ClinicRequestControllerTime" : {
+        "properties" : {
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "time" : {
+            "type" : "string",
+            "format" : "time-local"
+          }
+        }
+      },
+      "ClinicRequestControllerPage" : {
+        "properties" : {
+          "request" : {
+            "$ref" : "#/components/schemas/ClinicRequestsView"
+          },
+          "botUrl" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "request" ]
+      },
+      "ClinicRequestsView" : {
+        "properties" : {
+          "side" : {
+            "type" : "string",
+            "enum" : [ "CLINIC", "PATIENT" ]
+          },
+          "status" : {
+            "type" : "string",
+            "enum" : [ "NEW", "CONFIRMED", "DECLINED", "CANCELLED" ]
+          },
+          "clinicName" : {
+            "type" : "string"
+          },
+          "address" : {
+            "type" : "string"
+          },
+          "city" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          },
+          "whatsapp" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "what" : {
+            "type" : "string",
+            "enum" : [ "PAIN", "CHECKUP", "HYGIENE", "TREATMENT", "PROSTHETICS", "ORTHODONTICS", "CHILD" ]
+          },
+          "wishDay" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "wishTime" : {
+            "type" : "string"
+          },
+          "wishPart" : {
+            "type" : "string",
+            "enum" : [ "ANY", "MORNING", "DAY", "EVENING" ]
+          },
+          "visitAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "seen" : {
+            "type" : "boolean"
+          },
+          "coming" : {
+            "type" : "boolean"
+          },
+          "telegram" : {
+            "type" : "boolean"
+          },
+          "told" : {
+            "type" : "boolean"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "city", "clinicName", "coming", "createdAt", "seen", "side", "status", "telegram", "told", "what", "wishPart" ]
+      },
+      "ClinicRequestControllerComing" : {
+        "properties" : {
+          "coming" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "coming" ]
+      },
       "LabPriceViewsLine" : {
         "properties" : {
           "id" : {
@@ -41992,9 +42311,13 @@
           },
           "catalogHidden" : {
             "type" : "boolean"
+          },
+          "requests" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         },
-        "required" : [ "catalogHidden", "id", "solo" ]
+        "required" : [ "catalogHidden", "id", "requests", "solo" ]
       },
       "OtherClinicsControllerHide" : {
         "properties" : {
@@ -42024,9 +42347,17 @@
           "hidden" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "requests" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "confirmed" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         },
-        "required" : [ "hidden", "inTish", "noAddress", "on", "shown" ]
+        "required" : [ "confirmed", "hidden", "inTish", "noAddress", "on", "requests", "shown" ]
       },
       "ClinicOutreachTemplateRequest" : {
         "properties" : {
@@ -45236,6 +45567,18 @@
             "format" : "int64"
           }
         }
+      },
+      "ClinicRequestsMine" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "request" : {
+            "$ref" : "#/components/schemas/ClinicRequestsView"
+          }
+        },
+        "required" : [ "id", "request" ]
       },
       "BrushReminderRequest" : {
         "properties" : {
@@ -51904,6 +52247,51 @@
           }
         },
         "required" : [ "kids", "urgent" ]
+      },
+      "ClinicRequestControllerForm" : {
+        "properties" : {
+          "lang" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0
+          },
+          "what" : {
+            "type" : "string",
+            "enum" : [ "PAIN", "CHECKUP", "HYGIENE", "TREATMENT", "PROSTHETICS", "ORTHODONTICS", "CHILD" ]
+          },
+          "date" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "time" : {
+            "type" : "string",
+            "format" : "time-local"
+          },
+          "part" : {
+            "type" : "string",
+            "enum" : [ "ANY", "MORNING", "DAY", "EVENING" ]
+          },
+          "website" : {
+            "type" : "string"
+          }
+        }
+      },
+      "ClinicRequestControllerCreated" : {
+        "properties" : {
+          "clinicToken" : {
+            "type" : "string"
+          },
+          "patientToken" : {
+            "type" : "string"
+          },
+          "botUrl" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "clinicToken", "patientToken" ]
       },
       "ClinicApplicationsForm" : {
         "properties" : {
@@ -61851,6 +62239,10 @@
       },
       "OtherClinicsOtherClinic" : {
         "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
           "name" : {
             "type" : "string"
           },
@@ -61870,7 +62262,7 @@
             "type" : "string"
           }
         },
-        "required" : [ "address", "name" ]
+        "required" : [ "address", "id", "name" ]
       },
       "ClinicPageControllerDefaults" : {
         "properties" : {
