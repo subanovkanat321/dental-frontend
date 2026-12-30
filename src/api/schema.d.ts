@@ -1956,6 +1956,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/lab-orders/expenses/{expenseId}/not-technician": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["notTechnician"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/finance/month-report/settings": {
         parameters: {
             query?: never;
@@ -19359,6 +19375,9 @@ export interface components {
             quantity?: number;
             work: string;
         };
+        LabControllerNotTechnician: {
+            not: boolean;
+        };
         MonthReportControllerSettings: {
             autoSend: boolean;
         };
@@ -19419,6 +19438,7 @@ export interface components {
             repeatMonthly: boolean;
             shares?: components["schemas"]["ExpensesShare"][];
             fromCash: boolean;
+            notTechnician?: boolean;
         };
         ExpensesShare: {
             /** Format: int64 */
@@ -34316,6 +34336,30 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    notTechnician: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                expenseId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabControllerNotTechnician"];
+            };
+        };
         responses: {
             /** @description No Content */
             204: {

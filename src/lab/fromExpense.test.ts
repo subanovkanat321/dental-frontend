@@ -3,7 +3,7 @@ import { forTechnician, matchOf, teethIn, withoutWork, worksIn } from './fromExp
 
 test('расход на техника — по статье: готовая и свои', () => {
   expect(['Зуботехническая лаборатория', 'Техник', 'лаборатория Дент'].every(forTechnician)).toBe(true)
-  expect([undefined, 'Материалы', 'Аренда'].some(forTechnician)).toBe(false)
+  expect([undefined, 'Материалы', 'Аренда', 'Лабораторные анализы', 'Ремонт техники', 'Сантехник'].some(forTechnician)).toBe(false)
 })
 
 test.each([

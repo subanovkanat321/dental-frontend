@@ -9,6 +9,7 @@ import { ExpenseLine } from './ExpenseLine'
 import { orderFrom, withoutWork } from './fromExpense'
 import { LabOrderDialog } from './LabOrderDialog'
 import { dayText } from './text'
+import { useNotTechnician } from './useNotTechnician'
 
 /**
  * Расходы за пациента, записанные до того, как цена стала частью заказа (2026-12-28): под его заказами в карточке приёма и пациента.
@@ -23,6 +24,7 @@ export function PastExpenses({ me, patient, doctorId, orders, canOrder }: {
   canOrder: boolean
 }) {
   const spent = usePatientExpenses(patient.id)
+  const notTech = useNotTechnician()
   const [making, setMaking] = useState<Expense | null>(null)
   if (!orders || !spent.data) return null
   const linked = new Set(orders.map((o) => o.expenseId))
@@ -35,7 +37,7 @@ export function PastExpenses({ me, patient, doctorId, orders, canOrder }: {
       <ul className="lab-lines" aria-label="Расходы, записанные раньше">
         {before.map((x) => (
           <li key={x.id}>
-            {canOrder && loose.includes(x) ? <ExpenseLine expense={x} onWork={() => setMaking(x)} /> : (
+            {canOrder && loose.includes(x) ? <ExpenseLine expense={x} busy={notTech.busy} onWork={() => setMaking(x)} onNot={() => notTech.mark(x)} /> : (
               <span className="lab-line-what">
                 <span><strong className="num">{somText(x.amountSom)}</strong> {x.category}</span>
                 <span className="hint">{[x.spentOn && dayText(x.spentOn), x.comment && `«${x.comment}»`].filter(Boolean).join(' · ')}</span>
@@ -44,6 +46,7 @@ export function PastExpenses({ me, patient, doctorId, orders, canOrder }: {
           </li>
         ))}
       </ul>
+      {notTech.notice}
       {making && <LabOrderDialog me={me} preset={orderFrom(making, patient, doctorId)} onClose={() => setMaking(null)} />}
     </div>
   )

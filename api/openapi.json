@@ -5835,6 +5835,36 @@
         }
       }
     },
+    "/api/lab-orders/expenses/{expenseId}/not-technician" : {
+      "put" : {
+        "tags" : [ "lab-controller" ],
+        "operationId" : "notTechnician",
+        "parameters" : [ {
+          "name" : "expenseId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabControllerNotTechnician"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/finance/month-report/settings" : {
       "put" : {
         "tags" : [ "month-report-controller" ],
@@ -45326,6 +45356,14 @@
         },
         "required" : [ "kind", "work" ]
       },
+      "LabControllerNotTechnician" : {
+        "properties" : {
+          "not" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "not" ]
+      },
       "MonthReportControllerSettings" : {
         "properties" : {
           "autoSend" : {
@@ -45475,6 +45513,9 @@
             }
           },
           "fromCash" : {
+            "type" : "boolean"
+          },
+          "notTechnician" : {
             "type" : "boolean"
           }
         },

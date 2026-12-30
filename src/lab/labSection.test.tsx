@@ -182,7 +182,7 @@ test('расход, записанный раньше, → «Сделать за
   section()
   const fold = await open()
   const before = await within(fold).findByRole('list', { name: 'Расходы, записанные раньше' })
-  expect(before).toHaveTextContent('2 700 сом 10 нояб · «24 зуба м.к»')
+  expect(before).toHaveTextContent('2 700 сом Зуботехническая лаборатория10 нояб · «24 зуба м.к»')
   // Другие статьи — только строкой: править их в «Кассе»
   const other = within(before).getAllByRole('listitem')[1]!
   expect(other).toHaveTextContent('300 сом Доставка10 нояб · «Алматы»')
@@ -331,13 +331,40 @@ test('раздел «Лаборатория»: работа без лабора�
 
   const loose = await screen.findByRole('region', { name: 'Расходы на техника без заказа' })
   await userEvent.click(within(loose).getByRole('button', { name: /^Расходы на техника без заказа/ }))
-  expect(loose).toHaveTextContent('2 700 сом Нурлан Тестов · 10 нояб · «24 зуба м.к»')
+  expect(loose).toHaveTextContent('2 700 сом Зуботехническая лабораторияНурлан Тестов · 10 нояб · «24 зуба м.к»')
   await userEvent.click(within(loose).getByRole('button', { name: /^Сделать заказом/ }))
   const dialog = await screen.findByRole('dialog', { name: 'Заказ в лабораторию' })
   expect(dialog).toHaveTextContent('Пациент: Нурлан Тестов')
   await userEvent.click(within(dialog).getByRole('button', { name: 'Сохранить' }))
   await waitForSlow(() => expect(calls).toHaveLength(1))
   expect(calls[0]!.body).toMatchObject({ patientId: 11, expenseId: 7, kind: 'CROWN', teeth: '24' })
+})
+
+test('«Не на техника»: строка уходит, расход остаётся; ошиблись — «Вернуть»', async () => {
+  window.location.hash = '/lab'
+  backend({ orders: [] })
+  let not = false
+  const sent: unknown[] = []
+  server.use(
+    http.get('*/api/lab-orders/expenses', () => HttpResponse.json(not ? [] : [spent(7, { patient: 'Нурлан Тестов', patientId: 11 })])),
+    http.put('*/api/lab-orders/expenses/7/not-technician', async ({ request }) => {
+      const body = (await request.json()) as Schemas['LabControllerNotTechnician']
+      sent.push(body)
+      not = body.not
+      return new HttpResponse(null, { status: 204 })
+    }),
+  )
+  renderApp()
+  const title = { name: 'Расходы на техника без заказа' }
+  const loose = await screen.findByRole('region', title)
+  await userEvent.click(within(loose).getByRole('button', { name: /^Расходы на техника без заказа/ }))
+  await userEvent.click(within(loose).getByRole('button', { name: /^Не на техника/ }))
+  await waitForSlow(() => expect(screen.queryByRole('region', title)).toBeNull())
+  const back = screen.getByText(/Расход остался в «Расходах»/)
+  await userEvent.click(within(back).getByRole('button', { name: 'Вернуть' }))
+  expect(await screen.findByRole('region', title)).toBeInTheDocument()
+  expect(screen.queryByText(/Расход остался в «Расходах»/)).toBeNull()
+  expect(sent).toEqual([{ not: true }, { not: false }])
 })
 
 test('лабораторию указали потом — наряд можно сразу отправить технику', async () => {

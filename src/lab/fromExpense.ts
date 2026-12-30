@@ -7,7 +7,8 @@ import { applianceOf, isOrtho } from './ortho'
 import { teethOf, worksOf } from './text'
 
 /** Расход на техника: готовая статья «Зуботехническая лаборатория» и свои — «Техник», «Лаборатория» (сервер — Expenses.forTechnician). */
-export const forTechnician = (category?: string | null) => /техник|лаборатор/i.test(category ?? '')
+export const forTechnician = (category?: string | null) =>
+  /техник|лаборатор/i.test(category ?? '') && !/анализ|сантех|электротех|компьют|оргтех|ремонт|оборуд/i.test(category ?? '')
 
 /** Из чего работа — как пишут в комментарии и как писать в наряде. Металлокерамика — раньше керамики. */
 const MATERIALS: [RegExp, string][] = [
@@ -110,7 +111,7 @@ export function orderFrom(expense: Expense, patient: TaskPatient, doctorId?: num
 export function withoutWork(expenses: readonly Expense[] | undefined, orders: readonly LabOrder[] | undefined): Expense[] {
   if (!orders) return []
   const linked = new Set(orders.map((o) => o.expenseId))
-  return (expenses ?? []).filter((x) => forTechnician(x.category) && !linked.has(x.id))
+  return (expenses ?? []).filter((x) => !x.notTechnician && forTechnician(x.category) && !linked.has(x.id))
 }
 
 /**
