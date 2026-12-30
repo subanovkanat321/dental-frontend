@@ -4,6 +4,7 @@ import type { Schemas } from '../api/client'
 import { PhoneInput } from '../clinic/PhoneInput'
 import { phoneFromInput } from '../clinic/phone'
 import { ContactLinks } from '../lib/ContactLinks'
+import { hasDigits } from '../lib/personName'
 import { Loading } from '../layout/Loading'
 import { translator, type WebLang as Lang, type T } from '../patient/i18n'
 import { stripLength } from '../patient/slots'
@@ -109,7 +110,7 @@ function TimeRequestForm({ t, lang, code, info, serviceId, doctorId, date, onSen
     if (service == null) return setErrors({ service: t('askPickService') })
     const kidFields = kid.read()
     if ('error' in kidFields) return setErrors({ [kidFields.error[0]]: t(kidFields.error[1]) })
-    if (!name) return setErrors({ name: t('nameRequired') })
+    if (!name || hasDigits(name)) return setErrors({ name: t(name ? 'nameDigits' : 'nameRequired') })
     if (!phone.trim()) return setErrors({ phone: t('webPhoneRequired') })
     if (!consent) return setErrors({ consent: t('consentRequired') })
     setErrors({})

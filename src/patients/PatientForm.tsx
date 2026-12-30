@@ -13,6 +13,7 @@ import { formatPhone } from '../lib/time'
 import { useClose } from '../lib/useClose'
 import { Select } from '../layout/Select'
 import { advanceOnEnter } from '../lib/advance'
+import { NameNote } from '../lib/NameNote'
 import { usePhoneHidden } from './usePhoneHidden'
 
 type Patient = Schemas['PatientView']
@@ -78,7 +79,7 @@ export function PatientForm({ patient: p, onSaved, onOpenOther, onCancel }: {
     <form className="form" aria-label={p ? 'Данные пациента' : 'Новый пациент'} onSubmit={submit} data-advance onKeyDown={advanceOnEnter}>
       <label className="field"><span>Имя пациента</span>
         <input ref={nameRef} value={f.fullName} required maxLength={200} autoComplete={autofill ? 'name' : 'off'} autoFocus enterKeyHint="next" onChange={(e) => set('fullName')(e.target.value)} /></label>
-      {err('fullName') && <p className="error">{err('fullName')}</p>}
+      <NameNote name={f.fullName} saved={p?.fullName} error={err('fullName')} />
       {phoneHidden && p
         ? <p className="field"><span>Телефон</span><span className="hint">номер скрыт — его видит руководитель</span></p>
         : <label className="field"><span>Телефон</span>

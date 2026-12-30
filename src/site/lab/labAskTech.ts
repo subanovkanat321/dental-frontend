@@ -1,7 +1,7 @@
 import { addDays, somText } from '../../lib/time'
 import { linkDayText, type LinkLang } from '../linkPage'
 import { askedDay, plain, type AskAnswer } from './labAsk'
-import { chat } from './labAskMore'
+import { chat, helpTech } from './labAskMore'
 import { askText } from './labAskTexts'
 import { calculator } from './labAskTools'
 import type { MyTasks } from './labData'
@@ -22,6 +22,8 @@ export function answerTech(q: string, { lang, mine, today }: { lang: LinkLang; m
   if (!text.trim()) return { say: t('introTech'), unknown: true }
   const talk = chat(text, lang)
   if (talk) return talk.say === t('can') ? { ...talk, say: t('canTech') } : talk.say === t('hello') ? { ...talk, say: t('helloTech') } : talk
+  const how = helpTech(text, lang)
+  if (how) return how
   // «Открой инструменты», «сколько воды на 150 г гипса»: калькуляторы и печь — и у техника
   const toTools = / (инструмент[а-я]*|калькулятор[а-я]*|куралдар[а-я]*) /.test(text) ? { say: t('inTools'), link: { href: '#/tools', label: toolText(lang)('title') } } : calculator(text, lang)
   if (toTools) return toTools

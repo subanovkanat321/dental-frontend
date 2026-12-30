@@ -6,6 +6,7 @@ import { PhoneInput } from '../../clinic/PhoneInput'
 import { Select } from '../../layout/Select'
 import { SomInput } from '../../layout/SomInput'
 import { ask } from '../../lib/confirm'
+import { hasDigits } from '../../lib/personName'
 import { formatPhone, somText } from '../../lib/time'
 import { whatsappUrl } from '../../lib/texts'
 import { OwnerTask } from './LabOrderTeam'
@@ -69,7 +70,10 @@ function TechForm({ lang, was, onDone }: { lang: LinkLang; was?: Tech; onDone: (
   const roles: Role[] = can.owner ? ['TECHNICIAN', 'COURIER', 'ADMIN', 'MANAGER'] : ['TECHNICIAN', 'COURIER']
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  // Записанное раньше имя править не заставляем
+  const digits = hasDigits(name) && name.trim() !== was?.name
   const save = async () => {
+    if (digits) return
     setBusy(true)
     const body = { name: name.trim(), phone: phoneFromInput(phone) || undefined, role, seesMoney: isStaff(role) && seesMoney, ...(can.money ? { salarySom: Number(salary) } : {}) } satisfies Schemas['LabTeamViewsTechDraft']
     const r = was ? await patchJson<Tech>(`/web/l/team/${was.id}`, body) : await sendSite<Tech>('POST', '/web/l/team', body)
@@ -79,7 +83,8 @@ function TechForm({ lang, was, onDone }: { lang: LinkLang; was?: Tech; onDone: (
   }
   return (
     <form className="lab-task-form" onSubmit={(e) => { e.preventDefault(); void save() }}>
-      <label className="field"><span>{tr('name')}</span><input required maxLength={60} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} /></label>
+      <label className="field"><span>{tr('name')}</span><input required maxLength={60} autoComplete="off" value={name} onChange={(e) => { setName(e.target.value); setError(null) }} /></label>
+      {digits && <p className="error" role="alert">{tr('nameDigits')}</p>}
       <div className="field"><span>{tr('role')}</span>
         <Select aria-label={tr('role')} locale={lang} value={role} onChange={(e) => setRole(e.target.value as Role)}>
           {roles.map((r) => <option key={r} value={r}>{tr(r)}</option>)}

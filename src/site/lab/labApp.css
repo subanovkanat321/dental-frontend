@@ -354,7 +354,7 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 .lab-app .lab-chip { min-height: 42px; background: #F4F8F7; border-color: transparent; }
 /* Зубы — дугой врача: своя у каждой челюсти (компьютер) или с переключателем (телефон) */
 .lab-teeth { display: grid; justify-items: stretch; gap: 8px; } .lab-teeth .tooth-arch { margin: 0; }
-.lab-teeth .segments { padding: 4px; border-radius: 999px; background: #EEF3F2; } .lab-teeth .segments button { min-height: 40px; border-radius: 999px; font-weight: 600; } .lab-teeth .segments button[aria-pressed=true] { background: #fff; color: var(--accent-ink); }
+.lab-teeth .segments { padding: 4px; border-radius: 999px; background: #EEF3F2; } .lab-teeth .segments button { min-width: 44px; min-height: 44px; border-radius: 999px; font-weight: 600; } .lab-teeth .segments button[aria-pressed=true] { background: #fff; color: var(--accent-ink); }
 .lab-teeth .source-chip { display: inline-flex; align-items: center; min-height: 40px; padding: 4px 14px; border: 0; border-radius: 999px; background: #F4F8F7; color: inherit; font: inherit; font-weight: 600; font-size: .92rem; cursor: pointer; }
 @media (hover: hover) { .lab-teeth .source-chip:hover { background: var(--accent-soft); color: var(--accent-ink); } }
 .lab-teeth .arch-count { display: none; }
@@ -626,6 +626,18 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 .lab-period .lab-stock-pair { max-width: 460px; }
 @media (max-width: 400px) { .lab-report-months { grid-template-columns: 1fr; } }
 .lab-table.is-report :is(th, td):first-child { min-width: 130px; white-space: normal; overflow-wrap: anywhere; }
+/* Телефон: строка — блок. Имя и главное число, под ними остальные с подписями; пустых «—» нет */
+.lab-sortby, .lab-phoneonly { display: none; }
+@media (max-width: 699px) {
+  .lab-wideonly { display: none; } .lab-phoneonly { display: inline; }
+  .lab-sortby { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; margin: 0; } .lab-tablewrap:has(> .is-stack) { overflow: visible; }
+  .lab-table.is-stack, .lab-table.is-stack :is(tbody, td, th) { display: block; } .lab-table.is-stack thead { display: none; }
+  .lab-table.is-stack tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px clamp(10px, 3vw + 1px, 22px); padding: 12px 0; border-top: 1px solid var(--separator); } .lab-table.is-stack tbody tr:first-child { border-top: 0; }
+  .lab-table.is-stack tbody :is(td, th) { min-width: 0; padding: 0; border: 0; } .lab-table.is-stack tbody th { grid-area: 1 / 1; align-self: center; white-space: normal; overflow-wrap: anywhere; }
+  .lab-table.is-stack tbody td[data-label] { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; } .lab-table.is-stack td[data-label]::before { content: attr(data-label); color: var(--hint); font-size: .87rem; white-space: normal; text-align: start; }
+  .lab-table.is-stack tbody td.is-main { display: grid; grid-area: 1 / 2; align-self: center; justify-content: stretch; gap: 0; font-weight: 600; } .lab-table.is-stack tbody td.is-main::before { text-align: end; font-weight: 400; } .lab-table.is-stack tbody td.is-none { display: none; }
+  .lab-table.is-stack tbody .lab-report-detail { padding: 0 0 14px; border-top: 0; } .lab-table.is-stack .lab-report-detail > td { grid-column: 1 / -1; }
+}
 .lab-sort, .lab-row-open { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; cursor: pointer; }
 .lab-sort i { margin-inline-start: 4px; font-style: normal; opacity: .45; } [aria-sort] > .lab-sort { color: var(--accent-ink); } [aria-sort] > .lab-sort i { opacity: 1; }
 .lab-row-open { display: flex; align-items: center; gap: 8px; width: 100%; } .lab-row-open > i { flex: none; width: 14px; text-align: center; color: var(--accent-ink); font: 700 1.2rem/1 var(--ui); transition: transform .15s; } .lab-row-open[aria-expanded=true] > i { transform: rotate(90deg); }
@@ -634,9 +646,8 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 .lab-report-bar { display: block; height: 5px; margin-top: 5px; overflow: hidden; border-radius: 99px; background: var(--separator); } .lab-report-bar i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
 .lab-report-detail > td { padding: 4px 0 16px; text-align: start; white-space: normal; }
 .lab-report-more { display: grid; gap: 16px; padding: 14px 16px; border-radius: 16px; background: var(--accent-soft); } .lab-report-more h3 { margin: 0 0 6px; font-size: .95rem; }
-.lab-report-more ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; } .lab-report-more li { display: flex; align-items: baseline; gap: 10px; min-height: 28px; } .lab-report-more li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .lab-report-more li > :is(a, b) { flex: none; } .lab-report-more li > a { color: var(--accent-ink); font-weight: 600; }
+.lab-report-more ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; } .lab-report-more li { display: flex; align-items: baseline; gap: 10px; min-height: 28px; } .lab-report-more li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .lab-report-more li > :is(a, b) { flex: none; } .lab-report-more li > a { color: var(--accent-ink); font-weight: 600; } @media (max-width: 999px) { .lab-report-more li > a { padding: 11px 0; } }
 @media (min-width: 900px) { .lab-report-more:has(section + section) { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); } }
-@media (max-width: 699px) { .lab-report-more { position: sticky; left: 0; width: min(100%, calc(100vw - 72px)); box-sizing: border-box; } }
 /* «Инструменты»: два калькулятора рядом, печь — во всю ширину карточками */
 .lab-tools { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; } @media (min-width: 900px) { .lab-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); } .lab-tools > .is-fire { grid-column: 1 / -1; } .is-fire .lab-recipes { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 0 32px; } .lab-card.is-fire .lab-recipes > li { border-top: 0; } }
 .lab-recipes { margin: 0; padding: 0; list-style: none; } .lab-recipes > li { border-top: 1px solid var(--separator); } .lab-recipes > li:first-child { border-top: 0; } .lab-recipe { display: grid; gap: 8px; padding: 12px 0; }

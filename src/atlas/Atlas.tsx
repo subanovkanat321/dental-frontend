@@ -20,6 +20,7 @@ import { telegram } from '../lib/telegram'
 import { Loading } from '../layout/Loading'
 import { reloadForStaleChunk } from '../lib/staleChunk'
 import './atlas.css'
+import { MED_NOTE } from '../lib/medNote'
 
 export interface AtlasProps {
   initialView?: AtlasView
@@ -283,13 +284,13 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
         )}
 
         {/* Компьютер/планшет: описание поверх холста справа; телефон — под моделью (см. footer), не закрывая её */}
-        {info && !narrow && <InfoCard info={info} more={t.more} less={t.less} clamp={false} />}
+        {info && !narrow && <InfoCard info={info} more={t.more} less={t.less} note={MED_NOTE[lang]} clamp={false} />}
       </div>
 
       {/* Низ: шаг ролика (ширина постоянная — кнопки не прыгают от длины подписи), под ним — один ряд: что показать
           выпадающим списком и 1–2 переключателя. Списки вместо рядов чипов (2026-12-13, владелец) */}
       <footer className="atlas-bottom">
-        {phoneInfo && narrow && <InfoCard info={phoneInfo} more={t.more} less={t.less} clamp />}
+        {phoneInfo && narrow && <InfoCard info={phoneInfo} more={t.more} less={t.less} note={MED_NOTE[lang]} clamp />}
         {view === 'jaw' && !narrow && status !== 'nogl' && (
           <p className="atlas-bite-note" aria-live="polite"><strong>{biteInfo[lang].name}.</strong> {biteInfo[lang].text}</p>
         )}
@@ -396,7 +397,7 @@ function useNarrow(): boolean {
  * Карточка описания. На телефоне (clamp) — 3 строки и «ещё»: длинный текст не отнимает место у модели.
  * «ещё» показываем, только если текст правда не влез (замер после отрисовки), раскрытие — по нажатию.
  */
-function InfoCard({ info, more, less, clamp }: { info: { name: string; text: string }; more: string; less: string; clamp: boolean }) {
+function InfoCard({ info, more, less, note, clamp }: { info: { name: string; text: string }; more: string; less: string; note: string; clamp: boolean }) {
   // Раскрыт именно этот текст: другой (новое состояние, часть) — снова свёрнут. Карточку не пересоздаём —
   // aria-live должен остаться тем же элементом, иначе экранный диктор не прочтёт новый текст
   const [openText, setOpenText] = useState<string | null>(null)
@@ -417,6 +418,7 @@ function InfoCard({ info, more, less, clamp }: { info: { name: string; text: str
     <aside className={clamp ? 'atlas-info compact' : 'atlas-info'} aria-live="polite">
       <h2>{info.name}</h2>
       <p ref={textRef} className={clamp && !open ? 'clamped' : undefined}>{info.text}</p>
+      {(!clamp || open) && <small className="atlas-note">{note}</small>}
       {clamp && (overflow || open) && (
         <button type="button" className="atlas-more" aria-expanded={open} onClick={() => setOpenText(open ? null : info.text)}>{open ? less : more}</button>
       )}

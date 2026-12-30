@@ -5,7 +5,7 @@ import { api, unwrap, type Schemas } from '../api/client'
 import { useDebounced } from '../lib/useDebounced'
 import { dxLabel, joinText, mergeCodes, type Dx } from './noteSections'
 import { ProtocolSheet } from '../medical/ProtocolSheet'
-import { isVerified, useProtocolCodes } from '../medical/protocols'
+import { useProtocolCodes } from '../medical/protocols'
 
 type Formulation = Schemas['DiagnosesFormulation']
 
@@ -41,7 +41,7 @@ export function DiagnosisPicker({ codes, text, onCodes, onText, autoFocus, noToo
   const [query, setQuery] = useState('')
   const [wordsOpen, setWordsOpen] = useState(false)
   const showWords = !wordsLink || wordsOpen || text.trim() !== ''
-  // «📋 Протокол» (бэклог 2026-12-07): у диагноза, для которого есть протокол; непроверенный — с пометкой «не проверен»
+  // «📋 Протокол» (бэклог 2026-12-07): у диагноза, для которого есть протокол
   const protocols = useProtocolCodes(!noTooth && patientId != null)
   const [protocol, setProtocol] = useState<{ id: string; tooth?: number } | null>(null)
   const [open, setOpen] = useState(false)
@@ -86,7 +86,7 @@ export function DiagnosisPicker({ codes, text, onCodes, onText, autoFocus, noToo
                 <button type="button" className="dx-protocol" title={`Протокол лечения: ${protocols.get(d.code)!.title}`}
                   aria-label={`Протокол лечения ${d.code}`}
                   onClick={() => setProtocol({ id: protocols.get(d.code)!.id, tooth: d.tooth })}>
-                  {isVerified(protocols.get(d.code)!) ? '📋 Протокол' : '📋 Протокол · не проверен'}
+                  📋 Протокол
                 </button>
               )}
               <button type="button" className="dx-prelim-toggle" aria-pressed={!!d.preliminary}

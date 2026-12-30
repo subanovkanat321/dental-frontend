@@ -1,3 +1,4 @@
+import { MED_NOTE } from './medNote'
 import './toothacheTips.css'
 
 type Lang = 'ru' | 'ky' | 'en'
@@ -17,7 +18,7 @@ const TEXTS = {
     dontTitle: 'Нельзя:',
     dont: ['греть щёку или десну', 'прикладывать таблетку к десне или зубу', 'полоскать горячим'],
     knocked: 'Выбили зуб? Держите его за коронку, не за корень, положите в молоко и приезжайте к врачу в течение часа.',
-    note: 'Это общие советы, они не заменяют осмотр. Боль прошла — к врачу всё равно стоит сходить.',
+    note: `Советы не заменяют осмотр. Боль прошла — к врачу всё равно стоит сходить. ${MED_NOTE.ru}`,
   },
   ky: {
     summary: 'Кабыл алууну күтүп жатканда эмне кылуу керек',
@@ -28,7 +29,7 @@ const TEXTS = {
     dontTitle: 'Болбойт:',
     dont: ['жаакты же билди жылытуу', 'дарыны билге же тишке коюу', 'ысык суу менен чайкоо'],
     knocked: 'Тиш түшүп калдыбы? Аны тамырынан эмес, таажысынан кармаңыз, сүткө салып, бир сааттын ичинде дарыгерге барыңыз.',
-    note: 'Бул жалпы кеңештер, алар кароону алмаштырбайт. Оору басылса да дарыгерге барган жакшы.',
+    note: `Кеңештер кароону алмаштырбайт. Оору басылса да дарыгерге барган жакшы. ${MED_NOTE.ky}`,
   },
   en: {
     summary: 'What to do while you wait for your visit',
@@ -39,7 +40,7 @@ const TEXTS = {
     dontTitle: 'Don’t:',
     dont: ['warm your cheek or gum', 'put a pill on the gum or tooth', 'rinse with hot water'],
     knocked: 'Knocked out a tooth? Hold it by the crown, not the root, put it in milk and get to a dentist within an hour.',
-    note: 'This is general advice, not a substitute for an exam. Even if the pain is gone, it is still worth seeing a dentist.',
+    note: `Even if the pain is gone, it is still worth seeing a dentist. ${MED_NOTE.en}`,
   },
 }
 

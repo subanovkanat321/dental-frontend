@@ -11,6 +11,7 @@ import { reportText } from './labReportTexts'
 import { ownClinicHref, techHref, type LabPageName } from './labRoute'
 import { stockText } from './labStockTexts'
 import { communityText } from './labCommunityTexts'
+import { howTo, howToTech } from './labHowTo'
 import { toolText } from './labToolTexts'
 
 /**
@@ -37,8 +38,15 @@ const SECTIONS: readonly [RegExp, LabPageName, (lang: LinkLang) => string][] = [
   [/^(инструкци|помощь|справк|обучени)/, 'help', (l) => moreText(l)('help')], [/^(заказ|наряд)/, 'orders', (l) => appText(l)('orders')], [/^табло/, 'wall', (l) => appText(l)('wall')],
   [/^(инструмент|калькулятор|печ[ьи]$|куралдар|эсептегич|меш$)/, 'tools', (l) => toolText(l)('title')],
 ]
+/** Как раздел называется на экране. */
+const pageName = (lang: LinkLang) => (page: LabPageName) => SECTIONS.find((s) => s[1] === page)?.[2](lang) ?? appText(lang)(page === 'earned' ? 'earned' : 'mine')
 const OPEN = /^(открой|открыть|покажи|перейди|зайди|ач|ачып|көрсөт)$/
 const FILL = /^(мне|раздел|страницу|мою|мои|мой|моя|весь|все|наш|наши|в|на|за|этот|месяц|пожалуйста|альтрон|бер)$/
+
+/** «Как добавить техника» — что нажать и кнопка в раздел. */
+export const help = (text: string, { lang, money }: Pick<AskWorld, 'lang' | 'money'>) => howTo(text, lang, money, pageName(lang))
+
+export const helpTech = (text: string, lang: LinkLang) => howToTech(text, lang, pageName(lang))
 
 /** «Открой прайс» — сразу туда; «как поменять цену», «где записать расход» — в каком это разделе. */
 export function section(text: string, { lang, money }: Pick<AskWorld, 'lang' | 'money'>): AskAnswer | undefined {

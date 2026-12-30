@@ -7,6 +7,7 @@ import { phoneFromInput } from '../clinic/phone'
 import { DateInput } from '../layout/DateInput'
 import { Select } from '../layout/Select'
 import { CITIES } from '../lib/clinicSearch'
+import { NameNote } from '../lib/NameNote'
 import { phoneDigits } from '../lib/phone'
 import { formatPhone, shortDate, todayIn } from '../lib/time'
 import { useClose } from '../lib/useClose'
@@ -120,7 +121,7 @@ export function NewClinicPanel({ owner, onClose, onOpen }: { owner: boolean; onC
           <>
             <label className="field"><span>Имя руководителя</span>
               <input value={adminName} required maxLength={100} placeholder="Например: Айбек Осмонов" onChange={(e) => { edit(); setAdminName(e.target.value) }} /></label>
-            {fieldError('adminName')}
+            <NameNote name={adminName} error={errors.adminName} />
             <label className="field"><span>{access === 'PHONE' ? 'Номер для входа' : `Телефон — по желанию, отправить ссылку в WhatsApp${owner ? ' или SMS' : ''}`}</span>
               <PhoneInput label="Телефон руководителя" value={adminPhone} onChange={(v) => { edit(); setAdminPhone(v) }} /></label>
             {fieldError('adminPhone')}

@@ -1,7 +1,7 @@
 import type { Schemas } from '../../api/client'
 import { addDays, somText } from '../../lib/time'
 import { linkDayText, type LinkLang } from '../linkPage'
-import { chat, clinics as clinicsAsked, contact, lookFor, orderDetail, section, silent, team, techMoney } from './labAskMore'
+import { chat, clinics as clinicsAsked, contact, help, lookFor, orderDetail, section, silent, team, techMoney } from './labAskMore'
 import { askText } from './labAskTexts'
 import { workshop } from './labAskTools'
 import { making, nextStage, whenOf, type Own, type Tech, type Work } from './labData'
@@ -199,6 +199,9 @@ function answerOne(question: string, world: AskWorld): AskAnswer {
   if (!text.trim()) return { say: t('intro'), unknown: true }
   const talk = chat(text, lang)
   if (talk) return talk
+  // «Как добавить техника», «где поменять цену» — что нажать в самом кабинете
+  const how = help(text, world)
+  if (how) return how
   // Оплату вписываем в карточку клиники: сохраняет человек
   const som = PAID.test(text) && !NOT_PAID.test(text) ? sumIn(text) : undefined
   const payer = som && named(text, own.clients, (c) => c.name)

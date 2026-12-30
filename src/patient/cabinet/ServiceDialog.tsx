@@ -55,6 +55,7 @@ export function ServiceDialog({ story, t, onClose }: { story: StoryId; t: CT; on
       </div>
       <div className="jaw3d-body">
         <p>{t(`story_${story}_text`)}</p>
+        <p className="hint small">{t('medNote')}</p>
         <p className="jaw3d-credit">{t('credit3d')} BodyParts3D © DBCLS, CC BY-SA 2.1 JP</p>
       </div>
     </div>,

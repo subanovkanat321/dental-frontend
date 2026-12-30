@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { api, ApiError, unwrap } from '../api/client'
 import { Fold } from '../layout/Fold'
 import { Spinner } from '../layout/Loading'
+import { NameNote } from '../lib/NameNote'
 
 /**
  * «Станьте и врачом» в «Моём профиле»: руководитель (частный врач в своём кабинете) или регистратор становится и
@@ -40,6 +41,7 @@ function AddSelfForm() {
       <label className="field"><span>Ваше имя для пациентов</span>
         <input value={value} required maxLength={100} placeholder="Например: Айпери Исакова" onChange={(e) => setName(e.target.value)} />
       </label>
+      {!add.error && <NameNote name={value} />}
       {add.error && <p className="error" role="alert">{add.error.fieldErrors.fullName ?? add.error.message}</p>}
       <div className="actions">
         <button type="submit" className="btn primary" disabled={add.isPending}>{add.isPending ? <><Spinner />Сохраняем…</> : 'Стать врачом'}</button>

@@ -170,6 +170,13 @@ test('Отчёт: разница с прошлым периодом, сорти�
   await user.click(table.getByRole('button', { name: /^Прибыль/ }))
   expect(names()).toEqual(['Улыб', 'Клин'])
 
+  // Телефон: заголовков нет — та же сортировка списком, у чисел подписи, пустые «—» спрятаны
+  await choose(user, 'По клиникам: Сортировка', 'Клиника')
+  expect(names()).toEqual(['Клин', 'Улыб'])
+  const empty = table.getAllByRole('cell').filter((c) => c.textContent === '—')
+  expect(empty.map((c) => c.className)).toEqual(empty.map(() => 'is-none'))
+  expect(table.getAllByRole('cell').every((c) => c.dataset.label)).toBe(true)
+
   await user.click(table.getByRole('button', { name: /Улыбка/ }))
   expect(await table.findByRole('link', { name: '№ 4' })).toHaveAttribute('href', '#/orders/own/9')
   expect(opened).toEqual(['1?tish=false&from=2026-11&to=2026-11'])

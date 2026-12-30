@@ -78,7 +78,7 @@ export function LabReports() {
             {/* Долг — на сегодня, от периода не зависит */}
             <LabTile href="#/clinics" icon="bell" tone={due > 0 ? 'owed' : 'home'} value={somText(due)} label={t('due')} />
           </div>
-          {report.clinics.length + report.works.length + report.techs.length === 0 ? <p className="lab-card hint">{t('empty')}</p> : <p className="hint small lab-noprint">{t('hint')}</p>}
+          {report.clinics.length + report.works.length + report.techs.length === 0 ? <p className="lab-card hint">{t('empty')}</p> : <p className="hint small lab-noprint"><span className="lab-wideonly">{t('hint')}</span><span className="lab-phoneonly">{t('hintPhone')}</span></p>}
           <ReportTable<Clinic, Schemas['LabReportViewsClinicDetail']> title={t('byClinic')} rows={report.clinics} rowKey={(c) => `${c.tish ? 't' : 'o'}${c.id}`}
             name={{ head: t('clinic'), text: (c) => c.name, badge: (c) => c.tish && <> <span className="lab-tish">Tish</span></> }}
             columns={[

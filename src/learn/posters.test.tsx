@@ -14,6 +14,7 @@ import PosterView from './PosterView'
 import { POSTERS, posterForTopic, type Mark } from './posters'
 import { SHOTS } from './shots.gen'
 import { TOPICS } from './catalog'
+import { MED_NOTE } from '../lib/medNote'
 
 afterEach(() => {
   window.history.replaceState(null, '', '/')
@@ -157,7 +158,7 @@ test('плакаты с «Подписями» (прежний вид): ← → 
   await userEvent.click(screen.getByRole('button', { name: 'KG' }))
   expect(screen.getByRole('heading', { name: 'Тиш жок болсо: эмне менен алмаштыруу' })).toBeInTheDocument()
   expect(screen.getByText('Кламмер (илмек)')).toBeInTheDocument()
-  expect(screen.getByText('Бул жалпы маалымат. Сиздин дарылоо планыңыз — дарыгериңизде.')).toBeInTheDocument()
+  expect(screen.getByText(MED_NOTE.ky)).toBeInTheDocument()
   fireEvent.keyDown(window, { key: 'Home' })
   expect(screen.getByRole('heading', { name: 'Тиштин түзүлүшү' })).toBeInTheDocument()
 

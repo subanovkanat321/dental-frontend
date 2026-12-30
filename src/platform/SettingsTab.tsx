@@ -8,7 +8,6 @@ import { platformModeInHash } from '../lib/route'
 import { AgreementPanel, AgreementsBlock } from './OwnerTabs'
 import { TariffsBlock } from './TariffsBlock'
 import { CityDirectoryBox } from './CityDirectoryBox'
-import { ProtocolsBox } from './ProtocolsBox'
 import { usePlatformInfo } from '../api/platform'
 import { PhoneInput } from '../clinic/PhoneInput'
 import { phoneFromInput, phonesFromInput, phonesToInput, phoneToInput } from '../clinic/phone'
@@ -19,6 +18,7 @@ import { useBlobUrl } from '../lib/useBlobUrl'
 import { InviteLink } from '../team/InviteLink'
 import { Loading } from '../layout/Loading'
 import { EmptyState } from '../layout/EmptyState'
+import { NameNote } from '../lib/NameNote'
 
 type Info = Schemas['PlatformInfoInfo']
 type PaySettings = Schemas['PayRequestsSettings']
@@ -60,7 +60,6 @@ export function SettingsTab({ header, onPanel }: { header: ReactNode; onPanel: (
         <InfoBox info={info} />
         <AccessBox info={info} />
         <CityDirectoryBox />
-        <ProtocolsBox id={anchorId('protocols')} />
       </section>
       {opened != null && <AgreementPanel id={opened} onClose={close} />}
     </>
@@ -268,6 +267,7 @@ function Managers() {
       {invite.data?.token ? <InviteLink start={`mgr_${invite.data.token}`} name={name.trim()} toWhom="менеджеру" /> : (
         <form className="form narrow" aria-label="Пригласить менеджера" onSubmit={(e) => { e.preventDefault(); invite.mutate() }}>
           <label className="field"><span>Имя менеджера</span><input value={name} required maxLength={100} onChange={(e) => setName(e.target.value)} /></label>
+          {!invite.error && <NameNote name={name} />}
           {invite.error && <p className="error" role="alert">{invite.error.fieldErrors.fullName ?? invite.error.message}</p>}
           <button type="submit" className="btn" disabled={invite.isPending}>Создать ссылку</button>
         </form>

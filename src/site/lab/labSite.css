@@ -46,6 +46,6 @@
 .ls-join p a { color: #fff; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .lab-site .ls-join .btn:not(.primary):not([data-tone]) { border-color: transparent; background: #fff; color: #0A5F57; }
 .ls-preview { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; width: 100%; min-height: 48px; }
-.ls-preview .btn { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; }
+.ls-preview .btn.small { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; }
 .ls-gone { display: grid; justify-items: center; gap: 14px; padding-block: 18vh 80px; text-align: center; }
 .ls-gone :is(h1, p) { margin: 0; }

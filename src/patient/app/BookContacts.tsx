@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { LineIcon } from '../../layout/LineIcon'
 import { api, unwrap, type ApiError } from '../../api/client'
 import { MainButton } from '../../lib/MainButton'
+import { hasDigits } from '../../lib/personName'
 import { haptic } from '../../lib/telegram'
 import { CommentField } from '../TimeAsk'
 import { BookingPlate, type Chosen, type ContactsArgs } from '../Wizard'
@@ -72,11 +73,12 @@ export function BookContacts({ ctx, chosen, active, onTaken, forName }: { ctx: C
     if (!chosen) return
     haptic('warning')
     if (who === 'new' && !relativeName) setErrors({ relName: t('relativeNameRequired') })
+    else if (who === 'new' && hasDigits(relativeName)) setErrors({ relName: t('nameDigits') })
     // Дата рождения набрана не вся: что не так, уже написано под полем
     else if (who === 'new' && relative.birthUnfinished) return
-    else if (askOwnName && !name.trim()) {
+    else if (askOwnName && (!name.trim() || hasDigits(name))) {
       setNameOpen(true)
-      setErrors({ name: t('nameRequired') })
+      setErrors({ name: t(name.trim() ? 'nameDigits' : 'nameRequired') })
     } else if (!phone) setErrors({ phone: t('phoneRequired') })
     else if (!consent) setErrors({ consent: t('consentRequired') })
     else {

@@ -7,6 +7,7 @@ import { phoneFromInput, phoneToInput } from '../clinic/phone'
 import { ask } from '../lib/confirm'
 import { GUARDIAN_RELATION, guardianLine, type GuardianRelation } from '../lib/guardian'
 import { Select } from '../layout/Select'
+import { NameNote } from '../lib/NameNote'
 import { useFamilyGuardian } from './useFamilyGuardian'
 import { usePhoneHidden } from './usePhoneHidden'
 
@@ -87,7 +88,7 @@ function GuardianForm({ patient, onDone, onCancel }: { patient: Patient; onDone:
       <label className="field"><span>Имя представителя</span>
         <input value={f.fullName} required maxLength={200} autoComplete="off" placeholder="Айгуль"
           onChange={(e) => setF({ ...f, fullName: e.target.value })} /></label>
-      {err('fullName') && <p className="error">{err('fullName')}</p>}
+      <NameNote name={f.fullName} saved={g?.fullName} error={err('fullName')} />
       <label className="field"><span>Кем приходится</span>
         <Select aria-label="Кем приходится" value={f.relation} onChange={(e) => setF({ ...f, relation: e.target.value as GuardianRelation })}>
           {RELATIONS.map(([key, text]) => <option key={key} value={key}>{text}</option>)}

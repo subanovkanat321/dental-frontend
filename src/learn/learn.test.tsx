@@ -19,6 +19,7 @@ import { POSTERS } from './posters'
 import { Presentation } from './Presentation'
 import { SHOTS } from './shots.gen'
 import { TOPIC_LIST, topicBySlug, type Topic } from './topics'
+import { MED_NOTE } from '../lib/medNote'
 
 type Appointment = Schemas['AppointmentView']
 
@@ -84,7 +85,7 @@ test('у каждой темы 4–6 слайдов: что это → … → �
         expect(text).not.toMatch(/\d\s?сом|сомдон|Цена ожидания|Күтүүнүн баасы|Тишка/i)
         fireEvent.keyDown(window, { key: 'ArrowRight' })
       }
-      expect(screen.getByText(lang === 'ru' ? 'Это общая информация. Ваш план лечения — у вашего врача.' : 'Бул жалпы маалымат. Сиздин дарылоо планыңыз — дарыгериңизде.')).toBeInTheDocument()
+      expect(screen.getByText(MED_NOTE[lang])).toBeInTheDocument()
       unmount()
     }
   }
@@ -117,7 +118,7 @@ test('листание: кнопки, стрелки, Home/End, свайп; Esc 
 
   fireEvent.keyDown(window, { key: 'End' })
   expect(screen.getByText('5 / 5')).toBeInTheDocument()
-  expect(screen.getByText('Это общая информация. Ваш план лечения — у вашего врача.')).toBeInTheDocument()
+  expect(screen.getByText(MED_NOTE.ru)).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Дальше' })).toBeDisabled()
   fireEvent.keyDown(window, { key: 'Home' })
   expect(screen.getByText('1 / 5')).toBeInTheDocument()

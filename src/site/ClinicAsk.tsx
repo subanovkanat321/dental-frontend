@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import type { Schemas } from '../api/client'
 import { LineIcon } from '../layout/LineIcon'
+import { hasDigits } from '../lib/personName'
 import { waLink } from '../lib/phone'
 import { addDays, dateOf, timeOf, todayIn } from '../lib/time'
 import { waRequest } from '../lib/waHello'
@@ -21,7 +22,7 @@ const DAYS = 6
 const TEXTS = {
   ru: {
     form: (name: string) => `Записаться: ${name}`, what: 'Что нужно?', day: 'Какой день?', time: 'Во сколько?', any: 'Любой день', anyTime: 'Любое время',
-    moreDays: 'Другой день', name: 'Как вас зовут', send: 'Записаться', sending: 'Отправляем…', cancel: 'Отмена', pickWhat: 'Выберите, что нужно',
+    moreDays: 'Другой день', name: 'Как вас зовут', nameDigits: 'В имени не должно быть цифр', send: 'Записаться', sending: 'Отправляем…', cancel: 'Отмена', pickWhat: 'Выберите, что нужно',
     privacy: 'Нажимая «Записаться», вы соглашаетесь на', privacyLink: 'обработку данных', offline: 'Нет связи с интернетом — попробуйте ещё раз',
     last: 'Остался один шаг', lastText: 'Отправьте заявку клинике — сообщение уже готово. Клиника подтвердит время одним нажатием.',
     wa: 'Отправить в WhatsApp', tgTitle: 'Ответ — в Telegram', tgText: 'Напишем, как только клиника подтвердит время, и напомним о приёме. Бесплатно.',
@@ -29,7 +30,7 @@ const TEXTS = {
   },
   ky: {
     form: (name: string) => `Жазылуу: ${name}`, what: 'Эмне керек?', day: 'Кайсы күнү?', time: 'Саат канчада?', any: 'Каалаган күн', anyTime: 'Каалаган убакыт',
-    moreDays: 'Башка күн', name: 'Атыңыз', send: 'Жазылуу', sending: 'Жөнөтүлүүдө…', cancel: 'Жокко чыгаруу', pickWhat: 'Эмне керек экенин тандаңыз',
+    moreDays: 'Башка күн', name: 'Атыңыз', nameDigits: 'Аты-жөнүндө сан болбошу керек', send: 'Жазылуу', sending: 'Жөнөтүлүүдө…', cancel: 'Жокко чыгаруу', pickWhat: 'Эмне керек экенин тандаңыз',
     privacy: '«Жазылуу» баскычын басуу менен', privacyLink: 'маалыматты иштетүүгө макул болосуз', offline: 'Интернет жок — кайра аракет кылыңыз',
     last: 'Бир кадам калды', lastText: 'Жазылууну клиникага жөнөтүңүз — билдирүү даяр. Клиника убакытты бир басуу менен ырастайт.',
     wa: 'WhatsApp’ка жөнөтүү', tgTitle: 'Жооп — Telegram’да', tgText: 'Клиника убакытты ырастаганда жазабыз жана кабыл алууну эскертебиз. Акысыз.',
@@ -37,7 +38,7 @@ const TEXTS = {
   },
   en: {
     form: (name: string) => `Book: ${name}`, what: 'What do you need?', day: 'Which day?', time: 'What time?', any: 'Any day', anyTime: 'Any time',
-    moreDays: 'Another day', name: 'Your name', send: 'Book', sending: 'Sending…', cancel: 'Cancel', pickWhat: 'Choose what you need',
+    moreDays: 'Another day', name: 'Your name', nameDigits: 'A name can’t contain digits', send: 'Book', sending: 'Sending…', cancel: 'Cancel', pickWhat: 'Choose what you need',
     privacy: 'By tapping “Book” you agree to', privacyLink: 'data processing', offline: 'No internet connection — please try again',
     last: 'One step left', lastText: 'Send the request to the clinic — the message is ready (in Russian). The clinic confirms the time in one tap.',
     wa: 'Send on WhatsApp', tgTitle: 'Get the answer in Telegram', tgText: 'We’ll message you once the clinic confirms, and remind you of the visit. Free.',
@@ -73,6 +74,7 @@ export function ClinicAsk({ lang, clinic: c, onClose }: { lang: RequestLang; cli
 
   const send = async () => {
     if (!what) return setError(t.pickWhat)
+    if (hasDigits(name)) return setError(t.nameDigits)
     setBusy(true)
     setError(null)
     const { status, data, problem } = await sendSite<Created>('POST', `/web/clinics/others/${c.id}/requests`, {

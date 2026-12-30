@@ -23,6 +23,7 @@ import { showsPlatform } from '../platform/platformAccess'
 import { HelpHint } from '../help/HelpHint'
 import { RowMenu } from '../patients/CalmList'
 import { SaveBar } from '../layout/SaveBar'
+import { NameNote } from '../lib/NameNote'
 import { useDirty } from '../lib/unsaved'
 
 type Me = Schemas['BookingViewsMe']
@@ -121,6 +122,7 @@ function MyNameForm({ current, owner }: { current: string; owner: boolean }) {
       <label className="field"><span>Имя</span>
         <input value={value} required maxLength={100} placeholder="Например: Айпери Исакова" onChange={(e) => { save.reset(); setValue(e.target.value) }} />
       </label>
+      {!save.error && <NameNote name={value} saved={current} />}
       <p className="hint">{owner ? OWNER_NAME_HINT : 'Так вас видят коллеги в «Персонале», графике смен и журнале действий.'}</p>
       <SaveBar dirty={dirty} saving={save.isPending} saved={save.isSuccess} savedText="Имя сохранено"
         error={save.error && (save.error.fieldErrors.fullName ?? save.error.message)} />

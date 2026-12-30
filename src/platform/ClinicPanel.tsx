@@ -15,6 +15,7 @@ import { DateInput } from '../layout/DateInput'
 import { Loading } from '../layout/Loading'
 import { EmptyState } from '../layout/EmptyState'
 import { Select } from '../layout/Select'
+import { NameNote } from '../lib/NameNote'
 import { adminsLine, remindedText } from './agreementTarget'
 import { StockClearBox } from './StockClearBox'
 import { ClinicCaseSheet } from './ClinicCaseSheet'
@@ -374,6 +375,7 @@ function AdminInvite({ clinic: c, initial, owner }: { clinic: Row; initial?: { n
   const form = make.data?.token ? <InviteLink start={`staff_${make.data.token}`} name={name.trim()} toWhom="руководителю клиники" phone={c.contactPhone ?? phoneDigits(phone)} sms={owner} /> : (
     <form className="form" aria-label="Пригласить руководителя клиники" onSubmit={(e) => { e.preventDefault(); make.mutate() }}>
       <label className="field"><span>Имя руководителя</span><input value={name} required maxLength={100} onChange={(e) => setName(e.target.value)} /></label>
+      {!make.error && <NameNote name={name} />}
       {!c.contactPhone && <label className="field"><span>Телефон руководителя — по желанию, чтобы отправить ссылку в WhatsApp{owner ? ' или SMS' : ''}</span>
         <PhoneInput label="Телефон руководителя" value={phone} onChange={setPhone} /></label>}
       <label className="check"><input type="checkbox" checked={alsoDoctor} onChange={(e) => setAlsoDoctor(e.target.checked)} /> Он же ведёт приём (частный врач) — станет и врачом</label>

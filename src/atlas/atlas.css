@@ -130,6 +130,7 @@
 .atlas .atlas-info h2 { color: var(--a-text); }
 .atlas-info h2 { margin: 0 0 8px; font-family: 'Tish Display', 'Golos Text', sans-serif; font-weight: 600; font-size: 1.5rem; letter-spacing: -.01em; }
 .atlas-info p { margin: 0; color: var(--a-muted); font-size: 1.1rem; line-height: 1.5; }
+.atlas-note { display: block; margin-top: 8px; color: var(--a-muted); font-size: 12px; line-height: 1.35; }
 
 .atlas-loading {
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 14px 22px; border-radius: 12px;

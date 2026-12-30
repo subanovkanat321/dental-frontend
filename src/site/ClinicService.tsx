@@ -22,6 +22,7 @@ import '@fontsource/golos-text/latin-700.css'
 import './clinicSite.css'
 import './clinicService.css'
 import { tidyRole } from './tidyRole'
+import { MED_NOTE } from '../lib/medNote'
 
 const WebBooking = lazy(() => import('./WebBooking'))
 
@@ -41,7 +42,7 @@ const TEXTS = {
     reviewsEyebrow: 'Отзывы', reviews: 'Что говорят пациенты', verified: 'Проверенный визит', doctor: 'Врач',
     formEyebrow: 'Онлайн-запись', form: 'Записаться', formSub: 'Выберите услугу, врача и время — набрать нужно только имя и телефон.',
     faqEyebrow: 'Вопросы', faq: 'Частые вопросы', other: 'Другие услуги клиники', otherAll: 'Подробно об услугах', useful: 'Полезно знать', lesson: 'Урок',
-    article: 'Статья', note: 'Тексты на этой странице — общие сведения, а не диагноз. Точный план и цену врач назовёт после осмотра.',
+    article: 'Статья', note: `Точный план и цену врач назовёт после осмотра. ${MED_NOTE.ru}`,
     notFound: 'Такой услуги у клиники нет — вот её сайт.', toClinic: 'Открыть сайт клиники',
   },
   ky: {
@@ -57,7 +58,7 @@ const TEXTS = {
     reviewsEyebrow: 'Пикирлер', reviews: 'Бейтаптар эмне дейт', verified: 'Текшерилген кабыл алуу', doctor: 'Дарыгер',
     formEyebrow: 'Онлайн жазылуу', form: 'Жазылуу', formSub: 'Кызматты, дарыгерди жана убакытты тандаңыз — атыңызды жана телефонуңузду гана жазасыз.',
     faqEyebrow: 'Суроолор', faq: 'Көп берилүүчү суроолор', other: 'Клиниканын башка кызматтары', otherAll: 'Кызматтар тууралуу кененирээк', useful: 'Пайдалуу маалымат', lesson: 'Сабак',
-    article: 'Макала', note: 'Бул барактагы тексттер — жалпы маалымат, диагноз эмес. Так планды жана бааны дарыгер кароодон кийин айтат.',
+    article: 'Макала', note: `Так планды жана бааны дарыгер кароодон кийин айтат. ${MED_NOTE.ky}`,
     notFound: 'Клиникада мындай кызмат жок — бул анын сайты.', toClinic: 'Клиниканын сайтын ачуу',
   },
   en: {
@@ -75,7 +76,7 @@ const TEXTS = {
     reviewsEyebrow: 'Reviews', reviews: 'What patients say', verified: 'Verified visit', doctor: 'Dentist',
     formEyebrow: 'Online booking', form: 'Book', formSub: 'Choose a service, a dentist and a time — you only type your name and phone.',
     faqEyebrow: 'Questions', faq: 'Frequently asked questions', other: 'Other services at the clinic', otherAll: 'More about services', useful: 'Good to know', lesson: 'Lesson',
-    article: 'Article', note: 'The texts on this page are general information, not a diagnosis. The dentist gives the exact plan and price after a check-up.',
+    article: 'Article', note: `The dentist gives the exact plan and price after a check-up. ${MED_NOTE.en}`,
     notFound: 'The clinic doesn’t offer this service — here is its site.', toClinic: 'Open the clinic site',
   },
 }

@@ -11,6 +11,7 @@ import { PRICE_TEXTS } from './priceTexts'
 import { langHref, langParam, usePriceLang, type PriceLang } from './priceLang'
 import { TishHero } from './TishHero'
 import { getJson } from './web'
+import { MED_NOTE } from '../lib/medNote'
 
 export type ArticlePage = Schemas['ArticlePagesPage']
 export type ArticleSummary = Schemas['ArticlePagesSummary']
@@ -136,6 +137,7 @@ function ArticleView({ slug, lang, header }: { slug: string; lang: PriceLang; he
             {s.items.length > 0 && <ul>{s.items.map((i) => <li key={i}>{i}</li>)}</ul>}
           </section>
         ))}
+        <p className="hint small">{MED_NOTE[lang]}</p>
       </article>
       {checklist && <PriceChecklist kind={checklist} lang={lang} />}
       {page.fullPrice && page.fullPrice.minSom != null && <FullPriceBox full={page.fullPrice} lang={lang} />}

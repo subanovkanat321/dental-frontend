@@ -3,6 +3,7 @@ import { useState } from 'react'
 
 import { api, unwrap, type ApiError, type Schemas } from '../../api/client'
 import { MainButton } from '../../lib/MainButton'
+import { hasDigits } from '../../lib/personName'
 import { haptic } from '../../lib/telegram'
 import { errorText, formErrors, NO_RELATIVE, relativeBody, type Ctx, type Me } from './model'
 import { callName } from './names'
@@ -37,7 +38,7 @@ export function AddRelative({ ctx }: { ctx: Ctx }) {
   })
   const submit = () => {
     haptic('warning')
-    if (!name) setErrors({ relName: t('relativeNameRequired') })
+    if (!name || hasDigits(name)) setErrors({ relName: t(name ? 'nameDigits' : 'relativeNameRequired') })
     // Дата рождения набрана не вся: что не так, уже написано под полем
     else if (relative.birthUnfinished) return
     else if (!phone) setErrors({ phone: t('phoneRequired') })

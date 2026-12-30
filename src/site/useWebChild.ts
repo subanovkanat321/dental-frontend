@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 
+import { hasDigits } from '../lib/personName'
 import type { WebBookingInfo } from './web'
 
 /** Ребёнок в форме сайта — что уходит на сервер (имя и телефон в форме — родителя). */
@@ -24,6 +25,7 @@ export function useWebChild(audience: WebBookingInfo['audience']) {
     const ageText = ageRef.current?.value.trim() ?? ''
     const birth = birthRef.current?.value ?? ''
     if (!childName) return { error: ['childName', 'childNameRequired'] }
+    if (hasDigits(childName)) return { error: ['childName', 'nameDigits'] }
     if (!ageText && !birth) return { error: ['childAge', 'childAgeRequired'] }
     if (!birth && !(Number(ageText) >= 0 && Number(ageText) <= 17)) return { error: ['childAge', 'childAgeInvalid'] }
     // Дата рождения главнее возраста

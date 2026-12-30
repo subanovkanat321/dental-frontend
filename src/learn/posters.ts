@@ -1,6 +1,7 @@
 import type { Part } from './callouts'
 import type { L, TopicSlug, AnyTopic } from './catalog'
 import type { ShotName } from './shots.gen'
+import { MED_NOTE } from '../lib/medNote'
 
 /**
  * Плакаты «Для пациента» — как настенная таблица у врача: крупная картинка из нашего 3D-атласа, на ней
@@ -352,5 +353,5 @@ export const POSTER_UI = {
   close: { ru: 'Закрыть', ky: 'Жабуу' },
   captions: { ru: 'Подписи', ky: 'Жазуулар' },
   captionsHint: { ru: 'Показать подписи и пояснения к картинкам', ky: 'Сүрөттөрдүн жазууларын жана түшүндүрмөлөрүн көрсөтүү' },
-  disclaimer: { ru: 'Это общая информация. Ваш план лечения — у вашего врача.', ky: 'Бул жалпы маалымат. Сиздин дарылоо планыңыз — дарыгериңизде.' },
+  disclaimer: MED_NOTE,
 } satisfies Record<string, L>

@@ -69,7 +69,8 @@ export function MemosTab({ me, header, onPanel }: { me: Me; header: ReactNode; o
         <section className="card-block">
           {/* «?» — в полосу вкладок «Настроек» (SubHelp), а не своей строкой над кнопкой */}
           <SubHelp title="Памятки">Памятку отдают пациенту после приёма: «📤 Отправить пациенту» или «🖨 Печать» на карточке приёма.
-            Какая памятка у услуги — в «Клиника → Услуги и цены».</SubHelp>
+            Какая памятка у услуги — в «Клиника → Услуги и цены». Стандартные тексты — общие советы: прочитайте и поправьте под себя,
+            за текст отвечает клиника.</SubHelp>
           {editable && <HeadTools><button type="button" className="btn primary head-end" onClick={() => setOpened('new')}>＋ Своя памятка</button></HeadTools>}
           {memos.error && <p className="error">{memos.error.message}</p>}
           {memos.isPending ? <Loading /> : (

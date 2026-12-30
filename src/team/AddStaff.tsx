@@ -5,6 +5,7 @@ import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { PhoneInput } from '../clinic/PhoneInput'
 import { Select } from '../layout/Select'
 import { phoneFromInput } from '../clinic/phone'
+import { NameNote } from '../lib/NameNote'
 import { useClose } from '../lib/useClose'
 import { InviteLink } from './InviteLink'
 import { DoctorChecks } from './MemberParts'
@@ -124,7 +125,7 @@ export function AddStaffPanel({ me, onClose, onAdded }: { me: Me; onClose: () =>
             onChange={(e) => { add.reset(); setName(e.target.value) }} />
           <span className="hint small">Черновик — человек потом поправит сам</span>
         </label>
-        {error?.fieldErrors.fullName && <p className="error">{error.fieldErrors.fullName}</p>}
+        <NameNote name={name} error={error?.fieldErrors.fullName} />
 
         <label className="field"><span>Роль</span>
           <RoleSelect value={choice} onChange={(c) => { add.reset(); setChoice(c) }} />

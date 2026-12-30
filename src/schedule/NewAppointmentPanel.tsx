@@ -43,6 +43,7 @@ import { shortName } from '../lab/text'
 import { useMedia } from '../lib/useMedia'
 import { ageYears, yearsText } from '../lib/age'
 import { contactPhone, GUARDIAN_RELATION } from '../lib/guardian'
+import { NameNote } from '../lib/NameNote'
 import { activeUpcoming, treatingDoctorId, usePatientCard } from './patientCard'
 import type { QueryClient } from '@tanstack/react-query'
 import { BookingTags } from '../tags/BookingTags'
@@ -776,7 +777,7 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
               <input key="name" ref={nameRef} aria-label="Имя и фамилия" placeholder="Имя и фамилия" value={name} required autoFocus={!name} enterKeyHint="next"
                 autoComplete={iosAutofill() ? 'name' : 'off'}
                 onChange={(e) => setName(e.target.value)} />
-              {fieldError('fullName') && <p className="error">{fieldError('fullName')}</p>}
+              <NameNote name={name} error={fieldError('fullName')} />
               <PhoneInput label="Телефон" value={phone} autoFocus={Boolean(name) && !phone} trailing={contactButton.button} autoFillTel={iosAutofill()}
                 onChange={(v) => { setPhone(v); setDuplicate(null) }} />
               {contactButton.hint}

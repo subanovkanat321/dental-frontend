@@ -10,6 +10,7 @@ import gumsScaler from './photos/gums-scaler.jpg'
 import hygieneTip from './photos/hygiene-ultrasonic.jpg'
 import kidsFissures from './photos/kids-fissures.jpg'
 import whiteningShades from './photos/whitening-shades.jpg'
+import { MED_NOTE } from '../lib/medNote'
 
 /**
  * Тексты и рисунки презентаций. Правила: коротко (слайд читается за 10 секунд), простыми словами,
@@ -728,7 +729,7 @@ export const UI = {
   prev: { ru: 'Назад', ky: 'Артка' },
   next: { ru: 'Дальше', ky: 'Алга' },
   close: { ru: 'Закрыть', ky: 'Жабуу' },
-  disclaimer: { ru: 'Это общая информация. Ваш план лечения — у вашего врача.', ky: 'Бул жалпы маалымат. Сиздин дарылоо планыңыз — дарыгериңизде.' },
+  disclaimer: MED_NOTE,
   photo: { ru: 'Фото', ky: 'Сүрөт' },
   slide: { ru: 'Слайд', ky: 'Слайд' },
   topics: { ru: 'Все темы', ky: 'Бардык темалар' },

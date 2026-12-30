@@ -9,6 +9,7 @@ import { useDirty } from '../lib/unsaved'
 import { resizePhoto } from '../medical/thumb'
 import { DoctorArt } from '../lib/DoctorArt'
 import { defaultDoctorAbout } from '../lib/doctorAbout'
+import { NameNote } from '../lib/NameNote'
 import { DoctorArtPicker } from './DoctorArtPicker'
 import { DoctorPatientPhone } from './DoctorPatientPhone'
 import { clinicPhoneFor, doctorRights, refreshDoctors } from './doctorRights'
@@ -153,6 +154,7 @@ function ProfileForm({ doctor: d, draft, onSaved, who }: { doctor: Doctor; draft
         <label className="field"><span>Имя</span>
           <input value={form.fullName} required maxLength={100} onChange={set('fullName')} />
         </label>
+        {!save.error && <NameNote name={form.fullName} saved={d.fullName} />}
         <label className="field"><span>Кратко о себе — видят пациенты в боте и на сайте</span>
           <textarea value={form.about} maxLength={300} rows={3} placeholder={std} onChange={set('about')} />
         </label>

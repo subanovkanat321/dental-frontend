@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react'
 
+import { Select } from '../../layout/Select'
 import { getJson } from '../web'
 import { useLab } from './labContext'
 import { change, reportText } from './labReportTexts'
@@ -12,7 +13,8 @@ export type ReportColumn<R> = { head: string; value: (row: R) => number | string
 
 /**
  * Таблица отчёта: нажали на заголовок — отсортировалась, на строку — раскрылась (подробности грузятся тогда же). Сортировка живёт
- * только на экране: в Excel свой порядок.
+ * только на экране: в Excel свой порядок. На телефоне строка — блок: имя с суммой и под ними остальные числа с подписями,
+ * заголовков нет, поэтому сортировка — списком.
  */
 export function ReportTable<R, D>({ title, name, columns, rows, rowKey, detail }: {
   title: string
@@ -39,10 +41,15 @@ export function ReportTable<R, D>({ title, name, columns, rows, rowKey, detail }
   })
   const press = (column: number) => setSort((s) => s?.column === column ? { column, up: !s.up } : { column, up: column < 0 })
   const heads = [name.head, ...columns.map((c) => c.head)]
+  const wide = columns.length > 2
   return (
     <LabCard title={title} count={rows.length}>
+      {wide && rows.length > 1 && <div className="field lab-sortby"><span>{t('sortBy')}</span>
+        <Select aria-label={`${title}: ${t('sortBy')}`} locale={lang} value={sort?.column ?? 0} onChange={(e) => setSort({ column: Number(e.target.value), up: Number(e.target.value) < 0 })}>
+          {heads.map((h, i) => <option key={h} value={i - 1}>{h}</option>)}
+        </Select></div>}
       <div className="lab-tablewrap" tabIndex={0} role="region" aria-label={`${title}: ${heads.join(', ')}`}>
-        <table className="lab-table is-report">
+        <table className={`lab-table is-report${wide ? ' is-stack' : ''}`}>
           <thead><tr>{heads.map((h, i) => {
             const on = sort?.column === i - 1
             return <th key={h} scope="col" aria-sort={on ? sort!.up ? 'ascending' : 'descending' : undefined}>
@@ -59,7 +66,7 @@ export function ReportTable<R, D>({ title, name, columns, rows, rowKey, detail }
                 {columns.map((c, i) => {
                   const value = c.show ? c.show(r) : c.value(r)
                   const bar = c.bar?.(r)
-                  return <td key={i}>{bar ? <><span className="lab-report-sum">{value ?? '—'}<Change now={bar.now} before={bar.before} /></span><span className="lab-report-bar" aria-hidden="true"><i style={{ width: `${Math.round(bar.now / max * 100)}%` }} /></span></> : value ?? '—'}</td>
+                  return <td key={i} data-label={c.head.replace(/, сом$/, '')} className={bar ? 'is-main' : value === '—' || value == null ? 'is-none' : undefined}>{bar ? <><span className="lab-report-sum">{value ?? '—'}<Change now={bar.now} before={bar.before} /></span><span className="lab-report-bar" aria-hidden="true"><i style={{ width: `${Math.round(bar.now / max * 100)}%` }} /></span></> : value ?? '—'}</td>
                 })}
               </tr>
               {shown && detail && <tr className="lab-report-detail"><td colSpan={heads.length}><Detail<D> path={detail.path(r)}>{(d) => detail.render(d, r)}</Detail></td></tr>}

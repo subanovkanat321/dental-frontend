@@ -6,6 +6,7 @@ import { usePatientPlatformInfo } from '../../api/platform'
 import { BirthInput } from '../../layout/BirthInput'
 import { LineIcon } from '../../layout/LineIcon'
 import { ask } from '../../lib/confirm'
+import { hasDigits } from '../../lib/personName'
 import { haptic, inTelegram } from '../../lib/telegram'
 import { formatPhone } from '../../lib/time'
 import { cabinetText } from '../cabinet/texts'
@@ -119,13 +120,16 @@ function ProfileEdit({ ctx }: { ctx: Ctx }) {
     return <p className="pa-fact"><span>{t('profileName')}</span><strong>{me.fullName || '—'}</strong></p>
   }
   const changed = name.trim() !== (me.fullName ?? '') || birth !== (me.birthDate ?? '')
+  // Имя, записанное раньше (или пришедшее из Telegram), править не заставляем
+  const digits = hasDigits(name) && name.trim() !== (me.fullName ?? '')
   return (
     <form className="profile-edit" onSubmit={(e) => { e.preventDefault(); setSaved(false); save.mutate() }}>
       <label>{t('profileName')}
         <input value={name} maxLength={200} autoComplete="name" onChange={(e) => { setName(e.target.value); setSaved(false) }} /></label>
+      {digits && <p className="error" role="alert">{t('nameDigits')}</p>}
       <label>{t('profileBirth')}
         <BirthInput label={t('profileBirth')} locale={ctx.lang} value={birth} onChange={(e) => { setBirth(e.target.value); setSaved(false) }} /></label>
-      <button type="submit" className="btn primary" disabled={!changed || save.isPending || name.trim().length < 2}>{t('profileSave')}</button>
+      <button type="submit" className="btn primary" disabled={!changed || digits || save.isPending || name.trim().length < 2}>{t('profileSave')}</button>
       {saved && !changed && <p className="hint" role="status">{t('profileSaved')}</p>}
       {save.error && <p className="error" role="alert">{errorText(t, save.error, me.clinicContact)}</p>}
     </form>

@@ -117,9 +117,18 @@ function Months({ months }: { months: Month[] }) {
       )}
       {table && (
         <div className="lab-tablewrap">
-          <table className="lab-table">
+          <table className="lab-table is-stack">
             <thead><tr><th scope="col">{tr('month')}</th><th scope="col">{tr('works')}</th><th scope="col">{tr('done')}</th><th scope="col">{tr('got')}</th><th scope="col">{tr('paidOut')}</th><th scope="col">{t('spent')}</th><th scope="col">{t('leftShort')}</th></tr></thead>
-            <tbody>{[...months].reverse().map((m) => <tr key={m.month}><th scope="row">{monthText(lang, m.month)} {m.month.slice(0, 4)}</th><td>{m.works}</td><td>{somNumber(m.doneSom)}</td><td>{somNumber(m.gotSom)}</td><td>{somNumber(m.techsSom)}</td><td>{somNumber(m.spentSom)}</td><td>{somNumber(leftOf(m))}</td></tr>)}</tbody>
+            <tbody>{[...months].reverse().map((m) => {
+              const cells: [string, number][] = [[tr('works'), m.works], [tr('done'), m.doneSom], [tr('got'), m.gotSom], [tr('paidOut'), m.techsSom], [t('spent'), m.spentSom]]
+              return (
+                <tr key={m.month}>
+                  <th scope="row">{monthText(lang, m.month)} {m.month.slice(0, 4)}</th>
+                  {cells.map(([label, n]) => <td key={label} data-label={label} className={n === 0 ? 'is-none' : undefined}>{somNumber(n)}</td>)}
+                  <td data-label={t('leftShort')} className="is-main">{somNumber(leftOf(m)).replace('-', '−')}</td>
+                </tr>
+              )
+            })}</tbody>
           </table>
         </div>
       )}

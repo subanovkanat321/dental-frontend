@@ -3,6 +3,7 @@ import { useState } from 'react'
 
 import { api, unwrap, type ApiError, type Schemas } from '../../api/client'
 import { MainButton } from '../../lib/MainButton'
+import { hasDigits } from '../../lib/personName'
 import { haptic } from '../../lib/telegram'
 import { TimeWishFields } from '../TimeAsk'
 import type { TimeWish } from '../timeWish'
@@ -56,9 +57,10 @@ export function AskTime({ ctx, service, doctorId, date, onDone }: { ctx: Ctx } &
   const submit = () => {
     haptic('warning')
     if (who === 'new' && !relativeName) setErrors({ relName: t('relativeNameRequired') })
+    else if (who === 'new' && hasDigits(relativeName)) setErrors({ relName: t('nameDigits') })
     // Дата рождения набрана не вся: что не так, уже написано под полем
     else if (who === 'new' && relative.birthUnfinished) return
-    else if (askOwnName && !name.trim()) setErrors({ name: t('nameRequired') })
+    else if (askOwnName && (!name.trim() || hasDigits(name))) setErrors({ name: t(name.trim() ? 'nameDigits' : 'nameRequired') })
     else if (!phone) setErrors({ phone: t('phoneRequired') })
     else if (!consent) setErrors({ consent: t('consentRequired') })
     else {
