@@ -48,6 +48,7 @@ test('/terms: условия со ссылкой на политику', () => {
   render(<Terms />)
   expect(screen.getByRole('heading', { level: 1, name: 'Условия использования Tish' })).toBeInTheDocument()
   expect(screen.getByText(/не ставит диагнозов/)).toBeInTheDocument()
+  expect(screen.getByText(/за неиспользованные дни не возвращаются/)).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Политика конфиденциальности' })).toHaveAttribute('href', '/privacy')
 })
 
