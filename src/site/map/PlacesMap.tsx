@@ -48,6 +48,7 @@ export default function PlacesMap({ spots, lang, me, locating, denied, onLocate,
   children?: ReactNode
 }) {
   const t = TEXTS[lang]
+  const root = useRef<HTMLElement>(null)
   const box = useRef<HTMLDivElement>(null)
   const [map, setMap] = useState<L.Map | null>(null)
   const [zoom, setZoom] = useState(12)
@@ -67,10 +68,13 @@ export default function PlacesMap({ spots, lang, me, locating, denied, onLocate,
     return () => { document.body.style.overflow = before }
   }, [phone])
 
+  // Компьютер: карта открылась ниже экрана — подвинуть страницу к ней
+  useEffect(() => { if (!phone) root.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }) }, [phone])
+
   useEffect(() => {
     const m = L.map(box.current!, { zoomControl: false, attributionControl: false, minZoom: 6, maxZoom: 18, maxBounds: COUNTRY, maxBoundsViscosity: 0.8 }).setView([42.8746, 74.6], 12)
     const style = mapStyle(isDark(), lang)
-    leafletLayer({ url: tilesUrl, maxDataZoom: 14, paintRules: style.paint, labelRules: style.labels, backgroundColor: style.background }).addTo(m)
+    leafletLayer({ url: tilesUrl, maxDataZoom: 14, paintRules: style.paint, labelRules: style.labels, backgroundColor: style.background, attribution: '' }).addTo(m)
     L.control.attribution({ prefix: false }).addAttribution('© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>').addTo(m)
     m.on('zoomend', () => setZoom(m.getZoom()))
     m.on('click', () => setOpen([]))
@@ -113,6 +117,16 @@ export default function PlacesMap({ spots, lang, me, locating, denied, onLocate,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- см. выше: места, а не карточки
   }, [map, keys, zoom, open, t])
 
+  // Выбранная точка не должна спрятаться под своей карточкой: на телефоне карточка снизу, на компьютере — слева
+  useEffect(() => {
+    const at = spots.find((s) => s.key === open[0])
+    if (!map || !at) return
+    const p = map.latLngToContainerPoint([at.lat, at.lon]), size = map.getSize()
+    if (phone && p.y > size.y * 0.32) map.panBy([0, p.y - size.y * 0.24])
+    if (!phone && p.x < 400) map.panBy([p.x - 480, 0])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- сдвигаем, когда выбрали место, а не когда обновились карточки
+  }, [map, open, phone])
+
   useEffect(() => {
     if (!map || !me) return
     const dot = L.marker([me.lat, me.lon], { icon: el('map-me', '<span></span>'), title: t.me, alt: t.me, interactive: false, zIndexOffset: 3000 }).addTo(map)
@@ -121,7 +135,7 @@ export default function PlacesMap({ spots, lang, me, locating, denied, onLocate,
   }, [map, me, t])
 
   return (
-    <section className="places-map" aria-label={t.map}>
+    <section ref={root} className="places-map" aria-label={t.map}>
       <div className="map-top">
         <button type="button" className="btn map-back" onClick={onList}><LineIcon name="list" size={18} />{t.list}</button>
         {children}

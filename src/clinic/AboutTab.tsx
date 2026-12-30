@@ -284,7 +284,7 @@ function AboutForm({ me, clinic: c }: { me: Me; clinic: Clinic }) {
           </Row>
           <label className="check about-listed"><input type="checkbox" checked={f.listed} onChange={flag('listed')} /> Показывать клинику в общем каталоге /clinics</label>
           <label className="check"><input type="checkbox" checked={f.installments} onChange={flag('installments')} /> Есть рассрочка — чип «Рассрочка» в каталоге</label>
-          <Row error={err('mapPoint')} hint={<>Для «📍 Рядом со мной» в каталоге. 2ГИС: кабинет → «Поделиться» → «Скопировать ссылку», откройте её в браузере и
+          <Row error={err('mapPoint')} hint={<>Необязательно: на карте каталога клиника встаёт сама по адресу. Встала не туда — укажите точку. 2ГИС: кабинет → «Поделиться» → «Скопировать ссылку», откройте её в браузере и
             скопируйте полную из адресной строки. Google Карты: точка клиники → ссылка из адресной строки. Или координаты: «42.8746, 74.5698».
             {c.latitude != null && c.longitude != null && <> Сейчас: <a href={`https://www.google.com/maps?q=${c.latitude},${c.longitude}`} target="_blank"
               rel="noopener noreferrer">проверить на карте</a>.</>}</>}>

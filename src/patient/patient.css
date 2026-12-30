@@ -233,6 +233,8 @@
 .find-promo { display: grid; gap: 2px; margin: 0; padding: 8px 12px; border-radius: 12px; background: var(--wait-bg); color: var(--wait-ink); }
 .find-promo span { font-size: .85rem; }
 .find-km { color: var(--accent-ink); }
+/* Нажимать удобно (36 px), а строка адреса не растёт */
+.find-where .link { margin: -9px 0; font: inherit; }
 .find-hits { display: grid; margin: 0; padding: 0; list-style: none; }
 .find-hits li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--separator); }
 .find-hits li:last-child { border-bottom: none; }

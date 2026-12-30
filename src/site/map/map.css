@@ -14,27 +14,30 @@
 
 /* Карточка места — та же, что в списке, только поверх карты */
 .map-card { position: absolute; left: 10px; right: 10px; bottom: 10px; bottom: max(10px, env(safe-area-inset-bottom)); z-index: 3; max-height: 72%; overflow-y: auto; border-radius: 16px; box-shadow: 0 8px 28px rgba(15, 42, 48, .22); }
-.map-card .site-card, .map-card .find-card, .map-same { border: 0; border-radius: 16px; padding-right: 60px; }
+.map-card .site-card, .map-card .find-card, .map-same { border: 0; border-radius: 16px; }
+.map-card h2, .map-card h3, .map-card .find-head { padding-right: 40px; }
 .map-same { display: grid; gap: 8px; padding: 16px; background: var(--card); }
 .map-same h3 { margin: 0; font: 700 1.1rem/1.3 var(--display); }
 .map-card .place-photo { max-height: 120px; object-fit: cover; }
-.map-close { position: absolute; top: 6px; right: 6px; z-index: 1; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--hint); cursor: pointer; }
+.map-close { position: absolute; top: 6px; right: 6px; z-index: 1; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--card); color: var(--hint); cursor: pointer; }
 .map-list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .map-list button { display: grid; gap: 2px; width: 100%; min-height: 48px; padding: 8px 0; border: 0; border-top: 1px solid var(--separator); background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 
-/* Метки: клиника Tish — бирюзовая, остальные — светлые; магазин — янтарный, лаборатория — сиреневый */
-.leaflet-container .map-pin, .leaflet-container .map-many { display: grid; place-items: center; width: 0; height: 0; overflow: visible; }
-.map-pin .map-dot, .map-many .map-dot { --pin: #51666B; box-sizing: border-box; display: grid; place-items: center; flex: none; width: 34px; height: 34px; border: 2px solid var(--pin); border-radius: 50%; background: #FFF; color: var(--pin); font: 700 .9rem/1 var(--ui); box-shadow: 0 2px 6px rgba(15, 42, 48, .28); transition: transform .15s ease; }
+/* Середина метки — ровно на доме: элемент Leaflet нулевого размера, кружок сдвинут на половину себя.
+   Метки: клиника Tish — бирюзовая, остальные — светлые; магазин — янтарный, лаборатория — сиреневый */
+.leaflet-container .map-pin, .leaflet-container .map-many { width: 0; height: 0; overflow: visible; }
+.map-pin .map-dot, .map-many .map-dot { --pin: #51666B; position: absolute; top: -17px; left: -17px; box-sizing: border-box; display: grid; place-items: center; width: 34px; height: 34px; border: 2px solid var(--pin); border-radius: 50%; background: #FFF; color: var(--pin); font: 700 .9rem/1 var(--ui); box-shadow: 0 2px 6px rgba(15, 42, 48, .28); transition: transform .15s ease; }
 .map-pin svg { width: 19px; height: 19px; fill: currentColor; }
 .is-shop .map-dot { --pin: #A3580A; }
 .is-lab .map-dot { --pin: #6E5F9E; }
 .is-tish .map-dot { --pin: #0C8379; border-color: #FFF; background: var(--pin); color: #FFF; }
-.map-many .map-dot { width: 40px; height: 40px; }
+.map-many .map-dot { top: -20px; left: -20px; width: 40px; height: 40px; }
 .is-on .map-dot { transform: scale(1.25); }
 .leaflet-marker-icon:focus-visible { outline: none; }
 .leaflet-marker-icon:focus-visible .map-dot { outline: 3px solid var(--accent); outline-offset: 2px; }
 .map-me span { position: absolute; top: -9px; left: -9px; width: 18px; height: 18px; box-sizing: border-box; border: 3px solid #FFF; border-radius: 50%; background: #2563EB; box-shadow: 0 0 0 6px rgba(37, 99, 235, .2), 0 1px 4px rgba(15, 42, 48, .4); }
-.leaflet-tooltip.map-name { padding: 0; margin: 0; border: 0; background: none; box-shadow: none; color: var(--text); font: 600 .78rem/1.15 var(--ui); max-width: 130px; white-space: normal; text-align: center; text-shadow: 0 0 3px var(--card), 0 0 3px var(--card), 0 0 4px var(--card); transform: translateY(16px); }
+/* Отступ, а не transform: свой сдвиг Leaflet пишет в transform сам */
+.leaflet-tooltip.map-name { padding: 0; margin: 16px 0 0; border: 0; background: none; box-shadow: none; color: var(--text); font: 600 .78rem/1.15 var(--ui); max-width: 130px; white-space: normal; text-align: center; text-shadow: 0 0 3px var(--card), 0 0 3px var(--card), 0 0 4px var(--card); }
 .leaflet-tooltip.map-name::before { display: none; }
 .leaflet-container .leaflet-control-attribution { padding: 1px 6px; background: var(--card); color: var(--hint); font: .68rem/1.5 var(--ui); opacity: .85; }
 .leaflet-container .leaflet-control-attribution a { color: inherit; }

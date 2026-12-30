@@ -129,8 +129,9 @@ export function FindScreen({ t, lang, me, actions }: { t: T; lang: Lang; me: Sch
             ))}
           </ul>
         )}
-        {(c.address || c.city || km != null) && <p className="hint find-where"><LineIcon name="pin" size={16} />{withCity(c.address, c.city)}
-          {km != null && <>{c.address || c.city ? ' · ' : ''}<strong className="num find-km">{t('away', { km: kmText(km) })}</strong></>}</p>}
+        {(c.address || c.city || km != null) && <p className="hint find-where"><LineIcon name="pin" size={16} /><span>{withCity(c.address, c.city)}
+          {km != null && <>{c.address || c.city ? ' · ' : ''}<strong className="num find-km">{t('away', { km: kmText(km) })}</strong></>}
+          {c.address && <> · <button type="button" className="link" onClick={() => openLink(`https://2gis.kg/search/${encodeURIComponent(withCity(c.address, c.city))}`)}>{t('route')}</button></>}</span></p>}
         {doctors.length > 0 && (
           <p className="find-doctors">
             <span className="find-faces" aria-hidden="true">
