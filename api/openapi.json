@@ -29208,6 +29208,24 @@
         }
       }
     },
+    "/web/places" : {
+      "get" : {
+        "tags" : [ "city-directory-controller" ],
+        "operationId" : "places",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CityPlacesPlaces"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/pay/{token}" : {
       "get" : {
         "tags" : [ "pay-requisites-controller" ],
@@ -35848,7 +35866,7 @@
           "required" : false,
           "schema" : {
             "type" : "string",
-            "enum" : [ "LAB", "INSTRUMENTS", "MATERIALS" ]
+            "enum" : [ "LAB", "INSTRUMENTS", "MATERIALS", "SHOP" ]
           }
         }, {
           "name" : "city",
@@ -43186,7 +43204,7 @@
             "type" : "array",
             "items" : {
               "type" : "string",
-              "enum" : [ "LAB", "INSTRUMENTS", "MATERIALS" ]
+              "enum" : [ "LAB", "INSTRUMENTS", "MATERIALS", "SHOP" ]
             }
           },
           "name" : {
@@ -43265,7 +43283,7 @@
             "type" : "array",
             "items" : {
               "type" : "string",
-              "enum" : [ "LAB", "INSTRUMENTS", "MATERIALS" ]
+              "enum" : [ "LAB", "INSTRUMENTS", "MATERIALS", "SHOP" ]
             }
           },
           "name" : {
@@ -54478,7 +54496,7 @@
             "type" : "array",
             "items" : {
               "type" : "string",
-              "enum" : [ "LAB", "INSTRUMENTS", "MATERIALS" ]
+              "enum" : [ "LAB", "INSTRUMENTS", "MATERIALS", "SHOP" ]
             }
           },
           "branches" : {
@@ -61238,6 +61256,111 @@
           }
         },
         "required" : [ "priceSom", "service", "stage" ]
+      },
+      "CityPlacesPlace" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "kinds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "LAB", "INSTRUMENTS", "MATERIALS", "SHOP" ]
+            }
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "what" : {
+            "type" : "string"
+          },
+          "city" : {
+            "type" : "string"
+          },
+          "delivery" : {
+            "type" : "boolean"
+          },
+          "site" : {
+            "type" : "string"
+          },
+          "spots" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CityPlacesSpot"
+            }
+          }
+        },
+        "required" : [ "city", "delivery", "id", "kinds", "name", "spots" ]
+      },
+      "CityPlacesPlaces" : {
+        "properties" : {
+          "labs" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabSitesCard"
+            }
+          },
+          "places" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CityPlacesPlace"
+            }
+          }
+        },
+        "required" : [ "labs", "places" ]
+      },
+      "CityPlacesSpot" : {
+        "properties" : {
+          "address" : {
+            "type" : "string"
+          },
+          "hours" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          },
+          "whatsapp" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "address" ]
+      },
+      "LabSitesCard" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "city" : {
+            "type" : "string"
+          },
+          "address" : {
+            "type" : "string"
+          },
+          "hours" : {
+            "type" : "string"
+          },
+          "about" : {
+            "type" : "string"
+          },
+          "works" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "fromSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "photo" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "code", "name", "works" ]
       },
       "TelegramLoginControllerStatus" : {
         "properties" : {

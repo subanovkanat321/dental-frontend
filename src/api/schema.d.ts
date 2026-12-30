@@ -11364,6 +11364,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/web/places": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["places"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/web/pay/{token}": {
         parameters: {
             query?: never;
@@ -18489,7 +18505,7 @@ export interface components {
         };
         CityDirectoryViewsEntryDraft: {
             city?: string;
-            kinds?: ("LAB" | "INSTRUMENTS" | "MATERIALS")[];
+            kinds?: ("LAB" | "INSTRUMENTS" | "MATERIALS" | "SHOP")[];
             name: string;
             what?: string;
             site?: string;
@@ -18514,7 +18530,7 @@ export interface components {
             /** Format: int64 */
             id: number;
             city: string;
-            kinds: ("LAB" | "INSTRUMENTS" | "MATERIALS")[];
+            kinds: ("LAB" | "INSTRUMENTS" | "MATERIALS" | "SHOP")[];
             name: string;
             what?: string;
             site?: string;
@@ -23001,7 +23017,7 @@ export interface components {
             lines: number[];
             name: string;
             city?: string;
-            kinds: ("LAB" | "INSTRUMENTS" | "MATERIALS")[];
+            kinds: ("LAB" | "INSTRUMENTS" | "MATERIALS" | "SHOP")[];
             /** Format: int32 */
             branches: number;
             /** @enum {string} */
@@ -25684,6 +25700,40 @@ export interface components {
             /** Format: int32 */
             priceSom: number;
             unit?: string;
+        };
+        CityPlacesPlace: {
+            /** Format: int64 */
+            id: number;
+            kinds: ("LAB" | "INSTRUMENTS" | "MATERIALS" | "SHOP")[];
+            name: string;
+            what?: string;
+            city: string;
+            delivery: boolean;
+            site?: string;
+            spots: components["schemas"]["CityPlacesSpot"][];
+        };
+        CityPlacesPlaces: {
+            labs: components["schemas"]["LabSitesCard"][];
+            places: components["schemas"]["CityPlacesPlace"][];
+        };
+        CityPlacesSpot: {
+            address: string;
+            hours?: string;
+            phone?: string;
+            whatsapp?: string;
+        };
+        LabSitesCard: {
+            code: string;
+            name: string;
+            city?: string;
+            address?: string;
+            hours?: string;
+            about?: string;
+            /** Format: int32 */
+            works: number;
+            /** Format: int32 */
+            fromSom?: number;
+            photo?: string;
         };
         TelegramLoginControllerStatus: {
             /** @enum {string} */
@@ -53859,6 +53909,26 @@ export interface operations {
             };
         };
     };
+    places: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CityPlacesPlaces"];
+                };
+            };
+        };
+    };
     page_8: {
         parameters: {
             query?: never;
@@ -59077,7 +59147,7 @@ export interface operations {
     directoryList: {
         parameters: {
             query?: {
-                kind?: "LAB" | "INSTRUMENTS" | "MATERIALS";
+                kind?: "LAB" | "INSTRUMENTS" | "MATERIALS" | "SHOP";
                 city?: string;
             };
             header?: never;

@@ -114,17 +114,11 @@ export function draftOf(e: CityEntry): CityDraft {
 /** Кнопка входа — одна и та же в «Склад → Заказ», «Лаборатории» и листах справочников клиники. */
 export const CITY_BUTTON = '🏙 Справочник города'
 
-export const KIND_LABEL: Record<CityKind, string> = { LAB: 'Лаборатории', INSTRUMENTS: 'Инструменты', MATERIALS: 'Материалы' }
+export const KIND_LABEL: Record<CityKind, string> = { LAB: 'Лаборатории', INSTRUMENTS: 'Инструменты', MATERIALS: 'Материалы', SHOP: 'Для пациентов' }
 
 /** «★ 4.8 (55 отзывов)»; без оценок — null. */
 export function ratingText(e: CityEntry): string | null {
   if (e.rating == null) return null
   const n = e.reviews ?? 0
   return `★ ${e.rating.toFixed(1).replace('.', ',')} (${n} ${plural(n, 'отзыв', 'отзыва', 'отзывов')})`
-}
-
-/** «instagram.com/x, site.kg» → ссылки с https://. */
-export function siteLinks(site: string | undefined): { href: string; text: string }[] {
-  return (site ?? '').split(',').map((s) => s.trim()).filter(Boolean)
-    .map((s) => ({ href: /^https?:\/\//.test(s) ? s : `https://${s}`, text: s.replace(/^https?:\/\//, '') }))
 }

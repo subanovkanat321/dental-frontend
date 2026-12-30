@@ -45,7 +45,8 @@ test('сначала клиники Tish, ниже — остальные; бе�
   expect(within(others).getAllByRole('article')).toHaveLength(24)
   await user.click(within(others).getByRole('button', { name: 'Показать ещё 6' }))
   expect(within(others).getAllByRole('article')).toHaveLength(30)
-  expect(within(others).getByRole('link', { name: 'Подключить онлайн-запись бесплатно' })).toHaveAttribute('href', '/start')
+  // «Это ваша клиника?» — регистрация, где её название уже в поиске
+  expect(decoded(within(others).getAllByRole('link', { name: 'Это ваша клиника?' })[0]!)).toBe('/start?from=catalog&find=Тест-Берег 1')
   expect(decoded(within(others).getByRole('link', { name: 'Исправить или убрать карточку' }))).toContain('убрать карточку')
 })
 

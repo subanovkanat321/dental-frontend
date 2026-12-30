@@ -226,3 +226,16 @@ test('«Создайте сами» с tish.kg/ig (/start?from=instagram&new=1&c
     window.history.replaceState(null, '', '/')
   }
 })
+
+test('«Это ваша клиника?» с карточки каталога (/start?find=…): поиск уже с её названием, клиника найдена без набора', async () => {
+  window.history.replaceState(null, '', '/start?from=catalog&find=%D0%94%D0%B5%D0%BD%D1%82%D0%B0%D0%BB')
+  try {
+    const { queries } = backend()
+    show()
+    expect(within(await screen.findByRole('region', { name: 'Найдите свою клинику' })).getByRole('searchbox', { name: 'Название или адрес' })).toHaveValue('Дентал')
+    expect(await screen.findByRole('list', { name: 'Найденные клиники' })).toBeInTheDocument()
+    expect(queries).toEqual(['Дентал'])
+  } finally {
+    window.history.replaceState(null, '', '/')
+  }
+})

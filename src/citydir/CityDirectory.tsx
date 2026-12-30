@@ -1,10 +1,11 @@
 import { useState } from 'react'
 
+import { siteLinks } from '../lib/siteLinks'
 import { Sheet } from '../lab/LabOrderDialog'
 import { Loading } from '../layout/Loading'
 import { inTelegram, openLink } from '../lib/telegram'
 import {
-  alreadyMine, KIND_LABEL, ratingText, siteLinks, targetOf, useCityDirectory, useCopyFromDirectory, useDirectoryCities,
+  alreadyMine, KIND_LABEL, ratingText, targetOf, useCityDirectory, useCopyFromDirectory, useDirectoryCities,
   type CityEntry, type CityKind, type CityTarget, type Copied,
 } from './api'
 import { TishLabs } from './TishLabs'

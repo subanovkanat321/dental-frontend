@@ -44,6 +44,11 @@ export function signupCityFromUrl(search = window.location.search): string | nul
   return /^[\p{L} -]{2,40}$/u.test(city) ? city : null
 }
 
+/** «Это ваша клиника?» с карточки каталога: /start?find=Улыбка — поиск «Найдите свою клинику» уже с её названием. */
+export function findFromUrl(search = window.location.search): string {
+  return (new URLSearchParams(search).get('find') ?? '').trim().slice(0, 100)
+}
+
 /** /start?new=1 — сразу форма «заполнить вручную», без шага «Найдите свою клинику». */
 export function manualFromUrl(search = window.location.search): boolean {
   return new URLSearchParams(search).get('new') === '1'

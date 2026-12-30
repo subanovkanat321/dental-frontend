@@ -57,6 +57,7 @@ export const server = setupServer(
   // Заявок в клиники не из Tish у пациента нет
   http.get('*/api/patient/clinic-requests', () => HttpResponse.json([])),
   http.get('*/api/platform/outreach/catalog', () => HttpResponse.json({ on: false, shown: 0, noAddress: 0, inTish: 0, hidden: 0, requests: 0, confirmed: 0 } satisfies Schemas['OtherClinicsState'])),
+  http.get('*/web/places', () => HttpResponse.json({ labs: [], places: [] } satisfies Schemas['CityPlacesPlaces'])),
   http.get('*/web/clinics/others', () => HttpResponse.json([] satisfies Schemas['OtherClinicsOtherClinic'][])),
   http.get('*/web/free-today', () => HttpResponse.json([] satisfies Schemas['FreeTodayWindow'][])),
   http.get('*/web/prices', () => HttpResponse.json([] satisfies Schemas['PricePagesTopic'][])),

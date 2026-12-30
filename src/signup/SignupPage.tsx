@@ -23,7 +23,7 @@ import { useCountdown } from '../lib/otp'
 import { passwordProblem } from '../lib/password'
 import { clearCodeSent, markCodeSent, recentCodeSent } from './codeMark'
 import { NextSteps } from './NextSteps'
-import { dropInviteFromUrl, inviteFromUrl, manualFromUrl, refFromUrl, signupCityFromUrl, signupFromUrl } from '../lib/referral'
+import { dropInviteFromUrl, findFromUrl, inviteFromUrl, manualFromUrl, refFromUrl, signupCityFromUrl, signupFromUrl } from '../lib/referral'
 
 /** Как часто спрашиваем сервер, пока ждём «✅ Да, это я» в боте. */
 export const POLL_MS = 2000
@@ -501,8 +501,8 @@ function cityOption(city?: string | null): string {
  * Поле — без value (как форма ниже: во встроенном браузере Instagram клавиатура не любит перерисовок поля).
  */
 function ClinicSearch({ onPick }: { onPick: (clinic: SignupClinic) => void }) {
-  const [text, setText] = useState('')
-  const [query, setQuery] = useState('')
+  const [text, setText] = useState(() => findFromUrl())
+  const [query, setQuery] = useState(text)
   useEffect(() => {
     const timer = setTimeout(() => setQuery(text.trim().replace(/\s+/g, ' ')), 300)
     return () => clearTimeout(timer)
@@ -519,7 +519,7 @@ function ClinicSearch({ onPick }: { onPick: (clinic: SignupClinic) => void }) {
       <h2>Найдите свою клинику — она уже в базе</h2>
       <label className="field"><span>Название или адрес</span>
         <input type="search" name="clinicSearch" maxLength={100} autoComplete="off" enterKeyHint="search"
-          placeholder="Например, «Улыбка» или «Токтогула»" onChange={(ev) => setText(ev.target.value)} /></label>
+          placeholder="Например, «Улыбка» или «Токтогула»" defaultValue={text} onChange={(ev) => setText(ev.target.value)} /></label>
       {!enough && <p className="hint small">Введите хотя бы {MIN_SEARCH} буквы — покажем клиники из 2ГИС</p>}
       {enough && found.isFetching && !found.data && <p className="hint small" role="status"><Spinner />Ищем…</p>}
       {enough && found.error && (

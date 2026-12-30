@@ -3,8 +3,8 @@ import { useCatalogState, useCatalogTurn } from './useCatalog'
 import '../switch.css'
 
 /**
- * «Показывать эти клиники на tish.kg/clinics» (владелец, 2026-12-30): клиники списка — в каталоге после клиник Tish. Включает
- * владелец сам; рядом — сколько видно и почему не все.
+ * «Показывать все места на tish.kg/clinics» (владелец, 2026-12-30): клиники списка — в каталоге после клиник Tish, магазины,
+ * лаборатории и склады из «Справочника» — на своих вкладках. Включает владелец сам; рядом — сколько видно и почему не все.
  */
 export function CatalogSwitch() {
   const { data } = useCatalogState()
@@ -21,12 +21,12 @@ export function CatalogSwitch() {
     <div className="outreach-catalog">
       <label className="toggle-row">
         <span className="toggle-row-text">
-          <strong>Показывать эти клиники на tish.kg/clinics</strong>
-          <span className="hint">{data.on ? `Видно: ${clinics}, после клиник Tish.` : `Появится ${clinics}, после клиник Tish: название, адрес, телефон.`}
+          <strong>Показывать все места на tish.kg/clinics</strong>
+          <span className="hint">{data.on ? `Видно: ${clinics}, после клиник Tish.` : `Появится ${clinics}, после клиник Tish: название, адрес, телефон.`} Магазины, лаборатории и склады — из «Настройки → Справочник», на своих вкладках.
             {data.requests > 0 && ` Записались: ${data.requests}, клиники подтвердили — ${data.confirmed}.`}
             {without.length > 0 && ` Не показываем: ${without.join(', ')}.`} Попросили убрать — «⋯» у клиники.</span>
         </span>
-        <input type="checkbox" role="switch" className="switch" aria-label="Показывать эти клиники на tish.kg/clinics" checked={data.on} disabled={turn.isPending}
+        <input type="checkbox" role="switch" className="switch" aria-label="Показывать все места на tish.kg/clinics" checked={data.on} disabled={turn.isPending}
           onChange={(e) => turn.mutate(e.target.checked)} />
       </label>
       {turn.error && <p className="error" role="alert">{turn.error.message}</p>}

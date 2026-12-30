@@ -10,6 +10,8 @@ import { useNearMe } from '../lib/nearMe'
 import { VERIFIED_TEXTS } from '../lib/verified'
 import { VerifiedBadge } from '../lib/VerifiedBadge'
 import { priceTopicFor, searchClinic } from '../lib/serviceSearch'
+import { CityPlaces } from './CityPlaces'
+import { forDoctors, isShop, tabFromUrl, tabToUrl, useCityPlaces, type PlacesTab } from './cityPlacesData'
 import { ClinicPicker, type PickState } from './ClinicPicker'
 import type { Reason } from '../lib/pick'
 import { FreeToday } from './FreeToday'
@@ -43,7 +45,7 @@ const TEXTS = {
     filters: 'Фильтры', price: 'Цена', anyPrice: 'Любая', upTo: (n: string) => `до ${n} сом`, from: (n: string) => `от ${n} сом`,
     openNow: 'Открыто сейчас', weekends: 'Работают в выходные', kids: 'Детский врач', noPrice: 'цену уточните в клинике',
     kyrgyz: '🗣 Кыргызча', promos: '🎁 Акции', promo: '🎁 Акция', installments: 'Рассрочка', anesthesia: '😴 Наркоз/седация', ct: '🩻 КТ на месте', kidsZone: '🧸 Детская зона', kidsClinics: '🧸 Детские клиники', kidsClinic: '🧸 Детская клиника', allOn: '🦷 All-on-4', away: (km: string) => `${km} от вас`,
-    nearMe: '📍 Рядом со мной', nearAsking: 'Ищем, где вы…', nearDenied: 'Не получилось узнать, где вы — разрешите доступ к геопозиции в браузере.',
+    tabs: 'Что ищете', tabClinics: 'Клиники', tabShops: 'Магазины', tabDoctors: 'Для врачей', nearMe: '📍 Рядом со мной', nearAsking: 'Ищем, где вы…', nearDenied: 'Не получилось узнать, где вы — разрешите доступ к геопозиции в браузере.',
     nearHint: 'Ближе — выше. Где вы, знает только ваш телефон: мы это не сохраняем и никуда не отправляем.',
     picked: 'Подобрано', reset: 'Сбросить', why: 'Почему здесь',
     menu: 'Разделы страницы', menuTitle: 'На этой странице', ourClinics: 'Наши клиники', finder: 'Подобрать клинику', freeToday: 'Свободно сегодня',
@@ -60,7 +62,7 @@ const TEXTS = {
     filters: 'Чыпкалар', price: 'Баасы', anyPrice: 'Баары', upTo: (n: string) => `${n} сомго чейин`, from: (n: string) => `${n} сомдон баштап`,
     openNow: 'Азыр ачык', weekends: 'Дем алыш күндөрү иштейт', kids: 'Балдар дарыгери', noPrice: 'баасын клиникадан сураңыз',
     kyrgyz: '🗣 Кыргызча', promos: '🎁 Акциялар', promo: '🎁 Акция', installments: 'Бөлүп төлөө', anesthesia: '😴 Наркоз/седация', ct: '🩻 КТ ушул жерде', kidsZone: '🧸 Балдар бурчу', kidsClinics: '🧸 Балдар клиникалары', kidsClinic: '🧸 Балдар клиникасы', allOn: '🦷 All-on-4', away: (km: string) => `сизден ${km}`,
-    nearMe: '📍 Мага жакын', nearAsking: 'Кайда экениңизди издеп жатабыз…', nearDenied: 'Кайда экениңиз аныкталган жок — браузерде геолокацияга уруксат бериңиз.',
+    tabs: 'Эмне издейсиз', tabClinics: 'Клиникалар', tabShops: 'Дүкөндөр', tabDoctors: 'Дарыгерлерге', nearMe: '📍 Мага жакын', nearAsking: 'Кайда экениңизди издеп жатабыз…', nearDenied: 'Кайда экениңиз аныкталган жок — браузерде геолокацияга уруксат бериңиз.',
     nearHint: 'Жакыныраагы — жогоруда. Кайда экениңизди телефонуңуз гана билет: сактабайбыз, эч жакка жибербейбиз.',
     // Страницы цен пока по-русски
     picked: 'Тандалды', reset: 'Тазалоо', why: 'Эмне үчүн бул жерде',
@@ -78,7 +80,7 @@ const TEXTS = {
     filters: 'Filters', price: 'Price', anyPrice: 'Any', upTo: (n: string) => `up to ${n} som`, from: (n: string) => `from ${n} som`,
     openNow: 'Open now', weekends: 'Open at weekends', kids: 'Kids’ dentist', noPrice: 'ask the clinic for the price',
     kyrgyz: '🗣 Kyrgyz', promos: '🎁 Offers', promo: '🎁 Offer', installments: 'Installments', anesthesia: '😴 Anesthesia/sedation', ct: '🩻 CT on site', kidsZone: '🧸 Kids’ area', kidsClinics: '🧸 Children’s clinics', kidsClinic: '🧸 Children’s clinic', allOn: '🦷 All-on-4', away: (km: string) => `${km} from you`,
-    nearMe: '📍 Near me', nearAsking: 'Finding your location…', nearDenied: 'Couldn’t find your location — allow location access in your browser.',
+    tabs: 'What are you looking for', tabClinics: 'Clinics', tabShops: 'Shops', tabDoctors: 'For dentists', nearMe: '📍 Near me', nearAsking: 'Finding your location…', nearDenied: 'Couldn’t find your location — allow location access in your browser.',
     nearHint: 'Closest first. Only your phone knows where you are: we don’t save it or send it anywhere.',
     // Страницы цен пока по-русски
     picked: 'Picked for you', reset: 'Reset', why: 'Why it’s here',
@@ -129,6 +131,9 @@ export function Directory() {
   const [lang, setLang] = useSiteLang(true)
   const t = TEXTS[lang]
   const [clinics, setClinics] = useState<DirectoryClinic[] | null | 'error'>(null)
+  // «Всё для зубов» (2026-12-30): рядом с клиниками — магазины для пациентов, лаборатории и склады для врачей
+  const city = useCityPlaces()
+  const [tab, setTab] = useState(tabFromUrl)
   const [initial] = useState(fromUrl)
   const { flags, toggle, max, setMax, reset } = useCatalogFlags(initial)
   // Страницы цен (/prices): ссылка под поиском по услуге и список внизу — для пациентов и поисковиков
@@ -207,6 +212,11 @@ export function Directory() {
     pick?.reset()
   }
   const withPoints = entries.some((e) => e.point)
+  const tabs: [PlacesTab, string][] = [['clinics', t.tabClinics]]
+  if (city.places.some(isShop)) tabs.push(['shops', t.tabShops])
+  if (city.labs.length > 0 || city.places.some(forDoctors)) tabs.push(['doctors', t.tabDoctors])
+  // Ссылка на вкладку, где сейчас пусто (показ выключен), — просто каталог клиник
+  const shownTab = tabs.some(([key]) => key === tab) ? tab : 'clinics'
   return (
     // Ноутбук: карточки клиник сеткой в 2–3 колонки (site.css, .site-grid)
     <main className="site-page wide has-fab tish-look">
@@ -232,11 +242,17 @@ export function Directory() {
         <div><h1>{t.title}</h1><p>{t.tagline}</p></div>
       </div>
       <InAppHint text={t.inAppTop} link="" />
+      {tabs.length > 1 && (
+        <div className="places-tabs" role="group" aria-label={t.tabs}>
+          {tabs.map(([key, label]) => <button key={key} type="button" aria-pressed={shownTab === key} onClick={() => { setTab(key); tabToUrl(key) }}>{label}</button>)}
+        </div>
+      )}
       {/* «Подобрать клинику» (2026-12-02): город крупно — общий со списком ниже, кнопки «дешевле всего», «лучшая оценка»… */}
-      {list.length > 1 && <ClinicPicker clinics={list} topics={topics} lang={lang} city={filter.city} cities={filter.cities} onCity={filter.setCity}
+      {shownTab !== 'clinics' && <CityPlaces key={shownTab} lang={lang} tab={shownTab} labs={city.labs} places={city.places} />}
+      {shownTab === 'clinics' && list.length > 1 && <ClinicPicker clinics={list} topics={topics} lang={lang} city={filter.city} cities={filter.cities} onCity={filter.setCity}
         host={{ onPick: setPick, onShow: toList }} />}
-      <FreeToday lang={lang} city={filter.city} />
-      {clinics === 'error' ? <p className="site-message">{t.error}</p> : clinics === null ? <Loading className="site-message" text={t.loading} /> : (
+      {shownTab === 'clinics' && <FreeToday lang={lang} city={filter.city} />}
+      {shownTab !== 'clinics' ? null : clinics === 'error' ? <p className="site-message">{t.error}</p> : clinics === null ? <Loading className="site-message" text={t.loading} /> : (
         <section className="catalog-list" aria-labelledby="clinics-title" ref={listRef}>
           {/* Явное начало списка (2026-12-08, владелец: при прокрутке незаметно, где начинаются клиники): «Наши клиники · 7» — сколько сейчас показано */}
           {clinics.length > 0 && <h2 id="clinics-title" className="catalog-title" ref={titleRef} tabIndex={-1}>{t.ourClinics} <span className="catalog-count num">· {found.length}</span></h2>}
@@ -352,7 +368,7 @@ export function Directory() {
           {clinics.length > 0 && <TelegramPerks lang={lang} compact className="catalog-tg-perks" />}
         </section>
       )}
-      {topics.length > 0 && (
+      {shownTab === 'clinics' && topics.length > 0 && (
         <nav className="price-related" aria-labelledby="catalog-prices">
           <h2 id="catalog-prices">{t.prices}</h2>
           <ul className="price-related-list">

@@ -484,6 +484,24 @@ a.site-doctor-link:hover strong { color: var(--link); }
 .other-actions .other-book { flex-basis: 100%; }
 .other-ask { display: grid; gap: 10px; }
 .others-more { justify-self: center; min-width: 220px; }
+.other-yours { justify-self: start; align-self: start; display: inline-flex; align-items: center; min-height: 44px; margin-bottom: -10px; font-size: .92rem; }
+/* «Всё для зубов»: вкладки «Клиники · Магазины · Для врачей» над каталогом */
+.places-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 16px; background: var(--sunken); }
+.places-tabs button { flex: 1 1 auto; min-width: 0; min-height: 46px; padding: 0 8px; border: 0; border-radius: 12px; background: none; color: var(--text); font: inherit; font-weight: 600; line-height: 1.15; cursor: pointer; }
+.places-tabs button[aria-pressed=true] { background: var(--card); color: var(--accent-ink); box-shadow: 0 1px 4px rgb(12 50 60 / .16); }
+.city-places { display: grid; gap: 14px; }
+.site-page .city-places > .catalog-title, .city-places > .hint { margin: 0; }
+.place-card { min-width: 0; }
+.place-card p { margin: 0; overflow-wrap: break-word; }
+.place-card .other-actions .btn { min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+.place-what { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.place-what::first-letter { text-transform: uppercase; }
+.place-hours { display: block; }
+.place-photo { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 14px; }
+.place-more summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--accent-ink); }
+.place-more p + p { margin-top: 8px; }
+@media (max-width: 359px) { .places-tabs button { padding: 0 2px; font-size: .86rem; } }
+@media (min-width: 1000px) { .places-tabs { justify-self: start; } .places-tabs button { flex: 0 0 auto; padding: 0 26px; } }
 .catalog-site { justify-self: start; align-self: flex-start; font-weight: 600; color: var(--link); }
 a.catalog-doctor { margin: -4px; padding: 4px; border-radius: 12px; }
 a.catalog-doctor:hover { background: var(--accent-soft); }

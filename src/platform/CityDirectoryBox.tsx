@@ -9,7 +9,7 @@ import { Loading } from '../layout/Loading'
 import '../citydir/citydir.css'
 import { DirectoryImportForm } from './DirectoryImportForm'
 
-const KINDS: CityKind[] = ['LAB', 'INSTRUMENTS', 'MATERIALS']
+const KINDS: CityKind[] = ['SHOP', 'LAB', 'INSTRUMENTS', 'MATERIALS']
 
 type Branch = { address: string; district: string; hours: string; phones: string; sourceUrl: string }
 type Form = Omit<CityDraft, 'branches' | 'rating' | 'reviews'> & { rating: string; reviews: string; branches: Branch[] }

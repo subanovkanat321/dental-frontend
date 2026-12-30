@@ -1,0 +1,35 @@
+import { useEffect, useState } from 'react'
+
+import type { Schemas } from '../api/client'
+import { getJson } from './web'
+
+export type Place = Schemas['CityPlacesPlace']
+export type LabCard = Schemas['LabSitesCard']
+export type PlacesTab = 'clinics' | 'shops' | 'doctors'
+
+type Places = Schemas['CityPlacesPlaces']
+
+export const isShop = (p: Place) => p.kinds.includes('SHOP')
+export const forDoctors = (p: Place) => p.kinds.some((k) => k !== 'SHOP')
+
+/** Магазины, лаборатории и склады города — для вкладок каталога; пока грузится или ошибка — пусто, вкладок нет. */
+export function useCityPlaces(): Places {
+  const [places, setPlaces] = useState<Places>({ labs: [], places: [] })
+  useEffect(() => {
+    void getJson<Places>('/web/places').then(({ data }) => { if (data) setPlaces(data) })
+  }, [])
+  return places
+}
+
+/** Вкладка каталога в адресе (/clinics?tab=shops): ссылкой на магазины можно поделиться. */
+export function tabFromUrl(): PlacesTab {
+  const tab = new URLSearchParams(window.location.search).get('tab')
+  return tab === 'shops' || tab === 'doctors' ? tab : 'clinics'
+}
+
+export function tabToUrl(tab: PlacesTab) {
+  const url = new URL(window.location.href)
+  if (tab === 'clinics') url.searchParams.delete('tab')
+  else url.searchParams.set('tab', tab)
+  if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url)
+}

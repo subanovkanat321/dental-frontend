@@ -631,7 +631,7 @@ test('tish.kg/ig: ссылка для Instagram с «Скопировать»; �
   expect(screen.getByRole('listitem', { name: 'Клиника: Тест-Из-Ig-Подключена' })).toHaveTextContent('зарегистрировались по ссылке из Instagram (tish.kg/ig)')
 })
 
-test('«Показывать эти клиники на tish.kg/clinics»: сколько появится и почему не все; одну клинику можно убрать', async () => {
+test('«Показывать все места на tish.kg/clinics»: сколько появится и почему не все; одну клинику можно убрать', async () => {
   const sent: unknown[] = []
   server.use(
     http.put('*/api/platform/outreach/catalog', async ({ request }) => {
@@ -644,7 +644,7 @@ test('«Показывать эти клиники на tish.kg/clinics»: ск�
       return HttpResponse.json({ ...CATALOG, on: true, shown: 211, hidden: 1 } satisfies Schemas['OtherClinicsState'])
     }))
   const user = await openTab()
-  const toggle = await screen.findByRole('switch', { name: 'Показывать эти клиники на tish.kg/clinics' })
+  const toggle = await screen.findByRole('switch', { name: 'Показывать все места на tish.kg/clinics' })
   expect(screen.getByText(/Появится 212 клиник, после клиник Tish/)).toHaveTextContent('Не показываем: без адреса — 14, уже в Tish — 3.')
   await user.click(toggle)
   expect(await screen.findByText(/Видно: 212 клиник/)).toBeInTheDocument()
