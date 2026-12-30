@@ -27,7 +27,9 @@ beforeEach(() => {
     http.get('*/api/platform/applications', () => HttpResponse.json([])),
     http.get('*/api/platform/agreements/statuses', () => HttpResponse.json({})),
     http.get('*/api/platform/pay-requests', () => HttpResponse.json([])),
-    http.get('*/web/tariffs', () => HttpResponse.json(tariffs)),
+    http.get('*/api/platform/tariffs', () => HttpResponse.json(tariffs)),
+    http.get('*/api/platform/tariffs/forecast', () => HttpResponse.json([])),
+    http.get('*/api/platform/ai-usage', () => HttpResponse.json({})),
     http.get('*/api/platform/agreements', () => HttpResponse.json([version])),
   )
 })

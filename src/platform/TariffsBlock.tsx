@@ -1,12 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 
-import { api, ApiError, unwrap, webTariffs, type Schemas } from '../api/client'
+import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { SaveBar } from '../layout/SaveBar'
 import { somText } from '../lib/time'
 import { useDirty } from '../lib/unsaved'
 import { Loading } from '../layout/Loading'
 import { HelpHint } from '../help/HelpHint'
+import { TariffForecast } from './TariffForecast'
 
 type Tariffs = Schemas['Tariffs']
 type Tariff = Schemas['TariffsTariff']
@@ -23,7 +24,7 @@ const toRow = (t: Tariff): Row => ({
  * («Тариф и оплата» стал «Пригласить коллег», на /join — «Бесплатно»), цены — учёт владельца. Последний тариф — без предела врачей. «За год» по умолчанию — 10 месяцев; можно поставить свою.
  */
 export function TariffsBlock({ id }: { id?: string }) {
-  const loaded = useQuery({ queryKey: ['tariffs'], queryFn: webTariffs })
+  const loaded = useQuery({ queryKey: ['tariffs'], queryFn: () => unwrap(api.GET('/api/platform/tariffs')) })
   if (loaded.isPending || !loaded.data) {
     return (
       <section id={id} className="card-block wide" aria-label="Тарифы">
@@ -60,8 +61,7 @@ function TariffsForm({ id, tariffs }: { id?: string; tariffs: Tariffs }) {
     onSuccess: (fresh) => {
       commit()
       client.setQueryData(['tariffs'], fresh)
-      // Те же цены видят «Настройки» платформы, «Тариф и оплата» клиники и /join
-      for (const key of ['clinic-plan', 'web-tariffs']) void client.invalidateQueries({ queryKey: [key] })
+      void client.invalidateQueries({ queryKey: ['clinic-plan'] })
     },
   })
   const set = (i: number, key: keyof Row, value: string) => {
@@ -79,11 +79,11 @@ function TariffsForm({ id, tariffs }: { id?: string; tariffs: Tariffs }) {
     save.mutate()
   }
   return (
+    <>
     <form id={id} className="card-block wide tariffs-form" aria-label="Тарифы" onSubmit={submit}>
       <h2>{TITLE}</h2>
-      {/* С 2026-11-25 Tish бесплатный (TISH_FREE на сервере): цены — только учёт владельца, клиникам не показываются */}
-      <p className="tone-ok">Сейчас Tish бесплатный для всех клиник: тарифов и цен клиники не видят, оплата не проверяется и не
-        напоминается. Цены ниже — только для вашего учёта (аналитика, прошлые оплаты).</p>
+      {/* С 2026-11-25 Tish бесплатный (TISH_FREE на сервере): цены готовятся на будущее, сервер отдаёт их только владельцу */}
+      <p className="tone-ok">Видите только вы: Tish сейчас бесплатный, клиники о тарифах не знают. Меняйте цены и смотрите ниже, что получится.</p>
       {rows.map((r, i) => {
         const last = i === rows.length - 1
         return (
@@ -114,8 +114,12 @@ function TariffsForm({ id, tariffs }: { id?: string; tariffs: Tariffs }) {
       })}
       <label className="field"><span>Бесплатных месяцев новым клиникам (акция; 0 — без акции)</span>
         <input type="number" min={0} max={24} inputMode="numeric" value={pilot} onChange={(e) => { save.reset(); setPilot(e.target.value) }} /></label>
-      <SaveBar dirty={dirty} saving={save.isPending} saved={save.isSuccess} label="Сохранить тарифы" savedText="Тарифы сохранены — новые цены уже видят клиники"
+      <SaveBar dirty={dirty} saving={save.isPending} saved={save.isSuccess} label="Сохранить тарифы" savedText="Тарифы сохранены — видите их только вы"
         error={save.error && (Object.values(save.error.fieldErrors)[0] ?? save.error.message)} />
     </form>
+      <TariffForecast tariffs={rows.map((r, i) => ({
+        name: r.name, monthSom: Number(r.monthSom) || 0, maxDoctors: i === rows.length - 1 ? null : Number(r.maxDoctors) || 0,
+      }))} />
+    </>
   )
 }

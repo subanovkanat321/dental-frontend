@@ -629,12 +629,6 @@ async function forgetPushSubscription(): Promise<void> {
   }
 }
 
-/** Тарифы, как их видят клиники на /join (GET /web/tariffs). */
-export async function webTariffs(): Promise<Schemas['Tariffs'] | null> {
-  const response = await globalThis.fetch(new Request(new URL('/web/tariffs', window.location.origin), { credentials: 'same-origin' }))
-  return response.ok ? (await response.json()) as Schemas['Tariffs'] : null
-}
-
 /** Отчёт об ошибке в приложении — без данных пациентов: текст, стек, раздел, где открыто. */
 export type ClientErrorReport = {
   message: string

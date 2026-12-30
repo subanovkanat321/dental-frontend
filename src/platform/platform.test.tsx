@@ -194,7 +194,9 @@ test('владелец меняет тарифы: год следует за м�
   server.use(
     http.get('*/api/patient/me', () => HttpResponse.json(owner)),
     http.get('*/api/platform/clinics', () => HttpResponse.json([])),
-    http.get('*/web/tariffs', () => HttpResponse.json(tariffs)),
+    http.get('*/api/platform/tariffs', () => HttpResponse.json(tariffs)),
+    http.get('*/api/platform/tariffs/forecast', () => HttpResponse.json([])),
+    http.get('*/api/platform/ai-usage', () => HttpResponse.json({})),
     http.put('*/api/platform/tariffs', async ({ request }) => {
       sent = (await request.json()) as Schemas['BillingControllerTariffsRequest']
       return HttpResponse.json({ ...tariffs, pilotMonths: sent.pilotMonths })
@@ -281,7 +283,9 @@ test('«Сведения о платформе»: несколько телеф�
   server.use(
     http.get('*/api/patient/me', () => HttpResponse.json(owner)),
     http.get('*/api/platform-info', () => HttpResponse.json(info)),
-    http.get('*/web/tariffs', () => HttpResponse.json({ pilotMonths: 3, tariffs: [] })),
+    http.get('*/api/platform/tariffs', () => HttpResponse.json({ pilotMonths: 3, tariffs: [] })),
+    http.get('*/api/platform/tariffs/forecast', () => HttpResponse.json([])),
+    http.get('*/api/platform/ai-usage', () => HttpResponse.json({})),
     http.put('*/api/platform/info', async ({ request }) => {
       saved = await request.json() as Schemas['PlatformInfoControllerRequest']
       return HttpResponse.json({ ...info, supportPhones: ['996555000111', '996700222333'], supportWhatsapp: '996770444555' })

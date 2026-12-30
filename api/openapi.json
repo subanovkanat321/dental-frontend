@@ -1627,6 +1627,22 @@
       }
     },
     "/api/platform/tariffs" : {
+      "get" : {
+        "tags" : [ "billing-controller" ],
+        "operationId" : "platformTariffs",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Tariffs"
+                }
+              }
+            }
+          }
+        }
+      },
       "put" : {
         "tags" : [ "billing-controller" ],
         "operationId" : "updateTariffs",
@@ -30916,6 +30932,27 @@
         }
       }
     },
+    "/api/platform/tariffs/forecast" : {
+      "get" : {
+        "tags" : [ "billing-controller" ],
+        "operationId" : "forecast",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/TariffForecastClinicSize"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/platform/surveys/{id}/results" : {
       "get" : {
         "tags" : [ "survey-controller" ],
@@ -37337,7 +37374,7 @@
     "/api/appointments/month-forecast" : {
       "get" : {
         "tags" : [ "month-forecast-controller" ],
-        "operationId" : "forecast",
+        "operationId" : "forecast_1",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -63742,6 +63779,30 @@
           }
         },
         "required" : [ "codes", "id", "sourceTitle", "sourceYear", "title" ]
+      },
+      "TariffForecastClinicSize" : {
+        "properties" : {
+          "clinicId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "doctors" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "visits" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "filesBytes" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "clinicId", "doctors", "filesBytes", "visits" ]
       },
       "SurveySummary" : {
         "properties" : {

@@ -1010,6 +1010,8 @@ button.grid-head:not(:disabled):hover .grid-head-name { color: var(--link); }
   .tariffs-form { grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); align-items: start; }
   .tariffs-form > :not(.tariff-row) { grid-column: 1 / -1; }
 }
+.tariff-forecast { display: grid; gap: 12px; }
+.tariff-discount { max-width: 260px; }
 .tariff-row { display: grid; gap: 8px; margin: 0; padding: 12px; border: 1px solid var(--separator); border-radius: var(--radius); }
 .tariff-row legend { padding: 0 6px; font-weight: 600; }
 .doctor-day { display: grid; gap: 6px; margin-top: 12px; }

@@ -27,7 +27,9 @@ test('сохранили новые цены — форма показывает
   server.use(
     http.get('*/api/patient/me', () => HttpResponse.json({ ...me, owner: true, platform: true })),
     http.get('*/api/platform/clinics', () => HttpResponse.json([])),
-    http.get('*/web/tariffs', () => HttpResponse.json(tariffs)),
+    http.get('*/api/platform/tariffs', () => HttpResponse.json(tariffs)),
+    http.get('*/api/platform/tariffs/forecast', () => HttpResponse.json([])),
+    http.get('*/api/platform/ai-usage', () => HttpResponse.json({})),
     // Как настоящий сервер: в ответе — то, что сохранили
     http.put('*/api/platform/tariffs', async ({ request }) => {
       tariffs = (await request.json()) as Schemas['Tariffs']
