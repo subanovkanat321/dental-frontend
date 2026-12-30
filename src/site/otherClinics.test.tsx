@@ -30,6 +30,7 @@ function catalog(others: Other[]) {
 afterEach(() => {
   window.history.replaceState(null, '', '/')
   localStorage.clear()
+  vi.unstubAllGlobals()
 })
 
 const section = () => screen.findByRole('region', { name: /Другие стоматологии/ })
@@ -48,10 +49,10 @@ test('сначала клиники Tish, ниже — остальные; бе�
   expect(decoded(within(others).getByRole('link', { name: 'Исправить или убрать карточку' }))).toContain('убрать карточку')
 })
 
-test('«Записаться через WhatsApp»: что нужно, когда и имя — готовым сообщением с tish.kg', async () => {
+test('«Написать в WhatsApp»: что нужно, когда и имя — готовым сообщением с tish.kg', async () => {
   const user = catalog([OTHER(1)])
   const card = within(await section()).getByRole('article')
-  await user.click(within(card).getByRole('button', { name: 'Записаться через WhatsApp' }))
+  await user.click(within(card).getByRole('button', { name: 'Написать в WhatsApp' }))
   await user.click(within(card).getByRole('button', { name: 'Болит зуб' }))
   await user.click(within(card).getByRole('button', { name: 'завтра' }))
   await user.click(within(card).getByRole('button', { name: 'вечером' }))
@@ -66,6 +67,7 @@ test('городской номер — только позвонить; нет 
   const [city, insta] = within(await section()).getAllByRole('article')
   expect(within(city!).queryByRole('button', { name: /WhatsApp/ })).toBeNull()
   expect(within(city!).getByRole('link', { name: 'Позвонить: Тест-Берег 1' })).toHaveAttribute('href', 'tel:+996312000502')
+  expect(city).not.toHaveTextContent(/312/)
   expect(within(insta!).getByRole('link', { name: 'Instagram: Тест-Берег 2' })).toHaveAttribute('href', 'https://instagram.com/test_bereg')
 })
 
@@ -84,4 +86,13 @@ test('показ выключен — раздела нет', async () => {
   catalog([])
   expect(await screen.findByRole('heading', { name: /Наши клиники/ })).toBeInTheDocument()
   expect(screen.queryByText(/Другие стоматологии/)).toBeNull()
+})
+
+test('номера на карточке нет; с компьютера не позвонить — после нажатия «Позвонить» номер виден', async () => {
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('pointer: fine'), addEventListener() {}, removeEventListener() {} }))
+  const user = catalog([OTHER(1)])
+  const card = within(await section()).getByRole('article')
+  expect(card).not.toHaveTextContent('555')
+  await user.click(within(card).getByRole('link', { name: 'Позвонить: Тест-Берег 1' }))
+  expect(card).toHaveTextContent('+996 555 001 001')
 })

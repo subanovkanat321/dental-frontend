@@ -4,6 +4,7 @@ import type { Schemas } from '../api/client'
 import { matchesQuery, withCity } from '../lib/clinicSearch'
 import { LineIcon } from '../layout/LineIcon'
 import { formatPhone, waLink } from '../lib/phone'
+import { matches } from '../lib/useMedia'
 import { waRequest } from '../lib/waHello'
 import { useTishContacts } from './tishContacts'
 import { getJson } from './web'
@@ -17,7 +18,7 @@ const PAGE = 24
 const TEXTS = {
   ru: {
     title: 'Другие стоматологии', hint: 'Онлайн-записи у них пока нет. Напишите в WhatsApp — сообщение уже готово — или позвоните.',
-    ask: 'Записаться через WhatsApp', call: 'Позвонить', route: 'Маршрут', more: (n: number) => `Показать ещё ${n}`,
+    ask: 'Написать в WhatsApp', call: 'Позвонить', route: 'Маршрут', more: (n: number) => `Показать ещё ${n}`,
     form: (name: string) => `Записаться: ${name}`, what: 'Что нужно?', when: 'Когда удобно?', name: 'Как вас зовут', send: 'Открыть WhatsApp', cancel: 'Отмена',
     note: 'Откроется WhatsApp с готовым сообщением — нажмите «Отправить». Вы записаны, когда клиника ответит и подтвердит время.',
     whats: ['Болит зуб', 'Осмотр', 'Чистка', 'Лечение', 'Коронка или имплант', 'Брекеты', 'Приём ребёнка'],
@@ -27,7 +28,7 @@ const TEXTS = {
   },
   ky: {
     title: 'Башка стоматологиялар', hint: 'Аларда азырынча онлайн жазылуу жок. WhatsApp’ка жазыңыз — билдирүү даяр — же чалыңыз.',
-    ask: 'WhatsApp аркылуу жазылуу', call: 'Чалуу', route: 'Жол', more: (n: number) => `Дагы ${n} көрсөтүү`,
+    ask: 'WhatsApp’ка жазуу', call: 'Чалуу', route: 'Жол', more: (n: number) => `Дагы ${n} көрсөтүү`,
     form: (name: string) => `Жазылуу: ${name}`, what: 'Эмне керек?', when: 'Качан ыңгайлуу?', name: 'Атыңыз', send: 'WhatsApp’ты ачуу', cancel: 'Жокко чыгаруу',
     note: 'Даяр билдирүү менен WhatsApp ачылат — «Жөнөтүү» баскычын басыңыз. Клиника жооп берип, убакытты ырастаганда жазылдыңыз.',
     whats: ['Тиш ооруп жатат', 'Кароо', 'Тазалоо', 'Дарылоо', 'Коронка же имплант', 'Брекет', 'Баланы кабыл алуу'],
@@ -37,7 +38,7 @@ const TEXTS = {
   },
   en: {
     title: 'Other dental clinics', hint: 'They don’t have online booking yet. Message them on WhatsApp — the text is ready — or call.',
-    ask: 'Book via WhatsApp', call: 'Call', route: 'Directions', more: (n: number) => `Show ${n} more`,
+    ask: 'Message on WhatsApp', call: 'Call', route: 'Directions', more: (n: number) => `Show ${n} more`,
     form: (name: string) => `Book: ${name}`, what: 'What do you need?', when: 'When suits you?', name: 'Your name', send: 'Open WhatsApp', cancel: 'Cancel',
     note: 'WhatsApp opens with a ready message (in Russian) — tap Send. You’re booked once the clinic replies and confirms the time.',
     whats: ['Toothache', 'Check-up', 'Cleaning', 'Treatment', 'Crown or implant', 'Braces', 'Child’s visit'],
@@ -80,7 +81,7 @@ export function OtherClinics({ lang, query, city, onCount }: { lang: Lang; query
               {open === c ? <Ask lang={lang} clinic={c} onClose={() => setOpen(null)} /> : (
                 <div className="other-actions">
                   {c.whatsapp && <button type="button" className="btn" data-own-icons data-tone="wa" onClick={() => setOpen(c)}><LineIcon name="whatsapp" size={18} />{t.ask}</button>}
-                  {c.phone && <a className="btn" data-own-icons data-tone="info" href={`tel:+${c.phone}`} aria-label={`${t.call}: ${c.name}`}><LineIcon name="phone" size={18} /><span className="num nowrap">{formatPhone(c.phone)}</span></a>}
+                  {c.phone && <Call label={t.call} name={c.name} phone={c.phone} />}
                   {c.instagram && <a className="btn" data-own-icons href={`https://instagram.com/${c.instagram}`} target="_blank" rel="noopener noreferrer" aria-label={`Instagram: ${c.name}`}>Instagram</a>}
                 </div>
               )}
@@ -91,6 +92,20 @@ export function OtherClinics({ lang, query, city, onCount }: { lang: Lang; query
       {left > 0 && <button type="button" className="btn others-more" onClick={() => setLimit(limit + PAGE)}>{t.more(left)}</button>}
       <p className="hint others-owner">{t.yours} <a href="/start">{t.join}</a> · <a href={tish.whatsapp} target="_blank" rel="noopener noreferrer">{t.wrong}</a></p>
     </section>
+  )
+}
+
+/**
+ * «Позвонить» — номера на карточке нет (владелец, 2026-12-30: «номер не будем показывать, просто позвонить или написать»). На
+ * телефоне нажатие открывает набор; с компьютера не позвонить — после нажатия кнопка покажет номер.
+ */
+function Call({ label, name, phone }: { label: string; name: string; phone: string }) {
+  const [shown, setShown] = useState(false)
+  return (
+    <a className="btn" data-own-icons data-tone="info" href={`tel:+${phone}`} aria-label={`${shown ? formatPhone(phone) : label}: ${name}`}
+      onClick={() => setShown(matches('(hover: hover) and (pointer: fine)'))}>
+      <LineIcon name="phone" size={18} />{shown ? <span className="num nowrap">{formatPhone(phone)}</span> : label}
+    </a>
   )
 }
 
