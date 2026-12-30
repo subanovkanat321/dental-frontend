@@ -9,7 +9,7 @@ import { useLab } from './labContext'
 import { LabIcon, type LabIconName } from './LabIcon'
 import { LabSearch } from './LabList'
 import { matches } from './labListTexts'
-import { ownOrderHref } from './labRoute'
+import { ownOrderHref, tishOrderHref } from './labRoute'
 import { LabStockSale } from './LabStockSale'
 import { digits, type StockDraft, type StockKind as Kind } from './labStockDraft'
 import { byNeed, isLow, stockText, type Stock, type StockItem, type StockMove } from './labStockTexts'
@@ -72,7 +72,8 @@ function Item({ item: i, open, draft, onOpen }: { item: StockItem; open: boolean
   return (
     <li className={open ? 'is-open' : undefined}>
       <button type="button" className="lab-stock-row" aria-expanded={open} onClick={() => { setForm(null); setSaid(''); onOpen(!open) }}>
-        <span><strong>{i.name}</strong>{can.money && i.sellSom != null && <small className="hint">{t('price', { som: somText(i.sellSom) })}</small>}</span>
+        <span><strong>{i.name}</strong>{can.money && i.sellSom != null && <small className="hint">{t('price', { som: somText(i.sellSom) })}</small>}
+          {i.enough != null && i.qty > 0 && <small className="hint">{t('enough', { n: i.enough })}</small>}{i.lot && <small className="hint">{t('lot', { lot: i.lot })}</small>}</span>
         <span className="lab-stock-qty">{isLow(i) && <small className="is-late">{t(i.qty > 0 ? 'low' : 'none')}</small>}<b className="num">{i.qty} {i.unit}</b></span>
       </button>
       {open && (form === 'edit' ? <ItemForm was={i} onDone={done} /> : form ? <MoveForm item={i} kind={form} said={said} onDone={done} onCancel={() => setForm(null)} /> : (
@@ -92,13 +93,15 @@ function MoveForm({ item, kind, said, onDone, onCancel }: { item: StockItem; kin
   const [qty, setQty] = useState(said)
   const [som, setSom] = useState('')
   const [note, setNote] = useState('')
+  const [lot, setLot] = useState('')
   const save = async () => {
-    if (await act(() => sendSite('POST', `/web/l/stock/${item.id}/moves`, { kind, qty: Number(qty), som: Number(som) || undefined, note: note.trim() || undefined }))) onDone()
+    if (await act(() => sendSite('POST', `/web/l/stock/${item.id}/moves`, { kind, qty: Number(qty), som: Number(som) || undefined, note: note.trim() || undefined, lot: lot.trim() || undefined }))) onDone()
   }
   return (
     <form className="lab-task-form" noValidate onSubmit={(e) => { e.preventDefault(); void save() }}>
       <label className="field"><span>{t(kind === 'COUNT' ? 'real' : 'qty')}, {item.unit}</span><input autoFocus inputMode="numeric" autoComplete="off" value={qty} onChange={(e) => setQty(digits(e.target.value))} /></label>
       {kind === 'IN' && can.money && <label className="field"><span>{t('paid')}</span><SomInput value={som} onChange={setSom} /><small className="hint">{t('paidHint')}</small></label>}
+      {kind === 'IN' && <label className="field"><span>{t('lotLabel')}</span><input value={lot} maxLength={40} autoComplete="off" placeholder={t('lotPh')} onChange={(e) => setLot(e.target.value)} /></label>}
       <label className="field"><span>{t('note')}</span><input value={note} maxLength={100} placeholder={t('notePh')} onChange={(e) => setNote(e.target.value)} /></label>
       <div className="lab-task-actions">
         <button type="submit" className="btn primary" disabled={busy || qty === '' || (kind !== 'COUNT' && !Number(qty))}>{t(kind)}</button>
@@ -151,12 +154,14 @@ function Moves({ moves, onUndo }: { moves: StockMove[]; onUndo: (m: StockMove) =
       {moves.length === 0 ? <p className="hint">{t('noMoves')}</p> : (
         <ul className="lab-lines">
           {(all ? moves : moves.slice(0, MOVES_SHOWN)).map((m) => {
-            const about = [linkDayText(lang, dateOf(m.at)), t(m.kind === 'COUNT' ? 'counted' : m.kind), m.clientName, m.som != null && somText(m.som), m.note].filter(Boolean).join(' · ')
+            const byNorm = m.kind === 'OUT' && m.orderNumber != null
+            const about = [linkDayText(lang, dateOf(m.at)), t(m.kind === 'COUNT' ? 'counted' : byNorm ? 'byNorm' : m.kind), byNorm && t('order', { n: m.orderNumber! }), m.clientName, m.som != null && somText(m.som), m.lot && t('lot', { lot: m.lot }), m.note].filter(Boolean).join(' · ')
+            const href = m.orderId != null ? ownOrderHref(m.orderId) : m.labId != null ? tishOrderHref(m.labId, m.orderNumber!) : null
             const inside = <><span>{m.itemName}<small className="hint">{about}</small></span><strong className="num">{m.qty > 0 ? '+' : '−'}{Math.abs(m.qty)} {m.unit}</strong></>
             return (
               <li key={m.id}>
-                {m.orderId != null ? <a href={ownOrderHref(m.orderId)} title={t('toOrder')}>{inside}<LabIcon name="next" size={18} /></a> : <span className="lab-line">{inside}</span>}
-                {m.orderId == null && (m.som == null || can.money) && <button type="button" className="lab-iconbtn" disabled={busy} aria-label={`${t('undo')}: ${m.itemName}`} title={t('undo')} onClick={() => void undo(m)}><LabIcon name="close" /></button>}
+                {href ? <a href={href} title={t('toOrder')}>{inside}<LabIcon name="next" size={18} /></a> : <span className="lab-line">{inside}</span>}
+                {m.kind !== 'SALE' && (m.som == null || can.money) && <button type="button" className="lab-iconbtn" disabled={busy} aria-label={`${t('undo')}: ${m.itemName}`} title={t('undo')} onClick={() => void undo(m)}><LabIcon name="close" /></button>}
               </li>
             )
           })}

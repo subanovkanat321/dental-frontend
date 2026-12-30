@@ -9,6 +9,7 @@ import { sendSite } from '../web'
 import { useKept, useLab } from './labContext'
 import { LabIcon } from './LabIcon'
 import { moneyText } from './labMoneyTexts'
+import { LabPriceNorms } from './LabPriceNorms'
 import type { PriceRow } from './labPrice'
 import { clinicPricesHref } from './labRoute'
 import { LabSaveBar } from './LabSaveBar'
@@ -82,7 +83,7 @@ function PriceForm({ row }: { row: PriceRow }) {
     setBusy(false)
   }
   const known = [...new Set(data.own.prices.map((p) => p.section).filter((s): s is string => Boolean(s)))]
-  const fields = ['name', 'priceSom', 'days', 'section', 'materialSom']
+  const fields = ['name', 'priceSom', 'days', 'section', 'materialSom', 'norms']
   return (
     <LabPage title={row.name} back={{ href: '#/prices', label: t('backPrices') }}>
       <form className="lab-prices" noValidate onSubmit={(e) => void save(e)}>
@@ -116,6 +117,7 @@ function PriceForm({ row }: { row: PriceRow }) {
                 )}
               </div>
             </LabCard>
+            {data.own.stockLow != null && <LabPriceNorms norms={draft.norms} per={draft.per} error={problem?.field === 'norms' ? problem.text : undefined} onChange={(norms) => set({ norms })} />}
             {own.length > 0 && (
               <LabCard title={money('ownTitle')} count={own.length}>
                 <ul className="lab-lines">{own.map(({ client, som }) => <li key={client.id}><a href={clinicPricesHref(client.id)}><span>{client.name}</span><strong className="num">{somText(som)}</strong></a></li>)}</ul>
