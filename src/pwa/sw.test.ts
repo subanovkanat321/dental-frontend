@@ -91,3 +91,21 @@ test('без сети главная открывается из последн�
   online = false
   expect(await (await go()).text()).toBe('<html>CRM</html>')
 })
+
+test('манифест и значки — из сети (иначе у установленного приложения остаётся старая иконка), без сети — сохранённые', async () => {
+  const handlers: Record<string, Handler> = {}
+  const saved = new Response('saved'), fresh = new Response('fresh')
+  const match = vi.fn(() => Promise.resolve(saved))
+  const net = vi.fn(() => Promise.resolve(fresh))
+  const self = { location: new URL('https://tish.test/sw.js'), addEventListener: (type: string, handler: Handler) => { handlers[type] = handler } }
+  new Function('self', 'caches', 'fetch', source)(self, { match }, net)
+  const ask = async (path: string) => {
+    let answer: Promise<Response> | undefined
+    handlers.fetch!({ request: new Request(`https://tish.test${path}`), respondWith: (r: Promise<Response>) => { answer = r } })
+    return await answer
+  }
+  expect(await ask('/manifest.webmanifest')).toBe(fresh)
+  expect(match).not.toHaveBeenCalled()
+  net.mockRejectedValue(new TypeError('нет сети'))
+  expect(await ask('/icon-192.png?v=2')).toBe(saved)
+})

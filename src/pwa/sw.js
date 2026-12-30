@@ -6,7 +6,8 @@
  *
  * Что кэшируем:
  * - /assets/* — файлы сборки с хешем в имени (JS, CSS, шрифты): не меняются → «сначала кэш»;
- * - значки, манифест и страница «Нет интернета» — при установке;
+ * - значки, манифест и страница «Нет интернета» — при установке; пока есть сеть, манифест и значки — из неё: по ним браузер
+ *   меняет иконку установленного приложения, а старый кэш живёт, пока сотрудник не нажал «Обновить»;
  * - переходы по страницам — «сначала сеть»; сети нет — последняя главная страница, а если её ещё нет — «Нет интернета».
  * Никогда не кэшируем: /api, /web, /telegram, /doctors (данные пациентов, вход), чужие сайты
  * (telegram.org) и запросы с заголовком входа — им браузер ходит в сеть как без service worker.
@@ -54,7 +55,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(cacheFirst(request, ASSETS_CACHE))
     return
   }
-  if (STATIC_FILE.test(url.pathname)) event.respondWith(cacheFirst(request, STATIC_CACHE))
+  if (STATIC_FILE.test(url.pathname)) event.respondWith(fetch(request).catch(() => savedFile(request)))
 })
 
 /**
@@ -79,6 +80,11 @@ async function networkFirst(request) {
     const offline = await caches.match(OFFLINE)
     return offline || Response.error()
   }
+}
+
+/** Нет сети — значок или манифест из установки; версия в адресе (?v=2) не важна. */
+async function savedFile(request) {
+  return await caches.match(request, { ignoreSearch: true }) || Response.error()
 }
 
 /** Файл с хешем в имени не меняется: есть в кэше — оттуда, нет — из сети и в кэш. */
