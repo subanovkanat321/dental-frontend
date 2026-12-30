@@ -73,6 +73,18 @@ test('страница клиники как сайт: слоган, плитк�
   expect(within(hero).getByRole('img', { name: 'Холл' })).toHaveAttribute('loading', 'eager')
 })
 
+test('филиалы: этот отмечен, другой — ссылкой на свою страницу; филиалов нет — блока нет', async () => {
+  server.use(
+    http.get('*/web/clinic', () => HttpResponse.json({ ...page, bookingUrl: undefined, branches: [{ id: 2, code: 'dzhal1', name: 'Улыбка — Джал', address: 'Токомбаева 1' }] } satisfies ClinicPage)),
+    http.get('*/web/prices/clinic/*', () => HttpResponse.json([])),
+  )
+  window.history.replaceState(null, '', '/c/abc123')
+  render(<ClinicSite />)
+  const branches = await screen.findByRole('navigation', { name: 'Наши филиалы' })
+  expect(within(branches).getAllByRole('listitem')[0]).toHaveAttribute('aria-current', 'page')
+  expect(within(branches).getByRole('link', { name: /Улыбка — Джал/ })).toHaveAttribute('href', '/c/dzhal1')
+})
+
 test('каталог: чипы «Наркоз/седация», «КТ на месте», «Детская зона» — если отмечено хоть у одной клиники; фильтруют', async () => {
   const clinic = (name: string, amenities: DirectoryClinic['amenities']): DirectoryClinic => ({ name, pageUrl: `/c/${name}`, doctors: [], amenities })
   server.use(

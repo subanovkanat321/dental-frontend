@@ -17,6 +17,7 @@ import { ClinicTreat3d } from './ClinicTreat3d'
 import { ClinicWorks } from './ClinicWorks'
 import { ClinicWhy } from './ClinicExtras'
 import { ClinicFirstVisit, KidsFromNote } from './ClinicKids'
+import { SiteBranches } from './SiteBranches'
 import { Band, ClinicAbout, ClinicContacts, ClinicFaq, ClinicGallery, ClinicReviews, ClinicServiceCards, ClinicStats, SampleBadge, SectionHead } from './ClinicSections'
 import { photoAlt, sitePhotos } from '../lib/samplePhotos'
 import { DoctorArt } from '../lib/DoctorArt'
@@ -82,7 +83,7 @@ const TEXTS = {
     freeBook: 'Записаться на это время', doctorsEyebrow: 'Команда клиники', doctorsSub: 'Выберите врача — запись сразу к нему.',
     promo: (code: string) => `Промокод ${code} — скидка по акции клиники. Он сам подставится в запись, а скидку применят на приёме.`,
     promoTitle: 'Акция клиники', more: 'Ещё', min: 'мин',
-    prices: 'Цены', waClinic: 'WhatsApp клиники', formTitle: 'Онлайн-запись', formSub: 'Выберите нажатием — набрать нужно только имя и телефон',
+    prices: 'Цены', waClinic: 'WhatsApp клиники', branches: 'Наши филиалы', formTitle: 'Онлайн-запись', formSub: 'Выберите нажатием — набрать нужно только имя и телефон',
     details: 'Подробнее', doctorsLead: 'Врачи клиники — выберите своего, запись сразу к нему.', home: 'Главная',
     team: (n: number) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'врач' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'врача' : 'врачей'}`,
     teamSub: 'запись к любому онлайн',
@@ -104,7 +105,7 @@ const TEXTS = {
     freeBook: 'Ушул убакытка жазылуу', doctorsEyebrow: 'Клиниканын командасы', doctorsSub: 'Дарыгерди тандаңыз — ошол замат ага жазыласыз.',
     promo: (code: string) => `${code} промокоду — клиниканын акциясы боюнча арзандатуу. Жазылууда өзү коюлат, арзандатууну кабыл алууда колдонушат.`,
     promoTitle: 'Клиниканын акциясы', more: 'Дагы', min: 'мүн',
-    prices: 'Баалар', waClinic: 'Клиниканын WhatsApp’ы', formTitle: 'Онлайн жазылуу', formSub: 'Басып тандаңыз — атыңызды жана телефонуңузду гана жазасыз',
+    prices: 'Баалар', waClinic: 'Клиниканын WhatsApp’ы', branches: 'Биздин филиалдар', formTitle: 'Онлайн жазылуу', formSub: 'Басып тандаңыз — атыңызды жана телефонуңузду гана жазасыз',
     details: 'Кененирээк', doctorsLead: 'Клиниканын дарыгерлери — өзүңүздүкүн тандаңыз, ошол замат ага жазыласыз.', home: 'Башкы',
     team: (n: number) => `${n} дарыгер`,
     teamSub: 'каалаганына онлайн жазылуу',
@@ -127,7 +128,7 @@ const TEXTS = {
     freeBook: 'Book this time', doctorsEyebrow: 'Clinic team', doctorsSub: 'Choose a dentist — you book straight with them.',
     promo: (code: string) => `Promo code ${code} — a discount from the clinic’s offer. It’s added to your booking automatically, and the discount is applied at the visit.`,
     promoTitle: 'Clinic offer', more: 'More', min: 'min',
-    prices: 'Prices', waClinic: 'Clinic WhatsApp', formTitle: 'Online booking', formSub: 'Just tap to choose — you only type your name and phone',
+    prices: 'Prices', waClinic: 'Clinic WhatsApp', branches: 'Our branches', formTitle: 'Online booking', formSub: 'Just tap to choose — you only type your name and phone',
     details: 'Details', doctorsLead: 'The clinic’s dentists — choose yours and book straight with them.', home: 'Home',
     team: (n: number) => `${n} ${n === 1 ? 'dentist' : 'dentists'}`,
     teamSub: 'book any of them online',
@@ -305,6 +306,7 @@ export function ClinicSite() {
                   <span className="cs-go" aria-hidden="true">›</span>
                 </button>
                 <div className="cs-form-body">
+                  <SiteBranches name={name} address={d.address} branches={d.branches} label={t.branches} />
                   <Suspense fallback={<Loading className="site-message" text={t.loading} />}>
                     <WebBooking code={code} lang={lang} embedded doctor={pick.doctor} pickKey={pick.n} />
                   </Suspense>
@@ -317,6 +319,7 @@ export function ClinicSite() {
             <div className="cs-hero-facts">
               {open && <p className={`cs-open ${isOpen ? 'is-open' : 'is-closed'}`}><span className="cs-open-dot" aria-hidden="true" />{open}</p>}
               {d.address && <p className="cs-hero-address cs-place"><LineIcon name="pin" size={16} />{d.address}</p>}
+              {!webBooking && <SiteBranches name={name} address={d.address} branches={d.branches} label={t.branches} />}
               <KidsFromNote d={d} lang={lang} />
             </div>
             {slot && <NearestSlot slot={slot} t={t} />}

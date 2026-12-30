@@ -128,6 +128,33 @@ export function ClinicSwitch({ ctx }: { ctx: Ctx }) {
   )
 }
 
+/**
+ * «В какой филиал записаться?» — у клиники с филиалами (ADR 0021 бэкенда) над выбором услуги. Другой филиал — другая
+ * клиника Tish со своими врачами и временем: выбираем её на сервере, запись начинается заново в ней.
+ */
+export function BranchPicker({ ctx }: { ctx: Ctx }) {
+  const { me, t } = ctx
+  const open = useInClinic(ctx)
+  const others = me.branches ?? []
+  if (others.length === 0) return null
+  const here = { id: undefined, name: clinicName(ctx), address: me.clinic?.address }
+  const all = [{ ...here, current: true }, ...others.map((b) => ({ id: b.id, name: b.name ?? '', address: b.address, current: false }))]
+    .sort((a, b) => a.name.localeCompare(b.name, 'ru'))
+  return (
+    <fieldset className="pa-branches" disabled={open.isPending}>
+      <legend>{t('paBranch')}</legend>
+      {all.map((b) => (
+        <label key={b.id ?? 'here'} className="pa-branch">
+          <input type="radio" name="branch" checked={open.isPending ? open.variables.clinicId === b.id : b.current}
+            onChange={() => open.mutate({ clinicId: b.id, here: false, to: { name: 'book' } })} />
+          <span><strong>{b.name}</strong>{b.address && <span className="pa-hint">{b.address}</span>}</span>
+        </label>
+      ))}
+      {open.error && <p className="error" role="alert">{errorText(t, open.error, me.clinicContact)}</p>}
+    </fieldset>
+  )
+}
+
 /** «О клинике»: фото, врачи, цены, отзывы — то же, что на её сайте; сверху — как связаться. */
 export function Clinic({ ctx }: { ctx: Ctx }) {
   const { me, t, lang } = ctx

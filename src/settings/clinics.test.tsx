@@ -12,8 +12,8 @@ type Clinics = Schemas['DoctorSeatControllerClinicsView']
 
 const TWO: Clinics = {
   clinics: [
-    { clinicId: 1, clinicName: 'Улыбка', home: true, current: true },
-    { clinicId: 7, clinicName: 'Дент Плюс', home: false, current: false },
+    { clinicId: 1, clinicName: 'Улыбка', home: true, current: true, role: 'ADMIN', doctor: true },
+    { clinicId: 7, clinicName: 'Дент Плюс', home: false, current: false, doctor: true },
   ],
   canJoin: true,
 }
@@ -42,6 +42,7 @@ test('«Мои клиники»: клиники, свои приёмы во вс
 
   const list = (await screen.findByRole('heading', { name: 'Где я работаю' })).parentElement!
   expect(within(list).getByText('Вы здесь')).toBeInTheDocument()
+  expect(within(list).getByText('руководитель, врач')).toBeInTheDocument()
   expect(within(list).getByRole('button', { name: 'Перейти' })).toBeInTheDocument()
   expect(await screen.findByText('Асель Вымышленная')).toBeInTheDocument()
   expect(screen.getByText('Бермет Вымышленная')).toBeInTheDocument()
@@ -55,11 +56,11 @@ test('подключить клинику по ссылке: сначала кт
     http.get('*/api/patient/me', () => HttpResponse.json(me)),
     http.post('*/api/me/clinics/preview', async ({ request }) => {
       bodies.push(await request.json())
-      return HttpResponse.json({ clinicName: 'Дент Плюс', doctorName: 'Айбек Тестов' } satisfies Schemas['DoctorSeatControllerPreviewView'])
+      return HttpResponse.json({ clinicName: 'Дент Плюс', doctorName: 'Айбек Тестов', as: 'врачом' } satisfies Schemas['DoctorSeatControllerPreviewView'])
     }),
     http.post('*/api/me/clinics/join', async ({ request }) => {
       bodies.push(await request.json())
-      return HttpResponse.json({ clinicId: 7, clinicName: 'Дент Плюс', home: false, current: false } satisfies Schemas['DoctorSeatControllerPlaceView'])
+      return HttpResponse.json({ clinicId: 7, clinicName: 'Дент Плюс', home: false, current: false, doctor: true } satisfies Schemas['DoctorSeatControllerPlaceView'])
     }),
   )
   window.location.hash = '/me/clinics'
@@ -85,4 +86,89 @@ test('переход в другую клинику — запрос и загр
   await switchClinic(7, reload)
   expect(chosen).toEqual([{ clinicId: 7 }])
   expect(reload).toHaveBeenCalledOnce()
+})
+
+const manage = (...clinics: [number, string, boolean][]): Schemas['ClinicBranchesView'] =>
+  ({ canOpen: true, clinics: clinics.map(([clinicId, clinicName, branch]) => ({ clinicId, clinicName, branch })) })
+
+test('руководителю — «Открыть филиал»: название, город, адрес; потом «Перейти в филиал»', async () => {
+  const bodies: unknown[] = []
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me)),
+    http.get('*/api/me/clinics/branches', () => HttpResponse.json(manage([1, 'Улыбка', false]))),
+    http.post('*/api/me/clinics/branches', async ({ request }) => {
+      const body = await request.json() as Schemas['ClinicBranchesNewBranch']
+      bodies.push(body)
+      if (body.name === 'Улыбка') return HttpResponse.json({ detail: 'Проверьте поля формы', errors: [{ field: 'name', message: 'Назовите филиал иначе' }] }, { status: 422 })
+      return HttpResponse.json({ clinicId: 9, clinicName: 'Улыбка — Джал', branch: true } satisfies Schemas['ClinicBranchesBranch'], { status: 201 })
+    }),
+  )
+  window.location.hash = '/me/clinics'
+  renderApp()
+
+  // Клиника одна — сводки и связи филиалов нет
+  await userEvent.click(await screen.findByRole('button', { name: '＋ Открыть филиал' }))
+  expect(screen.queryByRole('heading', { name: 'Все мои клиники' })).not.toBeInTheDocument()
+  const form = screen.getByRole('form', { name: 'Открыть филиал' })
+  await userEvent.type(within(form).getByLabelText('Название филиала'), 'Улыбка')
+  await userEvent.click(within(form).getByRole('button', { name: 'Открыть филиал' }))
+  expect(await within(form).findByText('Назовите филиал иначе')).toBeInTheDocument()
+  await userEvent.type(within(form).getByLabelText('Название филиала'), ' — Джал')
+  await userEvent.type(within(form).getByLabelText('Адрес'), 'Токомбаева 1')
+  await userEvent.click(within(form).getByRole('button', { name: 'Открыть филиал' }))
+  expect(await screen.findByText('Филиал «Улыбка — Джал» открыт.')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Перейти в филиал' })).toBeInTheDocument()
+  expect(bodies.at(-1)).toEqual({ name: 'Улыбка — Джал', address: 'Токомбаева 1', doctor: false })
+})
+
+test('руководит двумя клиниками: сводка с итогом и «Показывать пациентам как филиалы»', async () => {
+  const links: unknown[] = []
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me)),
+    http.get('*/api/me/clinics', () => HttpResponse.json(TWO)),
+    http.get('*/api/me/clinics/agenda', () => HttpResponse.json({ from: todayIn(), days: 7, clinics: [], items: [] } satisfies Schemas['MyClinicsAgendaView'])),
+    http.get('*/api/me/clinics/branches', () => HttpResponse.json(manage([1, 'Улыбка', false], [7, 'Дент Плюс', false]))),
+    http.put('*/api/me/clinics/branches', async ({ request }) => {
+      links.push(await request.json())
+      return HttpResponse.json(manage([1, 'Улыбка', true], [7, 'Дент Плюс', true]))
+    }),
+    http.get('*/api/me/clinics/summary', () => HttpResponse.json({ day: todayIn(), clinics: [
+      { clinicId: 1, clinicName: 'Улыбка', visits: 5, done: 2, todaySom: 12_000, monthSom: 300_000, debtSom: 4_000, debtors: 1 },
+      { clinicId: 7, clinicName: 'Дент Плюс', visits: 3, done: 1, todaySom: 8_000, monthSom: 150_000, debtSom: 0, debtors: 0 },
+    ] } satisfies Schemas['MyClinicsSummaryView'])),
+  )
+  window.location.hash = '/me/clinics'
+  renderApp()
+
+  const total = (await screen.findByRole('rowheader', { name: 'Всего' })).closest('tr')!
+  expect(within(total).getAllByRole('cell').map((c) => c.textContent!.replace(/\s/g, ' '))).toEqual(['3 из 8', '20 000 сом', '450 000 сом', '4 000 сом'])
+  const toggle = screen.getByRole('switch', { name: 'Показывать пациентам как филиалы' })
+  expect(toggle).not.toBeChecked()
+  await userEvent.click(toggle)
+  await vi.waitUntil(() => links.length === 1)
+  expect(links).toEqual([{ clinicIds: [1, 7] }])
+  expect(await screen.findByRole('switch', { name: 'Показывать пациентам как филиалы', checked: true })).toBeInTheDocument()
+})
+
+test('со страницы приглашения: ссылка проверяется сама и не остаётся в браузере', async () => {
+  const bodies: unknown[] = []
+  sessionStorage.setItem('tish.invite', 'staff_abc123')
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me)),
+    http.post('*/api/me/clinics/preview', async ({ request }) => {
+      bodies.push(await request.json())
+      return HttpResponse.json({ clinicName: 'Дент Плюс', doctorName: 'Айбек Тестов', as: 'регистратором' } satisfies Schemas['DoctorSeatControllerPreviewView'])
+    }),
+    http.post('*/api/me/clinics/join', async ({ request }) => {
+      bodies.push(await request.json())
+      return HttpResponse.json({ clinicId: 7, clinicName: 'Дент Плюс', home: false, current: false, role: 'RECEPTION', doctor: false } satisfies Schemas['DoctorSeatControllerPlaceView'])
+    }),
+  )
+  window.location.hash = '/me/clinics'
+  renderApp()
+  expect(await screen.findByText(/приглашает вас регистратором \(Айбек Тестов\)/)).toBeInTheDocument()
+  expect(sessionStorage.getItem('tish.invite')).toBeNull()
+  await userEvent.click(screen.getByRole('button', { name: '✅ Подключить' }))
+  expect(await screen.findByText(/Клиника «Дент Плюс» подключена/)).toBeInTheDocument()
+  expect(bodies).toEqual([{ link: 'staff_abc123' }, { link: 'staff_abc123' }])
 })

@@ -313,7 +313,7 @@ const MINE_HINT: Record<string, string> = {
   notifications: 'Telegram и уведомления приложения',
   calendar: 'Приёмы в Google или Apple Календаре',
   install: 'Значок Tish на экране телефона',
-  clinics: 'Несколько клиник одним входом',
+  clinics: 'Филиалы и другие клиники одним входом',
 }
 
 function noop() {}

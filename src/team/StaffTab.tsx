@@ -5,7 +5,7 @@ import type { Schemas } from '../api/client'
 import { shortDate, todayIn } from '../lib/time'
 import { tidyRole } from '../site/tidyRole'
 import { PHONE_HINT, type Doctor } from './PhoneParts'
-import { phoneText, ROLE_TEXT } from './texts'
+import { isSeatLogin, phoneText, ROLE_TEXT } from './texts'
 import { Segments } from '../layout/Segments'
 import { Loading } from '../layout/Loading'
 import { ChairBadge } from './ChairBadge'
@@ -254,6 +254,7 @@ function Access({ row: r }: { row: Row }) {
       : <span className="tone-wait">ждём входа · ссылка до {shortDate(r.invite.expiresAt!, true)}</span>
   }
   if (r.doctor && !r.doctor.telegramId) return <span className="tone-wait">ждём входа — пригласите в карточке</span>
+  if (isSeatLogin(r.doctor?.telegramId ?? r.member?.telegramId)) return <span className="tone-ok">✓ своим входом, работает и в другой клинике</span>
   return (r.doctor ? r.doctor.phoneOnly : r.member?.phoneOnly)
     ? <span className="tone-ok">✓ по номеру</span>
     : <span className="tone-ok">✓ Telegram привязан</span>

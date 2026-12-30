@@ -419,6 +419,12 @@ button.pa-plan { display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
 .pa-clinic-switch strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pa-clinic-switch span { flex: none; color: var(--link); }
 .pa-clinic-switch svg { flex: none; color: var(--hint); }
+.pa-branches { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.pa-branches legend { margin-bottom: 8px; padding: 0; font-weight: 600; }
+.pa-branch { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 10px 14px; border-radius: 16px; background: var(--card); box-shadow: 0 0 0 1px var(--separator); cursor: pointer; }
+.pa-branch:has(:checked) { box-shadow: 0 0 0 2px var(--accent); }
+.pa-branch input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+.pa-branch > span { display: grid; min-width: 0; }
 .pa-support { margin: 4px 0 0; color: var(--hint); font-size: .92rem; }
 .pa-support .link { margin-left: 4px; }
 .pa-news-text { white-space: pre-line; line-height: 1.5; }

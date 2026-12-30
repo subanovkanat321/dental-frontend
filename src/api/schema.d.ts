@@ -2116,6 +2116,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/clinics/branches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["view_1"];
+        put: operations["link"];
+        post: operations["open"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/leads/{id}": {
         parameters: {
             query?: never;
@@ -2347,7 +2363,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["view_1"];
+        get: operations["view_2"];
         put: operations["update_22"];
         post?: never;
         delete?: never;
@@ -2491,7 +2507,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["view_2"];
+        get: operations["view_3"];
         put: operations["update_23"];
         post?: never;
         delete?: never;
@@ -2987,7 +3003,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["view_3"];
+        get: operations["view_4"];
         put: operations["update_29"];
         post?: never;
         delete?: never;
@@ -3115,7 +3131,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["view_4"];
+        get: operations["view_5"];
         put: operations["connect"];
         post?: never;
         delete: operations["disconnect"];
@@ -3292,7 +3308,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["link"];
+        put: operations["link_1"];
         post?: never;
         delete?: never;
         options?: never;
@@ -4331,7 +4347,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["open"];
+        get: operations["open_1"];
         put?: never;
         post: operations["say"];
         delete?: never;
@@ -4347,7 +4363,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["open_1"];
+        get: operations["open_2"];
         put?: never;
         post: operations["say_1"];
         delete?: never;
@@ -4363,7 +4379,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["open_2"];
+        get: operations["open_3"];
         put?: never;
         post: operations["say_2"];
         delete?: never;
@@ -4379,7 +4395,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["open_3"];
+        get: operations["open_4"];
         put?: never;
         post: operations["say_3"];
         delete?: never;
@@ -4395,7 +4411,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["open_4"];
+        get: operations["open_5"];
         put?: never;
         post: operations["say_4"];
         delete?: never;
@@ -4525,7 +4541,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["link_1"];
+        post: operations["link_2"];
         delete: operations["unlink"];
         options?: never;
         head?: never;
@@ -4733,7 +4749,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["view_5"];
+        post: operations["view_6"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5709,7 +5725,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["link_2"];
+        post: operations["link_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6637,7 +6653,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["link_3"];
+        post: operations["link_4"];
         delete: operations["revoke"];
         options?: never;
         head?: never;
@@ -7133,7 +7149,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["link_4"];
+        post: operations["link_5"];
         delete: operations["revoke_1"];
         options?: never;
         head?: never;
@@ -7291,7 +7307,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["view_6"];
+        get: operations["view_7"];
         put?: never;
         post: operations["deposit"];
         delete?: never;
@@ -8779,7 +8795,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["open_5"];
+        get: operations["open_6"];
         put?: never;
         post: operations["say_5"];
         delete?: never;
@@ -8797,7 +8813,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["link_5"];
+        post: operations["link_6"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10653,7 +10669,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["link_6"];
+        post: operations["link_7"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10843,7 +10859,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["view_7"];
+        get: operations["view_8"];
         put?: never;
         post: operations["report_4"];
         delete?: never;
@@ -11067,7 +11083,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["open_6"];
+        get: operations["open_7"];
         put?: never;
         post?: never;
         delete: operations["remove_8"];
@@ -12635,7 +12651,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["view_8"];
+        get: operations["view_9"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13819,7 +13835,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["link_7"];
+        get: operations["link_8"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13979,7 +13995,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["view_9"];
+        get: operations["view_10"];
         put?: never;
         post?: never;
         delete?: never;
@@ -14171,7 +14187,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["view_10"];
+        get: operations["view_11"];
         put?: never;
         post?: never;
         delete?: never;
@@ -14187,7 +14203,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["view_11"];
+        get: operations["view_12"];
         put?: never;
         post?: never;
         delete?: never;
@@ -14219,7 +14235,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["view_12"];
+        get: operations["view_13"];
         put?: never;
         post?: never;
         delete?: never;
@@ -14363,7 +14379,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["view_13"];
+        get: operations["view_14"];
         put?: never;
         post?: never;
         delete?: never;
@@ -14772,6 +14788,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/me/clinics/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["summary_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/me/clinics/agenda": {
         parameters: {
             query?: never;
@@ -14795,7 +14827,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["summary_1"];
+        get: operations["summary_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -15019,7 +15051,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["view_14"];
+        get: operations["view_15"];
         put?: never;
         post?: never;
         delete?: never;
@@ -15083,7 +15115,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["summary_2"];
+        get: operations["summary_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -15275,7 +15307,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["summary_3"];
+        get: operations["summary_4"];
         put?: never;
         post?: never;
         delete?: never;
@@ -15499,7 +15531,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["view_15"];
+        get: operations["view_16"];
         put?: never;
         post?: never;
         delete?: never;
@@ -16027,7 +16059,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["view_16"];
+        get: operations["view_17"];
         put?: never;
         post?: never;
         delete?: never;
@@ -20008,6 +20040,19 @@ export interface components {
         DoctorSeatControllerChoose: {
             /** Format: int64 */
             clinicId: number;
+        };
+        ClinicBranchControllerLinks: {
+            clinicIds?: number[];
+        };
+        ClinicBranchesBranch: {
+            /** Format: int64 */
+            clinicId: number;
+            clinicName: string;
+            branch: boolean;
+        };
+        ClinicBranchesView: {
+            clinics: components["schemas"]["ClinicBranchesBranch"][];
+            canOpen: boolean;
         };
         NewLead: {
             phone?: string;
@@ -24382,6 +24427,7 @@ export interface components {
         DoctorSeatControllerPreviewView: {
             clinicName: string;
             doctorName: string;
+            as: string;
         };
         DoctorSeatControllerPlaceView: {
             /** Format: int64 */
@@ -24389,6 +24435,15 @@ export interface components {
             clinicName: string;
             home: boolean;
             current: boolean;
+            /** @enum {string} */
+            role?: "ADMIN" | "RECEPTION" | "ASSISTANT";
+            doctor: boolean;
+        };
+        ClinicBranchesNewBranch: {
+            name?: string;
+            city?: string;
+            address?: string;
+            doctor?: boolean;
         };
         AccountDeletionControllerRequest: {
             confirm?: string;
@@ -26493,6 +26548,14 @@ export interface components {
             /** Format: double */
             lon?: number;
         };
+        ClinicLinksChoice: {
+            /** Format: int64 */
+            id: number;
+            name?: string;
+            address?: string;
+            city?: string;
+            code?: string;
+        };
         ClinicPageControllerDefaults: {
             slogan: boolean;
             about: boolean;
@@ -26558,6 +26621,7 @@ export interface components {
             ownBookingUrl?: string;
             works?: components["schemas"]["PublishedWorksShown"][];
             awards?: components["schemas"]["ClinicAwardsShown"][];
+            branches?: components["schemas"]["ClinicLinksChoice"][];
         };
         ClinicPageControllerService: {
             name: string;
@@ -28961,14 +29025,7 @@ export interface components {
             wards?: components["schemas"]["RelativesWard"][];
             phoneHidden?: boolean;
             implants?: boolean;
-        };
-        ClinicLinksChoice: {
-            /** Format: int64 */
-            id: number;
-            name?: string;
-            address?: string;
-            city?: string;
-            code?: string;
+            branches?: components["schemas"]["ClinicLinksChoice"][];
         };
         RelativesWard: {
             /** Format: int64 */
@@ -29411,6 +29468,28 @@ export interface components {
         DoctorSeatControllerClinicsView: {
             clinics: components["schemas"]["DoctorSeatControllerPlaceView"][];
             canJoin: boolean;
+        };
+        MyClinicsSummaryRow: {
+            /** Format: int64 */
+            clinicId: number;
+            clinicName: string;
+            /** Format: int32 */
+            visits: number;
+            /** Format: int32 */
+            done: number;
+            /** Format: int64 */
+            todaySom: number;
+            /** Format: int64 */
+            monthSom: number;
+            /** Format: int64 */
+            debtSom: number;
+            /** Format: int32 */
+            debtors: number;
+        };
+        MyClinicsSummaryView: {
+            /** Format: date */
+            day: string;
+            clinics: components["schemas"]["MyClinicsSummaryRow"][];
         };
         MyClinicsAgendaClinic: {
             /** Format: int64 */
@@ -35818,6 +35897,74 @@ export interface operations {
             };
         };
     };
+    view_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicBranchesView"];
+                };
+            };
+        };
+    };
+    link: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClinicBranchControllerLinks"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicBranchesView"];
+                };
+            };
+        };
+    };
+    open: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClinicBranchesNewBranch"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClinicBranchesBranch"];
+                };
+            };
+        };
+    };
     get_6: {
         parameters: {
             query?: never;
@@ -36392,7 +36539,7 @@ export interface operations {
             };
         };
     };
-    view_1: {
+    view_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -36680,7 +36827,7 @@ export interface operations {
             };
         };
     };
-    view_2: {
+    view_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -37832,7 +37979,7 @@ export interface operations {
             };
         };
     };
-    view_3: {
+    view_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -38164,7 +38311,7 @@ export interface operations {
             };
         };
     };
-    view_4: {
+    view_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -38578,7 +38725,7 @@ export interface operations {
             };
         };
     };
-    link: {
+    link_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -40568,7 +40715,7 @@ export interface operations {
             };
         };
     };
-    open: {
+    open_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -40623,7 +40770,7 @@ export interface operations {
             };
         };
     };
-    open_1: {
+    open_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -40678,7 +40825,7 @@ export interface operations {
             };
         };
     };
-    open_2: {
+    open_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -40731,7 +40878,7 @@ export interface operations {
             };
         };
     };
-    open_3: {
+    open_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -40786,7 +40933,7 @@ export interface operations {
             };
         };
     };
-    open_4: {
+    open_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -41032,7 +41179,7 @@ export interface operations {
             };
         };
     };
-    link_1: {
+    link_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -41527,7 +41674,7 @@ export interface operations {
             };
         };
     };
-    view_5: {
+    view_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -43535,7 +43682,7 @@ export interface operations {
             };
         };
     };
-    link_2: {
+    link_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -45271,7 +45418,7 @@ export interface operations {
             };
         };
     };
-    link_3: {
+    link_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -46240,7 +46387,7 @@ export interface operations {
             };
         };
     };
-    link_4: {
+    link_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -46589,7 +46736,7 @@ export interface operations {
             };
         };
     };
-    view_6: {
+    view_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -49311,7 +49458,7 @@ export interface operations {
             };
         };
     };
-    open_5: {
+    open_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -49364,7 +49511,7 @@ export interface operations {
             };
         };
     };
-    link_5: {
+    link_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -52900,7 +53047,7 @@ export interface operations {
             };
         };
     };
-    link_6: {
+    link_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -53238,7 +53385,7 @@ export interface operations {
             };
         };
     };
-    view_7: {
+    view_8: {
         parameters: {
             query: {
                 month: string;
@@ -53825,7 +53972,7 @@ export interface operations {
             };
         };
     };
-    open_6: {
+    open_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -56113,7 +56260,7 @@ export interface operations {
             };
         };
     };
-    view_8: {
+    view_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -57825,7 +57972,7 @@ export interface operations {
             };
         };
     };
-    link_7: {
+    link_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -58038,7 +58185,7 @@ export interface operations {
             };
         };
     };
-    view_9: {
+    view_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -58295,7 +58442,7 @@ export interface operations {
             };
         };
     };
-    view_10: {
+    view_11: {
         parameters: {
             query?: never;
             header?: never;
@@ -58315,7 +58462,7 @@ export interface operations {
             };
         };
     };
-    view_11: {
+    view_12: {
         parameters: {
             query?: never;
             header?: never;
@@ -58358,7 +58505,7 @@ export interface operations {
             };
         };
     };
-    view_12: {
+    view_13: {
         parameters: {
             query?: never;
             header?: never;
@@ -58550,7 +58697,7 @@ export interface operations {
             };
         };
     };
-    view_13: {
+    view_14: {
         parameters: {
             query?: never;
             header?: never;
@@ -59123,6 +59270,26 @@ export interface operations {
             };
         };
     };
+    summary_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyClinicsSummaryView"];
+                };
+            };
+        };
+    };
     agenda: {
         parameters: {
             query: {
@@ -59146,7 +59313,7 @@ export interface operations {
             };
         };
     };
-    summary_1: {
+    summary_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -59448,7 +59615,7 @@ export interface operations {
             };
         };
     };
-    view_14: {
+    view_15: {
         parameters: {
             query: {
                 month: string;
@@ -59535,7 +59702,7 @@ export interface operations {
             };
         };
     };
-    summary_2: {
+    summary_3: {
         parameters: {
             query?: never;
             header?: never;
@@ -59793,7 +59960,7 @@ export interface operations {
             };
         };
     };
-    summary_3: {
+    summary_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -60094,7 +60261,7 @@ export interface operations {
             };
         };
     };
-    view_15: {
+    view_16: {
         parameters: {
             query?: never;
             header?: never;
@@ -60828,7 +60995,7 @@ export interface operations {
             };
         };
     };
-    view_16: {
+    view_17: {
         parameters: {
             query?: never;
             header?: never;

@@ -9,6 +9,7 @@ import { Loading } from '../layout/Loading'
 import { NewPasswordFields } from '../layout/PasswordFields'
 import { LOGO_BIG } from '../lib/logo'
 import { passwordProblem } from '../lib/password'
+import { INVITE_KEY } from './joinHere'
 
 type Done = { fullName: string; roleText: string }
 
@@ -57,6 +58,10 @@ export function InvitePage() {
           <button type="button" className="link invite-phone-link" onClick={() => setByPhone(true)}>
             {tg ? 'Нет Telegram? Зарегистрироваться по номеру телефона' : 'Зарегистрироваться по номеру телефона'}</button>
         ) : <Register token={token} onDone={setDone} />}
+        {!byPhone && (
+          <p className="hint small">Уже работаете в Tish в другой клинике? <a href="/#/me/clinics" onClick={() => sessionStorage.setItem(INVITE_KEY, token)}>Подключить
+            эту к своему входу</a></p>
+        )}
         <p className="hint small">Ссылка работает один раз и 24 часа.</p>
       </>
     )

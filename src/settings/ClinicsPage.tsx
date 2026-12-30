@@ -1,11 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { ask } from '../lib/confirm'
 import { addDays, dayTitle, dateOf, timeOf, todayIn } from '../lib/time'
 import { Loading } from '../layout/Loading'
 import { MY_CLINICS_KEY, switchClinic, useMyClinics } from '../layout/myClinics'
+import { INVITE_KEY } from '../invite/joinHere'
+import { Branches } from './Branches'
 import { SubHeader } from './SubHeader'
 import './clinics.css'
 
@@ -17,9 +19,10 @@ type Item = Schemas['MyClinicsAgendaItem']
 export const AGENDA_DAYS = 7
 
 /**
- * «Я → Мои клиники» (ADR 0017 бэкенда): врач работает в нескольких клиниках Tish одним входом. Здесь — его клиники и
- * переход между ними, «Мои приёмы во всех клиниках» (только свои приёмы: время, пациент, клиника, пересечения) и
- * «Подключить клинику» по ссылке-приглашению врача от руководителя той клиники.
+ * «Я → Мои клиники» (ADR 0017 и 0021 бэкенда): сотрудник работает в нескольких клиниках Tish одним входом. Здесь — его
+ * клиники и переход между ними, руководителю — сводка по всем его клиникам и филиалы ({@link Branches}), врачу — «Мои
+ * приёмы во всех клиниках» (только свои: время, пациент, клиника, пересечения) и «Подключить клинику» по
+ * ссылке-приглашению от руководителя той клиники.
  */
 export function ClinicsPage({ me, onBack }: { me: Me; onBack: () => void }) {
   const clinics = useMyClinics(me)
@@ -29,7 +32,8 @@ export function ClinicsPage({ me, onBack }: { me: Me; onBack: () => void }) {
       {clinics.isPending ? <Loading /> : clinics.error ? <p className="error">{clinics.error.message}</p> : (
         <div className="my-clinics">
           <ClinicList places={clinics.data.clinics} />
-          {clinics.data.clinics.length > 1 && <Agenda places={clinics.data.clinics} />}
+          {me.admin && <Branches doctor={me.doctorId != null} />}
+          {clinics.data.clinics.length > 1 && clinics.data.clinics.some((c) => c.doctor) && <Agenda places={clinics.data.clinics} />}
           {clinics.data.canJoin && <JoinClinic single={clinics.data.clinics.length <= 1} />}
         </div>
       )}
@@ -40,6 +44,13 @@ export function ClinicsPage({ me, onBack }: { me: Me; onBack: () => void }) {
 /** Индекс клиники для цвета метки: одна и та же клиника — один цвет на всех экранах. */
 function toneOf(places: Place[], clinicId: number): number {
   return Math.max(0, places.findIndex((p) => p.clinicId === clinicId)) % 4
+}
+
+const ROLE: Record<string, string> = { ADMIN: 'руководитель', RECEPTION: 'регистратура', ASSISTANT: 'ассистент' }
+
+/** Кем человек работает в клинике: «руководитель, врач». */
+function roleHere(p: Place): string {
+  return [p.role && ROLE[p.role], p.doctor && 'врач'].filter(Boolean).join(', ')
 }
 
 function ClinicList({ places }: { places: Place[] }) {
@@ -59,7 +70,7 @@ function ClinicList({ places }: { places: Place[] }) {
             <span className="clinic-dot" data-tone={toneOf(places, p.clinicId)} aria-hidden="true" />
             <span className="my-clinic-text">
               <strong>{p.clinicName}</strong>
-              <span className="hint">{p.home ? 'своя клиника' : 'подключена по приглашению'}</span>
+              <span className="hint">{roleHere(p)}</span>
             </span>
             {p.current
               ? <span className="my-clinic-now">Вы здесь</span>
@@ -67,7 +78,7 @@ function ClinicList({ places }: { places: Place[] }) {
             {!p.home && (
               <button type="button" className="btn ghost danger-text" disabled={leave.isPending || p.current}
                 title={p.current ? 'Сначала перейдите в другую клинику' : undefined}
-                onClick={() => void ask(`Выйти из клиники «${p.clinicName}»? Ваши приёмы и записи останутся клинике, но входить в неё вы больше не сможете — только по новому приглашению.`)
+                onClick={() => void ask(`Выйти из клиники «${p.clinicName}»? Приёмы и записи останутся клинике, но входить в неё вы больше не сможете — только по новому приглашению.`)
                   .then((ok) => ok && leave.mutate(p.clinicId))}>Выйти</button>
             )}
           </li>
@@ -129,7 +140,10 @@ function AgendaRow({ item: i, tone }: { item: Item; tone: number }) {
   )
 }
 
-/** «Подключить клинику»: вставить ссылку-приглашение врача → кто приглашает → «Подключить» (это и есть согласие врача). */
+/**
+ * «Подключить клинику»: вставить ссылку-приглашение → кто и кем приглашает → «Подключить» (это и есть согласие человека).
+ * Пришёл со страницы приглашения («Уже работаете в Tish?») — ссылка подставлена и проверена сама.
+ */
 function JoinClinic({ single }: { single: boolean }) {
   const client = useQueryClient()
   const [link, setLink] = useState('')
@@ -141,18 +155,27 @@ function JoinClinic({ single }: { single: boolean }) {
     onSuccess: () => { setLink(''); preview.reset(); void client.invalidateQueries({ queryKey: MY_CLINICS_KEY }) },
   })
   const error = preview.error ?? join.error
+  const { mutate: check } = preview
+  useEffect(() => {
+    const code = sessionStorage.getItem(INVITE_KEY)
+    if (!code) return
+    sessionStorage.removeItem(INVITE_KEY)
+    check(code)
+  }, [check])
+  // Код в адресе страницы приглашения уже есть, поле пустое — подключаем то, что проверили
+  const checked = preview.variables ?? link
   return (
     <div className="card-block">
       <h2>Подключить клинику</h2>
-      <p className="hint">{single ? 'Работаете ещё в одной клинике на Tish? ' : ''}Попросите её руководителя прислать ссылку-приглашение врача
-        («Врачи» → карточка врача → «Пригласить по ссылке») и вставьте её сюда. В Telegram проще: откройте ссылку — бот спросит «Подключить клинику?».</p>
+      <p className="hint">{single ? 'Работаете ещё в одной клинике на Tish? ' : ''}Попросите её руководителя прислать ссылку-приглашение
+        («Настройки → Персонал») и вставьте её сюда. В Telegram проще: откройте ссылку — бот спросит «Подключить клинику?».</p>
       {join.isSuccess && <p className="tone-ok" role="status">Клиника «{join.data.clinicName}» подключена — перейти в неё можно выше.</p>}
       {preview.data ? (
         <div className="my-clinics-offer">
-          <p>Клиника <strong>«{preview.data.clinicName}»</strong> приглашает вас врачом ({preview.data.doctorName}). Подключить её к вашему входу?
+          <p>Клиника <strong>«{preview.data.clinicName}»</strong> приглашает вас {preview.data.as} ({preview.data.doctorName}). Подключить её к вашему входу?
             Пациенты и данные клиник не смешиваются.</p>
           <div className="actions">
-            <button type="button" className="btn primary" disabled={join.isPending} onClick={() => join.mutate(link)}>✅ Подключить</button>
+            <button type="button" className="btn primary" disabled={join.isPending} onClick={() => join.mutate(checked)}>✅ Подключить</button>
             <button type="button" className="btn ghost" onClick={() => preview.reset()}>Отмена</button>
           </div>
         </div>

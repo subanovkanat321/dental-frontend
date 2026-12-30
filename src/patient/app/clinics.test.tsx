@@ -49,6 +49,28 @@ test('«Записаться» в другую клинику: сначала о
   await waitFor(() => expect(screen.getAllByText('Улыбка Б').length).toBeGreaterThan(0))
 })
 
+test('у клиники есть филиал — запись начинается с «В какой филиал записаться?»', async () => {
+  let chosen: number | undefined
+  const own = patientMe({ patientLogin: true }).clinic!
+  patientServer({ me: () => patientMe({ patientLogin: true, ...(chosen === 2
+    ? { clinic: { ...own, name: 'Улыбка — Джал', brandName: 'Улыбка — Джал', address: 'Токомбаева 1' }, branches: [{ id: 1, name: 'Стоматология «Тест»', code: 'aaa' }] }
+    : { branches: [{ id: 2, name: 'Улыбка — Джал', code: 'bbb', address: 'Токомбаева 1' }] }) }) })
+  server.use(
+    http.get('*/api/patient/free-days', () => HttpResponse.json([])),
+    http.put('*/api/patient/clinic', async ({ request }) => {
+      chosen = ((await request.json()) as Schemas['PatientBookingControllerClinicChoice']).clinicId
+      return new HttpResponse(null, { status: 204 })
+    }),
+  )
+  openAt('/me#/book')
+  renderApp()
+  const branches = await screen.findByRole('group', { name: 'В какой филиал записаться?' })
+  expect(within(branches).getByRole('radio', { name: /Стоматология «Тест»/ })).toBeChecked()
+  await userEvent.click(within(branches).getByRole('radio', { name: /Улыбка — Джал/ }))
+  await waitFor(() => expect(screen.getByRole('radio', { name: /Улыбка — Джал/ })).toBeChecked())
+  expect(chosen).toBe(2)
+})
+
 test('«Найти врача» — поиск внутри приложения, а не каталог в браузере', async () => {
   inTelegram()
   const opened = vi.spyOn(window, 'open').mockImplementation(() => null)

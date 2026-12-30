@@ -60,6 +60,8 @@ test('приглашение: главное — «Открыть в Telegram»,
   expect(sent[0]).toEqual({ path: 'view', body: { token: 'join_abc123' }, header: '1' })
   // Форма — только по нажатию на ссылку
   expect(screen.queryByRole('form', { name: 'Регистрация по номеру' })).not.toBeInTheDocument()
+  // Уже работает в Tish — подключает эту клинику к своему входу в «Мои клиники»
+  expect(screen.getByRole('link', { name: /Подключить/ })).toHaveAttribute('href', '/#/me/clinics')
   await user.click(screen.getByRole('button', { name: 'Нет Telegram? Зарегистрироваться по номеру телефона' }))
   const form = screen.getByRole('form', { name: 'Регистрация по номеру' })
   // Кода из SMS нет (убран 2026-11-27): номер и пароль сразу

@@ -479,6 +479,8 @@ test('карточка сотрудника по номеру: телефон м
     { telegramId: 111, fullName: 'Айгерим', role: 'ADMIN', me: true, doctor: true, phoneOnly: false },
     { telegramId: 5001, fullName: 'Бермет', role: 'RECEPTION', doctor: false, phoneOnly: false, phone: '+996700000041', me: false },
     { telegramId: -1000000000000001, fullName: 'Нурия', role: 'RECEPTION', doctor: false, phoneOnly: true, phone: '+996700000011', me: false },
+    // Место регистратора из другого филиала (ADR 0021 бэкенда): вход общий
+    { telegramId: -3000000000000007, fullName: 'Жибек', role: 'RECEPTION', doctor: false, phoneOnly: true, me: false },
   ]
   server.use(
     http.get('*/api/patient/me', () => HttpResponse.json(me)),
@@ -515,6 +517,12 @@ test('карточка сотрудника по номеру: телефон м
   await userEvent.click(within(card).getByRole('button', { name: 'Подсказка: Телефон' }))
   expect(card).toHaveTextContent('Номер для входа сотрудник указывает сам')
   expect(within(card).queryByRole('button', { name: 'Изменить' })).not.toBeInTheDocument()
+  expect(within(card).queryByRole('button', { name: 'Логин и пароль' })).not.toBeInTheDocument()
+
+  // Работает и в другой клинике одним входом: номер, Telegram и пароль руководитель этой клиники не меняет
+  await user.click(within(table).getByRole('button', { name: 'Жибек' }))
+  card = await screen.findByRole('complementary', { name: 'Сотрудник' })
+  await waitForSlow(() => expect(card).toHaveTextContent('✓ Входит своим входом Tish (работает и в другой клинике)'))
   expect(within(card).queryByRole('button', { name: 'Логин и пароль' })).not.toBeInTheDocument()
 
   await user.click(within(table).getByRole('button', { name: 'Нурия' }))

@@ -2,7 +2,7 @@
 const RU: Record<string, string> = {
   // Меню
   paMenu: 'Разделы', paHome: 'Главная', paVisits: 'Приёмы', paVisitsTab: 'Приёмы', paFamily: 'Семья', paTreatment: 'Лечение', paPapers: 'Оплаты и документы', paBonuses: 'Бонусы', paCare: 'Чистка зубов',
-  paClinics: 'Клиники и врачи', paProfile: 'Профиль', paMore: 'Ещё', paBook: 'Записаться', paBack: 'Назад',
+  paBranch: 'В какой филиал записаться?', paClinics: 'Клиники и врачи', paProfile: 'Профиль', paMore: 'Ещё', paBook: 'Записаться', paBack: 'Назад',
   paVisitsHint: 'Ближайшие и вся история', paFamilyHint: 'Приёмы детей и родителей', paTreatmentHint: 'План, зубы, брекеты, гарантии', paPapersHint: 'Квитанции, снимки, назначения',
   paBonusesHint: 'Карта бонусов и «Приведи друга»', paCareHint: 'Таймер на 2 минуты и серия дней', paClinicsHint: 'Контакты, врачи, новости, вопрос клиникам', paProfileHint: 'Имя, язык, оформление, уведомления',
   paMyCabinet: 'Мой кабинет',
@@ -50,7 +50,7 @@ const RU: Record<string, string> = {
 
 const KY: Record<string, string> = {
   paMenu: 'Бөлүмдөр', paHome: 'Башкы бет', paVisits: 'Кабыл алуулар', paVisitsTab: 'Кабылдоо', paFamily: 'Үй-бүлө', paTreatment: 'Дарылоо', paPapers: 'Төлөмдөр жана документтер', paBonuses: 'Бонустар', paCare: 'Тиш тазалоо',
-  paClinics: 'Клиникалар жана дарыгерлер', paProfile: 'Профиль', paMore: 'Дагы', paBook: 'Жазылуу', paBack: 'Артка',
+  paBranch: 'Кайсы филиалга жазыласыз?', paClinics: 'Клиникалар жана дарыгерлер', paProfile: 'Профиль', paMore: 'Дагы', paBook: 'Жазылуу', paBack: 'Артка',
   paVisitsHint: 'Жакынкылары жана бүт тарыхы', paFamilyHint: 'Балдардын жана ата-эненин кабыл алуулары', paTreatmentHint: 'План, тиштер, брекеттер, кепилдиктер', paPapersHint: 'Дүмүрчөктөр, сүрөттөр, дайындоолор',
   paBonusesHint: 'Бонус картасы жана «Досуңду чакыр»', paCareHint: '2 мүнөттүк таймер жана күндөр сериясы', paClinicsHint: 'Байланыштар, дарыгерлер, жаңылыктар, клиникаларга суроо', paProfileHint: 'Аты-жөнү, тил, көрүнүш, билдирмелер',
   paMyCabinet: 'Менин кабинетим',

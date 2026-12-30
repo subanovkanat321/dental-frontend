@@ -14,7 +14,7 @@ import { RolesEditor } from './RolesEditor'
 import { useRefreshStaff } from './staffRoles'
 import { HoursLink } from './HoursLink'
 import { ChangeTelegram } from './TelegramChange'
-import { phoneText, ROLE_TEXT } from './texts'
+import { isSeatLogin, phoneText, ROLE_TEXT } from './texts'
 
 type Me = Schemas['BookingViewsMe']
 type Member = Schemas['StaffMembersMemberView']
@@ -41,6 +41,7 @@ export function MemberPanel({ me, member: m, hiddenDoctor, onClose }: { me: Me; 
       }
     },
   })
+  const seat = isSeatLogin(m.telegramId)
   return (
     <aside className="panel" aria-label="Сотрудник">
       <header className="panel-head">
@@ -60,12 +61,13 @@ export function MemberPanel({ me, member: m, hiddenDoctor, onClose }: { me: Me; 
 
       <section className="doctor-group" aria-label="Вход">
         <h3 className="group-title">Вход</h3>
-        <p className="tone-ok">{m.phoneOnly ? '✓ Входит по номеру (без Telegram)' : '✓ Telegram привязан'}</p>
-        <StaffPhone telegramId={m.telegramId} phone={m.phone} phoneOnly={m.phoneOnly} name={name} />
+        <p className="tone-ok">{seat ? '✓ Входит своим входом Tish (работает и в другой клинике)' : m.phoneOnly ? '✓ Входит по номеру (без Telegram)' : '✓ Telegram привязан'}</p>
+        {/* Вход общий на все клиники человека (ADR 0017, 0021 бэкенда): номер, Telegram и пароль меняет он сам */}
+        {!seat && <StaffPhone telegramId={m.telegramId} phone={m.phone} phoneOnly={m.phoneOnly} name={name} />}
         {/* Новый аккаунт Telegram для работы — ссылка сотруднику (себе — в «Моём профиле») */}
         {!m.phoneOnly && !m.me && <ChangeTelegram telegramId={m.telegramId} name={name} phone={m.phone} />}
         {/* Вход по номеру без Telegram: временный пароль даёт руководитель (себе — нет: свой меняют в «Моём профиле») */}
-        {m.phoneOnly && !m.me && <TemporaryPassword telegramId={m.telegramId} name={name} />}
+        {m.phoneOnly && !m.me && !seat && <TemporaryPassword telegramId={m.telegramId} name={name} />}
       </section>
 
       {/* Неделя и смены на даты — в «Рабочем времени → График»; здесь строка-ссылка туда */}

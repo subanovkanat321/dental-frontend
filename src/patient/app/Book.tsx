@@ -8,7 +8,7 @@ import { AskTime } from './AskTime'
 import { nextBraces } from './attention'
 import { AttentionList } from './AttentionList'
 import { BookContacts } from './BookContacts'
-import { ClinicContactCard, ClinicSwitch, Support } from './Clinics'
+import { BranchPicker, ClinicContactCard, ClinicSwitch, Support } from './Clinics'
 import { useInClinic, useSmile } from './data'
 import { callText, daysOf, errorText, type Ctx } from './model'
 import { WIDE } from './nav'
@@ -38,6 +38,8 @@ export function Book({ ctx, doctorId, serviceId, preset, forName, only = false }
   const head = (
     <>
       <PaHead title={t('bookTitle')} sub={doctors.length > 1 ? t('pickDoctorSub') : t('pickServiceSub')} actions={<ClinicSwitch ctx={ctx} />} />
+      {/* Пришёл к своему врачу или на найденное окно — филиал уже выбран */}
+      {doctorId == null && !preset && <BranchPicker ctx={ctx} />}
       {one && (
         <div className="pa-card pa-doctor is-line">
           <PaAvatar name={one.fullName} photoUrl={one.photoUrl} />
