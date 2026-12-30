@@ -134,8 +134,8 @@ test('врач: окно «Зубы в 3D» — легенда с числом �
   await user.click(within(card).getByRole('button', { name: 'Открыть на карте' }))
   expect(onTooth).toHaveBeenCalledWith(36)
 
-  await user.click(screen.getByRole('button', { name: 'Корни и каналы' }))
-  expect(screen.getByRole('button', { name: 'Корни и каналы' })).toHaveAttribute('aria-pressed', 'true')
+  await user.click(screen.getByRole('button', { name: 'Корни' }))
+  expect(screen.getByRole('button', { name: 'Корни' })).toHaveAttribute('aria-pressed', 'true')
   await user.click(screen.getByRole('button', { name: 'Закрыть' }))
   expect(onClose).toHaveBeenCalled()
 })

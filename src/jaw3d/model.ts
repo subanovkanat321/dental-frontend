@@ -96,14 +96,14 @@ export interface Jaw3dTexts {
 export const JAW3D_TEXTS: Record<JawLang, Jaw3dTexts> = {
   ru: {
     layers: 'Что показать на модели',
-    close: 'Закрыть', roots: 'Корни и каналы',
+    close: 'Закрыть', roots: 'Корни',
     hint: 'Поверните пальцем, нажмите зуб', pick: 'Нажмите зуб на модели — здесь появится, что на нём',
     loading: 'Строим 3D-модель…', noGl: '3D на этом устройстве не открывается — ниже те же зубы списком.', legend: 'Цвета зубов',
     jaws: 'Какую челюсть показать', upper: 'Верх', both: 'Обе', lower: 'Низ', mouth: 'Открыть рот',
   },
   ky: {
     layers: 'Моделде эмнени көрсөтүү',
-    close: 'Жабуу', roots: 'Тамыр, каналдар',
+    close: 'Жабуу', roots: 'Тамырлар',
     hint: 'Манжаңыз менен буруңуз, тишти басыңыз', pick: 'Моделдеги тишти басыңыз — бул жерде анда эмне бар экени чыгат',
     loading: '3D-модель түзүлүүдө…', noGl: 'Бул түзмөктө 3D ачылбайт — төмөндө ошол эле тиштер тизме менен.', legend: 'Тиштердин түстөрү',
     jaws: 'Кайсы жаакты көрсөтүү', upper: 'Үстүнкү', both: 'Экөө', lower: 'Астынкы', mouth: 'Оозду ачуу',
@@ -176,6 +176,7 @@ export function jawPaint(slots: ReadonlyMap<number, JawSlot>, layer: JawLayer = 
   return new Map([...slots].map(([slot, s]) => {
     const paint: JawPaint = { ...JAW_PAINT[s.look], canals: s.canals }
     if (s.primary) paint.primary = true
+    if (layer === 'canals' && s.canals) paint.glass = true
     if (layer !== 'all' && s.look !== 'missing' && !inLayer(s, layer)) paint.faded = true
     // Слой «Пародонт»: карман 4–5 мм — янтарный зуб, 6 мм и глубже — красный; остальные приглушены
     if (layer === 'perio' && (s.perioMm ?? 0) >= PERIO_PROBLEM_MM) paint.color = (s.perioMm ?? 0) >= 6 ? '#D3301F' : '#E3A21A'

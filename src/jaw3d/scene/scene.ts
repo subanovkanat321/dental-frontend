@@ -21,7 +21,7 @@ export interface EvenJaw {
   setSelected(slot: number | null): void
   /** Насколько открыт рот, 0…1. */
   setOpen(open: number): void
-  /** Десна прозрачная, внутри корни и каналы. */
+  /** Десна прозрачная — видны корни. Зубы плотные (владелец 2026-12-30); стеклянные только леченые в слое «Каналы» (paint.glass). */
   setRoots(on: boolean): void
   setLook(look: JawLook): void
   dispose(): void
@@ -107,8 +107,8 @@ export async function createEvenJaw(canvas: HTMLCanvasElement, cb: Callbacks): P
   const mats = new Map<string, THREE.MeshPhysicalMaterial>()
   const matOf = (p: JawPaint | undefined, picked: boolean) => {
     const white = !p || p.faded || p.color.toLowerCase() === '#ffffff'
-    const color = white ? (picked ? SELECTED : '#ffffff') : p.color, faded = Boolean(p?.faded) && !picked
-    const key = `${p?.implant ? 1 : 0}|${color}|${p?.metal && !faded ? 1 : 0}|${faded ? 1 : 0}|${picked ? 1 : 0}`
+    const color = white ? (picked ? SELECTED : '#ffffff') : p.color, faded = Boolean(p?.faded) && !picked, glassy = roots && Boolean(p?.glass)
+    const key = `${p?.implant ? 1 : 0}|${color}|${p?.metal && !faded ? 1 : 0}|${faded ? 1 : 0}|${picked ? 1 : 0}|${glassy ? 1 : 0}`
     let mat = mats.get(key)
     if (!mat) {
       mat = makeEnamel(Boolean(p?.implant))
@@ -118,10 +118,10 @@ export async function createEvenJaw(canvas: HTMLCanvasElement, cb: Callbacks): P
       mat.userData.faded = faded
       mats.set(key, mat)
     }
-    const clear = roots || faded
+    const clear = glassy || faded
     if (mat.transparent !== clear) { mat.transparent = clear; mat.needsUpdate = true }
-    mat.opacity = faded ? 0.38 : roots ? 0.5 : 1
-    mat.depthWrite = !roots
+    mat.opacity = faded ? 0.38 : glassy ? 0.5 : 1
+    mat.depthWrite = !glassy
     return mat
   }
   const gumMat = keep(new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.42, clearcoat: 0.7, clearcoatRoughness: 0.25, sheen: 0.4, sheenColor: new THREE.Color('#ffb0bd') }))
@@ -204,7 +204,7 @@ export async function createEvenJaw(canvas: HTMLCanvasElement, cb: Callbacks): P
       if (p.screw) p.screw.visible = screw
       p.mesh.material = matOf(c, p.fdi === selected)
       // У молочных моляров форма другая — каналы постоянного зуба к ней не подходят
-      for (const tube of p.canals) tube.visible = roots && !c?.hidden && !c?.faded && !c?.metal && !(kid && kid.from !== p.fdi)
+      for (const tube of p.canals) tube.visible = roots && Boolean(c?.glass) && !c?.hidden && !c?.faded && !(kid && kid.from !== p.fdi)
     }
     wake()
   }

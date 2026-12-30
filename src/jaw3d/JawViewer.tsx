@@ -17,7 +17,7 @@ export default function JawViewer({ paint, selected, label, roots, open = 0.35, 
   selected: number | null
   /** Табличка у выбранного зуба: номер зуба на этом месте (у молочного свой), вид по карте и его цвет. */
   label: { number: string; text: string; color: string } | null
-  /** «Корни и каналы»: десна и зубы прозрачные, видны каналы. */
+  /** «Корни»: десна прозрачная, зубы плотные — видны корни. */
   roots: boolean
   /** Насколько открыт рот, 0…1. */
   open?: number
