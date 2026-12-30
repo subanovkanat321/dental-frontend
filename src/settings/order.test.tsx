@@ -92,11 +92,11 @@ test('«Привлечение пациентов»: вкладки «Откуд
   expect(screen.queryByRole('tab', { name: 'Промокоды' })).not.toBeInTheDocument()
 })
 
-test('«Написать в Tish» — одна страница; старый адрес «Помощь» сразу открывает чат с помощником', async () => {
+test('«Написать в поддержку» — одна страница; старый адрес «Помощь» сразу открывает чат с помощником', async () => {
   server.use(http.get('*/api/patient/me', () => HttpResponse.json(me)))
   openItem('help')
   renderApp()
-  expect(await screen.findByRole('heading', { name: 'Написать в Tish' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { name: 'Написать в поддержку' })).toBeInTheDocument()
   expect(window.location.hash).toBe('#/help/chat')
   expect(await screen.findByRole('complementary', { name: 'Помощь' })).toBeInTheDocument()
 })

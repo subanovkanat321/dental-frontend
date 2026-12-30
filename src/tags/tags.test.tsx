@@ -55,8 +55,11 @@ describe('«Настройки → Пациенты и скидки → Метк
     const tags = await screen.findByRole('list', { name: 'Метки клиники' })
     expect(within(tags).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
       expect.stringContaining('ВИП'), expect.stringContaining('Боится'), expect.stringContaining('Опаздывает')])
+    await userEvent.click(within(tags).getByRole('button', { name: 'Изменить метку ВИП' }))
     expect(within(tags).queryByRole('button', { name: 'Удалить метку ВИП' })).not.toBeInTheDocument()
+    await userEvent.click(within(tags).getByRole('button', { name: 'Отмена' }))
 
+    await userEvent.click(screen.getByRole('button', { name: '＋ Новая метка' }))
     const form = screen.getByRole('form', { name: 'Новая метка' })
     await userEvent.type(within(form).getByLabelText('Новая метка'), 'По рекомендации')
     await userEvent.click(within(form).getByRole('radio', { name: 'Зелёный' }))
@@ -70,6 +73,7 @@ describe('«Настройки → Пациенты и скидки → Метк
     await userEvent.click(within(edit).getByRole('button', { name: 'Сохранить' }))
     expect(await within(tags).findByText('Опаздывает часто')).toBeInTheDocument()
 
+    await userEvent.click(within(tags).getByRole('button', { name: 'Изменить метку Боится' }))
     await userEvent.click(within(tags).getByRole('button', { name: 'Удалить метку Боится' }))
     expect(await screen.findByText('Удалить метку «Боится»? Она снимется у всех пациентов (2 пац.).')).toBeInTheDocument()
     await userEvent.click(await screen.findByRole('button', { name: 'Удалить' }))
@@ -88,6 +92,7 @@ describe('«Настройки → Пациенты и скидки → Метк
     )
     renderApp()
     const tags = await screen.findByRole('list', { name: 'Метки клиники' })
+    await userEvent.click(within(tags).getByRole('button', { name: 'Изменить метку Опаздывает' }))
     await userEvent.click(within(tags).getByRole('button', { name: 'Удалить метку Опаздывает' }))
     expect(await screen.findByText('Удалить метку «Опаздывает»?')).toBeInTheDocument()
     expect(screen.queryByText(/ни у кого\)/)).not.toBeInTheDocument()
@@ -101,7 +106,8 @@ describe('«Настройки → Пациенты и скидки → Метк
       http.post('*/api/patient-tags', () => HttpResponse.json({ status: 422, detail: 'Проверьте поля', errors: [{ field: 'name', message: 'Такая метка уже есть' }] }, { status: 422 })),
     )
     const view = renderApp()
-    const form = await screen.findByRole('form', { name: 'Новая метка' })
+    await userEvent.click(await screen.findByRole('button', { name: '＋ Новая метка' }))
+    const form = screen.getByRole('form', { name: 'Новая метка' })
     await userEvent.type(within(form).getByLabelText('Новая метка'), 'боится')
     await userEvent.click(within(form).getByRole('button', { name: 'Добавить' }))
     expect(await within(form).findByRole('alert')).toHaveTextContent('Такая метка уже есть')
@@ -110,7 +116,7 @@ describe('«Настройки → Пациенты и скидки → Метк
     list = Array.from({ length: 16 }, (_, i) => ({ id: i + 1, name: `Метка ${i + 1}`, color: 'gray', position: i, patients: 0 }))
     renderApp()
     await screen.findByText('Метка 16')
-    expect(screen.queryByRole('form', { name: 'Новая метка' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '＋ Новая метка' })).not.toBeInTheDocument()
     expect(screen.getByText(/Это 16 меток/)).toBeInTheDocument()
   })
 })

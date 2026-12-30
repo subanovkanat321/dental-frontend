@@ -98,7 +98,7 @@ test('ошибка сервера (лимит) — текст ошибки по�
   expect(await within(panel).findByRole('alert')).toHaveTextContent('Сегодня вы уже задали 30 вопросов')
 })
 
-test('«Написать в Tish»: без дубля «Спросить помощника» — подсказка про Tish AI; строка обращения «Помощник: текст» нажимается целиком и открывает чат', async () => {
+test('«Написать в поддержку»: без дубля «Спросить помощника» — подсказка про Tish AI; строка обращения «Помощник: текст» нажимается целиком и открывает чат', async () => {
   server.use(
     http.get('*/api/support/chat', () => HttpResponse.json(INFO)),
     http.get('*/api/clinic', () => HttpResponse.json({})),

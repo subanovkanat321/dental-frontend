@@ -30,9 +30,10 @@ test('«Помощь» внизу меню (компьютер): список �
   // Карусели «Новости и советы» в «Помощи» больше нет (владелец 2026-12-18) — она в правой колонке расписания
   expect(within(menu).queryByRole('region', { name: 'Новости и советы' })).not.toBeInTheDocument()
   expect(within(menu).getAllByRole('button').map((b) => b.querySelector('.menu-title')?.textContent)).toEqual([
-    'Спросить помощника', 'Руководство', 'Написать в Tish', 'Конфиденциальность', 'Обучающие видео', 'Пройти тур ещё раз', 'Tish в Instagram',
+    'Написать в поддержку', 'Руководство', 'Конфиденциальность', 'Обучающие видео', 'Пройти тур ещё раз', 'Tish в Instagram',
   ])
-  await userEvent.click(within(menu).getByRole('button', { name: /^Спросить помощника/ }))
+  await userEvent.keyboard('{Escape}')
+  await userEvent.click(screen.getByRole('button', { name: 'Ассистент Tish' }))
   expect(screen.queryByRole('dialog', { name: 'Помощь' })).not.toBeInTheDocument()
   const chat = await screen.findByRole('complementary', { name: 'Помощь' })
   expect(await within(chat).findByText(/как что-то сделать в Tish/)).toBeInTheDocument()
@@ -118,7 +119,7 @@ test('телефон: «Ещё → Помощь» — страница «‹ П�
   expect(screen.queryByRole('region', { name: 'Ещё разделы' })).not.toBeInTheDocument()
   // У каждого пункта свой оттенок иконки (data-icon → --ico-*, crm.css) и линейный значок: без эмодзи 🎬 и ↗
   const items = within(page).getAllByRole('button').filter((b) => b.classList.contains('menu-item'))
-  expect(items.map((b) => b.getAttribute('data-icon'))).toEqual(['chat', 'guide', 'support', 'privacy', 'videos', 'tour', 'instagram'])
+  expect(items.map((b) => b.getAttribute('data-icon'))).toEqual(['support', 'guide', 'privacy', 'videos', 'tour', 'instagram'])
   for (const b of items) expect(b.querySelector('.menu-ico svg')).not.toBeNull()
   expect(page).not.toHaveTextContent(/🎬|↗/)
   expect(within(page).getByRole('button', { name: /^Tish в Instagram/ }).querySelector('.menu-out svg')).not.toBeNull()
@@ -133,10 +134,9 @@ test('телефон: «Ещё → Помощь» — страница «‹ П�
   await userEvent.click(await screen.findByRole('button', { name: 'Помощь — назад в «Ещё»' }))
   await waitFor(() => expect(window.location.hash).toBe('#/more'))
   expect(await screen.findByRole('region', { name: 'Ещё разделы' })).toBeInTheDocument()
-  // Чат «Спросить помощника» со страницы открывается поверх
+  // Помощника в «Помощи» нет: он — круглая кнопка посередине нижнего меню
   await userEvent.click(within(await screen.findByRole('region', { name: 'Ещё разделы' })).getByRole('button', { name: 'Помощь' }))
-  await userEvent.click(within(await screen.findByRole('region', { name: 'Помощь' })).getByRole('button', { name: /^Спросить помощника/ }))
-  expect(await screen.findByRole('complementary', { name: 'Помощь' })).toBeInTheDocument()
+  expect(within(await screen.findByRole('region', { name: 'Помощь' })).queryByRole('button', { name: /Спросить помощника|голосом$/ })).not.toBeInTheDocument()
 })
 
 test('«Помощь»: Telegram-группы врачей нет (её заменило «Сообщество»), последний пункт — Instagram', async () => {

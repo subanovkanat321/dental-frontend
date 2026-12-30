@@ -19,7 +19,6 @@ import { PlanSendSheet } from './PlanSend'
 import { ActSheet, MemoLangSwitch, MemoPaper, MemoSheet, ReceiptDocs, ReceiptSheet } from './VisitDocs'
 import { ReportEditor, ReportWriteMenu } from './VisitReport'
 import { errorText, useReportAccess, useReportDraft, VIA_TEXT } from './reportDraft'
-import { checklistKey } from '../schedule/checklistText'
 import './sendBundle.css'
 
 type Appointment = Schemas['AppointmentView']
@@ -231,8 +230,6 @@ export function SendBundle({ appointment: a, me, folded = false }: {
       void client.invalidateQueries({ queryKey: ['bundle-referral', id] })
       void client.invalidateQueries({ queryKey: ['plan-offers', a.patient.id] })
       void client.invalidateQueries({ queryKey: ['receipt', id] })
-      // «Рекомендации выданы» в чек-листе приёма отмечается по отправке — перечитать сразу, а не при следующем открытии
-      void client.invalidateQueries({ queryKey: checklistKey(id) })
     },
     onError: () => haptic('error'),
   })

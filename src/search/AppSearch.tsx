@@ -231,7 +231,7 @@ function SearchDialog({ me, phone, index, onClose, onPick, onPatient, onAllPatie
             <div className="app-search-empty-links">
               <button type="button" className="btn small" onClick={() => onPick(helpItem(index, 'm:help/guide'), q)} hidden={!index.some((i) => i.id === 'm:help/guide')}>Руководство</button>
               <button type="button" className="btn small" onClick={() => onPick(helpItem(index, 'a:chat'), q)} hidden={!index.some((i) => i.id === 'a:chat')}>Спросить помощника</button>
-              <button type="button" className="btn small" onClick={() => onPick(helpItem(index, 'm:help/support'), q)} hidden={!index.some((i) => i.id === 'm:help/support')}>Написать в Tish</button>
+              <button type="button" className="btn small" onClick={() => onPick(helpItem(index, 'm:help/support'), q)} hidden={!index.some((i) => i.id === 'm:help/support')}>Написать в поддержку</button>
             </div>
           </div>
         )}

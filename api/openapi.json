@@ -20948,6 +20948,40 @@
         }
       }
     },
+    "/api/patient-groups/greeting" : {
+      "get" : {
+        "tags" : [ "segment-controller" ],
+        "operationId" : "greeting",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HolidayGreetingView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "segment-controller" ],
+        "operationId" : "greet",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/HolidayGreetingView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patient-groups/count" : {
       "post" : {
         "tags" : [ "segment-controller" ],
@@ -25160,7 +25194,7 @@
     "/api/birthdays/{patientId}/greet" : {
       "post" : {
         "tags" : [ "birthday-controller" ],
-        "operationId" : "greet",
+        "operationId" : "greet_1",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -56229,6 +56263,46 @@
           }
         },
         "required" : [ "text" ]
+      },
+      "HolidayGreetingView" : {
+        "properties" : {
+          "available" : {
+            "type" : "boolean"
+          },
+          "patients" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "textKy" : {
+            "type" : "string"
+          },
+          "sentAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "total" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "sent" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "failed" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "running" : {
+            "type" : "boolean"
+          },
+          "auditText" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "available", "failed", "patients", "running", "sent", "total" ]
       },
       "SegmentServiceCount" : {
         "properties" : {

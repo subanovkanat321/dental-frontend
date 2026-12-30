@@ -1,0 +1,12 @@
+/* «🎄 Поздравьте пациентов с Новым годом» (NewYearGreeting): тонкая плашка над расписанием, раскрывается готовым текстом. */
+.ny-greet { margin: 0 0 10px; border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: var(--r-md); background: var(--card); }
+.ny-greet-head { display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 12px; }
+.ny-greet-icon { flex: none; font-size: 1.15rem; line-height: 1; }
+.ny-greet-text { flex: 1; min-width: 0; margin: 0; line-height: 1.35; }
+.ny-greet-text b { font-weight: 600; }
+.ny-greet-head .btn { flex: none; min-height: 44px; }
+.ny-greet-body { display: grid; gap: 10px; padding: 0 12px 12px; max-width: 640px; }
+.ny-greet-message { margin: 0; padding: 12px 14px; border-radius: var(--r-md); background: var(--bg); white-space: pre-line; line-height: 1.45; }
+.ny-greet-body summary { cursor: pointer; min-height: 32px; color: var(--hint); }
+@media (min-width: 761px) { .ny-greet-head { padding: 3px 6px 3px 12px; } .ny-greet-head .btn { min-height: 32px; } }
+@media (max-width: 760px) { .ny-greet-text .hint { display: block; font-size: .85rem; } .ny-greet-body .btn { width: 100%; } }
