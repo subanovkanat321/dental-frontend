@@ -54,6 +54,7 @@ test('видео — мимо service worker (плееру нужны куски
     return respondWith
   }
   expect(fetchEvent('/assets/kak-ustanovit-abc123.mp4')).not.toHaveBeenCalled()
+  expect(fetchEvent('/assets/kg-abc123.pmtiles')).not.toHaveBeenCalled()
   const js = fetchEvent('/assets/index-abc123.js')
   expect(js).toHaveBeenCalled()
   // Ответ из кэша не ждём: в поддельном self кэша нет — гасим отказ, чтобы он не всплыл после теста

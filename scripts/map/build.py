@@ -8,7 +8,8 @@
 
 Получаются два файла:
   src/site/map/kg.pmtiles — векторная карта: страна целиком (дороги, озёра, города), в городах — улицы, дома, парки;
-  houses.tsv.gz — точки домов для бэка: «город, названия улицы, дом:широта,долгота» (адрес клиники → точка на карте).
+  houses.tsv.gz — точки домов для бэка: «город, названия улицы, дом:широта,долгота» (адрес клиники → точка на карте);
+  «Бишкек+» — сёла вокруг города: свой «проспект Чуй» есть и в Лебединовке, и в Новопавловке.
 
 Данные © участники OpenStreetMap, лицензия ODbL: подпись на карте обязательна.
 """
@@ -23,7 +24,7 @@ import tempfile
 
 import osmium
 from shapely import wkb
-from shapely.geometry import box, mapping
+from shapely.geometry import Point, box, mapping
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 # Города с подробной картой: запад, юг, восток, север
@@ -65,6 +66,7 @@ class Reader(osmium.SimpleHandler):
         self.out, self.wkb = out, osmium.geom.WKBFactory()
         self.houses = collections.defaultdict(dict)
         self.aliases = collections.defaultdict(set)
+        self.limits = {}
 
     def put(self, layer, geom, props, low, high=14):
         self.out.write(json.dumps({'type': 'Feature', 'properties': props, 'geometry': mapping(geom),
@@ -76,7 +78,7 @@ class Reader(osmium.SimpleHandler):
         if city:
             for one in re.split(r'[;,]', number):
                 if one.strip():
-                    self.houses[city, street.strip()].setdefault(one.strip(), (round(lat, 5), round(lon, 5)))
+                    self.houses[city, street.strip()].setdefault(one.strip(), []).append((round(lat, 5), round(lon, 5)))
 
     def node(self, n):
         t = n.tags
@@ -116,8 +118,21 @@ class Reader(osmium.SimpleHandler):
                     if len(known) > 1:
                         self.aliases[city].add(frozenset(known))
 
+    def limit(self, a):
+        """Граница города: по ней отличаем его улицы от улиц соседних сёл с теми же названиями."""
+        name = re.sub(r'^(город|г\.) ', '', a.tags.get('name:ru') or a.tags.get('name') or '')
+        if name in BOXES:
+            try:
+                shape = wkb.loads(self.wkb.create_multipolygon(a), hex=True)
+            except BROKEN:
+                return
+            if shape.intersects(BOXES[name]) and (name not in self.limits or shape.area < self.limits[name].area):
+                self.limits[name] = shape
+
     def area(self, a):
         t = a.tags
+        if t.get('boundary') == 'administrative' or t.get('place') in ('city', 'town'):
+            return self.limit(a)
         building = 'building' in t
         if building or 'addr:housenumber' in t:
             try:
@@ -148,10 +163,16 @@ class Reader(osmium.SimpleHandler):
 
 def write_houses(reader, path):
     """Строка — улица: город, названия через |, дома «номер:широта,долгота» через пробел (5 знаков ≈ 1 м)."""
-    lines = []
-    for (city, street), homes in sorted(reader.houses.items()):
+    lines, streets = [], collections.defaultdict(dict)
+    for (city, street), homes in reader.houses.items():
+        limit = reader.limits.get(city)
+        for n, spots in homes.items():
+            for lat, lon in spots:
+                inside = limit is None or limit.contains(Point(lon, lat))
+                streets[city if inside else city + '+', street].setdefault(n, (lat, lon))
+    for (city, street), homes in sorted(streets.items()):
         known = {street}
-        for group in reader.aliases[city]:
+        for group in reader.aliases[city.rstrip('+')]:
             if street in group:
                 known |= group
         base = min(homes.values())
@@ -160,7 +181,8 @@ def write_houses(reader, path):
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, 'wb') as raw, gzip.GzipFile(filename='', mode='wb', fileobj=raw, mtime=0, compresslevel=9) as f:
         f.write(('\n'.join(lines) + '\n').encode())
-    print('дома:', sum(map(len, reader.houses.values())), 'улицы:', len(lines), 'КБ:', path.stat().st_size // 1024)
+    print('границы:', ', '.join(sorted(reader.limits)))
+    print('дома:', sum(map(len, streets.values())), 'улицы:', len(lines), 'КБ:', path.stat().st_size // 1024)
 
 
 def main():

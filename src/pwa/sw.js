@@ -51,6 +51,8 @@ self.addEventListener('fetch', (event) => {
   }
   // Видео — мимо service worker: плеер просит кусками (Range), а ответ из кэша целиком iPhone не проиграет
   if (url.pathname.endsWith('.mp4')) return
+  // Карта — тоже кусками: нужен не весь файл, а только видимое место
+  if (url.pathname.endsWith('.pmtiles')) return
   if (url.pathname.startsWith('/assets/')) {
     event.respondWith(cacheFirst(request, ASSETS_CACHE))
     return
