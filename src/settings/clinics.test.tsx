@@ -150,11 +150,11 @@ test('руководит двумя клиниками: сводка с итог
   expect(await screen.findByRole('switch', { name: 'Показывать пациентам как филиалы', checked: true })).toBeInTheDocument()
 })
 
-test('со страницы приглашения: ссылка проверяется сама и не остаётся в браузере', async () => {
+test('регистратор со страницы приглашения: ссылка проверяется сама и не остаётся в браузере', async () => {
   const bodies: unknown[] = []
   sessionStorage.setItem('tish.invite', 'staff_abc123')
   server.use(
-    http.get('*/api/patient/me', () => HttpResponse.json(me)),
+    http.get('*/api/patient/me', () => HttpResponse.json({ ...me, admin: false, reception: true, doctorId: undefined })),
     http.post('*/api/me/clinics/preview', async ({ request }) => {
       bodies.push(await request.json())
       return HttpResponse.json({ clinicName: 'Дент Плюс', doctorName: 'Айбек Тестов', as: 'регистратором' } satisfies Schemas['DoctorSeatControllerPreviewView'])
