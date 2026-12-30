@@ -318,7 +318,7 @@ export const server = setupServer(
   http.get('*/api/patient/bonuses', () => HttpResponse.json([] satisfies Schemas['CashbackBalance'][])),
   // Настройка бонусов клиники: по умолчанию «включено» — подсказка «🎁 Бонусы как в супермаркете» на «Главном» не мешает другим тестам
   http.get('*/api/clinic/cashback', () => HttpResponse.json({ enabled: true, earnPercent: 5, spendPercent: 30 } satisfies Schemas['CashbackSettings'])),
-  // «Пациенты → Запросы» (второе мнение): число новых запросов города — по умолчанию нет
+  // «Пациенты → Запросы» (запросы города): число новых запросов города — по умолчанию нет
   http.get('*/api/clinic/opinions/count', () => HttpResponse.json({ count: 0 } satisfies Schemas['OpinionsCount'])),
   // «Склад → Заказ»: число у подраздела, список, поставщики, цены материала
   http.get('*/api/purchases/count', () => HttpResponse.json({ count: 0 } satisfies Schemas['PurchaseViewsCount'])),

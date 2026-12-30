@@ -20,36 +20,38 @@ const OPINION_KINDS: Record<Kind, string> = {
   IMPLANT: '🔩 Имплант', CROWN: '👑 Коронка', BRACES: '😬 Брекеты', ROOT_CANAL: '🦷 Лечение каналов', EXTRACTION: '🦷 Удаление', OTHER: '💬 Другое',
 }
 
-function priceText(o: { priceFromSom: number; priceToSom?: number | null }): string {
+/** null — ответили словами, без цены */
+function priceText(o: { priceFromSom?: number | null; priceToSom?: number | null }): string | null {
+  if (o.priceFromSom == null) return null
   return o.priceToSom != null && o.priceToSom !== o.priceFromSom ? `${somText(o.priceFromSom)} – ${somText(o.priceToSom)}` : `от ${somText(o.priceFromSom)}`
 }
 
 const STATE: Record<string, [string, string]> = {
-  OPEN: ['Ждёт предложений', 'tone-wait'],
+  OPEN: ['Ждёт ответа', 'tone-wait'],
   CHOSEN_US: ['✅ Пациент выбрал вашу клинику', 'tone-ok'],
   CHOSEN_OTHER: ['Пациент выбрал другую клинику', ''],
   CLOSED: ['Запрос закрыт', ''],
 }
 
 /**
- * «Пациенты → Вопросы → Второе мнение» (до 2026-12-09 — вкладка «Запросы»; бэклог 2026-11-30, п. 8, бэкенд — модуль opinion, `/api/clinic/opinions`): пациенты Tish
- * вашего города просят второе мнение и цену. Видно, что нужно, город и фото — без имени и телефона: их пациент покажет,
- * когда выберет клинику и запишется (запись придёт с каналом «💬 Второе мнение»). Ответ — одно предложение на запрос:
- * цена от–до, срок, врач, комментарий. Закрыт запрос или выбрана другая клиника — описание и фото больше не видны.
+ * «Пациенты → Вопросы → Запросы города» (до 2026-12-30 — «Второе мнение»; бэклог 2026-11-30, п. 8, бэкенд — модуль opinion, `/api/clinic/opinions`): пациенты Tish
+ * вашего города спрашивают клиники. Видно, что нужно, город и фото — без имени и телефона: их пациент покажет,
+ * когда выберет клинику и запишется (запись придёт с каналом «💬 Запрос города»). Ответ — один на запрос:
+ * словами или ценой от–до (хотя бы одно, V599), срок и врач — по желанию. Закрыт запрос или выбрана другая клиника — описание и фото больше не видны.
  */
 export function OpinionsTab({ me }: { me: Me }) {
   const view = useQuery({ queryKey: KEY, queryFn: () => unwrap(api.GET('/api/clinic/opinions')) })
   const d = view.data
   return (
-    <section className="opinions" aria-label="Запросы на второе мнение">
+    <section className="opinions" aria-label="Запросы города">
       <p className="hint">
-        Пациенты Tish просят второе мнение и сравнивают цены. Видно, что нужно, город и фото — без имени и телефона. Ответьте
-        предложением: пациент сравнит и запишется к вам.
+        Пациенты Tish спрашивают клиники города: что делать, сколько стоит, как долго. Имени и телефона здесь нет. Ответьте
+        словами или ценой — пациент сравнит ответы и запишется.
       </p>
       {view.isPending && <Loading />}
       {view.error && <p className="error">{view.error.message}</p>}
       {d && !d.listed && <p className="hint" role="note">Клиника не показана в каталоге Tish — запросов пациентов здесь не будет.</p>}
-      {d && d.listed && !d.accepts && <p className="hint" role="note">Приём запросов выключен: «Настройки → Привлечение пациентов → Второе мнение».</p>}
+      {d && d.listed && !d.accepts && <p className="hint" role="note">Приём запросов выключен: «Настройки → Привлечение пациентов → Приём запросов».</p>}
       {d && d.listed && d.accepts && !d.city && <p className="hint" role="note">Укажите город в «Клиника → О клинике» — запросы приходят по городу.</p>}
       {d && (d.requests?.length ?? 0) === 0 && d.listed && d.accepts && d.city && (
         <EmptyState compact title="Запросов пока нет">Новый запрос из города {d.city} придёт руководителю и регистратуре в бот.</EmptyState>
@@ -79,15 +81,17 @@ function RequestCard({ r, me, canOffer }: { r: Request; me: Me; canOffer: boolea
       )}
       <p className="hint small">{r.offers ? `Ответили клиник: ${r.offers}` : 'Пока никто не ответил'}{r.state === 'OPEN' && r.expiresAt ? ` · открыт до ${shortDate(r.expiresAt)}` : ''}</p>
       {r.myOffer && (
-        <div className="opinion-mine" aria-label="Ваше предложение">
-          <strong>Ваше предложение: {priceText(r.myOffer)}</strong>
-          <span>⏱ {r.myOffer.duration}{r.myOffer.doctorName ? ` · 🧑‍⚕️ ${r.myOffer.doctorName}` : ''}</span>
+        <div className="opinion-mine" aria-label="Ваш ответ">
+          <strong>{['Ваш ответ', priceText(r.myOffer)].filter(Boolean).join(': ')}</strong>
+          {(r.myOffer.duration || r.myOffer.doctorName) && (
+            <span>{[r.myOffer.duration && `⏱ ${r.myOffer.duration}`, r.myOffer.doctorName && `🧑‍⚕️ ${r.myOffer.doctorName}`].filter(Boolean).join(' · ')}</span>
+          )}
           {r.myOffer.comment && <span className="hint">{r.myOffer.comment}</span>}
         </div>
       )}
       {r.state === 'OPEN' && !r.myOffer && canOffer && (answering
         ? <OfferForm r={r} me={me} onDone={() => setAnswering(false)} />
-        : <button type="button" className="btn primary" onClick={() => setAnswering(true)}>💬 Ответить предложением</button>)}
+        : <button type="button" className="btn primary" onClick={() => setAnswering(true)}>💬 Ответить</button>)}
     </article>
   )
 }
@@ -114,7 +118,7 @@ function OfferForm({ r, me, onDone }: { r: Request; me: Me; onDone: () => void }
   const send = useMutation<Schemas['OpinionsClinicView'], ApiError>({
     mutationFn: () => unwrap(api.POST('/api/clinic/opinions/{id}/offer', {
       params: { path: { id: r.id } },
-      body: { priceFromSom: Number(from) || undefined, priceToSom: to ? Number(to) : undefined, duration, comment: comment || undefined,
+      body: { priceFromSom: Number(from) || undefined, priceToSom: to ? Number(to) : undefined, duration: duration.trim() || undefined, comment: comment.trim() || undefined,
         doctorId: doctorId ?? undefined },
     })),
     onSuccess: (now) => {
@@ -123,14 +127,17 @@ function OfferForm({ r, me, onDone }: { r: Request; me: Me; onDone: () => void }
       onDone()
     },
   })
+  const empty = !comment.trim() && !from
   const error = send.error ? Object.values(send.error.fieldErrors)[0] ?? send.error.message : null
   return (
-    <form className="opinion-form" aria-label="Предложение пациенту" onSubmit={(e) => { e.preventDefault(); send.mutate() }}>
+    <form className="opinion-form" aria-label="Ответ пациенту" onSubmit={(e) => { e.preventDefault(); send.mutate() }}>
+      <label className="field"><span>Ответ пациенту</span><textarea rows={3} maxLength={1000} value={comment} placeholder="Что предлагаете, что входит, когда можно прийти"
+        onChange={(e) => setComment(e.target.value)} /></label>
       <div className="opinion-prices">
-        <label className="field"><span>Цена от, сом</span><input inputMode="numeric" value={from} onChange={(e) => setFrom(e.target.value.replace(/\D/g, ''))} required /></label>
+        <label className="field"><span>Цена от, сом</span><input inputMode="numeric" value={from} placeholder="необязательно" onChange={(e) => setFrom(e.target.value.replace(/\D/g, ''))} /></label>
         <label className="field"><span>до, сом</span><input inputMode="numeric" value={to} placeholder="необязательно" onChange={(e) => setTo(e.target.value.replace(/\D/g, ''))} /></label>
       </div>
-      <label className="field"><span>Срок лечения</span><input value={duration} maxLength={100} placeholder="2 визита, 3 месяца" onChange={(e) => setDuration(e.target.value)} required /></label>
+      <label className="field"><span>Срок лечения</span><input value={duration} maxLength={100} placeholder="необязательно: 2 визита, 3 месяца" onChange={(e) => setDuration(e.target.value)} /></label>
       {doctors.length > 0 && (
         <label className="field"><span>Врач</span>
           <Select aria-label="Врач" value={doctorId ?? ''} onChange={(e) => setDoctorId(e.target.value ? Number(e.target.value) : null)}>
@@ -139,12 +146,10 @@ function OfferForm({ r, me, onDone }: { r: Request; me: Me; onDone: () => void }
           </Select>
         </label>
       )}
-      <label className="field"><span>Комментарий</span><textarea rows={2} maxLength={1000} value={comment} placeholder="Что входит в цену, материалы, гарантия"
-        onChange={(e) => setComment(e.target.value)} /></label>
-      <p className="hint small">Предложение — одно на запрос, изменить его потом нельзя. Пациенту придёт сообщение в бот.</p>
+      <p className="hint small">Напишите ответ или укажите цену. Ответ — один на запрос, изменить его потом нельзя. Пациенту придёт сообщение в бот.</p>
       {error && <p className="error" role="alert">{error}</p>}
       <div className="opinion-actions">
-        <button type="submit" className="btn primary" disabled={send.isPending}>Отправить предложение</button>
+        <button type="submit" className="btn primary" disabled={send.isPending || empty}>Отправить ответ</button>
         <button type="button" className="btn" onClick={onDone}>Отмена</button>
       </div>
     </form>

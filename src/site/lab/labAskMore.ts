@@ -106,7 +106,7 @@ export function silent(text: string, client: OwnClient | undefined, { lang, own,
   const border = addDays(today, -30)
   const quiet = own.clients.filter((c) => c.open === 0 && (last(c) ?? '') < border).sort((a, b) => (last(b) ?? '').localeCompare(last(a) ?? ''))
   const name = (c: OwnClient) => { const day = last(c); return day ? t('since', { who: c.name, day: linkDayText(lang, day) }) : c.name }
-  return { say: quiet.length ? t('silent', { list: quiet.slice(0, 5).map(name).join(', ') }) : t('silentNone'), link: { href: '#/clinics', label: appText(lang)('clinics') } }
+  return { say: quiet.length ? t('longAgo', { list: quiet.slice(0, 5).map(name).join(', ') }) : t('longAgoNone'), link: { href: '#/clinics', label: appText(lang)('clinics') } }
 }
 
 /** «Телефон Улыбки», «позвони в Улыбку», «напиши Улыбке»: номер — здесь, звонок и WhatsApp — в карточке клиники. */

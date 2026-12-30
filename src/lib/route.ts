@@ -43,7 +43,7 @@ export const PLATFORM_MOVED: Record<string, string> = {
 export const PATIENTS_MOVED: Record<string, string> = {
   dropped: 'patients/comeback/dropped', groups: 'patients/comeback',
   // 2026-12-09 (владелец: «пройдись по вкладкам и расположи по смыслу», «убери дубли»): «Перезвонить» и старые «Обращения» —
-  // в «Задачи» (обращения сверху списка), «Запросы» — в «Вопросы» на «Второе мнение», «До и после» — в «Клинику»
+  // в «Задачи» (обращения сверху списка), «Запросы» — в «Вопросы» на «Запросы города», «До и после» — в «Клинику»
   calls: 'patients/tasks', leads: 'patients/tasks', opinions: 'patients/questions/opinions', beforeafter: 'clinic/beforeafter',
 }
 
@@ -208,14 +208,14 @@ export function setSettingsTabInHash(item: string, tab: string): void {
   window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}#/settings/${item}/${tab}`)
 }
 
-/** «Вопросы»: какие открыты — «Второе мнение» (#/patients/questions/opinions) или из бота (без третьего куска). */
+/** «Вопросы»: какие открыты — «Запросы города» (#/patients/questions/opinions) или из бота (без третьего куска). */
 export function questionsKindInHash(): 'opinions' | null {
   hashParts()
   const [name, item, kind] = window.location.hash.replace(/^#\/?/, '').split('/')
   return name === 'patients' && item === 'questions' && kind === 'opinions' ? 'opinions' : null
 }
 
-/** Переключили «Из бота / Второе мнение» — адрес заменой: обновили страницу — тот же список. */
+/** Переключили «Из бота / Запросы города» — адрес заменой: обновили страницу — тот же список. */
 export function setQuestionsKindInHash(kind: 'bot' | 'opinions'): void {
   const [name, item] = window.location.hash.replace(/^#\/?/, '').split('/')
   if (name !== 'patients' || (item && item !== 'questions')) return

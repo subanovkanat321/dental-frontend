@@ -82,7 +82,7 @@ test('старые адреса после переездов 2026-12-09 отк�
   expect(screenOf('patients/beforeafter')).toBe('s:clinic/beforeafter')
   // Сторож не пустой: убранной вкладки в меню нет
   expect(SCREENS.has(screenOf('patients/requests'))).toBe(false)
-  // «Второе мнение» — переключатель внутри «Вопросов» (третий кусок адреса), экран — «Вопросы»
+  // «Запросы города» — переключатель внутри «Вопросов» (третий кусок адреса), экран — «Вопросы»
   window.history.replaceState(null, '', '/#/patients/opinions')
   hashParts()
   expect(window.location.hash).toBe('#/patients/questions/opinions')

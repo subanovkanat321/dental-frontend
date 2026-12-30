@@ -37,7 +37,7 @@ type Found = Choice & { catalog?: Catalog }
 export type FindActions = {
   /** выбрать клинику на сервере и открыть запись в ней — с готовым временем или с первого шага */
   open: (clinicId: number, preset?: FindPreset) => Promise<void>
-  /** «💬 Второе мнение / сравнить цены» (п. 8); нет — кнопки нет */
+  /** «Спросить клиники города» (п. 8); нет — кнопки нет */
   opinion?: () => void
   errorText: (e: unknown) => string
 }

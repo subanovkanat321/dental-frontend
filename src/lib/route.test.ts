@@ -33,7 +33,7 @@ test.each([
   expect(window.history.length).toBe(length)
 })
 
-test('«Вопросы»: «Второе мнение» — третьим куском адреса; «Из бота» — без него', () => {
+test('«Вопросы»: «Запросы города» — третьим куском адреса; «Из бота» — без него', () => {
   window.history.replaceState(null, '', '/#/patients/opinions')
   expect(questionsKindInHash()).toBe('opinions')
   setQuestionsKindInHash('bot')

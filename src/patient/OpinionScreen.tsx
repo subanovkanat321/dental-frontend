@@ -31,15 +31,16 @@ export type OpinionActions = {
   errorText: (e: unknown) => string
 }
 
-/** «45 000 – 60 000 сом» или «от 45 000 сом». */
-function offerPrice(t: T, o: { priceFromSom: number; priceToSom?: number | null }): string {
+/** «45 000 – 60 000 сом» или «от 45 000 сом»; null — клиника ответила словами, без цены. */
+function offerPrice(t: T, o: { priceFromSom?: number | null; priceToSom?: number | null }): string | null {
+  if (o.priceFromSom == null) return null
   return o.priceToSom != null && o.priceToSom !== o.priceFromSom
     ? t('opRange', { from: som(o.priceFromSom), to: som(o.priceToSom) })
     : o.priceToSom === o.priceFromSom ? t('opPrice', { price: som(o.priceFromSom) }) : t('opFrom', { from: som(o.priceFromSom) })
 }
 
 /**
- * «💬 Второе мнение / сравнить цены» (бэклог 2026-11-30, п. 8, бэкенд — модуль opinion): новый запрос — что нужно,
+ * «Спросить клиники города» (бэклог 2026-11-30, п. 8, бэкенд — модуль opinion): новый запрос — что нужно,
  * подробности, город, до 3 фото (сжимаем здесь до JPEG 1600 px, сервер пересожмёт ещё раз и уберёт EXIF) и явное
  * согласие; ниже — свои запросы с предложениями клиник (дешёвые первыми) и «Записаться». Ничего не хранит в браузере:
  * описание и фото — медданные, только на сервер.

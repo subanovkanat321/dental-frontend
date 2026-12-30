@@ -56401,7 +56401,7 @@
             "type" : "boolean"
           }
         },
-        "required" : [ "chosen", "clinicId", "id", "priceFromSom" ]
+        "required" : [ "chosen", "clinicId", "id" ]
       },
       "OpinionsChosen" : {
         "properties" : {
@@ -58182,8 +58182,7 @@
             "type" : "string",
             "format" : "date-time"
           }
-        },
-        "required" : [ "priceFromSom" ]
+        }
       },
       "ClinicLogoControllerLogo" : {
         "properties" : {

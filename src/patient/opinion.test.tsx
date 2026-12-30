@@ -9,7 +9,7 @@ import { server } from '../test/server'
 import { waitForSlow } from '../test/wait'
 
 /**
- * «💬 Второе мнение / сравнить цены» в Mini App (п. 8): запрос только с согласием, фото — с собой в multipart, предложения
+ * «Спросить клиники города» в Mini App (п. 8): запрос только с согласием, фото — с собой в multipart, предложения
  * дешёвые первыми, «Записаться» — выбор клиники на сервере и запись к врачу из предложения; кыргызский. Всё вымышленное.
  */
 type Me = Schemas['BookingViewsMe']
@@ -47,6 +47,7 @@ const OPEN: View = {
       { id: 22, clinicId: 1, clinicName: 'Стоматология «Тест»', address: 'Бишкек, ул. Тестовая 1', priceFromSom: 45000, priceToSom: 60000,
         duration: '2 визита, 3 месяца', comment: 'Имплант и коронка под ключ', doctorId: 2, doctorName: 'Айгерим Садыкова',
         createdAt: '2026-11-30T07:00:00Z', chosen: false },
+      { id: 23, clinicId: 5, clinicName: 'Дент-Проба', comment: 'Сначала снимок, зуб можно сохранить', createdAt: '2026-11-30T08:00:00Z', chosen: false },
     ] }],
 }
 
@@ -80,7 +81,7 @@ test('из «Найти врача»: новый запрос — без сог�
   const { sent } = backend({ cities: ['Бишкек', 'Ош'], maxOpen: 2, requests: [] })
   const user = userEvent.setup()
   renderApp()
-  await user.click(await screen.findByRole('button', { name: /Второе мнение \/ сравнить цены/ }))
+  await user.click(await screen.findByRole('button', { name: /Спросить клиники города/ }))
   const form = await screen.findByRole('form', { name: 'Новый запрос' })
   await user.click(within(form).getByRole('button', { name: 'Брекеты' }))
   await user.click(within(form).getByRole('button', { name: 'Ош' }))
@@ -101,7 +102,7 @@ test('из «Найти врача»: новый запрос — без сог�
   expect(sent[0]!.get('consent')).toBe('true')
   expect(sent[0]!.get('details')).toBe('Кривые зубы снизу')
   expect(sent[0]!.getAll('photos')).toHaveLength(1)
-  expect(await screen.findByText('Запрос отправлен — предложения придут сообщением в бот')).toBeInTheDocument()
+  expect(await screen.findByText('Запрос отправлен — ответы придут сообщением в бот')).toBeInTheDocument()
   // Медданные — не в localStorage
   expect(JSON.stringify({ ...localStorage })).not.toContain('Кривые')
 })
@@ -112,14 +113,18 @@ test('предложения: дешёвое первым, «Записатьс�
   const { chosen } = backend(OPEN)
   const user = userEvent.setup()
   renderApp()
-  expect(await screen.findByRole('heading', { level: 1, name: 'Второе мнение' })).toBeInTheDocument()
-  const list = (await screen.findByText('Предложения клиник')).nextElementSibling as HTMLElement
+  expect(await screen.findByRole('heading', { level: 1, name: 'Спросить клиники города' })).toBeInTheDocument()
+  const list = (await screen.findByText('Ответы клиник')).nextElementSibling as HTMLElement
   const items = within(list).getAllByRole('listitem')
   expect(items[0]).toHaveTextContent('Ак-Тиш')
   expect(items[0]).toHaveTextContent(/от 38\s000 сом/)
   expect(items[1]).toHaveTextContent(/45\s000 – 60\s000 сом/)
   expect(items[1]).toHaveTextContent('Врач: Айгерим Садыкова')
-  expect(screen.queryByText('Ждём предложений от клиник — пришлём сообщение в бот.')).not.toBeInTheDocument()
+  // Ответили словами, без цены: спрашивают не только цену
+  expect(items[2]).toHaveTextContent('Дент-Проба')
+  expect(items[2]).toHaveTextContent('Сначала снимок, зуб можно сохранить')
+  expect(items[2]).not.toHaveTextContent('сом')
+  expect(screen.queryByText('Ждём ответов от клиник — пришлём сообщение в бот.')).not.toBeInTheDocument()
   // Под предложениями — чек-лист вопросов к клинике для импланта (свёрнут)
   await user.click(screen.getByText('✅ Что уточнить, когда сравниваете цены'))
   expect(screen.getByText('Входят ли в цену абатмент (формирователь) и коронка — или это только сам имплант')).toBeVisible()
@@ -135,7 +140,7 @@ test('кыргызча: экран и согласие на кыргызском
   backend({ ...OPEN, requests: [] })
   server.use(http.get('*/api/patient/me', () => HttpResponse.json(me({ lang: 'ky' }))))
   renderApp()
-  expect(await screen.findByRole('heading', { level: 1, name: 'Экинчи пикир' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { level: 1, name: 'Шаардагы клиникалардан суроо' })).toBeInTheDocument()
   expect(await screen.findByRole('checkbox', { name: /Суроомду өз шаарымдагы Tish клиникаларына көрсөтүү/ })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Тиш суруу' })).toBeInTheDocument()
 })

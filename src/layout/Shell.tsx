@@ -159,7 +159,7 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
   const labOverdue = useLabOverdue(Boolean(me.doctor))
   // Непрочитанное в «Сообществе» — серым числом (не дело, которое ждёт: просто новое у коллег)
   const communityUnread = useCommunityUnread(Boolean(me.doctor)).data?.unread ?? 0
-  // Запросы «Второе мнение» города без нашего ответа — красным у «Пациенты → Вопросы» (с 2026-12-09; раньше своя вкладка «Запросы»)
+  // «Запросы города» города без нашего ответа — красным у «Пациенты → Вопросы» (с 2026-12-09; раньше своя вкладка «Запросы»)
   const opinions = useOpinionCount(Boolean(me.doctor)).data?.count ?? 0
   // Кому перезвонить сегодня (обращения «Не записался») — красным у «Пациенты → Задачи» (с 2026-12-09; раньше вкладка «Перезвонить»)
   const callbacks = useLeadAttention(Boolean(me.doctor) && !isAssistant(me)).data?.attention ?? 0

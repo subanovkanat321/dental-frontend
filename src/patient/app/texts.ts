@@ -4,7 +4,7 @@ const RU: Record<string, string> = {
   paMenu: 'Разделы', paHome: 'Главная', paVisits: 'Приёмы', paVisitsTab: 'Приёмы', paFamily: 'Семья', paTreatment: 'Лечение', paPapers: 'Оплаты и документы', paBonuses: 'Бонусы', paCare: 'Чистка зубов',
   paClinics: 'Клиники и врачи', paProfile: 'Профиль', paMore: 'Ещё', paBook: 'Записаться', paBack: 'Назад',
   paVisitsHint: 'Ближайшие и вся история', paFamilyHint: 'Приёмы детей и родителей', paTreatmentHint: 'План, зубы, брекеты, гарантии', paPapersHint: 'Квитанции, снимки, назначения',
-  paBonusesHint: 'Карта бонусов и «Приведи друга»', paCareHint: 'Таймер на 2 минуты и серия дней', paClinicsHint: 'Контакты, врачи, новости, второе мнение', paProfileHint: 'Имя, язык, оформление, уведомления',
+  paBonusesHint: 'Карта бонусов и «Приведи друга»', paCareHint: 'Таймер на 2 минуты и серия дней', paClinicsHint: 'Контакты, врачи, новости, вопрос клиникам', paProfileHint: 'Имя, язык, оформление, уведомления',
   paMyCabinet: 'Мой кабинет',
   // Главная
   paInDays: 'Ближайший приём — через {n}', paToday: 'Приём сегодня — ждём вас!', paTomorrow: 'Приём уже завтра', paNoVisitLead: 'Запишитесь на удобное время — это займёт минуту',
@@ -41,7 +41,7 @@ const RU: Record<string, string> = {
   // Бонусы
   paBonusSub: 'Клиника возвращает часть оплаты бонусами', paNoBonus: 'Бонусов пока нет', paNoBonusHint: 'Если ваша клиника начисляет бонусы, они появятся здесь после оплаты приёма.',
   // Клиники
-  paClinicsSub: 'Где вы лечитесь и куда ещё можно записаться', paMyClinics: 'Мои клиники', paFindDoctor: 'Найти врача', paFindDoctorHint: 'Свободно сегодня, услуги и цены', paOpinion: 'Второе мнение', paOpinionHint: 'Спросите другие клиники о плане и ценах',
+  paClinicsSub: 'Где вы лечитесь и куда ещё можно записаться', paMyClinics: 'Мои клиники', paFindDoctor: 'Найти врача', paFindDoctorHint: 'Свободно сегодня, услуги и цены', paOpinion: 'Спросить клиники города', paOpinionHint: 'Напишите, что нужно, — они ответят, а вы выберете',
   paNews: 'Новости клиники', paNewsHint: 'Акции и объявления', paAboutClinic: 'О клинике', paNextHere: 'Приём {when}', paNoPhone: 'Телефон не указан', paLastHere: 'Последний приём — {date}', paChosen: 'Выбрана', paCall: 'Позвонить',
   // Профиль
   paProfileSub: 'Ваши данные и настройки приложения', paMyData: 'Мои данные', paLook: 'Язык и оформление', paAccount: 'Вход',
@@ -52,7 +52,7 @@ const KY: Record<string, string> = {
   paMenu: 'Бөлүмдөр', paHome: 'Башкы бет', paVisits: 'Кабыл алуулар', paVisitsTab: 'Кабылдоо', paFamily: 'Үй-бүлө', paTreatment: 'Дарылоо', paPapers: 'Төлөмдөр жана документтер', paBonuses: 'Бонустар', paCare: 'Тиш тазалоо',
   paClinics: 'Клиникалар жана дарыгерлер', paProfile: 'Профиль', paMore: 'Дагы', paBook: 'Жазылуу', paBack: 'Артка',
   paVisitsHint: 'Жакынкылары жана бүт тарыхы', paFamilyHint: 'Балдардын жана ата-эненин кабыл алуулары', paTreatmentHint: 'План, тиштер, брекеттер, кепилдиктер', paPapersHint: 'Дүмүрчөктөр, сүрөттөр, дайындоолор',
-  paBonusesHint: 'Бонус картасы жана «Досуңду чакыр»', paCareHint: '2 мүнөттүк таймер жана күндөр сериясы', paClinicsHint: 'Байланыштар, дарыгерлер, жаңылыктар, экинчи пикир', paProfileHint: 'Аты-жөнү, тил, көрүнүш, билдирмелер',
+  paBonusesHint: 'Бонус картасы жана «Досуңду чакыр»', paCareHint: '2 мүнөттүк таймер жана күндөр сериясы', paClinicsHint: 'Байланыштар, дарыгерлер, жаңылыктар, клиникаларга суроо', paProfileHint: 'Аты-жөнү, тил, көрүнүш, билдирмелер',
   paMyCabinet: 'Менин кабинетим',
   paInDays: 'Жакынкы кабыл алууга {n} калды', paToday: 'Кабыл алуу бүгүн — күтөбүз!', paTomorrow: 'Кабыл алуу эртең', paNoVisitLead: 'Ыңгайлуу убакытка жазылыңыз — бир мүнөт гана кетет',
   paFamilyVisitLead: 'Үй-бүлөдөгү жакынкы кабыл алуу — {when}', paAt: 'саат {time}', paDay1: '{n} күн', paDay2: '{n} күн', paDay5: '{n} күн',
@@ -81,7 +81,7 @@ const KY: Record<string, string> = {
   paPapersSub: 'Дүмүрчөктөр, дайындоолор, сүрөттөр жана келишимдер — бардык клиникаларда', paTabPay: 'Төлөмдөр', paTabRx: 'Дайындоолор', paTabImages: 'Сүрөттөр', paTabContracts: 'Келишимдер', paTotalPaid: 'Төлөндү', paTotalDebt: 'Төлөнө элек', paAllPaid: 'Карыз жок',
   paNoneHere: 'Бул жерде азырынча бош', paNoPapers: 'Азырынча документ жок', paNoPapersHint: 'Кабыл алуудан кийин бул жерде дүмүрчөк, дарыгердин дайындоолору жана сизге көрсөткөн сүрөттөр болот.', paDebtHow: 'Клиникада — кабыл алууда же каттоо бөлүмүндө төлөсө болот',
   paBonusSub: 'Клиника төлөмдүн бир бөлүгүн бонус менен кайтарат', paNoBonus: 'Азырынча бонус жок', paNoBonusHint: 'Клиникаңыз бонус эсептесе, алар кабыл алуу төлөнгөндөн кийин ушул жерде болот.',
-  paClinicsSub: 'Кайда дарыланып жатасыз жана дагы кайда жазылса болот', paMyClinics: 'Менин клиникаларым', paFindDoctor: 'Дарыгер табуу', paFindDoctorHint: 'Бүгүн бош убакыт, кызматтар жана баалар', paOpinion: 'Экинчи пикир', paOpinionHint: 'План жана баалар жөнүндө башка клиникалардан сураңыз',
+  paClinicsSub: 'Кайда дарыланып жатасыз жана дагы кайда жазылса болот', paMyClinics: 'Менин клиникаларым', paFindDoctor: 'Дарыгер табуу', paFindDoctorHint: 'Бүгүн бош убакыт, кызматтар жана баалар', paOpinion: 'Шаардагы клиникалардан суроо', paOpinionHint: 'Эмне керек экенин жазыңыз — алар жооп берет, сиз тандайсыз',
   paNews: 'Клиниканын жаңылыктары', paNewsHint: 'Акциялар жана кулактандыруулар', paAboutClinic: 'Клиника жөнүндө', paNextHere: 'Кабыл алуу {when}', paNoPhone: 'Телефон көрсөтүлгөн эмес', paLastHere: 'Акыркы кабыл алуу — {date}', paChosen: 'Тандалган', paCall: 'Чалуу',
   paProfileSub: 'Маалыматыңыз жана тиркеменин жөндөөлөрү', paMyData: 'Менин маалыматым', paLook: 'Тил жана көрүнүш', paAccount: 'Кирүү',
 }

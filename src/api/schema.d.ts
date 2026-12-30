@@ -23774,7 +23774,7 @@ export interface components {
             clinicName?: string;
             address?: string;
             /** Format: int32 */
-            priceFromSom: number;
+            priceFromSom?: number;
             /** Format: int32 */
             priceToSom?: number;
             duration?: string;
@@ -24508,7 +24508,7 @@ export interface components {
         };
         OpinionsMyOffer: {
             /** Format: int32 */
-            priceFromSom: number;
+            priceFromSom?: number;
             /** Format: int32 */
             priceToSom?: number;
             duration?: string;

@@ -15,7 +15,7 @@ type Kind = 'bot' | 'opinions'
  * «Пациенты → Вопросы» (с 2026-12-09 — вместе с бывшей вкладкой «Запросы», владелец: «Вопросы и Запросы — выглядит как
  * одно и то же»): пациент написал — надо ответить. Переключатель сверху — откуда:
  * - «Из бота» — вопросы пациентов клиники из бота и WhatsApp (QuestionsTab: «Ждут ответа / Отвеченные», ответ справа);
- * - «Второе мнение» — пациенты Tish города просят мнение и цену, без имени и телефона (OpinionsTab: ответ предложением).
+ * - «Запросы города» — пациенты Tish города спрашивают клиники, без имени и телефона (OpinionsTab: ответ словами или ценой).
  * У каждого — своё число без ответа; у вкладки в меню — сумма (Shell). Открыто по умолчанию: из адреса
  * (#/patients/questions/opinions — старый #/patients/opinions и кнопка бота «Новый запрос»), иначе — где есть ждущие
  * (из бота важнее), иначе «Из бота».
@@ -39,7 +39,7 @@ export function PatientQuestionsTab({ me, selected, onOpen }: { me: Me; selected
     <>
       <div className="segments tabs questions-kind" role="group" aria-label="Откуда вопросы">
         {segment('bot', 'Из бота', questions)}
-        {segment('opinions', 'Второе мнение', opinions)}
+        {segment('opinions', 'Запросы города', opinions)}
       </div>
       {kind === 'bot' ? <QuestionsTab selected={selected} onOpen={onOpen} /> : <OpinionsTab me={me} />}
     </>

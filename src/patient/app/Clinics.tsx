@@ -18,7 +18,7 @@ import type { SmileClinic } from './people'
 import { PaAction, PaAvatar, PaCard, PaPage, PaRow } from './ui'
 import { lower } from './when'
 
-/** «Клиники и врачи»: где лечился — с телефоном и записью, найти врача, второе мнение, новости. */
+/** «Клиники и врачи»: где лечился — с телефоном и записью, найти врача, вопрос клиникам, новости. */
 export function Clinics({ ctx }: { ctx: Ctx }) {
   const { me, t } = ctx
   const smile = useSmile()
@@ -207,7 +207,7 @@ export function Find({ ctx }: { ctx: Ctx }) {
 }
 
 /**
- * «Второе мнение»: экран — в OpinionScreen, здесь — «Записаться» по предложению: сервер выбирает клинику (с каналом «второе
+ * «Спросить клиники города»: экран — в OpinionScreen, здесь — «Записаться» по предложению: сервер выбирает клинику (с каналом «второе
  * мнение»), ждём свежий me и открываем запись — сразу к врачу из предложения, если он указан.
  */
 export function Opinion({ ctx }: { ctx: Ctx }) {

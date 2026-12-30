@@ -105,7 +105,7 @@ test('телефон: строка «Пациенты · Записаны ▾» 
   // «Рентген» — журнал, а не список пациентов: своя карточка снизу
   expect(within(hub).getByRole('heading', { level: 2, name: 'Журналы' })).toBeInTheDocument()
   expect(hub.querySelectorAll('.hub-rows')).toHaveLength(3)
-  expect(await within(hub).findByRole('link', { name: 'Вопросы: 2 без ответа — Из бота и второе мнение' })).toBeInTheDocument()
+  expect(await within(hub).findByRole('link', { name: 'Вопросы: 2 без ответа — Из бота и запросы города' })).toBeInTheDocument()
   await userEvent.click(within(hub).getByRole('link', { name: /^Лист ожидания · 3/ }))
   expect(window.location.hash).toBe('#/patients/waitlist')
   noHub()
