@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 
 import { ClinicFilters } from '../lib/ClinicFilters'
 import { SEARCH_FROM, useClinicFilter, withCity } from '../lib/clinicSearch'
@@ -11,11 +11,12 @@ import { VERIFIED_TEXTS } from '../lib/verified'
 import { VerifiedBadge } from '../lib/VerifiedBadge'
 import { priceTopicFor, searchClinic } from '../lib/serviceSearch'
 import { CityPlaces } from './CityPlaces'
-import { forDoctors, isShop, tabFromUrl, tabToUrl, useCityPlaces, type PlacesTab } from './cityPlacesData'
+import { forDoctors, isShop, mapFromUrl, mapToUrl, tabFromUrl, tabToUrl, useCityPlaces, type PlacesTab } from './cityPlacesData'
 import { ClinicPicker, type PickState } from './ClinicPicker'
 import type { Reason } from '../lib/pick'
 import { FreeToday } from './FreeToday'
 import { OtherClinics } from './OtherClinics'
+import { otherRows, useOtherClinics } from './otherClinicsData'
 import { UI as LEGAL_UI } from './legal/labels'
 import { InAppHint } from './InAppHint'
 import { LangSwitch } from './LangSwitch'
@@ -28,10 +29,14 @@ import { HelpFab } from './HelpFab'
 import { tidyRole } from './tidyRole'
 import type { PriceTopic } from './Prices'
 import { getJson, inAppBrowser, initials, tgLink, useSiteLang, type DirectoryClinic } from './web'
+import { LineIcon } from '../layout/LineIcon'
 import { Loading } from '../layout/Loading'
 // Заголовки подборки и карточек — 700 (picker.css); раньше шрифт приходил вместе с сайтом клиники
 import '@fontsource/golos-text/cyrillic-700.css'
 import '@fontsource/golos-text/latin-700.css'
+
+// Карта (Leaflet и файл городов) — своим куском, только когда её открыли
+const CatalogMap = lazy(() => import('./map/CatalogMap'))
 
 const TEXTS = {
   ru: {
@@ -45,7 +50,7 @@ const TEXTS = {
     filters: 'Фильтры', price: 'Цена', anyPrice: 'Любая', upTo: (n: string) => `до ${n} сом`, from: (n: string) => `от ${n} сом`,
     openNow: 'Открыто сейчас', weekends: 'Работают в выходные', kids: 'Детский врач', noPrice: 'цену уточните в клинике',
     kyrgyz: '🗣 Кыргызча', promos: '🎁 Акции', promo: '🎁 Акция', installments: 'Рассрочка', anesthesia: '😴 Наркоз/седация', ct: '🩻 КТ на месте', kidsZone: '🧸 Детская зона', kidsClinics: '🧸 Детские клиники', kidsClinic: '🧸 Детская клиника', allOn: '🦷 All-on-4', away: (km: string) => `${km} от вас`,
-    tabs: 'Что ищете', tabClinics: 'Клиники', tabShops: 'Магазины', tabDoctors: 'Для врачей', nearMe: '📍 Рядом со мной', nearAsking: 'Ищем, где вы…', nearDenied: 'Не получилось узнать, где вы — разрешите доступ к геопозиции в браузере.',
+    onMap: 'На карте', tabs: 'Что ищете', tabClinics: 'Клиники', tabShops: 'Магазины', tabDoctors: 'Для врачей', nearMe: '📍 Рядом со мной', nearAsking: 'Ищем, где вы…', nearDenied: 'Не получилось узнать, где вы — разрешите доступ к геопозиции в браузере.',
     nearHint: 'Ближе — выше. Где вы, знает только ваш телефон: мы это не сохраняем и никуда не отправляем.',
     picked: 'Подобрано', reset: 'Сбросить', why: 'Почему здесь',
     menu: 'Разделы страницы', menuTitle: 'На этой странице', ourClinics: 'Наши клиники', finder: 'Подобрать клинику', freeToday: 'Свободно сегодня',
@@ -62,7 +67,7 @@ const TEXTS = {
     filters: 'Чыпкалар', price: 'Баасы', anyPrice: 'Баары', upTo: (n: string) => `${n} сомго чейин`, from: (n: string) => `${n} сомдон баштап`,
     openNow: 'Азыр ачык', weekends: 'Дем алыш күндөрү иштейт', kids: 'Балдар дарыгери', noPrice: 'баасын клиникадан сураңыз',
     kyrgyz: '🗣 Кыргызча', promos: '🎁 Акциялар', promo: '🎁 Акция', installments: 'Бөлүп төлөө', anesthesia: '😴 Наркоз/седация', ct: '🩻 КТ ушул жерде', kidsZone: '🧸 Балдар бурчу', kidsClinics: '🧸 Балдар клиникалары', kidsClinic: '🧸 Балдар клиникасы', allOn: '🦷 All-on-4', away: (km: string) => `сизден ${km}`,
-    tabs: 'Эмне издейсиз', tabClinics: 'Клиникалар', tabShops: 'Дүкөндөр', tabDoctors: 'Дарыгерлерге', nearMe: '📍 Мага жакын', nearAsking: 'Кайда экениңизди издеп жатабыз…', nearDenied: 'Кайда экениңиз аныкталган жок — браузерде геолокацияга уруксат бериңиз.',
+    onMap: 'Картада', tabs: 'Эмне издейсиз', tabClinics: 'Клиникалар', tabShops: 'Дүкөндөр', tabDoctors: 'Дарыгерлерге', nearMe: '📍 Мага жакын', nearAsking: 'Кайда экениңизди издеп жатабыз…', nearDenied: 'Кайда экениңиз аныкталган жок — браузерде геолокацияга уруксат бериңиз.',
     nearHint: 'Жакыныраагы — жогоруда. Кайда экениңизди телефонуңуз гана билет: сактабайбыз, эч жакка жибербейбиз.',
     // Страницы цен пока по-русски
     picked: 'Тандалды', reset: 'Тазалоо', why: 'Эмне үчүн бул жерде',
@@ -80,7 +85,7 @@ const TEXTS = {
     filters: 'Filters', price: 'Price', anyPrice: 'Any', upTo: (n: string) => `up to ${n} som`, from: (n: string) => `from ${n} som`,
     openNow: 'Open now', weekends: 'Open at weekends', kids: 'Kids’ dentist', noPrice: 'ask the clinic for the price',
     kyrgyz: '🗣 Kyrgyz', promos: '🎁 Offers', promo: '🎁 Offer', installments: 'Installments', anesthesia: '😴 Anesthesia/sedation', ct: '🩻 CT on site', kidsZone: '🧸 Kids’ area', kidsClinics: '🧸 Children’s clinics', kidsClinic: '🧸 Children’s clinic', allOn: '🦷 All-on-4', away: (km: string) => `${km} from you`,
-    tabs: 'What are you looking for', tabClinics: 'Clinics', tabShops: 'Shops', tabDoctors: 'For dentists', nearMe: '📍 Near me', nearAsking: 'Finding your location…', nearDenied: 'Couldn’t find your location — allow location access in your browser.',
+    onMap: 'On the map', tabs: 'What are you looking for', tabClinics: 'Clinics', tabShops: 'Shops', tabDoctors: 'For dentists', nearMe: '📍 Near me', nearAsking: 'Finding your location…', nearDenied: 'Couldn’t find your location — allow location access in your browser.',
     nearHint: 'Closest first. Only your phone knows where you are: we don’t save it or send it anywhere.',
     // Страницы цен пока по-русски
     picked: 'Picked for you', reset: 'Reset', why: 'Why it’s here',
@@ -134,6 +139,8 @@ export function Directory() {
   // «Всё для зубов» (2026-12-30): рядом с клиниками — магазины для пациентов, лаборатории и склады для врачей
   const city = useCityPlaces()
   const [tab, setTab] = useState(tabFromUrl)
+  const [onMap, setOnMap] = useState(mapFromUrl)
+  const allOthers = useOtherClinics()
   const [initial] = useState(fromUrl)
   const { flags, toggle, max, setMax, reset } = useCatalogFlags(initial)
   // Страницы цен (/prices): ссылка под поиском по услуге и список внизу — для пациентов и поисковиков
@@ -179,9 +186,8 @@ export function Directory() {
       return row ? [{ c: row.c, hits: row.hits, km: row.km, reasons: reasons.filter((r) => r.main || !r.text.startsWith('★')), book }] : []
     })
   })()
-  // Клиники не из Tish — ниже своих. Включили фильтр, цену, «Рядом» или подборку — про них мы этого не знаем и не показываем
-  const others = !picked && flags.size === 0 && !max && near.state.status !== 'on'
-  const [otherCount, setOtherCount] = useState(0)
+  // Клиники не из Tish — ниже своих. Включили фильтр, цену или подборку — про них мы этого не знаем и не показываем
+  const others = !picked && flags.size === 0 && !max ? otherRows(allOthers, query, filter.city, near.point) : []
   const listRef = useRef<HTMLElement>(null)
   const titleRef = useRef<HTMLHeadingElement>(null)
   /** «Посмотреть клиники (N)» и «Подобрать» — плавно к списку и фокус на «Наши клиники · N» (читалка прочтёт число). */
@@ -217,6 +223,14 @@ export function Directory() {
   if (city.labs.length > 0 || city.places.some(forDoctors)) tabs.push(['doctors', t.tabDoctors])
   // Ссылка на вкладку, где сейчас пусто (показ выключен), — просто каталог клиник
   const shownTab = tabs.some(([key]) => key === tab) ? tab : 'clinics'
+  const tabButtons = tabs.length > 1 && (
+    <div className="places-tabs" role="group" aria-label={t.tabs}>
+      {tabs.map(([key, label]) => <button key={key} type="button" aria-pressed={shownTab === key} onClick={() => { setTab(key); tabToUrl(key) }}>{label}</button>)}
+    </div>
+  )
+  const hasMap = withPoints || [...allOthers, ...city.labs, ...city.places.flatMap((p) => p.spots)].some((p) => p.lat != null)
+  const mapOpen = onMap && hasMap
+  const showMap = (on: boolean) => { setOnMap(on); mapToUrl(on) }
   return (
     // Ноутбук: карточки клиник сеткой в 2–3 колонки (site.css, .site-grid)
     <main className="site-page wide has-fab tish-look">
@@ -242,16 +256,22 @@ export function Directory() {
         <div><h1>{t.title}</h1><p>{t.tagline}</p></div>
       </div>
       <InAppHint text={t.inAppTop} link="" />
-      {tabs.length > 1 && (
-        <div className="places-tabs" role="group" aria-label={t.tabs}>
-          {tabs.map(([key, label]) => <button key={key} type="button" aria-pressed={shownTab === key} onClick={() => { setTab(key); tabToUrl(key) }}>{label}</button>)}
+      {mapOpen ? (
+        <Suspense fallback={<Loading className="site-message" text={t.loading} />}>
+          <CatalogMap lang={lang} tab={shownTab} clinics={found} others={others} labs={city.labs} places={city.places} tabs={tabButtons} me={near.point}
+            locating={near.state.status === 'asking'} denied={near.state.status === 'denied'} onLocate={() => void near.toggle()} onList={() => showMap(false)} />
+        </Suspense>
+      ) : (tabButtons || hasMap) && (
+        <div className="catalog-views">
+          {tabButtons}
+          {hasMap && <button type="button" className="btn map-open" onClick={() => showMap(true)}><LineIcon name="pin" size={18} />{t.onMap}</button>}
         </div>
       )}
       {/* «Подобрать клинику» (2026-12-02): город крупно — общий со списком ниже, кнопки «дешевле всего», «лучшая оценка»… */}
       {shownTab !== 'clinics' && <CityPlaces key={shownTab} lang={lang} tab={shownTab} labs={city.labs} places={city.places} />}
-      {shownTab === 'clinics' && list.length > 1 && <ClinicPicker clinics={list} topics={topics} lang={lang} city={filter.city} cities={filter.cities} onCity={filter.setCity}
+      {!mapOpen && shownTab === 'clinics' && list.length > 1 && <ClinicPicker clinics={list} topics={topics} lang={lang} city={filter.city} cities={filter.cities} onCity={filter.setCity}
         host={{ onPick: setPick, onShow: toList }} />}
-      {shownTab === 'clinics' && <FreeToday lang={lang} city={filter.city} />}
+      {!mapOpen && shownTab === 'clinics' && <FreeToday lang={lang} city={filter.city} />}
       {shownTab !== 'clinics' ? null : clinics === 'error' ? <p className="site-message">{t.error}</p> : clinics === null ? <Loading className="site-message" text={t.loading} /> : (
         <section className="catalog-list" aria-labelledby="clinics-title" ref={listRef}>
           {/* Явное начало списка (2026-12-08, владелец: при прокрутке незаметно, где начинаются клиники): «Наши клиники · 7» — сколько сейчас показано */}
@@ -296,7 +316,7 @@ export function Directory() {
           )}
           {clinics.length === 0 ? <p className="site-message">{t.empty}</p> : found.length === 0 ? (
             <div className="site-message">
-              <p>{others && otherCount > 0 ? t.nothingTish : t.nothing}</p>
+              <p>{others.length > 0 ? t.nothingTish : t.nothing}</p>
               <button type="button" className="btn" onClick={resetAll}>{t.showAll}</button>
             </div>
           ) : (
@@ -363,7 +383,7 @@ export function Directory() {
               ))}
             </div>
           )}
-          {others && <OtherClinics lang={lang} query={query} city={filter.city} onCount={setOtherCount} />}
+          <OtherClinics lang={lang} rows={others} />
           {/* Записался на сайте без Telegram — как подключить бота (одна строка, под списком: верх остаётся «Подобрать клинику») */}
           {clinics.length > 0 && <TelegramPerks lang={lang} compact className="catalog-tg-perks" />}
         </section>

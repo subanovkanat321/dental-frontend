@@ -1,0 +1,153 @@
+import 'leaflet/dist/leaflet.css'
+import './map.css'
+
+import L from 'leaflet'
+import { leafletLayer } from 'protomaps-leaflet'
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
+
+import { LineIcon } from '../../layout/LineIcon'
+import { useBack } from '../../lib/back'
+import type { GeoPoint } from '../../lib/catalogFilter'
+import { plural } from '../../lib/plural'
+import { useMedia } from '../../lib/useMedia'
+import { busiest, groups, type Spot } from './cluster'
+import tilesUrl from './kg.pmtiles?url'
+import { mapStyle } from './style'
+
+type Lang = 'ru' | 'ky' | 'en'
+
+export type MapSpot = Spot & { address: string; card: ReactNode }
+
+const TEXTS = {
+  ru: { map: 'Карта', list: 'Списком', near: 'Где я', close: 'Закрыть', here: 'В одном месте', nothing: 'Для этих мест нет точки на карте — посмотрите списком.', denied: 'Не получилось узнать, где вы: разрешите доступ к геопозиции.', many: (n: number) => `${n} ${plural(n, 'место', 'места', 'мест')}`, me: 'Вы здесь' },
+  ky: { map: 'Карта', list: 'Тизме', near: 'Мен кайдамын', close: 'Жабуу', here: 'Бир жерде', nothing: 'Бул жерлердин картада чекити жок — тизмеден караңыз.', denied: 'Кайда экениңизди билүү мүмкүн болбоду: геопозицияга уруксат бериңиз.', many: (n: number) => `${n} жер`, me: 'Сиз бул жердесиз' },
+  en: { map: 'Map', list: 'List', near: 'Where I am', close: 'Close', here: 'At the same place', nothing: 'These places have no point on the map — see the list.', denied: 'Could not find where you are: allow access to your location.', many: (n: number) => `${n} places`, me: 'You are here' },
+}
+
+/** Кыргызстан с запасом: дальше карты нет. */
+const COUNTRY = L.latLngBounds([38.9, 69], [43.6, 80.6])
+const TOOTH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.4 3.2c1.7 0 2.8 1 4.6 1s2.9-1 4.6-1c2.4 0 4 2 4 4.8 0 2.6-1 4.3-1.6 6.5-.6 2.3-.8 6.3-2.6 6.3-2 0-1.6-5.6-4.4-5.6s-2.4 5.6-4.4 5.6c-1.8 0-2-4-2.6-6.3C4.4 12.3 3.4 10.6 3.4 8c0-2.8 1.6-4.8 4-4.8Z"/></svg>'
+
+const isDark = () => getComputedStyle(document.documentElement).colorScheme.includes('dark')
+const el = (cls: string, html: string) => L.divIcon({ className: cls, html, iconSize: [0, 0] })
+
+/**
+ * «На карте» в каталоге /clinics: клиники, магазины и лаборатории точками. Карта своя (OpenStreetMap, scripts/map/build.py) — без
+ * ключей и чужих серверов: никто не узнаёт, кто и что искал. Метки, которым тесно, — кружок с числом: нажали — ближе; все в одном
+ * доме — список. Карточка места — та же, что в списке, поверх карты. На телефоне карта на весь экран.
+ */
+export default function PlacesMap({ spots, lang, me, locating, denied, onLocate, onList, children }: {
+  spots: MapSpot[]
+  lang: Lang
+  me: GeoPoint | null
+  locating: boolean
+  denied: boolean
+  onLocate: () => void
+  onList: () => void
+  /** Вкладки «Клиники · Магазины · Для врачей» — над картой */
+  children?: ReactNode
+}) {
+  const t = TEXTS[lang]
+  const box = useRef<HTMLDivElement>(null)
+  const [map, setMap] = useState<L.Map | null>(null)
+  const [zoom, setZoom] = useState(12)
+  const [open, setOpen] = useState<string[]>([])
+  const shown = spots.filter((s) => open.includes(s.key))
+  const chosen = shown.length === 1 ? shown[0]! : null
+  const keys = spots.map((s) => s.key).join()
+
+  // Телефон: карта поверх страницы — «Назад» закрывает сначала карточку, потом карту; страница под ней не прокручивается
+  const phone = useMedia('(max-width: 719px)')
+  useBack(phone ? onList : null)
+  useBack(phone && shown.length > 0 ? () => setOpen([]) : null)
+  useEffect(() => {
+    if (!phone) return
+    const before = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = before }
+  }, [phone])
+
+  useEffect(() => {
+    const m = L.map(box.current!, { zoomControl: false, attributionControl: false, minZoom: 6, maxZoom: 18, maxBounds: COUNTRY, maxBoundsViscosity: 0.8 }).setView([42.8746, 74.6], 12)
+    const style = mapStyle(isDark(), lang)
+    leafletLayer({ url: tilesUrl, maxDataZoom: 14, paintRules: style.paint, labelRules: style.labels, backgroundColor: style.background }).addTo(m)
+    L.control.attribution({ prefix: false }).addAttribution('© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>').addTo(m)
+    m.on('zoomend', () => setZoom(m.getZoom()))
+    m.on('click', () => setOpen([]))
+    // Телефон повернули, панель браузера ушла — карта должна знать новый размер
+    const seen = typeof ResizeObserver === 'function' ? new ResizeObserver(() => m.invalidateSize()) : null
+    seen?.observe(box.current!)
+    setMap(m)
+    return () => {
+      seen?.disconnect()
+      m.remove()
+      setMap(null)
+    }
+  }, [lang])
+
+  // Другая вкладка, город или поиск — показать то, что нашлось, целиком
+  useEffect(() => {
+    const at = busiest(spots)
+    if (map && at.length) map.fitBounds(L.latLngBounds(at.map((s) => [s.lat, s.lon])), { padding: [44, 44], maxZoom: 15, animate: false })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- карточки (card) новые на каждый рендер, важны сами места
+  }, [map, keys])
+
+  useEffect(() => {
+    if (!map) return
+    const layer = L.layerGroup().addTo(map)
+    for (const g of groups(spots, (s) => map.project([s.lat, s.lon], zoom), zoom >= 17 ? 26 : 40)) {
+      const first = g.items[0]!, on = g.items.some((s) => open.includes(s.key)), tone = g.items.some((s) => s.tone === 'tish') ? 'tish' : first.tone
+      const one = g.items.length === 1
+      const icon = one ? el(`map-pin is-${tone}${on ? ' is-on' : ''}`, `<span class="map-dot">${TOOTH}</span>`) : el(`map-many is-${tone}${on ? ' is-on' : ''}`, `<span class="map-dot">${g.items.length}</span>`)
+      const label = one ? first.name : t.many(g.items.length)
+      const marker = L.marker([first.lat, first.lon], { icon, title: label, alt: label, riseOnHover: true, zIndexOffset: on ? 2000 : tone === 'tish' ? 1000 : 0 }).addTo(layer)
+      if (one && zoom >= 15) marker.bindTooltip(Object.assign(document.createElement('span'), { textContent: first.name }), { permanent: true, direction: 'bottom', className: 'map-name', offset: [0, 4] })
+      marker.on('click', () => {
+        const area = L.latLngBounds(g.items.map((s) => [s.lat, s.lon]))
+        // Один дом или ближе уже некуда — список; иначе подъезжаем, чтобы кружок рассыпался
+        if (one || zoom >= 18 || area.getNorthEast().distanceTo(area.getSouthWest()) < 25) setOpen(g.items.map((s) => s.key))
+        else map.fitBounds(area, { padding: [60, 60], maxZoom: 18 })
+      })
+    }
+    return () => { layer.remove() }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- см. выше: места, а не карточки
+  }, [map, keys, zoom, open, t])
+
+  useEffect(() => {
+    if (!map || !me) return
+    const dot = L.marker([me.lat, me.lon], { icon: el('map-me', '<span></span>'), title: t.me, alt: t.me, interactive: false, zIndexOffset: 3000 }).addTo(map)
+    map.setView([me.lat, me.lon], Math.max(map.getZoom(), 14))
+    return () => { dot.remove() }
+  }, [map, me, t])
+
+  return (
+    <section className="places-map" aria-label={t.map}>
+      <div className="map-top">
+        <button type="button" className="btn map-back" onClick={onList}><LineIcon name="list" size={18} />{t.list}</button>
+        {children}
+      </div>
+      <div className="map-body">
+        <div ref={box} className="map-canvas" />
+        <div className="map-tools">
+          <button type="button" aria-label="+" onClick={() => map?.zoomIn()}>+</button>
+          <button type="button" aria-label="−" onClick={() => map?.zoomOut()}>−</button>
+          <button type="button" className={me ? 'is-on' : undefined} aria-label={t.near} title={t.near} aria-busy={locating} onClick={onLocate}><LineIcon name="pin" size={20} /></button>
+        </div>
+        {(denied || spots.length === 0) && <p className="map-note" role="status">{denied ? t.denied : t.nothing}</p>}
+        {shown.length > 0 && (
+          <div className="map-card" role="region" aria-label={chosen?.name ?? t.here}>
+            <button type="button" className="map-close" aria-label={t.close} onClick={() => setOpen([])}><LineIcon name="close" size={18} /></button>
+            {chosen ? <Fragment key={chosen.key}>{chosen.card}</Fragment> : (
+              <div className="map-same">
+                <h3>{t.here}</h3>
+                <ul className="map-list">
+                  {shown.map((s) => <li key={s.key}><button type="button" onClick={() => setOpen([s.key])}><strong>{s.name}</strong><span className="hint">{s.address}</span></button></li>)}
+                </ul>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </section>
+  )
+}

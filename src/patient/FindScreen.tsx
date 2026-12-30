@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 
 import { api, unwrap, type ApiError, type Schemas } from '../api/client'
 import { Loading } from '../layout/Loading'
@@ -20,6 +20,9 @@ import { ToothacheTips } from '../lib/ToothacheTips'
 import { nearestPerClinic } from '../lib/freeToday'
 import { PaHead, PaRow } from './app/ui'
 import { ClinicAbout } from './ClinicAbout'
+
+// Карта (Leaflet и файл городов) — своим куском, только когда её открыли
+const PlacesMap = lazy(() => import('../site/map/PlacesMap'))
 
 type Choice = Schemas['ClinicLinksChoice']
 type Catalog = Schemas['DirectoryControllerClinic']
@@ -53,6 +56,7 @@ const codeOf = (pageUrl?: string | null) => pageUrl?.replace(/^\/c\//, '') ?? ''
 export function FindScreen({ t, lang, me, actions }: { t: T; lang: Lang; me: Schemas['BookingViewsMe']; actions: FindActions }) {
   const asked = me.clinicChoices?.length ? me.clinicChoices : null
   const [aboutId, setAboutId] = useState<number | null>(null)
+  const [onMap, setOnMap] = useState(false)
   const list = useQuery({ queryKey: ['patient-clinics'], queryFn: () => unwrap(api.GET('/api/patient/clinics')), enabled: !asked })
   const catalog = useQuery({ queryKey: ['web-clinics'], queryFn: () => unwrap(api.GET('/web/clinics')), staleTime: 60_000 })
   const choices = asked ?? list.data ?? []
@@ -96,6 +100,65 @@ export function FindScreen({ t, lang, me, actions }: { t: T; lang: Lang; me: Sch
     near.off()
   }
   const withPoints = entries.some((e) => e.point)
+  const isCurrent = (c: Found) => Boolean(c.code && c.code === me.clinic?.code)
+  /** Карточка клиники — одна и та же в списке и на карте */
+  const card = ({ c, hits, km }: (typeof rows)[number]) => {
+    const current = isCurrent(c)
+    const doctors = c.catalog?.doctors ?? []
+    return (
+      <>
+        <h2>{c.name}</h2>
+        {current && <p className="hint find-here"><LineIcon name="check" size={16} />{t('findHere')}</p>}
+        {(c.catalog?.openNow || c.catalog?.kids || c.catalog?.promos?.length || c.catalog?.verified || c.catalog?.installments) && (
+          <p className="find-badges">
+            {c.catalog.verified && <VerifiedBadge lang={lang} className="find-badge verified" />}
+            {c.catalog.promos?.length ? <span className="find-badge promo">{t('promoBadge')}</span> : null}
+            {c.catalog.openNow && <span className="find-badge ok">{t('openNow')}</span>}
+            {c.catalog.kids && <span className="find-badge">{t('kids')}</span>}
+            {c.catalog.installments && <span className="find-badge">{t('installments')}</span>}
+          </p>
+        )}
+        {c.catalog?.promos?.slice(0, 1).map((p) => (
+          <p key={p.code} className="find-promo"><strong><LineIcon name="gift" size={16} />{p.title}</strong><span>{promoDetails(p, lang)}</span></p>
+        ))}
+        {hits.length > 0 && (
+          <ul className="find-hits">
+            {hits.slice(0, 2).map((s) => (
+              <li key={s.name}><span>{s.name}</span>
+                <strong className="num">{s.priceSom != null ? priceText(lang, s.priceSom) : <span className="hint">{t('noPrice')}</span>}</strong></li>
+            ))}
+          </ul>
+        )}
+        {(c.address || c.city || km != null) && <p className="hint find-where"><LineIcon name="pin" size={16} />{withCity(c.address, c.city)}
+          {km != null && <>{c.address || c.city ? ' · ' : ''}<strong className="num find-km">{t('away', { km: kmText(km) })}</strong></>}</p>}
+        {doctors.length > 0 && (
+          <p className="find-doctors">
+            <span className="find-faces" aria-hidden="true">
+              {doctors.slice(0, 3).map((d) => (d.photoUrl
+                ? <img key={d.fullName} src={d.photoUrl} alt="" width={28} height={28} />
+                : <span key={d.fullName}>{initials(d.fullName).charAt(0)}</span>))}
+            </span>
+            <span className="hint">{doctors.slice(0, 2).map((d) => d.fullName).join(', ')}{doctors.length > 2 ? ` ${t('doctorsMore', { n: doctors.length - 2 })}` : ''}</span>
+          </p>
+        )}
+        <div className="find-actions">
+          {/* Запись на своём сайте клиники (V439): «Записаться» открывает её сайт, в Tish не записываем */}
+          {c.catalog?.ownBookingUrl && !current
+            ? <button type="button" className="btn primary" aria-label={`${t('findBookSite')}: ${c.name}`}
+                onClick={() => openLink(c.catalog!.ownBookingUrl!)}><LineIcon name="external" size={18} />{t('findBookSite')}</button>
+            : <button type="button" className="btn primary" disabled={open.isPending}
+                aria-label={`${t('findBook')}: ${c.name}`} onClick={() => open.mutate({ clinicId: c.id })}>{t('findBook')}</button>}
+          {c.code && (
+            <button type="button" className="btn find-about" aria-expanded={aboutId === c.id}
+              onClick={() => setAboutId(aboutId === c.id ? null : c.id)}>
+              {aboutId === c.id ? t('findAboutHide') : t('findAbout')}
+            </button>
+          )}
+        </div>
+        {c.code && aboutId === c.id && <ClinicAbout code={c.code} lang={lang} t={t} />}
+      </>
+    )
+  }
   const loading = (list.isFetching && !choices.length) || catalog.isPending
   return (
     <section className="screen pa-page find">
@@ -114,6 +177,7 @@ export function FindScreen({ t, lang, me, actions }: { t: T; lang: Lang; me: Sch
             <div className="find-chips">
               {(flagChips.length > 0 || withPoints) && (
                 <div className="city-chips" role="group" aria-label={t('filters')}>
+                  {withPoints && <button type="button" onClick={() => setOnMap(true)}>{t('onMap')}</button>}
                   {withPoints && (
                     <button type="button" aria-pressed={near.state.status === 'on'} aria-busy={near.state.status === 'asking'}
                       onClick={() => void near.toggle()}>{near.state.status === 'asking' ? t('nearAsking') : t('nearMe')}</button>
@@ -145,64 +209,17 @@ export function FindScreen({ t, lang, me, actions }: { t: T; lang: Lang; me: Sch
               <button type="button" className="btn" onClick={resetAll}>{t('clinicsAll')}</button>
             </div>
           )}
+          {onMap && (
+            <Suspense fallback={<Loading text={t('loading')} />}>
+              <PlacesMap lang={lang} me={near.point} locating={near.state.status === 'asking'} denied={near.state.status === 'denied'} onLocate={() => void near.toggle()} onList={() => setOnMap(false)}
+                spots={rows.flatMap((row) => {
+                  const { point } = entryOf(row.c)
+                  return point ? [{ ...point, key: String(row.c.id), tone: 'tish' as const, name: row.c.name, address: withCity(row.c.address, row.c.city) ?? '', card: <div className="find-card">{card(row)}</div> }] : []
+                })} />
+            </Suspense>
+          )}
           <ul className="find-list">
-            {rows.map(({ c, hits, km }) => {
-              const current = Boolean(c.code && c.code === me.clinic?.code)
-              const doctors = c.catalog?.doctors ?? []
-              return (
-                <li key={c.id} className={current ? 'find-card current' : 'find-card'}>
-                  <h2>{c.name}</h2>
-                  {current && <p className="hint find-here"><LineIcon name="check" size={16} />{t('findHere')}</p>}
-                  {(c.catalog?.openNow || c.catalog?.kids || c.catalog?.promos?.length || c.catalog?.verified || c.catalog?.installments) && (
-                    <p className="find-badges">
-                      {c.catalog.verified && <VerifiedBadge lang={lang} className="find-badge verified" />}
-                      {c.catalog.promos?.length ? <span className="find-badge promo">{t('promoBadge')}</span> : null}
-                      {c.catalog.openNow && <span className="find-badge ok">{t('openNow')}</span>}
-                      {c.catalog.kids && <span className="find-badge">{t('kids')}</span>}
-                      {c.catalog.installments && <span className="find-badge">{t('installments')}</span>}
-                    </p>
-                  )}
-                  {c.catalog?.promos?.slice(0, 1).map((p) => (
-                    <p key={p.code} className="find-promo"><strong><LineIcon name="gift" size={16} />{p.title}</strong><span>{promoDetails(p, lang)}</span></p>
-                  ))}
-                  {hits.length > 0 && (
-                    <ul className="find-hits">
-                      {hits.slice(0, 2).map((s) => (
-                        <li key={s.name}><span>{s.name}</span>
-                          <strong className="num">{s.priceSom != null ? priceText(lang, s.priceSom) : <span className="hint">{t('noPrice')}</span>}</strong></li>
-                      ))}
-                    </ul>
-                  )}
-                  {(c.address || c.city || km != null) && <p className="hint find-where"><LineIcon name="pin" size={16} />{withCity(c.address, c.city)}
-                    {km != null && <>{c.address || c.city ? ' · ' : ''}<strong className="num find-km">{t('away', { km: kmText(km) })}</strong></>}</p>}
-                  {doctors.length > 0 && (
-                    <p className="find-doctors">
-                      <span className="find-faces" aria-hidden="true">
-                        {doctors.slice(0, 3).map((d) => (d.photoUrl
-                          ? <img key={d.fullName} src={d.photoUrl} alt="" width={28} height={28} />
-                          : <span key={d.fullName}>{initials(d.fullName).charAt(0)}</span>))}
-                      </span>
-                      <span className="hint">{doctors.slice(0, 2).map((d) => d.fullName).join(', ')}{doctors.length > 2 ? ` ${t('doctorsMore', { n: doctors.length - 2 })}` : ''}</span>
-                    </p>
-                  )}
-                  <div className="find-actions">
-                    {/* Запись на своём сайте клиники (V439): «Записаться» открывает её сайт, в Tish не записываем */}
-                    {c.catalog?.ownBookingUrl && !current
-                      ? <button type="button" className="btn primary" aria-label={`${t('findBookSite')}: ${c.name}`}
-                          onClick={() => openLink(c.catalog!.ownBookingUrl!)}><LineIcon name="external" size={18} />{t('findBookSite')}</button>
-                      : <button type="button" className="btn primary" disabled={open.isPending}
-                          aria-label={`${t('findBook')}: ${c.name}`} onClick={() => open.mutate({ clinicId: c.id })}>{t('findBook')}</button>}
-                    {c.code && (
-                      <button type="button" className="btn find-about" aria-expanded={aboutId === c.id}
-                        onClick={() => setAboutId(aboutId === c.id ? null : c.id)}>
-                        {aboutId === c.id ? t('findAboutHide') : t('findAbout')}
-                      </button>
-                    )}
-                  </div>
-                  {c.code && aboutId === c.id && <ClinicAbout code={c.code} lang={lang} t={t} />}
-                </li>
-              )
-            })}
+            {rows.map((row) => <li key={row.c.id} className={isCurrent(row.c) ? 'find-card current' : 'find-card'}>{card(row)}</li>)}
           </ul>
         </>
       )}

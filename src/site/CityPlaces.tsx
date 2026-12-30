@@ -100,7 +100,7 @@ export function CityPlaces({ lang, tab, labs, places }: { lang: Lang; tab: 'shop
 }
 
 /** Лаборатория в Tish: фото работ, сколько работ в прайсе и цена «от» — как карточка клиники, подробности на её странице. */
-function TishLab({ lang, lab: l }: { lang: Lang; lab: LabCard }) {
+export function TishLab({ lang, lab: l }: { lang: Lang; lab: LabCard }) {
   const t = TEXTS[lang]
   const facts = [l.works > 0 && t.works(l.works), l.fromSom != null && t.from(som(l.fromSom))].filter(Boolean).join(' · ')
   return (
@@ -115,7 +115,7 @@ function TishLab({ lang, lab: l }: { lang: Lang; lab: LabCard }) {
   )
 }
 
-function PlaceCard({ lang, place: p, doctors }: { lang: Lang; place: Place; doctors: boolean }) {
+export function PlaceCard({ lang, place: p, doctors }: { lang: Lang; place: Place; doctors: boolean }) {
   const t = TEXTS[lang]
   const [main, ...rest] = p.spots
   const whatsapp = p.spots.find((s) => s.whatsapp)?.whatsapp

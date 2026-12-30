@@ -1,6 +1,7 @@
-import { screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
+import { vi } from 'vitest'
 
 import type { Schemas } from '../api/client'
 import { addDays, todayIn } from '../lib/time'
@@ -13,6 +14,12 @@ import { waitForSlow } from '../test/wait'
  * фильтры, нижние вкладки. Клиники, врачи и цены — вымышленные.
  */
 type Me = Schemas['BookingViewsMe']
+
+// Рисунок карты (canvas) в тестах пустой: проверяем метки и карточки
+vi.mock('protomaps-leaflet', async (original) => {
+  const L = await import('leaflet')
+  return { ...(await original<object>()), leafletLayer: () => L.layerGroup() }
+})
 
 function fakeTelegram() {
   window.Telegram = { WebApp: { initData: 'query_id=1&user=%7B%22id%22%3A222%7D&hash=abc', ready() {}, expand() {} } }
@@ -208,6 +215,28 @@ test('этап 3а: «Рядом со мной» — геопозиция Telegr
   await waitForSlow(() => expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Улыбка', 'Стоматология «Тест»', 'Ак-Тиш']))
   expect(screen.getByText('300 м от вас')).toBeInTheDocument()
   expect(screen.getAllByText('Рассрочка')).toHaveLength(2)
+})
+
+test('«На карте»: метка клиники открывает её карточку с записью; без точки клиники на карте нет', async () => {
+  fakeTelegram()
+  window.history.replaceState(null, '', '/?screen=find')
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(380)
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(700)
+  const chosen = backend(me(), [])
+  server.use(http.get('*/web/clinics', () => HttpResponse.json(CATALOG.map((c) => (c.pageUrl === '/c/smile3' ? { ...c, lat: 40.528, lon: 72.798 } : c)))))
+  const user = userEvent.setup()
+  renderApp()
+  await screen.findByRole('heading', { name: 'Ак-Тиш' })
+  await user.click(within(screen.getByRole('group', { name: 'Фильтры' })).getByRole('button', { name: 'На карте' }))
+  const map = await screen.findByRole('region', { name: 'Карта' })
+  await waitForSlow(() => {
+    fireEvent.click(within(map).getByRole('button', { name: 'Улыбка' }), { detail: 2 })
+    expect(within(map).getByRole('region', { name: 'Улыбка' })).toBeInTheDocument()
+  })
+  expect(within(map).queryByRole('button', { name: 'Ак-Тиш' })).not.toBeInTheDocument()
+  await user.click(within(map).getByRole('button', { name: 'Записаться: Улыбка' }))
+  await waitForSlow(() => expect(chosen).toEqual([{ clinicId: 3 }]))
+  vi.restoreAllMocks()
 })
 
 test('«О клинике» в поиске раскрывается и сворачивается', async () => {

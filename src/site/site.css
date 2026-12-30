@@ -500,7 +500,12 @@ a.site-doctor-link:hover strong { color: var(--link); }
 .place-photo { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 14px; }
 .place-more summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--accent-ink); }
 .place-more p + p { margin-top: 8px; }
+/* «На карте» — рядом с вкладками, на телефоне под ними; сама карта — map/map.css (своим куском, по нажатию) */
+.catalog-views { display: flex; flex-wrap: wrap; gap: 10px; }
+.catalog-views .places-tabs { flex: 1 1 100%; }
+.map-open { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; }
 @media (max-width: 359px) { .places-tabs button { padding: 0 2px; font-size: .86rem; } }
+@media (min-width: 720px) { .catalog-views .places-tabs, .map-open { flex: 0 0 auto; } }
 @media (min-width: 1000px) { .places-tabs { justify-self: start; } .places-tabs button { flex: 0 0 auto; padding: 0 26px; } }
 .catalog-site { justify-self: start; align-self: flex-start; font-weight: 600; color: var(--link); }
 a.catalog-doctor { margin: -4px; padding: 4px; border-radius: 12px; }

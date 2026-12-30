@@ -25721,6 +25721,10 @@ export interface components {
             hours?: string;
             phone?: string;
             whatsapp?: string;
+            /** Format: double */
+            lat?: number;
+            /** Format: double */
+            lon?: number;
         };
         LabSitesCard: {
             code: string;
@@ -25734,6 +25738,10 @@ export interface components {
             /** Format: int32 */
             fromSom?: number;
             photo?: string;
+            /** Format: double */
+            lat?: number;
+            /** Format: double */
+            lon?: number;
         };
         TelegramLoginControllerStatus: {
             /** @enum {string} */
@@ -26240,6 +26248,10 @@ export interface components {
             phone?: string;
             whatsapp?: string;
             instagram?: string;
+            /** Format: double */
+            lat?: number;
+            /** Format: double */
+            lon?: number;
         };
         ClinicPageControllerDefaults: {
             slogan: boolean;

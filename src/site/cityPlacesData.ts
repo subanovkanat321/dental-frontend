@@ -27,6 +27,16 @@ export function tabFromUrl(): PlacesTab {
   return tab === 'shops' || tab === 'doctors' ? tab : 'clinics'
 }
 
+/** Открыта ли карта (/clinics?view=map) — ссылкой на карту тоже можно поделиться. */
+export const mapFromUrl = () => new URLSearchParams(window.location.search).get('view') === 'map'
+
+export function mapToUrl(on: boolean) {
+  const url = new URL(window.location.href)
+  if (on) url.searchParams.set('view', 'map')
+  else url.searchParams.delete('view')
+  if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url)
+}
+
 export function tabToUrl(tab: PlacesTab) {
   const url = new URL(window.location.href)
   if (tab === 'clinics') url.searchParams.delete('tab')
