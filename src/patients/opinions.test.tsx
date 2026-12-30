@@ -96,6 +96,7 @@ test('ответ словами, без цены: спрашивают не то
   await waitForSlow(() => expect(offers).toEqual([expect.objectContaining({ comment: 'Сначала снимок' })]))
   expect(offers[0]).not.toHaveProperty('priceFromSom')
   expect(await within(card).findByText('Ваш ответ')).toBeInTheDocument()
+  expect(within(card).getByText('Вы ответили')).toBeInTheDocument()
   expect(within(card).getByText('Сначала снимок')).toBeInTheDocument()
 })
 

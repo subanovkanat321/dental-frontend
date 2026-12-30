@@ -66,7 +66,7 @@ export function OpinionsTab({ me }: { me: Me }) {
 }
 
 function RequestCard({ r, me, canOffer }: { r: Request; me: Me; canOffer: boolean }) {
-  const [state, tone] = STATE[r.state ?? 'OPEN'] ?? STATE.OPEN!
+  const [state, tone] = r.state === 'OPEN' && r.myOffer ? ['Вы ответили', ''] : STATE[r.state ?? 'OPEN'] ?? STATE.OPEN!
   const [answering, setAnswering] = useState(false)
   return (
     <article className="opinion-card" aria-label={`Запрос: ${OPINION_KINDS[r.kind!]}`}>

@@ -12,5 +12,6 @@
 .opinion-prices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .opinions { display: grid; gap: 12px; min-width: 0; }
 .opinions > p { margin: 0; }
+.questions-kind + .opinions { margin-top: 10px; }
 .opinion-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .opinion-card > .btn { justify-self: start; }
