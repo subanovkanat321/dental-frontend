@@ -88,7 +88,7 @@ function InfoCard({ title, label, info, children }: { title: ReactNode; label: s
 function InfoBox({ info }: { info: InfoQuery }) {
   return (
     <InfoCard label="Поддержка и сведения о платформе" info={info} title={<>Поддержка и сведения о платформе<HelpHint title="Сведения о платформе">Это видят все
-      сотрудники клиник в «Помощи»: «Конфиденциальность» и «Написать в Tish». Пустое поле — «уточняется».</HelpHint></>}>
+      сотрудники клиник в «Помощи»: «Конфиденциальность» и «Написать в поддержку». Пустое поле — «уточняется».</HelpHint></>}>
       {(data) => <InfoForm info={data} />}
     </InfoCard>
   )

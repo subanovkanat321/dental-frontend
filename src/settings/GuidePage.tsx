@@ -325,7 +325,7 @@ function Cover({ chapters, last, role, onGo }: { chapters: GuideChapter[]; last?
   )
 }
 
-/** Широкий экран — колонка справа, чтобы не было пустой половины: «Не нашли ответ?» — помощник и «Написать в Tish». */
+/** Широкий экран — колонка справа, чтобы не было пустой половины: «Не нашли ответ?» — помощник и «Написать в поддержку». */
 function Aside() {
   return (
     <aside className="book-aside" aria-label="Ещё по теме">
@@ -333,7 +333,7 @@ function Aside() {
         <h3>Не нашли ответ?</h3>
         <p className="hint">Помощник ответит сразу; не знает — передаст команде Tish.</p>
         <button type="button" className="btn small" onClick={() => openHelpChat()}>Спросить помощника</button>
-        <button type="button" className="link" onClick={() => openMine('help', 'support')}>Написать в Tish</button>
+        <button type="button" className="link" onClick={() => openMine('help', 'support')}>Написать в поддержку</button>
       </section>
     </aside>
   )

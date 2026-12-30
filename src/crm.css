@@ -965,7 +965,8 @@ button.remind-sent { background: none; border: 0; padding: 6px 4px; font-family:
 .contact .btn { flex: 1; justify-content: center; text-decoration: none; }
 
 /* «Настройки»: группы пунктов, как меню прежнего приложения */
-.settings { display: grid; gap: 16px; max-width: 760px; }
+/* Колонка — не шире экрана: без minmax(0, …) длинная полоса вкладок раздвигала всю страницу вбок («Правка», «Чек-лист») */
+.settings { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; max-width: 760px; }
 .settings-group { display: grid; gap: 8px; }
 .settings-group h2 { font-size: 1.05rem; color: var(--hint); font-weight: 600; font-family: var(--ui); }
 .appearance { display: grid; gap: 12px; }
@@ -3853,12 +3854,6 @@ button.cash-entry:hover, button.cash-entry.active { background: var(--sunken); }
 .note-toolbar .btn.small { min-height: 34px; padding: 0 10px; font-size: .85rem; }
 .note-toolbar .btn.voice-btn .voice-ico { font-size: 1rem; }
 /* Чек-лист приёма — своя карточка, не продолжение заметки: свёрнут в строку «осталось: …» или «✓ Чек-лист пройден» */
-.appt-visit > .checklist-card { margin: 10px 0 12px; padding: 0 12px; border: 1px solid var(--separator); border-radius: var(--v2-r-row, 12px); background: var(--card); }
-.checklist-card > .fold-head { min-height: 44px; }
-.checklist-card .fold-title { color: var(--text); }
-.checklist-card .fold-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.checklist-card.passed .fold-title { color: var(--ok-ink); }
-.checklist-legend { margin: 0; }
 .visit-status { display: flex; align-items: flex-start; gap: 10px; min-height: 36px; padding: 6px 0; }
 .visit-status > span:nth-child(2) { display: grid; gap: 1px; flex: 1; min-width: 0; }
 .visit-status-ico { width: 20px; flex: none; text-align: center; font-weight: 700; color: var(--hint); line-height: 1.4; }
@@ -4008,26 +4003,33 @@ button.cash-entry:hover, button.cash-entry.active { background: var(--sunken); }
 .pop-menu.action-menu.at-point { position: fixed; top: auto; left: auto; min-width: 220px; }
 .quick-error { position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 70; transform: translateX(-50%); max-width: min(480px, calc(100vw - 32px)); }
 /* «Настройки → Пациенты и скидки → Метки» */
-.tag-list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 2px; max-width: 640px; }
-.tag-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 8px 10px; border-radius: var(--r-md); background: var(--card); }
-.tag-row .tag-dot { width: 12px; height: 12px; }
-.tag-row .tag-name { flex: 1 1 auto; min-width: 0; font-weight: 500; }
-.tag-actions { display: inline-flex; gap: 12px; }
-.tag-edit-form, .tag-new { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; width: 100%; }
-.tag-new { max-width: 640px; }
-.tag-edit-form input, .tag-new input { max-width: 220px; }
+.tag-list { list-style: none; margin: 0 0 12px; padding: 0; max-width: 640px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); overflow: hidden; }
+.tag-row + .tag-row { border-top: 1px solid var(--line); }
+.tag-row.editing { padding: 12px 14px; }
+.tag-line { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 6px 14px; border: 0; background: none; color: var(--text); font: inherit; text-align: left; }
+button.tag-line { cursor: pointer; }
+button.tag-line:hover { background: var(--bg); }
+.tag-line .tag-dot { flex: none; width: 12px; height: 12px; }
+.tag-line .tag-name { flex: 1; min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tag-line .tag-count { flex: none; }
+.tag-go { flex: none; color: var(--hint); font-size: 1.2rem; line-height: 1; }
+.tag-edit-form, .tag-new { display: grid; gap: 12px; width: 100%; }
+.tag-new { max-width: 640px; flex-basis: 100%; }
+.tag-edit-form > input, .tag-new input:not([type='radio']) { width: 100%; max-width: none; min-height: 44px; }
+.tag-edit-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.tag-remove { margin-left: auto; min-height: 44px; }
+.tags-add { display: flex; flex-wrap: wrap; gap: 8px; }
 .tag-colors { display: inline-flex; flex-wrap: wrap; gap: 4px; }
 .tag-color { position: relative; display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; cursor: pointer; }
 .tag-color input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
 .tag-color .tag-dot { width: 18px; height: 18px; }
 .tag-color:has(input:checked) { box-shadow: 0 0 0 2px var(--accent); }
 .tag-color:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
-.tag-actions .danger { color: var(--destructive); }
-.tag-row .tag-discount { color: var(--ok-ink); font-size: .85rem; white-space: nowrap; }
+.tag-remove.danger { color: var(--destructive); }
+.tag-line .tag-discount { flex: none; color: var(--ok-ink); font-size: .85rem; white-space: nowrap; }
 .tag-discount-field { display: inline-flex; align-items: center; gap: 6px; font-size: .9rem; color: var(--hint); }
 .tag-edit-form input { font: inherit; padding: 7px 10px; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--card); color: var(--text); min-width: 0; }
 .tag-edit-form .tag-discount-field input { width: 5.5em; }
-.tags-defaults { margin: 0 0 12px; }
 /* «Метки:» в «Новой записи» — чипы-переключатели одной строкой с переносом; точки цвета как в расписании */
 .booking-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
 .booking-tags-title { font-size: .85rem; color: var(--hint); margin-right: 2px; }
@@ -4515,20 +4517,6 @@ button.history-link:hover .history-text { color: var(--link); }
   .rx-row .rx-how { grid-column: 1 / -1; }
 }
 
-/* Чек-лист приёма (V374): в карточке приёма — галочки строками; «по данным» — серая галочка и откуда отметка */
-.visit-checklist { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
-.visit-check label { display: flex; align-items: flex-start; gap: 10px; min-height: 40px; padding: 6px 0; cursor: pointer; }
-.visit-check input { width: 20px; height: 20px; margin: 1px 0 0; flex: none; accent-color: var(--accent); }
-.visit-check input:disabled { cursor: default; }
-.visit-check > label > span { display: grid; gap: 1px; }
-.visit-check.done .visit-check-title { color: var(--hint); }
-.visit-check-note { line-height: 1.3; }
-.appt-check-hint { margin: 0; }
-/* «Настройки → Приём → Чек-лист приёма»: свои пункты строками с ↑ ↓ ✕ */
-.checklist-edit { display: grid; gap: 6px; margin: 0 0 8px; padding: 0; list-style: none; }
-.checklist-edit-row { display: flex; gap: 6px; align-items: center; }
-.checklist-edit-field { flex: 1; min-width: 0; margin: 0; }
-.checklist-edit-actions { display: flex; gap: 2px; flex: none; }
 
 /* «Приём по шагам» (2026-12-09, «Я → Оформление → Карточка приёма»): полоска «Анамнез → Осмотр → Зубы → Услуги → Итог»,
    блоки шага белой карточкой и «Дальше ›» внизу (компьютер — липкая внизу карточки, телефон — как нижняя панель) */

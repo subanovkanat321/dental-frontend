@@ -570,48 +570,6 @@ test('устройство не умеет слушать (нет распозн
   expect(within(panel).queryByRole('button', { name: 'Альтрон' })).not.toBeInTheDocument()
 })
 
-test('«Помощь → Альтрон — голосом»: с любого экрана — чат открывается и разговор начинается сам', async () => {
-  const asked: unknown[] = []
-  server.use(
-    http.get('*/api/patient/me', () => HttpResponse.json(me)),
-    http.get('*/api/appointments', () => HttpResponse.json([])),
-    http.get('*/api/appointments/to-pay', () => HttpResponse.json([])),
-    http.post('*/api/assist/chat', async ({ request }) => {
-      asked.push(await request.json())
-      return HttpResponse.json(plain('Сегодня приёмов нет.') satisfies Answered)
-    }),
-  )
-  phrases = ['что у меня сегодня']
-  renderApp()
-  await userEvent.click(await screen.findByRole('button', { name: 'Помощь' }))
-  const menu = screen.getByRole('dialog', { name: 'Помощь' })
-  // Пункт — сразу после чата: тот же помощник, только голосом
-  expect(within(menu).getAllByRole('button').map((b) => b.querySelector('.menu-title')?.textContent).slice(0, 2))
-    .toEqual(['Спросить помощника', 'Альтрон — голосом'])
-  await userEvent.click(within(menu).getByRole('button', { name: /^Альтрон — голосом/ }))
-  const panel = await screen.findByRole('complementary', { name: 'Помощь' })
-  await waitForSlow(() => expect(asked).toEqual([{ text: 'что у меня сегодня', fresh: true }]))
-  await waitForSlow(() => expect(spoken).toEqual(['Слушаю.', 'Сегодня приёмов нет.']))
-  await paused()
-  // Экран закрыли — чат остался открытым, с перепиской
-  await userEvent.keyboard('{Escape}')
-  await closed(panel)
-  expect(within(panel).getByText('Сегодня приёмов нет.')).toBeInTheDocument()
-})
-
-test('без микрофона и распознавания пункта «Альтрон» в «Помощи» нет', async () => {
-  vi.unstubAllGlobals()
-  server.use(
-    http.get('*/api/patient/me', () => HttpResponse.json(me)),
-    http.get('*/api/appointments', () => HttpResponse.json([])),
-  )
-  renderApp()
-  await userEvent.click(await screen.findByRole('button', { name: 'Помощь' }))
-  const menu = screen.getByRole('dialog', { name: 'Помощь' })
-  expect(await within(menu).findByRole('button', { name: /^Спросить помощника/ })).toBeInTheDocument()
-  expect(within(menu).queryByRole('button', { name: /Альтрон/ })).not.toBeInTheDocument()
-})
-
 // ———————————————————————— разговор как с человеком ————————————————————————
 
 const LONG_DAY = '📋 Завтра — Терапевтова Айжан\n09:00 · Лечение кариеса · П. А. ✅\n09:30 · Консультация · П. А. ❔\n10:00 · Профчистка · Т. Б. ✅\n'

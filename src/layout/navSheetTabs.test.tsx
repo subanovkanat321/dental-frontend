@@ -88,8 +88,8 @@ test('вкладки — по тем же правам, что на страни
   const doctor = { ...me, admin: false }
   expect(titles('settings', 'attract', doctor)).toEqual(['sources', 'promo'])
   // «Интеграции» (2026-12-12): врачу — список, Instagram, сайт и карты; WhatsApp клиники — руководителю
-  expect(titles('settings', 'integrations', doctor)).toEqual(['overview', 'instagram', 'site-widget', 'maps'])
-  expect(titles('settings', 'integrations', me)).toEqual(['overview', 'whatsapp', 'bank', 'instagram', 'site-widget', 'maps'])
+  expect(titles('settings', 'integrations', doctor)).toEqual(['overview', 'instagram', 'maps'])
+  expect(titles('settings', 'integrations', me)).toEqual(['overview', 'instagram', 'maps'])
   expect(titles('settings', 'messages', doctor)).toEqual([])
   // Ассистенту: у «Привлечения» одна вкладка — раскрывать нечего; «Позвать снова» у него нет (у него «Профосмотр»)
   const assistant: typeof me = { ...me, admin: false, doctorId: undefined, assistantOf: [1] }
@@ -99,7 +99,7 @@ test('вкладки — по тем же правам, что на страни
   // Частная практика: без «Скидок» и «Правки приёмов»; открытая по ссылке — на месте
   expect(titles('settings', 'patients', me, { lean: 'solo' })).toEqual([])
   expect(titles('settings', 'patients', me, { lean: 'solo', active: 'discounts' })).toEqual(['tags', 'discounts'])
-  expect(titles('settings', 'visits', me, { lean: 'solo' })).toEqual(['visit-templates', 'plan-templates', 'protocols', 'visit-checklist'])
+  expect(titles('settings', 'visits', me, { lean: 'solo' })).toEqual(['visit-templates', 'plan-templates', 'protocols'])
   // Рабочее время — три вида; у остальных подразделов вкладок нет
   expect(titles('clinic', 'hours', me)).toEqual(['template', 'week', 'timeoff'])
   expect(titles('cash', 'money', me)).toEqual([])

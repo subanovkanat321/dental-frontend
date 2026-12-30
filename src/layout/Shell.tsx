@@ -82,7 +82,7 @@ const AppSearch = lazy(() => import('../search/AppSearch').then((m) => ({ defaul
  * клиники (сразу чат; под неё у страницы запас снизу) и значок «Помощь» в «Ещё» — страница «‹ Помощь» (#/help) с теми же
  * пунктами строками, как разделы (2026-12-10; до того — лист поверх сетки).
  */
-const HELP_PAGES: Page[] = ['schedule', 'patients', 'cash', 'stock']
+const HELP_PAGES: Page[] = ['schedule', 'patients', 'cash', 'stock', 'settings', 'me', 'help']
 
 /**
  * Телефон сотрудника клиники: внизу то, чем работают каждый день, — расписание, пациенты, касса — и «Ещё»: сетка значков

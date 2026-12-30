@@ -288,13 +288,19 @@ const EMPTY_STOCK_HIDDEN: ReadonlySet<string> = new Set(['spending', 'purchase',
  */
 const SOLO_SETTINGS: ReadonlySet<string> = new Set(['discounts', 'visit-edit'])
 
+/**
+ * WhatsApp, банк (пока нет договоров с Meta и банками) и кнопка записи на свой сайт — во вкладках не предлагаем
+ * (владелец 2026-12-30: «не надо усложнять программу»); экраны открываются по адресу, уже стоящие кнопки работают.
+ */
+const LATER_SETTINGS: ReadonlySet<string> = new Set(['whatsapp', 'bank', 'site-widget'])
+
 export function hiddenLeanSetting(lean: Lean, tab: string): boolean {
   return lean === 'solo' && SOLO_SETTINGS.has(tab)
 }
 
 /** Вкладки пункта «Настроек» этой роли (права вкладки, без нужных только команде); выбранная (`chosen`) — всегда на месте. */
 export function settingsTabsOf(item: SettingsItem, me: Me, lean: Lean, chosen?: string | null): SettingsTab[] {
-  return (item.tabs ?? []).filter((t) => t.show(me) && (t.key === chosen || !hiddenLeanSetting(lean, t.key)))
+  return (item.tabs ?? []).filter((t) => t.show(me) && (t.key === chosen || !(hiddenLeanSetting(lean, t.key) || LATER_SETTINGS.has(t.key))))
 }
 
 /**

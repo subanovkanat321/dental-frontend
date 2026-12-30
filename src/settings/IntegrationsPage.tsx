@@ -116,12 +116,14 @@ function useRows(me: Me): Row[] {
     hint: tg === 'on' ? 'Вход в Tish и уведомления о записях — через бота' : 'Вход одной кнопкой, уведомления о новых записях и сводка дня',
   })
   if (admin) {
+    // Пока нет договоров с Meta и банками, новым клиникам WhatsApp и банк не предлагаем (владелец 2026-12-30: «пока уберём»):
+    // строка остаётся у тех, кто уже подключил. Экраны на месте — адрес и «Настройки» банка/WhatsApp работают
     const wa = clinicWa.data
-    rows.push({
+    if (wa && (wa.connected || waOn(wa))) rows.push({
       key: 'whatsapp', title: 'WhatsApp', icon: P.whatsapp, tone: 'cash', href: '#/settings/integrations/whatsapp',
       status: state(clinicWa, waOn), hint: waHint(wa),
     })
-    rows.push({
+    if (bank.data?.working || bank.data?.mkassa) rows.push({
       key: 'bank', title: 'Банк: оплата по QR', icon: P.card, tone: 'finance', href: '#/settings/integrations/bank',
       status: state(bank, (d) => d.working || d.mkassa), hint: bankHint(bank.data),
     })
@@ -144,8 +146,6 @@ function useRows(me: Me): Row[] {
     rows.push(
       { key: 'instagram', title: 'Instagram', icon: P.camera, tone: 'instagram', status: null, href: '#/settings/integrations/instagram',
         hint: 'Ссылка записи в профиле и готовые ответы в Директ' },
-      { key: 'site-widget', title: 'Виджет на сайт', icon: P.globe, tone: 'platform', status: null, href: '#/settings/integrations/site-widget',
-        hint: 'Кнопка «Записаться» на сайте клиники, в Linktree или Taplink' },
       { key: 'maps', title: '2ГИС и Google Карты', icon: P.pin, tone: 'help', status: null, href: '#/settings/integrations/maps',
         hint: 'Кнопка «Записаться» в карточке клиники на картах' },
     )

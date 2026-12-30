@@ -119,7 +119,7 @@ export function Guide() {
       </div>
 
       <footer className="site-footer manual-footer">
-        Не нашли ответа? В Tish: «Помощь» → «Спросить помощника» — ответит сразу, или «Написать в Tish» — команде Tish.
+        Не нашли ответа? В Tish: «Помощь» → «Спросить помощника» — ответит сразу, или «Написать в поддержку» — команде Tish.
         <br /><a href="/login">Вход для клиники</a> · <a href="/privacy">Конфиденциальность</a> · © {new Date().getFullYear()} Tish
       </footer>
     </main>
@@ -145,7 +145,7 @@ function GuidePrint({ role, roleTitle }: { role: GuideRole | null; roleTitle?: s
         <img src={LOGO_BIG} alt="" width={84} height={84} />
         <h1>Инструкция Tish для клиники</h1>
         <p className="manual-cover-role">{roleTitle ? `Для роли: ${roleTitle}` : 'Для всех сотрудников: руководитель, регистратура, врач, ассистент'}</p>
-        <p className="hint">Версия от {today}. Свежая версия с поиском — tish.kg/guide. Вопросы — «Помощь → Написать в Tish» в Tish.</p>
+        <p className="hint">Версия от {today}. Свежая версия с поиском — tish.kg/guide. Вопросы — «Помощь → Написать в поддержку» в Tish.</p>
       </header>
       <nav className="manual-toc" aria-label="Оглавление">
         <h2>Оглавление</h2>

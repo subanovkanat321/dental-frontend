@@ -29,7 +29,7 @@ const FAQ: [string, string][] = [
 ]
 
 /**
- * «Помощь → Написать в Tish» — одно место для обращений к команде Tish (с 2026-11-13 вместо «Техподдержки»,
+ * «Помощь → Написать в поддержку» — одно место для обращений к команде Tish (с 2026-11-13 вместо «Техподдержки»,
  * «Написать разработчикам» и «Предложить идею»). Раскладка 2026-12-18: сверху полосой «Написать» (одна форма, тип —
  * в панели справа; ассистент Tish AI — только подсказкой) и рядом компактно «Срочно — позвонить или написать» (свёрнуто:
  * обычно хватает обращения); ниже «Мои обращения» списком на всю ширину с фильтром «С ответом / Все»; ниже частые вопросы.
@@ -86,17 +86,17 @@ export function SupportTab({ me, clinic, header, onPanel, initialTicket, initial
         {/* Раскладка 2026-12-18 (владелец: «сделай нормально»): сверху одной полосой «Написать» и «Срочно»,
             ниже «Мои обращения» списком на всю ширину, ещё ниже — частые вопросы свёрнутыми строками */}
         <div className="page-grid support-layout">
-          <section className="card-block support-contact" aria-label="Написать в Tish">
+          <section className="card-block support-contact" aria-label="Написать в поддержку">
             <div className="support-contact-text">
               <h2>Написать команде Tish</h2>
               <p className="hint">Вопрос, что-то не работает или идея — ответ придёт сюда и в Telegram.</p>
-              {/* «Спросить помощника» здесь был дублем (2026-12-17, владелец): ассистент — одна кнопка Tish AI внизу и пункт меню «Помощь» */}
-              <p className="hint support-ai-hint">Нужен ответ сразу — спросите Tish AI: кнопка внизу экрана или «Помощь» → «Спросить помощника».</p>
+              {/* «Спросить помощника» здесь был дублем (2026-12-17, владелец): ассистент — одна кнопка Tish AI внизу */}
+              <p className="hint support-ai-hint">Нужен ответ сразу — спросите Tish AI: круглая кнопка внизу экрана.</p>
             </div>
             <button type="button" className="btn primary support-write" onClick={() => setOpened('new')}><WriteIcon />Написать</button>
           </section>
           <section className="card-block support-urgent">
-            <Fold title="Срочно — позвонить или написать напрямую" sub="Поддержка клиники и команда Tish">
+            <Fold title="Срочно — написать напрямую" sub="Поддержка клиники и команда Tish">
               <h3>Поддержка вашей клиники</h3>
               {clinic?.supportUrl || clinic?.supportPhone ? (
                 <div className="actions">
@@ -193,9 +193,9 @@ function NewTicketPanel({ onClose, onSent }: { onClose: () => void; onSent: (id:
     send.mutate()
   }
   return (
-    <aside className="panel" aria-label="Написать в Tish">
+    <aside className="panel" aria-label="Написать в поддержку">
       <header className="panel-head">
-        <h2>Написать в Tish</h2>
+        <h2>Написать в поддержку</h2>
         <button type="button" className="btn ghost" aria-label="Закрыть" onClick={onClose}>✕</button>
       </header>
       <form className="form" onSubmit={submit}>

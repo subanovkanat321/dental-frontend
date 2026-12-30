@@ -60,7 +60,6 @@ test('слова по смыслу: «аренда» → Касса → Зарп
   expect(first(admin, 'аренда')?.id).toBe('s:cash/salary')
   expect(first(admin, 'техник')?.id).toBe('p:lab')
   expect(first(admin, 'прайс')?.id).toBe('s:clinic/services')
-  expect(first(admin, 'вацап')?.id).toBe('s:settings/integrations/whatsapp')
   expect(first(admin, 'интеграции')?.id).toBe('s:settings/integrations')
   expect(first(admin, 'подключения')?.id).toBe('s:settings/integrations')
   expect(first(admin, 'отпуск')?.id).toBe('s:clinic/hours/timeoff')

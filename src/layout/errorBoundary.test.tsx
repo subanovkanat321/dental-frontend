@@ -67,11 +67,11 @@ test('сменили подраздел (адрес #/…) — упавший э
   quiet.mockRestore()
 })
 
-test('упал раздел CRM — кроме «Обновить»: «Открыть расписание» и «Написать в Tish» (WhatsApp с текстом ошибки)', () => {
+test('упал раздел CRM — кроме «Обновить»: «Открыть расписание» и «Написать в поддержку» (WhatsApp с текстом ошибки)', () => {
   const quiet = vi.spyOn(console, 'error').mockImplementation(() => {})
   window.location.hash = '#/cash'
   render(<ErrorBoundary place="section"><Broken /></ErrorBoundary>)
-  const write = screen.getByRole('link', { name: 'Написать в Tish' })
+  const write = screen.getByRole('link', { name: 'Написать в поддержку' })
   expect(decodeURIComponent(write.getAttribute('href') ?? '')).toContain('«сломалось»')
   expect(screen.queryByRole('link', { name: 'Открыть вход заново' })).not.toBeInTheDocument()
   act(() => screen.getByRole('button', { name: 'Открыть расписание' }).click())
@@ -86,7 +86,7 @@ test('упало всё приложение — «Открыть вход за�
   expect(screen.queryByRole('button', { name: 'Открыть расписание' })).not.toBeInTheDocument()
   unmount()
   render(<ErrorBoundary><Broken /></ErrorBoundary>)
-  expect(screen.queryByRole('link', { name: 'Написать в Tish' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'Написать в поддержку' })).not.toBeInTheDocument()
   quiet.mockRestore()
 })
 

@@ -123,7 +123,8 @@ export function readDeepLink(search: string, today = todayIn()): DeepLink | null
   if (screen === 'opinions') return { page: 'patients', tab: 'opinions' }
   // «Открыть лист ожидания» под заявкой «Подберите мне время» (V289 бэкенда)
   if (screen === 'waitlist') return { page: 'patients', tab: 'waitlist' }
-  if (screen === 'birthdays') return { page: 'patients', tab: 'birthdays' }
+  // «🎄 Поздравьте пациентов» (бот, 31 декабря) — карточка поздравления там же, над именинниками
+  if (screen === 'birthdays' || screen === 'greeting') return { page: 'patients', tab: 'birthdays' }
   // 🔔 без своей ссылки — раздел по виду уведомления (bell/target.ts): оценки, вопросы, склад; лимит ИИ, приглашения коллег
   if (screen === 'ratings') return { page: 'patients', tab: 'ratings' }
   if (screen === 'questions') return { page: 'patients', tab: 'questions' }

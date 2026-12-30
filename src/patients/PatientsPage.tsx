@@ -7,6 +7,7 @@ import type { MedicalPlace } from '../medical/place'
 import { NewPatientPanel } from './PatientForm'
 import { PatientPanel } from './PatientPanel'
 import { BookedTab, type BookedFilter } from './BookedTab'
+import { NewYearGreeting } from './NewYearGreeting'
 import { BirthdayList } from './Birthdays'
 import { RecallTab, WaitlistTab } from './WaitlistTab'
 import { ComebackTab, type BookPreset } from './ComebackTab'
@@ -223,7 +224,7 @@ export function PatientsPage({ me, onBook, onBookLead, initialPatient, initialQu
         {tab === 'booked' && <BookedTab me={me} initial={initialBooked} onOpenAppointment={onOpenAppointment} />}
         {tab === 'waitlist' && <WaitlistTab me={me} onOpen={setSelected} onBook={onBook} />}
         {/* «🎂 Дни рождения» (2026-12-02): подразделом, а не кнопкой «🎂 Сегодня» над списком — число видно в меню */}
-        {tab === 'birthdays' && <section className="card-block" aria-label="Дни рождения"><BirthdayList onOpen={setSelected} /></section>}
+        {tab === 'birthdays' && <section className="card-block" aria-label="Дни рождения"><NewYearGreeting me={me} open /><BirthdayList onOpen={setSelected} /></section>}
         {tab === 'recall' && <RecallTab onOpen={setSelected} onBook={onBook} />}
         {tab === 'questions' && <PatientQuestionsTab me={me} selected={question} onOpen={(id) => { setSelected(null); setQuestion(id) }} />}
         {tab === 'tasks' && <TasksTab onOpenPatient={setSelected} onBook={onBook} initialTask={initialTask} initialDraft={initialTaskDraft}

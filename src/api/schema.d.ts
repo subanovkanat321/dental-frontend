@@ -7940,6 +7940,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patient-groups/greeting": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["greeting"];
+        put?: never;
+        post: operations["greet"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patient-groups/count": {
         parameters: {
             query?: never;
@@ -9693,7 +9709,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["greet"];
+        post: operations["greet_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -23683,6 +23699,23 @@ export interface components {
         SegmentServicePreview: {
             text: string;
             fullName?: string;
+        };
+        HolidayGreetingView: {
+            available: boolean;
+            /** Format: int32 */
+            patients: number;
+            text?: string;
+            textKy?: string;
+            /** Format: date-time */
+            sentAt?: string;
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            sent: number;
+            /** Format: int32 */
+            failed: number;
+            running: boolean;
+            auditText?: string;
         };
         SegmentServiceCount: {
             /** Format: int32 */
@@ -46951,6 +46984,46 @@ export interface operations {
             };
         };
     };
+    greeting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HolidayGreetingView"];
+                };
+            };
+        };
+    };
+    greet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HolidayGreetingView"];
+                };
+            };
+        };
+    };
     count: {
         parameters: {
             query?: never;
@@ -50356,7 +50429,7 @@ export interface operations {
             };
         };
     };
-    greet: {
+    greet_1: {
         parameters: {
             query?: never;
             header?: never;

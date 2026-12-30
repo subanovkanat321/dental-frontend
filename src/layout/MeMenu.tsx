@@ -4,8 +4,7 @@ import { createPortal } from 'react-dom'
 import { logout, type Schemas } from '../api/client'
 import { TISH_INSTAGRAM, TISH_INSTAGRAM_NAME } from '../lib/brand'
 import { useBack } from '../lib/back'
-import { openTalk, openHelpChat } from '../lib/helpChat'
-import { mayListen } from '../voice/listener'
+import { openHelpChat } from '../lib/helpChat'
 import { VOICE_NAME } from '../voice/persona'
 import { appSpeaker } from '../voice/speaker'
 import { useWakeAvailable, useWakeSetting } from '../voice/useWake'
@@ -204,26 +203,17 @@ export function ClinicSwitch({ me, onPick }: { me: Me; onPick: () => void }) {
 }
 
 /**
- * Пункты «Помощи»: первым — чат с помощником (окно поверх, не уводит с экрана), затем руководство,
- * техподдержка (обращения), отзыв, конфиденциальность, «Пройти тур ещё раз» и Instagram Tish (ссылка наружу).
+ * Пункты «Помощи»: первым — «Написать в поддержку», затем руководство,
+ * конфиденциальность, «Пройти тур ещё раз» и Instagram Tish (ссылка наружу).
  */
 export function HelpMenuItems({ me, onChat, onPick }: { me: Me; onChat: () => void; onPick: () => void }) {
   const wakeOn = useWakeSetting()
   const wakeReady = useWakeAvailable()
   return (
     <>
-      <Item icon={ME_ICON.chat} tone="chat" title="Спросить помощника" hint="Чат: ответит сразу, не знает — передаст команде Tish" onClick={() => { onPick(); onChat() }} />
-      {/* «Альтрон» (2026-12-23) — тот же помощник голосом, с любого экрана. Звук «будим» прямо в нажатии: окно чата
-          появится позже, а браузер разрешает голос только в ответ на действие человека */}
-      {me.doctor && mayListen() && (
-        <Item icon={ME_ICON.talk} tone="talk" title={`${VOICE_NAME} — голосом`} hint="Спросите вслух — ответ прозвучит"
-          onClick={() => { onPick(); appSpeaker().unlock(); openTalk() }} />
-      )}
-      {me.doctor && wakeReady && (
-        <Item icon={ME_ICON.talk} tone="talk" title={wakeOn ? `Не слушать «${VOICE_NAME}»` : `Звать голосом: «${VOICE_NAME}»`}
-          hint={wakeOn ? 'Микрофон ждёт имя — выключить' : 'Пока Tish открыт. Звук не уходит с устройства'}
-          onClick={() => { appSpeaker().unlock(); setWakeEnabled(!wakeOn); onPick() }} />
-      )}
+      {/* Сотруднику клиники помощник — одна круглая кнопка Tish AI: ни «Спросить помощника», ни «Альтрон — голосом» здесь не
+          повторяем (владелец 2026-12-30). Пункт — только тем, у кого этой кнопки нет: вошёл без клиники */}
+      {!me.doctor && <Item icon={ME_ICON.chat} tone="chat" title="Спросить помощника" hint="Чат: ответит сразу, не знает — передаст команде Tish" onClick={() => { onPick(); onChat() }} />}
       {HELP_ITEMS.filter((i) => !i.hidden && i.show(me)).map((i) => (
         <Item key={i.key} icon={ME_ICON[i.key]} tone={i.key} title={i.title} onClick={() => { onPick(); openMine('help', i.key) }} />
       ))}
@@ -231,6 +221,11 @@ export function HelpMenuItems({ me, onChat, onPick }: { me: Me; onChat: () => vo
       {me.doctor && (
         <Item icon={ME_ICON.video} tone="videos" title="Обучающие видео" hint="8 коротких роликов по разделам Tish"
           onClick={() => { onPick(); openChannel('news', true) }} />
+      )}
+      {me.doctor && wakeReady && (
+        <Item icon={ME_ICON.talk} tone="talk" title={wakeOn ? `Не слушать «${VOICE_NAME}»` : `Звать голосом: «${VOICE_NAME}»`}
+          hint={wakeOn ? 'Микрофон ждёт имя — выключить' : 'Пока Tish открыт. Звук не уходит с устройства'}
+          onClick={() => { appSpeaker().unlock(); setWakeEnabled(!wakeOn); onPick() }} />
       )}
       {/* Тот же тур, что при первом входе: 4–6 подсказок по главным местам */}
       <Item icon={ME_ICON.tour} tone="tour" title="Пройти тур ещё раз" hint="Подсказки по главным местам Tish" onClick={() => { onPick(); startTour() }} />

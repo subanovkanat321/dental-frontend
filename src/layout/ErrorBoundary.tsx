@@ -16,7 +16,7 @@ const MIN_CHROME = 109
 /**
  * Где стоит предохранитель: section — раздел CRM (есть меню: «Открыть расписание»); root — всё приложение (упало целиком:
  * «Открыть вход заново»). Без него — страницы пациента и сайта: только «Обновить» и «Попробовать ещё раз».
- * «Написать в Tish» (2026-12-18, владелец: «была только кнопка обновить, и ничего не происходило») — ссылкой в WhatsApp:
+ * «Написать в поддержку» (2026-12-18, владелец: «была только кнопка обновить, и ничего не происходило») — ссылкой в WhatsApp:
  * работает, даже когда приложение не открывается. В сообщении — только текст ошибки, без данных пациентов.
  */
 type Place = 'section' | 'root'
@@ -76,7 +76,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode; place?: Plac
             <button type="button" className="btn" onClick={() => { window.location.hash = '/schedule'; this.setState({ error: null }) }}>Открыть расписание</button>
           )}
           {place === 'root' && <a className="btn" href="/login">Открыть вход заново</a>}
-          {place != null && <a className="btn" href={tishWhatsapp(report)} target="_blank" rel="noopener noreferrer">Написать в Tish</a>}
+          {place != null && <a className="btn" href={tishWhatsapp(report)} target="_blank" rel="noopener noreferrer">Написать в поддержку</a>}
         </div>
       </div>
     )

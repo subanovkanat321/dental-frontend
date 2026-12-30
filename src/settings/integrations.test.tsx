@@ -36,36 +36,27 @@ function backend(who: Me, o: { telegram?: boolean; calendar?: boolean; clinicCal
 const list = async () => screen.findByRole('region', { name: 'Интеграции' })
 const row = (box: HTMLElement, name: RegExp) => within(box).getByRole('link', { name })
 
-test('руководитель-врач: «Подключено 2 из 4» — Telegram и календарь да, WhatsApp и банк нет; Instagram, сайт и карты — «Настроить» вне счёта', async () => {
+test('руководитель-врач: «Подключено 2 из 2» — Telegram и календарь; не подключённые WhatsApp и банк не предлагаем; Instagram, сайт и карты — «Настроить» вне счёта', async () => {
   backend(me, { telegram: true, calendar: true })
   window.location.hash = '/settings/integrations'
   renderApp()
   const box = await list()
-  expect(await within(box).findByRole('heading', { name: 'Подключено 2 из 4' })).toBeInTheDocument()
+  expect(await within(box).findByRole('heading', { name: 'Подключено 2 из 2' })).toBeInTheDocument()
   expect(row(box, /^Telegram/)).toHaveTextContent('Подключено')
   expect(row(box, /^Календарь \(Google, Apple\)/)).toHaveTextContent('Подключено')
-  expect(row(box, /^WhatsApp/)).toHaveTextContent('Подключить')
-  expect(row(box, /^WhatsApp/)).toHaveAttribute('href', '#/settings/integrations/whatsapp')
-  for (const name of [/^Instagram/, /^Виджет на сайт/, /^2ГИС и Google Карты/]) expect(row(box, name)).toHaveTextContent('Настроить')
+  for (const name of [/^Instagram/, /^2ГИС и Google Карты/]) expect(row(box, name)).toHaveTextContent('Настроить')
   expect(row(box, /^Telegram/)).toHaveAttribute('href', '#/me/profile')
-  expect(row(box, /^Банк: оплата по QR/)).toHaveTextContent('Подключить')
-  expect(row(box, /^Банк: оплата по QR/)).toHaveAttribute('href', '#/settings/integrations/bank')
+  expect(within(box).queryByRole('link', { name: /WhatsApp|Банк|сайт/ })).not.toBeInTheDocument()
 })
 
-test('строка ведёт на прежний экран: WhatsApp — вкладка «Интеграций», календарь — «Я → Календарь в телефоне»', async () => {
+test('строка ведёт на прежний экран: календарь — «Я → Календарь в телефоне»', async () => {
   backend(me, { calendar: false })
   window.location.hash = '/settings/integrations'
   const user = userEvent.setup()
   renderApp()
   const box = await list()
-  expect(await within(box).findByRole('heading', { name: 'Подключено 1 из 4' })).toBeInTheDocument()
-  await user.click(row(box, /^WhatsApp/))
-  expect(await screen.findByRole('region', { name: 'Не подключён' })).toBeInTheDocument()
-  expect(window.location.hash).toBe('#/settings/integrations/whatsapp')
-
-  window.location.hash = '/settings/integrations'
-  const again = await list()
-  await user.click(row(again, /^Календарь \(Google, Apple\)/))
+  expect(await within(box).findByRole('heading', { name: 'Подключено 1 из 2' })).toBeInTheDocument()
+  await user.click(row(box, /^Календарь \(Google, Apple\)/))
   await waitFor(() => expect(window.location.hash).toBe('#/me/calendar'))
   expect(await screen.findByRole('heading', { name: 'Календарь в телефоне' })).toBeInTheDocument()
 })

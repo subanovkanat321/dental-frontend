@@ -7,7 +7,6 @@ import { Loading } from '../layout/Loading'
 import { SubHelp } from '../layout/PageHead'
 import { MAX_NAME, MAX_TAGS, missingDefaults, TAG_COLORS, usePatientTags, VIP, type Tag } from '../tags/tags'
 import { SubHeader } from './SubHeader'
-import { EditButton } from '../layout/EditButton'
 
 type Me = Schemas['BookingViewsMe']
 
@@ -42,7 +41,7 @@ export function TagsPage({ me, onBack }: { me: Me; onBack: () => void }) {
         <SubHelp title="Метки пациентов">Цветные метки — то, что важно знать о пациенте с одного взгляда: «Друг», «Родственник»,
           «По рекомендации», «Опаздывает», «Боится». Видны в шапке карточки пациента и точками у имени в расписании (наведите — название).
           Ставят и снимают руководитель и регистратура: в «Новой записи» (строка «Метки:») или в карточке пациента → строка меток под именем.
-          Пациент меток не видит. «ВИП» — встроенная метка, она же ⭐ на записи. У метки может быть одна привилегия (✎ → «Скидка» или
+          Пациент меток не видит. «ВИП» — встроенная метка, она же ⭐ на записи. У метки может быть одна привилегия (нажмите на метку → «Скидка» или
           «Бонусы»): скидку Tish подставит в оплату такому пациенту (сотрудник может поменять или убрать, правила «Настройки → Пациенты
           и скидки → Скидки» те же), бонусы — повышенный процент «Бонусов пациентам», например ВИП — 10 % вместо обычных 5 %. Скидки и
           бонусы не суммируются: со скидкой бонусы за оплату не начисляются.</SubHelp>
@@ -54,9 +53,8 @@ export function TagsPage({ me, onBack }: { me: Me; onBack: () => void }) {
               <ul className="tag-list" aria-label="Метки клиники">
                 {list.map((t) => <TagRow key={t.id} tag={t} admin={admin} />)}
               </ul>
-              {admin && <AddDefaults list={list} />}
               {admin && (list.length < MAX_TAGS
-                ? <NewTag />
+                ? <div className="tags-add"><NewTag /><AddDefaults list={list} /></div>
                 : <p className="hint">Это {MAX_TAGS} меток — больше уже трудно выбирать. Ненужную можно удалить.</p>)}
               {!admin && <p className="hint">Метки задаёт руководитель клиники.</p>}
             </>
@@ -89,12 +87,11 @@ function AddDefaults({ list }: { list: Tag[] }) {
   })
   if (!missing.length) return null
   return (
-    <div className="tags-defaults">
+    <>
       <button type="button" className="btn small" disabled={add.isPending} title={missing.join(', ')} onClick={() => add.mutate()}>
         ＋ Добавить готовые ({missing.length})</button>
-      <span className="hint small"> {missing.join(', ')}</span>
       {add.error && <p className="error" role="alert">{errorText(add.error)}</p>}
-    </div>
+    </>
   )
 }
 
@@ -150,8 +147,10 @@ function percentOf(value: string): number | undefined {
   return value.trim() === '' ? undefined : Number(value)
 }
 
+/** «＋ Новая метка» — форма появляется по кнопке: каждый день она не нужна (владелец 2026-12-30: «каша»). */
 function NewTag() {
   const save = useSaveTags()
+  const [open, setOpen] = useState(false)
   const [name, setName] = useState('')
   const [color, setColor] = useState('blue')
   const add = useMutation<Tag[], ApiError>({
@@ -159,25 +158,33 @@ function NewTag() {
     onSuccess: (list) => {
       save(list)
       setName('')
+      setOpen(false)
     },
   })
   const submit = (e: FormEvent) => {
     e.preventDefault()
     add.mutate()
   }
+  if (!open) return <button type="button" className="btn small" onClick={() => setOpen(true)}>＋ Новая метка</button>
   return (
     <form className="card-block tag-new" onSubmit={submit} aria-label="Новая метка">
       <label className="field">Новая метка
-        <input value={name} maxLength={MAX_NAME} placeholder="Например, Опаздывает" onChange={(e) => { add.reset(); setName(e.target.value) }} />
+        <input autoFocus value={name} maxLength={MAX_NAME} placeholder="Например, Опаздывает" onChange={(e) => { add.reset(); setName(e.target.value) }} />
       </label>
       <ColorPick name="new-tag-color" value={color} onChange={setColor} />
-      <button type="submit" className="btn primary" disabled={add.isPending || !name.trim()}>Добавить</button>
+      <span className="tag-edit-actions">
+        <button type="submit" className="btn primary" disabled={add.isPending || !name.trim()}>Добавить</button>
+        <button type="button" className="btn" onClick={() => { add.reset(); setName(''); setOpen(false) }}>Отмена</button>
+      </span>
       {add.error && <p className="error" role="alert">{errorText(add.error)}</p>}
     </form>
   )
 }
 
-/** Метка: точка, название, сколько пациентов; руководитель — «изменить» (название и цвет) и «удалить». */
+/**
+ * Метка — одна ровная строка: точка, название, привилегия, сколько пациентов. Руководитель нажимает на строку — название, цвет,
+ * привилегия и «Удалить метку» внутри: в списке действий нет (владелец 2026-12-30: «каша»).
+ */
 function TagRow({ tag, admin }: { tag: Tag; admin: boolean }) {
   const save = useSaveTags()
   const [editing, setEditing] = useState(false)
@@ -200,7 +207,6 @@ function TagRow({ tag, admin }: { tag: Tag; admin: boolean }) {
     onSuccess: save,
   })
   const vip = tag.code === VIP
-  const count = tag.patients ? `${tag.patients} пац.` : 'ни у кого'
   if (editing) {
     return (
       <li className="tag-row editing">
@@ -214,33 +220,34 @@ function TagRow({ tag, admin }: { tag: Tag; admin: boolean }) {
             <button type="button" className="btn small" onClick={() => {
               setEditing(false); setName(tag.name ?? ''); setColor(tag.color ?? 'gray'); setKind(privilegeOf(tag)); setPercent(percentText(tag))
             }}>Отмена</button>
+            {!vip && (
+              <button type="button" className="link danger tag-remove" disabled={remove.isPending} aria-label={`Удалить метку ${tag.name}`}
+                onClick={async () => {
+                  // Ни у кого не стоит — без «снимется у всех пациентов (ни у кого)»
+                  const question = tag.patients ? `Удалить метку «${tag.name}»? Она снимется у всех пациентов (${tag.patients} пац.).` : `Удалить метку «${tag.name}»?`
+                  if (await ask(question, { ok: 'Удалить', danger: true })) remove.mutate()
+                }}>Удалить</button>
+            )}
           </span>
           {update.error && <p className="error" role="alert">{errorText(update.error)}</p>}
+          {remove.error && <p className="error" role="alert">{errorText(remove.error)}</p>}
         </form>
       </li>
     )
   }
-  return (
-    <li className="tag-row">
+  const line = (
+    <>
       <span className={`tag-dot tag-${tag.color ?? 'gray'}`} aria-hidden="true" />
-      <span className="tag-name">{tag.name}{vip && <span className="hint"> · ⭐ встроенная</span>}</span>
+      <span className="tag-name">{tag.name}{vip && ' ⭐'}</span>
       {tag.discountPercent != null && <span className="tag-discount num" title="Скидка по метке — подставится в оплату">скидка {tag.discountPercent} %</span>}
       {tag.bonusPercent != null && <span className="tag-discount num" title="Повышенный процент «Бонусов пациентам»">бонусы {tag.bonusPercent}{'\u00a0'}%</span>}
-      <span className="hint num">{count}</span>
-      {admin && (
-        <span className="tag-actions">
-          <EditButton label={`Изменить метку ${tag.name}`} onClick={() => setEditing(true)} />
-          {!vip && (
-            <button type="button" className="link small danger" disabled={remove.isPending} aria-label={`Удалить метку ${tag.name}`}
-              onClick={async () => {
-                // Ни у кого не стоит — без «снимется у всех пациентов (ни у кого)»
-                const question = tag.patients ? `Удалить метку «${tag.name}»? Она снимется у всех пациентов (${count}).` : `Удалить метку «${tag.name}»?`
-                if (await ask(question, { ok: 'Удалить', danger: true })) remove.mutate()
-              }}>удалить</button>
-          )}
-        </span>
-      )}
-      {remove.error && <p className="error" role="alert">{errorText(remove.error)}</p>}
+      <span className="hint num tag-count">{tag.patients ? `${tag.patients} пац.` : '—'}</span>
+    </>
+  )
+  return (
+    <li className="tag-row">
+      {admin ? <button type="button" className="tag-line" aria-label={`Изменить метку ${tag.name}`} onClick={() => setEditing(true)}>{line}<span className="tag-go" aria-hidden="true">›</span></button>
+        : <span className="tag-line">{line}</span>}
     </li>
   )
 }
