@@ -238,7 +238,7 @@
 .home h2 { display: flex; align-items: baseline; gap: 10px; font: 700 1.5rem/1.2 var(--display); letter-spacing: -.02em; text-wrap: balance; }
 @media (min-width: 960px) { .home h2 { font-size: 1.9rem; } }
 .home-pick-hint { justify-self: start; padding: 10px 16px; border-radius: 14px; background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
-.home-count { color: var(--faint); font: 600 1.1rem var(--ui); }
+.home-count { color: var(--hint); font: 600 1.1rem var(--ui); }
 .home-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
 .home-card { display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 20px; border-radius: 20px; background: var(--card);
   box-shadow: var(--home-shadow); border: 1px solid var(--separator); }
