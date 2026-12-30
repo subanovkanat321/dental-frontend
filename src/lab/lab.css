@@ -39,6 +39,8 @@
 .lab-lines li > form { flex: 1; min-width: 0; }
 .lab-line-what { display: grid; flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .lab-lines .btn { flex: none; }
+.lab-line-acts { display: grid; flex: none; justify-items: center; }
+.lab-line-acts .link { min-height: 32px; font-size: .9rem; }
 
 /* «Работа технику»: расход, из которого её заводят, и деньги */
 .lab-from { display: grid; gap: 6px; padding: 10px 12px; border-radius: 12px; background: var(--sunken); }

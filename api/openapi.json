@@ -2020,6 +2020,37 @@
         }
       }
     },
+    "/api/platform/labs/shown" : {
+      "put" : {
+        "tags" : [ "lab-platform-controller" ],
+        "operationId" : "show",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabPlatformViewsShown"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/LabPlatformViewsLab"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/platform/info" : {
       "put" : {
         "tags" : [ "platform-info-controller" ],
@@ -5828,6 +5859,36 @@
             "default" : false
           }
         } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
+    "/api/lab-orders/expenses/{expenseId}/not-technician" : {
+      "put" : {
+        "tags" : [ "lab-controller" ],
+        "operationId" : "notTechnician",
+        "parameters" : [ {
+          "name" : "expenseId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabControllerNotTechnician"
+              }
+            }
+          },
+          "required" : true
+        },
         "responses" : {
           "204" : {
             "description" : "No Content"
@@ -19765,6 +19826,33 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/patient/lab" : {
+      "get" : {
+        "tags" : [ "lab-door-controller" ],
+        "operationId" : "look",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabDoorControllerDoor"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "lab-door-controller" ],
+        "operationId" : "enter_3",
+        "responses" : {
+          "200" : {
+            "description" : "OK"
           }
         }
       }
@@ -41666,6 +41754,9 @@
           "test" : {
             "type" : "boolean"
           },
+          "shown" : {
+            "type" : "boolean"
+          },
           "visited" : {
             "type" : "boolean"
           },
@@ -41702,7 +41793,7 @@
             "$ref" : "#/components/schemas/LabPlatformViewsPage"
           }
         },
-        "required" : [ "clients", "clinics", "notified", "orders", "phone", "techs", "test", "visited" ]
+        "required" : [ "clients", "clinics", "notified", "orders", "phone", "shown", "techs", "test", "visited" ]
       },
       "LabPlatformViewsPage" : {
         "properties" : {
@@ -41744,6 +41835,17 @@
           }
         },
         "required" : [ "enters", "id", "name" ]
+      },
+      "LabPlatformViewsShown" : {
+        "properties" : {
+          "phone" : {
+            "type" : "string"
+          },
+          "shown" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "shown" ]
       },
       "PlatformInfoControllerRequest" : {
         "properties" : {
@@ -45710,6 +45812,14 @@
         },
         "required" : [ "kind", "work" ]
       },
+      "LabControllerNotTechnician" : {
+        "properties" : {
+          "not" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "not" ]
+      },
       "MonthReportControllerSettings" : {
         "properties" : {
           "autoSend" : {
@@ -45859,6 +45969,9 @@
             }
           },
           "fromCash" : {
+            "type" : "boolean"
+          },
+          "notTechnician" : {
             "type" : "boolean"
           }
         },
@@ -67650,6 +67763,17 @@
         },
         "required" : [ "id" ]
       },
+      "LabDoorControllerDoor" : {
+        "properties" : {
+          "here" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "here" ]
+      },
       "MyImplantsCard" : {
         "properties" : {
           "patientId" : {
@@ -68937,9 +69061,12 @@
           },
           "added" : {
             "type" : "boolean"
+          },
+          "test" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "added", "code", "name", "works" ]
+        "required" : [ "added", "code", "name", "test", "works" ]
       },
       "LabControllerRecentLab" : {
         "properties" : {

@@ -268,7 +268,7 @@ test('«Платформа → Справочник → Загрузить сп�
   expect(calls[1]!.city).toBe('Бишкек')
 })
 
-const tishLab = (code: string, name: string, over: Partial<Schemas['LabPageViewsCard']> = {}): Schemas['LabPageViewsCard'] => ({ code, name, works: 0, added: false, ...over })
+const tishLab = (code: string, name: string, over: Partial<Schemas['LabPageViewsCard']> = {}): Schemas['LabPageViewsCard'] => ({ code, name, works: 0, added: false, test: false, ...over })
 
 test('«Лаборатории в Tish» — над карточками 2ГИС: город, поиск, страница и «＋ Добавить к себе» по коду', async () => {
   window.location.hash = '/lab'
@@ -276,7 +276,7 @@ test('«Лаборатории в Tish» — над карточками 2ГИС
   let labs = [
     tishLab('dent-art', 'Дент-Арт Проба', { city: 'Бишкек', address: 'ул. Пробная, 12', works: 14, fromSom: 800, photo: '/web/lab-photos/1' }),
     tishLab('osh-lab', 'Ош-Лаб Проба', { city: 'Ош', works: 2 }),
-    tishLab('no-city', 'Керамика Проба', { added: true }),
+    tishLab('no-city', 'Керамика Проба', { added: true, test: true }),
   ]
   const invited: unknown[] = []
   server.use(
@@ -296,6 +296,8 @@ test('«Лаборатории в Tish» — над карточками 2ГИС
   const first = within(ours.getAllByRole('listitem')[0]!)
   expect(first.getByText(/14 работ в прайсе · от 800/)).toBeInTheDocument()
   expect(first.getByRole('link', { name: 'Прайс и фото работ' })).toHaveAttribute('href', '/lab/dent-art')
+  // Показали лабораторию для проверки — клиника не примет её за настоящую
+  expect(ours.getAllByText('Пример для знакомства — работ не делает')).toHaveLength(1)
   await userEvent.click(first.getByRole('button', { name: '＋ Добавить к себе' }))
   expect(await first.findByText('✓ уже у вас')).toBeInTheDocument()
   expect(invited).toEqual([{ code: 'dent-art' }])

@@ -26,6 +26,7 @@ export function LabPanel({ lab, owner, onClose }: { lab: Lab; owner: boolean; on
       {owner && <EnterBox lab={lab} />}
       {!lab.test && <ContactBox lab={lab} />}
       <PageBox lab={lab} />
+      <ShownBox lab={lab} />
       {owner && lab.test && <DeleteBox lab={lab} onDeleted={close} />}
     </aside>
   )
@@ -114,6 +115,31 @@ function PageBox({ lab }: { lab: Lab }) {
           {block.error && <p className="error" role="alert">{block.error.message}</p>}
         </>
       )}
+    </section>
+  )
+}
+
+/** Видят ли лабораторию клиники в «Справочнике города». Кто уже добавил — работает с ней дальше; страница по ссылке открывается. */
+function ShownBox({ lab }: { lab: Lab }) {
+  const client = useQueryClient()
+  const show = useMutation<Lab[], ApiError, boolean>({
+    mutationFn: (shown) => unwrap(api.PUT('/api/platform/labs/shown', { body: { phone: lab.phone, shown } })),
+    onSuccess: (rows) => client.setQueryData(LABS, rows),
+  })
+  // Своей страницы нет — в справочнике её и так нет
+  if (!lab.page && !lab.test) return null
+  const open = lab.page?.published && !lab.page.blocked
+  return (
+    <section className="form" aria-label="Справочник клиник">
+      <h3>Справочник клиник</h3>
+      <label className="check">
+        <input type="checkbox" checked={lab.shown} disabled={show.isPending} onChange={(e) => show.mutate(e.target.checked)} />
+        <span>Показывать клиникам</span>
+      </label>
+      <p className="hint">{!lab.shown ? 'Клиники не видят её в «Справочнике города». Кто уже добавил — работает с ней как раньше.'
+        : open ? `Клиники видят её в «Справочнике города» и могут добавить к себе.${lab.test ? ' С пометкой «Пример для знакомства».' : ''}`
+          : 'Появится в «Справочнике города», когда её страница будет открыта: кабинет → «Моя страница».'}</p>
+      {show.error && <p className="error" role="alert">{show.error.message}</p>}
     </section>
   )
 }

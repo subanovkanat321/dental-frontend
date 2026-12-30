@@ -7,6 +7,8 @@ import { LabIcon } from './LabIcon'
 import { ownText } from './labOwnTexts'
 import type { Session } from './useLabSession'
 import { LAB_PAGE } from '../../lib/brand'
+import { enterAsPatient } from '../../lib/door'
+import { telegram } from '../../lib/telegram'
 import { LOGO } from '../../lib/logo'
 import { useQr } from '../../lib/qr'
 import { useQrScreen } from '../../lib/qrScreen'
@@ -89,6 +91,7 @@ export function LabLogin({ lang, onLang, view, busy, onLogin, onCancel }: {
             <button type="button" className="btn" disabled={busy} onClick={onCancel}>{tr('cancel')}</button>
           </div>
         )}
+        {telegram() && <button type="button" className="btn" onClick={enterAsPatient}>{tr('doorPatient')}</button>}
         <p className="hint small">{tr('privacy')}</p>
       </main>
     </div>

@@ -45,6 +45,8 @@ export function LabsTab({ me, header, onPanel }: { me: Schemas['BookingViewsMe']
         <CalmRow key={l.phone} open={() => open(l.phone)} active={openedLab?.phone === l.phone} name={labTitle(l)} sub={labLine(l)}
           flags={<>
             {l.test && <span className="chip small">для проверки</span>}
+            {l.test && l.shown && <span className="chip small">видят клиники</span>}
+            {!l.test && !l.shown && <span className="chip small">скрыта от клиник</span>}
             {l.page?.blocked && <span className="chip small tone-bad">страница скрыта</span>}
           </>}
           action={owner && (

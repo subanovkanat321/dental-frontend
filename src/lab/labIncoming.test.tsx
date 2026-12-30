@@ -43,7 +43,7 @@ test('Новая лаборатория: есть в Tish — одной кно�
   const codes: unknown[] = []
   server.use(
     http.get('*/api/labs/sites', () => HttpResponse.json([
-      { code: 'kp', name: 'Керамика Проба', city: 'Ош', works: 3, added: false }, { code: 'da', name: 'Дент-Арт Проба', works: 1, added: true },
+      { code: 'kp', name: 'Керамика Проба', city: 'Ош', works: 3, added: false, test: false }, { code: 'da', name: 'Дент-Арт Проба', works: 1, added: true, test: false },
     ] satisfies Schemas['LabPageViewsCard'][])),
     http.post('*/api/labs/invite', async ({ request }) => { codes.push(await request.json()); return HttpResponse.json({ labId: 31, name: lab.name, added: true }) }),
     http.get('*/api/labs', () => HttpResponse.json([lab])),

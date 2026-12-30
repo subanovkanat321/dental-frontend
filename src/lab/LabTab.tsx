@@ -23,6 +23,7 @@ import { LabForm, LabOrderDialog } from './LabOrderDialog'
 import { LabIncoming } from './LabIncoming'
 import { LabRow } from './LabRow'
 import { groupOrders, seesLabMoney, type LabGroups } from './text'
+import { useNotTechnician } from './useNotTechnician'
 import { useLabActions } from './useLabActions'
 import './lab.css'
 
@@ -55,6 +56,7 @@ export function LabTab({ me, initialOrder, onOpenPatient, onBook }: {
   const money = seesLabMoney(me)
   const debts = useLabDebts(money)
   const loose = useExpensesWithoutWork(money)
+  const notTech = useNotTechnician()
   const [making, setMaking] = useState<Expense | null>(null)
   const { actions, dialogs, error, busyId } = useLabActions(me, onOpenPatient, onBook)
   const [creating, setCreating] = useState(false)
@@ -110,10 +112,11 @@ export function LabTab({ me, initialOrder, onOpenPatient, onBook }: {
       {(loose.data?.length ?? 0) > 0 && (
         <Fold title="Расходы на техника без заказа" meta={loose.data!.length} sub="записаны в расходы, а заказа здесь нет">
           <ul className="lab-lines">
-            {loose.data!.map((x) => <li key={x.id}><ExpenseLine expense={x} showPatient onWork={() => setMaking(x)} /></li>)}
+            {loose.data!.map((x) => <li key={x.id}><ExpenseLine expense={x} showPatient busy={notTech.busy} onWork={() => setMaking(x)} onNot={() => notTech.mark(x)} /></li>)}
           </ul>
         </Fold>
       )}
+      {notTech.notice}
       {labs.data?.length === 0 && (
         <p className="city-hint">Лабораторий в списке пока нет. <button type="button" className="city-link" onClick={() => setCity(true)}>Возьмите из справочника города</button></p>
       )}

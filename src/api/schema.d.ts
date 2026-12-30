@@ -692,6 +692,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/platform/labs/shown": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["show"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/platform/info": {
         parameters: {
             query?: never;
@@ -1951,6 +1967,22 @@ export interface paths {
         put: operations["update_19"];
         post?: never;
         delete: operations["delete_18"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/lab-orders/expenses/{expenseId}/not-technician": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["notTechnician"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -7390,6 +7422,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["linkByPhone"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/patient/lab": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["look"];
+        put?: never;
+        post: operations["enter_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -17857,6 +17905,7 @@ export interface components {
             name?: string;
             city?: string;
             test: boolean;
+            shown: boolean;
             visited: boolean;
             /** Format: date-time */
             createdAt?: string;
@@ -17888,6 +17937,10 @@ export interface components {
             enters: boolean;
             /** Format: date-time */
             seenAt?: string;
+        };
+        LabPlatformViewsShown: {
+            phone?: string;
+            shown: boolean;
         };
         PlatformInfoControllerRequest: {
             legalName?: string;
@@ -19508,6 +19561,9 @@ export interface components {
             quantity?: number;
             work: string;
         };
+        LabControllerNotTechnician: {
+            not: boolean;
+        };
         MonthReportControllerSettings: {
             autoSend: boolean;
         };
@@ -19568,6 +19624,7 @@ export interface components {
             repeatMonthly: boolean;
             shares?: components["schemas"]["ExpensesShare"][];
             fromCash: boolean;
+            notTechnician?: boolean;
         };
         ExpensesShare: {
             /** Format: int64 */
@@ -28116,6 +28173,10 @@ export interface components {
             id: number;
             fullName?: string;
         };
+        LabDoorControllerDoor: {
+            here: boolean;
+            name?: string;
+        };
         MyImplantsCard: {
             /** Format: int64 */
             patientId: number;
@@ -28622,6 +28683,7 @@ export interface components {
             fromSom?: number;
             photo?: string;
             added: boolean;
+            test: boolean;
         };
         LabControllerRecentLab: {
             /** Format: int64 */
@@ -31770,6 +31832,30 @@ export interface operations {
             };
         };
     };
+    show: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabPlatformViewsShown"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabPlatformViewsLab"][];
+                };
+            };
+        };
+    };
     set: {
         parameters: {
             query?: never;
@@ -34664,6 +34750,30 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    notTechnician: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                expenseId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabControllerNotTechnician"];
+            };
+        };
         responses: {
             /** @description No Content */
             204: {
@@ -45823,6 +45933,44 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PatientBookingControllerLinkedCards"];
                 };
+            };
+        };
+    };
+    look: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabDoorControllerDoor"];
+                };
+            };
+        };
+    };
+    enter_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

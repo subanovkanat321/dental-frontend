@@ -57,6 +57,7 @@ function TishLab({ lab: l, busy, onAdd }: { lab: Card; busy: boolean; onAdd: () 
       {l.photo ? <img className="tish-lab-photo" src={l.photo} alt="" loading="lazy" /> : <span className="tish-lab-photo" aria-hidden="true">{brandInitial(l.name)}</span>}
       <div className="tish-lab-text">
         <strong>{l.name}</strong>
+        {l.test && <p className="hint small">Пример для знакомства — работ не делает</p>}
         {(l.city || l.address) && <p className="hint small">{[l.city, l.address].filter(Boolean).join(' · ')}</p>}
         {about && <p className="num">{about}</p>}
       </div>
