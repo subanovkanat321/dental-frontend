@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 
+import type { Schemas } from '../../api/client'
 import { fakeLab, labClient, labFile, labOrder, labTask, openLab, tishClinic, tishOrder, warmLab } from '../../test/lab'
 import { server } from '../../test/server'
 import { MAX_BYTES, sizeText } from './labFileTexts'
@@ -24,6 +25,41 @@ const camera = () => {
     return { width: 3000, height: 2000 }
   }))
 }
+
+test('Паспорт работы: материалы и партии подставлены, готовый PDF — в файлах заказа', async () => {
+  const lab = fakeLab({ own: { clients: [labClient()], orders: [labOrder({ status: 'DONE' })] } })
+  let sent: unknown
+  server.use(
+    http.get('*/web/l/own/orders/9/passport', () => HttpResponse.json({ materials: [{ name: 'Диск циркония', lot: 'Z-15' }, { name: 'Глазурь' }] } satisfies Schemas['LabPassportViewsBlank'])),
+    http.post('*/web/l/own/orders/9/passport', async ({ request }) => {
+      sent = await request.json()
+      lab.files = [labFile(5, { name: 'Паспорт работы № 9.pdf', photo: false, clinic: 'SHOWN' })]
+      return HttpResponse.json({ files: lab.files, max: 20 } satisfies Schemas['LabFileViewsFiles'])
+    }),
+  )
+  const { user } = openLab('#/orders/own/9')
+  const files = await card()
+  await user.click(files.getByRole('button', { name: 'Паспорт работы' }))
+  const form = within(await screen.findByRole('form', { name: 'Паспорт работы' }))
+  expect(form.getByRole('textbox', { name: 'Партия 1' })).toHaveValue('Z-15')
+  await user.click(form.getByRole('button', { name: 'Убрать материал 2' }))
+  await user.clear(form.getByRole('textbox', { name: 'Гарантия, месяцев' }))
+  await user.type(form.getByRole('textbox', { name: 'Гарантия, месяцев' }), '24')
+  await user.click(form.getByRole('button', { name: 'Кыргызский' }))
+  await user.click(form.getByRole('button', { name: 'Сделать паспорт' }))
+  expect(await files.findByRole('link', { name: /Паспорт работы № 9\.pdf/ })).toHaveTextContent('видит клиника')
+  expect(sent).toEqual({ months: 24, lang: 'ky', materials: [{ name: 'Диск циркония', lot: 'Z-15' }] })
+  // В следующий раз срок уже подставлен
+  await user.click(files.getByRole('button', { name: 'Паспорт работы' }))
+  expect(await screen.findByRole('textbox', { name: 'Гарантия, месяцев' })).toHaveValue('24')
+})
+
+test('Паспорт — только у готовой работы', async () => {
+  fakeLab({ own: { clients: [labClient()], orders: [labOrder({ status: 'IN_WORK' })] } })
+  openLab('#/orders/own/9')
+  const files = await card()
+  expect(files.queryByRole('button', { name: 'Паспорт работы' })).toBeNull()
+})
 
 test('Размер файла — словами', () => {
   expect([100, 348_160, 2_516_582, 3 * 1024 * 1024].map((n) => sizeText('ru', n))).toEqual(['1 КБ', '340 КБ', '2,4 МБ', '3 МБ'])

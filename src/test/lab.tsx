@@ -61,7 +61,7 @@ export const labStep = (step: number, name: string, over: Partial<Task> = {}): T
 
 /** Строка прайса; номер — из названия: одно и то же название — одна и та же работа. */
 export const labPrice = (name: string, priceSom?: number, days?: number, since = '2026-10-01T06:00:00Z', over: Partial<PriceRow> = {}): PriceRow =>
-  ({ id: [...name].reduce((sum, c) => sum * 31 % 9973 + c.charCodeAt(0), 1), name, priceSom, days, since, per: 'UNIT', stages: [], ...over })
+  ({ id: [...name].reduce((sum, c) => sum * 31 % 9973 + c.charCodeAt(0), 1), name, priceSom, days, since, per: 'UNIT', stages: [], norms: [], ...over })
 
 export const labStage = (name: string, over: Partial<PriceRow['stages'][number]> = {}): PriceRow['stages'][number] => ({ name, kind: 'WORK', per: 'UNIT', withPrev: false, techs: [], ...over })
 

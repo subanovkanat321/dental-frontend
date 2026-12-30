@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../../api/client'
-import { choose, fakeLab, labClient, labMenu, labOrder, labReady, labTech, menuItem, openLab, tishClinic, warmLab } from '../../test/lab'
+import { choose, fakeLab, labClient, labMenu, labOrder, labPrice, labReady, labTech, menuItem, openLab, tishClinic, warmLab } from '../../test/lab'
 import { server } from '../../test/server'
 import { change, moved, preset } from './labReportTexts'
 
@@ -55,6 +55,41 @@ test('Склад: заканчивается — сверху; пришло — 
   expect(plain(await screen.findByRole('alertdialog'))).toContain('Расход 1 500 сом тоже удалится')
   await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Отменить' }))
   await waitFor(() => expect(sent.at(-1)!.what).toBe('DELETE /web/l/stock/moves/8'))
+})
+
+test('Норма: в прайсе говорят «1 диск на 20 зубов», на складе видно, на сколько хватит, партия и за какой заказ ушло', async () => {
+  const crown = labPrice('Коронка', 9000, 5)
+  fakeLab({ own: { stockLow: 0, prices: [crown] } })
+  const sent: { what: string; body: unknown }[] = []
+  const save = stockServer({ items: [{ id: 3, name: 'Диск циркония', unit: 'шт', qty: 2, enough: 33, lot: 'Z-15' }, screw], moves: [
+    { id: 11, itemId: 3, itemName: 'Диск циркония', unit: 'шт', kind: 'OUT', qty: -1, at: '2026-11-10T05:00:00Z', orderId: 77, orderNumber: 7 },
+    { id: 12, itemId: 3, itemName: 'Диск циркония', unit: 'шт', kind: 'OUT', qty: -1, at: '2026-11-10T04:00:00Z', labId: 5, orderNumber: 12 },
+    { id: 10, itemId: 3, itemName: 'Диск циркония', unit: 'шт', kind: 'IN', qty: 4, lot: 'Z-15', at: '2026-11-09T05:00:00Z' },
+  ] }, sent)
+  server.use(http.put('*/web/l/prices/:id', async ({ request }) => { await save(request); return HttpResponse.json([crown]) }))
+  const { user, view } = openLab(`#/prices/${crown.id}`)
+  const norms = within(await region('Списывать со склада'))
+  await user.click(norms.getByRole('button', { name: 'Материал' }))
+  await user.clear(norms.getByRole('textbox', { name: /на сколько/i }))
+  await user.type(norms.getByRole('textbox', { name: /на сколько/i }), '20')
+  await user.click(screen.getByRole('button', { name: 'Сохранить' }))
+  await waitFor(() => expect(sent.at(-1)).toMatchObject({ what: `PUT /web/l/prices/${crown.id}`, body: { norms: [{ itemId: 3, qty: 1, works: 20 }] } }))
+  view.unmount()
+
+  const stock = openLab('#/stock')
+  const items = await region('Позиции')
+  const disk = within(items).getByRole('button', { name: /Диск циркония/ })
+  expect(plain(disk)).toContain('хватит примерно на 33')
+  expect(plain(disk)).toContain('партия Z-15')
+  const moves = await region('Что было')
+  expect(within(moves).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['#/orders/own/77', '#/orders/tish/5/12'])
+  expect(plain(moves)).toContain('По норме')
+  await stock.user.click(disk)
+  await stock.user.click(within(items).getByRole('button', { name: 'Пришло' }))
+  await stock.user.type(within(items).getByRole('textbox', { name: 'Сколько, шт' }), '2')
+  await stock.user.type(within(items).getByRole('textbox', { name: 'Партия' }), 'Z-16')
+  await stock.user.click(within(items).getByRole('button', { name: 'Пришло' }))
+  await waitFor(() => expect(sent.at(-1)).toEqual({ what: 'POST /web/l/stock/3/moves', body: { kind: 'IN', qty: 2, lot: 'Z-16' } }))
 })
 
 test('Продажа: цена из склада, итог, больше остатка — видно сразу; дальше — заказ клиники', async () => {

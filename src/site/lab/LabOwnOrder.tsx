@@ -86,7 +86,7 @@ export function OwnOrderPage({ id, edit }: { id: number; edit: boolean }) {
           {o.rework && <LabReworks path={path} stamp={`${o.status}/${o.priceSom}`} />}
           <OrderTeam path={path} lang={lang} units={ownUnits(o.works)} open={o.status !== 'SHIPPED'} stamp={`${o.status}/${w.steps?.done}/${workLine(o)}`} onTeam={() => go('#/team')} />
           <LabOwnWork lang={lang} job={o} more={[[tr('created'), linkDayText(lang, dateOf(o.createdAt))]]} />
-          <LabFiles path={path} />
+          <LabFiles path={path} passport={o.status === 'DONE' || o.status === 'SHIPPED'} />
         </div>
         <div className="lab-col">
           <LabCard title={own('message')} className="is-wa">

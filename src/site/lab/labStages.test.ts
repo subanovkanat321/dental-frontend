@@ -37,8 +37,9 @@ test('Черновик работы: у первого этапа нет «вм�
   const row = labPrice('Коронка', 9000, 5, undefined, { section: 'Коронки', stages: [labStage('Каркас', { rateSom: 400, withPrev: true, techs: [{ techId: 7, rateSom: 450 }] }), labStage('Примерка', { kind: 'FITTING', rateSom: 5, techs: [{ techId: 7 }] })] })
   expect(priceBody(priceDraft(row))).toEqual({
     name: 'Коронка', priceSom: 9000, per: 'UNIT', days: 5, section: 'Коронки',
-    stages: [{ name: 'Каркас', kind: 'WORK', rateSom: 400, per: 'UNIT', withPrev: false, techs: [{ techId: 7, rateSom: 450 }] }, { name: 'Примерка', kind: 'FITTING', per: 'WORK', withPrev: false, techs: [] }],
+    stages: [{ name: 'Каркас', kind: 'WORK', rateSom: 400, per: 'UNIT', withPrev: false, techs: [{ techId: 7, rateSom: 450 }] }, { name: 'Примерка', kind: 'FITTING', per: 'WORK', withPrev: false, techs: [] }], norms: [],
   })
+  expect(priceBody(priceDraft(labPrice('Коронка', 9000, 5, undefined, { norms: [{ itemId: 4, qty: 1, works: 20 }] })))).toMatchObject({ norms: [{ itemId: 4, qty: 1, works: 20 }] })
 })
 
 test('Сколько уйдёт техникам: ставки этапов, своя ставка — когда техник один; ставок нет — не считаем', () => {

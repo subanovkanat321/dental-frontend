@@ -12,6 +12,8 @@ import { useLab } from './labContext'
 import { fileText, MAX_BYTES, sizeText, suits } from './labFileTexts'
 import { teethText } from './labTeethTexts'
 import { LabIcon, type LabIconName } from './LabIcon'
+import { LabPassport } from './LabPassport'
+import { passportText } from './labPassportTexts'
 import { LabCard } from './LabUi'
 
 // Просмотр скана тянет three.js — только по кнопке
@@ -22,15 +24,16 @@ type LabFile = Files['files'][number]
 
 /**
  * «Фото и файлы» заказа: снимок работы с этапа, скан, PDF. path — заказ или задание техника (/web/l/own/orders/9, /web/l/my/5/12,
- * /web/l/tasks/7): список у них общий, кто что может удалить и что видит клиника — говорит сервер. Фото с телефона ужимаем, файл уходит как есть.
+ * /web/l/tasks/7), passport — работа готова, можно сделать паспорт с гарантией. Список у них общий, кто что может удалить и что видит клиника — говорит сервер. Фото с телефона ужимаем, файл уходит как есть.
  */
-export function LabFiles({ path }: { path: string }) {
+export function LabFiles({ path, passport = false }: { path: string; passport?: boolean }) {
   const { lang, tr, toast, lab } = useLab()
   const t = fileText(lang)
   const [{ files, max }, setFiles] = useState<Files>({ files: [], max: Infinity })
   const [loading, setLoading] = useState<{ n: number; all: number } | null>(null)
   const [open, setOpen] = useState<number | null>(null)
   const [scan, setScan] = useState<LabFile | null>(null)
+  const [making, setMaking] = useState(false)
   useBack(open == null ? null : () => setOpen(null))
   useEffect(() => {
     let here = true
@@ -116,7 +119,9 @@ export function LabFiles({ path }: { path: string }) {
           ))}
         </ul>
       )}
-      <div className="lab-fileadd">{pick('image', t('photo'), true)}{pick('doc', t('file'), false)}</div>
+      <div className="lab-fileadd">{pick('image', t('photo'), true)}{pick('doc', t('file'), false)}
+        {passport && !making && <button type="button" className="btn" onClick={() => setMaking(true)}><LabIcon name="check" size={20} />{passportText(lang)('passport')}</button>}</div>
+      {passport && making && <LabPassport path={path} onCancel={() => setMaking(false)} onDone={(made) => { setFiles(made); setMaking(false) }} />}
       {loading && <p className="hint" role="status">{t('uploading', loading)}</p>}
       <p className="hint small">{t(lab ? 'rule' : 'ruleTech')} {t('kinds')}</p>
       {scan && <Suspense fallback={null}><LabStl lang={lang} url={scan.url} name={scan.name} onClose={() => setScan(null)} /></Suspense>}

@@ -4292,6 +4292,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/web/l/own/orders/{id}/passport": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["own_1"];
+        put?: never;
+        post: operations["makeOwn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/web/l/own/orders/{id}/paid": {
         parameters: {
             query?: never;
@@ -4395,7 +4411,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["own_1"];
+        get: operations["own_2"];
         put?: never;
         post: operations["addToOwn"];
         delete?: never;
@@ -4596,7 +4612,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/web/l/my/{lab}/{number}/files": {
+    "/web/l/my/{lab}/{number}/passport": {
         parameters: {
             query?: never;
             header?: never;
@@ -4604,6 +4620,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["tish_1"];
+        put?: never;
+        post: operations["makeTish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/web/l/my/{lab}/{number}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["tish_2"];
         put?: never;
         post: operations["addToTish"];
         delete?: never;
@@ -11739,7 +11771,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["own_2"];
+        get: operations["own_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -17209,6 +17241,14 @@ export interface components {
             /** Format: int32 */
             rateSom?: number;
         };
+        LabPriceViewsNorm: {
+            /** Format: int64 */
+            itemId: number;
+            /** Format: int32 */
+            qty: number;
+            /** Format: int32 */
+            works: number;
+        };
         LabPriceViewsPriceRow: {
             /** Format: int64 */
             id: number;
@@ -17225,6 +17265,7 @@ export interface components {
             stages: components["schemas"]["LabPriceViewsStage"][];
             /** Format: int32 */
             materialSom?: number;
+            norms: components["schemas"]["LabPriceViewsNorm"][];
         };
         LabPriceViewsPrices: {
             prices: components["schemas"]["LabPriceViewsPriceRow"][];
@@ -17240,6 +17281,7 @@ export interface components {
             stages?: components["schemas"]["LabPriceViewsStage"][];
             /** Format: int32 */
             materialSom?: number;
+            norms?: components["schemas"]["LabPriceViewsNorm"][];
         };
         LabPageViewsDraft: {
             name?: string;
@@ -22030,6 +22072,9 @@ export interface components {
             buySom?: number;
             /** Format: int32 */
             sellSom?: number;
+            /** Format: int32 */
+            enough?: number;
+            lot?: string;
         };
         LabStockViewsMove: {
             /** Format: int64 */
@@ -22049,7 +22094,12 @@ export interface components {
             note?: string;
             /** Format: int64 */
             orderId?: number;
+            /** Format: int64 */
+            labId?: number;
+            /** Format: int32 */
+            orderNumber?: number;
             clientName?: string;
+            lot?: string;
         };
         LabStockViewsStock: {
             items: components["schemas"]["LabStockViewsItem"][];
@@ -22063,6 +22113,7 @@ export interface components {
             /** Format: int32 */
             som?: number;
             note?: string;
+            lot?: string;
         };
         LabStockViewsSale: {
             /** Format: int64 */
@@ -22232,6 +22283,18 @@ export interface components {
             materialSom?: number;
             /** Format: int32 */
             chargedSom?: number;
+        };
+        LabPassportViewsDraft: {
+            /** Format: int32 */
+            months?: number;
+            materials?: components["schemas"]["LabPassportViewsMaterial"][];
+            terms?: string;
+            /** @enum {string} */
+            lang?: "ru" | "ky";
+        };
+        LabPassportViewsMaterial: {
+            name: string;
+            lot?: string;
         };
         LabClientViewsPay: {
             /** Format: int64 */
@@ -26102,6 +26165,9 @@ export interface components {
             /** Format: int64 */
             som: number;
             orders: number[];
+        };
+        LabPassportViewsBlank: {
+            materials: components["schemas"]["LabPassportViewsMaterial"][];
         };
         LabLinkViewsBoard: {
             clinicName: string;
@@ -40406,6 +40472,54 @@ export interface operations {
             };
         };
     };
+    own_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabPassportViewsBlank"];
+                };
+            };
+        };
+    };
+    makeOwn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabPassportViewsDraft"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabFileViewsFiles"];
+                };
+            };
+        };
+    };
     pay_1: {
         parameters: {
             query?: never;
@@ -40725,7 +40839,7 @@ export interface operations {
             };
         };
     };
-    own_1: {
+    own_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -41130,6 +41244,56 @@ export interface operations {
         };
     };
     tish_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lab: number;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabPassportViewsBlank"];
+                };
+            };
+        };
+    };
+    makeTish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lab: number;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabPassportViewsDraft"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabFileViewsFiles"];
+                };
+            };
+        };
+    };
+    tish_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -54749,7 +54913,7 @@ export interface operations {
             };
         };
     };
-    own_2: {
+    own_3: {
         parameters: {
             query?: never;
             header?: never;
