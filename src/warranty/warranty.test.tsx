@@ -186,21 +186,10 @@ test('«⋯ → Аннулировать»: причина обязательн�
   expect(await screen.findByRole('heading', { name: 'Гарантии 1 действует' })).toBeInTheDocument()
 })
 
-test('подсказка в приёме: действующая гарантия на прошлую работу; работы этого же приёма и истёкшие не считаются', async () => {
+test('подсказка в новой записи: действующие гарантии на прошлые работы; истёкшие не считаются', async () => {
   server.use(http.get('*/api/patients/5/warranties', () => HttpResponse.json([
     w(1), w(2, { serviceName: 'Коронка циркониевая', tooth: 46 }), w(3, { status: 'EXPIRED', daysLeft: undefined }),
   ])))
-  let opened = 0
-  const user = userEvent.setup()
-  const first = show(<WarrantyHint patientId={5} exceptAppointmentId={102} onOpen={() => { opened++ }} />)
-  const hint = await screen.findByRole('note')
-  // Гарантия 2 выдана на этом же приёме (102) — в подсказке только первая
-  expect(hint).toHaveTextContent('Действует гарантия: Пломба световая · зуб 36 — до 12.03.2027.')
-  expect(hint).not.toHaveTextContent('ещё')
-  await user.click(within(hint).getByRole('button', { name: 'Гарантии ›' }))
-  expect(opened).toBe(1)
-  first.unmount()
-
   show(<WarrantyHint patientId={5} />)
   expect(await screen.findByRole('note')).toHaveTextContent('Действует гарантия: Пломба световая · зуб 36 — до 12.03.2027 и ещё 1.')
 })

@@ -4171,6 +4171,8 @@ button.cash-entry:hover, button.cash-entry.active { background: var(--sunken); }
 .service-line-actions { display: inline-flex; align-items: center; gap: 4px; flex: none; }
 .service-line-add { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center; }
 .service-line-plus { justify-self: start; }
+.btn.service-pick { width: 100%; min-height: 48px; border-color: transparent; background: var(--accent); color: var(--accent-text); font-size: 1rem; font-weight: 700; }
+.btn.service-pick:hover { background: var(--accent-hover); }
 .service-line-name { margin: 0; font-weight: 600; }
 .qty-stepper { display: inline-flex; align-items: center; gap: 8px; }
 .qty-stepper output { min-width: 2ch; text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; }
@@ -4303,7 +4305,7 @@ button.history-link:hover .history-text { color: var(--link); }
 
 /* «Услуги займут 2 ч, а приём — 30 мин · Продлить до 12:00» (ServiceLines, 2026-11-21) */
 .continue-service { display: grid; gap: 6px; margin: 4px 0; }
-.btn.continue-service-btn { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 2px; width: 100%; height: auto; min-height: 44px; padding: 8px 12px; text-align: left; white-space: normal; }
+.btn.continue-service-btn { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 2px; width: 100%; height: auto; min-height: 44px; padding: 6px 12px; text-align: left; white-space: normal; }
 .service-line-canal { justify-self: start; }
 .card-check-continue { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 4px; }
 .card-check-continue .btn { height: auto; min-height: 36px; white-space: normal; text-align: left; }

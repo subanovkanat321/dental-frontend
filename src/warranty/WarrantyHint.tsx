@@ -3,27 +3,20 @@ import { dayText, workTitle } from './text'
 import './warranty.css'
 
 /**
- * Строка в карточке приёма и в новой записи: у пациента есть действующая гарантия — случай может быть гарантийным, и
- * регистратор видит это до того, как назвать цену. Гарантии самого этого приёма не считаем (это не «прошлая работа»).
- * Нет действующих или карточка пациента закрыта (403) — строки нет.
+ * Строка в новой записи: у пациента есть действующая гарантия — случай может быть гарантийным, и регистратор видит это до того,
+ * как назвать цену. В карточке приёма строки нет (владелец 2026-12-30: «чтобы не было много инфо») — гарантии в медкарте и в
+ * карточке пациента. Нет действующих или карточка пациента закрыта (403) — строки нет.
  */
-export function WarrantyHint({ patientId, exceptAppointmentId, onOpen }: {
-  patientId: number | null | undefined
-  /** Приём, в карточке которого стоит подсказка: гарантии на его же работы не показываем */
-  exceptAppointmentId?: number
-  /** «Гарантии ›» — открыть карточку пациента, где список, обращения и талон */
-  onOpen?: () => void
-}) {
+export function WarrantyHint({ patientId }: { patientId: number | null | undefined }) {
   const list = useWarranties(patientId)
-  const active = (list.data ?? []).filter((w) => w.status === 'ACTIVE' && w.appointmentId !== exceptAppointmentId)
+  const active = (list.data ?? []).filter((w) => w.status === 'ACTIVE')
   if (!active.length) return null
   const first = active[0]!
   const more = active.length - 1
   return (
     <p className="warranty-hint" role="note">
       <span className="warranty-hint-ico" aria-hidden="true">🛡</span>
-      <span>Действует гарантия: <b>{workTitle(first)}</b> — до {dayText(first.endsOn)}{more > 0 ? ` и ещё ${more}` : ''}.{' '}
-        {onOpen && <button type="button" className="link" onClick={onOpen}>Гарантии ›</button>}</span>
+      <span>Действует гарантия: <b>{workTitle(first)}</b> — до {dayText(first.endsOn)}{more > 0 ? ` и ещё ${more}` : ''}.</span>
     </p>
   )
 }

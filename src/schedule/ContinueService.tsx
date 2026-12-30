@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { api, unwrap, type Schemas } from '../api/client'
-import { serviceEmoji } from '../lib/serviceEmoji'
 import { shortDate } from '../lib/time'
 import { offerText } from './continueText'
 import { useAppointmentAction } from './useAppointmentAction'
@@ -24,12 +23,13 @@ export function ContinueService({ appointment: a }: { appointment: Appointment }
   if (!offers.data?.length) return null
   return (
     <div className="continue-service" role="group" aria-label="Продолжение лечения">
-      <span className="hint small">Пришёл долечить начатое?</span>
+      <span className="hint small">или пришёл долечить начатое:</span>
       {offers.data.map((o) => (
         <button key={o.lineId} type="button" className="btn continue-service-btn" disabled={action.isPending}
+          aria-label={`Продолжение: ${offerText(o)}`}
           onClick={() => action.mutate({ kind: 'continueLine', body: { lineId: o.lineId } })}>
-          <span><span aria-hidden="true">🔁 </span>Продолжение: <span aria-hidden="true">{serviceEmoji(o.name)} </span>{offerText(o)}</span>
-          <span className="hint small">начали {shortDate(o.startedAt)} · цена 0 сом</span>
+          <span><span aria-hidden="true">🔁 </span>{offerText(o)}</span>
+          <span className="hint small">продолжение с {shortDate(o.startedAt)} · 0 сом</span>
         </button>
       ))}
       {action.error && <p className="error" role="alert">{action.error.fieldErrors.lineId ?? action.error.message}</p>}

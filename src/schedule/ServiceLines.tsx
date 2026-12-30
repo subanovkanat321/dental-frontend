@@ -97,7 +97,7 @@ export function ServiceLines({ appointment: a, me, canEdit, prices }: { appointm
     <div className="service-lines" aria-label="Услуги">
       <p className="service-lines-head">
         <span className="hint">Услуги:</span>
-        {lines.length === 0 && <span> —</span>}
+        {lines.length === 0 && !(editable && !adding) && <span> —</span>}
         {total != null && <span className="hint service-lines-total"> итого {somText(total)}{linesOff > 0 ? `, скидка ${somText(linesOff)}` : ''}</span>}
         {locked && canEdit && <span className="hint small service-lock" title="Врач меняет состоявшийся приём только в день приёма">{LOCKED_HINT}</span>}
       </p>
@@ -126,7 +126,6 @@ export function ServiceLines({ appointment: a, me, canEdit, prices }: { appointm
           ))}
         </ul>
       )}
-      {editable && lines.length === 0 && !adding && <ContinueService appointment={a} />}
       {/* Услугу не выбрали — сервер сам поставил продолжение прошлого визита; выбранная услуга его заменит */}
       {editable && !adding && lines.some((l) => l.continuedAuto) && (
         <p className="hint small" role="note">Отметили сами: продолжение прошлого визита. Делали другое — «＋ Услуга», она заменит продолжение.</p>
@@ -150,8 +149,11 @@ export function ServiceLines({ appointment: a, me, canEdit, prices }: { appointm
           <button type="button" className="btn ghost small" onClick={() => setAdding(false)}>Отмена</button>
         </div>
       ) : (
-        <button type="button" className="link service-line-plus" onClick={() => setAdding(true)}>＋ Услуга</button>
+        // Услуги ещё нет — большая кнопка (владелец 2026-12-30: «выбор услуги сделай заметнее»), «Продолжение» — под ней
+        <button type="button" className={lines.length === 0 ? 'btn service-pick' : 'btn small service-line-plus'} onClick={() => setAdding(true)}>
+          {lines.length === 0 ? '＋ Выбрать услугу' : '＋ Услуга'}</button>
       ))}
+      {editable && lines.length === 0 && !adding && <ContinueService appointment={a} />}
       {short && offer && (
         <p className="service-lines-short tone-wait" role="note">
           Услуги займут {durationText(needed)}, а приём — {durationText(length)}.{' '}

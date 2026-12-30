@@ -55,6 +55,7 @@ import { VisitToothEditor } from '../schedule/VisitTeeth'
 import { useVisitMarks, visitWork, withVisitWork, VISIT_STATES } from '../schedule/visitMarks'
 import { TeethServiceAdd } from '../schedule/TeethServiceAdd'
 import { confirmLeave, guarded } from '../lib/unsaved'
+import { PatientWarranties } from '../warranty/PatientWarranties'
 
 type Patient = Schemas['PatientView']
 type Tooth = Schemas['ToothView']
@@ -191,6 +192,8 @@ export function MedicalRecord({ patient, onBack, backLabel = '← К карто�
                   marked={teeth.data.filter((t) => t.state === 'IMPLANT').map((t) => t.number)}
                   start={visit && { appointmentId: visit.appointment.id, placedOn: dateOf(visit.appointment.startAt), doctorId: visit.appointment.doctorId }} />
               )}
+              {/* Гарантии на работы — здесь, а не в карточке приёма (владелец 2026-12-30); гарантий нет — блока нет */}
+              <PatientWarranties patient={{ id, fullName: patient.fullName }} />
               {/* История — своей вкладкой; под картой — короткий переход, чтобы не листать до низа */}
               {visits > 0 && (
                 <button type="button" className="btn ghost visit-history-link" onClick={() => setTab('history')}>

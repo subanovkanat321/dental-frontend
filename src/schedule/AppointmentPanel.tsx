@@ -20,7 +20,6 @@ import { SourceLine } from '../patients/SourceLine'
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { useAnamnesis } from '../api/anamnesis'
 import { AnamnesisBlock, AnamnesisFilled, MedAlertPill } from '../medical/Anamnesis'
-import { WarrantyHint } from '../warranty/WarrantyHint'
 import { QuickAllergy } from '../medical/QuickAllergy'
 import { useVisitLayout } from '../lib/visitLayout'
 import { VisitSteps } from './VisitSteps'
@@ -787,10 +786,6 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
             </div>
           )
         })()}
-        {/* Гарантии на прошлые работы: до приёма регистратор видит, что случай может быть гарантийным */}
-        {(a.status === 'SCHEDULED' || a.status === 'REQUESTED') && a.patient.id != null && (
-          <WarrantyHint patientId={a.patient.id} exceptAppointmentId={a.id} onOpen={onOpenPatient ? () => onOpenPatient(a.patient.id) : undefined} />
-        )}
         {/* «Анкеты нет · Отправить анкету» (2026-12-12, владелец): тихая строка, пока приём не подтверждён; подтвердил —
             предложение под статусом. Заполнил — строка пропадает и на следующих приёмах не появляется */}
         {anamnesisAsk && <AnamnesisOffer appointment={a} place="line" confirmed={patientConfirmed} note={anamnesisNote} onNote={setAnamnesisNote} />}

@@ -48,7 +48,7 @@ test('ассистент: без предоплаты и цен услуг, пе
   await userEvent.click(within(panel).getByRole('button', { name: 'Ещё действия' }))
   expect(screen.queryByRole('menuitem', { name: /^Попросить предоплату/ })).not.toBeInTheDocument()
   await userEvent.keyboard('{Escape}')
-  await userEvent.click(within(panel).getByRole('button', { name: '＋ Услуга' }))
+  await userEvent.click(within(panel).getByRole('button', { name: '＋ Выбрать услугу' }))
   await userEvent.click(await within(panel).findByRole('combobox', { name: 'Добавить услугу' }))
   // Цен ассистенту нет: «Чистка · 60 мин», без сомов
   expect(await screen.findByRole('option', { name: /Чистка/ })).not.toHaveTextContent('сом')

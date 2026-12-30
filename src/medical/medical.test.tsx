@@ -161,6 +161,16 @@ test('отмеченные зубы списком; зуб → «В план л�
   expect(sent).toContainEqual({ step: 1, tooth: 16, title: 'Пломба композит', priceSom: 3500, stage: 1, done: false, discount: {}, priority: 'DESIRED' })
 })
 
+test('гарантии пациента — в медкарте под картой зубов (их больше нет в карточке приёма)', async () => {
+  backend()
+  server.use(http.get('*/api/patients/2/warranties', () => HttpResponse.json([{
+    id: 1, appointmentId: 9, serviceName: 'Установка пломбы', tooth: 12, startsOn: '2026-10-20', endsOn: '2027-10-20', months: 12, daysLeft: 343, status: 'ACTIVE',
+    doctorName: 'Айгерим Садыкова', claims: [], canVoid: false, canRestore: false,
+  }] as unknown as Schemas['WarrantyView'][])))
+  await openMedical()
+  expect(await screen.findByRole('region', { name: 'Гарантии пациента' })).toHaveTextContent('Установка пломбы')
+})
+
 test('«Заметки»: заметок нет — подсказка, где их пишут, а не пустая вкладка (QA 2026-11-25)', async () => {
   backend()
   server.use(http.get('*/api/patients/2/notes', () => HttpResponse.json([])))
