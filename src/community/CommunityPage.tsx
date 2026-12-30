@@ -405,7 +405,8 @@ function Composer({ channel, drafts, reply, editing, draft, onSent, onCancel }: 
       {error ? <p className="error" role="alert">{error}</p>
         : <p className="hint community-rules">{channel.teamOnly
           ? 'Пишет только команда Tish — увидят все клиники, ответить здесь они не могут.'
-          : 'Видят все клиники Tish. Без имён, телефонов и снимков пациентов.'}</p>}
+          // Одна тема на двоих с лабораториями: пишущий должен знать, что читают не только клиники
+          : `Видят все клиники${channel.slug === 'lab-doctors' ? ' и лаборатории' : ''} Tish. Без имён, телефонов и снимков пациентов.`}</p>}
     </form>
   )
 }
