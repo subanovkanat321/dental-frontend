@@ -237,7 +237,10 @@ test('своя запись: «Позвонить» на каждый номер
   // В Telegram tel: не работает — звонок через свою страницу call.html в браузере
   await user.click(calls[1]!)
   expect(openLink).toHaveBeenCalledWith(`${window.location.origin}/call.html#77012345678`)
-  expect(screen.getByRole('link', { name: 'WhatsApp' })).toHaveAttribute('href', 'https://wa.me/996700999888')
+  // Первое сообщение клинике готово — «Здравствуйте! Пишу с tish.kg.», дальше пациент допишет сам
+  const chat = new URL(screen.getByRole('link', { name: 'WhatsApp' }).getAttribute('href')!)
+  expect(chat.origin + chat.pathname).toBe('https://wa.me/996700999888')
+  expect(chat.searchParams.get('text')).toContain('tish.kg')
   first.unmount()
 
   whatsappPhone = undefined
