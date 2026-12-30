@@ -13,12 +13,14 @@ import { blankText } from './labBlankTexts'
 import { useLab } from './labContext'
 import { LabFiles } from './LabFiles'
 import { LabIcon } from './LabIcon'
+import { LabMissing } from './LabMissing'
 import { LabOrderCost, LabPriceChanges } from './LabOrderCost'
 import { LabOwnForm, type OrderDraft } from './LabOwnForm'
 import { OrderTeam } from './LabOrderTeam'
 import { LabOwnPay } from './LabOwnPay'
 import { LabOwnRework } from './LabOwnRework'
 import { LabOwnWork } from './LabOwnWork'
+import { LabReworks } from './LabReworks'
 import { orderMessage, ownText, rest, workLine, type OwnOrder, type OwnStatus } from './labOwnTexts'
 import { ownClinicHref, ownOrderHref } from './labRoute'
 import { Stepper } from './LabStage'
@@ -55,6 +57,7 @@ export function OwnOrderPage({ id, edit }: { id: number; edit: boolean }) {
   const own = ownText(lang)
   const [paying, setPaying] = useState(false)
   const [returning, setReturning] = useState(false)
+  const [question, setQuestion] = useState<{ text: string }>()
   const w = works.find((x) => x.own?.id === id)
   const o = w?.own
   const client = data.own.clients.find((c) => c.id === o?.clientId)
@@ -76,9 +79,11 @@ export function OwnOrderPage({ id, edit }: { id: number; edit: boolean }) {
           <LabCard title={own('status')} className="is-status">
             <Stepper lang={lang} today={today} busy={busy} stage={o.status} dueOn={o.dueOn} dueAt={o.dueAt} onPick={(s) => void move(w, s)} />
             {(o.status === 'DONE' || o.status === 'SHIPPED' || o.status === 'FITTING_READY') && (returning
-              ? <LabOwnRework lang={lang} busy={busy} onCancel={() => setReturning(false)} onSave={(dueOn) => void act(() => sendSite('POST', `${path}/rework`, { dueOn })).then((ok) => { if (ok) setReturning(false) })} />
+              ? <LabOwnRework lang={lang} busy={busy} money={can.money} onCancel={() => setReturning(false)} onSave={(draft) => void act(() => sendSite('POST', `${path}/rework`, draft)).then((ok) => { if (ok) setReturning(false) })} />
               : <button type="button" className="btn lab-start-btn" onClick={() => setReturning(true)}><LabIcon name="comeback" size={18} />{own('rework')}</button>)}
           </LabCard>
+          {(o.status === 'ACCEPTED' || o.status === 'IN_WORK') && <LabMissing number={o.number} works={o.works} dueOn={o.dueOn} extra={o.note} onAsk={(text) => setQuestion({ text })} />}
+          {o.rework && <LabReworks path={path} stamp={`${o.status}/${o.priceSom}`} />}
           <OrderTeam path={path} lang={lang} units={ownUnits(o.works)} open={o.status !== 'SHIPPED'} stamp={`${o.status}/${w.steps?.done}/${workLine(o)}`} onTeam={() => go('#/team')} />
           <LabOwnWork lang={lang} job={o} more={[[tr('created'), linkDayText(lang, dateOf(o.createdAt))]]} />
           <LabFiles path={path} />
@@ -92,7 +97,7 @@ export function OwnOrderPage({ id, edit }: { id: number; edit: boolean }) {
             <p className="hint small">{o.told && o.toldAt ? own('told', { status: own(o.told as OwnStatus), date: linkDayText(lang, dateOf(o.toldAt)) }) : own('notTold')}</p>
           </LabCard>
           <LabCard title={talkText(lang)('title')} className="is-talk">
-            <LabTalk io={siteTalk(`${path}/messages`)} lang={lang} side="lab" onRead={() => void reload()}
+            <LabTalk io={siteTalk(`${path}/messages`)} lang={lang} side="lab" draft={question} onRead={() => void reload()}
               tell={client.url && whatsappUrl(client.phone, talkText(lang)('told', { n: o.number, url: client.url }))} />
           </LabCard>
           {can.money && <LabCard title={tr('payment')} className="is-pay">

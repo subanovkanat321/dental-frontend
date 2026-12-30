@@ -105,11 +105,11 @@ test('Сумма заказа изменилась — спросит почем
 })
 
 test('Сколько останется: с материалами и честно без них', async () => {
-  const lab = fakeLab({ own: { clients: [labClient()], orders: [labOrder({ cost: { materialSom: 1800, materialsFull: true, techsSom: 1200 } })] } })
+  const lab = fakeLab({ own: { clients: [labClient()], orders: [labOrder({ cost: { materialSom: 1800, materialsFull: true, techsSom: 1200, reworkSom: 0 } })] } })
   const { view } = openLab('#/orders/own/9')
   expect(plain(await screen.findByRole('region', { name: 'Сколько останется' }))).toMatch(/Останется3 000 сом$/)
   view.unmount()
-  lab.own.orders = [labOrder({ cost: { materialsFull: false, techsSom: 1200 } })]
+  lab.own.orders = [labOrder({ cost: { materialsFull: false, techsSom: 1200, reworkSom: 0 } })]
   openLab('#/orders/own/9')
   expect(plain(await screen.findByRole('region', { name: 'Сколько останется' }))).toMatch(/Останется, без материалов4 800 сом$/)
 })

@@ -10,7 +10,7 @@ export function LabOrderCost({ order: o }: { order: OwnOrder }) {
   const { lang } = useLab()
   const t = moneyText(lang)
   const c = o.cost
-  if (!c || !o.priceSom || (c.materialSom == null && c.techsSom === 0)) return null
+  if (!c || !o.priceSom || (c.materialSom == null && c.techsSom + c.reworkSom === 0)) return null
   return (
     <LabCard title={t('costTitle')} hint={t('costHint')} className="is-cost">
       <dl className="lab-facts">
@@ -19,7 +19,8 @@ export function LabOrderCost({ order: o }: { order: OwnOrder }) {
           <dd className="num">{c.materialSom == null ? <a className="lab-textlink" href="#/prices">{t('enter')}</a> : somText(c.materialSom)}</dd>
         </div>
         <div><dt>{t('techs')}</dt><dd className="num">{somText(c.techsSom)}</dd></div>
-        <div><dt>{t(c.materialSom == null ? 'restBare' : 'rest')}</dt><dd className="num">{somText(o.priceSom - (c.materialSom ?? 0) - c.techsSom)}</dd></div>
+        {c.reworkSom > 0 && <div><dt>{t('again')}</dt><dd className="num">{somText(c.reworkSom)}</dd></div>}
+        <div><dt>{t(c.materialSom == null ? 'restBare' : 'rest')}</dt><dd className="num">{somText(o.priceSom - (c.materialSom ?? 0) - c.techsSom - c.reworkSom)}</dd></div>
       </dl>
     </LabCard>
   )

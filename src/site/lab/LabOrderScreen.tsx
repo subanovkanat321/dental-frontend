@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import { LabTalk } from '../../labtalk/LabTalk'
 import { siteTalk } from '../../labtalk/labTalkIo'
@@ -23,7 +23,7 @@ import type { OrderPage, useLabOrder } from './useLabOrder'
  * Пациента здесь нет — только код наряда. Статус сохраняется сразу, остальное — «Сохранить». Работу и сроки клиники лаборатория не
  * меняет; отменённый наряд — только слова об отмене, установленный — только чтение.
  */
-export function LabOrderScreen({ page, order, lang, back, clinicHref, blankHref, onSaved, onRead, steps, team, files, children }: {
+export function LabOrderScreen({ page, order, lang, back, clinicHref, blankHref, onSaved, onRead, steps, missing, reworks, team, files, children }: {
   page: OrderPage; order: ReturnType<typeof useLabOrder>; lang: LinkLang; back?: { href: string; label: string }
   /** Кабинет: клиника — ссылкой на её страницу */
   clinicHref?: string
@@ -34,6 +34,10 @@ export function LabOrderScreen({ page, order, lang, back, clinicHref, blankHref,
   onRead?: () => void
   /** Кабинет: этапы работы подсказывают следующий шаг */
   steps?: Work['steps']
+  /** Кабинет: чего нет в наряде — вопрос уходит в переписку */
+  missing?: (ask: (text: string) => void) => ReactNode
+  /** Кабинет: почему наряд возвращали */
+  reworks?: ReactNode
   /** Кабинет: кто из техников делает */
   team?: ReactNode
   /** Кабинет: фото и файлы наряда */
@@ -42,6 +46,7 @@ export function LabOrderScreen({ page, order, lang, back, clinicHref, blankHref,
   children?: ReactNode
 }) {
   const ot = orderText(lang)
+  const [question, setQuestion] = useState<{ text: string }>()
   const title = ot('order', { n: page.number })
   const save = (status?: OwnStatus) => order.save(status).then((ok) => { if (ok) onSaved?.(status); return ok })
   const now = STATUSES.find((s) => s === page.status)
@@ -64,6 +69,8 @@ export function LabOrderScreen({ page, order, lang, back, clinicHref, blankHref,
                 {next && <button type="button" className="btn primary lab-start-btn" disabled={order.busy} onClick={() => void save(next)}><LabIcon name="check" size={18} />{next === 'ACCEPTED' ? appText(lang)('accept') : next === 'IN_WORK' ? stageText(lang)('fitted') : ownText(lang)(next)}</button>}
               </LabCard>
             )}
+            {page.state === 'OPEN' && (!now || now === 'ACCEPTED' || now === 'IN_WORK') && missing?.((text) => setQuestion({ text }))}
+            {reworks}
             {team}
             <LabWork page={page} lang={lang} />
             {files}
@@ -71,7 +78,7 @@ export function LabOrderScreen({ page, order, lang, back, clinicHref, blankHref,
           <div className="lab-col">
             <LabOrderForm order={{ ...order, save }} lang={lang} />
             {page.updatedAt && <p className="hint small">{ot('updated', { when: `${linkDayText(lang, dateOf(page.updatedAt))}, ${timeOf(page.updatedAt)}` })}</p>}
-            {order.path && <LabCard title={talkText(lang)('title')} className="is-talk"><LabTalk io={siteTalk(`${order.path}/messages`)} lang={lang} side="lab" onRead={onRead} /></LabCard>}
+            {order.path && <LabCard title={talkText(lang)('title')} className="is-talk"><LabTalk io={siteTalk(`${order.path}/messages`)} lang={lang} side="lab" draft={question} onRead={onRead} /></LabCard>}
             {children}
           </div>
         </div>

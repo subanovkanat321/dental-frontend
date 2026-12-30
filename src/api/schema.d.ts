@@ -148,6 +148,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/web/l/own/orders/{id}/reworks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["own"];
+        put: operations["nameOwn"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/web/l/own/clients/{id}/prices": {
         parameters: {
             query?: never;
@@ -157,6 +173,22 @@ export interface paths {
         };
         get?: never;
         put: operations["prices_1"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/web/l/my/{lab}/{number}/reworks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["tish"];
+        put: operations["nameTish"];
         post?: never;
         delete?: never;
         options?: never;
@@ -4331,7 +4363,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["own"];
+        get: operations["own_1"];
         put?: never;
         post: operations["addToOwn"];
         delete?: never;
@@ -4539,7 +4571,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["tish"];
+        get: operations["tish_1"];
         put?: never;
         post: operations["addToTish"];
         delete?: never;
@@ -11675,7 +11707,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["own_1"];
+        get: operations["own_2"];
         put?: never;
         post?: never;
         delete?: never;
@@ -17173,6 +17205,30 @@ export interface components {
         LabPageViewsOrder: {
             ids?: number[];
         };
+        LabReworkViewsCause: {
+            reason?: string;
+            fault?: string;
+            /** Format: int32 */
+            materialSom?: number;
+        };
+        LabReworkViewsRework: {
+            /** Format: date-time */
+            returnedAt: string;
+            /** @enum {string} */
+            reason?: "IMPRESSION" | "SHADE" | "FIT" | "BITE" | "CONTACT" | "SHAPE" | "BROKEN" | "CHANGED" | "OTHER";
+            /** @enum {string} */
+            fault?: "LAB" | "CLINIC";
+            /** Format: int32 */
+            materialSom?: number;
+            /** Format: int64 */
+            techsSom?: number;
+            /** Format: int32 */
+            chargedSom?: number;
+        };
+        LabReworkViewsReworks: {
+            reworked: boolean;
+            list: components["schemas"]["LabReworkViewsRework"][];
+        };
         LabMoneyViewsOwnPrice: {
             /** Format: int64 */
             priceId: number;
@@ -21996,6 +22052,8 @@ export interface components {
             materialsFull: boolean;
             /** Format: int64 */
             techsSom: number;
+            /** Format: int64 */
+            reworkSom: number;
         };
         LabMoneyViewsPriceChange: {
             /** Format: int32 */
@@ -22096,6 +22154,12 @@ export interface components {
         LabClientViewsRework: {
             /** Format: date */
             dueOn?: string;
+            reason?: string;
+            fault?: string;
+            /** Format: int32 */
+            materialSom?: number;
+            /** Format: int32 */
+            chargedSom?: number;
         };
         LabClientViewsPay: {
             /** Format: int64 */
@@ -25829,6 +25893,7 @@ export interface components {
             clinics: components["schemas"]["LabReportViewsClinicRow"][];
             works: components["schemas"]["LabReportViewsWorkRow"][];
             techs: components["schemas"]["LabReportViewsTechRow"][];
+            reworks: components["schemas"]["LabReworkViewsSummary"];
         };
         LabReportViewsTechRow: {
             /** Format: int64 */
@@ -25868,6 +25933,43 @@ export interface components {
             som: number;
             /** Format: int64 */
             beforeSom: number;
+        };
+        LabReworkViewsReason: {
+            /** @enum {string} */
+            reason?: "IMPRESSION" | "SHADE" | "FIT" | "BITE" | "CONTACT" | "SHAPE" | "BROKEN" | "CHANGED" | "OTHER";
+            orders: components["schemas"]["LabReworkViewsReturned"][];
+        };
+        LabReworkViewsReturned: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            labId?: number;
+            /** Format: int32 */
+            number: number;
+            /** Format: date */
+            on: string;
+            clinic: string;
+            /** @enum {string} */
+            fault?: "LAB" | "CLINIC";
+            /** Format: int64 */
+            costSom: number;
+            /** Format: int32 */
+            chargedSom?: number;
+        };
+        LabReworkViewsSummary: {
+            /** Format: int32 */
+            count: number;
+            /** Format: int32 */
+            before: number;
+            /** Format: int32 */
+            lab: number;
+            /** Format: int32 */
+            clinic: number;
+            /** Format: int64 */
+            costSom: number;
+            /** Format: int64 */
+            chargedSom: number;
+            reasons: components["schemas"]["LabReworkViewsReason"][];
         };
         LabReportViewsTechDetail: {
             works: components["schemas"]["LabReportViewsTechWork"][];
@@ -31110,6 +31212,54 @@ export interface operations {
             };
         };
     };
+    own: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabReworkViewsReworks"];
+                };
+            };
+        };
+    };
+    nameOwn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabReworkViewsCause"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabReworkViewsReworks"];
+                };
+            };
+        };
+    };
     prices_1: {
         parameters: {
             query?: never;
@@ -31132,6 +31282,56 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LabClientViewsClient"];
+                };
+            };
+        };
+    };
+    tish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lab: number;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabReworkViewsReworks"];
+                };
+            };
+        };
+    };
+    nameTish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lab: number;
+                number: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabReworkViewsCause"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabReworkViewsReworks"];
                 };
             };
         };
@@ -40361,7 +40561,7 @@ export interface operations {
             };
         };
     };
-    own: {
+    own_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -40765,7 +40965,7 @@ export interface operations {
             };
         };
     };
-    tish: {
+    tish_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -54385,7 +54585,7 @@ export interface operations {
             };
         };
     };
-    own_1: {
+    own_2: {
         parameters: {
             query?: never;
             header?: never;

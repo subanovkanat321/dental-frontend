@@ -107,7 +107,7 @@ test('Отчёт: разница с прошлым периодом, сорти�
         works: [{ name: 'Коронка', sale: false, units: 6, som: 20_000, beforeSom: 0 }],
         clinics: [{ ...clinic, id: 1, name: 'Улыбка', works: 3, reworks: 1, doneSom: 15_000, gotSom: 5000, beforeSom: 20_000, profitSom: 9000 },
           { ...clinic, id: 1, name: 'Клиника-А', tish: true, works: 1, doneSom: 5000, beforeSom: 0 }],
-        techs: [{ id: 7, name: 'Азамат', tasks: 3, units: 6, som: 4200, inTime: 3, days: 8, beforeSom: 4200 }] } satisfies Schemas['LabReportViewsReport'])
+        techs: [{ id: 7, name: 'Азамат', tasks: 3, units: 6, som: 4200, inTime: 3, days: 8, beforeSom: 4200 }], reworks: { count: 0, before: 0, lab: 0, clinic: 0, costSom: 0, chargedSom: 0, reasons: [] } } satisfies Schemas['LabReportViewsReport'])
     }),
     http.get('*/web/l/report/clinics/:id', ({ request, params }) => {
       opened.push(`${params.id as string}${new URL(request.url).search}`)

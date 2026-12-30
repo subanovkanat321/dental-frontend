@@ -89,6 +89,8 @@ export type FakeLab = {
   /** «Фото и файлы» — у любого заказа и задания */
   files: LabFile[]
   talk: Talk
+  /** Почему заказ возвращали — у любого заказа */
+  reworks: Schemas['LabReworkViewsReworks']
   /** Что изменили на странице и в прайсе: «PUT /web/l/prices» и тело */
   sent: { what: string; body: unknown }[]
 }
@@ -109,6 +111,7 @@ export function fakeLab(over: { cabinet?: Partial<Cabinet>; own?: Partial<Own>; 
     page: { name: 'Проба-Лаб', published: false, blocked: false, phone: '996700000971', photos: [], ...over.page },
     files: over.files ?? [],
     talk: { messages: [], told: true, ...over.talk },
+    reworks: { reworked: false, list: [] },
     sent: [],
   }
   server.use(
@@ -120,6 +123,8 @@ export function fakeLab(over: { cabinet?: Partial<Cabinet>; own?: Partial<Own>; 
     http.get('*/web/l/money', () => HttpResponse.json(state.money)),
     http.get('*/web/l/own/orders/:id/tasks', () => HttpResponse.json(state.team)),
     http.get('*/web/l/my/:lab/:number/tasks', () => HttpResponse.json(state.team)),
+    http.get('*/web/l/own/orders/:id/reworks', () => HttpResponse.json(state.reworks)),
+    http.get('*/web/l/my/:lab/:number/reworks', () => HttpResponse.json(state.reworks)),
     http.get('*/web/l/page', () => HttpResponse.json(state.page)),
     ...pageHandlers(state),
     ...fileHandlers(state),

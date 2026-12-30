@@ -11,6 +11,7 @@ import { monthBefore, moved, PRESETS, preset, reportText, type Period, type Repo
 import { Change, ReportTable } from './LabReportTable'
 import { monthText } from './labTeamTexts'
 import { ownOrderHref, tishOrderHref } from './labRoute'
+import { LabReworkReport } from './LabReworkReport'
 import { LabPage, LabTile } from './LabUi'
 
 /** Сколько месяцев назад можно выбрать. */
@@ -102,6 +103,7 @@ export function LabReports() {
               { head: t('inTime'), value: (x) => x.inTime }, { head: t('days'), value: (x) => x.days, show: (x) => x.days || '—' },
             ]}
             detail={{ path: (x) => `/web/l/report/techs/${x.id}?${query}`, render: (d) => <TechDetail d={d} /> }} />
+          <LabReworkReport summary={report.reworks} />
           {report.clinics.length > 0 && <p className="hint small">{t('profitNote')}</p>}
           <p className="hint small">{t('note')}</p>
         </div>

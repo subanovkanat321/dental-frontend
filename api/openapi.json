@@ -405,6 +405,68 @@
         }
       }
     },
+    "/web/l/own/orders/{id}/reworks" : {
+      "get" : {
+        "tags" : [ "lab-rework-controller" ],
+        "operationId" : "own",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabReworkViewsReworks"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "lab-rework-controller" ],
+        "operationId" : "nameOwn",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabReworkViewsCause"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabReworkViewsReworks"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/l/own/clients/{id}/prices" : {
       "put" : {
         "tags" : [ "lab-money-controller" ],
@@ -435,6 +497,84 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/LabClientViewsClient"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/l/my/{lab}/{number}/reworks" : {
+      "get" : {
+        "tags" : [ "lab-rework-controller" ],
+        "operationId" : "tish",
+        "parameters" : [ {
+          "name" : "lab",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "number",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabReworkViewsReworks"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "lab-rework-controller" ],
+        "operationId" : "nameTish",
+        "parameters" : [ {
+          "name" : "lab",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "number",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabReworkViewsCause"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabReworkViewsReworks"
                 }
               }
             }
@@ -12016,7 +12156,7 @@
     "/web/l/own/orders/{id}/files" : {
       "get" : {
         "tags" : [ "lab-file-controller" ],
-        "operationId" : "own",
+        "operationId" : "own_1",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -12546,7 +12686,7 @@
     "/web/l/my/{lab}/{number}/files" : {
       "get" : {
         "tags" : [ "lab-file-controller" ],
-        "operationId" : "tish",
+        "operationId" : "tish_1",
         "parameters" : [ {
           "name" : "lab",
           "in" : "path",
@@ -29816,7 +29956,7 @@
     "/web/l/own" : {
       "get" : {
         "tags" : [ "lab-client-controller" ],
-        "operationId" : "own_1",
+        "operationId" : "own_2",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -39844,6 +39984,63 @@
             }
           }
         }
+      },
+      "LabReworkViewsCause" : {
+        "properties" : {
+          "reason" : {
+            "type" : "string"
+          },
+          "fault" : {
+            "type" : "string"
+          },
+          "materialSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        }
+      },
+      "LabReworkViewsRework" : {
+        "properties" : {
+          "returnedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "reason" : {
+            "type" : "string",
+            "enum" : [ "IMPRESSION", "SHADE", "FIT", "BITE", "CONTACT", "SHAPE", "BROKEN", "CHANGED", "OTHER" ]
+          },
+          "fault" : {
+            "type" : "string",
+            "enum" : [ "LAB", "CLINIC" ]
+          },
+          "materialSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "techsSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "chargedSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "returnedAt" ]
+      },
+      "LabReworkViewsReworks" : {
+        "properties" : {
+          "reworked" : {
+            "type" : "boolean"
+          },
+          "list" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabReworkViewsRework"
+            }
+          }
+        },
+        "required" : [ "list", "reworked" ]
       },
       "LabMoneyViewsOwnPrice" : {
         "properties" : {
@@ -51980,9 +52177,13 @@
           "techsSom" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "reworkSom" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         },
-        "required" : [ "materialsFull", "techsSom" ]
+        "required" : [ "materialsFull", "reworkSom", "techsSom" ]
       },
       "LabMoneyViewsPriceChange" : {
         "properties" : {
@@ -52239,6 +52440,20 @@
           "dueOn" : {
             "type" : "string",
             "format" : "date"
+          },
+          "reason" : {
+            "type" : "string"
+          },
+          "fault" : {
+            "type" : "string"
+          },
+          "materialSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "chargedSom" : {
+            "type" : "integer",
+            "format" : "int32"
           }
         }
       },
@@ -61609,9 +61824,12 @@
             "items" : {
               "$ref" : "#/components/schemas/LabReportViewsTechRow"
             }
+          },
+          "reworks" : {
+            "$ref" : "#/components/schemas/LabReworkViewsSummary"
           }
         },
-        "required" : [ "before", "clinics", "from", "techs", "to", "total", "works" ]
+        "required" : [ "before", "clinics", "from", "reworks", "techs", "to", "total", "works" ]
       },
       "LabReportViewsTechRow" : {
         "properties" : {
@@ -61696,6 +61914,92 @@
           }
         },
         "required" : [ "beforeSom", "name", "sale", "som", "units" ]
+      },
+      "LabReworkViewsReason" : {
+        "properties" : {
+          "reason" : {
+            "type" : "string",
+            "enum" : [ "IMPRESSION", "SHADE", "FIT", "BITE", "CONTACT", "SHAPE", "BROKEN", "CHANGED", "OTHER" ]
+          },
+          "orders" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabReworkViewsReturned"
+            }
+          }
+        },
+        "required" : [ "orders" ]
+      },
+      "LabReworkViewsReturned" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "labId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "on" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "clinic" : {
+            "type" : "string"
+          },
+          "fault" : {
+            "type" : "string",
+            "enum" : [ "LAB", "CLINIC" ]
+          },
+          "costSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "chargedSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "clinic", "costSom", "number", "on" ]
+      },
+      "LabReworkViewsSummary" : {
+        "properties" : {
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "before" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "lab" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "clinic" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "costSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "chargedSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "reasons" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabReworkViewsReason"
+            }
+          }
+        },
+        "required" : [ "before", "chargedSom", "clinic", "costSom", "count", "lab", "reasons" ]
       },
       "LabReportViewsTechDetail" : {
         "properties" : {

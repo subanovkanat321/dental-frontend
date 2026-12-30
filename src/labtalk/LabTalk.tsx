@@ -22,12 +22,14 @@ type Picked = { body: Blob; name: string; url: string | null }
  * лаборатории, и на странице по ссылке, и в CRM клиники; откуда данные — решает io. side — кто смотрит. Пациента здесь нет.
  * Не <form>: в CRM лента стоит внутри формы заказа.
  */
-export function LabTalk({ io, lang, side, tell, onRead }: {
+export function LabTalk({ io, lang, side, tell, draft, onRead }: {
   io: TalkIo
   lang: LinkLang
   side: 'lab' | 'clinic'
   /** Бот другой стороне не напишет — ссылка WhatsApp с готовым текстом */
   tell?: string
+  /** Готовый текст в поле: новый объект — вписать заново. Отправит сам человек */
+  draft?: { text: string }
   /** Непрочитанное показали — счётчики в списках пора обновить */
   onRead?: () => void
 }) {
@@ -35,6 +37,13 @@ export function LabTalk({ io, lang, side, tell, onRead }: {
   const [talk, setTalk] = useState<Talk | null>(null)
   const [state, setState] = useState<'loading' | 'ok' | 'failed'>('loading')
   const [text, setText] = useState('')
+  const [taken, setTaken] = useState(draft)
+  if (draft !== taken) {
+    setTaken(draft)
+    if (draft) setText(draft.text)
+  }
+  const box = useRef<HTMLTextAreaElement>(null)
+  useEffect(() => { if (taken) box.current?.focus() }, [taken])
   const [file, setFile] = useState<Picked | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -134,7 +143,7 @@ export function LabTalk({ io, lang, side, tell, onRead }: {
           )}
           <div className="lab-talk-row">
             <label className="lab-talk-btn" title={t('attach')}><LineIcon name="image" size={22} /><input type="file" className="sr-only" aria-label={t('attach')} disabled={busy} onChange={(e) => void pick(e)} /></label>
-            <textarea rows={1} maxLength={1000} aria-label={t('text')} placeholder={t('placeholder')} value={text} onChange={(e) => setText(e.target.value)}
+            <textarea ref={box} rows={taken && text === taken.text ? 3 : 1} maxLength={1000} aria-label={t('text')} placeholder={t('placeholder')} value={text} onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) void send() }} />
             <button type="button" className="lab-talk-btn is-send" onClick={() => void send()} aria-label={t('send')} disabled={busy || !text.trim() && !file}><LineIcon name="up" size={22} /></button>
           </div>
