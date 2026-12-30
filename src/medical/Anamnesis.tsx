@@ -140,7 +140,8 @@ export function AnamnesisBlock({ patientId, readOnly = false, compact = false }:
       ) : an.data && (
         <>
           {!readOnly && !an.data.updatedAt && <div className="actions"><HomeSignButton patientId={patientId} kind="ANAMNESIS" /></div>}
-          <AnamnesisForm patientId={patientId} an={an.data} readOnly={readOnly} onSaved={() => setEditing(false)} />
+          <AnamnesisForm patientId={patientId} an={an.data} readOnly={readOnly} onSaved={() => setEditing(false)}
+            onTouched={() => setEditing(true)} />
         </>
       )}
     </section>
@@ -189,7 +190,7 @@ function AnamnesisSummary({ an }: { an: Anamnesis }) {
  * Галочки анкеты. Храним только то, что врач поменял сам: остальное — всегда свежие ответы сервера. Заполнил пациент, пока
  * медкарта открыта, — его ответы появятся здесь, а не потеряются под старыми. Не успели появиться — сервер ответит 409.
  */
-function AnamnesisForm({ patientId, an, readOnly, onSaved }: { patientId: number; an: Anamnesis; readOnly: boolean; onSaved?: () => void }) {
+function AnamnesisForm({ patientId, an, readOnly, onSaved, onTouched }: { patientId: number; an: Anamnesis; readOnly: boolean; onSaved?: () => void; onTouched?: () => void }) {
   const client = useQueryClient()
   const items = an.items ?? []
   const [edits, setEdits] = useState<Record<number, Answer>>({})
@@ -226,6 +227,8 @@ function AnamnesisForm({ patientId, an, readOnly, onSaved }: { patientId: number
   const shared = useInWorkSave()
   const set = (id: number, patch: Partial<Answer>) => {
     save.reset()
+    // Начал отмечать — форма открыта до «Сохранить»: придёт анкета от пациента — не свернётся в сводку вместе с отметками
+    onTouched?.()
     setEdits({ ...edits, [id]: { ...answers[id]!, ...patch } })
   }
   const submit = (e: FormEvent) => {

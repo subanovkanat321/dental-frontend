@@ -53,16 +53,18 @@ export function OrthoPlanSection({ patientId, readOnly }: { patientId: number; r
       <div className="ortho-plan">
         <h4>Ход лечения</h4>
         <p className="hint">Начните ведение лечения — пациент увидит в приложении, как зубы выравниваются. Зубы расставлять не нужно: достаточно отмечать осмотры.</p>
-        <button type="button" className="btn" disabled={save.isPending}
-          onClick={() => save.mutate({ startedOn: today, plannedMonths: 18, template: 'CROWDED',
-            poses: Object.fromEntries(Object.entries(crowdedTemplate()).map(([k, v]) => [k, { ...v }])) })}>
-          Начать лечение брекетами
-        </button>{' '}
-        <button type="button" className="btn" disabled={save.isPending}
-          onClick={() => save.mutate({ startedOn: today, plannedMonths: 12, template: 'ALIGNERS', alignerTrays: 24,
-            poses: Object.fromEntries(Object.entries(crowdedTemplate()).map(([k, v]) => [k, { ...v }])) })}>
-          Лечение капами (элайнеры)
-        </button>
+        <div className="ortho-chips">
+          <button type="button" className="btn" disabled={save.isPending}
+            onClick={() => save.mutate({ startedOn: today, plannedMonths: 18, template: 'CROWDED',
+              poses: Object.fromEntries(Object.entries(crowdedTemplate()).map(([k, v]) => [k, { ...v }])) })}>
+            Начать лечение брекетами
+          </button>
+          <button type="button" className="btn" disabled={save.isPending}
+            onClick={() => save.mutate({ startedOn: today, plannedMonths: 12, template: 'ALIGNERS', alignerTrays: 24,
+              poses: Object.fromEntries(Object.entries(crowdedTemplate()).map(([k, v]) => [k, { ...v }])) })}>
+            Лечение капами (элайнеры)
+          </button>
+        </div>
         {error && <p className="error" role="alert">{error.message}</p>}
       </div>
     )

@@ -1,5 +1,7 @@
 /* «Расчёт моделей»: двенадцать полей на челюсть — в ряд, на телефоне по шесть (правая и левая сторона) */
 .ortho-calc { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: flex-start; }
+/* На телефоне — по две кнопки в ряд, а не столбиком */
+@media (max-width: 480px) { .ortho-calc { gap: 8px; } .ortho-calc > .ortho-models > .btn { padding-inline: 9px; font-size: .92rem; } }
 .ortho-models { display: grid; gap: 8px; justify-items: start; }
 /* Есть расчёты — список во всю ширину; пусто — кнопки рядом */
 .ortho-models:has(ul), .has-expander { flex: 1 1 320px; min-width: 0; }

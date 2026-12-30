@@ -214,3 +214,23 @@ test('«💲 Обновить цены»: было → стало, итог, э�
   await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Обновить цены' })).not.toBeInTheDocument())
   expect(screen.getAllByText(/45[\s ]000 сом/).length).toBeGreaterThan(0)
 })
+
+test('где работа: у этапа «Коронка» — заказ технику с этим зубом; второй раз «В лабораторию» не предлагаем, нажать — открыть заказ', async () => {
+  backend()
+  const order = (id: number, teeth: string, extra: Partial<Schemas['LabOrderView']> = {}): Schemas['LabOrderView'] => ({
+    id, patientId: 2, patientName: 'Айгуль Т.', doctorId: 1, doctorName: 'Айгерим Садыкова', kind: 'CROWN', teeth, work: `Коронка ${teeth}`,
+    sentOn: today, dueOn: addDays(today, 1), status: 'SENT', reworkCount: 0, unread: 0, overdue: false, paid: false, canMoney: true, canDelete: true,
+    createdAt: '2026-11-04T05:00:00Z', number: id, patientCode: 'П-0001', works: [{ kind: 'CROWN', teeth, quantity: 1, work: `Коронка ${teeth}` }], ...extra,
+  })
+  // Чужой зуб и уже установленная работа — не про этот этап
+  server.use(http.get('*/api/lab-orders', ({ request }) => HttpResponse.json(new URL(request.url).searchParams.get('patientId') === '2'
+    ? [order(7, '11'), order(8, '46', { status: 'FITTED' }), order(9, '45, 46')] : [])))
+  const list = await openPlan()
+  const work = await within(list).findByRole('button', { name: 'Открыть заказ: Коронка 45, 46, у техника, будет завтра' })
+  expect(within(list).getAllByRole('button', { name: /^Открыть заказ/ })).toHaveLength(1)
+  await userEvent.click(within(list).getByRole('button', { name: stepMenuName('Коронка') }))
+  expect(screen.queryByRole('menuitem', { name: /^В лабораторию/ })).toBeNull()
+  await userEvent.keyboard('{Escape}')
+  await userEvent.click(work)
+  expect(await screen.findByRole('dialog', { name: /[Зз]аказ/ })).toHaveTextContent('Айгуль Т.')
+})

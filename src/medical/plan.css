@@ -15,6 +15,10 @@
 .plan li.plan-assign-row { display: block; border-bottom: 0; }
 /* PDF планировщика под этапом (V389): строка-файл — значок, «Открыть», размер, «Показать пациенту», «Удалить» */
 .plan li.plan-files-row { display: block; padding-top: 0; }
+/* Где работа техника — под этапом, вровень с названием */
+.plan li:has(+ .plan-work-row) { border-bottom: 0; }
+.plan li.plan-work-row { padding: 0 0 8px 32px; font-size: .88rem; }
+.plan-work-row .link { min-height: 32px; text-align: left; }
 .plan-step-files { list-style: none; margin: 0 0 0 32px; padding: 0; display: grid; gap: 4px; }
 .plan .plan-step-files li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 2px 0; border-bottom: 0; }
 .plan-step-files .file-pdf-icon { padding: 2px 6px; font-size: .75rem; box-shadow: none; background: var(--bad-bg); }
