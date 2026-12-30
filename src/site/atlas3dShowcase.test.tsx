@@ -42,7 +42,7 @@ test('3D грузится, когда блок на экране: первой �
   expect(engine.api).toBeNull()
   act(() => seen!([{ isIntersecting: true }]))
   await screen.findByRole('img', { name: '3D-модель: Брекеты' })
-  expect(engine.opts).toEqual({ showcase: true, transparent: true })
+  expect(engine.opts).toEqual({ showcase: true })
   expect(engine.api!.setAnatomy).toHaveBeenCalledWith(true)
   await waitFor(() => expect(engine.api!.setOrtho).toHaveBeenCalledWith('braces'))
   expect(engine.api!.setView).toHaveBeenLastCalledWith('braces')
