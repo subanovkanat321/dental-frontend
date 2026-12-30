@@ -769,7 +769,7 @@ const TEXTS: Record<WebLang, Record<string, string>> = {
     opKIND_CROWN: 'Коронка',
     opKIND_BRACES: 'Брекеттер',
     opKIND_ROOT_CANAL: 'Каналдарды дарылоо',
-    opKIND_EXTRACTION: 'Тиш суруу',
+    opKIND_EXTRACTION: 'Тиш жулдуруу',
     opKIND_OTHER: 'Башка',
     opDetails: 'Кененирээк',
     opDetailsHint: 'Мисалы: кайсы тиш, эмне тынчсыздандырат, дарыгер эмне деди',

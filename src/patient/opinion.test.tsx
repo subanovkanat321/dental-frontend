@@ -142,5 +142,5 @@ test('кыргызча: экран и согласие на кыргызском
   renderApp()
   expect(await screen.findByRole('heading', { level: 1, name: 'Шаардагы клиникалардан суроо' })).toBeInTheDocument()
   expect(await screen.findByRole('checkbox', { name: /Суроомду өз шаарымдагы Tish клиникаларына көрсөтүү/ })).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Тиш суруу' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Тиш жулдуруу' })).toBeInTheDocument()
 })
