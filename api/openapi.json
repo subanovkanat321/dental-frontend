@@ -11786,6 +11786,68 @@
         }
       }
     },
+    "/web/l/own/orders/{id}/passport" : {
+      "get" : {
+        "tags" : [ "lab-passport-controller" ],
+        "operationId" : "own_1",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabPassportViewsBlank"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "lab-passport-controller" ],
+        "operationId" : "makeOwn",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabPassportViewsDraft"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabFileViewsFiles"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/l/own/orders/{id}/paid" : {
       "post" : {
         "tags" : [ "lab-client-controller" ],
@@ -12262,7 +12324,7 @@
     "/web/l/own/orders/{id}/files" : {
       "get" : {
         "tags" : [ "lab-file-controller" ],
-        "operationId" : "own_1",
+        "operationId" : "own_2",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -12789,10 +12851,88 @@
         }
       }
     },
+    "/web/l/my/{lab}/{number}/passport" : {
+      "get" : {
+        "tags" : [ "lab-passport-controller" ],
+        "operationId" : "tish_1",
+        "parameters" : [ {
+          "name" : "lab",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "number",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabPassportViewsBlank"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "lab-passport-controller" ],
+        "operationId" : "makeTish",
+        "parameters" : [ {
+          "name" : "lab",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "number",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabPassportViewsDraft"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabFileViewsFiles"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/l/my/{lab}/{number}/files" : {
       "get" : {
         "tags" : [ "lab-file-controller" ],
-        "operationId" : "tish_1",
+        "operationId" : "tish_2",
         "parameters" : [ {
           "name" : "lab",
           "in" : "path",
@@ -30062,7 +30202,7 @@
     "/web/l/own" : {
       "get" : {
         "tags" : [ "lab-client-controller" ],
-        "operationId" : "own_2",
+        "operationId" : "own_3",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -40005,6 +40145,23 @@
         },
         "required" : [ "techId" ]
       },
+      "LabPriceViewsNorm" : {
+        "properties" : {
+          "itemId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "qty" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "works" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "itemId", "qty", "works" ]
+      },
       "LabPriceViewsPriceRow" : {
         "properties" : {
           "id" : {
@@ -40042,9 +40199,15 @@
           "materialSom" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "norms" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabPriceViewsNorm"
+            }
           }
         },
-        "required" : [ "id", "name", "per", "since", "stages" ]
+        "required" : [ "id", "name", "norms", "per", "since", "stages" ]
       },
       "LabPriceViewsPrices" : {
         "properties" : {
@@ -40085,6 +40248,12 @@
           "materialSom" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "norms" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabPriceViewsNorm"
+            }
           }
         }
       },
@@ -52153,6 +52322,13 @@
           "sellSom" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "enough" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "lot" : {
+            "type" : "string"
           }
         },
         "required" : [ "id", "name", "qty", "unit" ]
@@ -52196,7 +52372,18 @@
             "type" : "integer",
             "format" : "int64"
           },
+          "labId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "orderNumber" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
           "clientName" : {
+            "type" : "string"
+          },
+          "lot" : {
             "type" : "string"
           }
         },
@@ -52234,6 +52421,9 @@
             "format" : "int32"
           },
           "note" : {
+            "type" : "string"
+          },
+          "lot" : {
             "type" : "string"
           }
         }
@@ -52663,6 +52853,38 @@
             "format" : "int32"
           }
         }
+      },
+      "LabPassportViewsDraft" : {
+        "properties" : {
+          "months" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "materials" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabPassportViewsMaterial"
+            }
+          },
+          "terms" : {
+            "type" : "string"
+          },
+          "lang" : {
+            "type" : "string",
+            "enum" : [ "ru", "ky" ]
+          }
+        }
+      },
+      "LabPassportViewsMaterial" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "lot" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "name" ]
       },
       "LabClientViewsPay" : {
         "properties" : {
@@ -62373,6 +62595,17 @@
           }
         },
         "required" : [ "clientId", "orders", "paidAt", "som" ]
+      },
+      "LabPassportViewsBlank" : {
+        "properties" : {
+          "materials" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabPassportViewsMaterial"
+            }
+          }
+        },
+        "required" : [ "materials" ]
       },
       "LabLinkViewsBoard" : {
         "properties" : {
