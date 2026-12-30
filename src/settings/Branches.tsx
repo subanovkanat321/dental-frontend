@@ -7,6 +7,7 @@ import { MY_CLINICS_KEY, switchClinic } from '../layout/myClinics'
 import { CITIES } from '../lib/clinicSearch'
 import { Select } from '../layout/Select'
 import { somText } from '../lib/time'
+import '../switch.css'
 
 type View = Schemas['ClinicBranchesView']
 type Branch = Schemas['ClinicBranchesBranch']
@@ -63,7 +64,7 @@ function Summary() {
               <td data-label="Должны пациенты">{r.debtSom > 0 ? somText(r.debtSom) : '—'}</td>
             </tr>
           ))}
-          <tr className="total">
+          <tr className="my-clinics-sum">
             <th scope="row">Всего</th>
             <td data-label="Принято сегодня">{visits(total((r) => r.visits), total((r) => r.done))}</td>
             <td data-label="Касса сегодня">{somText(total((r) => r.todaySom))}</td>

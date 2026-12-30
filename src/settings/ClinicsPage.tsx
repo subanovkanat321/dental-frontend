@@ -74,13 +74,17 @@ function ClinicList({ places }: { places: Place[] }) {
             </span>
             {p.current
               ? <span className="my-clinic-now">Вы здесь</span>
-              : <button type="button" className="btn" disabled={go.isPending} onClick={() => go.mutate(p.clinicId)}>Перейти</button>}
-            {!p.home && (
-              <button type="button" className="btn ghost danger-text" disabled={leave.isPending || p.current}
-                title={p.current ? 'Сначала перейдите в другую клинику' : undefined}
-                onClick={() => void ask(`Выйти из клиники «${p.clinicName}»? Приёмы и записи останутся клинике, но входить в неё вы больше не сможете — только по новому приглашению.`)
-                  .then((ok) => ok && leave.mutate(p.clinicId))}>Выйти</button>
-            )}
+              : (
+                <span className="my-clinic-actions">
+                  <button type="button" className="btn" disabled={go.isPending} onClick={() => go.mutate(p.clinicId)}>Перейти</button>
+                  {/* Из клиники, где он сейчас, не выйти: сначала перейти в другую */}
+                  {!p.home && (
+                    <button type="button" className="btn ghost danger-text" disabled={leave.isPending}
+                      onClick={() => void ask(`Выйти из клиники «${p.clinicName}»? Приёмы и записи останутся клинике, но входить в неё вы больше не сможете — только по новому приглашению.`)
+                        .then((ok) => ok && leave.mutate(p.clinicId))}>Выйти</button>
+                  )}
+                </span>
+              )}
           </li>
         ))}
       </ul>
@@ -180,9 +184,9 @@ function JoinClinic({ single }: { single: boolean }) {
           </div>
         </div>
       ) : (
-        <form className="actions" onSubmit={(e) => { e.preventDefault(); if (link.trim()) preview.mutate(link.trim()) }}>
-          <input type="text" className="my-clinics-link" aria-label="Ссылка-приглашение" placeholder="https://t.me/…?start=join_…"
-            value={link} onChange={(e) => setLink(e.target.value)} autoComplete="off" />
+        <form className="my-clinics-join" onSubmit={(e) => { e.preventDefault(); if (link.trim()) preview.mutate(link.trim()) }}>
+          <label className="field"><span>Ссылка-приглашение</span>
+            <input type="text" placeholder="https://t.me/…?start=staff_…" value={link} onChange={(e) => setLink(e.target.value)} autoComplete="off" /></label>
           <button type="submit" className="btn" disabled={!link.trim() || preview.isPending}>Проверить</button>
         </form>
       )}
