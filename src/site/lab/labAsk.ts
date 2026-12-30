@@ -3,6 +3,7 @@ import { addDays, somText } from '../../lib/time'
 import { linkDayText, type LinkLang } from '../linkPage'
 import { chat, clinics as clinicsAsked, contact, lookFor, orderDetail, section, silent, team, techMoney } from './labAskMore'
 import { askText } from './labAskTexts'
+import { workshop } from './labAskTools'
 import { making, nextStage, whenOf, type Own, type Tech, type Work } from './labData'
 import { debtorsOf, type OwnClient, type OwnStatus } from './labOwnTexts'
 import { ordersHref, ownClinicHref } from './labRoute'
@@ -203,6 +204,8 @@ function answerOne(question: string, world: AskWorld): AskAnswer {
   const payer = som && named(text, own.clients, (c) => c.name)
   if (payer) return money ? { say: t('toPay'), go: `${ownClinicHref(payer.id)}?pay=${som}` } : { say: t('noMoney') }
   const items = stockIn(text, world.stock ?? [])
+  const bench = workshop(text, items, world)
+  if (bench) return bench
   const toItem = stockDraft(text, items)
   if (toItem) return { say: t('toStockForm'), go: toItem }
   if (STOCK.test(text) && WRITE.test(text)) return { say: t('toStockForm'), go: '#/stock' }

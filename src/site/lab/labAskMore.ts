@@ -11,6 +11,7 @@ import { reportText } from './labReportTexts'
 import { ownClinicHref, techHref, type LabPageName } from './labRoute'
 import { stockText } from './labStockTexts'
 import { communityText } from './labCommunityTexts'
+import { toolText } from './labToolTexts'
 
 /**
  * «Альтрон» лаборатории — всё, что не про сам список заказов: приветствие, «как добавить техника», «открой прайс», сколько
@@ -34,6 +35,7 @@ const SECTIONS: readonly [RegExp, LabPageName, (lang: LinkLang) => string][] = [
   [/^(техник|сотрудник|курьер|зарплат|ставк|кызматкер)/, 'team', (l) => appText(l)('team')], [/^(клиник|клиент)/, 'clinics', (l) => appText(l)('clinics')],
   [/^(сайт|страниц)/, 'page', (l) => appText(l)('myPage')], [/^(настройк|уведомлени|язык|жөндөө)/, 'settings', (l) => appText(l)('settings')], [/^сообществ/, 'community', (l) => communityText(l)('title')],
   [/^(инструкци|помощь|справк|обучени)/, 'help', (l) => moreText(l)('help')], [/^(заказ|наряд)/, 'orders', (l) => appText(l)('orders')], [/^табло/, 'wall', (l) => appText(l)('wall')],
+  [/^(инструмент|калькулятор|печ[ьи]$|куралдар|эсептегич|меш$)/, 'tools', (l) => toolText(l)('title')],
 ]
 const OPEN = /^(открой|открыть|покажи|перейди|зайди|ач|ачып|көрсөт)$/
 const FILL = /^(мне|раздел|страницу|мою|мои|мой|моя|весь|все|наш|наши|в|на|за|этот|месяц|пожалуйста|альтрон|бер)$/
@@ -47,7 +49,9 @@ export function section(text: string, { lang, money }: Pick<AskWorld, 'lang' | '
   const label = title(lang)
   const href = `#/${page}`
   if (!money && /^(money|prices|reports)$/.test(page)) return OPEN.test(said[0]!) ? { say: askText(lang)('noMoney') } : undefined
-  if (OPEN.test(said[0]!) && said.slice(1).every((w) => re.test(w) || FILL.test(w))) return { say: label, go: href }
+  // По-кыргызски глагол — в конце: «кампаны ач»
+  const asked = OPEN.test(said[0]!) ? said.slice(1) : /^(ач|көрсөт)$/.test(said.at(-1)!) ? said.slice(0, -1) : undefined
+  if (asked?.every((w) => re.test(w) || FILL.test(w))) return { say: label, go: href }
   const how = /^(как|где|куда|кантип|кайдан|кайда)$/.test(said[0]!) && said.some((w) => /^[а-я]{3,}(ть|ться|ти)$/.test(w) || /^[а-яөүң]{3,}(ам|ем|ым|им|ом|өм|үм)$/.test(w))
   // «Запиши расход 3000 на гипс», «добавь технику аванс»: вписать это за человека не умеем — ведём туда, где это пишут
   const write = /^(запиши|запишите|добавь|добавьте|внеси|внесите|создай|жаз)$/.test(said[0]!) && /^(money|team|clinics|prices)$/.test(page) && !said.some((w) => /^(заказ|наряд|коронк|мост|винир|вкладк|протез|капп?[аыу]|зуб)/.test(w))

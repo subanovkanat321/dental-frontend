@@ -3,7 +3,9 @@ import { linkDayText, type LinkLang } from '../linkPage'
 import { askedDay, plain, type AskAnswer } from './labAsk'
 import { chat } from './labAskMore'
 import { askText } from './labAskTexts'
+import { calculator } from './labAskTools'
 import type { MyTasks } from './labData'
+import { toolText } from './labToolTexts'
 
 type Task = MyTasks['tasks'][number]
 
@@ -20,6 +22,9 @@ export function answerTech(q: string, { lang, mine, today }: { lang: LinkLang; m
   if (!text.trim()) return { say: t('introTech'), unknown: true }
   const talk = chat(text, lang)
   if (talk) return talk.say === t('can') ? { ...talk, say: t('canTech') } : talk.say === t('hello') ? { ...talk, say: t('helloTech') } : talk
+  // «Открой инструменты», «сколько воды на 150 г гипса»: калькуляторы и печь — и у техника
+  const toTools = / (инструмент[а-я]*|калькулятор[а-я]*|куралдар[а-я]*) /.test(text) ? { say: t('inTools'), link: { href: '#/tools', label: toolText(lang)('title') } } : calculator(text, lang)
+  if (toTools) return toTools
   const open = mine.tasks.filter((x) => x.status !== 'DONE').sort(byNeed)
   const now = open.filter((x) => !x.waiting)
   const toMine = { href: '#/mine', label: t('toMine') }

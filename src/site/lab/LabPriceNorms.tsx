@@ -28,9 +28,9 @@ export function LabPriceNorms({ norms, per, error, onChange }: { norms: NormDraf
         const name = item?.name ?? ''
         return (
           <li key={n.itemId}>
-            <Select aria-label={t('normItem')} locale={lang} value={String(n.itemId)} onChange={(e) => change(at, { itemId: Number(e.target.value) })}>
+            <div className="field"><Select aria-label={t('normItem')} locale={lang} value={String(n.itemId)} onChange={(e) => change(at, { itemId: Number(e.target.value) })}>
               {items.filter((i) => i.id === n.itemId || left.includes(i)).map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
-            </Select>
+            </Select></div>
             <div className="lab-norm-count">
               <label className="field"><input inputMode="numeric" autoComplete="off" aria-label={t('normQty', { name })} value={n.qty} onChange={(e) => change(at, { qty: digits(e.target.value).slice(0, 3) })} /></label>
               <span>{item?.unit} {t('normOn')}</span>
