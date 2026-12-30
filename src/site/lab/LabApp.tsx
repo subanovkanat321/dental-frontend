@@ -159,7 +159,7 @@ export function LabApp({ lang, onLang, data, offline, load, patch, onLogout }: {
       ...(can.money && can.setup ? [{ page: 'prices', tone: 'prices', label: tr('prices') }] as const : []),
       ...(can.setup ? [{ page: 'page', tone: 'page', label: tr('myPage') }] as const : []),
     ] as const : []),
-    ...(data.cabinet.technician ? [{ page: 'mine', tone: 'mine', label: tr('mine'), badge: fresh }] as const : []),
+    ...(data.cabinet.technician ? [{ page: 'mine', tone: 'mine', label: tr('mine'), short: tr('mineShort'), badge: fresh }] as const : []),
     ...(data.cabinet.technician || data.cabinet.paid ? [{ page: 'earned', tone: 'money', label: tr('earned') }] as const : []),
     { page: 'community', tone: 'team', label: communityText(lang)('title'), badge: channels.reduce((n, c) => n + c.unread, 0) },
     { page: 'help', tone: 'home', label: moreText(lang)('help') },

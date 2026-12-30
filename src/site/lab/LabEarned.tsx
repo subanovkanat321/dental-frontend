@@ -58,7 +58,7 @@ function Done({ task: t }: { task: LabTask }) {
   return (
     <li>
       <a className="lab-payout" href={`#/mine/${t.id}`}>
-        <span><strong>{t.operation ?? t.work}</strong> <small className="hint">{[t.operation && t.work, `№ ${t.number}`, t.clinicName, t.doneAt && dayText(lang, dateOf(t.doneAt))].filter(Boolean).join(' · ')}</small></span>
+        <span><strong>{t.operation ?? t.work}</strong> <small className="hint">{[t.operation && t.work, `№ ${t.number}`, t.clinicName, t.doneAt && dayText(lang, dateOf(t.doneAt)).replace(/ /g, '\u00A0')].filter(Boolean).join(' · ')}</small></span>
         {t.amountSom == null ? <small className="hint">{t.proposed ? tr('waiting') : t.kind !== 'DELIVERY' && tr('noSum')}</small> : <strong className="num">{somText(t.amountSom)}</strong>}
       </a>
     </li>

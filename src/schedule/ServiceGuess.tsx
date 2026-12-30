@@ -43,7 +43,7 @@ export function ServiceGuess({ appointment: a, services, prices }: { appointment
   if (guesses.length === 0) return null
   return (
     <div className="service-guess" role="group" aria-label="Альтрон подсказывает услугу">
-      <span className="service-guess-title"><b>Альтрон:</b> {guesses[0].from === 'last' ? 'как в прошлый раз?' : 'похоже, вы сделали'}</span>
+      <span className="service-guess-title"><b>Альтрон:</b> {guesses.some((g) => g.from === 'last') ? 'как в прошлый раз?' : 'похоже, вы сделали'}</span>
       <div className="service-guess-list">
         {guesses.map(({ service: s, teeth: numbers, qty }) => (
           <button key={s.id} type="button" className="btn service-guess-btn" disabled={action.isPending}

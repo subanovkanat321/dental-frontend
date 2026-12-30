@@ -7,7 +7,7 @@ import { LabIcon, type LabIconName } from './LabIcon'
 import type { LabPageName } from './labRoute'
 import { LOGO } from '../../lib/logo'
 
-export type NavItem = { page: Exclude<LabPageName, 'more' | 'reports' | 'wall' | 'bell'>; tone: string; label: string; badge?: number; bad?: boolean }
+export type NavItem = { page: Exclude<LabPageName, 'more' | 'reports' | 'wall' | 'bell'>; tone: string; label: string; /** Короче — для узкого нижнего меню телефона. */ short?: string; badge?: number; bad?: boolean }
 
 const HREF: Record<LabPageName, string> = { community: '#/community', bell: '#/bell', help: '#/help', home: '#/', orders: '#/orders', clinics: '#/clinics', team: '#/team', money: '#/money', reports: '#/reports', stock: '#/stock', wall: '#/wall', prices: '#/prices', page: '#/page', mine: '#/mine', earned: '#/earned', settings: '#/settings', more: '#/more' }
 
@@ -47,7 +47,7 @@ export function LabTabs({ items, page, badge }: { items: NavItem[]; page: LabPag
   const tab = (href: string, icon: LabIconName, label: string, on: boolean, mark?: ReactNode) => (
     <a key={href} className="lab-tab" href={href} aria-current={on ? 'page' : undefined}><span className="lab-tab-ico"><LabIcon name={icon} size={24} />{mark}</span>{' '}{label}</a>
   )
-  const cell = (i: NavItem) => tab(HREF[i.page], ICON(i.page), i.label, i.page === page, <Badge item={i} />)
+  const cell = (i: NavItem) => tab(HREF[i.page], ICON(i.page), i.short ?? i.label, i.page === page, <Badge item={i} />)
   const rest = items.filter((i) => !main.includes(i.page) && i.page !== 'home')
   return (
     <nav className="lab-tabbar" aria-label={tr('menu')}>

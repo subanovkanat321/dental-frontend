@@ -4,6 +4,7 @@ import type { Schemas } from '../../api/client'
 import { MessageBody } from '../../community/RichText'
 import { ask } from '../../lib/confirm'
 import { dateOf, timeOf, todayIn } from '../../lib/time'
+import { useMedia } from '../../lib/useMedia'
 import { linkDayText } from '../linkPage'
 import { getJson, sendSite } from '../web'
 import { channelText, communityText } from './labCommunityTexts'
@@ -32,12 +33,19 @@ function useWhen() {
 export function LabCommunity({ id }: { id?: number }) {
   const { lang, channels } = useLab()
   const t = communityText(lang)
-  const open = channels.find((c) => c.id === id)
-  const name = open && channelText(lang, open)
+  // Компьютер: список и разговор рядом — пустую половину не показываем, открываем тему с новым, а нет — разговор техников
+  const wide = useMedia('(min-width: 1000px)')
+  const start = channels.find((c) => c.unread > 0 && !c.teamOnly) ?? channels.find((c) => !c.teamOnly)
+  // Запоминаем выбор: тему прочитали — она не перескакивает на следующую
+  const [first, setFirst] = useState(start?.id)
+  if (first == null && start) setFirst(start.id)
+  const picked = channels.find((c) => c.id === id)
+  const open = picked ?? (wide ? channels.find((c) => c.id === first) : undefined)
+  const name = picked && channelText(lang, picked)
   return (
-    <LabPage title={name ? name.title : t('title')} sub={name ? name.about : t('sub')} back={open ? { href: communityHref(), label: t('all') } : undefined}>
+    <LabPage title={name ? name.title : t('title')} sub={name ? name.about : t('sub')} back={picked ? { href: communityHref(), label: t('all') } : undefined}>
       <div className={open ? 'lab-com is-open' : 'lab-com'}>
-        <nav className="lab-com-list" aria-label={t('all')}>{channels.map((c) => <ChannelRow key={c.id} channel={c} on={c.id === id} />)}</nav>
+        <nav className="lab-com-list" aria-label={t('all')}>{channels.map((c) => <ChannelRow key={c.id} channel={c} on={c.id === open?.id} />)}</nav>
         {open ? <Feed key={open.id} channel={open} /> : <p className="lab-card lab-com-pick hint">{t('pick')}</p>}
       </div>
     </LabPage>
