@@ -19,7 +19,7 @@ const branch = (address: string, phones: string[]): Schemas['CityDirectoryViewsB
   address, district: 'Ленинский район', hours: 'Пн–Пт 9–18', phones, sourceUrl: 'https://2gis.kg/bishkek/firm/1',
 })
 const base = {
-  city: 'Бишкек', delivery: false, wholesale: false, clinicLab: false, active: true, updatedAt: '2026-12-01T00:00:00Z', inSuppliers: false, inLabs: false,
+  city: 'Бишкек', delivery: false, wholesale: false, clinicLab: false, active: true, onSite: false, updatedAt: '2026-12-01T00:00:00Z', inSuppliers: false, inLabs: false,
 } as const
 const shop: Entry = {
   ...base, id: 1, kinds: ['INSTRUMENTS', 'MATERIALS'], name: 'Тест-Склад Бета', what: 'боры и пломбировочные материалы', rating: 4.8, reviews: 55,
@@ -173,6 +173,13 @@ test('«Платформа → Настройки → Справочник»: г
   await user.click(within(row).getByRole('button', { name: 'Изменить' }))
   const form = await within(box).findByRole('form', { name: 'Изменить «Тест-Склад Бета»' })
   expect(within(form).getByRole('textbox', { name: 'Телефоны через запятую' })).toHaveValue('996312000002, 996700000002')
+  // На сайт — только по отметке: справочник начинался с карточек 2ГИС, их публиковать нельзя
+  const onSite = within(form).getByRole('switch', { name: 'Показывать на tish.kg/clinics' })
+  expect(onSite).not.toBeChecked()
+  await user.click(onSite)
+  await user.click(within(form).getByRole('button', { name: 'Сохранить' }))
+  await waitForSlow(() => expect(puts).toHaveLength(2))
+  expect(puts[1]).toMatchObject({ name: 'Тест-Склад Бета', onSite: true })
 })
 
 test('клиника в Оше: сразу Ош, чипы городов; «Из других городов с доставкой: Бишкек» — Бишкек только с доставкой', async () => {

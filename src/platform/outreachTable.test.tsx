@@ -13,7 +13,7 @@ type Lead = Schemas['SalesFunnelLead']
 function lead(id: number, extra: Partial<Lead> = {}): Lead {
   return {
     id, clinicName: `Клиника ${String(id).padStart(3, '0')}`, phone: `996555${String(100000 + id)}`, city: 'Бишкек',
-    address: `ул. Вымышленная, ${id}`, stage: 'LEAD', source: 'LIST', solo: false, catalogHidden: false, requests: 0,
+    address: `ул. Вымышленная, ${id}`, stage: 'LEAD', source: 'LIST', solo: false, requests: 0,
     createdAt: '2026-11-08T05:00:00Z', stageAt: '2026-11-08T05:00:00Z', ...extra,
   }
 }

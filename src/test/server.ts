@@ -53,10 +53,10 @@ export const server = setupServer(
   http.get('*/api/platform/clinics/activity', () => HttpResponse.json([] satisfies Schemas['ClinicActivityControllerClinicDays'][])),
   // Каталог и «Свободно сегодня» (сайт /clinics и «Найти врача» в Mini App): по умолчанию пусто
   http.get('*/web/clinics', () => HttpResponse.json([] satisfies Schemas['DirectoryControllerClinic'][])),
-  // «Другие стоматологии» (V595): показ включает владелец — по умолчанию пусто
+  // «Другие стоматологии» (V595): видны только согласившиеся — по умолчанию пусто
   // Заявок в клиники не из Tish у пациента нет
   http.get('*/api/patient/clinic-requests', () => HttpResponse.json([])),
-  http.get('*/api/platform/outreach/catalog', () => HttpResponse.json({ on: false, shown: 0, noAddress: 0, inTish: 0, hidden: 0, requests: 0, confirmed: 0 } satisfies Schemas['OtherClinicsState'])),
+  http.get('*/api/platform/outreach/catalog', () => HttpResponse.json({ shown: 0, noAddress: 0, requests: 0, confirmed: 0 } satisfies Schemas['OtherClinicsState'])),
   http.get('*/web/places', () => HttpResponse.json({ labs: [], places: [] } satisfies Schemas['CityPlacesPlaces'])),
   http.get('*/web/clinics/others', () => HttpResponse.json([] satisfies Schemas['OtherClinicsOtherClinic'][])),
   http.get('*/web/free-today', () => HttpResponse.json([] satisfies Schemas['FreeTodayWindow'][])),

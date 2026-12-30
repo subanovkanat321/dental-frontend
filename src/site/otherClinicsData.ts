@@ -8,7 +8,7 @@ import { getJson } from './web'
 export type OtherClinic = Schemas['OtherClinicsOtherClinic']
 export type OtherRow = { c: OtherClinic; km: number | null }
 
-/** Клиники, которых ещё нет в Tish; показ выключен владельцем, пока грузится или ошибка — пусто. */
+/** Клиники, которых ещё нет в Tish; никто не согласился, пока грузится или ошибка — пусто. */
 export function useOtherClinics(): OtherClinic[] {
   const [all, setAll] = useState<OtherClinic[]>([])
   useEffect(() => {

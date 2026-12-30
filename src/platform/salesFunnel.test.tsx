@@ -27,7 +27,7 @@ const owner = { ...me, owner: true, platform: true }
 
 const lead = (id: number, clinicName: string, extra: Partial<Schemas['SalesFunnelLead']> = {}): Schemas['SalesFunnelLead'] => ({
   id, clinicName, contactName: 'Айбек', phone: '996555000091', city: 'Бишкек', status: 'NEW', stage: 'LEAD',
-  stageAt: '2026-11-01T06:00:00Z', createdAt: '2026-11-01T06:00:00Z', solo: false, catalogHidden: false, requests: 0, ...extra,
+  stageAt: '2026-11-01T06:00:00Z', createdAt: '2026-11-01T06:00:00Z', solo: false, requests: 0, ...extra,
 })
 
 test('воронка: счётчики с конверсией, фильтр по этапу и следующий шаг', async () => {

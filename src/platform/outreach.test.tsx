@@ -13,7 +13,7 @@ type Lead = Schemas['SalesFunnelLead']
 /** Вымышленные клиники — настоящих в тестах не бывает. */
 function lead(id: number, clinicName: string, extra: Partial<Lead> = {}): Lead {
   return {
-    id, clinicName, phone: `99655500040${id}`, city: 'Бишкек', stage: 'LEAD', source: 'LIST', solo: false, catalogHidden: false, requests: 0,
+    id, clinicName, phone: `99655500040${id}`, city: 'Бишкек', stage: 'LEAD', source: 'LIST', solo: false, requests: 0,
     createdAt: '2026-11-08T05:00:00Z', stageAt: '2026-11-08T05:00:00Z', ...extra,
   }
 }
@@ -34,7 +34,7 @@ function outreach(leads: Lead[]): Schemas['ClinicOutreachOutreach'] {
 
 let leads: Lead[]
 
-const CATALOG: Schemas['OtherClinicsState'] = { on: false, shown: 212, noAddress: 14, inTish: 3, hidden: 0, requests: 0, confirmed: 0 }
+const CATALOG: Schemas['OtherClinicsState'] = { shown: 0, noAddress: 0, requests: 0, confirmed: 0 }
 
 beforeEach(() => {
   window.location.hash = '/platform'
@@ -631,28 +631,49 @@ test('tish.kg/ig: ссылка для Instagram с «Скопировать»; �
   expect(screen.getByRole('listitem', { name: 'Клиника: Тест-Из-Ig-Подключена' })).toHaveTextContent('зарегистрировались по ссылке из Instagram (tish.kg/ig)')
 })
 
-test('«Показывать все места на tish.kg/clinics»: сколько появится и почему не все; одну клинику можно убрать', async () => {
+test('каталог: спросили клинику готовым сообщением, ответила «да» — «Клиника согласна», попросила убрать — убрали', async () => {
+  const open = vi.spyOn(window, 'open').mockImplementation(() => null)
   const sent: unknown[] = []
+  let agreed = false
   server.use(
-    http.put('*/api/platform/outreach/catalog', async ({ request }) => {
-      sent.push(await request.json())
-      return HttpResponse.json({ ...CATALOG, on: true } satisfies Schemas['OtherClinicsState'])
-    }),
+    http.get('*/api/platform/outreach/catalog', () => HttpResponse.json({ ...CATALOG, shown: agreed ? 1 : 0 })),
     http.put('*/api/platform/outreach/:id/catalog', async ({ request, params }) => {
-      sent.push([params.id, await request.json()])
-      leads = leads.map((l) => (l.id === 2 ? { ...l, catalogHidden: true } : l))
-      return HttpResponse.json({ ...CATALOG, on: true, shown: 211, hidden: 1 } satisfies Schemas['OtherClinicsState'])
+      const body = await request.json() as { agreed: boolean }
+      sent.push([params.id, body])
+      agreed = body.agreed
+      leads = leads.map((l) => (l.id === 2 ? { ...l, catalogAgreedAt: agreed ? '2026-11-11T06:00:00Z' : undefined } : l))
+      return HttpResponse.json({ ...CATALOG, shown: agreed ? 1 : 0 } satisfies Schemas['OtherClinicsState'])
     }))
   const user = await openTab()
-  const toggle = await screen.findByRole('switch', { name: 'Показывать все места на tish.kg/clinics' })
-  expect(screen.getByText(/Появится 212 клиник, после клиник Tish/)).toHaveTextContent('Не показываем: без адреса — 14, уже в Tish — 3.')
-  await user.click(toggle)
-  expect(await screen.findByText(/Видно: 212 клиник/)).toBeInTheDocument()
+  // Показать сразу всех нельзя: переключателя нет
+  expect(await screen.findByRole('region', { name: 'Каталог tish.kg/clinics' })).toHaveTextContent('Видны только согласившиеся')
+  expect(screen.queryByRole('switch', { name: /tish\.kg\/clinics/ })).toBeNull()
 
   const card = screen.getByRole('listitem', { name: 'Клиника: Тест-Дент' })
-  await user.click(within(card).getByRole('button', { name: 'Ещё: Тест-Дент' }))
-  await user.click(await screen.findByRole('menuitem', { name: 'Убрать из каталога tish.kg' }))
-  expect(await screen.findByText(/убрали вы — 1/)).toBeInTheDocument()
-  await waitFor(() => expect(screen.getByRole('listitem', { name: 'Клиника: Тест-Дент' })).toHaveTextContent('убрана из каталога tish.kg'))
-  expect(sent).toEqual([{ on: true }, ['2', { hidden: true }]])
+  await user.click(within(card).getByRole('button', { name: 'Тест-Дент' }))
+  await user.click(within(card).getByRole('button', { name: '🗺 Предложить каталог' }))
+  const url = decodeURIComponent(String(open.mock.calls[0]?.[0]))
+  expect(url).toContain('996555000402')
+  expect(url).toContain('добавить «Тест-Дент»')
+  expect(url).toContain('адрес (ул. Вымышленная, 2)')
+  expect(within(card).getByRole('group', { name: 'Отправили?' })).toHaveTextContent('Спросили «Тест-Дент» про каталог?')
+  await user.click(within(card).getByRole('button', { name: 'Нет' }))
+
+  await user.click(within(card).getByRole('button', { name: '✓ Клиника согласна' }))
+  expect(await within(card).findByText(/✓ В каталоге tish.kg с 11/)).toBeInTheDocument()
+  expect(screen.getByRole('region', { name: 'Каталог tish.kg/clinics' })).toHaveTextContent('1 клиника из этого списка')
+  await user.click(within(card).getByRole('button', { name: 'Убрать из каталога' }))
+  expect(await within(card).findByRole('button', { name: '✓ Клиника согласна' })).toBeInTheDocument()
+  expect(sent).toEqual([['2', { agreed: true }], ['2', { agreed: false }]])
+})
+
+test('каталог: согласилась, а адреса нет — сказано, что его надо вписать', async () => {
+  leads = leads.map((l) => (l.id === 2 ? { ...l, address: undefined, catalogAgreedAt: '2026-11-11T06:00:00Z' } : l))
+  server.use(http.get('*/api/platform/outreach/catalog', () => HttpResponse.json({ ...CATALOG, noAddress: 1 })))
+  const user = await openTab()
+  expect(await screen.findByText(/Согласились, но без адреса: 1/)).toBeInTheDocument()
+  const card = screen.getByRole('listitem', { name: 'Клиника: Тест-Дент' })
+  expect(card).toHaveTextContent('согласна на каталог')
+  await user.click(within(card).getByRole('button', { name: 'Тест-Дент' }))
+  expect(within(card).getByText(/без адреса её там нет/)).toBeInTheDocument()
 })

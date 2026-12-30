@@ -7,6 +7,7 @@ import {
 import { Fold } from '../layout/Fold'
 import { Loading } from '../layout/Loading'
 import '../citydir/citydir.css'
+import '../switch.css'
 import { DirectoryImportForm } from './DirectoryImportForm'
 
 const KINDS: CityKind[] = ['SHOP', 'LAB', 'INSTRUMENTS', 'MATERIALS']
@@ -22,7 +23,7 @@ function toForm(e?: CityEntry): Form {
     city: d?.city ?? 'Бишкек', kinds: d?.kinds ?? [], name: d?.name ?? '', what: d?.what ?? '', site: d?.site ?? '',
     rating: d?.rating != null ? String(d.rating).replace('.', ',') : '', reviews: d?.reviews != null ? String(d.reviews) : '',
     delivery: d?.delivery ?? false, wholesale: d?.wholesale ?? false, clinicLab: d?.clinicLab ?? false, note: d?.note ?? '',
-    active: d?.active ?? true,
+    active: d?.active ?? true, onSite: d?.onSite ?? false,
     branches: e?.branches.length
       ? e.branches.map((b) => ({ address: b.address, district: b.district ?? '', hours: b.hours ?? '', phones: b.phones.join(', '), sourceUrl: b.sourceUrl ?? '' }))
       : [{ ...EMPTY_BRANCH }],
@@ -58,7 +59,7 @@ export function CityDirectoryBox() {
   return (
     <section className="card-block city-admin">
       <Fold title="Справочник" label="Справочник" onToggle={setOpen} meta={meta}>
-        <p className="hint">Склады и лаборатории для клиник по городам: клиника видит свой город в «Склад → Заказ» и «Лаборатории» и добавляет к себе копией.</p>
+        <p className="hint">Склады и лаборатории для клиник по городам: клиника видит свой город в «Склад → Заказ» и «Лаборатории» и добавляет к себе копией. Пациентам на tish.kg/clinics видны только места с отметкой «на сайте».</p>
         {list.isPending && <Loading />}
         {list.error && <p className="error" role="alert">{list.error.message}</p>}
         {editing === 'new' && <EntryForm onDone={() => setEditing(null)} />}
@@ -77,6 +78,8 @@ export function CityDirectoryBox() {
                   <>
                     <span className="dir-item">
                       <strong>{e.name}</strong>{!e.active && <span className="chip small"> скрыта</span>}
+                      {e.active && e.onSite && <span className="chip small"> на сайте</span>}
+                      {e.active && !e.onSite && e.kinds.includes('SHOP') && <span className="chip small"> не на сайте</span>}
                       <span className="hint small">
                         {[e.city, e.kinds.map((k) => KIND_LABEL[k]).join(', '), e.branches[0]?.district, ratingText(e), e.branches.length > 1 ? `точек: ${e.branches.length}` : null]
                           .filter(Boolean).join(' · ')}
@@ -123,6 +126,13 @@ function EntryForm({ entry, onDone }: { entry?: CityEntry; onDone: () => void })
         </div>
         {err.kinds && <p className="error">{err.kinds}</p>}
       </div>
+      <label className="toggle-row">
+        <span className="toggle-row-text">
+          <strong>Показывать на tish.kg/clinics</strong>
+          <span className="hint">Если название, адрес и телефон взяты у самого места: с его сайта, из Instagram или с его согласия. Из 2ГИС нельзя — их правила запрещают.</span>
+        </span>
+        <input type="checkbox" role="switch" className="switch" aria-label="Показывать на tish.kg/clinics" checked={Boolean(f.onSite)} onChange={(e) => set({ onSite: e.target.checked })} />
+      </label>
       <label className="field"><span>Что продают</span><input value={f.what ?? ''} maxLength={300} onChange={(e) => set({ what: e.target.value })} /></label>
       <label className="field"><span>Сайт и Instagram</span><input value={f.site ?? ''} maxLength={200} placeholder="site.kg, instagram.com/…" onChange={(e) => set({ site: e.target.value })} /></label>
       <div className="row">

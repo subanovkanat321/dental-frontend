@@ -764,7 +764,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["hide_1"];
+        put: operations["agree"];
         post?: never;
         delete?: never;
         options?: never;
@@ -781,22 +781,6 @@ export interface paths {
         };
         get?: never;
         put: operations["template"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/platform/outreach/catalog": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["state"];
-        put: operations["turn"];
         post?: never;
         delete?: never;
         options?: never;
@@ -988,7 +972,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["hide_2"];
+        put: operations["hide_1"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1020,7 +1004,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["hide_3"];
+        put: operations["hide_2"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1995,7 +1979,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["state_1"];
+        get: operations["state"];
         put: operations["change_3"];
         post?: never;
         delete?: never;
@@ -3741,7 +3725,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["agree"];
+        post: operations["agree_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7661,7 +7645,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["agree_1"];
+        post: operations["agree_2"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7837,7 +7821,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["turn_1"];
+        post: operations["turn"];
         delete?: never;
         options?: never;
         head?: never;
@@ -12940,6 +12924,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/outreach/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["state_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -18388,23 +18388,19 @@ export interface components {
             inviteOpenedAt?: string;
             /** Format: date-time */
             igOpenedAt?: string;
-            catalogHidden: boolean;
+            /** Format: date-time */
+            catalogAgreedAt?: string;
             /** Format: int32 */
             requests: number;
         };
-        OtherClinicsControllerHide: {
-            hidden: boolean;
+        OtherClinicsControllerAgree: {
+            agreed: boolean;
         };
         OtherClinicsState: {
-            on: boolean;
             /** Format: int32 */
             shown: number;
             /** Format: int32 */
             noAddress: number;
-            /** Format: int32 */
-            inTish: number;
-            /** Format: int32 */
-            hidden: number;
             /** Format: int32 */
             requests: number;
             /** Format: int32 */
@@ -18423,9 +18419,6 @@ export interface components {
             remindAfterDays: number;
             instagramVideoText?: string;
             signupUrl: string;
-        };
-        OtherClinicsControllerSwitch: {
-            on: boolean;
         };
         LabPlatformViewsBlocked: {
             blocked: boolean;
@@ -18604,6 +18597,7 @@ export interface components {
             clinicLab?: boolean;
             note?: string;
             active?: boolean;
+            onSite?: boolean;
             branches?: components["schemas"]["CityDirectoryViewsBranchDraft"][];
         };
         CityDirectoryViewsBranchView: {
@@ -18632,6 +18626,7 @@ export interface components {
             phone?: string;
             branches: components["schemas"]["CityDirectoryViewsBranchView"][];
             active: boolean;
+            onSite: boolean;
             /** Format: date-time */
             updatedAt: string;
             inSuppliers: boolean;
@@ -32780,7 +32775,7 @@ export interface operations {
             };
         };
     };
-    hide_1: {
+    agree: {
         parameters: {
             query?: never;
             header?: never;
@@ -32791,7 +32786,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["OtherClinicsControllerHide"];
+                "application/json": components["schemas"]["OtherClinicsControllerAgree"];
             };
         };
         responses: {
@@ -32826,50 +32821,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClinicOutreachTemplate"];
-                };
-            };
-        };
-    };
-    state: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OtherClinicsState"];
-                };
-            };
-        };
-    };
-    turn: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["OtherClinicsControllerSwitch"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OtherClinicsState"];
                 };
             };
         };
@@ -33238,7 +33189,7 @@ export interface operations {
             };
         };
     };
-    hide_2: {
+    hide_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -33290,7 +33241,7 @@ export interface operations {
             };
         };
     };
-    hide_3: {
+    hide_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -35498,7 +35449,7 @@ export interface operations {
             };
         };
     };
-    state_1: {
+    state: {
         parameters: {
             query?: never;
             header?: never;
@@ -39514,7 +39465,7 @@ export interface operations {
             };
         };
     };
-    agree: {
+    agree_1: {
         parameters: {
             query?: {
                 variant?: number;
@@ -47307,7 +47258,7 @@ export interface operations {
             };
         };
     };
-    agree_1: {
+    agree_2: {
         parameters: {
             query?: {
                 variant?: number;
@@ -47613,7 +47564,7 @@ export interface operations {
             };
         };
     };
-    turn_1: {
+    turn: {
         parameters: {
             query?: never;
             header?: never;
@@ -56551,6 +56502,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": string;
+                };
+            };
+        };
+    };
+    state_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OtherClinicsState"];
                 };
             };
         };

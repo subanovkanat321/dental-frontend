@@ -108,6 +108,13 @@ export function templateUrl(origin: string = window.location.origin): string {
   return `${origin}${MOVE_TEMPLATE_PATH}`
 }
 
+/** Вопрос клинике о карточке в каталоге tish.kg/clinics: что покажем и что убрать можно всегда. Ответила «да» — «Клиника согласна». */
+export function catalogMessage(clinicName: string, address?: string | null): string {
+  return `Здравствуйте! Это Tish — каталог стоматологий tish.kg/clinics. Хотим бесплатно добавить «${clinicName}», чтобы пациенты находили вас и записывались прямо к вам.\n\n`
+    + `Покажем название, адрес${address ? ` (${address})` : ''} и кнопки «Позвонить» и «Написать».\n\n`
+    + 'Если согласны, ответьте «да». Что-то неверно — напишите, исправим. Убрать карточку можно в любой момент.'
+}
+
 /** Третье сообщение клинике — после текста №2: шаблон, который мы перенесём за неё. */
 export function templateMessage(origin?: string): string {
   return `Вот шаблон — заполните, и мы всё перенесём: ${templateUrl(origin)}\n`

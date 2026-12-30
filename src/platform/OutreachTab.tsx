@@ -19,12 +19,11 @@ import { plural } from '../lib/plural'
 import { formatPhone, shortDate, todayIn } from '../lib/time'
 import { useClose } from '../lib/useClose'
 import { useMedia } from '../lib/useMedia'
-import { CatalogSwitch } from './CatalogSwitch'
+import { CatalogConsent, CatalogLine } from './CatalogConsent'
 import { LeadStatus, OutreachTable } from './OutreachTable'
-import { GROUPS, groupOf, instagramProfile, instagramUrl, inviteLink, inviteState, LINK_PLACEHOLDER, messageFor, nextLead, PLACEHOLDER, REACHES, reaches, remindDue, templateMessage, type Channel, type Group, type OutreachLead, type Reach } from './outreach'
+import { catalogMessage, GROUPS, groupOf, instagramProfile, instagramUrl, inviteLink, inviteState, LINK_PLACEHOLDER, messageFor, nextLead, PLACEHOLDER, REACHES, reaches, remindDue, templateMessage, type Channel, type Group, type OutreachLead, type Reach } from './outreach'
 import { SubHelp } from '../layout/PageHead'
 import { rowOpen } from '../lib/rowClick'
-import { useHideFromCatalog } from './useCatalog'
 
 type Template = Schemas['ClinicOutreachTemplate']
 type Report = Schemas['ClinicOutreachImportReport']
@@ -166,7 +165,7 @@ export function OutreachTab({ header, onPanel }: { header?: ReactNode; onPanel?:
             {!adding && <button type="button" className="btn small ghost" onClick={() => setAdding(true)}>＋ Добавить клинику</button>}
           </div>
           <IgLink />
-          <CatalogSwitch />
+          <CatalogLine />
           {exportError && <p className="error" role="alert">Файл не скачался: {exportError}</p>}
           {uploading && <ListUpload onClose={() => setUploading(false)} />}
           {adding && <OneClinic onClose={() => setAdding(false)} />}
@@ -251,9 +250,9 @@ type Step = 'ask' | 'done' | null
 
 /**
  * Что отправляем: first — первое сообщение, video — ответившим: текст №2 и шаблон Excel (ролика нет с 2026-11-27,
- * имя режима осталось), remind — одно напоминание молчащим.
+ * имя режима осталось), remind — одно напоминание молчащим, catalog — вопрос, показать ли клинику в каталоге tish.kg.
  */
-type Mode = 'first' | 'video' | 'remind'
+type Mode = 'first' | 'video' | 'remind' | 'catalog'
 
 const FURTHER_STAGES = ['DEMO', 'TRIAL', 'PAYING']
 
@@ -311,7 +310,6 @@ function LeadRow({ lead: l, template, selected, onSelect, onActive, onNext, onCl
     mutationFn: () => unwrap(api.DELETE('/api/platform/outreach/{id}', { params: { path: { id: l.id } } })),
     onSuccess: refresh,
   })
-  const hide = useHideFromCatalog(l.id)
   const g = groupOf(l)
   const fresh = g === 'FRESH'
   const lost = l.stage === 'LOST'
@@ -386,8 +384,16 @@ function LeadRow({ lead: l, template, selected, onSelect, onActive, onNext, onCl
   const igFirst = l.contactedVia === 'INSTAGRAM' || !l.phone
   // Третьим (после текста №2) — шаблон переезда: «заполните, и мы всё перенесём»
   const openTemplate = () => open(templateMessage())
+  const offerCatalog = () => {
+    const message = catalogMessage(name, l.address)
+    if (igFirst && l.instagram) return toInstagram(message, 'catalog')
+    open(message)
+    ask('catalog')
+  }
   const yes = () => {
-    if (mode === 'first') sent.mutate()
+    // Вопрос о каталоге неписаной клинике — тоже первое сообщение; остальных по воронке не двигаем
+    if (mode === 'first' || (mode === 'catalog' && fresh)) sent.mutate()
+    else if (mode === 'catalog') setStep('done')
     else if (mode === 'remind') reminded.mutate()
     // Уже дальше по воронке (демо, пробный, платит) — назад на «Демо» не двигаем
     else if (FURTHER_STAGES.includes(l.stage ?? '')) setStep('done')
@@ -400,7 +406,7 @@ function LeadRow({ lead: l, template, selected, onSelect, onActive, onNext, onCl
     <button type="button" className={primary ? 'btn primary' : 'btn'} onClick={() => toInstagram(message, m)}>{label}</button>
   )
   const source = <>{l.source === 'SITE' && <span className="hint small"> · заявка с сайта</span>}{l.source === 'SELF' && <span className="hint small"> · сама зарегистрировалась</span>}</>
-  const error = sent.error ?? replied.error ?? reminded.error ?? decline.error ?? hide.error
+  const error = sent.error ?? replied.error ?? reminded.error ?? decline.error
   return (
     <div {...(onClose ? { className: 'form outreach-lead in-panel' } : {
       role: 'listitem', id: `outreach-${l.id}`, 'aria-label': `Клиника: ${l.clinicName}`, 'aria-current': selected || undefined,
@@ -423,7 +429,7 @@ function LeadRow({ lead: l, template, selected, onSelect, onActive, onNext, onCl
         {l.link && <> · <a href={l.link} target="_blank" rel="noopener noreferrer">ссылка</a></>}
         {g !== 'SENT' && l.contactedAt && <> · написали {shortDate(l.contactedAt)}</>}
         {l.remindedAt && <> · напомнили {shortDate(l.remindedAt)}</>}
-        {l.catalogHidden && <> · убрана из каталога tish.kg</>}
+        {l.catalogAgreedAt && !selected && <> · <span className="tone-ok">согласна на каталог</span></>}
         {l.requests > 0 && <> · <span className="tone-ok">🙋 {l.requests} {plural(l.requests, 'заявка', 'заявки', 'заявок')} с tish.kg</span></>}
         {invited === 'registered' && <> · <span className="tone-ok">зарегистрировались по ссылке из {l.igOpenedAt ? 'Instagram (tish.kg/ig)' : 'сообщения'}</span></>}
         {invited === 'opened' && !l.igOpenedAt && <> · открыли ссылку {shortDate(l.inviteOpenedAt!)}</>}
@@ -451,7 +457,6 @@ function LeadRow({ lead: l, template, selected, onSelect, onActive, onNext, onCl
           <RowMenu label={`Ещё: ${l.clinicName}`} items={[
             { label: 'Скопировать текст', onSelect: () => void copy() },
             ...(l.phone && !fresh ? [{ label: 'Шаблон Excel', onSelect: () => { openTemplate(); ask('video') } }] : []),
-            ...(l.source === 'LIST' && l.clinicId == null ? [{ label: l.catalogHidden ? 'Вернуть в каталог tish.kg' : 'Убрать из каталога tish.kg', onSelect: () => hide.mutate(!l.catalogHidden) }] : []),
             ...(!declining ? [{ label: 'Не беспокоить', tone: 'bad' as const, onSelect: () => setDeclining(true) }] : []),
           ]} />
         </div>
@@ -480,6 +485,7 @@ function LeadRow({ lead: l, template, selected, onSelect, onActive, onNext, onCl
           </span>
         </div>
       )}
+      {selected && !lost && l.clinicId == null && step == null && <CatalogConsent lead={l} onOffer={l.phone || l.instagram ? offerCatalog : undefined} />}
       {selected && !editing && (
         <div className="actions">
           {l.clinicId == null
@@ -511,12 +517,14 @@ const ASK: Record<Mode, (name: string) => string> = {
   first: (name) => `Отправили «${name}»?`,
   video: (name) => `Отправили «${name}» второе сообщение? Клиника перейдёт в «Ответили».`,
   remind: (name) => `Напомнили «${name}»?`,
+  catalog: (name) => `Спросили «${name}» про каталог?`,
 }
 
 const DONE: Record<Mode, (name: string) => string> = {
   first: (name) => `✓ «${name}» — в «Написали».`,
   video: (name) => `✓ «${name}» — в «Ответили/дальше».`,
   remind: (name) => `✓ «${name}» — напомнили. Больше не напоминаем.`,
+  catalog: (name) => `✓ Ответит «да» — откройте «${name}» и нажмите «Клиника согласна».`,
 }
 
 /** Город клиники: из списка городов, а свой (из загруженного файла) — тоже вариантом. */

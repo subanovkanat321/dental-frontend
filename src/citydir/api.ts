@@ -106,7 +106,7 @@ export const IMPORT_COLUMNS = 'Название, Тип, Что делают, Т
 export function draftOf(e: CityEntry): CityDraft {
   return {
     city: e.city, kinds: e.kinds, name: e.name, what: e.what ?? '', site: e.site ?? '', rating: e.rating, reviews: e.reviews,
-    delivery: e.delivery, wholesale: e.wholesale, clinicLab: e.clinicLab, note: e.note ?? '', active: e.active,
+    delivery: e.delivery, wholesale: e.wholesale, clinicLab: e.clinicLab, note: e.note ?? '', active: e.active, onSite: e.onSite,
     branches: e.branches.map((b) => ({ address: b.address, district: b.district ?? '', hours: b.hours ?? '', phones: b.phones, sourceUrl: b.sourceUrl ?? '' })),
   }
 }

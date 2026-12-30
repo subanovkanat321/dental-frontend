@@ -102,6 +102,8 @@
   background-image: linear-gradient(150deg, transparent 30%, color-mix(in srgb, var(--tile-shade) 20%, transparent));
   box-shadow: inset 0 1px 0 rgb(255 255 255 / .22), 0 3px 8px -4px color-mix(in srgb, var(--tile, var(--sub-ico, var(--accent))) 70%, transparent);
 }
+/* Нижняя полоса телефона — значки без плиток: тень рисовала бы вокруг них пустые белые квадраты (!important — правило выше тяжелее из-за :is) */
+@media (max-width: 760px) { :root.ui-v2:has(.shell) .sidebar .nav > .icon { background-image: none !important; box-shadow: none !important; } }
 /* «Ещё» телефона: была бледная плашка с цветным рисунком — теперь залитая плитка своего раздела, рисунок белый
    (в тёмной — тёмный), как у списков подразделов */
 :root.ui-v2:has(.shell) .more-tile-ico { background-color: var(--tile); color: var(--v2-tile-glyph); }
