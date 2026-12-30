@@ -35,9 +35,11 @@ const words = (s: string) => plain(s).trim().split(/[\s-]+/).filter(Boolean)
 /** Начало слова без окончания: «Улыбка» — «для Улыбки», «Азамат» — «у Азамата». */
 const stem = (w: string) => w.slice(0, Math.max(3, w.length - (w.length > 5 ? 2 : 1)))
 
+const ASKING = /^(работ[а-я]{0,3}|готов[а-я]{0,2}|сдать|сдаем|сегодня|завтра|просроч[а-я]+|должен|должны|должна|стоит|цена|заказ[а-я]{0,2})$/
 /** Кого назвали: в тексте есть самое длинное своё слово из названия; подошло несколько — тот, у кого совпало больше. */
 function named<T>(text: string, list: readonly T[], name: (x: T) => string): T | undefined {
-  const said = words(text)
+  // «Что в работе» — вопрос, а не клиника «Работ…»: такие слова именем не считаем
+  const said = words(text).filter((w) => !ASKING.test(w))
   let best: { item: T; score: number } | undefined
   for (const item of list) {
     const own = words(name(item)).filter((w) => w.length > 2 && !COMMON.test(w))
