@@ -14,7 +14,7 @@ import type { SiteProblem } from '../web'
 import { LabClinicPick } from './LabClinicPick'
 import { pickedName, type Picked } from './labClinicPick'
 import { LabIcon } from './LabIcon'
-import { counted, emptyLine, likeLines, MAX_WORKS, totalOf, wasLines, workDraft, type Line } from './labLines'
+import { askedLine, counted, emptyLine, likeLines, MAX_WORKS, totalOf, wasLines, workDraft, type Line } from './labLines'
 import { moneyText } from './labMoneyTexts'
 import { hourOf, ownText, type OwnOrder } from './labOwnTexts'
 import { LabCard } from './LabUi'
@@ -33,8 +33,8 @@ const WORK_FIELD = /^works\[(\d+)\]\.(\w+)$/
  * которой работали. Работ бывает несколько (V567): открыта одна, остальные — строками. Сумма и срок подставляются сами: цена единицы
  * из прайса или прошлая этой клинике, на число зубов; срок — самый долгий из обычных для этих работ. Вписали своё — его не трогаем.
  */
-export function LabOwnForm({ lang, own, was, like, client: given, busy, problem, onSave, onCancel }: {
-  lang: LinkLang; own: Own; was?: OwnOrder; like?: OwnOrder; client?: number; busy: boolean; problem?: SiteProblem | null
+export function LabOwnForm({ lang, own, was, like, asked, client: given, busy, problem, onSave, onCancel }: {
+  lang: LinkLang; own: Own; was?: OwnOrder; like?: OwnOrder; /** Со слов «Альтрону»: работа, зубы, цвет и срок */ asked?: URLSearchParams; client?: number; busy: boolean; problem?: SiteProblem | null
   onSave: (draft: OrderDraft) => void; onCancel: () => void
 }) {
   const tr = ownText(lang)
@@ -43,9 +43,9 @@ export function LabOwnForm({ lang, own, was, like, client: given, busy, problem,
   const [client, setClient] = useState(String((was ?? like)?.clientId ?? given ?? latest?.clientId ?? own.clients[0]?.id ?? ''))
   const [f, setF] = useState({ clientName: '', clientPhone: '', labName: '', mark: was?.mark ?? '', note: was?.note ?? '', priceReason: '' })
   const [clinic, setClinic] = useState<Picked | null>(null)
-  const [picked, setPicked] = useState<string | null>(was ? was.dueOn ?? '' : null)
+  const [picked, setPicked] = useState<string | null>(was ? was.dueOn ?? '' : asked?.get('due') ?? null)
   const [hour, setHour] = useState(was?.dueAt ? hourOf(was.dueAt) : '')
-  const [lines, setLines] = useState<Line[]>(() => was ? wasLines(own, was) : like ? likeLines(like) : [emptyLine(0)])
+  const [lines, setLines] = useState<Line[]>(() => was ? wasLines(own, was) : like ? likeLines(like) : [asked ? askedLine(asked) : emptyLine(0)])
   // Работа одна — открыта сразу; несколько — видно все, открывают ту, что правят
   const [open, setOpen] = useState<{ key: number | null; fresh?: boolean; after?: SiteProblem | null }>({ key: lines.length === 1 ? lines[0]!.key : null })
   const [tried, setTried] = useState(false)

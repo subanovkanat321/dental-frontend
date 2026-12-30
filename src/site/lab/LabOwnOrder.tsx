@@ -25,7 +25,7 @@ import { Stepper } from './LabStage'
 import { LabCard, LabEmpty, LabPage } from './LabUi'
 import { ownUnits } from './labUnits'
 
-/** «Новый заказ» и правка: одна форма (LabOwnForm). ?like=12 — повторить заказ, ?client=5 — сразу эта клиника. */
+/** «Новый заказ» и правка: одна форма (LabOwnForm). ?like=12 — повторить заказ, ?client=5 — сразу эта клиника, work, teeth, shade, due — со слов «Альтрону». */
 export function LabNewOrder({ query, was }: { query?: URLSearchParams; was?: OwnOrder }) {
   const { lang, tr, data, reload, go } = useLab()
   const own = ownText(lang)
@@ -44,7 +44,7 @@ export function LabNewOrder({ query, was }: { query?: URLSearchParams; was?: Own
   }
   return (
     <LabPage title={was ? own('order', { n: was.number }) : tr('add')} back={{ href: back, label: tr('back') }}>
-      <LabOwnForm lang={lang} own={data.own} was={was} like={like} client={client?.id} busy={busy} problem={problem} onSave={(d) => void save(d)} onCancel={() => go(back, true)} />
+      <LabOwnForm lang={lang} own={data.own} was={was} like={like} asked={query?.has('work') || query?.has('teeth') || query?.has('due') || query?.has('shade') ? query : undefined} client={client?.id} busy={busy} problem={problem} onSave={(d) => void save(d)} onCancel={() => go(back, true)} />
     </LabPage>
   )
 }

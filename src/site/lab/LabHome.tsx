@@ -4,6 +4,7 @@ import { debtorsOf } from './labOwnTexts'
 import { dayTitle, greeting, weekday } from './labAppTexts'
 import { making, toTell, weekLoad, whenOf, type Work } from './labData'
 import { LabDebtors } from './LabDebtors'
+import { LabAskButton } from './LabAskButton'
 import { LabIcon, type LabIconName } from './LabIcon'
 import { LabShift } from './LabShift'
 import { ordersHref, techHref } from './labRoute'
@@ -41,6 +42,7 @@ export function LabHome() {
       {!empty && (
         <>
           <Hero works={active} />
+          {lab && <LabAskButton />}
           <div className="lab-tilerow">
             {data.cabinet.clinics.length > 0 && <LabTile href={ordersHref({ show: 'NEW' })} icon="inbox" tone="clinics" value={fresh.length} label={tr('tileNew')} />}
             <LabTile href={ordersHref({ show: 'making' })} icon="clock" tone="orders" value={active.length} label={tr('tileWorking')} />

@@ -641,3 +641,21 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 .lab-wall li p { overflow: hidden; color: #D5E2E5; font-size: 1.15rem; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
 .lab-wall li p:first-child { display: flex; gap: 10px; color: #fff; font-size: 1.35rem; } .lab-wall li p:first-child span { flex: 1; overflow: hidden; text-overflow: ellipsis; } .lab-wall li p:first-child strong { color: #FFD08A; } .lab-wall li em { margin-right: 10px; color: #8FE0D6; font-style: normal; font-weight: 600; }
 @media (max-width: 899px) { .lab-app.lab-wall { height: auto; padding: 14px 16px; } .lab-wall header { flex-wrap: wrap; } .lab-app.lab-wall h1 { flex-basis: 100%; font-size: 1.5rem; } .lab-wall header > strong { flex: 1; } .lab-wall-cols { grid-template-columns: minmax(0, 1fr); } }
+
+/* «Спросите Альтрона»: строка на «Сегодня» и окно — снизу на телефоне, по центру на компьютере */
+.lab-askbtn { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 10px 18px; border: 0; border-radius: 20px; background: #fff; box-shadow: var(--lab-shadow); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.lab-askbtn > .lab-ico { flex: none; color: var(--lab-deep); } .lab-askbtn small { display: inline-block; color: var(--hint); font-size: .9rem; }
+.lab-ask-back { position: fixed; z-index: 60; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); align-items: end; justify-items: center; background: rgba(5, 20, 24, .5); }
+.lab-ask { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; width: 100%; max-width: 640px; max-height: 88dvh; border-radius: 24px 24px 0 0; background: #F1F6F6; color: #0F2A30; }
+.lab-ask header { display: flex; align-items: center; justify-content: space-between; padding: 12px 12px 4px 20px; } .lab-ask h2 { margin: 0; font: 700 1.35rem/1.2 var(--display); }
+.lab-ask-close { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
+.lab-ask-body { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 12px; min-height: 0; padding: 4px 20px 16px; overflow-y: auto; }
+.lab-ask-q { justify-self: end; max-width: 85%; margin: 0; padding: 8px 14px; border-radius: 18px 18px 4px 18px; background: var(--lab-grad); color: #fff; overflow-wrap: anywhere; }
+.lab-ask-a { margin: 0; font-weight: 600; font-size: 1.15rem; line-height: 1.4; overflow-wrap: anywhere; }
+.lab-ask-tips { display: grid; gap: 8px; } .lab-app .lab-ask-tips .btn { justify-content: flex-start; min-height: 44px; border-color: transparent; background: #fff; text-align: left; white-space: normal; }
+.lab-app .lab-ask-list { margin: 0; padding: 0 16px; border-radius: 20px; background: #fff; list-style: none; } .lab-ask-more { justify-self: start; }
+.lab-ask form { display: flex; gap: 8px; padding: 12px 16px max(12px, env(safe-area-inset-bottom)); border-top: 1px solid rgba(11, 34, 41, .08); background: #fff; }
+.lab-ask form input { flex: 1; min-width: 0; min-height: 48px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: 999px; background: #fff; color: inherit; font: inherit; font-size: 16px; }
+.lab-ask-mic { display: grid; flex: none; place-items: center; width: 48px; height: 48px; border: 0; border-radius: 50%; background: #E3F1F0; color: var(--accent-ink); cursor: pointer; } .lab-ask-mic svg { width: 24px; height: 24px; }
+.lab-ask-mic.is-on { background: var(--s-late); color: #fff; }
+@media (min-width: 700px) { .lab-ask-back { align-items: center; padding: 24px; } .lab-ask { border-radius: 24px; } .lab-ask form { border-radius: 0 0 24px 24px; } }

@@ -18,6 +18,9 @@ export const emptyLine = (key: number): Line => ({ key, work: '', teeth: '', sha
 /** «Повторить заказ»: те же работы и цвет; зубы у другого пациента свои, а цена — нынешняя. */
 export const likeLines = (o: OwnOrder): Line[] => o.works.map((w, key) => ({ ...emptyLine(key), work: w.work, shade: w.shade ?? '' }))
 
+/** «Альтрон» разобрал фразу «коронка 36, цвет A2»: то, что назвали, — в форме, остальное допишут. */
+export const askedLine = (q: URLSearchParams): Line => ({ ...emptyLine(0), work: q.get('work') ?? '', teeth: q.get('teeth') ?? '', shade: q.get('shade') ?? '' })
+
 /** Правка: всё, как записано. Количество по зубам остаётся живым — дописали зуб, и сумма выросла. */
 export const wasLines = (own: Own, o: OwnOrder): Line[] => o.works.map((w, i) => {
   const line = { key: i, line: i, work: w.work, teeth: w.teeth ?? '', shade: w.shade ?? '' }

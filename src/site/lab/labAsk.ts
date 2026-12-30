@@ -1,0 +1,184 @@
+import { addDays, somText } from '../../lib/time'
+import { linkDayText, type LinkLang } from '../linkPage'
+import { askText } from './labAskTexts'
+import { making, whenOf, type Own, type Tech, type Work } from './labData'
+import { debtorsOf } from './labOwnTexts'
+import { ordersHref } from './labRoute'
+import { teethOf } from './labTeethCodes'
+
+/**
+ * «Альтрон» лаборатории: вопрос словами → ответ. Всё, что нужно, уже загружено в кабинет, поэтому отвечаем здесь, без
+ * сервера и без внешнего ИИ: клиники, суммы и люди с устройства не уходят. Записать заказ — только заполнить форму:
+ * сохраняет человек.
+ */
+export type AskWorld = { lang: LinkLang; works: Work[]; own: Own; techs: Tech[]; today: string; money: boolean; stage: (w: Work) => string }
+export type AskAnswer = {
+  say: string
+  works?: Work[]
+  /** Кнопка под ответом */
+  link?: { href: string; label: string }
+  /** Сразу перейти (заполненная форма заказа) */
+  go?: string
+  /** Не понял — показать примеры */
+  unknown?: boolean
+}
+
+const plain = (s: string) => ` ${s.toLowerCase().replaceAll('ё', 'е').replace(/[«»"“”?!;:()]/g, ' ').replace(/[.,](?!\d)/g, ' ').replace(/\s+/g, ' ').trim()} `
+
+/** Слова, по которым клинику не узнать: они есть почти в каждом названии. */
+const COMMON = /^(стоматолог|клиник|доктор|дент|лаборатор|центр|кабинет|врач)/
+const words = (s: string) => plain(s).trim().split(/[\s-]+/).filter(Boolean)
+/** Начало слова без окончания: «Улыбка» — «для Улыбки», «Азамат» — «у Азамата». */
+const stem = (w: string) => w.slice(0, Math.max(3, w.length - (w.length > 5 ? 2 : 1)))
+
+/** Кого назвали: в тексте есть самое длинное своё слово из названия; подошло несколько — тот, у кого совпало больше. */
+function named<T>(text: string, list: readonly T[], name: (x: T) => string): T | undefined {
+  const said = words(text)
+  let best: { item: T; score: number } | undefined
+  for (const item of list) {
+    const own = words(name(item)).filter((w) => w.length > 2 && !COMMON.test(w))
+    const hit = own.filter((w) => said.some((s) => s.startsWith(stem(w)) && s.length <= w.length + 3))
+    const score = hit.reduce((n, w) => n + w.length, 0)
+    if (score > (best?.score ?? 0)) best = { item, score }
+  }
+  return best?.item
+}
+
+const WEEKDAYS: readonly RegExp[] = [/ (в |к |до )?(воскресень[а-я]*|жекшемби[а-я]*) /, / (в |к |до )?(понедельник[а-я]*|дүйшөмбү[а-яө]*) /, / (во |в |ко |до )?(вторник[а-я]*|шейшемби[а-я]*) /, / (в |к |до )?(сред[ауые]|шаршемби[а-я]*) /,
+  / (в |к |до )?(четверг[а-я]*|бейшемби[а-я]*) /, / (в |к |до )?(пятниц[а-я]*|жумага|жума күнү) /, / (в |к |до )?(суббот[а-я]*|ишемби[а-я]*) /]
+const MONTHS: readonly RegExp[] = [/янв/, /фев/, /мар/, /апр/, /ма[йя]/, /июн/, /июл/, /авг/, /сен/, /окт/, /ноя/, /дек/]
+
+/** День из фразы и фраза без него: «к 5 января» не должно стать пятым зубом. */
+export function askedDay(text: string, today: string): { day?: string; rest: string } {
+  const cut = (m: RegExpExecArray, day: string) => ({ day, rest: text.replace(m[0], ' ') })
+  let m = / (к |на |до )?(послезавтра|бүрсүгүнү[а-я]*) /.exec(text)
+  if (m) return cut(m, addDays(today, 2))
+  m = / (к |на |до )?(завтра|завтрашн[а-я]*|эртең[а-я]*) /.exec(text)
+  if (m) return cut(m, addDays(today, 1))
+  m = / (к |на |до )?(сегодня|сегодняшн[а-я]*|бүгүн[а-яү]*) /.exec(text)
+  if (m) return cut(m, today)
+  m = / через (\d{1,2}|один|два|три|четыре|пять|неделю) ?(дн[а-я]*|день)? /.exec(text)
+  if (m) return cut(m, addDays(today, { один: 1, два: 2, три: 3, четыре: 4, пять: 5, неделю: 7 }[m[1]!] ?? Number(m[1])))
+  m = / (к |на |до )?(\d{1,2})(-?го)? (янв|фев|мар|апр|ма[йя]|июн|июл|авг|сен|окт|ноя|дек)[а-я]* /.exec(text)
+  if (m) {
+    const month = MONTHS.findIndex((x) => x.test(m![4]!)) + 1
+    const of = (year: number) => `${year}-${String(month).padStart(2, '0')}-${m![2]!.padStart(2, '0')}`
+    const year = Number(today.slice(0, 4))
+    const day = of(year)
+    // Февраль 31-го не бывает: такую дату не подставляем
+    if (new Date(`${day}T00:00:00Z`).getUTCDate() === Number(m[2])) return cut(m, day < addDays(today, -60) ? of(year + 1) : day)
+  }
+  const weekday = new Date(`${today}T00:00:00Z`).getUTCDay()
+  for (const [i, re] of WEEKDAYS.entries()) {
+    m = re.exec(text)
+    if (m) return cut(m, addDays(today, (i - weekday + 7) % 7))
+  }
+  return { rest: text }
+}
+
+const LATIN: Record<string, string> = { а: 'A', в: 'B', б: 'B', с: 'C', ц: 'C', д: 'D', a: 'A', b: 'B', c: 'C', d: 'D' }
+/** Обычные работы, если в прайсе такой нет. */
+const KINDS: readonly [RegExp, string][] = [[/ коронк/, 'Коронка'], [/ мост/, 'Мост'], [/ винир/, 'Винир'], [/ вкладк/, 'Вкладка'], [/ протез/, 'Протез'], [/ кап[ауыеп]/, 'Капа'], [/ ретейнер/, 'Ретейнер'], [/ абатмент/, 'Абатмент']]
+
+/** «Запиши заказ для Улыбки: коронка 36, цвет A2, к пятнице» → адрес заполненной формы. Сохраняет человек. */
+export function orderDraftHref(text: string, own: Own, today: string): string {
+  const { day, rest } = askedDay(plain(text), today)
+  const q = new URLSearchParams()
+  const client = named(rest, own.clients, (c) => c.name)
+  if (client) q.set('client', String(client.id))
+  let left = rest
+  const shade = / (?:цвет[а-я]* |түсү )?(bl|бл|[abcdабвсцд]) ?([1-4](?:[.,]5)?) /.exec(left)
+  if (shade) {
+    q.set('shade', (/^(bl|бл)$/.test(shade[1]!) ? 'BL' : LATIN[shade[1]!]!) + shade[2]!.replace(',', '.'))
+    left = left.replace(shade[0], ' ')
+  }
+  const row = named(left, own.prices, (p) => p.name)
+  const kind = KINDS.find(([re]) => re.test(left))
+  const work = row && (!kind || kind[0].test(plain(row.name))) ? row.name : kind?.[1]
+  if (work) q.set('work', work)
+  const teeth = [...new Set(teethOf(left))]
+  if (teeth.length) q.set('teeth', teeth.join(', '))
+  if (day && day >= today) q.set('due', day)
+  return `#/orders/new${q.size ? `?${q}` : ''}`
+}
+
+const WRITE = /( запиш[а-я]*| запис(ать|ываем)| добав[а-я]*| созда[а-я]*| оформ[а-я]*| внес[а-я]*| жаз(ып)?[а-я]* )/
+const NEW_ORDER = /^ (новый (заказ|наряд)|заказ жаз|жаңы заказ) /
+
+export function answer(question: string, world: AskWorld): AskAnswer {
+  const { lang, own, techs, today, money } = world
+  const t = askText(lang)
+  const text = plain(question)
+  if (!text.trim()) return { say: t('intro'), unknown: true }
+  if (WRITE.test(text) || NEW_ORDER.test(text)) return { say: t('toForm'), go: orderDraftHref(question, own, today) }
+
+  const active = world.works.filter(making)
+  const { day, rest } = askedDay(text, today)
+  const orders = (href: string) => ({ href, label: t('toOrders') })
+
+  const number = / (?:№|n|номер[а-я]*|заказ[а-я]*|наряд[а-я]*) ?(?:№|номер[а-я]*)? ?(\d{1,6}) /.exec(rest) ?? /^ (?:где )?(\d{1,6}) $/.exec(rest)
+  if (number) {
+    const n = Number(number[1])
+    const found = world.works.filter((w) => w.number === n)
+    if (!found.length) return { say: t('orderNone', { n }), link: orders('#/orders') }
+    return {
+      say: found.map((w) => t('order', { n, clinic: w.clinic, stage: world.stage(w).toLowerCase() }) + (making(w) && w.dueOn ? t('orderDue', { day: linkDayText(lang, w.dueOn) }) : '') + (w.makers ? ` ${t('making1', { who: w.makers })}` : '')).join(' '),
+      works: found,
+    }
+  }
+
+  // Клиники — и свои, и работающие в Tish: у вторых записи с долгом нет
+  const clinics = [...new Map(world.works.map((w) => [w.clinicKey, { key: w.clinicKey, name: w.clinic }])).values()]
+  const about = named(rest, clinics, (c) => c.name)
+  const client = named(rest, own.clients, (c) => c.name)
+
+  if (/ долж[а-я]* | долг| задолж| карыз| не (за|о)плат/.test(text)) {
+    const link = { href: '#/money', label: t('toMoney') }
+    if (!money) return { say: t('noMoney') }
+    if (client) return { say: client.dueSom > 0 ? t('owe1', { who: client.name, som: somText(client.dueSom) }) : t('owe1None', { who: client.name }), link: { href: `#/clinics/own/${client.id}`, label: client.name } }
+    const top = [...debtorsOf(own.clients)].sort((a, b) => b.dueSom - a.dueSom)[0]
+    return { say: top ? t('owe', { som: somText(own.money.dueSom), who: top.name, top: somText(top.dueSom) }) : t('oweNone'), link }
+  }
+  if (/ получи| получен| заработ| выруч| пришло| акча | алынды | алдык /.test(text) && !/ готов| работ /.test(text)) {
+    return money ? { say: t('got', { som: somText(own.money.monthSom) }), link: { href: '#/money', label: t('toMoney') } } : { say: t('noMoney') }
+  }
+  if (/ склад| кампа| заканчив| закончил| материал| түгөн/.test(text)) {
+    return { say: own.stockLow ? t('stock', { n: own.stockLow }) : t('stockNone'), link: { href: '#/stock', label: t('toStock') } }
+  }
+
+  const tech = named(rest, techs, (x) => x.name)
+  if (tech && !about) {
+    return { say: t('tech', { who: tech.name, n: tech.open }) + (tech.overdue ? t('techLate', { n: tech.overdue }) : ''), link: { href: `#/team/${tech.id}`, label: tech.name } }
+  }
+  if (/ техник| свобод| загруж| бош /.test(text)) {
+    const link = { href: '#/team', label: t('toTeam') }
+    const makers = techs.filter((x) => x.role === 'TECHNICIAN')
+    const free = makers.filter((x) => x.open === 0)
+    const least = [...makers].sort((a, b) => a.open - b.open)[0]
+    return { say: !least ? t('techNone') : free.length ? t('free', { who: free.map((x) => x.name).join(', ') }) : t('freeNone', { who: least.name, n: least.open }), link }
+  }
+
+  const mine = (list: Work[]) => about ? list.filter((w) => w.clinicKey === about.key) : list
+  const prefix = about ? t('of', { clinic: about.name }) : ''
+  const list = (works: Work[], some: Parameters<typeof t>[0], none: Parameters<typeof t>[0], href: string): AskAnswer =>
+    ({ say: prefix + (works.length ? t(some, { n: works.length }) : t(none)), works, link: orders(href) })
+
+  if (/ сообщен| пишут| написал| ответа | билдирүү/.test(text)) return list(mine(world.works.filter((w) => w.unread > 0)), 'unread', 'unreadNone', '#/orders')
+  if (/ просроч| опазд| опозд| горит | горят |мөөнөтү өт| кечик/.test(text)) return list(mine(active.filter((w) => whenOf(w.dueOn, today) === 'late')), 'late', 'lateNone', ordersHref({ show: 'late' }))
+  if (/ готов| даяр/.test(text) && !day) return list(mine(world.works.filter((w) => w.stage === 'DONE')), 'ready', 'readyNone', ordersHref({ show: 'DONE' }))
+  if (/ новы[ехй] | новое | жаңы /.test(text)) return list(mine(world.works.filter((w) => w.stage === 'NEW')), 'fresh', 'freshNone', ordersHref({ show: 'NEW' }))
+
+  const week = / недел[а-я]* | бул жума| жумада /.test(text)
+  const due = / сда(ть|ем|вать|ч[аиу]) | срочн| срок| тапшыр/.test(text)
+  // «Какая сегодня погода» — не про заказы: одного дня во фразе мало, если она не из двух-трёх слов
+  if (due || ((day || week) && (/ что | какие | заказ| работ| наряд| эмне | жумуш/.test(text) || text.trim().split(' ').length <= 3))) {
+    const on = day ?? today
+    const works = mine(active.filter((w) => w.dueOn && (week && !day ? w.dueOn >= today && w.dueOn < addDays(today, 7) : w.dueOn === on)))
+    const name = week && !day ? t('week') : on === today ? t('today') : on === addDays(today, 1) ? t('tomorrow') : linkDayText(lang, on)
+    const late = on === today ? mine(active.filter((w) => whenOf(w.dueOn, today) === 'late')).length : 0
+    const say = works.length ? t('due', { day: name, n: works.length }) : t('dueNone', { day: prefix ? name : name[0]!.toUpperCase() + name.slice(1) })
+    return { say: prefix + say + (late ? ` ${t('andLate', { n: late })}` : ''), works, link: orders(week && !day ? '#/orders' : ordersHref({ day: on })) }
+  }
+  if (about || / в работе | делаем | иштелүүдө /.test(text)) return list(mine(active), 'making', 'makingNone', ordersHref({ show: 'making' }))
+  return { say: t('unknown'), unknown: true }
+}
