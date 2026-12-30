@@ -20,13 +20,14 @@ export function PatientXrays({ patientId }: { patientId: number }) {
   const log = usePatientXrays(patientId)
   const { remove } = useXrayActions(patientId)
   const [adding, setAdding] = useState(false)
+  const [edit, setEdit] = useState<XrayExam | null>(null)
   const [all, setAll] = useState(false)
   if (log.error?.status === 403 || log.isPending) return null
   if (log.error) return <section className="card-block" aria-label="Журнал рентгена"><p className="error" role="alert">{log.error.message}</p></section>
   const { exams, yearUsv, yearShots, yearEstimated, presets } = log.data
   const shown = all ? exams : exams.slice(0, SHOWN)
   const del = async (e: XrayExam) => {
-    if (await ask('Удалить запись из журнала рентгена? Исправить запись нельзя — внесите её заново.')) remove.mutate(e.id)
+    if (await ask('Удалить запись из журнала рентгена? Ошиблись в дозе или виде — её можно исправить.')) remove.mutate(e.id)
   }
   return (
     <section className="card-block patient-xrays" aria-label="Журнал рентгена">
@@ -46,10 +47,10 @@ export function PatientXrays({ patientId }: { patientId: number }) {
             <li key={e.id}>
               <div>
                 <b>{examTitle(e)}</b>
-                <span className="hint small">{[dayText(e.doneOn), e.device, e.createdName, e.note].filter(Boolean).join(' · ')}</span>
+                <span className="hint small">{[dayText(e.doneOn), e.outside && 'не у нас', e.device, e.createdName, e.note].filter(Boolean).join(' · ')}</span>
               </div>
               <span className="num xray-dose">{doseText(e.totalUsv, e.estimated)}</span>
-              {e.canDelete && <RowMenu label={`Действия: ${examTitle(e)}`} items={[{ label: 'Удалить запись', tone: 'bad', onSelect: () => void del(e) }]} />}
+              {e.canEdit && <RowMenu label={`Действия: ${examTitle(e)}`} items={[{ label: 'Исправить', onSelect: () => setEdit(e) }, { label: 'Удалить запись', tone: 'bad', onSelect: () => void del(e) }]} />}
             </li>
           ))}
         </ul>
@@ -57,6 +58,7 @@ export function PatientXrays({ patientId }: { patientId: number }) {
       {exams.length > SHOWN && <button type="button" className="link" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Свернуть' : `Показать все ${exams.length}`}</button>}
       {yearEstimated && <p className="hint small">«≈» — доза примерная, из справочника: в записи нет цифры из паспорта вашего аппарата.</p>}
       {remove.error && <p className="error" role="alert">{remove.error.message}</p>}
+      {edit && <XraySheet patientId={patientId} presets={presets} exam={edit} onClose={() => setEdit(null)} />}
       {adding && <XraySheet patientId={patientId} presets={presets} onClose={() => setAdding(false)} />}
     </section>
   )

@@ -33,13 +33,23 @@ export function useXrayJournal(from: string, to: string) {
 export function useXrayActions(patientId: number) {
   const client = useQueryClient()
   const done = () => { void client.invalidateQueries({ queryKey: XRAY }) }
+  // Ответ — свежий журнал пациента: строка «В журнале» под снимком появляется сразу, без второго запроса
+  const saved = (log: PatientLog) => { client.setQueryData([...XRAY, 'patient', patientId], log); done() }
   const add = useMutation<PatientLog, ApiError, NewExam>({
     mutationFn: (body) => unwrap(api.POST('/api/patients/{patientId}/xrays', { params: { path: { patientId } }, body })),
-    onSuccess: done,
+    onSuccess: saved,
+  })
+  const update = useMutation<PatientLog, ApiError, { xrayId: number; body: NewExam }>({
+    mutationFn: ({ xrayId, body }) => unwrap(api.PUT('/api/patients/{patientId}/xrays/{xrayId}', { params: { path: { patientId, xrayId } }, body })),
+    onSuccess: saved,
+  })
+  const attach = useMutation<PatientLog, ApiError, { xrayId: number; fileIds: number[] }>({
+    mutationFn: ({ xrayId, fileIds }) => unwrap(api.POST('/api/patients/{patientId}/xrays/{xrayId}/files', { params: { path: { patientId, xrayId } }, body: { fileIds } })),
+    onSuccess: saved,
   })
   const remove = useMutation<unknown, ApiError, number>({
     mutationFn: (xrayId) => unwrap(api.DELETE('/api/patients/{patientId}/xrays/{xrayId}', { params: { path: { patientId, xrayId } } })),
     onSuccess: done,
   })
-  return { add, remove }
+  return { add, update, attach, remove }
 }

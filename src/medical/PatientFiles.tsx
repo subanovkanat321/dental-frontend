@@ -6,7 +6,7 @@ import { api, ApiError, fetchBlob, unwrap, type Schemas } from '../api/client'
 import { ActionMenu } from '../layout/ActionMenu'
 import { DateInput } from '../layout/DateInput'
 import { EmptyState } from '../layout/EmptyState'
-import { shortDate, todayIn } from '../lib/time'
+import { addDays, shortDate, todayIn } from '../lib/time'
 import { PhotoPick } from '../layout/PhotoPick'
 import { FileSend, FilesSendAll } from './FileSend'
 import { isComposite } from './composite'
@@ -14,6 +14,8 @@ import { uploadPatientPdf, uploadPatientPhoto } from './uploadPhoto'
 import { isPdfFile, isPdfView, MAX_PDF_BYTES } from './pdf'
 import { Thumb } from './Thumb'
 import { FileXray } from '../xray/FileXray'
+import { XrayPrompt } from '../xray/XrayPrompt'
+import type { PatientLog } from '../xray/api'
 
 type FileView = Schemas['PatientFilesView']
 type Kind = NonNullable<FileView['kind']>
@@ -34,6 +36,9 @@ const KIND_HINT: Record<Kind, string> = {
 const FILE_ACCEPT = 'image/jpeg,image/png,image/webp,application/pdf,.jpg,.jpeg,.png,.webp,.pdf'
 const isImage = (f: File) => f.type.startsWith('image/') || /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name)
 const accepted = (f: File) => isImage(f) || isPdfFile(f)
+
+/** Снято на этой неделе: старые снимки в журнал сами не предлагаем. */
+const recent = (day: string) => !day || day >= addDays(todayIn(), -7)
 
 const kindName = (k?: Kind) => KINDS.find(([x]) => x === k)?.[1].replace(/^\S+ /, '')
 
@@ -65,9 +70,13 @@ export function PatientFiles({ patientId, compact = false, defaultKind = 'XRAY',
   const [takenOn, setTakenOn] = useState(day && day <= todayIn() ? day : todayIn())
   const [status, setStatus] = useState('')
   const [dragging, setDragging] = useState(false)
+  // Загрузили «Рентген» — тут же предлагаем запись в журнал. Снимали по одному с телефона — все в одном вопросе
+  const [toLog, setToLog] = useState<{ ids: number[]; takenOn: string; caption: string } | null>(null)
 
+  const logged = (ids: number[]) => Boolean(client.getQueryData<PatientLog>(['xray', 'patient', patientId])?.exams.some((e) => e.fileIds.includes(ids[0]!)))
   const send = async (picked: File[]) => {
     let done = 0
+    const xrays: number[] = []
     for (const file of picked) {
       setStatus(`Загружаем ${done + 1} из ${picked.length}…`)
       const options = { kind, caption: caption.trim() || undefined, takenOn: takenOn || undefined }
@@ -76,13 +85,19 @@ export function PatientFiles({ patientId, compact = false, defaultKind = 'XRAY',
         break
       }
       try {
-        await (isPdfFile(file) ? uploadPatientPdf(patientId, file, options) : uploadPatientPhoto(patientId, file, options))
+        const saved = await (isPdfFile(file) ? uploadPatientPdf(patientId, file, options) : uploadPatientPhoto(patientId, file, options))
+        if (kind === 'XRAY' && saved.id != null) xrays.push(saved.id)
         done++
       }
       catch (e) {
         setStatus(e instanceof ApiError ? Object.values(e.fieldErrors)[0] ?? e.message : `«${file.name}» — не картинка или не открылась`)
         break
       }
+    }
+    if (xrays.length) {
+      // Старый снимок задним числом сами не предлагаем — запись остаётся кнопкой под ним
+      setToLog((was) => (!recent(takenOn) ? null
+        : was && was.takenOn === takenOn && !logged(was.ids) ? { ...was, ids: [...was.ids, ...xrays] } : { ids: xrays, takenOn, caption: caption.trim() }))
     }
     if (done === picked.length) {
       setStatus(`Загружено: ${done}`)
@@ -184,6 +199,7 @@ export function PatientFiles({ patientId, compact = false, defaultKind = 'XRAY',
           dropHint="или перетащите снимки и PDF сюда" onFiles={(picked) => void send(picked)} />
       </div>
       {status && <p role="status" className={status.startsWith('Загружено') ? 'tone-ok' : 'hint'}>{status}</p>}
+      {toLog && <XrayPrompt key={toLog.ids[0]} patientId={patientId} fileIds={toLog.ids} takenOn={toLog.takenOn} caption={toLog.caption} onSkip={() => setToLog(null)} />}
       {remove.error && <p className="error">{remove.error.message}</p>}
       {share.error && <p className="error" role="alert">{share.error.message}</p>}
     </section>

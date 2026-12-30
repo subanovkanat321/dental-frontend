@@ -19,6 +19,9 @@ export function examTitle(e: Pick<XrayExam, 'kind' | 'area' | 'shots'>): string 
   return [kindText(e.kind), e.area, e.shots > 1 ? `${e.shots} сн.` : ''].filter(Boolean).join(' · ')
 }
 
+/** Записи того же дня: вторая картинка — скорее всего того же снимка. Больше трёх не показываем. */
+export const sameDay = (exams: XrayExam[], day: string) => exams.filter((e) => e.doneOn === day).slice(0, 3)
+
 /** «2,4» или «2.4» → 2.4; не число — undefined. */
 export function parseDose(text: string): number | undefined {
   const t = text.trim().replace(',', '.')

@@ -156,3 +156,32 @@ test('«Удалить» — не под «📤 Отправить пациен�
   await userEvent.click(screen.getByRole('menuitem', { name: /Удалить снимок/ }))
   await waitFor(() => expect(deleted).toEqual(['5']))
 })
+
+test('загрузили «Рентген» — сразу вопрос о журнале, вид одним нажатием; «Фото зубов» — без вопроса', async () => {
+  touchScreen(false)
+  backend()
+  const posted: unknown[] = []
+  const presets = [{ kind: 'INTRAORAL', title: 'Прицельный снимок', doseUsv: 8, estimated: true, device: '' }] satisfies Schemas['XrayLogPreset'][]
+  let log: Schemas['XrayLogPatientLog'] = { exams: [], yearUsv: 0, yearShots: 0, yearEstimated: false, presets }
+  server.use(
+    http.get('*/api/patients/2/xrays', () => HttpResponse.json(log)),
+    http.post('*/api/patients/2/xrays', async ({ request }) => {
+      posted.push(await request.json())
+      log = { ...log, exams: [{ id: 1, kind: 'INTRAORAL', doneOn: '2026-11-11', area: '', shots: 1, doseUsv: 8, totalUsv: 8, estimated: true, device: '', note: '',
+        createdName: 'Врач', fileIds: [99], outside: false, canEdit: true }] }
+      return HttpResponse.json(log, { status: 201 })
+    }),
+  )
+  const block = renderFiles()
+  await userEvent.click(within(block).getByRole('button', { name: '📷 Фото зубов' }))
+  await userEvent.upload(within(block).getByLabelText('Файлы снимков'), photo())
+  await within(block).findByText('Загружено: 1')
+  expect(within(block).queryByRole('group', { name: 'Запись в журнал рентгена' })).toBeNull()
+
+  await userEvent.click(within(block).getByRole('button', { name: '🩻 Рентген' }))
+  await userEvent.upload(within(block).getByLabelText('Файлы снимков'), photo())
+  const ask = await within(block).findByRole('group', { name: 'Запись в журнал рентгена' })
+  await userEvent.click(within(ask).getByRole('button', { name: 'Прицельный' }))
+  expect(await within(block).findByText(/В журнале: Прицельный · ≈ 8 мкЗв/)).toBeInTheDocument()
+  expect(posted).toEqual([expect.objectContaining({ kind: 'INTRAORAL', shots: 1, fileIds: [99] })])
+})
