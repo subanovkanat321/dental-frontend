@@ -403,7 +403,8 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
       {canEdit && <EditButton label="Изменить комментарий" onClick={() => setEditing('comment')} />}</p>
   ) : null
   // Что за приём: услуга и комментарий — на виду
-  const servicesBlock = <ServiceLines appointment={a} me={me} canEdit={canEdit} prices={!isAssistant(me)} />
+  const servicesBlock = <ServiceLines appointment={a} me={me} canEdit={canEdit} prices={!isAssistant(me)}
+    guess={clinical && !desk && a.patient.id != null && (visitTools || Date.parse(a.startAt) <= new Date().getTime())} />
   const serviceBlock = (
     <>
       {/* Услуги приёма строками (шаг 5А): зубы, количество, цена, ✕ и «＋ Услуга»; прошлый состоявшийся — 🔒.

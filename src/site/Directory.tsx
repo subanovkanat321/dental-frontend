@@ -13,6 +13,7 @@ import { priceTopicFor, searchClinic } from '../lib/serviceSearch'
 import { ClinicPicker, type PickState } from './ClinicPicker'
 import type { Reason } from '../lib/pick'
 import { FreeToday } from './FreeToday'
+import { OtherClinics } from './OtherClinics'
 import { UI as LEGAL_UI } from './legal/labels'
 import { InAppHint } from './InAppHint'
 import { LangSwitch } from './LangSwitch'
@@ -34,7 +35,7 @@ const TEXTS = {
   ru: {
     title: 'Запись к стоматологу', tagline: 'Выберите клинику или врача и запишитесь за минуту — на сайте или в Telegram. Бот напомнит о приёме 😊',
     search: 'Клиника, врач, адрес или услуга', cities: 'Город', allCities: 'Все города', showAll: 'Показать все клиники', book: 'Записаться в Telegram', bookWeb: 'Без Telegram — записаться на сайте', bookSite: 'Записаться на сайте клиники', more: 'Врачи, услуги и цены', site: 'Сайт клиники: врачи, услуги и цены', map: 'На карте', doctors: 'Врачи',
-    clinic: 'Стоматология', nothing: 'Ничего не нашлось — попробуйте другое слово.', empty: 'Клиники скоро появятся здесь.',
+    clinic: 'Стоматология', nothing: 'Ничего не нашлось — попробуйте другое слово.', nothingTish: 'Среди клиник с онлайн-записью не нашлось — посмотрите ниже.', empty: 'Клиники скоро появятся здесь.',
     forClinics: 'Для клиник', about: 'О Tish', back: 'Назад', login: 'Вход для клиники', join: OFFER_I18N.ru.full,
     staff: 'Вы врач или руководитель клиники? Войти в CRM', staffWide: 'Для врачей → Вход в CRM', staffShort: 'Вход для врачей',
     error: 'Не удалось загрузить список — обновите страницу через минуту.', loading: 'Загрузка…',
@@ -51,7 +52,7 @@ const TEXTS = {
   ky: {
     title: 'Тиш дарыгерине жазылуу', tagline: 'Клиниканы же дарыгерди тандап, бир мүнөттө жазылыңыз — сайтта же Telegram аркылуу. Бот эскертет 😊',
     search: 'Клиника, дарыгер, дарек же кызмат', cities: 'Шаар', allCities: 'Бардык шаарлар', showAll: 'Бардык клиникаларды көрсөтүү', book: 'Telegram аркылуу жазылуу', bookWeb: 'Telegram’сыз — сайтта жазылуу', bookSite: 'Клиниканын сайтында жазылуу', more: 'Дарыгерлер, кызматтар жана баалар', site: 'Клиниканын сайты: дарыгерлер, кызматтар жана баалар', map: 'Картада', doctors: 'Дарыгерлер',
-    clinic: 'Стоматология', nothing: 'Эч нерсе табылган жок — башка сөз менен издеңиз.', empty: 'Клиникалар жакында ушул жерде болот.',
+    clinic: 'Стоматология', nothing: 'Эч нерсе табылган жок — башка сөз менен издеңиз.', nothingTish: 'Онлайн жазылуусу бар клиникалардан табылган жок — төмөндөн караңыз.', empty: 'Клиникалар жакында ушул жерде болот.',
     forClinics: 'Клиникалар үчүн', about: 'Tish жөнүндө', back: 'Артка', login: 'Клиника үчүн кирүү', join: OFFER_I18N.ky.full,
     staff: 'Сиз клиниканын дарыгерисизби же жетекчисисизби? CRMге кирүү', staffWide: 'Дарыгерлерге → CRMге кирүү', staffShort: 'Дарыгерлерге кирүү',
     error: 'Тизме жүктөлгөн жок — бир мүнөттөн кийин жаңыртыңыз.', loading: 'Жүктөлүүдө…',
@@ -69,7 +70,7 @@ const TEXTS = {
   en: {
     title: 'Book a dentist', tagline: 'Choose a clinic or a dentist and book in a minute — on the site or in Telegram. The bot will remind you 😊',
     search: 'Clinic, dentist, address or service', cities: 'City', allCities: 'All cities', showAll: 'Show all clinics', book: 'Book in Telegram', bookWeb: 'No Telegram — book on the site', bookSite: 'Book on the clinic’s site', more: 'Dentists, services and prices', site: 'Clinic site: dentists, services and prices', map: 'On the map', doctors: 'Dentists',
-    clinic: 'Dental clinic', nothing: 'Nothing found — try another word.', empty: 'Clinics will appear here soon.',
+    clinic: 'Dental clinic', nothing: 'Nothing found — try another word.', nothingTish: 'No match among clinics with online booking — see below.', empty: 'Clinics will appear here soon.',
     forClinics: 'For clinics', about: 'About Tish', back: 'Back', login: 'Clinic login', join: OFFER_I18N.en.full,
     staff: 'Are you a dentist or clinic manager? Log in to the CRM', staffWide: 'For dentists → CRM login', staffShort: 'Dentist login',
     error: 'Couldn’t load the list — please refresh in a minute.', loading: 'Loading…',
@@ -173,6 +174,9 @@ export function Directory() {
       return row ? [{ c: row.c, hits: row.hits, km: row.km, reasons: reasons.filter((r) => r.main || !r.text.startsWith('★')), book }] : []
     })
   })()
+  // Клиники не из Tish — ниже своих. Включили фильтр, цену, «Рядом» или подборку — про них мы этого не знаем и не показываем
+  const others = !picked && flags.size === 0 && !max && near.state.status !== 'on'
+  const [otherCount, setOtherCount] = useState(0)
   const listRef = useRef<HTMLElement>(null)
   const titleRef = useRef<HTMLHeadingElement>(null)
   /** «Посмотреть клиники (N)» и «Подобрать» — плавно к списку и фокус на «Наши клиники · N» (читалка прочтёт число). */
@@ -276,7 +280,7 @@ export function Directory() {
           )}
           {clinics.length === 0 ? <p className="site-message">{t.empty}</p> : found.length === 0 ? (
             <div className="site-message">
-              <p>{t.nothing}</p>
+              <p>{others && otherCount > 0 ? t.nothingTish : t.nothing}</p>
               <button type="button" className="btn" onClick={resetAll}>{t.showAll}</button>
             </div>
           ) : (
@@ -343,6 +347,7 @@ export function Directory() {
               ))}
             </div>
           )}
+          {others && <OtherClinics lang={lang} query={query} city={filter.city} onCount={setOtherCount} />}
           {/* Записался на сайте без Telegram — как подключить бота (одна строка, под списком: верх остаётся «Подобрать клинику») */}
           {clinics.length > 0 && <TelegramPerks lang={lang} compact className="catalog-tg-perks" />}
         </section>

@@ -8,6 +8,7 @@ import { copyText } from '../lib/clipboard'
 import { ask } from '../lib/confirm'
 import { shortDate } from '../lib/time'
 import { SubHeader } from './SubHeader'
+import '../switch.css'
 import './integrations.css'
 
 type Me = Schemas['BookingViewsMe']

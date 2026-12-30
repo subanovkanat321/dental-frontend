@@ -65,8 +65,9 @@ export function TimeRequestSent({ t, lang, sent }: { t: T; lang: Lang; sent: Tim
         {sent.doctorName && <><dt>{t('doctor')}</dt><dd>{sent.doctorName}</dd></>}
         <dt>{t('webWhen')}</dt><dd>{wishText(t, lang, sent.date, sent.part)}</dd>
       </dl>
-      <div className="site-actions"><ContactLinks className={null} phones={sent.phones} whatsapp={sent.whatsapp} waText={t('webWaAsk')}
-        texts={{ call: t('call'), whatsapp: t('writeWhatsapp') }} /></div>
+      <div className="site-actions"><ContactLinks className={null} phones={sent.phones} whatsapp={sent.whatsapp}
+        waText={t('webWaTime', { service: sent.serviceName, when: wishText(t, lang, sent.date, sent.part) })}
+        texts={{ call: t('call'), whatsapp: t('webWaSend') }} /></div>
     </section>
   )
 }

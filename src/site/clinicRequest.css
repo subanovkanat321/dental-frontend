@@ -1,0 +1,32 @@
+/* Заявка на приём в стоматологию не из Tish: форма на карточке каталога и страница по ссылке /z */
+/* Открыта форма — соседние карточки ряда не тянутся до её высоты */
+.catalog-others .site-grid.is-asking { align-items: start; }
+.request-step { display: grid; gap: 4px; margin: 0; }
+.request-step strong { font-size: 1.05rem; }
+.request-step span { color: var(--hint); }
+.request-sent { gap: 14px; }
+.site .btn.primary.request-wa { min-height: 48px; background: #1a7f45; border-color: #1a7f45; box-shadow: none; color: #fff; }
+.request-tg { display: grid; gap: 10px; padding: 14px; border-radius: 14px; background: var(--accent-soft); border: 0; }
+.request-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.request-foot > * { display: inline-flex; align-items: center; min-height: 44px; }
+.request-page { max-width: 520px; }
+.request-page .btn { min-height: 48px; }
+.request-page p { margin: 0; }
+/* Одна сетка на все строки: значения стоят друг под другом при любой длине подписи */
+.request-facts { display: grid; grid-template-columns: fit-content(45%) 1fr; gap: 10px 14px; align-items: baseline; margin: 0; }
+.request-facts > div { display: contents; }
+.request-facts dt { color: var(--hint); font-size: .92rem; }
+.request-facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.request-facts dd .hint { font-weight: 400; }
+.supplier-card.request-yes { border-color: var(--ok-ink); background: var(--ok-bg); }
+.request-time { font-size: 1.3rem; font-weight: 700; line-height: 1.3; }
+.request-actions { display: grid; gap: 10px; }
+.request-actions .btn.primary { min-height: 56px; font-size: 1.05rem; white-space: normal; }
+.request-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+.supplier-order .request-pick .field input, .request-pick .date-input { height: 48px; min-height: 48px; font-size: 16px; }
+.request-reply { display: grid; gap: 10px; }
+.request-reply blockquote { margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--card); border: 1px solid var(--separator); overflow-wrap: anywhere; }
+.request-promo { display: grid; gap: 10px; justify-items: start; margin-top: 14px; padding-top: 18px; border-top: 1px solid var(--separator); }
+.request-cancel { display: grid; gap: 10px; }
+.request-cancel-ask { justify-self: center; min-height: 44px; }
+@media (max-width: 380px) { .request-pick { grid-template-columns: 1fr; } }

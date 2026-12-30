@@ -33,6 +33,7 @@ import { colorOf as doctorColor, specialtyOf } from '../lib/avatars'
 import { NewAppointmentPanel, type Slot } from './NewAppointmentPanel'
 import { BookedToast, MarkedToast, NoteToast, type Marked } from './BookedToast'
 import { RequestsBanner } from './RequestsBanner'
+import { DayWrap } from './DayWrap'
 import { NewYearGreeting } from '../patients/NewYearGreeting'
 import { useRequestCount } from '../patients/requestCount'
 import { QuickMenu } from './QuickMenu'
@@ -524,6 +525,8 @@ export function SchedulePage({ me, bookPatient = null, bookContact = null, bookP
         <NewYearGreeting me={me} />
         {/* «🆕 N заявок на запись» — заявки пациентов на любой день, во всех видах; «Открыть» — карточка на дне приёма */}
         <RequestsBanner me={me} onOpen={(a) => { setDate(dateOf(a.startAt)); setSide({ kind: 'appointment', id: a.id, fallback: a }) }} />
+        <DayWrap me={me} openId={side?.kind === 'appointment' ? side.id : undefined}
+          onOpen={(a) => { setDate(dateOf(a.startAt)); setSide({ kind: 'appointment', id: a.id, fallback: a }) }} />
         {/* Телефон: без заголовка дня — день выбирают в ленте (там же месяц и «📅 другой день») */}
         {(!dayList || listMode) && (
           <header ref={toolbar} className="toolbar schedule-toolbar">

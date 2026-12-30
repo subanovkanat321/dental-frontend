@@ -10,6 +10,7 @@ import { shortDate } from '../lib/time'
 import { serviceEmoji } from '../lib/serviceEmoji'
 import { dateOf, somText } from '../lib/time'
 import { ContinueService } from './ContinueService'
+import { ServiceGuess } from './ServiceGuess'
 import { extendOffer } from './extendOffer'
 import { StepPrice } from '../medical/StepPrice'
 import { useDiscountPolicy } from './discountDraft'
@@ -47,7 +48,11 @@ function LineText({ line, prices }: { line: Line; prices: boolean }) {
  * ServicePicker, что в «Новой записи»). Деньги — только тем, кто их видит (ассистенту сервер их не отдаёт). Состоявшийся
  * приём прошлого дня врачу — только посмотреть: «🔒 изменить может руководитель» (сервер ответит тем же 403).
  */
-export function ServiceLines({ appointment: a, me, canEdit, prices }: { appointment: Appointment; me: Me; canEdit: boolean; prices: boolean }) {
+export function ServiceLines({ appointment: a, me, canEdit, prices, guess = false }: {
+  appointment: Appointment; me: Me; canEdit: boolean; prices: boolean
+  /** Приём идёт или прошёл, и человек ведёт медкарту — Альтрон подскажет услугу по отмеченным зубам. */
+  guess?: boolean
+}) {
   const action = useAppointmentAction(a)
   const policy = useDiscountPolicy()
   const [editing, setEditing] = useState<number | null>(null)
@@ -62,7 +67,7 @@ export function ServiceLines({ appointment: a, me, canEdit, prices }: { appointm
     queryFn: () => unwrap(api.GET('/api/service-types')),
     staleTime: 5 * 60_000,
     // Нужен и для «услуги не помещаются в приём» — грузим, пока приём можно продлить
-    enabled: editable && (adding || editing != null || a.status === 'SCHEDULED' || lines.some((l) => l.continuedFrom)),
+    enabled: editable && (adding || guess || editing != null || a.status === 'SCHEDULED' || lines.some((l) => l.continuedFrom)),
   })
   const offered = servicesOfDoctor((services.data ?? []).filter((s) => s.active !== false), me.doctorServices, a.doctorId)
   // Новую строку «за канал» добавляют один раз — дальше её количество меняют «изменить»
@@ -136,6 +141,7 @@ export function ServiceLines({ appointment: a, me, canEdit, prices }: { appointm
           onClick={() => action.mutate({ kind: 'addLine', body: { serviceTypeId: perCanal.line.serviceTypeId!, teeth: perCanal.line.teeth, qty: 1 } })}>
           ＋ ещё канал{prices && perCanal.price != null ? ` · ${somText(perCanal.price)}` : ''}</button>
       )}
+      {editable && guess && !adding && editing == null && services.data && <ServiceGuess appointment={a} services={offered} prices={prices} />}
       {editable && (adding ? (
         <div className="service-line-add">
           <ServicePicker instant aria-label="Добавить услугу" services={offered} value="" prices={prices} placeholder="Выберите услугу…"

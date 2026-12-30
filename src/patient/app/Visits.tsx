@@ -11,6 +11,7 @@ import { callName } from './names'
 import { PastCard } from './PastCard'
 import { belongsTo, pastOf, peopleOf, soonOf } from './people'
 import { SoonCard } from './SoonCard'
+import { ClinicRequestCards } from './ClinicRequests'
 import { TimeRequestCard } from './TimeRequests'
 import { PaPage, PaPeople, PaSwitch } from './ui'
 
@@ -48,6 +49,7 @@ export function Visits({ ctx, past = false, who = 'all' }: { ctx: Ctx; past?: bo
       {!past && (
         <>
           <TimeRequestCard ctx={ctx} />
+          <ClinicRequestCards ctx={ctx} />
           {soon.length > 0 ? (
             <ul className="pa-visits pa-list">{soon.map((s) => <SoonCard key={`${s.clinicId ?? 0}-${s.id}`} ctx={ctx} s={s} who={mixed} />)}</ul>
           ) : (

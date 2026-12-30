@@ -13,7 +13,7 @@ type Lead = Schemas['SalesFunnelLead']
 /** Вымышленные клиники — настоящих в тестах не бывает. */
 function lead(id: number, clinicName: string, extra: Partial<Lead> = {}): Lead {
   return {
-    id, clinicName, phone: `99655500040${id}`, city: 'Бишкек', stage: 'LEAD', source: 'LIST', solo: false,
+    id, clinicName, phone: `99655500040${id}`, city: 'Бишкек', stage: 'LEAD', source: 'LIST', solo: false, catalogHidden: false, requests: 0,
     createdAt: '2026-11-08T05:00:00Z', stageAt: '2026-11-08T05:00:00Z', ...extra,
   }
 }
@@ -34,6 +34,8 @@ function outreach(leads: Lead[]): Schemas['ClinicOutreachOutreach'] {
 
 let leads: Lead[]
 
+const CATALOG: Schemas['OtherClinicsState'] = { on: false, shown: 212, noAddress: 14, inTish: 3, hidden: 0, requests: 0, confirmed: 0 }
+
 beforeEach(() => {
   window.location.hash = '/platform'
   leads = [
@@ -52,6 +54,7 @@ beforeEach(() => {
     http.get('*/api/platform/pay-requests', () => HttpResponse.json([])),
     http.get('*/api/platform/funnel', () => HttpResponse.json({ total: 0, stages: [], leads: [] })),
     http.get('*/api/platform/outreach', () => HttpResponse.json(outreach(leads))),
+    http.get('*/api/platform/outreach/catalog', () => HttpResponse.json(CATALOG)),
   )
 })
 afterEach(() => {
@@ -626,4 +629,30 @@ test('tish.kg/ig: ссылка для Instagram с «Скопировать»; �
   expect(opened).toHaveTextContent(/открыли ссылку из Instagram · 11/)
   expect(opened).not.toHaveTextContent('открыли ссылку 11')
   expect(screen.getByRole('listitem', { name: 'Клиника: Тест-Из-Ig-Подключена' })).toHaveTextContent('зарегистрировались по ссылке из Instagram (tish.kg/ig)')
+})
+
+test('«Показывать эти клиники на tish.kg/clinics»: сколько появится и почему не все; одну клинику можно убрать', async () => {
+  const sent: unknown[] = []
+  server.use(
+    http.put('*/api/platform/outreach/catalog', async ({ request }) => {
+      sent.push(await request.json())
+      return HttpResponse.json({ ...CATALOG, on: true } satisfies Schemas['OtherClinicsState'])
+    }),
+    http.put('*/api/platform/outreach/:id/catalog', async ({ request, params }) => {
+      sent.push([params.id, await request.json()])
+      leads = leads.map((l) => (l.id === 2 ? { ...l, catalogHidden: true } : l))
+      return HttpResponse.json({ ...CATALOG, on: true, shown: 211, hidden: 1 } satisfies Schemas['OtherClinicsState'])
+    }))
+  const user = await openTab()
+  const toggle = await screen.findByRole('switch', { name: 'Показывать эти клиники на tish.kg/clinics' })
+  expect(screen.getByText(/Появится 212 клиник, после клиник Tish/)).toHaveTextContent('Не показываем: без адреса — 14, уже в Tish — 3.')
+  await user.click(toggle)
+  expect(await screen.findByText(/Видно: 212 клиник/)).toBeInTheDocument()
+
+  const card = screen.getByRole('listitem', { name: 'Клиника: Тест-Дент' })
+  await user.click(within(card).getByRole('button', { name: 'Ещё: Тест-Дент' }))
+  await user.click(await screen.findByRole('menuitem', { name: 'Убрать из каталога tish.kg' }))
+  expect(await screen.findByText(/убрали вы — 1/)).toBeInTheDocument()
+  await waitFor(() => expect(screen.getByRole('listitem', { name: 'Клиника: Тест-Дент' })).toHaveTextContent('убрана из каталога tish.kg'))
+  expect(sent).toEqual([{ on: true }, ['2', { hidden: true }]])
 })

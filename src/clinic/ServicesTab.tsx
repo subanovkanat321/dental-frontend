@@ -25,6 +25,7 @@ import { clearServiceToOpen, serviceToOpen } from '../lib/openService'
 import { Loading } from '../layout/Loading'
 import { useDebounced } from '../lib/useDebounced'
 import { rowOpen } from '../lib/rowClick'
+import '../switch.css'
 
 type Me = Schemas['BookingViewsMe']
 type Service = Schemas['ServiceTypeView']

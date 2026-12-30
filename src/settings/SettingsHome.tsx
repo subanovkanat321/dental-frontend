@@ -11,6 +11,7 @@ import { BonusesPrompt } from './BonusesPrompt'
 import { ClinicHoursCard } from './ClinicHours'
 import { SETTINGS_GROUPS, type SettingsItem } from './items'
 import { SubHeader } from './SubHeader'
+import '../switch.css'
 import './settingsHome.css'
 
 type Me = Schemas['BookingViewsMe']

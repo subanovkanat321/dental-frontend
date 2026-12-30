@@ -474,6 +474,16 @@ a.site-doctor-link:hover strong { color: var(--link); }
 .catalog-name a { color: var(--text); text-decoration: none; }
 .catalog-name a::after { content: '\203A'; content: '\203A' / ''; margin-left: .3em; color: var(--accent); }
 .catalog-name a:hover { color: var(--link); text-decoration: underline; text-underline-offset: 4px; }
+/* «Другие стоматологии» (2026-12-30): клиники не из Tish — ниже своих, карточка тише: без стрелки и цветной кнопки записи */
+.catalog-others { display: grid; gap: 14px; margin-top: 18px; padding-top: 22px; border-top: 1px solid var(--separator); }
+.catalog-others > .hint { margin: 0; }
+.site-page .other-clinic .catalog-name { font-size: 1.15rem; }
+.other-clinic p { margin: 0; }
+.other-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
+.other-actions .btn { flex: 1 1 auto; }
+.other-actions .other-book { flex-basis: 100%; }
+.other-ask { display: grid; gap: 10px; }
+.others-more { justify-self: center; min-width: 220px; }
 .catalog-site { justify-self: start; align-self: flex-start; font-weight: 600; color: var(--link); }
 a.catalog-doctor { margin: -4px; padding: 4px; border-radius: 12px; }
 a.catalog-doctor:hover { background: var(--accent-soft); }

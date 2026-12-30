@@ -27,6 +27,9 @@ type Slots = Schemas['BookingViewsSlots']
 type WaPass = Schemas['WebBookingControllerWaPass']
 
 
+/** Внутри сообщения — со строчной: «…на приём: в понедельник, 4 января». */
+const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1)
+
 /** Номер из ссылки WhatsApp: маска для показа (сам номер страница не получает) и секрет для заявки. */
 type WaNumber = { token: string; phone: string }
 
@@ -130,11 +133,13 @@ export default function WebBooking({ code, lang, onClose, embedded = false, grou
           <h2>{t('webSentTitle')}</h2>
           <p role="status">{t(bookedViaWa ? 'waSentText' : 'webSentText')}</p>
         </div>
-        <WebTicket t={t} lang={lang} booked={booked} />
+        {/* WhatsApp — сразу под «Заявка отправлена», до талона (владелец, 2026-12-30: «обязательно отправить в их WhatsApp»):
+            сообщение отправляет сам пациент, своим нажатием; заявка у клиники уже есть и без него */}
         {booked.whatsapp && <p className="hint">{t('webWaSendHint')}</p>}
         <div className="site-actions"><ContactLinks className={null} phones={booked.phones} whatsapp={booked.whatsapp}
-          waText={t('webWaText', { when: whenAt(lang, booked.startAt), doctor: booked.doctorName, service: booked.serviceName })}
+          waText={t('webWaText', { when: lower(whenAt(lang, booked.startAt)), doctor: booked.doctorName, service: booked.serviceName })}
           texts={{ call: t('call'), whatsapp: t('webWaSend') }} /></div>
+        <WebTicket t={t} lang={lang} booked={booked} />
         {/* Записался без Telegram — что даст бот и кнопка в бота этой клиники (TelegramPerks) */}
         <TelegramPerks lang={lang} href={withChannel(booked.telegramUrl, channelSlug()) ?? TISH_BOT} />
         {back}

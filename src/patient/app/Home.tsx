@@ -19,6 +19,7 @@ import { callName } from './names'
 import { WIDE } from './nav'
 import { peopleOf, soonOf, type Soon } from './people'
 import { SoonCard } from './SoonCard'
+import { ClinicRequestCards } from './ClinicRequests'
 import { TimeRequestCard } from './TimeRequests'
 import { PaAvatar, PaCard, PaDay, PaStatus } from './ui'
 import { useBookNext } from './useBookNext'
@@ -69,6 +70,7 @@ export function Home({ ctx }: { ctx: Ctx }) {
         <div className="pa-col">
           {nearest ? <NextVisit ctx={ctx} s={nearest} /> : <NoVisit ctx={ctx} />}
           <TimeRequestCard ctx={ctx} />
+          <ClinicRequestCards ctx={ctx} />
           <AttentionList ctx={ctx} items={alerts} />
           {next.error && <p className="error" role="alert">{errorText(t, next.error, me.clinicContact)}</p>}
           {more.length > 0 && (

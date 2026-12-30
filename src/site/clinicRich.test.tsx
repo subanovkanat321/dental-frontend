@@ -109,7 +109,7 @@ test('«Связаться»: только доступные каналы, What
   const card = screen.getByRole('dialog', { name: 'Улыбка Тест' })
   expect(toggle).toHaveAttribute('aria-expanded', 'true')
   expect(decodeURIComponent(within(card).getByRole('link', { name: 'WhatsApp' }).getAttribute('href')!))
-    .toBe('https://wa.me/996700000999?text=Здравствуйте, Улыбка Тест! Хочу записаться на приём')
+    .toBe('https://wa.me/996700000999?text=Здравствуйте, Улыбка Тест! Пишу с tish.kg. Хочу записаться на приём')
   expect(within(card).getByRole('link', { name: /Позвонить/ })).toHaveAttribute('href', 'tel:+996555000111')
   expect(within(card).queryByRole('link', { name: 'Telegram' })).toBeNull()
   expect(within(card).getByRole('button', { name: /Записаться онлайн/ })).toBeInTheDocument()

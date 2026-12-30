@@ -30,7 +30,7 @@ const TEXTS = {
   ru: {
     catalog: 'Клиники Tish', crumbs: 'Вы здесь', back: 'На сайт клиники', loading: 'Загрузка…',
     error: 'Не удалось загрузить страницу — обновите её через минуту.',
-    book: 'Записаться онлайн', ask: 'Спросить в WhatsApp', askText: (what: string) => `Здравствуйте! Хочу записаться: ${what}`,
+    book: 'Записаться онлайн', ask: 'Спросить в WhatsApp', askText: (what: string) => `Здравствуйте! Пишу с tish.kg. Хочу записаться: ${what}`,
     count: (n: number) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'услуга' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'услуги' : 'услуг'}`,
     from: (n: number) => `от ${new Intl.NumberFormat('ru-RU').format(n)} сом`, free: 'бесплатно', min: 'мин',
     doctorsN: (n: number) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'врач' : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? 'врача' : 'врачей'}`,
@@ -47,7 +47,7 @@ const TEXTS = {
   ky: {
     catalog: 'Tish клиникалары', crumbs: 'Сиз бул жердесиз', back: 'Клиниканын сайтына', loading: 'Жүктөлүүдө…',
     error: 'Барак жүктөлгөн жок — бир мүнөттөн кийин жаңыртыңыз.',
-    book: 'Онлайн жазылуу', ask: 'WhatsApp’тан суроо', askText: (what: string) => `Саламатсызбы! Жазылгым келет: ${what}`,
+    book: 'Онлайн жазылуу', ask: 'WhatsApp’тан суроо', askText: (what: string) => `Саламатсызбы! tish.kg сайтынан жазып жатам. Жазылгым келет: ${what}`,
     count: (n: number) => `${n} кызмат`, from: (n: number) => `${new Intl.NumberFormat('ru-RU').format(n)} сомдон`, free: 'акысыз', min: 'мүн',
     doctorsN: (n: number) => `${n} дарыгер`,
     whenEyebrow: 'Качан керек', when: 'Качан кайрылышат', howEyebrow: 'Кантип өтөт', how: 'Кабыл алуу кантип өтөт',
@@ -64,7 +64,7 @@ const TEXTS = {
     catalog: 'Tish clinics', crumbs: 'You are here', back: 'To the clinic site', loading: 'Loading…',
     error: 'Couldn’t load the page — please refresh in a minute.',
     // Сообщение в WhatsApp читает администратор клиники — по-русски
-    book: 'Book online', ask: 'Ask on WhatsApp', askText: (what: string) => `Здравствуйте! Хочу записаться: ${what}`,
+    book: 'Book online', ask: 'Ask on WhatsApp', askText: (what: string) => `Здравствуйте! Пишу с tish.kg. Хочу записаться: ${what}`,
     count: (n: number) => `${n} ${n === 1 ? 'service' : 'services'}`,
     from: (n: number) => `from ${new Intl.NumberFormat('en-GB').format(n)} som`, free: 'free', min: 'min',
     doctorsN: (n: number) => `${n} ${n === 1 ? 'dentist' : 'dentists'}`,
