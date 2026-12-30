@@ -624,6 +624,7 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 .lab-report { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; } .lab-report[aria-busy=true] { opacity: .55; }
 @media (min-width: 700px) { .lab-report > .lab-tilerow { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .lab-period .lab-stock-pair { max-width: 460px; }
+@media (max-width: 400px) { .lab-report-months { grid-template-columns: 1fr; } }
 .lab-table.is-report :is(th, td):first-child { min-width: 130px; white-space: normal; overflow-wrap: anywhere; }
 
 /* «Я на работе» */

@@ -55,7 +55,7 @@ export function LabReports() {
         <div className="lab-flags" role="group" aria-label={t('period')}>
           {PRESETS.map((p) => <button key={p} type="button" className="btn small lab-chip" aria-pressed={same(preset(p, now))} onClick={() => setPeriod(preset(p, now))}>{t(p)}</button>)}
         </div>
-        <div className="lab-stock-pair">{month('from')}{month('to')}</div>
+        <div className="lab-stock-pair lab-report-months">{month('from')}{month('to')}</div>
       </div>
       {!report ? <p className={loading ? 'hint' : 'error'} role={loading ? undefined : 'alert'}>{tr(loading ? 'loading' : 'noData')}</p> : (
         <div className="lab-report" aria-busy={loading}>
