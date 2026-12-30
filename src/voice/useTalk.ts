@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { cardAloud } from './cardAloud'
 import { canOverhear, overhear, OVERHEAR_MIN_CHARS, type Ears } from './ears'
 import { canListen, listen, recordsForServer, type Heard, type Listening } from './listener'
 import { appSpeaker } from './speaker'
@@ -80,7 +81,7 @@ export const WAIT_TURNS = 4
  */
 export function spokenAnswer(answer: TalkAnswer, again = false): string {
   // С новой строки: текст карточки и вопрос — отдельные фразы (speakable ставит между ними точку)
-  if (answer.yes) return `${answer.text}\n${again ? CONFIRM_SHORT : CONFIRM_QUESTION}`
+  if (answer.yes) return `${cardAloud(answer.text)}\n${again ? CONFIRM_SHORT : CONFIRM_QUESTION}`
   if (answer.choices?.length) return `${answer.text}\n${choicesPhrase(answer.choices.map((c) => c.label))}`
   return answer.text
 }
