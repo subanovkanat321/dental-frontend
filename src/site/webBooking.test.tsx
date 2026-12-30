@@ -167,7 +167,7 @@ test('каталог: рядом с «Записаться в Telegram» — «�
   expect(screen.getAllByRole('link', { name: /записаться на сайте/ })).toHaveLength(1)
 })
 
-test('WhatsApp клиники: в форме «Удобнее в WhatsApp?», после заявки — «Отправить запись в WhatsApp клиники» с готовым текстом без имени и телефона', async () => {
+test('WhatsApp клиники: в форме «Удобнее в WhatsApp?», после заявки — «Отправить клинике в WhatsApp» с готовым текстом без имени и телефона', async () => {
   window.history.replaceState(null, '', '/c/abc123')
   backend((body) => HttpResponse.json({
     startAt: body.startAt as string, endAt: body.startAt as string, doctorName: 'Бакыт Маматов', serviceName: 'Осмотр и консультация',
@@ -181,11 +181,11 @@ test('WhatsApp клиники: в форме «Удобнее в WhatsApp?», п
   await user.click(screen.getByRole('button', { name: 'Записаться' }))
 
   const done = await screen.findByRole('region', { name: 'Заявка отправлена' })
-  const wa = within(done).getByRole('link', { name: /Отправить запись в WhatsApp клиники/ })
+  const wa = within(done).getByRole('link', { name: /Отправить клинике в WhatsApp/ })
   const href = wa.getAttribute('href')!
   expect(href).toMatch(/^https:\/\/wa\.me\/996700000222\?text=/)
   const text = decodeURIComponent(href.split('text=')[1]!)
-  expect(text).toMatch(/Записался\(-ась\) на сайте: .*в 10:00, врач Бакыт Маматов, Осмотр и консультация/)
+  expect(text).toMatch(/Записался\(-ась\) на приём: [а-я].*в 10:00, врач Бакыт Маматов, Осмотр и консультация/)
   expect(text).not.toMatch(/Айгуль|700/)
 })
 

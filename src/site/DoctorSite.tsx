@@ -39,7 +39,7 @@ const TEXTS = {
     from: (n: string) => `от ${n} сом`, free: 'бесплатно', noPrice: 'по консультации', clinic: 'Клиника', dentist: 'Стоматолог', methods: 'Методики',
     bookTitle: 'Запись к врачу', bookSub: 'Онлайн, без звонков — выберите время, останется имя и телефон.', nearest: 'Ближайшее свободное время',
     today: 'Сегодня', tomorrow: 'Завтра', clinicSite: 'Сайт клиники', whatsapp: 'Написать в WhatsApp', call: 'Позвонить',
-    waText: (name: string) => `Здравствуйте! Хочу записаться к врачу ${name} 🦷`, bookService: 'Записаться на эту услугу',
+    waText: (name: string) => `Здравствуйте! Пишу с tish.kg. Хочу записаться к врачу ${name} 🦷`, bookService: 'Записаться на эту услугу',
     servicesHint: 'Нажмите на услугу — откроется запись к этому врачу.', works: 'Работы врача: до и после',
     worksNote: 'Фото опубликованы с письменного согласия пациентов, без имён.',
     proofYears: (n: number) => `${n} ${years(n)} опыта`, proofVisits: 'приёмов в Tish', proofPatients: 'пациентов', proofLabel: 'Врач в цифрах', workAlt: (n: number) => `Работа ${n}: до и после лечения`, descr: (n: string, s: string, c: string, where: string) =>
@@ -53,7 +53,7 @@ const TEXTS = {
     from: (n: string) => `${n} сомдон баштап`, free: 'акысыз', noPrice: 'консультацияда', clinic: 'Клиника', dentist: 'Тиш дарыгери', methods: 'Ыкмалар',
     bookTitle: 'Дарыгерге жазылуу', bookSub: 'Онлайн, чалбай эле — убакытты тандаңыз, атыңыз жана телефонуңуз гана калат.', nearest: 'Жакынкы бош убакыт',
     today: 'Бүгүн', tomorrow: 'Эртең', clinicSite: 'Клиниканын сайты', whatsapp: 'WhatsApp’ка жазуу', call: 'Чалуу',
-    waText: (name: string) => `Саламатсызбы! ${name} дарыгерге жазылгым келет 🦷`, bookService: 'Бул кызматка жазылуу',
+    waText: (name: string) => `Саламатсызбы! tish.kg сайтынан жазып жатам. ${name} дарыгерге жазылгым келет 🦷`, bookService: 'Бул кызматка жазылуу',
     servicesHint: 'Кызматты басыңыз — ушул дарыгерге жазылуу ачылат.', works: 'Дарыгердин иштери: чейин жана кийин',
     worksNote: 'Сүрөттөр бейтаптардын жазуу жүзүндөгү макулдугу менен, аттарысыз жарыяланган.',
     proofYears: (n: number) => `${n} жыл тажрыйба`, proofVisits: 'Tish’теги кабыл алуу', proofPatients: 'бейтап', proofLabel: 'Дарыгер сандарда', workAlt: (n: number) => `${n}-иш: дарылоого чейин жана кийин`, descr: (n: string, s: string, c: string, where: string) =>
@@ -68,7 +68,7 @@ const TEXTS = {
     bookTitle: 'Book with this dentist', bookSub: 'Online, no calls — choose a time, then just your name and phone.', nearest: 'Next free time',
     today: 'Today', tomorrow: 'Tomorrow', clinicSite: 'Clinic site', whatsapp: 'Message on WhatsApp', call: 'Call',
     // Сообщение в WhatsApp читает администратор клиники — по-русски
-    waText: (name: string) => `Здравствуйте! Хочу записаться к врачу ${name} 🦷`, bookService: 'Book this service',
+    waText: (name: string) => `Здравствуйте! Пишу с tish.kg. Хочу записаться к врачу ${name} 🦷`, bookService: 'Book this service',
     servicesHint: 'Tap a service to book it with this dentist.', works: 'Before and after',
     worksNote: 'Published with patients’ written consent, without names.',
     proofYears: (n: number) => `${n} ${n === 1 ? 'year' : 'years'} of experience`, proofVisits: 'visits in Tish', proofPatients: 'patients', proofLabel: 'In numbers', workAlt: (n: number) => `Case ${n}: before and after treatment`, descr: (n: string, s: string, c: string, where: string) =>

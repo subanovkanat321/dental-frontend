@@ -18,10 +18,12 @@ import { whatsappUrl } from '../lib/texts'
 import { formatPhone, shortDate, todayIn } from '../lib/time'
 import { useClose } from '../lib/useClose'
 import { useMedia } from '../lib/useMedia'
+import { CatalogSwitch } from './CatalogSwitch'
 import { LeadStatus, OutreachTable } from './OutreachTable'
 import { GROUPS, groupOf, instagramProfile, instagramUrl, inviteLink, inviteState, LINK_PLACEHOLDER, messageFor, nextLead, PLACEHOLDER, REACHES, reaches, remindDue, templateMessage, type Channel, type Group, type OutreachLead, type Reach } from './outreach'
 import { SubHelp } from '../layout/PageHead'
 import { rowOpen } from '../lib/rowClick'
+import { useHideFromCatalog } from './useCatalog'
 
 type Template = Schemas['ClinicOutreachTemplate']
 type Report = Schemas['ClinicOutreachImportReport']
@@ -163,6 +165,7 @@ export function OutreachTab({ header, onPanel }: { header?: ReactNode; onPanel?:
             {!adding && <button type="button" className="btn small ghost" onClick={() => setAdding(true)}>＋ Добавить клинику</button>}
           </div>
           <IgLink />
+          <CatalogSwitch />
           {exportError && <p className="error" role="alert">Файл не скачался: {exportError}</p>}
           {uploading && <ListUpload onClose={() => setUploading(false)} />}
           {adding && <OneClinic onClose={() => setAdding(false)} />}
@@ -307,6 +310,7 @@ function LeadRow({ lead: l, template, selected, onSelect, onActive, onNext, onCl
     mutationFn: () => unwrap(api.DELETE('/api/platform/outreach/{id}', { params: { path: { id: l.id } } })),
     onSuccess: refresh,
   })
+  const hide = useHideFromCatalog(l.id)
   const g = groupOf(l)
   const fresh = g === 'FRESH'
   const lost = l.stage === 'LOST'
@@ -395,7 +399,7 @@ function LeadRow({ lead: l, template, selected, onSelect, onActive, onNext, onCl
     <button type="button" className={primary ? 'btn primary' : 'btn'} onClick={() => toInstagram(message, m)}>{label}</button>
   )
   const source = <>{l.source === 'SITE' && <span className="hint small"> · заявка с сайта</span>}{l.source === 'SELF' && <span className="hint small"> · сама зарегистрировалась</span>}</>
-  const error = sent.error ?? replied.error ?? reminded.error ?? decline.error
+  const error = sent.error ?? replied.error ?? reminded.error ?? decline.error ?? hide.error
   return (
     <div {...(onClose ? { className: 'form outreach-lead in-panel' } : {
       role: 'listitem', id: `outreach-${l.id}`, 'aria-label': `Клиника: ${l.clinicName}`, 'aria-current': selected || undefined,
@@ -418,6 +422,7 @@ function LeadRow({ lead: l, template, selected, onSelect, onActive, onNext, onCl
         {l.link && <> · <a href={l.link} target="_blank" rel="noopener noreferrer">ссылка</a></>}
         {g !== 'SENT' && l.contactedAt && <> · написали {shortDate(l.contactedAt)}</>}
         {l.remindedAt && <> · напомнили {shortDate(l.remindedAt)}</>}
+        {l.catalogHidden && <> · убрана из каталога tish.kg</>}
         {invited === 'registered' && <> · <span className="tone-ok">зарегистрировались по ссылке из {l.igOpenedAt ? 'Instagram (tish.kg/ig)' : 'сообщения'}</span></>}
         {invited === 'opened' && !l.igOpenedAt && <> · открыли ссылку {shortDate(l.inviteOpenedAt!)}</>}
         {l.igOpenedAt && invited !== 'registered' && <> · <span className="tone-ok">открыли ссылку из Instagram · {shortDate(l.igOpenedAt)}</span></>}</span>
@@ -444,6 +449,7 @@ function LeadRow({ lead: l, template, selected, onSelect, onActive, onNext, onCl
           <RowMenu label={`Ещё: ${l.clinicName}`} items={[
             { label: 'Скопировать текст', onSelect: () => void copy() },
             ...(l.phone && !fresh ? [{ label: 'Шаблон Excel', onSelect: () => { openTemplate(); ask('video') } }] : []),
+            ...(l.source === 'LIST' && l.clinicId == null ? [{ label: l.catalogHidden ? 'Вернуть в каталог tish.kg' : 'Убрать из каталога tish.kg', onSelect: () => hide.mutate(!l.catalogHidden) }] : []),
             ...(!declining ? [{ label: 'Не беспокоить', tone: 'bad' as const, onSelect: () => setDeclining(true) }] : []),
           ]} />
         </div>

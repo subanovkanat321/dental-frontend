@@ -8,6 +8,7 @@ import { plural } from '../lib/plural'
 import { haptic } from '../lib/telegram'
 import { somText } from '../lib/time'
 import { Loading } from '../layout/Loading'
+import '../switch.css'
 import './tishEffect.css'
 
 type Period = Schemas['TishEffectControllerView']['period']

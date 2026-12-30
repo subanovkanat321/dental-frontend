@@ -1969,6 +1969,43 @@
         }
       }
     },
+    "/api/platform/outreach/{id}/catalog" : {
+      "put" : {
+        "tags" : [ "other-clinics-controller" ],
+        "operationId" : "hide_1",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OtherClinicsControllerHide"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OtherClinicsState"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/platform/outreach/template" : {
       "put" : {
         "tags" : [ "outreach-controller" ],
@@ -1990,6 +2027,50 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/ClinicOutreachTemplate"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/platform/outreach/catalog" : {
+      "get" : {
+        "tags" : [ "other-clinics-controller" ],
+        "operationId" : "state",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OtherClinicsState"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "other-clinics-controller" ],
+        "operationId" : "turn",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OtherClinicsControllerSwitch"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OtherClinicsState"
                 }
               }
             }
@@ -2478,7 +2559,7 @@
     "/api/platform/clinics/{id}/hidden" : {
       "put" : {
         "tags" : [ "platform-controller" ],
-        "operationId" : "hide_1",
+        "operationId" : "hide_2",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -2552,7 +2633,7 @@
     "/api/platform/before-after/works/{publicId}/hidden" : {
       "put" : {
         "tags" : [ "before-after-moderation-controller" ],
-        "operationId" : "hide_2",
+        "operationId" : "hide_3",
         "parameters" : [ {
           "name" : "publicId",
           "in" : "path",
@@ -5515,7 +5596,7 @@
     "/api/me/password" : {
       "get" : {
         "tags" : [ "password-controller" ],
-        "operationId" : "state",
+        "operationId" : "state_1",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -20155,7 +20236,7 @@
     "/api/patient/braces/{patientId}/turn" : {
       "post" : {
         "tags" : [ "my-braces-controller" ],
-        "operationId" : "turn",
+        "operationId" : "turn_1",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -29589,6 +29670,27 @@
         }
       }
     },
+    "/web/clinics/others" : {
+      "get" : {
+        "tags" : [ "other-clinics-controller" ],
+        "operationId" : "list_22",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/OtherClinicsOtherClinic"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/clinic" : {
       "get" : {
         "tags" : [ "clinic-page-controller" ],
@@ -30584,7 +30686,7 @@
     "/api/salaries" : {
       "get" : {
         "tags" : [ "salary-controller" ],
-        "operationId" : "list_22",
+        "operationId" : "list_23",
         "parameters" : [ {
           "name" : "month",
           "in" : "query",
@@ -30904,7 +31006,7 @@
     "/api/protocols" : {
       "get" : {
         "tags" : [ "treatment-protocol-controller" ],
-        "operationId" : "list_23",
+        "operationId" : "list_24",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -31365,7 +31467,7 @@
     "/api/platform/outreach" : {
       "get" : {
         "tags" : [ "outreach-controller" ],
-        "operationId" : "list_24",
+        "operationId" : "list_25",
         "parameters" : [ {
           "name" : "group",
           "in" : "query",
@@ -31775,7 +31877,7 @@
     "/api/platform/before-after/works" : {
       "get" : {
         "tags" : [ "before-after-moderation-controller" ],
-        "operationId" : "list_25",
+        "operationId" : "list_26",
         "parameters" : [ {
           "name" : "hidden",
           "in" : "query",
@@ -32194,7 +32296,7 @@
     "/api/patients/{patientId}/warranties" : {
       "get" : {
         "tags" : [ "warranty-controller" ],
-        "operationId" : "list_26",
+        "operationId" : "list_27",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -32478,7 +32580,7 @@
     "/api/patients/{patientId}/plan/files" : {
       "get" : {
         "tags" : [ "plan-step-file-controller" ],
-        "operationId" : "list_27",
+        "operationId" : "list_28",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -32535,7 +32637,7 @@
     "/api/patients/{patientId}/ortho" : {
       "get" : {
         "tags" : [ "ortho-controller" ],
-        "operationId" : "list_28",
+        "operationId" : "list_29",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -34035,7 +34137,7 @@
     "/api/patient-questions" : {
       "get" : {
         "tags" : [ "question-controller" ],
-        "operationId" : "list_29",
+        "operationId" : "list_30",
         "parameters" : [ {
           "name" : "done",
           "in" : "query",
@@ -34306,7 +34408,7 @@
     "/api/opening-debts" : {
       "get" : {
         "tags" : [ "opening-debt-controller" ],
-        "operationId" : "list_30",
+        "operationId" : "list_31",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "query",
@@ -34336,7 +34438,7 @@
     "/api/members" : {
       "get" : {
         "tags" : [ "staff-members-controller" ],
-        "operationId" : "list_31",
+        "operationId" : "list_32",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -34441,7 +34543,7 @@
     "/api/me/notifications" : {
       "get" : {
         "tags" : [ "bell-controller" ],
-        "operationId" : "list_32",
+        "operationId" : "list_33",
         "parameters" : [ {
           "name" : "before",
           "in" : "query",
@@ -35890,7 +35992,7 @@
     "/api/clinic/opinions" : {
       "get" : {
         "tags" : [ "opinion-clinic-controller" ],
-        "operationId" : "list_33",
+        "operationId" : "list_34",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -36557,7 +36659,7 @@
     "/api/appointments/{id}/teeth" : {
       "get" : {
         "tags" : [ "visit-teeth-controller" ],
-        "operationId" : "list_34",
+        "operationId" : "list_35",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -41887,9 +41989,44 @@
           "igOpenedAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "catalogHidden" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "id", "solo" ]
+        "required" : [ "catalogHidden", "id", "solo" ]
+      },
+      "OtherClinicsControllerHide" : {
+        "properties" : {
+          "hidden" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "hidden" ]
+      },
+      "OtherClinicsState" : {
+        "properties" : {
+          "on" : {
+            "type" : "boolean"
+          },
+          "shown" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "noAddress" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "inTish" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "hidden" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "hidden", "inTish", "noAddress", "on", "shown" ]
       },
       "ClinicOutreachTemplateRequest" : {
         "properties" : {
@@ -41927,6 +42064,14 @@
           }
         },
         "required" : [ "custom", "remindAfterDays", "signupUrl" ]
+      },
+      "OtherClinicsControllerSwitch" : {
+        "properties" : {
+          "on" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "on" ]
       },
       "LabPlatformViewsBlocked" : {
         "properties" : {
@@ -61703,6 +61848,29 @@
           }
         },
         "required" : [ "code", "title" ]
+      },
+      "OtherClinicsOtherClinic" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "address" : {
+            "type" : "string"
+          },
+          "city" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          },
+          "whatsapp" : {
+            "type" : "string"
+          },
+          "instagram" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "address", "name" ]
       },
       "ClinicPageControllerDefaults" : {
         "properties" : {

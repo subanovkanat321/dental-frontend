@@ -316,7 +316,7 @@ export function clinicWaLink(whatsapp: string | null | undefined, name: string, 
   if (!whatsapp) return null
   // Сообщение читает администратор клиники — с English страницы пишем по-русски
   const lang = page === 'en' ? 'ru' : page
-  const text = lang === 'ru' ? `Здравствуйте, ${name}! Хочу записаться на приём` : `Саламатсызбы, ${name}! Кабыл алууга жазылгым келет`
+  const text = lang === 'ru' ? `Здравствуйте, ${name}! Пишу с tish.kg. Хочу записаться на приём` : `Саламатсызбы, ${name}! tish.kg сайтынан жазып жатам. Кабыл алууга жазылгым келет`
   return waLink(whatsapp, text)
 }
 

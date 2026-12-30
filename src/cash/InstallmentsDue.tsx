@@ -11,6 +11,7 @@ import { ContactMenu } from '../schedule/ContactMenu'
 import { talkItems, type ContactItem } from '../schedule/contactItems'
 import { dueWhen, installmentText } from './installmentText'
 import { INSTALLMENTS_DUE_KEY, useInstallmentsDue } from './installmentsDueQuery'
+import '../switch.css'
 import './installmentsDue.css'
 
 type Me = Schemas['BookingViewsMe']

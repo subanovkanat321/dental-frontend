@@ -27,7 +27,7 @@ test('полоски звёзд, короткое имя врача, WhatsApp к
   expect(starCounts([{ rating: 5 }, { rating: 5 }, { rating: 4 }])).toEqual([
     { stars: 5, count: 2 }, { stars: 4, count: 1 }, { stars: 3, count: 0 }, { stars: 2, count: 0 }, { stars: 1, count: 0 }])
   expect(doctorShort('Айгерим Тестова Бакытовна')).toBe('Айгерим Т.')
-  expect(decodeURIComponent(clinicWaLink('996700000111', 'Улыбка Тест')!)).toBe('https://wa.me/996700000111?text=Здравствуйте, Улыбка Тест! Хочу записаться на приём')
+  expect(decodeURIComponent(clinicWaLink('996700000111', 'Улыбка Тест')!)).toBe('https://wa.me/996700000111?text=Здравствуйте, Улыбка Тест! Пишу с tish.kg. Хочу записаться на приём')
   expect(clinicWaLink(null, 'Улыбка Тест')).toBeNull()
 })
 

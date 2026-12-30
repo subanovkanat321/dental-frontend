@@ -53,6 +53,9 @@ export const server = setupServer(
   http.get('*/api/platform/clinics/activity', () => HttpResponse.json([] satisfies Schemas['ClinicActivityControllerClinicDays'][])),
   // Каталог и «Свободно сегодня» (сайт /clinics и «Найти врача» в Mini App): по умолчанию пусто
   http.get('*/web/clinics', () => HttpResponse.json([] satisfies Schemas['DirectoryControllerClinic'][])),
+  // «Другие стоматологии» (V595): показ включает владелец — по умолчанию пусто
+  http.get('*/api/platform/outreach/catalog', () => HttpResponse.json({ on: false, shown: 0, noAddress: 0, inTish: 0, hidden: 0 } satisfies Schemas['OtherClinicsState'])),
+  http.get('*/web/clinics/others', () => HttpResponse.json([] satisfies Schemas['OtherClinicsOtherClinic'][])),
   http.get('*/web/free-today', () => HttpResponse.json([] satisfies Schemas['FreeTodayWindow'][])),
   http.get('*/web/prices', () => HttpResponse.json([] satisfies Schemas['PricePagesTopic'][])),
   // «Опишите, что беспокоит» (подбор клиники): ИИ по умолчанию выключен — работают только правила lib/concern.ts

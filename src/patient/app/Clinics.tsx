@@ -92,7 +92,7 @@ function Contacts({ t, phones, whatsapp, telegram, map, other }: {
   return (
     <div className="pa-actions">
       {list.map((p) => <PaAction key={p.tel} icon="phone" href={p.tel} label={`${t('paCall')} ${p.show}`}><span className="num">{p.show}</span></PaAction>)}
-      {whatsapp && <PaAction icon="whatsapp" href={waLink(whatsapp)}>WhatsApp</PaAction>}
+      {whatsapp && <PaAction icon="whatsapp" href={waLink(whatsapp, t('paWaHello'))}>WhatsApp</PaAction>}
       {telegram && <PaAction icon="send" href={`https://t.me/${telegram.replace(/^@/, '')}`}>Telegram</PaAction>}
       {map && <PaAction icon="pin" onClick={() => openLink(map)}>{t('route')}</PaAction>}
     </div>
