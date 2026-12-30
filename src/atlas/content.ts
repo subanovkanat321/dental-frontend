@@ -320,7 +320,7 @@ const UI_RU = {
   fullscreen: 'На весь экран',
   exitFullscreen: 'Выйти из полноэкранного',
   replay: 'Повторить',
-  roots: 'Корни, кость и нерв',
+  roots: 'Корни, каналы и нерв',
   // Телефон: компактный переключатель рядом с «Зуб по номеру»
   rootsShort: 'Корни и нерв',
   pickTooth: 'Зуб по номеру',
@@ -374,7 +374,7 @@ export const UI: Record<Lang, Record<keyof typeof UI_RU, string>> = {
     fullscreen: 'Толук экран',
     exitFullscreen: 'Толук экрандан чыгуу',
     replay: 'Кайталоо',
-    roots: 'Тамыр, сөөк жана нерв',
+    roots: 'Тамыр, канал жана нерв',
     rootsShort: 'Тамыр жана нерв',
     pickTooth: 'Номери боюнча',
     more: 'дагы',

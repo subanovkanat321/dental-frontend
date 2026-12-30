@@ -86,7 +86,7 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
   const labels = useMemo((): ShownLabel[] => (view === 'braces' && orthoId === 'movement'
     // «Как двигается зуб»: выноски-подписи; точки ставит сама сцена (зуб и кость движутся), здесь — центр зуба для подгонки кадра
     ? MOVE_CALLOUTS[lang].map((n, i) => ({ key: `move-${i}`, n, at: [0, 0, 0] as const }))
-    : atlasLabels(view, mode, fdi, wisdom, lang, roots, archId, anatomy, stage)), [view, orthoId, mode, fdi, wisdom, lang, roots, archId, anatomy, stage])
+    : atlasLabels(view, mode, fdi, wisdom, lang, roots, archId, anatomy, stage, anatomy)), [view, orthoId, mode, fdi, wisdom, lang, roots, archId, anatomy, stage])
 
   // Движок: создаём один раз (three.js — динамическим import), убираем при закрытии (dispose)
   useEffect(() => {

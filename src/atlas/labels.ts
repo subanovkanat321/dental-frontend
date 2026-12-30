@@ -15,6 +15,9 @@ export interface ShownLabel {
   at: readonly [number, number, number]
 }
 
+/** Точка нерва на ровной челюсти: под молярами слева (evenNerve; совпадение держит evenRoots.test.ts). */
+export const EVEN_NERVE = [2.79, -3.34, -4.95] as const
+
 /** Короткие подписи меток кости и нерва (на кнопке-метке). */
 const SHORT: Record<'jawbone' | 'nerve' | 'sinus' | 'bone' | 'gum', Record<Lang, string>> = {
   jawbone: { ru: 'кость', ky: 'сөөк' },
@@ -28,7 +31,7 @@ const SHORT: Record<'jawbone' | 'nerve' | 'sinus' | 'bone' | 'gum', Record<Lang,
  * Метки текущего вида: на разрезе — части по номерам, на челюсти — номер зуба (и с «Корни и нерв» — нерв,
  * кость, пазуха; номер зуба всегда первый), у мудрости — 38, 47, кость, десна и нерв.
  */
-export function atlasLabels(view: AtlasView, mode: AtlasMode, fdi: number | null, wisdom: WisdomPosition, lang: Lang, roots = false, arch: ArchId = 'all4-lower', anatomy = true, stage = 1): ShownLabel[] {
+export function atlasLabels(view: AtlasView, mode: AtlasMode, fdi: number | null, wisdom: WisdomPosition, lang: Lang, roots = false, arch: ArchId = 'all4-lower', anatomy = true, stage = 1, even = false): ShownLabel[] {
   if (view === 'braces') return []
   if (view === 'arch') {
     // «Импланты»: что обходят импланты — нерв у выхода из кости (снизу) или пазуха (сверху), слева у пациента
@@ -43,7 +46,9 @@ export function atlasLabels(view: AtlasView, mode: AtlasMode, fdi: number | null
   if (view === 'tooth') return numberedLabels(mode, stage).map((l) => ({ key: `${mode}-${l.part}`, n: l.n, part: l.part, at: l.at }))
   if (view === 'jaw') {
     const out: ShownLabel[] = fdi != null && fdiToIndex(fdi) != null ? [{ key: `fdi-${fdi}`, n: fdi, title: toothTitle(fdi, lang), at: (anatomy ? realToothTip : toothTip)(fdi) }] : []
-    if (roots) {
+    // Ровная челюсть «Для пациента»: кости и пазух в ней нет — подписан только нерв
+    if (roots && even) out.push({ key: 'jnerve', n: SHORT.nerve[lang], part: 'nerve', at: EVEN_NERVE })
+    else if (roots) {
       const a = anatomy ? realJawAnchors() : jawBoneAnchors()
       for (const part of ['nerve', 'jawbone', 'sinus'] as const) out.push({ key: `j${part}`, n: SHORT[part][lang], part, at: a[part] })
     }

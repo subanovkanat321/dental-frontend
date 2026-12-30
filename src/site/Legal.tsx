@@ -47,7 +47,7 @@ export function LegalLinks({ lang = 'ru' }: { lang?: Lang }) {
 }
 
 /** Страница-документ: заголовок, пометка-черновик для владельца, оглавление, разделы. */
-export function LegalPage({ docs, draft = true, children }: { docs: Record<Lang, LegalDoc>; draft?: boolean; children?: (lang: Lang) => ReactNode }) {
+export function LegalPage({ docs, draft = false, children }: { docs: Record<Lang, LegalDoc>; draft?: boolean; children?: (lang: Lang) => ReactNode }) {
   const [lang, setLang] = useLegalLang()
   const doc = docs[lang]
   const t = UI[lang]
@@ -63,7 +63,7 @@ export function LegalPage({ docs, draft = true, children }: { docs: Record<Lang,
       </div>
       <h1>{doc.title}</h1>
       <p className="hint legal-updated">{t.updated}</p>
-      {/* Пометка владельцу: пока текст не проверен юристом. Убрать вместе с «[заполнит владелец]» в content.ts */}
+      {/* Пометка владельцу — только для новых непроверенных текстов: посетителям «черновик» показывать незачем (2026-12-30) */}
       {draft && <aside className="legal-draft" role="note">⚖️ {t.draft}</aside>}
       <p className="legal-lead">{doc.lead}</p>
       {children?.(lang)}

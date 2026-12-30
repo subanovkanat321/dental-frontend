@@ -9,15 +9,17 @@ beforeEach(() => {
   window.history.replaceState(null, '', '/privacy')
 })
 
-test('/privacy: оглавление, все разделы, честный список сервисов, пометка-черновик и подсвеченные места для реквизитов', async () => {
+test('/privacy: оглавление, все разделы, честный список сервисов, без «черновика» и незаполненных мест', async () => {
   const { container } = render(<Privacy />)
   expect(screen.getByRole('heading', { level: 1, name: 'Политика конфиденциальности Tish' })).toBeInTheDocument()
   const toc = screen.getByRole('navigation', { name: 'Содержание' })
   expect(within(toc).getAllByRole('link')).toHaveLength(PRIVACY.ru.sections.length)
   for (const s of PRIVACY.ru.sections) expect(screen.getByRole('heading', { level: 2, name: s.title })).toBeInTheDocument()
-  // Владельцу видно, что текст ещё проверяет юрист, и что не заполнено
-  expect(screen.getByRole('note')).toHaveTextContent('юрист')
-  expect(container.querySelectorAll('mark.legal-todo').length).toBeGreaterThan(0)
+  // Посетитель не видит ни «черновика», ни «[заполнит владелец …]» — ни на русском, ни на кыргызском
+  expect(screen.queryByRole('note')).toBeNull()
+  expect(container.querySelectorAll('mark.legal-todo')).toHaveLength(0)
+  expect(JSON.stringify([PRIVACY, TERMS])).not.toContain('заполнит владелец')
+  expect(document.body.textContent).toContain('Удалить мои данные')
   expect(document.body.textContent).toContain('tish.kg.app@gmail.com')
   // То, что правда в коде: SMS нет, в push FCM нет данных пациента, ИИ и WhatsApp — по выбору клиники
   const text = document.body.textContent ?? ''

@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { ALL_FDI, fdiToIndex, indexToFdi, isUpper } from '../fdi'
 import { anteriorShift, BITE_POSES, ease, HINGE, lerpPose, lowerMotion, lowerPoint, poseOf, upperSideShift, type BiteType, type JawPose } from '../geometry/bite'
 import { primaryMatrix, primaryShape, primaryTooth, REAL_JAW_NERVE, REAL_JAW_SINUS, realTooth, type RealMesh } from '../geometry/realJaw'
-import { evenEnamel, evenGum, evenGumMaterial, evenTooth, evenToothGeometry } from './evenParts'
+import { canalLines, evenEnamel, evenGum, evenGumMaterial, evenNerve, evenTooth, evenToothGeometry } from './evenParts'
 import type { Materials } from './materials'
 import { cropBy, realGeometry, realToothGeometry, taperedTube, whiten } from './realParts'
 import { cloneSurface } from './surface'
@@ -30,8 +30,8 @@ export interface JawPaint {
  * местах (модель scripts/jaw-real.mjs), «восьмёрки» — копии «семёрок». Тот же интерфейс, что у процедурной сцены
  * (jawScene.ts): смыкание и виды прикуса двигают нижнюю челюсть вокруг суставов и выдвигают передние зубы.
  *
- * «Корни, кость и нерв»: кость почти прозрачная, зубы полупрозрачные, внутри красные каналы корней, нерв в канале нижней
- * челюсти и пазухи. Обычный вид «Для пациента» — ровная челюсть с розовой десной (even), см. {@link createJawViews}.
+ * even — «Для пациента»: ровные зубы в розовой десне, а «Корни, каналы и нерв» — та же челюсть насквозь: прозрачная десна, корни, каналы
+ * и нерв. Настоящий череп с костью и пазухами там был, но смотрелся мешаниной (владелец, 2026-12-30: «вот такое не пойдёт»).
  *
  * clean — вид для сайта, на светлом фоне (владелец, 2026-12-25: «не очень смотрится»). Там «КТ» выходила мешаниной: сквозь
  * прозрачные зубы и кость просвечивали все слои сразу. Поэтому зубы — целые и белые, без красных каналов; у кости видна
@@ -61,6 +61,8 @@ export function createRealJawScene(m: Materials, meshes: Map<string, RealMesh>, 
   /** Тело зуба внутри места: у молочного — матрица молочного зуба (меньше, у моляров ещё и форма «шестёрки»). */
   const bodies: THREE.Group[] = []
   const tubeGeos: THREE.BufferGeometry[][] = []
+  /** Ровная челюсть: зубы с корнями целиком — для «Корни, каналы и нерв». */
+  const wholeGeo: THREE.BufferGeometry[] = []
   for (const fdi of ALL_FDI) {
     const t = toothOf(fdi)
     if (!t) continue
@@ -78,9 +80,16 @@ export function createRealJawScene(m: Materials, meshes: Map<string, RealMesh>, 
     body.add(mesh)
     group.add(body)
     bodies[fdiToIndex(fdi)!] = body
-    for (const line of t.canals) {
+    let lines = t.canals.map((line) => line.map((p) => new THREE.Vector3(...p)))
+    if (even) {
+      const whole = evenToothGeometry(fdi, meshes, true)!
+      geos.push(whole)
+      wholeGeo[fdiToIndex(fdi)!] = whole
+      lines = canalLines(whole.getAttribute('position').array, t.neck, isUpper(fdi) ? -1 : 1, t.rootLen, t.crownH)
+    }
+    for (const line of lines) {
       if (line.length < 2) continue
-      const curve = new THREE.CatmullRomCurve3(line.map((p) => new THREE.Vector3(...p)), false, 'centripetal')
+      const curve = new THREE.CatmullRomCurve3(line, false, 'centripetal')
       const tube = new THREE.Mesh(taperedTube(curve, 0.055, 0.022), canalMat)
       geos.push(tube.geometry)
       tube.visible = false
@@ -161,8 +170,7 @@ export function createRealJawScene(m: Materials, meshes: Map<string, RealMesh>, 
   }
   const canalMatOuter = clean ? new THREE.MeshStandardMaterial({ color: '#f0566a', emissive: '#d8324a', emissiveIntensity: 0.35, roughness: 0.4 }) : m.canal
   const inner: THREE.Mesh[] = []
-  for (const side of even ? [] : [REAL_JAW_NERVE.left, REAL_JAW_NERVE.right]) {
-    const all = side.map((p) => new THREE.Vector3(p[0], p[1], p[2]))
+  for (const all of even ? [evenNerve('left'), evenNerve('right')] : [REAL_JAW_NERVE.left, REAL_JAW_NERVE.right].map((side) => side.map((p) => new THREE.Vector3(p[0], p[1], p[2])))) {
     const pts = clean ? insideBone(all, mandible) : all
     const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal')
     // Нерв длиннее канала: выходит из подбородочного отверстия к губе
@@ -195,15 +203,15 @@ export function createRealJawScene(m: Materials, meshes: Map<string, RealMesh>, 
   // Кадр «вид целиком» — по зубам и костям: пазухи выше обрезанной кости и хвост нерва раздували его, и с галочкой
   // «Корни, кость и нерв» челюсть становилась мельче (владелец, 2026-12-16)
   for (const o of [...inner, ...canals]) o.userData.noFit = true
-  // Десну не нажимают: под «Корнями» — кость, у обычного вида подписи только у зубов
-  const pickable = even ? [] : [maxilla, mandible, ...inner]
+  // Десну не нажимают: про неё рассказывает «Зуб в разрезе»
+  const pickable = even ? inner : [maxilla, mandible, ...inner]
 
   /** Вид: обычный — кость плотнее, зубы целые; «КТ» — всё прозрачнее, внутри каналы, нерв, пазухи. */
   const look = (ct: boolean) => {
     // Цвет — слоновая кость, как у «Имплантов»; синяя и сиреневая «как на КТ» на светлом фоне смотрелась чужой (2026-12-30)
     for (const mat of clean || even ? [] : [m.jawBone, m.jawBoneUpper]) {
-      mat.color.set('#fff3dc')
-      mat.emissive.set('#e9d5ad')
+      mat.color.set('#f3d9a8')
+      mat.emissive.set('#d9b778')
       mat.roughness = 0.7
       mat.transparent = true
       mat.depthWrite = false
@@ -213,6 +221,12 @@ export function createRealJawScene(m: Materials, meshes: Map<string, RealMesh>, 
     }
     for (const mat of [toothMat, ...paintMats.values(), ...(selMat ? [selMat] : [])]) glass(mat, ct && !clean)
     for (const o of inner) o.visible = ct
+    if (gumMat) {
+      gumMat.transparent = ct
+      gumMat.depthWrite = !ct
+      gumMat.opacity = ct ? 0.2 : 1
+      gumMat.needsUpdate = true
+    }
     paintTeeth()
   }
   /** Зуб в КТ — полупрозрачный и не пишет глубину: красные каналы рисуются поверх эмали изнутри зуба, ярко. */
@@ -272,7 +286,7 @@ export function createRealJawScene(m: Materials, meshes: Map<string, RealMesh>, 
       if (kid) body.matrix.copy(primary[i]!.matrix)
       else body.matrix.identity()
       body.matrixWorldNeedsUpdate = true
-      mesh.geometry = kid ? primary[i]!.geo : ownGeo[i]!
+      mesh.geometry = kid ? primary[i]!.geo : (roots && wholeGeo[i]) || ownGeo[i]!
       for (const c of [...(canalsOf[i] ?? []), ...(primary[i]?.canals ?? [])]) c.visible = false
       let mat = matOf(fdi)
       if (i === selected) {
@@ -354,7 +368,7 @@ export function createRealJawScene(m: Materials, meshes: Map<string, RealMesh>, 
   return {
     root,
     teeth,
-    pickable: () => (roots || even ? pickable : [maxilla, mandible]),
+    pickable: () => (roots ? pickable : even ? [] : [maxilla, mandible]),
     select(fdi: number | null) {
       selected = fdi == null ? null : fdiToIndex(fdi)
       paintTeeth()
@@ -481,38 +495,3 @@ function cleanBone(color: string, edge: string, fade?: [number, number]): THREE.
 }
 
 export type RealJawScene = ReturnType<typeof createRealJawScene>
-
-/**
- * «Челюсть» в «Для пациента»: обычный вид — ровные белые зубы в розовой десне, «Корни, кость и нерв» — настоящая анатомия. Обе сцены живут
- * вместе и двигаются одинаково, видна одна: ход нерва и корней нарисованной десне не приписываем.
- */
-export function createJawViews(m: Materials, real: Map<string, RealMesh>, even: Map<string, RealMesh>): RealJawScene {
-  const outside = createRealJawScene(m, even, { even: true }), inside = createRealJawScene(m, real)
-  const both = [outside, inside]
-  const root = new THREE.Group()
-  root.add(outside.root, inside.root)
-  let now = outside
-  const show = (on: boolean) => {
-    now = on ? inside : outside
-    outside.root.visible = !on
-    inside.root.visible = on
-  }
-  show(false)
-  return {
-    root,
-    get teeth() { return now.teeth },
-    pickable: () => now.pickable(),
-    select(fdi) { for (const s of both) s.select(fdi) },
-    setJaws(jaws) { for (const s of both) s.setJaws(jaws) },
-    setChart(chart) { for (const s of both) s.setChart(chart) },
-    setRoots(on) { inside.setRoots(on); show(on) },
-    setBite(bite, time, animate) { for (const s of both) s.setBite(bite, time, animate) },
-    setClosed(closed, time, animate) { for (const s of both) s.setClosed(closed, time, animate) },
-    moving: (time) => now.moving(time),
-    labelPoint: (fdi) => now.labelPoint(fdi),
-    livePoint: (at) => now.livePoint(at),
-    withFitPose: (fn) => now.withFitPose(fn),
-    update(time) { for (const s of both) s.update(time) },
-    dispose() { for (const s of both) s.dispose() },
-  }
-}

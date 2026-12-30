@@ -19,7 +19,7 @@ import { createJawScene, createWisdomScene, type JawScene, type WisdomScene } fr
 import { createBracesScene, type BracesScene } from './bracesScene'
 import { createMovementScene, type MovementScene } from './movementScene'
 import { createRealBracesScene, type RealBracesScene } from './realBracesScene'
-import { createJawViews, createRealJawScene, type JawPaint, type RealJawScene } from './realJawScene'
+import { createRealJawScene, type JawPaint, type RealJawScene } from './realJawScene'
 import { createRealWisdomScene, type RealWisdomScene } from './realWisdomScene'
 import { createMaterials, type Materials } from './materials'
 import { createPost } from './post'
@@ -585,12 +585,12 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
       // Ровная челюсть с десной — «Челюсть» и «Брекеты»; витрине сайта нужна прозрачная кость, там только настоящая
       const wantEven = realView && !opts.showcase && (v === 'jaw' || (v === 'braces' && !wantMovement))
       const [real, even] = await Promise.all([
-        (realView || wantMovement) && !(wantEven && v === 'braces') ? loadRealJaw() : null, wantEven ? loadEvenJaw() : null])
+        (realView || wantMovement) && !wantEven ? loadRealJaw() : null, wantEven ? loadEvenJaw() : null])
       const g = (realView && v !== 'arch') || wantMovement ? null : await shapes()
       if (disposed) return
-      if (v === 'jaw' && !jaw && (real || g)) {
-        if (real) {
-          const rj = even ? createJawViews(materials, real, even) : createRealJawScene(materials, real, { clean: opts.showcase })
+      if (v === 'jaw' && !jaw && (even || real || g)) {
+        if (even || real) {
+          const rj = createRealJawScene(materials, (even ?? real)!, { clean: opts.showcase, even: Boolean(even) })
           rj.setChart(chart)
           rj.setJaws(jawLook?.jaw ?? 'both')
           jaw = rj

@@ -132,10 +132,13 @@ export function createRealBracesScene(meshes: Map<string, RealMesh>) {
     teeth.push(tooth)
   }
 
+  // Десна едет за сдвинутым зубом: иначе у скученных корень торчит из неё
+  const gums: (() => void)[] = []
   for (const upper of [true, false]) {
     const gum = new THREE.Mesh(keep(evenGum(upper, meshes)), gumMat)
     gum.receiveShadow = true
     ;(upper ? root : lowerJaw).add(gum)
+    gums.push(followTeeth(gum.geometry, teeth.filter((t) => isUpper(t.fdi) === upper).map((t) => ({ neck: t.frame.neck, body: t.pose }))))
   }
 
   // Дуги (верх и низ) и ретейнер — трубки, перестраиваются по месту замочков
@@ -175,6 +178,7 @@ export function createRealBracesScene(meshes: Map<string, RealMesh>) {
       t.pose.position.copy(neck).addScaledVector(out, p.dn).addScaledVector(along, p.dt).addScaledVector(axis, p.dy)
       t.pose.quaternion.copy(q.setFromAxisAngle(axis, (p.rot * Math.PI) / 180))
     }
+    for (const move of gums) move()
   }
 
   return {
@@ -270,3 +274,32 @@ export function createRealBracesScene(meshes: Map<string, RealMesh>) {
   }
 }
 export type RealBracesScene = ReturnType<typeof createRealBracesScene>
+
+/**
+ * Десна тянется за зубами: у каждой точки — доли ближних зубов (по расстоянию от шейки вдоль дуги), глубже к краю модели сдвиг гаснет.
+ * Возвращает «пересчитать по нынешним местам зубов».
+ */
+export function followTeeth(geo: THREE.BufferGeometry, teeth: { neck: THREE.Vector3; body: THREE.Object3D }[]): () => void {
+  const pos = geo.getAttribute('position') as THREE.BufferAttribute, rest = Float32Array.from(pos.array)
+  const pulls: { i: number; tooth: number; k: number }[] = []
+  for (let i = 0; i < pos.count; i++) {
+    const near = teeth.map((t, tooth) => {
+      const dx = rest[i * 3]! - t.neck.x, dz = rest[i * 3 + 2]! - t.neck.z
+      return { i, tooth, k: Math.exp(-(dx * dx + dz * dz) / 0.18), deep: Math.abs(rest[i * 3 + 1]! - t.neck.y) }
+    }).filter((n) => n.k > 0.02)
+    const sum = Math.max(0.6, near.reduce((a, n) => a + n.k, 0))
+    for (const n of near) pulls.push({ i, tooth: n.tooth, k: (n.k / sum) * Math.max(0, 1 - n.deep / 1.6) })
+  }
+  return () => {
+    const out = pos.array as Float32Array
+    out.set(rest)
+    for (const { i, tooth, k } of pulls) {
+      const { neck, body } = teeth[tooth]!
+      out[i * 3]! += (body.position.x - neck.x) * k
+      out[i * 3 + 1]! += (body.position.y - neck.y) * k
+      out[i * 3 + 2]! += (body.position.z - neck.z) * k
+    }
+    pos.needsUpdate = true
+    geo.computeVertexNormals()
+  }
+}
