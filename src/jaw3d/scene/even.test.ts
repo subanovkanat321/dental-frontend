@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { abutmentBody, implantBody } from '../../tooth3d/implantParts'
+import { abutmentOuter, implantBody } from '../../tooth3d/implantParts'
 import { EVEN_TEETH } from './even.gen'
 
 describe('Ровная челюсть «Зубов в 3D»', () => {
@@ -29,12 +29,21 @@ describe('Ровная челюсть «Зубов в 3D»', () => {
     for (const t of row(4)) expect(t.neck[1]).toBeLessThan(0)
   })
 
+  it('тело импланта — лицом наружу', () => {
+    const g = implantBody(1.2, 0.24), pos = g.getAttribute('position'), normal = g.getAttribute('normal')
+    let out = 0
+    for (let i = 0; i < pos.count; i++) if (pos.getX(i) * normal.getX(i) + pos.getZ(i) * normal.getZ(i) > 0) out++
+    expect(out / pos.count).toBeGreaterThan(0.9)
+  })
+
   it('имплант — вниз от шейки, абатмент — вверх', () => {
-    const body = implantBody(1.2, 0.24), top = abutmentBody(0.5, 0.24)
+    const body = implantBody(1.2, 0.24), top = abutmentOuter(0.5, 0.24, 0.02)
     body.computeBoundingBox()
     top.computeBoundingBox()
     expect(body.boundingBox!.min.y).toBeCloseTo(-1.2)
     expect(body.boundingBox!.max.y).toBeCloseTo(0)
-    expect(top.boundingBox!.min.y).toBeGreaterThan(0)
+    // Ножка абатмента уходит в имплант на 0.02 — остальное над шейкой
+    expect(top.boundingBox!.min.y).toBeCloseTo(-0.02)
+    expect(top.boundingBox!.max.y).toBeGreaterThan(0.4)
   })
 })

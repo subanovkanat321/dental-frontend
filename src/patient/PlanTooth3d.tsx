@@ -1,14 +1,14 @@
 import type { BigToothLook, StoryStep } from '../medical/bigToothText'
 import { ToothStage } from '../medical/ToothStage'
-import type { T } from './i18n'
+import type { Lang, T } from './i18n'
 
 /**
  * «Как будем лечить» у зуба плана пациента (2026-12-17): светлая «студийная» сцена с 3D-зубом «каким станет» и рассказом по шагам —
  * тот же {@link ToothStage}, что у врача, но подписи на языке пациента (ru/ky). Отдельный модуль — lazy-чанк вместе с
  * общим кодом сцены: кто не открыл 3D, его не скачивает. С `past` — «Как это было» в «Моих зубах».
  */
-export default function PlanTooth3d({ n, look, steps, t, past = false }: {
-  n: number; look: BigToothLook; steps: StoryStep[]; t: T
+export default function PlanTooth3d({ n, look, steps, t, lang, past = false }: {
+  n: number; look: BigToothLook; steps: StoryStep[]; t: T; lang: Lang
   /** «Как это было» (2026-12-17, «Мои зубы»): рассказ в прошедшем времени — что делали с зубом; look — зуб сейчас */
   past?: boolean
 }) {
@@ -18,6 +18,7 @@ export default function PlanTooth3d({ n, look, steps, t, past = false }: {
       <ToothStage number={n} look={look} invite={t(`${k}Invite`)}
         story={steps.map((step) => ({ step, text: t(`${k}_${step}`) }))}
         labels={{
+          lang,
           play: t(`${k}Play`), stop: t('plan3dStop'), again: t('plan3dAgain'), done: t(`${k}Done`),
           hint: t('plan3dHint'), loading: t('plan3dLoading'),
           whole: t('plan3dWhole'), cut: t('plan3dCut'), view: t('plan3dView'), built: t('plan3dBuilt'), apart: t('plan3dApart'), of: (k, total) => t('plan3dOf', { n: k, total }),

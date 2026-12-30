@@ -128,3 +128,19 @@
   .big-tooth-callout { animation: big-tooth-callout-in .35s cubic-bezier(.2, .8, .2, 1) backwards; }
 }
 @keyframes big-tooth-callout-in { from { opacity: 0; transform: translateY(8px) scale(.96); } }
+
+/* Имплант «По частям» (2026-12-30): сцена, что происходит, ход сборки, разрез и форма */
+.implant-kit { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 10px; width: min(100%, 760px); margin: 0 auto; }
+.implant-kit > .tooth3d { width: 100%; height: min(54vh, 520px); }
+.implant-kit-stage { margin: 0; color: var(--stage-ink); font-size: 1.05rem; font-weight: 600; text-align: center; text-wrap: balance; }
+.implant-kit-play { display: flex; align-items: center; gap: 14px; width: min(100%, 520px); }
+.implant-kit-play .big-tooth-play { min-width: 9.5em; padding: 0 16px; }
+.implant-kit-play input { flex: 1; min-width: 0; height: 44px; margin: 0; accent-color: #0E7C72; cursor: pointer; }
+.implant-kit-kinds { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.implant-kit-kinds button { min-height: 44px; padding: 0 14px; border: 1px solid rgba(23, 48, 45, .16); border-radius: 999px; background: rgba(255, 255, 255, .7); color: var(--stage-ink); font: inherit; font-size: .92rem; font-weight: 600; cursor: pointer; }
+.implant-kit-kinds button[aria-pressed='true'] { border-color: #0E7C72; background: #fff; box-shadow: inset 0 0 0 1px #0E7C72; }
+.implant-kit-kinds button:focus-visible { outline: 2px solid var(--stage-ink); outline-offset: 2px; }
+/* Слева внизу: справа — подписи коронки и импланта, слева сверху — винта и абатмента */
+.implant-kit-dial { position: absolute; bottom: 8px; left: 8px; display: grid; justify-items: center; gap: 4px; margin: 0; pointer-events: none; }
+.implant-kit-dial svg { width: clamp(64px, 15vw, 104px); filter: drop-shadow(0 6px 14px rgba(23, 48, 45, .18)); }
+.implant-kit-dial figcaption { max-width: 8.5em; color: var(--stage-soft); font-size: .78rem; line-height: 1.2; text-align: center; } .implant-kit-dial b { color: var(--stage-ink); font-variant-numeric: tabular-nums; }

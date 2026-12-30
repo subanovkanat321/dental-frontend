@@ -11268,6 +11268,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/web/l/report/techs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["tech_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/web/l/report/clinics/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["clinic_4"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/web/l/report.xlsx": {
         parameters: {
             query?: never;
@@ -14475,7 +14507,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["clinic_4"];
+        get: operations["clinic_5"];
         put?: never;
         post?: never;
         delete?: never;
@@ -15179,7 +15211,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["clinic_5"];
+        get: operations["clinic_6"];
         put?: never;
         post?: never;
         delete?: never;
@@ -25200,6 +25232,8 @@ export interface components {
             techs: components["schemas"]["LabTeamViewsTech"][];
         };
         LabReportViewsClinicRow: {
+            /** Format: int64 */
+            id: number;
             name: string;
             tish: boolean;
             /** Format: int32 */
@@ -25210,6 +25244,10 @@ export interface components {
             doneSom: number;
             /** Format: int64 */
             gotSom: number;
+            /** Format: int64 */
+            beforeSom: number;
+            /** Format: int64 */
+            profitSom?: number;
         };
         LabReportViewsReport: {
             from: string;
@@ -25221,6 +25259,8 @@ export interface components {
             techs: components["schemas"]["LabReportViewsTechRow"][];
         };
         LabReportViewsTechRow: {
+            /** Format: int64 */
+            id: number;
             name: string;
             /** Format: int32 */
             tasks: number;
@@ -25232,6 +25272,8 @@ export interface components {
             inTime: number;
             /** Format: int32 */
             days: number;
+            /** Format: int64 */
+            beforeSom: number;
         };
         LabReportViewsTotal: {
             /** Format: int32 */
@@ -25252,6 +25294,40 @@ export interface components {
             units: number;
             /** Format: int64 */
             som: number;
+            /** Format: int64 */
+            beforeSom: number;
+        };
+        LabReportViewsTechDetail: {
+            works: components["schemas"]["LabReportViewsTechWork"][];
+        };
+        LabReportViewsTechWork: {
+            name: string;
+            /** Format: int32 */
+            tasks: number;
+            /** Format: int64 */
+            units: number;
+            /** Format: int64 */
+            som: number;
+        };
+        LabReportViewsClinicDetail: {
+            works: components["schemas"]["LabReportViewsWorkRow"][];
+            orders: components["schemas"]["LabReportViewsOrderRow"][];
+        };
+        LabReportViewsOrderRow: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int64 */
+            labId?: number;
+            /** Format: int32 */
+            number: number;
+            /** Format: date */
+            on: string;
+            text: string;
+            /** Format: int32 */
+            som?: number;
+            /** Format: int32 */
+            paidSom?: number;
+            rework: boolean;
         };
         LabClientViewsMoney: {
             /** Format: int64 */
@@ -52951,6 +53027,57 @@ export interface operations {
             };
         };
     };
+    tech_1: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabReportViewsTechDetail"];
+                };
+            };
+        };
+    };
+    clinic_4: {
+        parameters: {
+            query?: {
+                tish?: boolean;
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabReportViewsClinicDetail"];
+                };
+            };
+        };
+    };
     xlsx: {
         parameters: {
             query?: {
@@ -57431,7 +57558,7 @@ export interface operations {
             };
         };
     };
-    clinic_4: {
+    clinic_5: {
         parameters: {
             query: {
                 month: string;
@@ -58378,7 +58505,7 @@ export interface operations {
             };
         };
     };
-    clinic_5: {
+    clinic_6: {
         parameters: {
             query?: never;
             header?: never;

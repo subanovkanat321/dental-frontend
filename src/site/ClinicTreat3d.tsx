@@ -168,7 +168,7 @@ export function ClinicTreat3d({ d, code, lang, onBook }: { d: ClinicPage; code: 
           {near && (
             <ToothStage key={cur.id} number={36} look={cur.look} invite={t.invite} autoPlay
               story={cur.steps.map((step) => ({ step, text: t.story[step] }))}
-              labels={{ ...t.ui, done: t.done, parts: t.parts }} />
+              labels={{ ...t.ui, done: t.done, parts: t.parts, lang }} />
           )}
         </div>
       </div>

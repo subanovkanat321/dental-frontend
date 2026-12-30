@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 
-import { abutmentBody, implantBody, retainingScrew } from './implantParts'
+import { abutmentOuter, implantBody } from './implantParts'
 import { cropCrown, realToothFrame, realToothGeometry, taperedTube } from '../atlas/engine/realParts'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 
@@ -73,9 +73,9 @@ function spotCentre(s: Surface, b: CrownBox): THREE.Vector3 {
   }
 }
 
-interface CrownBox { cx: number; cz: number; hw: number; hd: number; top: number }
+export interface CrownBox { cx: number; cz: number; hw: number; hd: number; top: number }
 
-function crownBox(geo: THREE.BufferGeometry): CrownBox {
+export function crownBox(geo: THREE.BufferGeometry): CrownBox {
   const p = geo.getAttribute('position') as THREE.BufferAttribute
   let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, top = 0
   for (let i = 0; i < p.count; i++) {
@@ -127,6 +127,22 @@ function smooth(pts: THREE.Vector3[], passes = 6): THREE.Vector3[] {
   return cur
 }
 
+/** Коронка поверх зуба: та же коронка, чуть больше, край ровный — всё, что ниже шейки, прижато к ней. */
+export function capGeometry(fdi: number, meshes: Map<string, RealMesh>, toLocal: THREE.Matrix4, box: CrownBox): THREE.BufferGeometry {
+  const whole = realToothGeometry(fdi, meshes)!
+  const cap = cropCrown(whole, fdi, -0.3)
+  whole.dispose()
+  bakeMatrix(cap, toLocal)
+  const cp = cap.getAttribute('position')
+  for (let i = 0; i < cp.count; i++) if (cp.getY(i) < -0.02) cp.setY(i, -0.02)
+  cap.translate(-box.cx, 0, -box.cz)
+  cap.scale(1.06, 1.04, 1.06)
+  cap.translate(box.cx, 0, box.cz)
+  const smoothCap = smoothSurface(cap, 4)
+  cap.dispose()
+  return smoothCap
+}
+
 /** Подписи частей зуба на 3D (2026-12-17, владелец: «обычному человеку чуть понятнее»): тексты — на языке экрана. */
 export interface ToothPartTexts {
   visible: string; crown: string; implantCrown: string; gum: string; root: string; implant: string
@@ -158,8 +174,6 @@ export interface ToothView {
   setSection(on: boolean): void
   /** Сейчас в разрезе (свой выбор или рассказ про нерв и каналы включил его сам) */
   readonly section: boolean
-  /** Имплант «по частям»: коронка, абатмент и винт разъезжаются по вертикали (пружиной); у других зубов — ничего */
-  setExploded(on: boolean): void
   /** Подписи частей зуба каждый кадр (null — убрать подписи). */
   onLabels(cb: ((labels: ToothPartLabel[]) => void) | null, texts?: ToothPartTexts): void
   resize(width: number, height: number): void
@@ -170,7 +184,7 @@ export interface ToothView {
  * Сцена в canvas: зуб крупно, медленно вращается (без вращения, если в системе «уменьшить движение»).
  * meshes — разобранный jaw.glb; по умолчанию скачивается сам.
  */
-export async function createToothView(canvas: HTMLCanvasElement, number: number, look: ToothLook, opts: { still?: boolean; meshes?: Map<string, RealMesh>; section?: boolean; exploded?: boolean } = {}): Promise<ToothView> {
+export async function createToothView(canvas: HTMLCanvasElement, number: number, look: ToothLook, opts: { still?: boolean; meshes?: Map<string, RealMesh>; section?: boolean } = {}): Promise<ToothView> {
   const model = modelOf(number)
   if (!model || !realTooth(model.fdi)) throw new Error('Нет модели зуба')
   const meshes = opts.meshes ?? await loadRealJaw()
@@ -305,29 +319,15 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
   let capMesh: THREE.Mesh | null = null
   let screw: THREE.Mesh | null = null
   let abutment: THREE.Mesh | null = null
-  let pin: THREE.Group | null = null
-  // «По частям»: у каждой части импланта своя подвеска — разъезд не мешает рассказу двигать сами части
-  const capRig = new THREE.Group(), abutRig = new THREE.Group(), screwRig = new THREE.Group(), pinRig = new THREE.Group()
-  root.add(capRig, abutRig, screwRig, pinRig)
   // Коронка (и коронка на импланте): та же коронка зуба, чуть больше, «керамика»
   if (state === 'CROWN' || implant) {
-    const whole = keep(realToothGeometry(model.fdi, meshes)!)
-    const cap = keep(cropCrown(whole, model.fdi, -0.3))
-    bakeMatrix(cap, toLocal)
-    // Край ровный: всё, что ниже шейки, прижимаем к ней — «по частям» коронка не рваная снизу
-    const cp = cap.getAttribute('position')
-    for (let i = 0; i < cp.count; i++) if (cp.getY(i) < -0.02) cp.setY(i, -0.02)
-    cap.translate(-box.cx, 0, -box.cz)
-    cap.scale(1.06, 1.04, 1.06)
-    cap.translate(box.cx, 0, box.cz)
-    const smoothCap = keep(smoothSurface(cap, 4))
-    cap.copy(smoothCap)
+    const cap = keep(capGeometry(model.fdi, meshes, toLocal, box))
     // Коронка — глазурованная керамика: белее и с более ярким бликом, чем эмаль, — видно, где коронка, а где свой зуб
     capMat = own(new THREE.MeshStandardMaterial({ color: COLORS.crown, roughness: 0.3, transparent: true, opacity: 1, side: THREE.DoubleSide, clippingPlanes: cut }))
     porcelain(capMat, { gloss: 1.8, capTop: COLORS.crown })
     capMesh = new THREE.Mesh(cap, capMat)
     capMesh.renderOrder = 7
-    capRig.add(capMesh)
+    root.add(capMesh)
   }
   if (implant) {
     // Титан: металл с отражением «комнаты» (карта окружения ниже)
@@ -335,19 +335,11 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
       color: '#a9b3bc', metalness: 1, roughness: 0.34,
     })))
     screw.position.set(box.cx, 0, box.cz)
-    screwRig.add(screw)
-    // Абатмент — титан потемнее и чуть золотистый: на разобранном виде видно три разные части
+    root.add(screw)
     const r = Math.min(box.hw, box.hd) * 0.42
-    abutment = new THREE.Mesh(keep(abutmentBody(box.top * 0.5, r)), own(new THREE.MeshStandardMaterial({ color: '#d8c59c', metalness: 1, roughness: 0.28 })))
+    abutment = new THREE.Mesh(keep(abutmentOuter(box.top * 0.5, r, 0.02)), own(new THREE.MeshStandardMaterial({ color: '#d8c59c', metalness: 1, roughness: 0.28 })))
     abutment.position.set(box.cx, 0, box.cz)
-    abutRig.add(abutment)
-    // Винт абатмента — синий, как анодированные винты у врача: его видно только «по частям»
-    pin = retainingScrew(box.top * 0.62, r * 0.5)
-    const blue = own(new THREE.MeshStandardMaterial({ color: '#2f6fd6', metalness: 0.85, roughness: 0.3 }))
-    for (const m of pin.children as THREE.Mesh[]) { keep(m.geometry); m.material = blue }
-    pin.position.set(box.cx, box.top * 0.36, box.cz)
-    pin.visible = false
-    pinRig.add(pin)
+    root.add(abutment)
     // Контур «бывшего» корня — еле видно, чтобы было понятно, где стоял зуб
     ghostMat = own(new THREE.MeshBasicMaterial({ color: '#7d93a6', transparent: true, opacity: 0.1, depthWrite: false }))
     root.add(new THREE.Mesh(tooth, ghostMat))
@@ -509,7 +501,7 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
       if (!screw) return
       screw.visible = true
       screw.position.y = t.rootLen * 0.9 * (1 - ease(p))
-      screw.rotation.y = -(1 - ease(p)) * Math.PI * 6
+      screw.rotation.y = (1 - ease(p)) * Math.PI * 6
     },
     // Сначала абатмент на винт, потом коронка сверху
     implantCrown: (p) => {
@@ -578,14 +570,6 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
     }
     // Во время рассказа зуб меняется — подписываем только то, что не меняется (десну)
     const playing = story != null
-    // Имплант по частям: четыре подписи — коронка, винт, абатмент, имплант
-    if (implant && !playing && explodeK > 0.85) {
-      add('top', tx.crown, capRig.position.y + box.top * 0.62, 'right', false, 0.75)
-      add('pin', tx.screw, pinRig.position.y + box.top * 0.36, 'right', false, 0.12)
-      add('abut', tx.abutment, abutRig.position.y + box.top * 0.3, 'left', false, 0.3)
-      add('root', tx.implant, screwRig.position.y + rootBottom, 'right', false, 0.3)
-      return out
-    }
     add('gum', tx.gum, -0.02, 'left', false, 1.25)
     if (playing) return out
     add('top', state === 'CROWN' ? tx.crown : implant ? tx.implantCrown : missing ? null : tx.visible, box.top * 0.62, 'right', false, 0.75)
@@ -626,11 +610,6 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
   const sectionOn = () => !missing && !implant && (sectionPick || storySection)
   // Срез появляется плавно: плоскость «въезжает» от края зуба к середине
   let cutK = sectionOn() ? 1 : 0
-  // «По частям» (имплант): пружина с лёгким перелётом, как в сайте-примере; во время рассказа — собран
-  let explodePick = opts.exploded ?? false
-  const explodeOn = () => implant && explodePick && story == null
-  let explodeK = explodeOn() ? 1 : 0, explodeV = 0
-  const rootY = root.position.y
   const cutFar = Math.max(box.hd, box.hw) * 2.5
   const frame = (now: number) => {
     if (dead) return
@@ -638,22 +617,6 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
     last = now
     const want = sectionOn() ? 1 : 0
     cutK = still ? want : cutK + (want - cutK) * Math.min(1, dt * 4)
-    if (implant) {
-      const goal = explodeOn() ? 1 : 0
-      if (still) { explodeK = goal; explodeV = 0 } else {
-        explodeV += ((goal - explodeK) * 70 - explodeV * 11) * dt
-        explodeK += explodeV * dt
-      }
-      // Коронка — вверх, абатмент — чуть выше шейки, винт — чуть вниз; вся группа опускается, чтобы влезть в кадр
-      capRig.position.y = explodeK * box.top * 1.95
-      abutRig.position.y = explodeK * box.top * 0.32
-      pinRig.position.y = explodeK * box.top * 1.12
-      if (pin) { pin.visible = explodeK > 0.02; pin.rotation.y = (1 - explodeK) * Math.PI * 4 }
-      screwRig.position.y = -explodeK * box.top * 0.1
-      root.position.y = rootY - explodeK * box.top * 1 * model.scale
-      pivot.scale.setScalar(1 - 0.34 * explodeK)
-      if (ghostMat) ghostMat.opacity = 0.1 * (1 - Math.min(1, Math.max(0, explodeK)))
-    }
     const idle = !still && now - lastDrag > 3000
     if (sectionOn()) {
       // В разрезе срез — к зрителю: зуб медленно покачивается, а не крутится (срез не уходит за спину)
@@ -681,7 +644,7 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
     cutPlane.constant = cutK < 0.001 ? 1e6 : box.cz + (1 - cutK) * cutFar
     cutWorld.copy(cutPlane).applyMatrix4(root.matrixWorld)
     // В разрезе розовая дымка десны легла бы полосой поперёк среза — почти убираем
-    gumMat.opacity = 1 - 0.8 * Math.max(cutK, implant ? Math.min(1, Math.max(0, explodeK)) : 0)
+    gumMat.opacity = 1 - 0.8 * cutK
     renderer.render(scene, camera)
     if (labelCb) labelCb(labels())
     raf = requestAnimationFrame(frame)
@@ -722,7 +685,6 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
       blendTo(after, performance.now())
     },
     setSection(on) { sectionPick = on },
-    setExploded(on) { explodePick = on },
     get section() { return sectionOn() },
     onLabels(cb, texts = TOOTH_PART_RU) {
       labelCb = cb

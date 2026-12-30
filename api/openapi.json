@@ -28831,6 +28831,96 @@
         }
       }
     },
+    "/web/l/report/techs/{id}" : {
+      "get" : {
+        "tags" : [ "lab-report-controller" ],
+        "operationId" : "tech_1",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "from",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabReportViewsTechDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/l/report/clinics/{id}" : {
+      "get" : {
+        "tags" : [ "lab-report-controller" ],
+        "operationId" : "clinic_4",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "tish",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : false
+          }
+        }, {
+          "name" : "from",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "name" : "to",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabReportViewsClinicDetail"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/l/report.xlsx" : {
       "get" : {
         "tags" : [ "lab-report-controller" ],
@@ -34544,7 +34634,7 @@
     "/api/finance/net-month" : {
       "get" : {
         "tags" : [ "net-month-controller" ],
-        "operationId" : "clinic_4",
+        "operationId" : "clinic_5",
         "parameters" : [ {
           "name" : "month",
           "in" : "query",
@@ -35776,7 +35866,7 @@
     "/api/clinic/agreement" : {
       "get" : {
         "tags" : [ "agreement-controller" ],
-        "operationId" : "clinic_5",
+        "operationId" : "clinic_6",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -60093,6 +60183,10 @@
       },
       "LabReportViewsClinicRow" : {
         "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
           "name" : {
             "type" : "string"
           },
@@ -60114,9 +60208,17 @@
           "gotSom" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "beforeSom" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "profitSom" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         },
-        "required" : [ "doneSom", "gotSom", "name", "reworks", "tish", "works" ]
+        "required" : [ "beforeSom", "doneSom", "gotSom", "id", "name", "reworks", "tish", "works" ]
       },
       "LabReportViewsReport" : {
         "properties" : {
@@ -60155,6 +60257,10 @@
       },
       "LabReportViewsTechRow" : {
         "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
           "name" : {
             "type" : "string"
           },
@@ -60177,9 +60283,13 @@
           "days" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "beforeSom" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         },
-        "required" : [ "days", "inTime", "name", "som", "tasks", "units" ]
+        "required" : [ "beforeSom", "days", "id", "inTime", "name", "som", "tasks", "units" ]
       },
       "LabReportViewsTotal" : {
         "properties" : {
@@ -60221,9 +60331,96 @@
           "som" : {
             "type" : "integer",
             "format" : "int64"
+          },
+          "beforeSom" : {
+            "type" : "integer",
+            "format" : "int64"
           }
         },
-        "required" : [ "name", "sale", "som", "units" ]
+        "required" : [ "beforeSom", "name", "sale", "som", "units" ]
+      },
+      "LabReportViewsTechDetail" : {
+        "properties" : {
+          "works" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabReportViewsTechWork"
+            }
+          }
+        },
+        "required" : [ "works" ]
+      },
+      "LabReportViewsTechWork" : {
+        "properties" : {
+          "name" : {
+            "type" : "string"
+          },
+          "tasks" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "units" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "som" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "name", "som", "tasks", "units" ]
+      },
+      "LabReportViewsClinicDetail" : {
+        "properties" : {
+          "works" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabReportViewsWorkRow"
+            }
+          },
+          "orders" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabReportViewsOrderRow"
+            }
+          }
+        },
+        "required" : [ "orders", "works" ]
+      },
+      "LabReportViewsOrderRow" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "labId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "on" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "som" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "paidSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "rework" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "number", "on", "rework", "text" ]
       },
       "LabClientViewsMoney" : {
         "properties" : {

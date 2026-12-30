@@ -449,7 +449,7 @@ function ToothSteps({ n, now, stages, t, lang, onClose, autoK }: {
       )}
       {can3d && open3d && (
         <Suspense fallback={<p className="hint small">{t('plan3dLoading')}</p>}>
-          <PlanTooth3d key={n} n={n} look={story.look} steps={story.steps} t={t} />
+          <PlanTooth3d key={n} n={n} look={story.look} steps={story.steps} t={t} lang={lang} />
         </Suspense>
       )}
     </section>

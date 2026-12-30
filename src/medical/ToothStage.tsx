@@ -2,12 +2,14 @@ import { lazy, Suspense, useState } from 'react'
 
 import { hasWebGL } from '../atlas/webgl'
 import { CUT_STEPS, legendOf, treatmentStory, type BigToothLook, type StoryStep } from './bigToothText'
+import type { AssemblyLang } from '../tooth3d/assemblyTexts'
 import type { ToothPartTexts } from '../tooth3d/scene'
 import { ToothPreview } from './ToothGlyph'
 import './bigTooth.css'
 
 // three.js и модель зуба — своим чанком, только когда зуб показали крупно (src/tooth3d)
 const ToothViewer = lazy(() => import('../tooth3d/ToothViewer'))
+const ImplantAssembly = lazy(() => import('../tooth3d/ImplantAssembly'))
 
 /**
  * Сцена «большого зуба» (2026-12-16): зуб в 3D, «▶ Как лечили» с подписью шага, цвета и подсказка «поверните». Общая у
@@ -42,12 +44,16 @@ export function ToothStage({ number, look, invite, story: ownSteps, labels: own,
   // Рассказ сам включает разрез на шагах про нерв и каналы: переключатель показывает то, что на экране, и пока идёт рассказ — его держит рассказ
   const storyCut = playing && storySteps[Math.max(0, story.at)] != null && CUT_STEPS.has(storySteps[Math.max(0, story.at)]!)
   const cutShown = section || storyCut
-  // Имплант — «Собран / По частям»: коронка, абатмент и винт разъезжаются
+  // Имплант — «Собран / По частям»: вторая вкладка собирает его на глазах (ImplantAssembly)
   const [apart, setApart] = useState(false)
   const canApart = !flat && look.state === 'IMPLANT'
   return (
     <>
-      {flat ? (
+      {canApart && apart ? (
+        <Suspense fallback={<div className="tooth3d"><p className="tooth3d-loading">{L.loading}</p></div>}>
+          <ImplantAssembly number={number} parts={own?.parts} lang={own?.lang} onFail={() => setFlat(true)} />
+        </Suspense>
+      ) : flat ? (
         <div className="big-tooth-flat">
           <ToothPreview number={number} state={look.state ?? undefined} surfaces={look.surfaces ?? undefined} endo={look.endo} canals={look.canals} />
         </div>
@@ -58,7 +64,7 @@ export function ToothStage({ number, look, invite, story: ownSteps, labels: own,
           <p key={story.at} className="big-tooth-callout" aria-live="polite"><b>{L.of(story.at + 1, steps.length)}</b>{steps[story.at]!.text}</p>
         )}
         <Suspense fallback={<div className="tooth3d"><p className="tooth3d-loading">{L.loading}</p></div>}>
-          <ToothViewer number={number} look={look} onFail={() => setFlat(true)} parts={own?.parts} section={canCut && section} exploded={canApart && apart && !playing}
+          <ToothViewer number={number} look={look} onFail={() => setFlat(true)} parts={own?.parts} section={canCut && section}
             story={{ token: story.token, steps: storySteps }}
             onStoryStep={(i) => setStory((s) => ({ ...s, at: i }))}
             onStoryEnd={() => setStory({ token: 0, at: steps.length })} />
@@ -74,10 +80,10 @@ export function ToothStage({ number, look, invite, story: ownSteps, labels: own,
       {canApart && (
         <div className="big-tooth-modes big-tooth-cut" role="group" aria-label={L.view}>
           <button type="button" aria-pressed={!apart} onClick={() => setApart(false)}>{L.built}</button>
-          <button type="button" aria-pressed={apart} onClick={() => setApart(true)}>{L.apart}</button>
+          <button type="button" aria-pressed={apart} onClick={() => { setStory({ token: 0, at: -1 }); setApart(true) }}>{L.apart}</button>
         </div>
       )}
-      {!flat && steps.length > 0 && (
+      {!flat && !(canApart && apart) && steps.length > 0 && (
         <div className="big-tooth-story">
           {/* Во время рассказа шаг — в пузыре над зубом, здесь только «Посмотрите…» и «Готово» */}
           <p className="big-tooth-step" aria-live="polite">{playing ? '' : story.at >= steps.length ? L.done : invite}</p>
@@ -87,12 +93,12 @@ export function ToothStage({ number, look, invite, story: ownSteps, labels: own,
           </button>
         </div>
       )}
-      {legend.length > 0 && !playing && (
+      {legend.length > 0 && !playing && !(canApart && apart) && (
         <ul className="big-tooth-legend" aria-label="Что на зубе">
           {legend.map((l) => <li key={l.text}><i style={{ background: l.color }} aria-hidden="true" />{l.text}</li>)}
         </ul>
       )}
-      {!flat && <p className="big-tooth-hint">{L.hint}</p>}
+      {!flat && !(canApart && apart) && <p className="big-tooth-hint">{L.hint}</p>}
     </>
   )
 }
@@ -106,6 +112,8 @@ export interface StageLabels {
   of: (n: number, total: number) => string
   /** Подписи частей зуба на 3D (нет — по-русски) */
   parts?: ToothPartTexts
+  /** Язык сборки импланта (нет — по-русски) */
+  lang?: AssemblyLang
 }
 const RU_LABELS: StageLabels = {
   play: '▶ Как лечили', stop: '■ Стоп', again: '↻ Ещё раз', done: 'Вот и всё — зуб сейчас такой',

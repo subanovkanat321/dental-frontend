@@ -4,7 +4,7 @@ import { http, HttpResponse } from 'msw'
 import type { Schemas } from '../../api/client'
 import { choose, fakeLab, labClient, labMenu, labOrder, labReady, labTech, menuItem, openLab, tishClinic, warmLab } from '../../test/lab'
 import { server } from '../../test/server'
-import { moved, preset } from './labReportTexts'
+import { change, moved, preset } from './labReportTexts'
 
 /** Склад (V585), отчёты, «Я на работе» (V586) и табло лаборатории. «Сейчас» — 11 ноября 2026, полдень по Бишкеку. */
 beforeAll(warmLab, 60_000)
@@ -94,25 +94,57 @@ test('Склад не ведут — пункта меню нет, вход из
   expect(await screen.findByRole('textbox', { name: /^Цена продажи/ })).toBeVisible()
 })
 
-test('Отчёт: итоги с прошлым периодом, клиники и техники таблицей, Excel за тот же период', async () => {
-  fakeLab()
-  const asked: string[] = []
+test('Отчёт: разница с прошлым периодом, сортировка, клиника раскрывается, Excel за тот же период', async () => {
+  fakeLab({ own: { clients: [labClient({ dueSom: 7000 })], orders: [] } })
+  const asked: string[] = [], opened: string[] = []
   const total = { works: 4, doneSom: 20_000, gotSom: 5000, techsSom: 6000, spentSom: 900 }
-  server.use(http.get('*/web/l/report', ({ request }) => {
-    asked.push(new URL(request.url).search)
-    return HttpResponse.json({ from: '2026-11', to: '2026-11', total, before: { ...total, works: 2 }, works: [{ name: 'Коронка', sale: false, units: 6, som: 20_000 }],
-      clinics: [{ name: 'Улыбка', tish: false, works: 3, reworks: 1, doneSom: 20_000, gotSom: 5000 }, { name: 'Клиника-А', tish: true, works: 1, reworks: 0, doneSom: 0, gotSom: 0 }],
-      techs: [{ name: 'Азамат', tasks: 3, units: 6, som: 4200, inTime: 3, days: 8 }] } satisfies Schemas['LabReportViewsReport'])
-  }))
+  const clinic = { tish: false, reworks: 0, gotSom: 0 }
+  server.use(
+    http.get('*/web/l/report', ({ request }) => {
+      asked.push(new URL(request.url).search)
+      return HttpResponse.json({ from: '2026-11', to: '2026-11', total, before: { ...total, works: 2, doneSom: 16_000 },
+        works: [{ name: 'Коронка', sale: false, units: 6, som: 20_000, beforeSom: 0 }],
+        clinics: [{ ...clinic, id: 1, name: 'Улыбка', works: 3, reworks: 1, doneSom: 15_000, gotSom: 5000, beforeSom: 20_000, profitSom: 9000 },
+          { ...clinic, id: 1, name: 'Клиника-А', tish: true, works: 1, doneSom: 5000, beforeSom: 0 }],
+        techs: [{ id: 7, name: 'Азамат', tasks: 3, units: 6, som: 4200, inTime: 3, days: 8, beforeSom: 4200 }] } satisfies Schemas['LabReportViewsReport'])
+    }),
+    http.get('*/web/l/report/clinics/:id', ({ request, params }) => {
+      opened.push(`${params.id as string}${new URL(request.url).search}`)
+      return HttpResponse.json({ works: [{ name: 'Коронка', sale: false, units: 2, som: 15_000, beforeSom: 0 }],
+        orders: [{ id: 9, number: 4, on: '2026-11-03', text: 'Коронка (К-1)', som: 15_000, paidSom: 5000, rework: false }] } satisfies Schemas['LabReportViewsClinicDetail'])
+    }),
+  )
   const { user } = openLab('#/reports')
-  const clinics = await screen.findByRole('row', { name: /^Улыбка/ })
-  expect(plain(clinics)).toBe('Улыбка3120 0005 000')
-  expect(plain(screen.getByText('Работ сдано · до этого 2').closest('.lab-tile')!)).toContain('4')
-  expect(screen.getByText('−1 900 сом', { normalizer: (s) => s.replace(/\s/g, ' ') })).toBeVisible()
-  expect(screen.getByRole('row', { name: /Азамат/ })).toHaveTextContent('8')
+  expect(plain(await screen.findByRole('row', { name: /Улыбка/ }))).toBe('›Улыбка15 000↓ 25 %9 0005 00031')
+  expect(plain(screen.getByRole('row', { name: /Клиника-А/ }))).toContain('5 000новое——1')
+  expect(plain(screen.getByText('Сдано работ: 4 · до этого 16 000 сом', { normalizer: (x) => x.replace(/\s/g, ' ') }).closest('.lab-tile')!)).toContain('20 000 сом↑ 25 %')
+  expect(screen.getByText('−1 900 сом', { normalizer: (x) => x.replace(/\s/g, ' ') })).toBeVisible()
+  // Столько же, сколько до этого, — без процентов
+  expect(plain(screen.getByRole('row', { name: /Азамат/ }))).toBe('›Азамат4 2003638')
+
+  const table = within((await screen.findAllByRole('region', { name: /^По клиникам/ }))[0]!)
+  const names = () => table.getAllByRole('row').slice(1).map((r) => plain(r).slice(1, 5))
+  expect(names()).toEqual(['Улыб', 'Клин'])
+  await user.click(within(table.getByRole('columnheader', { name: /^Клиника/ })).getByRole('button'))
+  expect(names()).toEqual(['Клин', 'Улыб'])
+  expect(table.getByRole('columnheader', { name: /^Клиника/ })).toHaveAttribute('aria-sort', 'ascending')
+  // Пустая прибыль — в конце и по убыванию, и по возрастанию
+  await user.click(table.getByRole('button', { name: /^Прибыль/ }))
+  expect(names()).toEqual(['Улыб', 'Клин'])
+  await user.click(table.getByRole('button', { name: /^Прибыль/ }))
+  expect(names()).toEqual(['Улыб', 'Клин'])
+
+  await user.click(table.getByRole('button', { name: /Улыбка/ }))
+  expect(await table.findByRole('link', { name: '№ 4' })).toHaveAttribute('href', '#/orders/own/9')
+  expect(opened).toEqual(['1?tish=false&from=2026-11&to=2026-11'])
+
   await user.click(screen.getByRole('button', { name: '3 месяца' }))
   await waitFor(() => expect(asked.at(-1)).toBe('?from=2026-09&to=2026-11'))
   expect(screen.getByRole('link', { name: 'Скачать Excel' })).toHaveAttribute('href', '/web/l/report.xlsx?from=2026-09&to=2026-11&lang=ru')
+})
+
+test('Разница с прошлым периодом', () => {
+  expect([change(120, 100), change(80, 100), change(100, 100), change(50, 0), change(0, 0), change(0, 100)]).toEqual([20, -20, null, 'new', null, -100])
 })
 
 test('Период: от месяца до года, концы не перекрещиваются', () => {

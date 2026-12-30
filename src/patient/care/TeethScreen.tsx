@@ -214,7 +214,7 @@ function ToothCard({ n, m, t, lang, planTooth, prosthesis, onClose, onPlan }: {
       )}
       {can3d && open3d && (
         <Suspense fallback={<p className="hint">{t('plan3dLoading')}</p>}>
-          <PlanTooth3d key={n} n={n} look={look} steps={steps} t={t} past />
+          <PlanTooth3d key={n} n={n} look={look} steps={steps} t={t} lang={lang} past />
         </Suspense>
       )}
       {/* «Почему удаляют» у удалённого и «Зачем…» у работ плана по зубу (2026-12-17) — ru/ky */}
