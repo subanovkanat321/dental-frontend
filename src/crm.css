@@ -1320,7 +1320,7 @@ button.timesheet-day:hover { border-color: var(--accent); }
 .donut-row:hover, .donut-row.on { background: var(--sunken); }
 .donut-row[aria-pressed=true] { background: var(--accent-soft); }
 .donut-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.donut-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.donut-name { flex: 1; min-width: 0; overflow-wrap: break-word; }
 .donut-share { min-width: 3em; text-align: right; color: var(--hint); }
 .donut-empty { margin: 4px 0; }
 @media (max-width: 760px) { .donut { justify-content: center; } .donut-legend { flex-basis: 100%; max-width: none; } }
@@ -1771,7 +1771,7 @@ button.ds-money:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(
   .schedule-main .table th { top: calc(var(--head-h, 0px) + var(--tabs-h, 0px)); }
   /* Таблица в своём блоке прокрутки (.table-scroll): шапка липнет к нему, а не к окну — отступ под
      шапку раздела сдвинул бы её на строки и закрыл их */
-  .schedule-main .table-scroll .table th { top: 0; }
+  .schedule-main :is(.table-scroll, .pt-scroll[data-wide]) .table th { top: 0; }
   /* «Пациенты»: заголовок, поиск и фильтры, «Новый пациент» справа — одной строкой (не влезли — перенос) */
   .patients-head .head-action { order: 2; margin-left: auto; }
   .head-filters { order: 1; flex: 1 1 520px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
@@ -4624,6 +4624,11 @@ button.history-link:hover .history-text { color: var(--link); }
 .mine-me .mine-logout .menu-title { font-weight: 600; }
 
 /* «Анкеты нет · 📲 Отправить анкету» под пациентом в карточке приёма (2026-12-12); форма отправки — во всю ширину */
+.anamnesis-filled { margin: 0; font-size: .9rem; }
+.anamnesis-answers { display: grid; gap: 0; margin: 4px 0; padding: 0; list-style: none; }
+.anamnesis-answers > li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.anamnesis-answers > li > b { font-weight: 600; overflow-wrap: anywhere; }
+.anamnesis-answers > li.alert > b { color: var(--bad-ink); }
 .appt-anamnesis-send { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: .9rem; }
 .appt-anamnesis-send > .hint::after { content: " ·"; }
 .appt-anamnesis-send > .home-sign { flex-basis: 100%; }
@@ -4652,4 +4657,6 @@ button.history-link:hover .history-text { color: var(--link); }
 @media (min-width: 761px) and (max-width: 1100px) {
   .card-block:has(> .table) { overflow-x: auto; }
   .card-block > :is(div, form):has(> .table) { max-width: 100%; overflow-x: auto; }
+  /* …и шапка таблицы липнет к этой карточке: отступ под шапку раздела сдвинул бы её на строки */
+  .schedule-main :is(.card-block, .card-block > :is(div, form)) > .table th { top: 0; }
 }

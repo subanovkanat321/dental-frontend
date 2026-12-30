@@ -81,3 +81,7 @@
   .payments .pt-days .field { flex: 1 1 130px; min-width: 0; }
   .payments .pt-days .date-input { width: 100%; }
 }
+/* Узкий телефон: «Любой способ» рядом с врачом не помещался — фильтры друг под другом */
+@media (max-width: 374px) {
+  .payments .filters > :is(.ui-select, .doctor-picker.as-select) { flex-basis: 100%; }
+}

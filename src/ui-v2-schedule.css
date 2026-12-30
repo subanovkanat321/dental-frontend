@@ -234,16 +234,12 @@
      (2026-12-25). Длинное имя переносится, а не обрывается */
   .ui-v2 .pick-list { right: auto; width: min(420px, calc(100vw - 32px)); border: 0; border-radius: var(--v2-r-card); box-shadow: var(--v2-shadow-float); }
   .ui-v2 .pick-list .pick-text strong { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
-  /* Кнопка с врачом — имя в две строки: «Директоров / Эрлан» вместо «Директор…». Имя — главное в этой строке (владелец,
-     2026-12-28: «ФИО врача написан мелкими шрифтами»): до 21px, лишь бы вошло целиком (--name-two, lib/nameFit.ts). Не входит с
-     отчеством — 16px и «…», а длинная фамилия уменьшается, но не рвётся посередине (--name-word). --room — всё остальное в
-     строке: поля экрана, кружок, ▾ и три кнопки */
-  .ui-v2 .doctor-picker:not(.doctor-filter) .pick-current { --room: 282px; gap: 9px; padding-block: 2px; padding-right: 10px; }
-  .ui-v2 .doctor-picker:not(.doctor-filter) .pick-current.readonly { --room: 253px; }
-  .ui-v2 .doctor-picker:not(.doctor-filter) .pick-current .pick-text strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-    --free: calc(100vw - var(--room));
-    font: 700 max(14px, min(21px, max(calc(var(--free) / var(--name-two, 7)), min(16px, calc(var(--free) / var(--name-word, 7)))))) / 1.14 var(--display); letter-spacing: -.01em;
-    white-space: normal; overflow-wrap: anywhere; }
+  /* Кнопка с врачом — одной строкой, высота и буквы как у соседних кнопок (владелец, 2026-12-29); длинное имя сокращает lib/nameFit.ts,
+     чуть не вошло — буквы меньше. --room — всё остальное в строке: поля экрана, кружок, ▾ и три кнопки */
+  .ui-v2 .doctor-picker:not(.doctor-filter) .pick-current { --room: 282px; min-height: 44px; gap: 8px; padding-block: 2px; padding-right: 10px; }
+  .ui-v2 .doctor-picker:not(.doctor-filter) .pick-current.readonly { --room: 253px; padding-left: 0; background: none; box-shadow: none; }
+  .ui-v2 .doctor-picker:not(.doctor-filter) .pick-current .pick-text strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    font: 600 max(13px, min(16px, calc((100vw - var(--room)) / var(--name-em, 7)))) / 1.25 var(--display); }
 
   /* Дата: крупно по центру, без рамки; стрелки — круглые белые кнопки 48px */
   .ui-v2 .date-bar { gap: 6px; padding: 6px 0 2px; }
@@ -274,6 +270,9 @@
   .ui-v2 .day-list .row-button { padding: 14px 14px; }
   .ui-v2 .day-list .row.doc .row-button { padding-left: 16px; }
   .ui-v2 .day-list .row .name { font-size: var(--v2-row-title); }
+  /* Имя пациента — главное в строке: рядом «✓ Состоялся» или «отправлено» — переносится на вторую строку, а не «Вымышле…» */
+  .ui-v2 .day-list:not(.wide) .row .name-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; overflow-wrap: break-word; line-height: 1.2; }
+  .ui-v2 .day-list:not(.wide) .row:has(.remind-sent-box) .row-button .end { display: none; } /* место имени, как у «✓ Состоялся» */
   .ui-v2 .day-list .row .state, .ui-v2 .day-list .row .row-note { font-size: .88rem; }
   .ui-v2 .day-list .row.pause { padding: 12px 14px; }
   .ui-v2 .today-strip.compact .stat { min-height: 34px; padding: 3px 11px; font-size: .8rem; }

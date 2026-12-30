@@ -16,6 +16,12 @@ const POLL_MS = 2500
 /** Открытый кабинет сам подхватывает новые наряды и отметки техников. */
 const REFRESH_MS = 60_000
 
+/**
+ * Пока сервер обновляется, новая страница минуту получает ответ прежней версии — без «своих цен» клиник (V582). Нет — значит, всё по прайсу:
+ * иначе «Новый заказ» падал целиком (отчёт с прода 2026-12-29).
+ */
+const complete = (own: Own | null): Own | null => own && { ...own, clients: own.clients.map((c) => ({ ...c, prices: (c.prices as typeof c.prices | undefined) ?? [] })) }
+
 /** Не ответил сервер или сеть — это не «вышли»: показываем прежнее. */
 const temporary = (status: number) => status === 0 || status === 429 || status >= 500
 
@@ -36,7 +42,7 @@ export function useLabSession() {
     setView((was) => {
       if (!cabinet.data && !temporary(cabinet.status)) return { kind: 'login' }
       const before = was.kind === 'ok' ? was.data : null
-      const next = { cabinet: cabinet.data ?? before?.cabinet, own: own.data ?? before?.own, techs: team.data?.techs ?? before?.techs, mine: tasks.data ?? before?.mine ?? null }
+      const next = { cabinet: cabinet.data ?? before?.cabinet, own: complete(own.data) ?? before?.own, techs: team.data?.techs ?? before?.techs, mine: tasks.data ?? before?.mine ?? null }
       if (!next.cabinet || !next.own || !next.techs) return { kind: 'login', note: 'loginOffline' }
       return { kind: 'ok', data: { cabinet: next.cabinet, own: next.own, techs: next.techs, mine: next.mine }, offline: !cabinet.data }
     })

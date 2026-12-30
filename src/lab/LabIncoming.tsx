@@ -44,7 +44,7 @@ export function LabIncoming() {
             <h3>Лаборатория {labCalled(i.labName)} записала для вас {orders.length} {plural(orders.length, 'заказ', 'заказа', 'заказов')}</h3>
             {orders.length > 0 && <ul>{orders.slice(0, 3).map((o) => <li key={o.number}>№ {o.number} — {works(o)}</li>)}</ul>}
             <p className="hint">Это ваша лаборатория? Ответите «Да» — будете видеть, что готово, и отправлять ей наряды прямо из карточки пациента.</p>
-            {answer.error && <p className="error" role="alert">{answer.error.message}</p>}
+            {answer.error && <p className="error" role="alert">{Object.values(answer.error.fieldErrors)[0] ?? answer.error.message}</p>}
             <div className="lab-ask-actions">
               <button type="button" className="btn primary" disabled={answer.isPending} onClick={() => answer.mutate({ id: i.id, ours: true })}>Да, наша</button>
               <button type="button" className="btn" disabled={answer.isPending} onClick={() => void no(i)}>Не наша</button>

@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
+import { ANAMNESIS_BY_PATIENT } from '../api/anamnesis'
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { Sheet } from '../layout/Sheet'
 import { shortDate } from '../lib/time'
@@ -29,7 +30,7 @@ export function QuickAllergy({ patientId, an }: { patientId: number; an: Anamnes
       {an.noAllergyAt ? (
         <button type="button" className="link small quick-allergy-none" onClick={() => setOpen(true)}
           title="Изменить: аллергия всё-таки есть">
-          ✓ Аллергий нет · проверено {shortDate(an.noAllergyAt)}
+          {an.noAllergyBy === ANAMNESIS_BY_PATIENT ? `✓ Аллергий нет — со слов пациента, ${shortDate(an.noAllergyAt)}` : `✓ Аллергий нет · проверено ${shortDate(an.noAllergyAt)}`}
         </button>
       ) : (
         <button type="button" className="link small quick-allergy-add" onClick={() => setOpen(true)}>＋ Аллергия</button>

@@ -58,7 +58,9 @@ const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Bishkek' 
 function dateText(date: string, weekday: boolean, locale: Locale, short = false): string {
   const d = utc(date)
   if (Number.isNaN(d.getTime())) return date
-  const text = new Intl.DateTimeFormat(LOCALE[locale], { timeZone: 'UTC', day: 'numeric', month: short ? 'short' : 'long', year: 'numeric', weekday: weekday ? 'short' : undefined })
+  const text = new Intl.DateTimeFormat(LOCALE[locale], { timeZone: 'UTC', day: 'numeric', month: short ? 'short' : 'long',
+    // «ср, 30 дек»: год этого года рядом с днём недели лишний — на телефоне из-за него дата обрезалась
+    year: short && weekday && date.slice(0, 4) === today().slice(0, 4) ? undefined : 'numeric', weekday: weekday ? 'short' : undefined })
     .format(d).replace(/ г\.?$/, '')
   // «31 дек. 2026» → «31 дек 2026»
   return short ? text.replace(/\./g, '') : text

@@ -4,7 +4,7 @@ import { initials } from '../lib/avatars'
 import { DoctorArt } from '../lib/DoctorArt'
 import type { ArtDoctor } from '../lib/doctorArt'
 import { useBack } from '../lib/back'
-import { nameFit } from '../lib/nameFit'
+import { nameEm, oneLineName } from '../lib/nameFit'
 import './doctorFilter.css'
 
 /** Пункт списка: врач (или любой «чей» выбор) — ключ, имя, фото или цвет кружка, мелкая строка под именем. */
@@ -111,10 +111,9 @@ export function DoctorFilter<K extends number | string>({
       ;(sibling as HTMLElement | null)?.focus()
     }
   }
-  const name = current ? current.name : allOpt?.buttonName ?? allLabel
-  // Телефон: размер букв — по ширине имени (ui-v2-schedule.css): крупно, но слово не рвётся посередине
-  const fit = nameFit(name)
-  const size = { '--name-word': fit.word.toFixed(2), '--name-two': fit.two.toFixed(2) } as CSSProperties
+  // Телефон — одной строкой: длинное имя — фамилия с инициалом, целиком — в списке и для экранного диктора
+  const name = current ? (variant === 'card' ? oneLineName(current.name) : current.name) : allOpt?.buttonName ?? allLabel
+  const size = { '--name-em': nameEm(name).toFixed(2) } as CSSProperties
 
   return (
     <div ref={root} className={['doctor-picker', variant === 'pill' ? 'doctor-filter' : null, className].filter(Boolean).join(' ')}>

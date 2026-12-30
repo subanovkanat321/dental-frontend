@@ -41,7 +41,7 @@ async function openCard() {
   return screen.getByRole('complementary', { name: 'Карточка приёма' })
 }
 
-const NEEDED: Need = { needed: true, old: false, bot: true }
+const NEEDED: Need = { needed: true, old: false, bot: true, byPatient: false }
 const later = (extra: Partial<Schemas['AppointmentView']> = {}) => appointment(10, 1, '16:00', 'Бакыт М.', extra)
 const confirmed = (extra: Partial<Schemas['AppointmentView']> = {}) => later({ reply: 'CONFIRMED', ...extra })
 
@@ -108,19 +108,30 @@ test('записался онлайн, заявку приняли — пред�
 })
 
 test('анкете больше года — тихая строка «Обновить анкету», даже если приём подтверждён', async () => {
-  backend(confirmed(), { needed: false, old: true, bot: true })
+  backend(confirmed(), { needed: false, old: true, bot: true, byPatient: false })
   const panel = await openCard()
   expect(await within(panel).findByText('Анкете больше года')).toBeInTheDocument()
   expect(within(panel).getByRole('button', { name: 'Обновить анкету' })).toBeInTheDocument()
   expect(within(panel).queryByRole('region', { name: 'Анкета о здоровье' })).toBeNull()
 })
 
-test('анкета заполнена — не предлагаем ничего', async () => {
-  const { asked } = backend(confirmed(), { needed: false, old: false, bot: true })
+test('анкета заполнена — отправить не предлагаем; регистратуре видно только «заполнена», без ответов', async () => {
+  const { asked } = backend(confirmed(), { needed: false, old: false, bot: true, filledAt: '2026-11-10T05:00:00Z', byPatient: true }, { ...me, admin: false, reception: true, doctorId: undefined })
   const panel = await openCard()
   await vi.waitUntil(() => asked() > 0)
   expect(await within(panel).findByRole('button', { name: /Бакыт М\./ })).toBeInTheDocument()
-  expect(within(panel).queryByText(/[Аа]нкет/)).toBeNull()
+  expect(await within(panel).findByText(/^✓ Анкета заполнена .*, пациентом$/)).toBeInTheDocument()
+  expect(within(panel).queryByText(/важного нет/)).toBeNull()
+  expect(within(panel).queryByRole('button', { name: /анкету/ })).toBeNull()
+})
+
+test('врачу — «важного нет» и «Открыть» в медкарте', async () => {
+  backend(confirmed(), { needed: false, old: false, bot: true, filledAt: '2026-11-10T05:00:00Z', byPatient: true })
+  server.use(http.get('*/api/patients/:id/anamnesis', () => HttpResponse.json({ items: [], updatedAt: '2026-11-10T05:00:00Z', updatedBy: 'пациент, дома по ссылке' })))
+  const panel = await openCard()
+  const line = (await within(panel).findByText(/^✓ Анкета заполнена .*, пациентом$/)).closest('p')!
+  expect(line).toHaveTextContent('важного нет')
+  expect(within(line).getByRole('button', { name: 'Открыть' })).toBeInTheDocument()
 })
 
 test.each([

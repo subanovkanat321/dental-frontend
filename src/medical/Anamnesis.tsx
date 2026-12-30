@@ -2,9 +2,9 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type FormEvent } from 'react'
 
 import { HomeSignButton } from '../contract/HomeSign'
-import { anamnesisStale, useAnamnesis } from '../api/anamnesis'
+import { ANAMNESIS_BY_PATIENT, anamnesisStale, useAnamnesis, useAnamnesisNeed } from '../api/anamnesis'
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
-import { shortDate } from '../lib/time'
+import { briefDate, shortDate } from '../lib/time'
 import { Loading } from '../layout/Loading'
 import { useInWorkSave, useWorkSave } from '../lib/workSave'
 import { useUnsaved } from '../lib/unsaved'
@@ -74,6 +74,26 @@ export function MedAlertPill({ an, onOpen }: { an?: Anamnesis; onOpen?: () => vo
   )
 }
 
+const important = (an: Anamnesis) => (an.items ?? []).some((i) => i.alert && (i.yes || i.text) && i.kind !== 'TEXT')
+
+/**
+ * «✓ Анкета заполнена 29 дек, пациентом · важного нет · Открыть» у пациента в карточке приёма: заполнена — видно всегда, а не
+ * только когда есть аллергия. Регистратуре — без ответов: только «заполнена». Больше года — рядом «Анкете больше года».
+ */
+export function AnamnesisFilled({ patientId, an, clinical, onOpen }: { patientId: number; an?: Anamnesis; clinical: boolean; onOpen?: () => void }) {
+  const need = useAnamnesisNeed(patientId, !clinical).data
+  const at = clinical ? an?.updatedAt : need?.filledAt
+  if (!at || anamnesisStale({ updatedAt: at })) return null
+  const byPatient = clinical ? an?.updatedBy === ANAMNESIS_BY_PATIENT : need?.byPatient
+  return (
+    <p className="hint anamnesis-filled">
+      <span className="tone-ok">✓ Анкета заполнена {briefDate(at)}{byPatient ? ', пациентом' : ''}</span>
+      {clinical && an && !important(an) && ' · важного нет'}
+      {clinical && onOpen && <> · <button type="button" className="link" onClick={onOpen}>Открыть</button></>}
+    </p>
+  )
+}
+
 type Answer = { yes: boolean; text: string }
 
 /**
@@ -81,6 +101,7 @@ type Answer = { yes: boolean; text: string }
  * врачи клиники видят одно и то же. Вопросы настраивают в «Настройки → Документы для пациента → Анкета».
  * compact — шаг «Анамнез» карточки приёма по шагам (2026-12-12): заполнена — коротко «что важно» и «Изменить»,
  * пустая — одна строка «Анкеты нет» с «Заполнить здесь» и «📲 Заполнить дома»; весь список галочек — по нажатию.
+ * В медкарте заполненная — тоже сводкой: кто и когда, ответы «да», «остальные — нет»; пустые галочки читались как «не заполнено».
  */
 export function AnamnesisBlock({ patientId, readOnly = false, compact = false }: { patientId: number; readOnly?: boolean; compact?: boolean }) {
   const an = useAnamnesis(patientId)
@@ -106,20 +127,58 @@ export function AnamnesisBlock({ patientId, readOnly = false, compact = false }:
       {an.isPending && <Loading />}
       {an.error && <p className="error">{an.error.message}</p>}
       {/* «Подписать дома» (V384): пациент заполнит анкету по одноразовой ссылке — ответы придут сюда с пометкой «пациент, дома» */}
-      {an.data && !readOnly && <div className="actions"><HomeSignButton patientId={patientId} kind="ANAMNESIS" /></div>}
-      {an.data && <AnamnesisForm patientId={patientId} an={an.data} readOnly={readOnly} />}
+      {an.data?.updatedAt && !editing ? (
+        <>
+          <AnamnesisAnswers an={an.data} />
+          {!readOnly && (
+            <div className="actions">
+              <button type="button" className="btn" onClick={() => setEditing(true)}>Изменить</button>
+              <HomeSignButton patientId={patientId} kind="ANAMNESIS" title="Попросить обновить" quiet />
+            </div>
+          )}
+        </>
+      ) : an.data && (
+        <>
+          {!readOnly && !an.data.updatedAt && <div className="actions"><HomeSignButton patientId={patientId} kind="ANAMNESIS" /></div>}
+          <AnamnesisForm patientId={patientId} an={an.data} readOnly={readOnly} onSaved={() => setEditing(false)}
+            onTouched={() => setEditing(true)} />
+        </>
+      )}
     </section>
+  )
+}
+
+/** Заполненная анкета в медкарте: кто и когда, ответы «да» словами; про остальные вопросы — одной строкой. */
+function AnamnesisAnswers({ an }: { an: Anamnesis }) {
+  const items = an.items ?? []
+  const said = items.filter((i) => i.yes || i.text)
+  const rest = items.filter((i) => !i.yes && !i.text && i.kind !== 'TEXT').length
+  return (
+    <>
+      <p className="tone-ok">✓ Заполнена {briefDate(an.updatedAt!)}{an.updatedBy ? ` · ${an.updatedBy}` : ''}</p>
+      {anamnesisStale(an) && <p className="hint">Больше года назад — уточните у пациента.</p>}
+      <BotHealthAnswer an={an} />
+      {said.length > 0 && (
+        <ul className="anamnesis-answers" aria-label="Ответы пациента">
+          {said.map((i) => (
+            <li key={i.questionId} className={i.alert && i.kind !== 'TEXT' ? 'alert' : undefined}>
+              <span>{(i.title ?? '').replace(/\?$/, '')}</span> <b>{i.text || 'да'}</b>
+            </li>
+          ))}
+        </ul>
+      )}
+      {rest > 0 && <p className="hint">{said.length ? 'На остальные вопросы — «нет».' : 'На все вопросы — «нет».'}</p>}
+    </>
   )
 }
 
 /** Коротко о заполненной анкете: что важно перед лечением (или «ничего важного»), когда и кем обновлена */
 function AnamnesisSummary({ an }: { an: Anamnesis }) {
   if (!an.updatedAt) return <p className="hint">Анкеты нет — заполните здесь или отправьте пациенту.</p>
-  const important = (an.items ?? []).some((i) => i.alert && (i.yes || i.text) && i.kind !== 'TEXT')
   return (
     <>
       <MedAlerts an={an} compact />
-      {!important && <p className="tone-ok">✓ Аллергий и важного не отмечено</p>}
+      {!important(an) && <p className="tone-ok">✓ Аллергий и важного не отмечено</p>}
       <BotHealthAnswer an={an} />
       <p className="hint small">Обновлена {shortDate(an.updatedAt)}{an.updatedBy ? ` · ${an.updatedBy}` : ''}
         {anamnesisStale(an) ? ' — больше года назад, уточните' : ''}</p>
@@ -127,13 +186,19 @@ function AnamnesisSummary({ an }: { an: Anamnesis }) {
   )
 }
 
-function AnamnesisForm({ patientId, an, readOnly }: { patientId: number; an: Anamnesis; readOnly: boolean }) {
+/**
+ * Галочки анкеты. Храним только то, что врач поменял сам: остальное — всегда свежие ответы сервера. Заполнил пациент, пока
+ * медкарта открыта, — его ответы появятся здесь, а не потеряются под старыми. Не успели появиться — сервер ответит 409.
+ */
+function AnamnesisForm({ patientId, an, readOnly, onSaved, onTouched }: { patientId: number; an: Anamnesis; readOnly: boolean; onSaved?: () => void; onTouched?: () => void }) {
   const client = useQueryClient()
   const items = an.items ?? []
-  const [answers, setAnswers] = useState<Record<number, Answer>>(() =>
-    Object.fromEntries(items.map((i) => [i.questionId, { yes: Boolean(i.yes), text: i.text ?? '' }])))
+  const [edits, setEdits] = useState<Record<number, Answer>>({})
+  const answers: Record<number, Answer> = {
+    ...Object.fromEntries(items.map((i) => [i.questionId, { yes: Boolean(i.yes), text: i.text ?? '' }])), ...edits,
+  }
   // Что-то поменяли и не сохранили — «Дальше ›» карточки приёма по шагам сохранит тем же PUT
-  const [touched, setTouched] = useState(false)
+  const touched = Object.keys(edits).length > 0
   const save = useMutation<Anamnesis, ApiError>({
     mutationFn: () => unwrap(api.PUT('/api/patients/{patientId}/anamnesis', {
       params: { path: { patientId } },
@@ -142,13 +207,17 @@ function AnamnesisForm({ patientId, an, readOnly }: { patientId: number; an: Ana
           const a = answers[i.questionId]!
           return { questionId: i.questionId, yes: i.kind === 'TEXT' ? false : a.yes, text: i.kind === 'CHECK' ? undefined : a.text }
         }),
+        seen: { at: an.updatedAt },
       },
     })),
+    onError: (e) => { if (e.code === 'anamnesis-changed') void client.invalidateQueries({ queryKey: ['anamnesis', patientId] }) },
     onSuccess: (saved) => {
-      setTouched(false)
+      setEdits({})
       client.setQueryData(['anamnesis', patientId], saved)
       // ❗ на записях в расписании — заново по свежей анкете
       void client.invalidateQueries({ queryKey: ['med-alert', patientId] })
+      void client.invalidateQueries({ queryKey: ['anamnesis-need', patientId] })
+      onSaved?.()
     },
   })
   // Другая вкладка медкарты, «назад» и Esc спросят, а не сотрут отмеченное молча
@@ -157,9 +226,10 @@ function AnamnesisForm({ patientId, an, readOnly }: { patientId: number; an: Ana
   // В карточке приёма по шагам своей кнопки нет — сохраняет общая «Дальше ›» внизу
   const shared = useInWorkSave()
   const set = (id: number, patch: Partial<Answer>) => {
-    setTouched(true)
     save.reset()
-    setAnswers({ ...answers, [id]: { ...answers[id]!, ...patch } })
+    // Начал отмечать — форма открыта до «Сохранить»: придёт анкета от пациента — не свернётся в сводку вместе с отметками
+    onTouched?.()
+    setEdits({ ...edits, [id]: { ...answers[id]!, ...patch } })
   }
   const submit = (e: FormEvent) => {
     e.preventDefault()

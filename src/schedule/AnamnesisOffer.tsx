@@ -1,5 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 
+import { useAnamnesisNeed } from '../api/anamnesis'
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { copyText } from '../lib/clipboard'
 import { contactPhone } from '../lib/guardian'
@@ -24,7 +25,7 @@ function dayWord(instant: string): string {
  * владельца). Нужна ли она, говорит сервер (`home-sign/anamnesis`): без вопросов и ответов, поэтому видит и регистратура.
  * - ещё не подтвердил — тихая строка «Анкеты нет · Отправить» (`place="line"`, у пациента);
  * - подтвердил, анкеты нет — предложение с одной кнопкой (`place="offer"`, под статусом): бот, а кого там нет — WhatsApp;
- * - отправили — «ждём ответ»; заполнил (в том числе на всё «нет») — ничего, и на следующих приёмах не предлагаем;
+ * - отправили — «ждём ответ»; заполнил (в том числе на всё «нет») — здесь ничего: скажет строка AnamnesisFilled;
  * - заполняли больше года назад — только тихая строка: обновить по желанию.
  *
  * note — «скопировано», живёт в карточке приёма: после отправки предложение исчезает, а сообщение остаётся в тихой строке.
@@ -38,11 +39,7 @@ export function AnamnesisOffer({ appointment: a, place, confirmed, note, onNote 
 }) {
   const client = useQueryClient()
   const patientId = a.patient.id!
-  const need = useQuery({
-    queryKey: ['anamnesis-need', patientId],
-    queryFn: () => unwrap(api.GET('/api/patients/{patientId}/home-sign/anamnesis', { params: { path: { patientId } } })),
-    retry: false,
-  })
+  const need = useAnamnesisNeed(patientId)
   const phone = contactPhone(a.patient)
   const send = useMutation<Schemas['HomeSignsLink'], ApiError, Via>({
     mutationFn: (via) => unwrap(api.POST('/api/patients/{patientId}/home-sign', {

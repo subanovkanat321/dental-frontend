@@ -116,6 +116,24 @@ export function labKindOf(title: string | undefined): LabKind | null {
   return null
 }
 
+/**
+ * Работа техника по этапу плана: тот же вид и тот же зуб, ещё не установлена; переделанных заново — последняя. У этапа без
+ * зуба (протез, капа) хватает вида.
+ */
+export function stepOrder(step: { title?: string; tooth?: number }, orders: readonly LabOrder[]): LabOrder | undefined {
+  const kind = labKindOf(step.title)
+  if (!kind) return undefined
+  return orders.filter((o) => o.status !== 'FITTED' && worksOf(o).some((w) => w.kind === kind && (step.tooth == null || teethOf(w.teeth).includes(step.tooth))))
+    .sort((a, b) => b.id - a.id)[0]
+}
+
+/** Где работа — под этапом плана: «у техника, до 24 нояб», «готова, примерка завтра 10:00». */
+export function whereIsWork(o: LabOrder): string {
+  if (o.status === 'READY') return `готова${o.fittingAt && o.fittingStatus !== 'CANCELLED' ? `, примерка ${fittingText(o.fittingAt)}` : ''}`
+  // «готово завтра» рядом с «у техника» читалось бы как уже готовое
+  return `${o.status === 'REWORK' ? 'на переделке' : 'у техника'}, ${dueText(o).replace('готово', 'будет')}`
+}
+
 /** Цвета шкалы VITA classical — кнопками в заказе (своё значение — полем рядом: «A2/A3», 3D-Master). */
 export const VITA_SHADES = ['A1', 'A2', 'A3', 'A3.5', 'A4', 'B1', 'B2', 'B3', 'B4', 'C1', 'C2', 'C3', 'C4', 'D2', 'D3', 'D4'] as const
 

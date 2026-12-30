@@ -11,7 +11,8 @@ import { Select } from '../layout/Select'
 import { PlanDocs } from '../print/PlanDocs'
 import { useMe } from '../api/me'
 import { LabOrderDialog } from '../lab/LabOrderDialog'
-import { labKindOf } from '../lab/text'
+import { useLabOrders, type LabOrder } from '../lab/api'
+import { labKindOf, stepOrder, whereIsWork } from '../lab/text'
 import { planChartChanged, planSaved } from '../lib/planStatus'
 import { PlanCongrats, PlanCongratsWhatsApp } from './PlanCongrats'
 import { PlanStatusBar } from './PlanProgress'
@@ -98,6 +99,9 @@ export function TreatmentPlan({ patient, prefill = null, readOnly, heading = tru
   // Этап «коронка», «винир», «протез»… — «⋯ → В лабораторию»: заказ технику с этим зубом
   const me = useMe().data
   const [toLab, setToLab] = useState<Step | null>(null)
+  // Где работа: у этапа, который делает техник, — его заказ («у техника, до 24 нояб»)
+  const works = useLabOrders({ patientId }, !!me && steps.some((s) => !s.doneAt && labKindOf(s.title))).data ?? []
+  const [work, setWork] = useState<LabOrder | null>(null)
   // «Врач и срок»: один этап (из «⋯») (key — id) или вся группа «Этап N» (key — 'stage-N')
   const [assigning, setAssigning] = useState<string | null>(null)
   const [tool, setTool] = useState<'template' | 'prices' | null>(null)
@@ -263,7 +267,7 @@ export function TreatmentPlan({ patient, prefill = null, readOnly, heading = tru
                       { label: 'Изменить', hint: 'зуб, услуга, цена, этап, срочность', icon: 'edit', onSelect: () => setEditing(s.id) },
                       ...(!s.doneAt ? [{ label: s.doctorName ? `Врач: ${s.doctorName}` : 'Врач и срок', hint: s.doctorName ? 'сменить врача или срок' : 'кто делает и до какого числа',
                         icon: 'user', onSelect: () => setAssigning(String(s.id)) }] : []),
-                      ...(me && !s.doneAt && isCurrent && labKindOf(s.title) ? [{ label: 'В лабораторию', hint: 'заказ технику с этим зубом', icon: 'lab', onSelect: () => setToLab(s) }] : []),
+                      ...(me && !s.doneAt && isCurrent && labKindOf(s.title) && !stepOrder(s, works) ? [{ label: 'В лабораторию', hint: 'заказ технику с этим зубом', icon: 'lab', onSelect: () => setToLab(s) }] : []),
                       // «Выше / Ниже» — внутри группы срочности; у края — пункт неактивен, в группе один этап — пунктов нет
                       ...(!s.doneAt && mine.length > 1 ? [
                         { label: 'Выше', icon: '↑', disabled: at <= 0 || move.isPending, onSelect: () => move.mutate({ stepId: s.id, up: true }) },
@@ -277,6 +281,7 @@ export function TreatmentPlan({ patient, prefill = null, readOnly, heading = tru
                 </>
               )}
             </li>
+            {!s.doneAt && isCurrent && editing !== s.id && <StepWork order={stepOrder(s, works)} readOnly={readOnly} onOpen={setWork} />}
             {billed?.stepId === s.id && s.doneAt && (
               <li className="plan-files-row">
                 <PlanBillHint appointmentId={billed.appointmentId} me={me} here={billed.appointmentId != null && billed.appointmentId === visitId}
@@ -300,6 +305,7 @@ export function TreatmentPlan({ patient, prefill = null, readOnly, heading = tru
         </Suspense>
       )}
       {multi && sum && <p className="plan-variant-sum">Итого по варианту: <b className="num">{sum}</b></p>}
+      {work && me && <LabOrderDialog me={me} order={work} onClose={() => setWork(null)} />}
       {toLab && me && (
         <LabOrderDialog me={me} preset={{ patient: { id: patient.id, fullName: patient.fullName }, kind: labKindOf(toLab.title) ?? undefined,
           teeth: toLab.tooth != null ? String(toLab.tooth) : undefined, short: true }} onClose={() => setToLab(null)} />
@@ -357,6 +363,20 @@ export function TreatmentPlan({ patient, prefill = null, readOnly, heading = tru
       )}
       {error && <p className="error" role="alert">{Object.values(error.fieldErrors)[0] ?? error.message}</p>}
     </section>
+  )
+}
+
+/** «🦷 Коронка у техника, до 24 нояб» под этапом — нажать, чтобы открыть заказ; ассистент только читает. */
+function StepWork({ order, readOnly, onOpen }: { order?: LabOrder; readOnly: boolean; onOpen: (o: LabOrder) => void }) {
+  if (!order) return null
+  const text = whereIsWork(order)
+  const tone = order.status === 'READY' ? 'tone-ok' : order.overdue ? 'plan-overdue' : ''
+  return (
+    <li className="plan-files-row plan-work-row">
+      <span aria-hidden="true">🦷 </span>
+      {readOnly ? <span className={tone}>Работа {text}</span>
+        : <button type="button" className={`link ${tone}`} aria-label={`Открыть заказ: ${order.work}, ${text}`} onClick={() => onOpen(order)}>Работа {text}</button>}
+    </li>
   )
 }
 

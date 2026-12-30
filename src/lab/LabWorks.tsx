@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 
 import type { LabPrice } from '../lib/labSite'
 import { perText } from '../lib/labSite'
 import { somText } from '../lib/time'
+import { toothImage } from '../lib/toothImages'
 import { materialOf, pricesFor } from './labPriceList'
 import { OrthoFields } from './OrthoFields'
 import { KINDS, VITA_SHADES, defaultQuantity, perTooth, teethOf } from './text'
@@ -26,9 +27,15 @@ export function MiniFormula({ teeth, onChange }: { teeth: string; onChange: (tee
   return (
     <div className="lab-formula" role="group" aria-label="Зубы на формуле">
       {QUADRANTS.map((q) => (
-        <div key={q.label} className="lab-formula-q" role="group" aria-label={q.label}>
+        <div key={q.label} className={toothImage(q.teeth[0]!).upper ? 'lab-formula-q upper' : 'lab-formula-q'} role="group" aria-label={q.label}>
           {q.teeth.map((n) => (
-            <button key={n} type="button" className="lab-tooth" aria-pressed={picked.includes(n)} onClick={() => toggle(n)}>{n}</button>
+            <button key={n} type="button" className="lab-tooth" aria-pressed={picked.includes(n)} onClick={() => toggle(n)}>
+              <span className="lab-tooth-img" aria-hidden="true">
+                <img src={toothImage(n).src} alt="" draggable={false} className={toothImage(n).mirror ? 'mirror' : undefined}
+                  style={{ '--edge': toothImage(n).edge } as CSSProperties} onError={(e) => { e.currentTarget.hidden = true }} />
+              </span>
+              <span>{n}</span>
+            </button>
           ))}
         </div>
       ))}

@@ -221,7 +221,7 @@ test('отменить оплату: у работы есть расход — �
   expect(urls).toEqual(['?keepExpense=true', '?keepExpense=false'])
 })
 
-test('карточка приёма: «Лаборатория → ＋ Заказ в лабораторию» ещё до прихода — пациент, врач и примерка (этот приём впереди) уже выбраны', async () => {
+test('карточка приёма: «⋯ → Заказ в лабораторию» ещё до прихода, строки «Лаборатория» нет — пациент, врач и примерка (этот приём впереди) уже выбраны', async () => {
   const visit = appointment(10, 1, '15:00', 'Бакыт Тестов')
   const calls = backend([])
   server.use(
@@ -231,11 +231,13 @@ test('карточка приёма: «Лаборатория → ＋ Заказ
   renderApp()
   await userEvent.click(await screen.findByRole('button', { name: /Бакыт Тестов/ }))
   const panel = screen.getByRole('complementary', { name: 'Карточка приёма' })
-  await userEvent.click(await within(panel).findByRole('button', { name: /^Лаборатория/ }))
-  await userEvent.click(within(panel).getByRole('button', { name: '＋ Заказ в лабораторию' }))
+  expect(within(panel).queryByRole('region', { name: 'Лаборатория' })).toBeNull()
+  await userEvent.click(await within(panel).findByRole('button', { name: /^Ещё/ }))
+  await userEvent.click(await screen.findByRole('menuitem', { name: /^Заказ в лабораторию/ }))
   const dialog = await screen.findByRole('dialog', { name: 'Заказ в лабораторию' })
   expect(dialog).toHaveTextContent('Пациент: Бакыт Тестов')
-  expect(dialog).toHaveTextContent('Примерка — на этом приёме, сегодня 15:00')
+  // Приём сегодня: работу только отдают — примеркой он сам не ставится
+  expect(dialog).not.toHaveTextContent('Примерка — на этом приёме')
   await userEvent.type(within(dialog).getByLabelText('Зубы'), '36')
   // Врач никому ещё не отдавал — лабораторию сами не подставляем: наряд ушёл бы не туда
   const labs = within(dialog).getByRole('combobox', { name: 'Лаборатория' })
@@ -247,8 +249,24 @@ test('карточка приёма: «Лаборатория → ＋ Заказ
   // Цену не шлём, если не вписали (и об оплате не спрашиваем); срок — неделя от сегодня; количество — по зубам
   expect(calls).toContainEqual({ path: 'create', body: {
     patientId: 10, doctorId: 1, labId: 5, kind: 'CROWN', teeth: '36', quantity: 1, sentOn: todayIn(), dueOn: addDays(todayIn(), 7),
-    fittingAppointmentId: 10, status: 'SENT', more: [], appointmentId: 10,
+    status: 'SENT', more: [], appointmentId: 10,
   } })
+})
+
+test('карточка приёма на другой день: заказ из неё — примерка на этом приёме', async () => {
+  const visit = appointment(10, 1, '15:00', 'Бакыт Тестов')
+  const tomorrow = { ...visit, startAt: visit.startAt.replace(/^[\d-]+/, addDays(todayIn(), 1)), endAt: visit.endAt.replace(/^[\d-]+/, addDays(todayIn(), 1)) }
+  backend([])
+  server.use(
+    http.get('*/api/appointments', ({ request }) => HttpResponse.json(new URL(request.url).searchParams.get('doctorId') === '1' ? [tomorrow] : [])),
+    http.get('*/api/lab-orders/visits', () => HttpResponse.json([{ appointmentId: 10, startAt: tomorrow.startAt, doctorId: 1, doctorName: 'Айгерим Садыкова' }])),
+  )
+  renderApp()
+  await userEvent.click(await screen.findByRole('button', { name: /Бакыт Тестов/ }))
+  const panel = screen.getByRole('complementary', { name: 'Карточка приёма' })
+  await userEvent.click(await within(panel).findByRole('button', { name: /^Ещё/ }))
+  await userEvent.click(await screen.findByRole('menuitem', { name: /^Заказ в лабораторию/ }))
+  expect(await screen.findByRole('dialog', { name: 'Заказ в лабораторию' })).toHaveTextContent('Примерка — на этом приёме, завтра 15:00')
 })
 
 test('карточка приёма: приём уже отметили состоявшимся до его времени — он не примерка (сервер ответил бы 422)', async () => {
