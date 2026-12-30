@@ -170,7 +170,7 @@ export function Labs() {
 }
 
 /** Фон раздела, как на /about: dark — тёмная полоса со скосом (главное — этапы), soft — мягко тонированный. */
-const TONE: Partial<Record<LabsPartId, 'dark' | 'soft'>> = { stages: 'dark', clinics: 'soft', page: 'soft' }
+const TONE: Partial<Record<LabsPartId, 'dark' | 'soft'>> = { stages: 'dark', clinics: 'soft', stock: 'soft' }
 
 /** Первый экран: кабинет на компьютере и телефон техника, вокруг — что Tish сделал сам. */
 function HeroShots({ t }: { t: LabsTexts }) {
@@ -201,6 +201,7 @@ function visual(id: LabsPartId, alts: string[], t: LabsTexts): ReactNode {
     )
     case 'clinics': return <div className="vis vis-chat"><ClinicChatScene t={t.chat} /><Phone shot={phoneShot('phone-lab-client', alt(0))} /></div>
     case 'money': return <div className="vis vis-duo"><Desktop shot={deskShot('lab-money', alt(0))} /><Phone shot={phoneShot('phone-lab-debt', alt(1))} /></div>
+    case 'stock': return <div className="vis vis-duo"><Desktop shot={deskShot('lab-reports', alt(0))} /><Phone shot={phoneShot('phone-lab-stock', alt(1))} /></div>
     case 'page': return <div className="vis vis-duo"><Desktop shot={deskShot('lab-site', alt(0))} /><Phone shot={phoneShot('phone-lab-site', alt(1))} /></div>
   }
 }
