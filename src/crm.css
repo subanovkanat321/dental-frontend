@@ -4175,8 +4175,9 @@ button.tag-line:hover { background: var(--bg); }
 .service-line-actions { display: inline-flex; align-items: center; gap: 4px; flex: none; }
 .service-line-add { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center; }
 .service-line-plus { justify-self: start; }
-.btn.service-pick { width: 100%; min-height: 48px; border-color: transparent; background: var(--accent); color: var(--accent-text); font-size: 1rem; font-weight: 700; }
-.btn.service-pick:hover { background: var(--accent-hover); }
+/* Первая услуга приёма: список во всю ширину и заметной рамкой — главное поле карточки */
+.service-line-add.is-first { grid-template-columns: 1fr; }
+.service-line-add.is-first .ui-select { min-height: 48px; border-color: var(--accent); font-weight: 600; }
 .service-line-name { margin: 0; font-weight: 600; }
 .qty-stepper { display: inline-flex; align-items: center; gap: 8px; }
 .qty-stepper output { min-width: 2ch; text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; }

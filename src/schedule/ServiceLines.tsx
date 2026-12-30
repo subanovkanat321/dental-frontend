@@ -62,12 +62,14 @@ export function ServiceLines({ appointment: a, me, canEdit, prices, guess = fals
     : a.serviceName ? [{ id: -1, name: a.serviceName, qty: 1, teeth: [] }] : []
   const locked = lockedForMe(a, me)
   const editable = canEdit && a.status !== 'CANCELLED' && !locked
+  // Услуги ещё нет — список сразу на виду, без кнопки перед ним (владелец 2026-12-30: «оставь только с дропдауном»)
+  const empty = lines.length === 0
   const services = useQuery({
     queryKey: ['service-types'],
     queryFn: () => unwrap(api.GET('/api/service-types')),
     staleTime: 5 * 60_000,
     // Нужен и для «услуги не помещаются в приём» — грузим, пока приём можно продлить
-    enabled: editable && (adding || guess || editing != null || a.status === 'SCHEDULED' || lines.some((l) => l.continuedFrom)),
+    enabled: editable && (adding || empty || guess || editing != null || a.status === 'SCHEDULED' || lines.some((l) => l.continuedFrom)),
   })
   const offered = servicesOfDoctor((services.data ?? []).filter((s) => s.active !== false), me.doctorServices, a.doctorId)
   // Новую строку «за канал» добавляют один раз — дальше её количество меняют «изменить»
@@ -102,7 +104,7 @@ export function ServiceLines({ appointment: a, me, canEdit, prices, guess = fals
     <div className="service-lines" aria-label="Услуги">
       <p className="service-lines-head">
         <span className="hint">Услуги:</span>
-        {lines.length === 0 && !(editable && !adding) && <span> —</span>}
+        {empty && !editable && <span> —</span>}
         {total != null && <span className="hint service-lines-total"> итого {somText(total)}{linesOff > 0 ? `, скидка ${somText(linesOff)}` : ''}</span>}
         {locked && canEdit && <span className="hint small service-lock" title="Врач меняет состоявшийся приём только в день приёма">{LOCKED_HINT}</span>}
       </p>
@@ -142,8 +144,8 @@ export function ServiceLines({ appointment: a, me, canEdit, prices, guess = fals
           ＋ ещё канал{prices && perCanal.price != null ? ` · ${somText(perCanal.price)}` : ''}</button>
       )}
       {editable && guess && !adding && editing == null && services.data && <ServiceGuess appointment={a} services={offered} prices={prices} />}
-      {editable && (adding ? (
-        <div className="service-line-add">
+      {editable && (adding || empty ? (
+        <div className={empty ? 'service-line-add is-first' : 'service-line-add'}>
           <ServicePicker instant aria-label="Добавить услугу" services={offered} value="" prices={prices} placeholder="Выберите услугу…"
             onChange={(id) => {
               if (id === '') return
@@ -152,14 +154,12 @@ export function ServiceLines({ appointment: a, me, canEdit, prices, guess = fals
               if (same) action.mutate({ kind: 'updateLine', lineId: same.id, body: { qty: same.qty + 1 } }, { onSuccess: () => setAdding(false) })
               else action.mutate({ kind: 'addLine', body: { serviceTypeId: id } }, { onSuccess: () => setAdding(false) })
             }} />
-          <button type="button" className="btn ghost small" onClick={() => setAdding(false)}>Отмена</button>
+          {!empty && <button type="button" className="btn ghost small" onClick={() => setAdding(false)}>Отмена</button>}
         </div>
       ) : (
-        // Услуги ещё нет — большая кнопка (владелец 2026-12-30: «выбор услуги сделай заметнее»), «Продолжение» — под ней
-        <button type="button" className={lines.length === 0 ? 'btn service-pick' : 'btn small service-line-plus'} onClick={() => setAdding(true)}>
-          {lines.length === 0 ? '＋ Выбрать услугу' : '＋ Услуга'}</button>
+        <button type="button" className="btn small service-line-plus" onClick={() => setAdding(true)}>＋ Услуга</button>
       ))}
-      {editable && lines.length === 0 && !adding && <ContinueService appointment={a} />}
+      {editable && empty && <ContinueService appointment={a} />}
       {short && offer && (
         <p className="service-lines-short tone-wait" role="note">
           Услуги займут {durationText(needed)}, а приём — {durationText(length)}.{' '}

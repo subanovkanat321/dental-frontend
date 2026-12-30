@@ -1,10 +1,13 @@
-import type { ReactNode } from 'react'
+import { useEffect, useState, type FocusEvent, type MouseEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 
 import { LabOrb } from './LabAskButton'
 import { LabBellLink } from './LabBell'
 import { useLab } from './labContext'
 import { LabIcon, type LabIconName } from './LabIcon'
+import { moreText } from './labMoreTexts'
 import type { LabPageName } from './labRoute'
+import { useFullView } from '../../lib/fullView'
 import { LOGO } from '../../lib/logo'
 
 export type NavItem = { page: Exclude<LabPageName, 'more' | 'reports' | 'wall' | 'bell'>; tone: string; label: string; /** Короче — для узкого нижнего меню телефона. */ short?: string; badge?: number; bad?: boolean }
@@ -20,21 +23,62 @@ function Badge({ item }: { item: NavItem }) {
   return item.badge ? <span className={item.bad ? 'lab-badge is-bad' : 'lab-badge'}>{item.badge > 99 ? '99+' : item.badge}</span> : null
 }
 
-/** Меню слева — компьютер: те же цветные плитки, что в меню клиники. */
+/** «[» в поле ввода — просто символ, а не команда. */
+const TYPING = 'input, textarea, select, [contenteditable], [role="textbox"], [role="combobox"], [role="listbox"]'
+
+/**
+ * Меню слева — компьютер: те же цветные плитки, что в меню клиники. Сворачивается до значков (2026-12-30, владелец: «где
+ * свернуть вкладки для лаба в ноуте?») — кнопкой у названия или клавишей «[», как у клиник; выбор запоминается на этом
+ * устройстве. Подписи свёрнутого меню — подсказкой справа: само меню прокручивается, поэтому подсказка — поверх страницы.
+ */
 export function LabNav({ items, page, name, about, add }: { items: NavItem[]; page: LabPageName; name: string; about: string; add?: string }) {
-  const { tr } = useLab()
+  const { tr, lang } = useLab()
+  const t = moreText(lang)
+  const [narrow, toggleNarrow] = useFullView('lab-menu')
+  const [tip, setTip] = useState<{ text: string; top: number; left: number } | null>(null)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== '[' || e.ctrlKey || e.metaKey || e.altKey || e.repeat) return
+      if (e.target instanceof Element && e.target.closest(TYPING)) return
+      if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return
+      e.preventDefault()
+      setTip(null)
+      toggleNarrow()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [toggleNarrow])
+  const show = (text: string, el: HTMLElement) => {
+    const r = el.getBoundingClientRect()
+    setTip({ text, top: r.top + r.height / 2, left: r.right + 10 })
+  }
+  const hide = () => setTip(null)
+  const tipOn = (text: string) => narrow ? {
+    onMouseEnter: (e: MouseEvent<HTMLElement>) => show(text, e.currentTarget), onMouseLeave: hide,
+    onFocus: (e: FocusEvent<HTMLElement>) => { if (e.currentTarget.matches(':focus-visible')) show(text, e.currentTarget) }, onBlur: hide,
+  } : {}
+  const toggleName = t(narrow ? 'menuOpen' : 'menuClose')
   return (
-    <aside className="lab-side">
-      <a className="lab-brand" href="#/"><img src={LOGO} alt="" width="40" height="40" /><span><strong>{name}</strong><small>{about}</small></span></a>
-      <LabBellLink />
-      {add && <a className="btn primary" href="#/orders/new"><LabIcon name="plus" size={18} />{add}</a>}
+    <aside className={narrow ? 'lab-side is-narrow' : 'lab-side'}>
+      <a className="lab-brand" href="#/" {...tipOn(name)}><img src={LOGO} alt="" width="40" height="40" /><span><strong>{name}</strong><small>{about}</small></span></a>
+      <div className="lab-side-tools">
+        <LabBellLink />
+        <button type="button" className="lab-fold" aria-expanded={!narrow} aria-label={toggleName} aria-keyshortcuts="[" title={narrow ? undefined : `${toggleName} · [`}
+          onClick={() => { hide(); toggleNarrow() }} {...tipOn(`${toggleName} · [`)}>
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+            <rect x="3.5" y="4.5" width="17" height="15" rx="2.5" /><path d="M9.5 4.5v15" /><path d={narrow ? 'M13.5 10l2 2-2 2' : 'M16 10l-2 2 2 2'} />
+          </svg>
+        </button>
+      </div>
+      {add && <a className="btn primary" href="#/orders/new" {...tipOn(add)}><LabIcon name="plus" size={18} /><span className="lab-nav-name">{add}</span></a>}
       <nav aria-label={tr('menu')}>
         {items.map((item) => (
-          <a key={item.page} className={`lab-nav tone-${item.tone}`} href={HREF[item.page]} aria-current={item.page === page ? 'page' : undefined}>
+          <a key={item.page} className={`lab-nav tone-${item.tone}`} href={HREF[item.page]} aria-current={item.page === page ? 'page' : undefined} onClick={hide} {...tipOn(item.label)}>
             <span className="lab-nav-ico"><LabIcon name={ICON(item.page)} size={18} /></span><span className="lab-nav-name">{item.label}</span>{' '}<Badge item={item} />
           </a>
         ))}
       </nav>
+      {tip && narrow && createPortal(<div className="lab-navtip" role="tooltip" style={{ top: tip.top, left: tip.left }}>{tip.text}</div>, document.body)}
     </aside>
   )
 }

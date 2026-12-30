@@ -93,11 +93,12 @@ test('передать другому врачу — /transfer с врачом',
   expect(sent[0]!.body).toMatchObject({ doctorId: 2, durationMinutes: 30 })
 })
 
-test('услуга и комментарий меняются прямо в карточке: «＋ Выбрать услугу» — строкой (шаг 5А)', async () => {
+test('услуга и комментарий меняются прямо в карточке: список услуг сразу на виду, выбранная — строкой (шаг 5А)', async () => {
   const sent = backend(appointment(10, 1, '15:00', 'Бакыт М.'))
   const panel = await openCard(/Бакыт М\./)
-  await userEvent.click(within(panel).getByRole('button', { name: '＋ Выбрать услугу' }))
+  // Кнопки перед списком нет, отменять нечего (владелец, 2026-12-30)
   await userEvent.click(await within(panel).findByRole('combobox', { name: 'Добавить услугу' }))
+  expect(within(panel).queryByRole('button', { name: 'Отмена' })).not.toBeInTheDocument()
   await userEvent.click(within(screen.getByRole('listbox')).getAllByRole('option', { name: /Чистка/ })[0]!)
   expect(await within(panel).findByText('Чистка')).toBeInTheDocument()
 

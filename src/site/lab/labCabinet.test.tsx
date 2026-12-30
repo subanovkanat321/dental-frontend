@@ -99,6 +99,28 @@ test('/l?new=1: регистрация — название уходит с на
   expect(screen.queryByLabelText('Название лаборатории')).not.toBeInTheDocument()
 })
 
+test('Меню на компьютере сворачивается до значков: кнопкой и клавишей «[», выбор запоминается', async () => {
+  fakeLab({ own: { labName: 'Дент Лаб Ош' } })
+  const { user, view } = openLab()
+  await user.click(await screen.findByRole('button', { name: 'Свернуть меню' }))
+  // Подписи не видно, но читалка и подсказка раздел называют
+  expect(screen.getByRole('button', { name: 'Развернуть меню' })).toHaveAttribute('aria-expanded', 'false')
+  expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
+  await user.hover(menuItem('Деньги'))
+  expect(screen.getByRole('tooltip')).toHaveTextContent('Деньги')
+  view.unmount()
+  const again = openLab()
+  const open = await screen.findByRole('button', { name: 'Развернуть меню' })
+  await again.user.keyboard('[[')
+  expect(open).toHaveAttribute('aria-expanded', 'true')
+  expect(open).toHaveAccessibleName('Свернуть меню')
+  // В поле «[» — просто символ
+  await again.user.click(menuItem('Настройки'))
+  await again.user.click(await screen.findByRole('button', { name: 'Изменить' }))
+  await again.user.type(await screen.findByDisplayValue('Дент Лаб Ош'), '[[')
+  expect(open).toHaveAttribute('aria-expanded', 'true')
+})
+
 test('Регистрация рядом со входом: ошибка сервера — под полем, «Назад» возвращает ко входу; по-кыргызски', async () => {
   telegram()
   server.use(http.post('*/web/l/login', () => HttpResponse.json({ status: 422, detail: 'Проверьте поля', errors: [{ field: 'labName', message: 'Название лаборатории — не длиннее 80 знаков' }] }, { status: 422 })))
