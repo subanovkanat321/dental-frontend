@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { notifyManager, useMutation, useQueryClient } from '@tanstack/react-query'
 import { memo, useCallback, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../../api/client'
@@ -26,6 +26,12 @@ const MATCH: Record<Filter, (s: Stat) => boolean> = {
 const EMPTY: Record<Filter, string> = {
   all: 'Ничего не нашли', todo: 'Все позиции посчитаны', diff: 'Расхождений нет', changed: 'Остатки с начала не менялись',
 }
+
+/**
+ * После того как новый лист дошёл до экрана: React Query сообщает о нём отложенно (таймером), а setState рисует раньше.
+ * Без этого набранное убиралось, пока на экране ещё прежний лист, — поле и счётчик на миг откатывались назад.
+ */
+const afterSheet = (run: () => void) => notifyManager.schedule(run)
 
 /** Что перечитать после проведения — остатки изменились: склад, история позиций, «Заказ», «Расходы на склад». */
 const STOCK_QUERIES = ['supplies', 'supply-history', 'purchases', 'spending'] as const
@@ -92,11 +98,11 @@ export function StocktakeSheet({ sheet, me, back, onClose, onPosted }: {
     await client.cancelQueries({ queryKey: sheetKey(id) })
     client.setQueryData<Sheet>(sheetKey(id), (old) => old && withSaved(old, saved))
     // Поле снова показывает то, что знает сервер, — если человек не успел набрать в нём другое
-    setTyped((t) => {
+    afterSheet(() => setTyped((t) => {
       const next = { ...t }
       for (const [line, value] of items) if (parseFact(next[line], MAX_ACTUAL) === value) delete next[line]
       return next
-    })
+    }))
   })
   const { put, flush } = saver
   // Обычно выход просто досылает последнюю цифру; без связи дослать нельзя — уйти можно только с вопросом
@@ -145,7 +151,7 @@ export function StocktakeSheet({ sheet, me, back, onClose, onPosted }: {
     },
     onSuccess: async (next) => {
       await setSheet(next)
-      setTyped({})
+      afterSheet(() => setTyped({}))
       setFilter('all')
       setPinned(null)
     },

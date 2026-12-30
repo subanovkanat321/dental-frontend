@@ -659,7 +659,7 @@ export const SHOTS = {
   },
   "whiten-clip": {
     "w": 640,
-    "h": 427,
+    "h": 426,
     "at": {}
   },
   "whiten-split": {

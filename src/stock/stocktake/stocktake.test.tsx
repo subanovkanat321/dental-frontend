@@ -216,6 +216,24 @@ test('лист: факт сохраняется сам, расхождение �
   await waitForSlow(() => expect(screen.getByText('Недостача').closest('li')).toHaveTextContent('нет'))
 }, 30_000)
 
+test('сохранилось — поле и счётчик не откатываются к прежнему ни на миг', async () => {
+  const state = backend({ sheet: sheetOf(lines()) })
+  const user = userEvent.setup()
+  renderApp()
+  await user.click(await screen.findByRole('button', { name: 'Продолжить: Весь склад' }))
+  const field = await screen.findByLabelText<HTMLInputElement>('Факт: Перчатки')
+  await user.type(field, '7')
+  const bar = screen.getByRole('progressbar', { name: 'Посчитано 1 из 3' })
+  const seen: (string | null)[] = []
+  const watch = new MutationObserver(() => seen.push(bar.getAttribute('aria-label')))
+  watch.observe(bar, { attributes: true })
+  await waitForSlow(() => expect(state.puts).toHaveLength(1))
+  await waitForSlow(() => expect(row('Перчатки')).toHaveTextContent('≈ 360 сом'))
+  watch.disconnect()
+  expect(seen.filter((label) => label !== 'Посчитано 1 из 3')).toEqual([])
+  expect(field).toHaveValue('7')
+})
+
 test('«Непосчитанные — как в учёте»: после подтверждения сервер заполняет пустые строки', async () => {
   const state = backend({ sheet: sheetOf(counted()) })
   const user = userEvent.setup()
