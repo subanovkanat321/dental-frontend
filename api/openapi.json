@@ -344,6 +344,98 @@
         }
       }
     },
+    "/web/l/community/messages/{id}" : {
+      "put" : {
+        "tags" : [ "lab-community-controller" ],
+        "operationId" : "edit",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabCommunityControllerEditMessage"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CommunityServiceMessageView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "lab-community-controller" ],
+        "operationId" : "delete",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      }
+    },
+    "/web/l/community/messages/{id}/reaction" : {
+      "put" : {
+        "tags" : [ "lab-community-controller" ],
+        "operationId" : "react",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabCommunityControllerReaction"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CommunityServiceMessageView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/waitlist/{id}" : {
       "put" : {
         "tags" : [ "waitlist-controller" ],
@@ -437,7 +529,7 @@
       },
       "delete" : {
         "tags" : [ "visit-template-controller" ],
-        "operationId" : "delete",
+        "operationId" : "delete_1",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -517,7 +609,7 @@
       },
       "delete" : {
         "tags" : [ "task-controller" ],
-        "operationId" : "delete_1",
+        "operationId" : "delete_2",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -572,7 +664,7 @@
       },
       "delete" : {
         "tags" : [ "supply-controller" ],
-        "operationId" : "delete_2",
+        "operationId" : "delete_3",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -932,7 +1024,7 @@
       },
       "delete" : {
         "tags" : [ "shift-controller" ],
-        "operationId" : "delete_3",
+        "operationId" : "delete_4",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -1049,7 +1141,7 @@
       },
       "delete" : {
         "tags" : [ "service-type-controller" ],
-        "operationId" : "delete_4",
+        "operationId" : "delete_5",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -1543,7 +1635,7 @@
       },
       "delete" : {
         "tags" : [ "promo-code-controller" ],
-        "operationId" : "delete_5",
+        "operationId" : "delete_6",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -1733,7 +1825,7 @@
       },
       "delete" : {
         "tags" : [ "survey-controller" ],
-        "operationId" : "delete_6",
+        "operationId" : "delete_7",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -1952,7 +2044,7 @@
       },
       "delete" : {
         "tags" : [ "outreach-controller" ],
-        "operationId" : "delete_7",
+        "operationId" : "delete_8",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -2253,7 +2345,7 @@
       },
       "delete" : {
         "tags" : [ "platform-finance-controller" ],
-        "operationId" : "delete_8",
+        "operationId" : "delete_9",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -2675,7 +2767,7 @@
       },
       "delete" : {
         "tags" : [ "agreement-controller" ],
-        "operationId" : "delete_9",
+        "operationId" : "delete_10",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -2804,7 +2896,7 @@
       },
       "delete" : {
         "tags" : [ "plan-template-controller" ],
-        "operationId" : "delete_10",
+        "operationId" : "delete_11",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -2867,7 +2959,7 @@
       },
       "delete" : {
         "tags" : [ "xray-controller" ],
-        "operationId" : "delete_11",
+        "operationId" : "delete_12",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -3069,7 +3161,7 @@
       },
       "delete" : {
         "tags" : [ "prosthesis-controller" ],
-        "operationId" : "delete_12",
+        "operationId" : "delete_13",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -3234,7 +3326,7 @@
       },
       "delete" : {
         "tags" : [ "plan-variant-controller" ],
-        "operationId" : "delete_13",
+        "operationId" : "delete_14",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -3481,7 +3573,7 @@
       },
       "delete" : {
         "tags" : [ "plan-step-file-controller" ],
-        "operationId" : "delete_14",
+        "operationId" : "delete_15",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -4090,7 +4182,7 @@
       },
       "delete" : {
         "tags" : [ "implant-controller" ],
-        "operationId" : "delete_15",
+        "operationId" : "delete_16",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -5129,7 +5221,7 @@
       },
       "delete" : {
         "tags" : [ "patient-tags-controller" ],
-        "operationId" : "delete_16",
+        "operationId" : "delete_17",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -5278,7 +5370,7 @@
       },
       "delete" : {
         "tags" : [ "segment-controller" ],
-        "operationId" : "delete_17",
+        "operationId" : "delete_18",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -5793,7 +5885,7 @@
       },
       "delete" : {
         "tags" : [ "lead-controller" ],
-        "operationId" : "delete_18",
+        "operationId" : "delete_19",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -5928,7 +6020,7 @@
       },
       "delete" : {
         "tags" : [ "lab-controller" ],
-        "operationId" : "delete_19",
+        "operationId" : "delete_20",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -6123,7 +6215,7 @@
       },
       "delete" : {
         "tags" : [ "expense-controller" ],
-        "operationId" : "delete_20",
+        "operationId" : "delete_21",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -6708,7 +6800,7 @@
     "/api/community/messages/{id}" : {
       "put" : {
         "tags" : [ "community-controller" ],
-        "operationId" : "edit",
+        "operationId" : "edit_1",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -6743,7 +6835,7 @@
       },
       "delete" : {
         "tags" : [ "community-controller" ],
-        "operationId" : "delete_21",
+        "operationId" : "delete_22",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -6763,7 +6855,7 @@
     "/api/community/messages/{id}/reaction" : {
       "put" : {
         "tags" : [ "community-controller" ],
-        "operationId" : "react",
+        "operationId" : "react_1",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -7572,7 +7664,7 @@
       },
       "delete" : {
         "tags" : [ "clinic-photo-controller" ],
-        "operationId" : "delete_22",
+        "operationId" : "delete_23",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -7843,7 +7935,7 @@
       },
       "delete" : {
         "tags" : [ "clinic-document-controller" ],
-        "operationId" : "delete_23",
+        "operationId" : "delete_24",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -8583,7 +8675,7 @@
       },
       "delete" : {
         "tags" : [ "clinic-award-controller" ],
-        "operationId" : "delete_24",
+        "operationId" : "delete_25",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -8767,7 +8859,7 @@
       },
       "delete" : {
         "tags" : [ "chair-controller" ],
-        "operationId" : "delete_25",
+        "operationId" : "delete_26",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -12396,6 +12488,137 @@
         }
       }
     },
+    "/web/l/community/messages/{id}/report" : {
+      "post" : {
+        "tags" : [ "lab-community-controller" ],
+        "operationId" : "report_1",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      }
+    },
+    "/web/l/community/channels/{id}/read" : {
+      "post" : {
+        "tags" : [ "lab-community-controller" ],
+        "operationId" : "read",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabCommunityControllerRead"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      }
+    },
+    "/web/l/community/channels/{id}/messages" : {
+      "get" : {
+        "tags" : [ "lab-community-controller" ],
+        "operationId" : "messages",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "before",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "after",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/CommunityServiceMessageView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "lab-community-controller" ],
+        "operationId" : "post",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabCommunityControllerNewMessage"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/CommunityServiceMessageView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/invite" : {
       "post" : {
         "tags" : [ "invite-controller" ],
@@ -12555,7 +12778,7 @@
     "/web/client-error" : {
       "post" : {
         "tags" : [ "client-error-controller" ],
-        "operationId" : "report_1",
+        "operationId" : "report_2",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -13887,7 +14110,7 @@
     "/api/supplies/invoice" : {
       "post" : {
         "tags" : [ "invoice-controller" ],
-        "operationId" : "read",
+        "operationId" : "read_1",
         "parameters" : [ {
           "name" : "doctorId",
           "in" : "query",
@@ -15748,7 +15971,7 @@
       },
       "delete" : {
         "tags" : [ "lab-platform-controller" ],
-        "operationId" : "delete_26",
+        "operationId" : "delete_27",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -21412,7 +21635,7 @@
     "/api/me/notifications/{id}/read" : {
       "post" : {
         "tags" : [ "bell-controller" ],
-        "operationId" : "read_1",
+        "operationId" : "read_2",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -21561,7 +21784,7 @@
       },
       "post" : {
         "tags" : [ "account-deletion-controller" ],
-        "operationId" : "delete_27",
+        "operationId" : "delete_28",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -23131,7 +23354,7 @@
     "/api/community/messages/{id}/report" : {
       "post" : {
         "tags" : [ "community-controller" ],
-        "operationId" : "report_2",
+        "operationId" : "report_3",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -23198,7 +23421,7 @@
     "/api/community/channels/{id}/read" : {
       "post" : {
         "tags" : [ "community-controller" ],
-        "operationId" : "read_2",
+        "operationId" : "read_3",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -23228,7 +23451,7 @@
     "/api/community/channels/{id}/messages" : {
       "get" : {
         "tags" : [ "community-controller" ],
-        "operationId" : "messages",
+        "operationId" : "messages_1",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -23272,7 +23495,7 @@
       },
       "post" : {
         "tags" : [ "community-controller" ],
-        "operationId" : "post",
+        "operationId" : "post_1",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -23876,7 +24099,7 @@
       },
       "delete" : {
         "tags" : [ "clinic-logo-controller" ],
-        "operationId" : "delete_28",
+        "operationId" : "delete_29",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -24093,7 +24316,7 @@
     "/api/clinic/import/price-photo" : {
       "post" : {
         "tags" : [ "price-photo-controller" ],
-        "operationId" : "read_3",
+        "operationId" : "read_4",
         "requestBody" : {
           "content" : {
             "multipart/form-data" : {
@@ -25112,7 +25335,7 @@
       },
       "delete" : {
         "tags" : [ "calendar-feed-controller" ],
-        "operationId" : "delete_29",
+        "operationId" : "delete_30",
         "responses" : {
           "204" : {
             "description" : "No Content"
@@ -27235,7 +27458,7 @@
       },
       "post" : {
         "tags" : [ "report-controller" ],
-        "operationId" : "report_3",
+        "operationId" : "report_4",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -27568,7 +27791,7 @@
       },
       "patch" : {
         "tags" : [ "lab-team-controller" ],
-        "operationId" : "edit_1",
+        "operationId" : "edit_2",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -27678,7 +27901,7 @@
       },
       "patch" : {
         "tags" : [ "lab-stock-controller" ],
-        "operationId" : "edit_2",
+        "operationId" : "edit_3",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -27733,7 +27956,7 @@
       },
       "patch" : {
         "tags" : [ "lab-client-controller" ],
-        "operationId" : "edit_3",
+        "operationId" : "edit_4",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -29092,7 +29315,7 @@
     "/web/l/report" : {
       "get" : {
         "tags" : [ "lab-report-controller" ],
-        "operationId" : "report_4",
+        "operationId" : "report_5",
         "parameters" : [ {
           "name" : "from",
           "in" : "query",
@@ -29337,6 +29560,27 @@
               "application/json" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/LabClientViewsMoneyPage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/l/community/channels" : {
+      "get" : {
+        "tags" : [ "lab-community-controller" ],
+        "operationId" : "channels",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/CommunityServiceChannelView"
+                  }
                 }
               }
             }
@@ -30736,7 +30980,7 @@
     "/api/reports/referrals" : {
       "get" : {
         "tags" : [ "patient-referral-controller" ],
-        "operationId" : "report_5",
+        "operationId" : "report_6",
         "parameters" : [ {
           "name" : "from",
           "in" : "query",
@@ -30771,7 +31015,7 @@
     "/api/reports/card-check" : {
       "get" : {
         "tags" : [ "card-check-controller" ],
-        "operationId" : "report_6",
+        "operationId" : "report_7",
         "parameters" : [ {
           "name" : "from",
           "in" : "query",
@@ -31913,7 +32157,7 @@
     "/api/platform/ai-usage" : {
       "get" : {
         "tags" : [ "ai-usage-controller" ],
-        "operationId" : "report_7",
+        "operationId" : "report_8",
         "parameters" : [ {
           "name" : "month",
           "in" : "query",
@@ -32715,7 +32959,7 @@
       },
       "delete" : {
         "tags" : [ "medical-record-controller" ],
-        "operationId" : "delete_30",
+        "operationId" : "delete_31",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -35354,7 +35598,7 @@
     "/api/diagnoses/report" : {
       "get" : {
         "tags" : [ "diagnosis-controller" ],
-        "operationId" : "report_8",
+        "operationId" : "report_9",
         "parameters" : [ {
           "name" : "from",
           "in" : "query",
@@ -35493,7 +35737,7 @@
     "/api/community/channels" : {
       "get" : {
         "tags" : [ "community-controller" ],
-        "operationId" : "channels",
+        "operationId" : "channels_1",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -36281,7 +36525,7 @@
     "/api/bot-ai/report" : {
       "get" : {
         "tags" : [ "ai-admin-controller" ],
-        "operationId" : "report_9",
+        "operationId" : "report_10",
         "parameters" : [ {
           "name" : "month",
           "in" : "query",
@@ -36502,7 +36746,7 @@
       },
       "delete" : {
         "tags" : [ "appointment-controller" ],
-        "operationId" : "delete_31",
+        "operationId" : "delete_32",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -37365,7 +37609,7 @@
     "/api/appointments/promo-codes" : {
       "get" : {
         "tags" : [ "promo-report-controller" ],
-        "operationId" : "report_10",
+        "operationId" : "report_11",
         "parameters" : [ {
           "name" : "from",
           "in" : "query",
@@ -37469,7 +37713,7 @@
     "/api/appointments/from-tish" : {
       "get" : {
         "tags" : [ "tish-report-controller" ],
-        "operationId" : "report_11",
+        "operationId" : "report_12",
         "parameters" : [ {
           "name" : "month",
           "in" : "query",
@@ -38271,7 +38515,7 @@
     "/api/time-off/{id}" : {
       "delete" : {
         "tags" : [ "time-off-controller" ],
-        "operationId" : "delete_32",
+        "operationId" : "delete_33",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -38311,7 +38555,7 @@
     "/api/sterilization/{id}" : {
       "delete" : {
         "tags" : [ "sterilization-controller" ],
-        "operationId" : "delete_33",
+        "operationId" : "delete_34",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -38351,7 +38595,7 @@
     "/api/platform/clinics/{id}" : {
       "delete" : {
         "tags" : [ "platform-controller" ],
-        "operationId" : "delete_34",
+        "operationId" : "delete_35",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -38521,7 +38765,7 @@
     "/api/patients/{patientId}/ortho/items/{id}" : {
       "delete" : {
         "tags" : [ "ortho-controller" ],
-        "operationId" : "delete_35",
+        "operationId" : "delete_36",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -38556,7 +38800,7 @@
     "/api/news/{id}" : {
       "delete" : {
         "tags" : [ "news-controller" ],
-        "operationId" : "delete_36",
+        "operationId" : "delete_37",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -38763,7 +39007,7 @@
     "/api/doctors/{id}" : {
       "delete" : {
         "tags" : [ "doctor-controller" ],
-        "operationId" : "delete_37",
+        "operationId" : "delete_38",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -38843,7 +39087,7 @@
     "/api/cash-day/movements/{id}" : {
       "delete" : {
         "tags" : [ "cash-day-controller" ],
-        "operationId" : "delete_38",
+        "operationId" : "delete_39",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -39265,6 +39509,117 @@
           }
         },
         "required" : [ "code", "doctors", "name" ]
+      },
+      "LabCommunityControllerEditMessage" : {
+        "properties" : {
+          "text" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "text" ]
+      },
+      "CommunityServiceMessageView" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "channelId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "authorName" : {
+            "type" : "string"
+          },
+          "authorRole" : {
+            "type" : "string"
+          },
+          "authorClinic" : {
+            "type" : "string"
+          },
+          "authorDoctorId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "authorPhotoUrl" : {
+            "type" : "string"
+          },
+          "platform" : {
+            "type" : "boolean"
+          },
+          "mine" : {
+            "type" : "boolean"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "deleted" : {
+            "type" : "boolean"
+          },
+          "replyTo" : {
+            "$ref" : "#/components/schemas/CommunityServiceReplyView"
+          },
+          "createdAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "editedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "reports" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "reactions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/CommunityServiceReaction"
+            }
+          }
+        },
+        "required" : [ "authorClinic", "authorName", "authorRole", "channelId", "createdAt", "deleted", "id", "mine", "platform", "reactions", "reports" ]
+      },
+      "CommunityServiceReaction" : {
+        "properties" : {
+          "emoji" : {
+            "type" : "string"
+          },
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "mine" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "count", "emoji", "mine" ]
+      },
+      "CommunityServiceReplyView" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "authorName" : {
+            "type" : "string"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "deleted" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "authorName", "deleted", "id" ]
+      },
+      "LabCommunityControllerReaction" : {
+        "properties" : {
+          "emoji" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "emoji" ]
       },
       "WaitlistControllerUpdate" : {
         "properties" : {
@@ -46753,101 +47108,6 @@
         },
         "required" : [ "text" ]
       },
-      "CommunityServiceMessageView" : {
-        "properties" : {
-          "id" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "channelId" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "authorName" : {
-            "type" : "string"
-          },
-          "authorRole" : {
-            "type" : "string"
-          },
-          "authorClinic" : {
-            "type" : "string"
-          },
-          "authorDoctorId" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "authorPhotoUrl" : {
-            "type" : "string"
-          },
-          "platform" : {
-            "type" : "boolean"
-          },
-          "mine" : {
-            "type" : "boolean"
-          },
-          "text" : {
-            "type" : "string"
-          },
-          "deleted" : {
-            "type" : "boolean"
-          },
-          "replyTo" : {
-            "$ref" : "#/components/schemas/CommunityServiceReplyView"
-          },
-          "createdAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "editedAt" : {
-            "type" : "string",
-            "format" : "date-time"
-          },
-          "reports" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "reactions" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/CommunityServiceReaction"
-            }
-          }
-        },
-        "required" : [ "authorClinic", "authorName", "authorRole", "channelId", "createdAt", "deleted", "id", "mine", "platform", "reactions", "reports" ]
-      },
-      "CommunityServiceReaction" : {
-        "properties" : {
-          "emoji" : {
-            "type" : "string"
-          },
-          "count" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "mine" : {
-            "type" : "boolean"
-          }
-        },
-        "required" : [ "count", "emoji", "mine" ]
-      },
-      "CommunityServiceReplyView" : {
-        "properties" : {
-          "id" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "authorName" : {
-            "type" : "string"
-          },
-          "text" : {
-            "type" : "string"
-          },
-          "deleted" : {
-            "type" : "boolean"
-          }
-        },
-        "required" : [ "authorName", "deleted", "id" ]
-      },
       "CommunityControllerReaction" : {
         "properties" : {
           "emoji" : {
@@ -51658,6 +51918,27 @@
           }
         },
         "required" : [ "category", "id", "som", "spentOn" ]
+      },
+      "LabCommunityControllerRead" : {
+        "properties" : {
+          "lastId" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "lastId" ]
+      },
+      "LabCommunityControllerNewMessage" : {
+        "properties" : {
+          "text" : {
+            "type" : "string"
+          },
+          "replyTo" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        },
+        "required" : [ "text" ]
       },
       "InviteControllerTokenRequest" : {
         "properties" : {
@@ -61114,6 +61395,52 @@
         },
         "required" : [ "clientName", "orders", "paidAt", "som" ]
       },
+      "CommunityServiceChannelView" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "slug" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "about" : {
+            "type" : "string"
+          },
+          "emoji" : {
+            "type" : "string"
+          },
+          "teamOnly" : {
+            "type" : "boolean"
+          },
+          "unread" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "last" : {
+            "$ref" : "#/components/schemas/CommunityServiceLastMessage"
+          }
+        },
+        "required" : [ "about", "emoji", "id", "slug", "teamOnly", "title", "unread" ]
+      },
+      "CommunityServiceLastMessage" : {
+        "properties" : {
+          "authorName" : {
+            "type" : "string"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "at" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "at", "authorName", "text" ]
+      },
       "LabClientViewsClientOrder" : {
         "properties" : {
           "number" : {
@@ -70551,52 +70878,6 @@
           }
         },
         "required" : [ "banned", "clinic", "moderator", "name" ]
-      },
-      "CommunityServiceChannelView" : {
-        "properties" : {
-          "id" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "slug" : {
-            "type" : "string"
-          },
-          "title" : {
-            "type" : "string"
-          },
-          "about" : {
-            "type" : "string"
-          },
-          "emoji" : {
-            "type" : "string"
-          },
-          "teamOnly" : {
-            "type" : "boolean"
-          },
-          "unread" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "last" : {
-            "$ref" : "#/components/schemas/CommunityServiceLastMessage"
-          }
-        },
-        "required" : [ "about", "emoji", "id", "slug", "teamOnly", "title", "unread" ]
-      },
-      "CommunityServiceLastMessage" : {
-        "properties" : {
-          "authorName" : {
-            "type" : "string"
-          },
-          "text" : {
-            "type" : "string"
-          },
-          "at" : {
-            "type" : "string",
-            "format" : "date-time"
-          }
-        },
-        "required" : [ "at", "authorName", "text" ]
       },
       "ComebacksBoard" : {
         "properties" : {
