@@ -44,7 +44,7 @@ function noteOf(ctx: Ctx, p: Person): string {
   const { t, lang } = ctx
   const years = ageYears(p.birthDate)
   const age = p.kind !== 'self' && years != null && years < 18 ? (lang === 'ky' ? t('paYearsKy', { n: years }) : yearsText(years)) : ''
-  const key = relationKey(p, (ageYears(ctx.me.birthDate) ?? 99) < 18)
+  const key = relationKey(p)
   const who = p.kind === 'self' ? t('paYou') : p.kind === 'ward' ? t('profileWard') : key ? t(key) : ''
   return [who, age].filter(Boolean).join(' · ')
 }

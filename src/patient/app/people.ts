@@ -103,12 +103,12 @@ export function peopleOf(me: Me, smile?: Smile): Person[] {
 }
 
 /**
- * Кем приходится: точно («Сын»), если это сказал сам пациент. Роль от клиники — одна на всю семью: «Мама» для ребёнка верна,
- * а для мужа — нет, поэтому без его ответа берём от неё только «сын» и «дочь» у детей.
+ * Кто это: точно («Сын»), если сказал сам пациент. Не сказал — роль в семье от клиники: «Мама», «Папа», «Бабушка» под общим
+ * заголовком «Семья Канатовых» читаются как место в семье, чей бы телефон ни был (владелец 30.12: «кто мама, кто папа»).
  */
-export function relationKey(p: Pick<Person, 'relation' | 'role'>, childLooking = false): `role${FamilyRole}` | `rel${Relation}` | null {
+export function relationKey(p: Pick<Person, 'relation' | 'role'>): `role${FamilyRole}` | `rel${Relation}` | `fam${Exclude<FamilyRole, 'OTHER'>}` | null {
   if (p.relation) return p.role && ROLE_RELATION[p.role] === p.relation && p.role !== 'OTHER' ? `role${p.role}` : `rel${p.relation}`
-  return !childLooking && (p.role === 'SON' || p.role === 'DAUGHTER') ? `role${p.role}` : null
+  return p.role && p.role !== 'OTHER' ? `fam${p.role}` : null
 }
 
 /** «Семья Канатовых» по своей фамилии — только по-русски и если фамилия узнаётся по окончанию; иначе просто «Семья». */

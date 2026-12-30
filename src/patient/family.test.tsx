@@ -8,6 +8,7 @@ import { renderApp } from '../test/fixtures'
 import { server } from '../test/server'
 import { pickSlot } from '../test/wizard'
 import { waitForSlow } from '../test/wait'
+import { relationKey } from './app/people'
 
 /**
  * Мама записывает детей из своего Telegram: «Кого записываем?», новый ребёнок, приёмы с именами, «Семья».
@@ -274,4 +275,12 @@ test('«Добавить близкого» без записи: имя, сог�
   expect(screen.getByRole('status')).toHaveTextContent('Нурия')
   expect(sent).toEqual({ consent: true, relative: { fullName: 'Нурия Асанова', relation: 'PARENT', role: 'MOTHER' } })
   window.history.replaceState(null, '', '/')
+})
+
+test('Кто это в семье: свой ответ пациента точнее, без него — место в семье от клиники', () => {
+  expect(relationKey({ relation: 'SPOUSE', role: 'WIFE' })).toBe('roleWIFE')
+  expect(relationKey({ relation: 'SPOUSE', role: 'MOTHER' })).toBe('relSPOUSE')
+  expect(relationKey({ role: 'MOTHER' })).toBe('famMOTHER')
+  expect(relationKey({ role: 'OTHER' })).toBeNull()
+  expect(relationKey({})).toBeNull()
 })
