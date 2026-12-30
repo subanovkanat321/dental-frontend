@@ -9,6 +9,7 @@ import { dateOf, somText } from '../lib/time'
 import type { Lang, T } from './i18n'
 import { PlanProgress } from './care/PlanProgress'
 import { showsProgress } from './care/progress'
+import { ShopsLink } from './care/ShopsLink'
 import { PlanWorkLegend } from '../medical/PlanWorkLegend'
 import { PatientArch, PatientProstheses, PatientViewSwitch } from './PlanArch'
 import { patientWork, planWorkTexts } from './planWork'
@@ -130,7 +131,7 @@ export function PlanView({ plan, t, lang = 'ru', onAgree, onAsk, onBook, onBookN
             : <Stages stages={stages} t={t} tooth={tooth} lang={lang} onTooth={showTooth3d} canTooth={toothHas3d} />}
           {/* Группы срочности — не по этапам: памятки этапов отдельным блоком */}
           {priorities?.length ? <MemosByStage stages={stages} t={t} /> : null}
-          {stages.some((st) => st.memos?.length) && <p className="hint small">{t('planMemoNote')}</p>}
+          {stages.some((st) => st.memos?.length) && <><p className="hint small">{t('planMemoNote')}</p><ShopsLink t={t} lang={lang} small /></>}
           {plan.installments?.length ? <Installments list={plan.installments} t={t} /> : null}
           {plan.files?.length && (fileUrl || onFile) ? <PlanFiles files={plan.files} t={t} many={stages.length > 1} fileUrl={fileUrl} onFile={onFile} /> : null}
           <p className="hint small">{t('planNote')}</p>

@@ -35,6 +35,7 @@ test('план по ссылке: под этапом — «Памятка: …�
   expect(within(surgery).getByText('Памятка: Протез и коронки')).toBeInTheDocument()
   // Оговорка — одна на план, а не под каждым этапом
   expect(screen.getAllByText('Памятки общие и не заменяют советов вашего врача.')).toHaveLength(1)
+  expect(screen.queryByRole('link', { name: /Где купить/ })).not.toBeInTheDocument()
   await userEvent.click(within(surgery).getByText('Памятка: После операции'))
   expect(within(surgery).getByText(/Первые дни возможны отёк/)).toBeVisible()
   expect(screen.getByRole('region', { name: 'Этап 4' })).toHaveTextContent('Пока импланты приживаются')
@@ -53,4 +54,14 @@ test('процедуры группами срочности — памятки 
   expect(block).toHaveTextContent('Этап 1')
   expect(block).toHaveTextContent('Консультация и снимки')
   expect(block).toHaveTextContent('Пока импланты приживаются')
+})
+
+test('«Где купить» под памятками — только когда в каталоге есть магазины; ведёт на вкладку «Магазины»', async () => {
+  window.history.replaceState(null, '', `/plan#${TOKEN}`)
+  server.use(
+    http.get(`*/web/plan/${TOKEN}`, () => HttpResponse.json(PLAN)),
+    http.get('*/web/places', () => HttpResponse.json({ labs: [], places: [{ id: 1, kinds: ['SHOP'], name: 'Проба Щётка', city: 'Бишкек', delivery: false, spots: [] }] } satisfies Schemas['CityPlacesPlaces'])),
+  )
+  render(<PlanPage />)
+  expect(await screen.findByRole('link', { name: 'Где купить щётку, ёршики, ирригатор' })).toHaveAttribute('href', expect.stringMatching(/\/clinics\?tab=shops$/))
 })

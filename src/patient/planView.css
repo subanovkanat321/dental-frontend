@@ -163,3 +163,4 @@
 .patient-prostheses { margin: 8px 0 4px; }
 .patient-prostheses li { grid-template-columns: 14px 1fr; }
 .care-tooth-prosthesis { display: flex; align-items: center; gap: 6px; margin: 4px 0; font-size: .92rem; }
+.shops-small { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; }

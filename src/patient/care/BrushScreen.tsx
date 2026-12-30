@@ -6,6 +6,7 @@ import { useWakeLock } from '../../lib/wakeLock'
 import { PaHead } from '../app/ui'
 import { dayShort, type Lang, type T } from '../i18n'
 import { loadDays, QUARTER_MS, quarterAt, recordBrush, streakOf, TOTAL_MS, weekOf, type BrushDays } from './brushing'
+import { ShopsLink } from './ShopsLink'
 import './care.css'
 
 type Phase = 'ready' | 'running' | 'paused' | 'done'
@@ -111,6 +112,7 @@ export function BrushScreen({ t, lang, reminder }: { t: T; lang: Lang; reminder?
         <p className="hint small">{t('brushTwice')} {t('brushLocal')}</p>
       </div>
       {reminder}
+      <ShopsLink t={t} lang={lang} />
       </div>
       </div>
     </section>
