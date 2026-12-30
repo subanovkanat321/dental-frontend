@@ -429,11 +429,11 @@ input[type=date], input[type=month] { min-width: 0; max-width: 100%; }
 .loading.inline .spinner { width: 1em; height: 1em; border-width: 2px; }
 .loading.overlay { position: absolute; inset: 0; z-index: 5; flex-direction: column; justify-content: center; gap: 14px; background: color-mix(in srgb, var(--page) 70%, transparent); font-size: 1.05rem; }
 .loading.overlay .spinner { width: 36px; height: 36px; border-width: 3px; }
-.loading.overlay.dark { background: rgba(18, 26, 34, .72); color: #eef3f6; }
-.loading.overlay.dark .spinner { color: #3cbfb2; }
+.loading.overlay.light { background: rgba(230, 242, 243, .72); color: #0f2a30; }
+.loading.overlay.light .spinner { color: #0b6e66; }
 .loading.screen { min-height: 60vh; }
-.atlas-boot { position: fixed; inset: 0; z-index: 1000; background: #121a22; }
-.atlas-boot .loading.overlay.dark { background: transparent; }
+.atlas-boot { position: fixed; inset: 0; z-index: 1000; background: radial-gradient(ellipse at 50% 40%, #f3fafa 0%, #e0f0f1 55%, #cde5e7 100%); }
+.atlas-boot .loading.overlay.light { background: transparent; }
 /* Спиннер в кнопке и строке: рядом с текстом «Сохраняем…», размер — по шрифту */
 .spinner { margin-right: .45em; }
 .loading .spinner { margin-right: 0; }

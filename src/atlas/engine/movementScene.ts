@@ -23,8 +23,8 @@ const BONE_TOP = -0.14
 const GAP = 0.035
 const DURATIONS = [1.8, 3.2, 3.2, 3.8, 4.4] as const
 const PRESSURE = new THREE.Color('#ff8a4c')
-const FRESH = new THREE.Color('#5eead4')
-const FIBER = new THREE.Color('#f4d9a6')
+const FRESH = new THREE.Color('#22c5ad')
+const FIBER = new THREE.Color('#d9a441')
 const PULL = new THREE.Color('#ff6f8f')
 
 interface Grain { x: number; y: number; z: number; edge: number; seed: number }
@@ -83,9 +83,10 @@ export function createMovementScene(m: Materials, meshes: Map<string, RealMesh>)
   const tooth = new THREE.Group()
   root.add(tooth)
 
+  // Тёплый и плотнее, чем был на тёмном фоне: белый прозрачный корень на светлой сцене терялся
   const glass = own(whiteTooth(new THREE.MeshPhysicalMaterial({
-    color: '#ffffff', emissive: '#dfe6ff', emissiveIntensity: 0.3, roughness: 0.28, clearcoat: 0.8, clearcoatRoughness: 0.2,
-    transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide,
+    color: '#f7e8c8', emissive: '#c9a86a', emissiveIntensity: 0.12, roughness: 0.28, clearcoat: 0.8, clearcoatRoughness: 0.2,
+    transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide,
   })))
   const body = new THREE.Mesh(geo, glass)
   body.renderOrder = 5
@@ -150,7 +151,7 @@ export function createMovementScene(m: Materials, meshes: Map<string, RealMesh>)
     im.userData.noFit = true
     root.add(im)
   }
-  const boneColor = new THREE.Color('#8fb3f5')
+  const boneColor = new THREE.Color('#6f9cf0')
 
   // Связки (периодонт): короткие нити от корня к кости по обе стороны; в конце — розовые, тянут назад
   const FIB = ROWS - 2

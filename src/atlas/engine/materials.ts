@@ -11,9 +11,9 @@ export function createMaterials() {
   const phys = (p: THREE.MeshPhysicalMaterialParameters) => new THREE.MeshPhysicalMaterial(p)
   const spongyMap = trabecularTexture()
   const m = {
-    // Эмаль: цвет слоновой кости (не «бумажный» белый), тонкий влажный лак сверху — блик острый,
+    // Эмаль: светлая, чуть тёплая (не «бумажный» белый), тонкий влажный лак сверху — блик острый,
     // сама эмаль под ним матовее; лёгкое рассеяние внутри — как у настоящей полупрозрачной эмали
-    enamel: phys({ color: '#efe7d6', roughness: 0.42, clearcoat: 0.85, clearcoatRoughness: 0.09, specularIntensity: 0.7 }),
+    enamel: phys({ color: '#f5f0e6', roughness: 0.42, clearcoat: 0.85, clearcoatRoughness: 0.09, specularIntensity: 0.7 }),
     dentin: phys({ color: '#e4c68f', roughness: 0.62, clearcoat: 0.08 }),
     pulp: phys({ color: '#b8423f', roughness: 0.5, sheen: 0.5, sheenColor: new THREE.Color('#ff9a9a'), clearcoat: 0.35, clearcoatRoughness: 0.2 }),
     cementum: phys({ color: '#d2b077', roughness: 0.75 }),

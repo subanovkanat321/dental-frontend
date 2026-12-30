@@ -19,7 +19,7 @@ export function Spinner({ size }: { size?: number }) {
  * «Загрузка…» со спиннером для долгих запросов и lazy-чанков (Suspense). Появляется через
  * {@link LOADING_DELAY_MS}: ответ за 0,1 с не мигает. `role="status"` — экранный диктор скажет
  * текст, не перебивая. Вид: `block` — по центру блока (список, карточка), `inline` — в строку
- * (подсказка под полем), `overlay` — поверх области (3D-атлас, `tone="dark"` — на тёмном фоне).
+ * (подсказка под полем), `overlay` — поверх области (3D-атлас, `tone="light"` — на светлой сцене в любой теме).
  * Без сети запросы React Query на паузе (fetchStatus 'paused') и ждут связь — тогда текст про связь,
  * а не вечная «Загрузка…».
  */
@@ -28,7 +28,7 @@ export function Loading({ text = 'Загрузка…', offlineText = 'Нет и
   /** Что писать без сети (Mini App пациента — на его языке). */
   offlineText?: string
   variant?: 'block' | 'inline' | 'overlay'
-  tone?: 'dark'
+  tone?: 'light'
   delay?: number
   className?: string
 }) {
@@ -51,9 +51,9 @@ export function Loading({ text = 'Загрузка…', offlineText = 'Нет и
 }
 
 /**
- * Пока грузится чанк 3D-атласа (three.js): тёмный фон атласа сразу на весь экран — без вспышки
- * светлой CRM, — а спиннер «Загружаем 3D…» через ту же задержку.
+ * Пока грузится чанк 3D-атласа (three.js): светлый фон атласа сразу на весь экран — без вспышки
+ * CRM, — а спиннер «Загружаем 3D…» через ту же задержку.
  */
 export function AtlasBoot() {
-  return <div className="atlas-boot"><Loading variant="overlay" tone="dark" text="Загружаем 3D…" /></div>
+  return <div className="atlas-boot"><Loading variant="overlay" tone="light" text="Загружаем 3D…" /></div>
 }

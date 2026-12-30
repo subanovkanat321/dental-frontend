@@ -74,7 +74,7 @@ function Clip({ art, lang }: { art: Video3D; lang: Lang }) {
   if (failed) return <>{art.svg(lang)}</>
   const poster = `${BASE}${art.video}-poster.webp`
   return (
-    <figure className="lsn-3d" style={frameStyle(art.video)} data-place="slide">
+    <figure className="lsn-3d lsn-clip" style={frameStyle(art.video)} data-place="slide">
       {reduce
         // Меньше движения (настройка системы) — только постер: последний кадр ролика
         ? <img src={poster} alt={art.alt[lang]} loading="lazy" decoding="async" onError={() => setFailed(true)} />

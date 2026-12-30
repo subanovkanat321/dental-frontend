@@ -4,7 +4,7 @@ import { ALL_FDI, fdiToIndex, indexToFdi, isUpper } from '../fdi'
 import { anteriorShift, BITE_POSES, ease, HINGE, lerpPose, lowerMotion, lowerPoint, poseOf, upperSideShift, type BiteType, type JawPose } from '../geometry/bite'
 import { primaryMatrix, primaryShape, primaryTooth, REAL_JAW_NERVE, REAL_JAW_SINUS, realTooth, type RealMesh } from '../geometry/realJaw'
 import type { Materials } from './materials'
-import { cropBy, realGeometry, realToothGeometry, taperedTube } from './realParts'
+import { cropBy, realGeometry, realToothGeometry, taperedTube, whiten } from './realParts'
 import { cloneSurface } from './surface'
 
 /**
@@ -62,9 +62,8 @@ export function createRealJawScene(m: Materials, meshes: Map<string, RealMesh>, 
   for (const fdi of ALL_FDI) {
     const t = realTooth(fdi)
     if (!t) continue
-    const geo = realToothGeometry(fdi, meshes)
+    const geo = whiten(realToothGeometry(fdi, meshes))
     if (!geo) continue
-    if (clean) whiten(geo)
     geos.push(geo)
     const mesh = new THREE.Mesh(geo, toothMat)
     mesh.castShadow = true
@@ -449,14 +448,6 @@ function insideBone(pts: THREE.Vector3[], bone: THREE.Mesh): THREE.Vector3[] {
   }
   probe.material.dispose()
   return best.length >= 12 ? best : pts
-}
-
-/** Зубы светлее: сквозь сиреневую кость жёлтые корни выходили коричневыми. */
-function whiten(geo: THREE.BufferGeometry) {
-  const c = geo.getAttribute('color') as THREE.BufferAttribute
-  for (let i = 0; i < c.count; i++) {
-    c.setXYZ(i, c.getX(i) + (0.93 - c.getX(i)) * 0.6, c.getY(i) + (0.9 - c.getY(i)) * 0.6, c.getZ(i) + (0.82 - c.getZ(i)) * 0.6)
-  }
 }
 
 /**

@@ -161,8 +161,6 @@ const MESH_PART: Record<string, PartId> = {
 
 /** Настройки холста. Кадры для презентаций (tools/learn-art): прозрачный фон и обработка всегда (там нет «медленно»). */
 export interface EngineOptions {
-  /** Прозрачный фон холста (без градиента сцены и без свечения — оно портит прозрачность). */
-  transparent?: boolean
   /** Студийная обработка: true — всегда, false — никогда; по умолчанию — если устройство не слабое. */
   studio?: boolean
   /** Витрина на сайте: модель медленно вращается сама (до первого касания), без приближения и сдвига — колесо мыши листает страницу. */
@@ -223,7 +221,8 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
   }
 
   // Свет как на фото в клинике: мягкий ключевой сверху-спереди с тенями, заполняющий с другой стороны
-  // (тени не чёрные), холодный контровой сзади — отделяет край зуба от тёмного фона
+  // (тени не чёрные), контровой сзади. Снизу — тёплый отсвет, как от светлого стола: на светлом фоне тёмный низ модели
+  // выглядел грязным (2026-12-30; тот же приём, что в jaw3d/scene/scene.ts)
   const key = new THREE.DirectionalLight('#fff6ec', 2.1)
   key.position.set(3.5, 6, 5)
   key.castShadow = true
@@ -238,9 +237,9 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
   key.shadow.blurSamples = 8
   const fill = new THREE.DirectionalLight('#fff1e6', 0.55)
   fill.position.set(-4.5, 1.5, 4)
-  const rim = new THREE.DirectionalLight('#a9ccff', 1.3)
+  const rim = new THREE.DirectionalLight('#dcebff', 0.9)
   rim.position.set(-5, 3, -4)
-  const hemi = new THREE.HemisphereLight('#e4edff', '#3a3330', 0.4)
+  const hemi = new THREE.HemisphereLight('#ffffff', '#d9c7b8', 0.6)
   scene.add(key, fill, rim, hemi)
   // Тень на «полу» — лёгкая: сверху под углом она расползалась тёмным пятном на пол-экрана (2026-12-18)
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ opacity: 0.18 }))
@@ -248,7 +247,7 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
   floor.receiveShadow = true
   scene.add(floor)
   // Студийная обработка кадра (объём в щелях, блеск бликов) — post.ts; на слабом устройстве — обычный рендер
-  const post = createPost(renderer, scene, camera, { enabled: studioOn, transparent: !!opts.transparent })
+  const post = createPost(renderer, scene, camera, { enabled: studioOn })
 
   const materials = createMaterials()
 

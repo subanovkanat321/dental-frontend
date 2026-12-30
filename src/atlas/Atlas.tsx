@@ -265,7 +265,7 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
               })}
             </div>
             {/* Два этапа: сначала грузится движок (three.js — свой чанк), потом строится модель */}
-            {status === 'loading' && <Loading variant="overlay" tone="dark" text={engine ? t.loading : t.loadingEngine} />}
+            {status === 'loading' && <Loading variant="overlay" tone="light" text={engine ? t.loading : t.loadingEngine} />}
             {/* Понятный текст пациенту; техническая причина — мелко, чтобы владелец мог прислать скриншот */}
             {status === 'error' && <div className="atlas-loading error" role="alert">{t.loadFailed}<small className="atlas-error-detail">{error}</small></div>}
             {/* Анатомия — кости и зубы из BodyParts3D: лицензия CC BY-SA требует подписи */}

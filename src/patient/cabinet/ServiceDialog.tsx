@@ -28,7 +28,7 @@ export function ServiceDialog({ story, t, onClose }: { story: StoryId; t: CT; on
   useDialog(onClose, dialog, close)
   return createPortal(
     <div ref={dialog} className="jaw3d" role="dialog" aria-modal="true" aria-label={t(`story_${story}_title`)}>
-      <div className="jaw3d-stage">
+      <div className="jaw3d-stage" data-light="">
         <div className="jaw3d-bar">
           <div>
             <h2>{t(`story_${story}_title`)}</h2>

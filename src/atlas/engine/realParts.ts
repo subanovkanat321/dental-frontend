@@ -38,6 +38,16 @@ export function realToothGeometry(fdi: number, meshes: Map<string, RealMesh>): T
   return geo
 }
 
+/** Зубы светлее — под светлую сцену атласа и сайта: сквозь сиреневую кость жёлтые корни выходили коричневыми. */
+export function whiten<G extends THREE.BufferGeometry | null>(geo: G): G {
+  if (!geo) return geo
+  const c = geo.getAttribute('color') as THREE.BufferAttribute
+  for (let i = 0; i < c.count; i++) {
+    c.setXYZ(i, c.getX(i) + (0.93 - c.getX(i)) * 0.6, c.getY(i) + (0.9 - c.getY(i)) * 0.6, c.getZ(i) + (0.82 - c.getZ(i)) * 0.6)
+  }
+  return geo
+}
+
 /** Цвет зуба по вершинам: эмаль коронки (слоновая кость, край резца голубоватый) и цемент корня (теплее, темнее). */
 export function colorTooth(geo: THREE.BufferGeometry, neck: readonly number[], axis: readonly number[], crownH: number) {
   const p = geo.getAttribute('position') as THREE.BufferAttribute
