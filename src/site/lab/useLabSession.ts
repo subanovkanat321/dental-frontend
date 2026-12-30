@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import type { Schemas } from '../../api/client'
+import { rememberDoor } from '../../lib/door'
+import { telegram } from '../../lib/telegram'
 import { getJson, sendSite } from '../web'
+import { enterByTelegram } from './labTelegram'
 import type { Cabinet, LabData, MyTasks, Own } from './labData'
 
 type Login = Schemas['LabLinkViewsLogin']
@@ -55,14 +58,20 @@ export function useLabSession() {
   }, [])
 
   /** Спросить сервер, вошли ли; wasWaiting — ждали кнопку, и вход пропал: время вышло. */
-  const check = useCallback((wasWaiting: boolean) => getJson<Login>('/web/l/login').then(({ status, data }) => {
+  const check = useCallback((wasWaiting: boolean) => getJson<Login>('/web/l/login').then(async ({ status, data }) => {
     if (data?.state === 'done') return load()
     if (data?.state === 'waiting' && data.link) return setView({ kind: 'waiting', link: data.link })
     if (wasWaiting && !data) return
+    // Открыли из бота, а этот Telegram номер уже подтверждал — второй раз не спрашиваем
+    if (!wasWaiting && data && await enterByTelegram()) return load()
     setView({ kind: 'login', note: status === 0 ? 'loginOffline' : wasWaiting ? 'expired' : undefined })
   }), [load])
 
   useEffect(() => { void check(false) }, [check])
+
+  // Кнопка меню бота в следующий раз откроет кабинет, а не запись пациента
+  const inside = view.kind === 'ok'
+  useEffect(() => { if (inside && telegram()) rememberDoor('lab') }, [inside])
 
   // Ждём кнопку в боте — спрашиваем часто; кабинет открыт — раз в минуту. Вернулись на вкладку — сразу
   const every = view.kind === 'waiting' ? POLL_MS : view.kind === 'ok' ? REFRESH_MS : 0

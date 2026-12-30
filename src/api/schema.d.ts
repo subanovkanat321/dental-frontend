@@ -7332,6 +7332,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patient/lab": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["look"];
+        put?: never;
+        post: operations["enter_3"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patient/health/{patientId}/update-link": {
         parameters: {
             query?: never;
@@ -27748,6 +27764,10 @@ export interface components {
             id: number;
             fullName?: string;
         };
+        LabDoorControllerDoor: {
+            here: boolean;
+            name?: string;
+        };
         MyImplantsCard: {
             /** Format: int64 */
             patientId: number;
@@ -45335,6 +45355,44 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PatientBookingControllerLinkedCards"];
                 };
+            };
+        };
+    };
+    look: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabDoorControllerDoor"];
+                };
+            };
+        };
+    };
+    enter_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

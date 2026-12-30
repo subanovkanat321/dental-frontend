@@ -9,6 +9,7 @@ import type { Schemas } from './api/client'
 import { DownloadPage } from './pwa/DownloadPage'
 import { ErrorBoundary } from './layout/ErrorBoundary'
 import { appWasOpened, rememberAppOpened } from './lib/appOpened'
+import { doorToLab } from './lib/door'
 import { launchSearch, linkHash, readDeepLink, rememberLaunch, type DeepLink } from './lib/deepLink'
 import { dateOf, minutesOf, timeOf, todayIn } from './lib/time'
 import { isCabinetPath, isDemoPath, isDownloadPath, isInstagramPath, isInvitePath, isLoginPath, isMyPath, takeCabinetToken, isSignupConfirmPath, isSignupPath, usePage, type Page } from './lib/route'
@@ -155,6 +156,11 @@ function Screens() {
   // тогда, как раньше, сразу регистрация клиники с меткой канала
   if (isInstagramPath()) {
     window.location.replace(INSTAGRAM_SIGNUP)
+    return <Loading className="screen" />
+  }
+  // Кнопка меню бота у того, кто и лаборатория, и пациент: в прошлый раз здесь открывали лабораторию
+  if (telegram() && doorToLab()) {
+    window.location.replace('/l')
     return <Loading className="screen" />
   }
   // /start — клиника регистрируется сама: без входа, до проверки сессии

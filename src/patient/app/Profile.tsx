@@ -10,6 +10,7 @@ import { haptic, inTelegram } from '../../lib/telegram'
 import { formatPhone } from '../../lib/time'
 import { cabinetText } from '../cabinet/texts'
 import { DeleteMyData } from '../DeleteMyData'
+import { LabDoorCard } from '../LabDoorCard'
 import { MoveTelegram } from '../MoveTelegram'
 import type { T } from '../i18n'
 import { PatientPushCard } from '../PatientPushCard'
@@ -54,6 +55,7 @@ export function ProfileScreen({ ctx }: { ctx: Ctx }) {
             <div className="pa-setting"><span>{t('profileLang')}</span><LangSwitch lang={lang} onChange={ctx.onLang} /></div>
             <div className="pa-setting"><span>{t('profileTheme')}</span><ThemeSwitch t={t} /></div>
           </PaCard>
+          <LabDoorCard t={t} />
           <PatientPushCard t={t} patientLogin={me.patientLogin} />
           <PaCard title={t('paAccount')} icon="out" tone="clinics" className="profile-exit">
             <div className="pa-actions">

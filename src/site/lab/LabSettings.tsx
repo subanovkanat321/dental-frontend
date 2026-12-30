@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 
+import { enterAsPatient } from '../../lib/door'
+import { telegram } from '../../lib/telegram'
 import { whatsappUrl } from '../../lib/texts'
 import { formatPhone } from '../../lib/time'
 import { LangSwitch } from '../LangSwitch'
@@ -38,6 +40,11 @@ export function LabSettings({ install, onLogout, onLang }: { install: boolean; o
               <button type="button" className="btn" onClick={onLogout}><LabIcon name={cabinet.support ? 'back' : 'out'} size={18} />{tr(cabinet.support ? 'asTeamBack' : 'logout')}</button>
             </div>
           </LabCard>
+          {telegram() && !cabinet.support && (
+            <LabCard title={tr('doorTitle')} hint={tr('doorHint')}>
+              <button type="button" className="btn lab-start-btn" onClick={enterAsPatient}><LabIcon name="team" size={18} />{tr('doorPatient')}</button>
+            </LabCard>
+          )}
           {!install && !cabinet.support && <LabInstallCard />}
           <LabCard title={tr('language')}><LangSwitch lang={lang} onChange={(l) => onLang(l as LinkLang)} /></LabCard>
           {support && (

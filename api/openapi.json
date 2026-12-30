@@ -19623,6 +19623,33 @@
         }
       }
     },
+    "/api/patient/lab" : {
+      "get" : {
+        "tags" : [ "lab-door-controller" ],
+        "operationId" : "look",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabDoorControllerDoor"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "lab-door-controller" ],
+        "operationId" : "enter_3",
+        "responses" : {
+          "200" : {
+            "description" : "OK"
+          }
+        }
+      }
+    },
     "/api/patient/health/{patientId}/update-link" : {
       "post" : {
         "tags" : [ "my-health-controller" ],
@@ -66746,6 +66773,17 @@
           }
         },
         "required" : [ "id" ]
+      },
+      "LabDoorControllerDoor" : {
+        "properties" : {
+          "here" : {
+            "type" : "boolean"
+          },
+          "name" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "here" ]
       },
       "MyImplantsCard" : {
         "properties" : {
