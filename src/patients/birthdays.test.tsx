@@ -62,6 +62,9 @@ test('«Пациенты → Дни рождения · 2»: WhatsApp по-кы�
   expect(dialog).toHaveTextContent('исполняется 30')
   expect(dialog).toHaveTextContent('TESTBDAY')
   await user.click(within(dialog).getByRole('button', { name: 'Кыргызча' }))
+  // Бота нет — кнопка называет дело, а не WhatsApp; есть бот — рядом два способа (владелец 2026-12-30)
+  expect(within(dialog).getByRole('button', { name: 'Поздравить в WhatsApp: Тест Именинница' })).toHaveTextContent(/^🎉 Поздравить$/)
+  expect(within(dialog).getByRole('button', { name: 'Поздравить в WhatsApp: Тест В боте' })).toHaveTextContent(/^Поздравить в WhatsApp$/)
   await user.click(within(dialog).getByRole('button', { name: 'Поздравить в WhatsApp: Тест Именинница' }))
   expect(greets[0]).toEqual({ id: 5, body: { channel: 'WHATSAPP', lang: 'KY' } })
   const url = decodeURIComponent(String(vi.mocked(window.open).mock.calls[0]?.[0]))
@@ -102,7 +105,7 @@ test('возраст не отрывается от «исполнится» п�
   expect(ageText(30)).toBe('исполняется\u00a030')
 })
 
-test('телефон: вся строка именинника открывает карточку, «Поздравить через бот» и «💬 WhatsApp» — нет (2026-12-18)', async () => {
+test('телефон: вся строка именинника открывает карточку, кнопки «Поздравить» — нет (2026-12-18)', async () => {
   const greets = backend()
   server.use(http.get('*/api/birthdays', () => HttpResponse.json({ today: today.date, from: today.date, to: today.date, items: [], gift: today.gift, promoCode: today.promoCode } satisfies Schemas['BirthdaysRange'])))
   const { QueryClientProvider } = await import('@tanstack/react-query')

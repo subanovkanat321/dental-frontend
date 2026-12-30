@@ -156,7 +156,7 @@ function OtherDayRow({ d, onOpen, withDate }: { d: Day; onOpen?: (patientId: num
 
 /**
  * Вся строка именинника нажимается и открывает карточку, как имя (2026-12-18: на телефоне в имя-ссылку было трудно попасть).
- * Кнопки и ссылки внутри («Поздравить через бот», «💬 WhatsApp», «Нет телефона») работают сами по себе — нажатие на них
+ * Кнопки и ссылки внутри («Поздравить», «Нет телефона») работают сами по себе — нажатие на них
  * строку не открывает. С клавиатуры карточку открывает кнопка-имя, поэтому у строки нет своей роли.
  */
 function rowTap(onOpen: ((patientId: number) => void) | undefined, patientId: number) {
@@ -249,9 +249,10 @@ function BirthdayRow({ r, lang, onOpen, badge }: { r: Greetable; lang: Lang; onO
             <button type="button" className="btn small primary" disabled={greet.isPending} aria-label={`Поздравить через бот: ${r.patient.fullName}`}
               onClick={() => greet.mutate('TELEGRAM')}>Поздравить через бот</button>
           )}
+          {/* Бота нет — способ один, и кнопка называет дело, а не WhatsApp (владелец 2026-12-30: «непонятно, что за кнопка») */}
           {contactPhone(r.patient) && (
             <button type="button" className={r.patient.telegram ? 'btn small' : 'btn small primary'} disabled={greet.isPending}
-              aria-label={`Поздравить в WhatsApp: ${r.patient.fullName}`} onClick={() => greet.mutate('WHATSAPP')}>💬 WhatsApp</button>
+              aria-label={`Поздравить в WhatsApp: ${r.patient.fullName}`} title="Откроется WhatsApp с готовым текстом" onClick={() => greet.mutate('WHATSAPP')}>{r.patient.telegram ? 'Поздравить в WhatsApp' : '🎉 Поздравить'}</button>
           )}
           {!r.patient.telegram && !contactPhone(r.patient) && <NoPhone onOpen={onOpen ? () => onOpen(r.patient.id) : undefined} />}
         </span>
