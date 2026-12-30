@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../api/client'
 import { switchClinic } from '../layout/myClinics'
+import { linkHash, readDeepLink } from '../lib/deepLink'
 import { addDays, todayIn } from '../lib/time'
 import { me, renderApp } from '../test/fixtures'
 import { server } from '../test/server'
@@ -171,4 +172,10 @@ test('регистратор со страницы приглашения: сс�
   await userEvent.click(screen.getByRole('button', { name: '✅ Подключить' }))
   expect(await screen.findByText(/Клиника «Дент Плюс» подключена/)).toBeInTheDocument()
   expect(bodies).toEqual([{ link: 'staff_abc123' }, { link: 'staff_abc123' }])
+})
+
+test('кнопка Альтрона «Мои клиники» (?screen=clinics) открывает «Мои клиники»', () => {
+  const link = readDeepLink('?screen=clinics')
+  expect(link).toEqual({ page: 'me', tab: 'clinics' })
+  expect(linkHash(link!)).toBe('me/clinics')
 })

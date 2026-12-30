@@ -142,6 +142,8 @@ export function readDeepLink(search: string, today = todayIn()): DeepLink | null
   if (screen === 'whatsapp') return { page: 'settings', tab: 'whatsapp' }
   // «Ваш WhatsApp отключился» врачу (свой номер, V440 бэкенда) — «Мой профиль», раздел «Мой WhatsApp»
   if (screen === 'profile') return { page: 'me', tab: 'profile' }
+  // «Как дела в филиалах» (Альтрон) — «Я → Мои клиники», сводка сверху
+  if (screen === 'clinics') return { page: 'me', tab: 'clinics' }
   if (screen === 'invite') return { page: 'settings', tab: 'plan' }
   if (screen === 'tasks') return { page: 'patients', tab: 'tasks', taskId: num('task') }
   // «Завтра примерка / срок, а работа не пришла» (бот или push): раздел «Лаборатория» (до 2026-12-03 — вкладка «Склада»)
