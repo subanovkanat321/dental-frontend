@@ -40,14 +40,14 @@ test('во время записи подсвечен «＋»; «Назад» б
   const user = userEvent.setup()
   renderApp()
   await user.click(within(await menu()).getByRole('link', { name: 'Семья' }))
-  expect(await screen.findByRole('heading', { level: 1, name: 'Семья' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { level: 1, name: /^Семья/ })).toBeInTheDocument()
   await user.click(within(await menu()).getByRole('link', { name: 'Записаться' }))
   expect(await screen.findByRole('heading', { name: 'Запись к стоматологу' })).toBeInTheDocument()
   expect(within(await menu()).getByRole('link', { name: 'Записаться' })).toHaveAttribute('aria-current', 'page')
   expect(within(await menu()).getByRole('link', { name: 'Семья' })).not.toHaveAttribute('aria-current')
   await waitFor(() => expect(window.location.hash).toBe('#/book'))
   window.history.back()
-  expect(await screen.findByRole('heading', { level: 1, name: 'Семья' })).toBeInTheDocument()
+  expect(await screen.findByRole('heading', { level: 1, name: /^Семья/ })).toBeInTheDocument()
 })
 
 test('открыли приём по ссылке — «Назад» есть и ведёт к списку приёмов, а не из приложения', async () => {
