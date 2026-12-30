@@ -107,7 +107,7 @@ function NewClinic({ onCancel }: { onCancel: () => void }) {
 }
 
 /** Одна клиника: её заказы; у своей — деньги, оплаты, ссылка на страницу и контакты. */
-export function LabClinicPage({ kind, id, prices = false }: { kind: 'own' | 'tish'; id: number; prices?: boolean }) {
+export function LabClinicPage({ kind, id, prices = false, pay }: { kind: 'own' | 'tish'; id: number; prices?: boolean; /** Альтрону сказали «Улыбка заплатила 5000»: форма открыта, сумма вписана */ pay?: number }) {
   const { lang, tr, data, works } = useLab()
   const own = ownText(lang)
   const back = { href: '#/clinics', label: tr('clinics') }
@@ -131,26 +131,30 @@ export function LabClinicPage({ kind, id, prices = false }: { kind: 'own' | 'tis
           {group(own('working'), mine.filter((w) => making(w) && w.stage !== 'NEW'))}
           {group(own('closed'), mine.filter((w) => w.stage === 'SHIPPED').reverse(), true)}
         </div>
-        {client && <ClientSide key={`${client.name}-${client.phone}`} client={client} />}
+        {client && <ClientSide key={`${client.name}-${client.phone}-${pay ?? ''}`} client={client} pay={pay} />}
       </div>
     </LabPage>
   )
 }
 
 /** Правая колонка своей клиники: долг и оплаты, её страница, приглашение в Tish, контакты. */
-function ClientSide({ client: c }: { client: OwnClient }) {
+function ClientSide({ client: c, pay }: { client: OwnClient; pay?: number }) {
   const { lang, tr, data, busy, act, toast, go, can } = useLab()
   const own = ownText(lang)
   const money = moneyText(lang)
   const lab = data.own.labName ?? ''
   const path = `/web/l/own/clients/${c.id}`
-  const [paying, setPaying] = useState(false)
+  const [paying, setPaying] = useState(pay != null)
   const [edit, setEdit] = useState(false)
   const [name, setName] = useState(c.name)
   const [phone, setPhone] = useState(phoneToInput(c.phone))
   // Можно внести и вперёд — за то, что ещё в работе
   const all = unpaid(data.own, c.id)
   const payments = data.own.payments.filter((p) => p.clientId === c.id)
+  const paid = () => {
+    setPaying(false)
+    if (pay != null) go(ownClinicHref(c.id), true)
+  }
   const [allPayments, setAllPayments] = useState(false)
   const sure = (text: string, ok: string, run: Parameters<typeof act>[0], danger = false) => ask(text, { ok, cancel: own('cancel'), danger }).then((yes) => yes && act(run))
   const copy = () => void navigator.clipboard.writeText(c.url ?? '').then(() => toast({ text: tr('copied') }), () => toast({ bad: true, text: tr('failed') }))
@@ -174,7 +178,7 @@ function ClientSide({ client: c }: { client: OwnClient }) {
       {can.money && <LabCard title={tr('payment')} className="is-pay">
         <p className={c.dueSom > 0 ? 'lab-big num is-owed' : 'lab-big num'}>{c.dueSom > 0 ? somText(c.dueSom) : tr('noDebt')}</p>
         {paying ? (
-          <LabOwnPay lang={lang} som={c.dueSom} max={all} hint={own('payHint')} busy={busy} onCancel={() => setPaying(false)} onPay={(som) => void act(() => sendSite('POST', `${path}/pay`, { som })).then((ok) => { if (ok) setPaying(false) })} />
+          <LabOwnPay lang={lang} som={pay ?? c.dueSom} max={all} hint={own('payHint')} busy={busy} onCancel={paid} onPay={(som) => void act(() => sendSite('POST', `${path}/pay`, { som })).then((ok) => { if (ok) paid() })} />
         ) : (all > 0 || c.dueSom > 0) && (
           <div className="lab-btns is-stack">
             <button type="button" className={c.dueSom > 0 ? 'btn primary' : 'btn'} disabled={busy} onClick={() => setPaying(true)}>{own('takePay')}</button>

@@ -196,7 +196,7 @@ export function LabApp({ lang, onLang, data, offline, load, patch, onLogout }: {
             <button type="button" className="lab-toast-close" aria-label={tr('close')} onClick={() => setToast(null)}><LabIcon name="close" size={18} /></button>
           </div>
         )}
-        {lab && page !== 'community' && <LabOrb corner />}
+        {page !== 'community' && <LabOrb corner />}
         {asking && <Suspense><LabAsk key={asking.n} first={asking.q} onClose={() => setAsking(null)} /></Suspense>}
         <ConfirmHost />
       </div>
@@ -213,7 +213,7 @@ function Screen({ route, items, name, about, onLogout, onLang }: { route: LabRou
       if (route.kind === 'own' && route.id != null) return route.blank ? <OwnBlank id={route.id} /> : <OwnOrderPage id={route.id} edit={route.edit ?? false} />
       if (route.kind === 'tish' && route.id != null && route.number != null) return route.blank ? <TishBlank labId={route.id} number={route.number} /> : <TishOrderPage labId={route.id} number={route.number} />
       return <LabOrders query={route.query} />
-    case 'clinics': return route.id != null && (route.kind === 'own' || route.kind === 'tish') ? <LabClinicPage kind={route.kind} id={route.id} prices={route.prices && rightsOf(data.cabinet).money} /> : <LabClinics />
+    case 'clinics': return route.id != null && (route.kind === 'own' || route.kind === 'tish') ? <LabClinicPage kind={route.kind} id={route.id} prices={route.prices && rightsOf(data.cabinet).money} pay={Number(route.query.get('pay')) || undefined} /> : <LabClinics />
     case 'team': return route.id == null ? <LabTeam /> : <TechPage id={route.id} />
     case 'money': return <LabMoney />
     case 'reports': return <LabReports />

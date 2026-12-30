@@ -30,7 +30,7 @@ export function LabTasks() {
   const rank = (t: LabTask) => t.urgent ? 0 : t.dueOn && t.dueOn <= today ? 1 : 2
   const group = (label: string, list: LabTask[], hint?: string) => list.length > 0 && (
     <LabCard title={label} count={list.length} hint={hint}>
-      <ul className="lab-board">{[...list].sort((a, b) => rank(a) - rank(b)).map((t) => <Row key={t.id} task={t} today={today} />)}</ul>
+      <ul className="lab-board">{[...list].sort((a, b) => rank(a) - rank(b)).map((t) => <TaskRow key={t.id} task={t} today={today} />)}</ul>
     </LabCard>
   )
   return (
@@ -51,7 +51,7 @@ export function LabTasks() {
 }
 
 /** Задание строкой: крупно — что сделать, ниже — работа целиком, наряд и сумма; срок и следующий шаг — справа. */
-function Row({ task: t, today }: { task: LabTask; today: string }) {
+export function TaskRow({ task: t, today }: { task: LabTask; today: string }) {
   const { lang } = useLab()
   const tr = teamText(lang)
   const step = t.live && !t.waiting

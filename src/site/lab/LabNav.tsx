@@ -52,7 +52,7 @@ export function LabTabs({ items, page, badge }: { items: NavItem[]; page: LabPag
   return (
     <nav className="lab-tabbar" aria-label={tr('menu')}>
       {shown.slice(0, 2).map(cell)}
-      {lab && <LabOrb />}
+      <LabOrb />
       {shown.slice(2).map(cell)}
       {tab('#/more', 'more', tr('more'), page === 'more' || rest.some((i) => i.page === page), badge ? <span className="lab-dot" /> : undefined)}
     </nav>

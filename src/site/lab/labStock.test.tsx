@@ -82,13 +82,14 @@ test('Продажа: цена из склада, итог, больше ост�
   expect(sent).toEqual([{ what: 'POST /web/l/stock/sales', body: { clientId: 3, lines: [{ itemId: 2, qty: 2, unitSom: 4000 }] } }])
 })
 
-test('Склад не ведут — пункта меню нет, вход из «Денег»; администратор без денег цен не вводит', async () => {
+test('Склад ещё не ведут: он в меню, внутри — с чего начать', async () => {
   const lab = fakeLab()
   stockServer({ items: [], moves: [] }, [])
   const { user } = openLab('#/money')
-  await user.click(await screen.findByRole('link', { name: 'Склад' }))
+  await labReady()
+  await user.click(menuItem('Склад'))
   expect(await screen.findByRole('heading', { name: 'На складе пока пусто' })).toBeVisible()
-  expect(menuItem('Деньги')).toHaveAttribute('aria-current', 'page')
+  expect(menuItem('Склад')).toHaveAttribute('aria-current', 'page')
   lab.cabinet = { ...lab.cabinet, role: 'ADMIN', money: false }
   await user.click(screen.getByRole('button', { name: 'Позиция' }))
   expect(await screen.findByRole('textbox', { name: /^Цена продажи/ })).toBeVisible()

@@ -1,12 +1,13 @@
-import { useEffect, useId, type ReactNode } from 'react'
+import { useContext, useEffect, useId, type ReactNode } from 'react'
 
 import { LabBellLink } from './LabBell'
-import { useLab } from './labContext'
+import { LabContext, useLab } from './labContext'
 import { LabIcon, type LabIconName } from './LabIcon'
 
 /** Экран кабинета: «назад», крупный заголовок, действия справа. tab — подпись вкладки браузера, если заголовка мало; fill — на компьютере ровно в окно (доска); sheet — лист на печать: сама шапка не печатается. */
 export function LabPage({ title, tab = `${title} — Tish`, sub, back, actions, fill = false, sheet = false, children }: { title: string; tab?: string; sub?: ReactNode; back?: { href: string; label: string }; actions?: ReactNode; fill?: boolean; sheet?: boolean; children: ReactNode }) {
-  const { lab, tr } = useLab()
+  // Страница по ссылке открывается без входа: колокольчика и «＋» там нет
+  const cabinet = useContext(LabContext)
   useEffect(() => { document.title = tab }, [tab])
   return (
     <div className={fill ? 'lab-page is-fill' : sheet ? 'lab-page is-sheet' : 'lab-page'}>
@@ -14,7 +15,7 @@ export function LabPage({ title, tab = `${title} — Tish`, sub, back, actions, 
         {back && <a className="lab-back" href={back.href}><LabIcon name="back" size={18} />{back.label}</a>}
         <div className="lab-head-row">
           <div className="lab-head-text"><h1>{title}</h1>{sub && <p>{sub}</p>}</div>
-          {!back && !sheet && <div className="lab-head-tools"><LabBellLink />{lab && <a className="lab-head-add" href="#/orders/new" aria-label={tr('add')}><LabIcon name="plus" size={24} /></a>}</div>}
+          {cabinet && !back && !sheet && <div className="lab-head-tools"><LabBellLink />{cabinet.lab && <a className="lab-head-add" href="#/orders/new" aria-label={cabinet.tr('add')}><LabIcon name="plus" size={24} /></a>}</div>}
           {actions && <div className="lab-head-actions">{actions}</div>}
         </div>
       </header>

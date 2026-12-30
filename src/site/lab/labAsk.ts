@@ -1,9 +1,10 @@
+import type { Schemas } from '../../api/client'
 import { addDays, somText } from '../../lib/time'
 import { linkDayText, type LinkLang } from '../linkPage'
 import { askText } from './labAskTexts'
-import { making, whenOf, type Own, type Tech, type Work } from './labData'
-import { debtorsOf } from './labOwnTexts'
-import { ordersHref } from './labRoute'
+import { making, nextStage, whenOf, type Own, type Tech, type Work } from './labData'
+import { debtorsOf, type OwnClient, type OwnStatus } from './labOwnTexts'
+import { ordersHref, ownClinicHref } from './labRoute'
 import { byNeed, isLow, type StockItem } from './labStockTexts'
 import { teethOf } from './labTeethCodes'
 
@@ -16,6 +17,12 @@ export type AskWorld = { lang: LinkLang; works: Work[]; own: Own; techs: Tech[];
 export type AskAnswer = {
   say: string
   works?: Work[]
+  /** Задания — технику */
+  tasks?: Schemas['LabTeamViewsTask'][]
+  /** Кому напомнить о долге: у каждого — кнопка WhatsApp */
+  debtors?: OwnClient[]
+  /** Сделать за человека — по его нажатию: перевести заказ в состояние */
+  step?: { work: Work; to: OwnStatus }
   /** Кнопка под ответом */
   link?: { href: string; label: string }
   /** Сразу перейти (заполненная форма заказа) */
@@ -27,7 +34,7 @@ export type AskAnswer = {
   topic?: string
 }
 
-const plain = (s: string) => ` ${s.toLowerCase().replaceAll('ё', 'е').replace(/[«»"“”?!;:()]/g, ' ').replace(/[.,](?!\d)/g, ' ').replace(/\s+/g, ' ').trim()} `
+export const plain = (s: string) => ` ${s.toLowerCase().replaceAll('ё', 'е').replace(/[«»"“”?!;:()]/g, ' ').replace(/[.,](?!\d)/g, ' ').replace(/\s+/g, ' ').trim()} `
 
 /** Слова, по которым клинику не узнать: они есть почти в каждом названии. */
 const COMMON = /^(стоматолог|клиник|доктор|дент|лаборатор|центр|кабинет|врач)/
@@ -148,6 +155,27 @@ export function orderDraftHref(text: string, own: Own, today: string): string {
   return `#/orders/new${q.size ? `?${q}` : ''}`
 }
 
+/** «Улыбка заплатила 5000», «получили от Арчи 12 тысяч» — оплата, а не вопрос о долге. */
+const PAID = / (за|о)плат(ил[аио]?|у)? | внес(ла|ли)? | перевел[аи]? | перечислил[аи]? | получил[аи]? от | дал[аи]? | отдал[аи]? | төлөд[а-яү]* | төлөм /
+const NOT_PAID = / не | сколько | кто | канча | ким | почему | когда /
+
+/** Сумма из фразы: «5000», «5 000», «5 тысяч», «5 тыс». Мелкие числа — не деньги. */
+function sumIn(text: string): number | undefined {
+  const k = / (\d{1,3})(?:[.,](\d))? ?(?:тысяч[а-я]*|тыс|миң) /.exec(text)
+  if (k) return Number(k[1]) * 1000 + Number(k[2] ?? 0) * 100
+  const n = / (\d{1,3}(?:[ .]\d{3})+|\d{3,7}) /.exec(text)
+  return n ? Number(n[1]!.replace(/[ .]/g, '')) : undefined
+}
+
+/** Что просят сделать с заказом: «заказ 5 готов», «отдали пятый», «прими 24». */
+const STEPS: readonly [RegExp, OwnStatus][] = [
+  [/ отдал[аи]? | отдан[аыо]? | отдать | отгруз| забрал[аи]? | отправил[аи]? | берилди | бердик /, 'SHIPPED'],
+  [/ примерк| ченөө/, 'FITTING_READY'],
+  [/ готов[а-я]* | доделал[аи]? | закончил[аи]? | даяр /, 'DONE'],
+  [/ начал[аи]? | в работу | баштадык /, 'IN_WORK'],
+  [/ прими | принять | принимаю | приняли | кабыл /, 'ACCEPTED'],
+]
+
 const WRITE = /( запиш[а-я]*| запис(ать|ываем)| добав[а-я]*| созда[а-я]*| оформ[а-я]*| внес[а-я]*| жаз(ып)?[а-я]* )/
 const NEW_ORDER = /^ (новый (заказ|наряд)|заказ жаз|жаңы заказ) /
 
@@ -167,6 +195,10 @@ function answerOne(question: string, world: AskWorld): AskAnswer {
   const t = askText(lang)
   const text = plain(question)
   if (!text.trim()) return { say: t('intro'), unknown: true }
+  // Оплату вписываем в карточку клиники: сохраняет человек
+  const som = PAID.test(text) && !NOT_PAID.test(text) ? sumIn(text) : undefined
+  const payer = som && named(text, own.clients, (c) => c.name)
+  if (payer) return money ? { say: t('toPay'), go: `${ownClinicHref(payer.id)}?pay=${som}` } : { say: t('noMoney') }
   const items = stockIn(text, world.stock ?? [])
   const toItem = stockDraft(text, items)
   if (toItem) return { say: t('toStockForm'), go: toItem }
@@ -177,12 +209,19 @@ function answerOne(question: string, world: AskWorld): AskAnswer {
   const { day, rest } = askedDay(text, today)
   const orders = (href: string) => ({ href, label: t('toOrders') })
 
-  const number = / (?:№|n|номер[а-я]*|заказ[а-я]*|наряд[а-я]*) ?(?:№|номер[а-я]*)? ?(\d{1,6}) /.exec(rest) ?? /^ (?:где )?(\d{1,6}) $/.exec(rest)
+  const to = STEPS.find(([re]) => re.test(text))?.[1]
+  const called = / (?:№|n|номер[а-я]*|заказ[а-я]*|наряд[а-я]*) ?(?:№|номер[а-я]*)? ?(\d{1,6}) /.exec(rest) ?? /^ (?:где )?(\d{1,6}) $/.exec(rest)
+  // «Отдали 24» — номер без слова «заказ»; «коронка 36 готова» — это зуб
+  const bare = !called && to && !kindIn(rest) ? / (\d{1,6}) /.exec(rest) : null
+  const number = called ?? (bare && world.works.some((w) => w.number === Number(bare[1])) ? bare : null)
   if (number) {
     const n = Number(number[1])
     const found = world.works.filter((w) => w.number === n)
     if (!found.length) return { say: t('orderNone', { n }), link: orders('#/orders') }
+    const one = found.length === 1 ? found[0]! : undefined
+    const next = one && one.stage !== 'SHIPPED' ? (to && to !== one.stage ? to : nextStage(one)) : null
     return {
+      step: next ? { work: one!, to: next } : undefined,
       say: found.map((w) => t('order', { n, clinic: w.clinic, stage: world.stage(w).toLowerCase() }) + (making(w) && w.dueOn ? t('orderDue', { day: linkDayText(lang, w.dueOn) }) : '') + (w.makers ? ` ${t('making1', { who: w.makers })}` : '')).join(' '),
       works: found,
     }
@@ -196,12 +235,13 @@ function answerOne(question: string, world: AskWorld): AskAnswer {
   const toStock = { href: '#/stock', label: t('toStock') }
   if (items.length && (STOCK.test(text) || LEFT.test(text)) && !about) return { say: t('stockLeft', { list: items.slice(0, 5).map(itemText).join(', ') }), link: toStock }
 
-  if (/ долж[а-я]* | долг| задолж| карыз| не (за|о)плат/.test(text)) {
+  if (/ долж[а-я]* | долг| задолж| карыз| не (за|о)плат| напомн/.test(text)) {
     const link = { href: '#/money', label: t('toMoney') }
     if (!money) return { say: t('noMoney') }
-    if (client) return { about: client.name, topic: 'должен', say: client.dueSom > 0 ? t('owe1', { who: client.name, som: somText(client.dueSom) }) : t('owe1None', { who: client.name }), link: { href: `#/clinics/own/${client.id}`, label: client.name } }
-    const top = [...debtorsOf(own.clients)].sort((a, b) => b.dueSom - a.dueSom)[0]
-    return { topic: 'должен', say: top ? t('owe', { som: somText(own.money.dueSom), who: top.name, top: somText(top.dueSom) }) : t('oweNone'), link }
+    if (client) return { about: client.name, topic: 'должен', say: client.dueSom > 0 ? t('owe1', { who: client.name, som: somText(client.dueSom) }) : t('owe1None', { who: client.name }), debtors: client.dueSom > 0 ? [client] : undefined, link: { href: ownClinicHref(client.id), label: client.name } }
+    const all = [...debtorsOf(own.clients)].sort((a, b) => b.dueSom - a.dueSom)
+    const top = all[0]
+    return { topic: 'должен', debtors: all.slice(0, 5), say: top ? t('owe', { som: somText(own.money.dueSom), who: top.name, top: somText(top.dueSom) }) : t('oweNone'), link }
   }
   if (/ получи| получен| заработ| выруч| пришло| акча | алынды | алдык /.test(text) && !/ готов| работ /.test(text)) {
     return money ? { say: t('got', { som: somText(own.money.monthSom) }), link: { href: '#/money', label: t('toMoney') } } : { say: t('noMoney') }

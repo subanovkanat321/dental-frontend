@@ -174,13 +174,14 @@ test('Меню: просроченное — числом у «Заказов»;
   fakeLab({ cabinet: { team: false, technician: true }, own: { labName: undefined }, mine: { name: 'Азамат', labs: ['Дент-Арт Проба'], tasks: [labTask(), labTask({ id: 2, status: 'IN_WORK' })] } })
   openLab()
   expect(await screen.findByRole('heading', { level: 1, name: 'Мои задания' })).toBeInTheDocument()
-  expect(labMenu().getAllByRole('link').map((a) => a.textContent)).toEqual(['Мои задания 1', 'Заработок ', 'Настройки '])
+  expect(labMenu().getAllByRole('link').map((a) => a.textContent)).toEqual(['Мои задания 1', 'Заработок ', 'Сообщество ', 'Помощь ', 'Настройки '])
   expect(screen.getByText('Азамат')).toBeInTheDocument()
   expect(screen.getByText('Дент-Арт Проба')).toBeInTheDocument()
-  // Нижнее меню телефона — тоже без «＋ Новый заказ»; спрятан был бы один пункт — он сам, а не «Ещё»
+  // Нижнее меню телефона — тоже без «＋ Новый заказ»; Альтрон посередине и у техника
   expect(screen.queryByRole('link', { name: 'Новый заказ' })).toBeNull()
   const bottom = within(screen.getAllByRole('navigation', { name: 'Разделы' })[1]!)
-  expect(bottom.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['#/mine', '#/earned', '#/settings'])
+  expect(bottom.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['#/mine', '#/earned', '#/community', '#/more'])
+  expect(bottom.getByRole('button', { name: 'Альтрон' })).toBeInTheDocument()
 })
 
 test('«Ещё» на телефоне: чей кабинет, три числа и остальные разделы', async () => {
@@ -190,7 +191,7 @@ test('«Ещё» на телефоне: чей кабинет, три числа
   const main = within(screen.getByRole('main'))
   expect(main.getByText('В работе').textContent).toBe('1В работе')
   expect(main.getByText('Вам должны')).toHaveTextContent(/6\s000 сом/)
-  expect(main.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['#/settings', '#/team', '#/money', '#/prices', '#/page', '#/settings'])
+  expect(main.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['#/bell', '#/orders/new', '#/settings', '#/clinics', '#/team', '#/money', '#/stock', '#/prices', '#/page', '#/help', '#/settings'])
   // «Выйти» и язык — в «Настройках», второй раз здесь не повторяются
   expect(main.queryByRole('button', { name: 'Выйти' })).toBeNull()
 })

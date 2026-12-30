@@ -138,3 +138,30 @@ test('Не понял — примеры, а не выдумка', () => {
   expect(answer('расскажи анекдот', world())).toMatchObject({ unknown: true })
   expect(answer('  ', world()).unknown).toBe(true)
 })
+
+describe('Дела, а не только ответы', () => {
+  const step = (q: string) => { const s = answer(q, world()).step; return s && [s.work.number, s.to] }
+  test.each([
+    ['заказ 5 готов', [5, 'DONE']], ['отдали заказ 7', [7, 'SHIPPED']], ['отдали 7', [7, 'SHIPPED']], ['прими заказ 24', [24, 'ACCEPTED']], ['заказ 5 на примерку', [5, 'FITTING_READY']],
+    // Просто спросили — предлагаем следующий шаг
+    ['где заказ 5', [5, 'DONE']], ['заказ 24', [24, 'ACCEPTED']],
+    // Номер зуба — не номер заказа; такого заказа нет — и отмечать нечего
+    ['коронка 5 готова', undefined], ['отдали 36', undefined],
+  ])('%s', (q, expected) => expect(step(q)).toEqual(expected))
+
+  test.each([
+    ['Улыбка заплатила 5000', '#/clinics/own/3?pay=5000'], ['получили от Белого клыка 12 тысяч', '#/clinics/own/4?pay=12000'], ['запиши оплату Улыбка 2 500', '#/clinics/own/3?pay=2500'],
+    ['Улыбка внесла 1,5 тысячи', '#/clinics/own/3?pay=1500'],
+  ])('%s — оплата вписана, сохраняет человек', (q, go) => expect(answer(q, world()).go).toBe(go))
+
+  test('Вопрос об оплате — не оплата; суммы скрыты — так и говорим', () => {
+    expect(answer('Улыбка не заплатила 5000?', world()).go).toBeUndefined()
+    expect(answer('кто заплатил', world()).go).toBeUndefined()
+    expect(answer('Улыбка заплатила 5000', world({ money: false })).go).toBeUndefined()
+  })
+
+  test('«Кто должен» и «напомни Улыбке» — рядом готовое сообщение клинике', () => {
+    expect(answer('кто нам должен', world()).debtors?.map((c) => c.id)).toEqual([4, 3])
+    expect(answer('напомни Улыбке про долг', world()).debtors?.map((c) => c.id)).toEqual([3])
+  })
+})
