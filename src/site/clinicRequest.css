@@ -1,4 +1,6 @@
 /* Заявка на приём в стоматологию не из Tish: форма на карточке каталога и страница по ссылке /z */
+/* Открыта форма — соседние карточки ряда не тянутся до её высоты */
+.catalog-others .site-grid.is-asking { align-items: start; }
 .request-step { display: grid; gap: 4px; margin: 0; }
 .request-step strong { font-size: 1.05rem; }
 .request-step span { color: var(--hint); }
@@ -10,8 +12,9 @@
 .request-page { max-width: 520px; }
 .request-page .btn { min-height: 48px; }
 .request-page p { margin: 0; }
-.request-facts { display: grid; gap: 10px; margin: 0; }
-.request-facts > div { display: grid; grid-template-columns: minmax(72px, auto) 1fr; gap: 12px; align-items: baseline; }
+/* Одна сетка на все строки: значения стоят друг под другом при любой длине подписи */
+.request-facts { display: grid; grid-template-columns: fit-content(45%) 1fr; gap: 10px 14px; align-items: baseline; margin: 0; }
+.request-facts > div { display: contents; }
 .request-facts dt { color: var(--hint); font-size: .92rem; }
 .request-facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 .request-facts dd .hint { font-weight: 400; }
@@ -20,7 +23,7 @@
 .request-actions { display: grid; gap: 10px; }
 .request-actions .btn.primary { min-height: 56px; font-size: 1.05rem; white-space: normal; }
 .request-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
-.supplier-order .request-pick .field input { min-height: 48px; font-size: 16px; }
+.supplier-order .request-pick .field input, .request-pick .date-input { height: 48px; min-height: 48px; font-size: 16px; }
 .request-reply { display: grid; gap: 10px; }
 .request-reply blockquote { margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--card); border: 1px solid var(--separator); overflow-wrap: anywhere; }
 .request-promo { display: grid; gap: 10px; justify-items: start; margin-top: 14px; padding-top: 18px; border-top: 1px solid var(--separator); }

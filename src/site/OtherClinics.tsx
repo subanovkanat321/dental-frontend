@@ -60,7 +60,7 @@ export function OtherClinics({ lang, query, city, onCount }: { lang: Lang; query
     <section className="catalog-others" aria-labelledby="others-title">
       <h2 id="others-title" className="catalog-title">{t.title} <span className="catalog-count num">· {count}</span></h2>
       <p className="hint">{t.hint}</p>
-      <div className="site-grid">
+      <div className={open == null ? 'site-grid' : 'site-grid is-asking'}>
         {found.slice(0, limit).map((c) => (
           <article key={c.id} className="site-card other-clinic">
             <h3 className="catalog-name">{c.name}</h3>
