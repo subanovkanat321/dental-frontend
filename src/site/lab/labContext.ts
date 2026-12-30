@@ -5,6 +5,7 @@ import type { SiteProblem } from '../web'
 import type { AppText } from './labAppTexts'
 import type { LabData, Work } from './labData'
 import type { OwnStatus } from './labOwnTexts'
+import type { LabChannel } from './useLabChannels'
 
 /** Всплывающее сообщение: что сделано и, если есть, следующий шаг («Написать клинике») или отмена промаха. */
 export type Toast = { text: string; bad?: boolean; action?: { label: string; href: string; told?: () => void }; undo?: { label: string; run: () => void } }
@@ -34,6 +35,11 @@ export type LabContextValue = {
   toast: (t: Toast) => void
   /** Перейти по адресу кабинета; replace — без шага «Назад» (фильтр, вид) */
   go: (hash: string, replace?: boolean) => void
+  /** Темы «Сообщества» с непрочитанным; пусто — ещё не загрузились */
+  channels: LabChannel[]
+  reloadChannels: () => void
+  /** Открыть Альтрона; q — сразу спросить */
+  ask: (q?: string) => void
   /** Недописанное в формах, пока открыт кабинет ({@link useKept}) */
   kept: Map<string, unknown>
 }

@@ -47,8 +47,8 @@ export type Work = {
   labId?: number
 }
 
-/** Кабинет руководителя лаборатории, а не только техника: есть клиники Tish, свои клиники, техники или регистрация. */
-export const isLab = (c: Cabinet) => c.clinics.length > 0 || c.team
+/** Кабинет лаборатории, а не только техника. Кто ещё ничего не завёл, видит все разделы сразу: иначе кажется, что их нет. */
+export const isLab = (c: Cabinet) => c.clinics.length > 0 || c.team || !c.technician
 
 export const rightsOf = ({ role, money }: Cabinet) => ({ owner: role === 'OWNER', setup: role !== 'ADMIN', money })
 

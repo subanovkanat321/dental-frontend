@@ -30,7 +30,7 @@ function speak(text: string) {
 const hush = () => { if (canSpeakHere()) window.speechSynthesis.cancel() }
 
 /** «Альтрон» лаборатории: спросили словами или голосом — ответ и сами заказы под ним. Отвечает по данным кабинета (labAsk). */
-export function LabAsk({ onClose }: { onClose: () => void }) {
+export function LabAsk({ first, onClose }: { /** С этим вопросом и открыли */ first?: string; onClose: () => void }) {
   const { lang, data, works, today, can, go } = useLab()
   const t = askText(lang)
   const root = useRef<HTMLDivElement>(null)
@@ -63,6 +63,7 @@ export function LabAsk({ onClose }: { onClose: () => void }) {
     setAsked({ q, a })
     if (aloud && lang === 'ru') speak(a.say)
   }
+  useEffect(() => { if (first) tell(first) }, [first]) // eslint-disable-line react-hooks/exhaustive-deps -- один раз, при открытии
   const talk = async () => {
     if (hearing) return ear.current?.stop()
     hush()

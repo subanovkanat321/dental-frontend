@@ -2,7 +2,7 @@
  * Адреса кабинета лаборатории — всё после «#/»: «Назад» браузера и телефона работает сам, вкладку можно обновить и открыть
  * заказ в соседней. Личного в адресе нет — только номера записей. Ссылки без «/» (#<секрет>, #c.…, #all.…) — страницы по ссылке.
  */
-export type LabPageName = 'home' | 'orders' | 'clinics' | 'team' | 'money' | 'reports' | 'stock' | 'wall' | 'prices' | 'page' | 'mine' | 'earned' | 'settings' | 'more'
+export type LabPageName = 'home' | 'orders' | 'clinics' | 'team' | 'money' | 'reports' | 'stock' | 'wall' | 'prices' | 'page' | 'mine' | 'earned' | 'settings' | 'community' | 'bell' | 'help' | 'more'
 
 export type LabRoute = {
   page: LabPageName
@@ -19,7 +19,7 @@ export type LabRoute = {
   query: URLSearchParams
 }
 
-const PAGES: readonly LabPageName[] = ['home', 'orders', 'clinics', 'team', 'money', 'reports', 'stock', 'wall', 'prices', 'page', 'mine', 'earned', 'settings', 'more']
+const PAGES: readonly LabPageName[] = ['home', 'orders', 'clinics', 'team', 'money', 'reports', 'stock', 'wall', 'prices', 'page', 'mine', 'earned', 'settings', 'community', 'bell', 'help', 'more']
 
 const num = (s: string | undefined) => s && /^\d{1,15}$/.test(s) ? Number(s) : undefined
 
@@ -52,6 +52,8 @@ export const ownClinicHref = (id: number) => `#/clinics/own/${id}`
 export const clinicPricesHref = (id: number) => `${ownClinicHref(id)}/prices`
 export const tishClinicHref = (labId: number) => `#/clinics/tish/${labId}`
 export const techHref = (id: number) => `#/team/${id}`
+/** «Сообщество»: список тем или сама тема */
+export const communityHref = (id?: number) => id == null ? '#/community' : `#/community/${id}`
 export const priceHref = (id: number) => `#/prices/${id}`
 
 /** «Заказы» с фильтром: пустые значения в адрес не попадают. */
