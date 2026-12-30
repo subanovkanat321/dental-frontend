@@ -2,7 +2,7 @@ import { PhoneInput } from '../../clinic/PhoneInput'
 import { BirthInput } from '../../layout/BirthInput'
 import { LineIcon } from '../../layout/LineIcon'
 import { formatPhone } from '../../lib/time'
-import { bookingsOf, RELATIONS, type Ctx, type NewRelative, type Who } from './model'
+import { bookingsOf, FAMILY_ROLES, type Ctx, type NewRelative, type Who } from './model'
 
 /** Поля «кого записываем»: одни и те же у записи, у «Подберите мне время» и у «Добавить близкого». */
 
@@ -44,9 +44,9 @@ export function RelativeFields({ ctx, value, errors, onChange }: {
       <div className="field">
         <span id="relation-title">{t('relativeRelation')}</span>
         <div className="source-chips" role="group" aria-labelledby="relation-title">
-          {RELATIONS.map((r) => (
-            <button key={r} type="button" className="source-chip" aria-pressed={value.relation === r}
-              onClick={() => onChange({ ...value, relation: r })}>{t(`rel${r}`)}</button>
+          {FAMILY_ROLES.map((r) => (
+            <button key={r} type="button" className="source-chip" aria-pressed={value.role === r}
+              onClick={() => onChange({ ...value, role: r })}>{t(`role${r}`)}</button>
           ))}
         </div>
       </div>

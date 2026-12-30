@@ -4,7 +4,6 @@ import { useState, type FormEvent } from 'react'
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { Sheet } from '../layout/Sheet'
 import { ageYears, yearsText } from '../lib/age'
-import { RELATION } from '../lib/relations'
 import { seesAdvance, takesAdvance } from '../lib/roles'
 import { dayMonth } from '../lib/debt'
 import { dateOf, shortDate, shortDay, somText } from '../lib/time'
@@ -12,6 +11,8 @@ import { AdvanceForm } from './AdvanceBox'
 import { AddRelative, FamilyPay } from './FamilyBox'
 import { familyChipText, firstName, initials, kidAge, peopleText, useFamilyOverview, type FamilyMember, type FamilyOverview } from './family'
 import type { BookPreset } from './ComebackTab'
+import { RoleGuess, RolePick } from './FamilyWho'
+import { generations, roleText } from './familyRoles'
 import './family.css'
 
 type Me = Schemas['BookingViewsMe']
@@ -66,12 +67,12 @@ export function FamilyLine({ patientId, family, canEdit, onOpen, onOpenPatient }
       <button type="button" className="chip family-chip" onClick={onOpen} aria-label={`${familyChipText(family)} — открыть семью`}>
         <span aria-hidden="true">👨‍👩‍👧</span> {familyChipText(family)}</button>
       {onOpenPatient && others.map((m) => {
-        const age = kidAge(m.birthDate)
+        const about = [roleText(m.role, family.members ?? []), kidAge(m.birthDate)].filter(Boolean).join(' · ')
         return (
           <button key={m.id} type="button" className="chip small family-member-chip" title={m.fullName}
             aria-label={`Карточка: ${m.fullName}`} onClick={() => onOpenPatient(m.id)}>
             <span className="family-initials" aria-hidden="true">{initials(m.fullName)}</span>
-            <span>{firstName(m.fullName)}{age ? <span className="hint">, {age}</span> : null}</span>
+            <span>{firstName(m.fullName)}{about ? <span className="hint">, {about}</span> : null}</span>
           </button>
         )
       })}
@@ -80,12 +81,14 @@ export function FamilyLine({ patientId, family, canEdit, onOpen, onOpenPatient }
 }
 
 /**
- * Окно «Семья»: кто в семье (возраст, ближайшая запись, последний визит, «пора на осмотр», остаток плана, долг), деньги
+ * Общая карточка семьи: название, поколения (бабушки и дедушки, родители, дети) — кто есть кто, возраст, ближайшая запись, последний визит, «пора на осмотр», остаток плана, долг), деньги
  * семьи (аванс, долг, «Оплатить за семью», «Внести аванс семьи», история) и «Записать» — следом за записью этого пациента.
  * Всё считает сервер одним ответом; кого и какие деньги показать — тоже решает он (ассистенту — без денег и чужих).
  */
-export function FamilySheet({ patient, me, family, canEdit, onClose, onOpenPatient, onBook }: {
-  patient: Patient
+export function FamilySheet({ patient, whole = false, me, family, canEdit, onClose, onOpenPatient, onBook }: {
+  patient: Pick<Patient, 'id'>
+  /** Открыли семью из списка семей, а не из чьей-то карточки: «эта карточка» и «следом» ни к кому */
+  whole?: boolean
   me: Me
   /** null — пациент ещё не в семье: окно сразу предлагает связать родственника */
   family: FamilyOverview | null
@@ -114,14 +117,16 @@ export function FamilySheet({ patient, me, family, canEdit, onClose, onOpenPatie
   const money = family.money
   const history = money?.history ?? []
   const shown = all ? history : history.slice(0, 6)
-  const book = family.bookNext
+  const book = whole ? undefined : family.bookNext
   const doctorName = (id?: number) => (me.doctors ?? []).find((d) => d.id === id)?.fullName
   const current = members.find((m) => m.id === patient.id)
+  const groups = generations(members)
+  const kids = groups.find((g) => g.title === 'Дети')?.members.length ?? 0
   const debtors = members.filter((m) => (m.debtSom ?? 0) > 0)
 
   return (
     <Sheet label={family.name ?? 'Семья'} wide onClose={onClose}
-      title={<span className="family-title">{family.name}<span className="hint"> · {peopleText(members.length)}</span>
+      title={<span className="family-title">{family.name}<span className="hint">{peopleText(members.length)}{kids > 0 && kids < members.length ? `, детей: ${kids}` : ''}</span>
         {canEdit && form !== 'rename' && <button type="button" className="btn ghost small" aria-label="Переименовать семью" title="Переименовать"
           onClick={() => setForm('rename')}>✏️</button>}</span>}>
       <div className="family-view">
@@ -132,11 +137,15 @@ export function FamilySheet({ patient, me, family, canEdit, onClose, onOpenPatie
             свободно <b className="num">{book.date ? `${shortDay(book.date)}, ` : ''}{clock(book.minutes)}</b>{doctorName(book.doctorId) ? ` у ${doctorName(book.doctorId)}` : ''} —
             «Записать в {clock(book.minutes)}» у того, кого записать.</p>
         )}
-        <ul className="family-members-list" aria-label="Члены семьи">
-          {members.map((m) => (
-            <MemberRow key={m.id} m={m} current={m.id === patient.id} showMoney={money != null}
-              onOpen={onOpenPatient && m.id !== patient.id ? () => { onClose(); onOpenPatient(m.id) } : undefined}
-              onBook={onBook && m.id !== patient.id ? () => {
+        {canEdit && <RoleGuess family={family} />}
+        {groups.map((g) => (
+        <section key={g.title} className="family-group" aria-label={g.title}>
+        <h4>{g.title}</h4>
+        <ul className="family-members-list">
+          {g.members.map((m) => (
+            <MemberCard key={m.id} m={m} family={family} canEdit={canEdit} current={!whole && m.id === patient.id} showMoney={money != null}
+              onOpen={onOpenPatient && (whole || m.id !== patient.id) ? () => { onClose(); onOpenPatient(m.id) } : undefined}
+              onBook={onBook && (whole || m.id !== patient.id) ? () => {
                 onClose()
                 onBook({ id: m.id, fullName: m.fullName ?? '', telegram: false, birthDate: m.birthDate },
                   book && !sameDay(m, book.date) ? { doctorId: book.doctorId, date: book.date, minutes: book.minutes } : undefined)
@@ -144,6 +153,8 @@ export function FamilySheet({ patient, me, family, canEdit, onClose, onOpenPatie
               bookLabel={book && !sameDay(m, book.date) ? `Записать в ${clock(book.minutes)}` : '＋ Записать'} />
           ))}
         </ul>
+        </section>
+        ))}
         {canEdit && form !== 'add' && <button type="button" className="link" onClick={() => setForm('add')}>＋ Добавить родственника</button>}
         {form === 'add' && <AddRelative patient={patient} onDone={() => { setForm(null); refresh() }} />}
 
@@ -194,9 +205,11 @@ export function FamilySheet({ patient, me, family, canEdit, onClose, onOpenPatie
   )
 }
 
-/** Член семьи строкой: кружок с инициалами, имя и возраст, запись и визит, «пора на осмотр»; справа — план и долг. */
-function MemberRow({ m, current, showMoney, onOpen, onBook, bookLabel }: {
+/** Член семьи карточкой: кружок с инициалами, имя, роль и возраст, запись и визит, «пора на осмотр»; снизу — план, долг и запись. */
+function MemberCard({ m, family, canEdit, current, showMoney, onOpen, onBook, bookLabel }: {
   m: FamilyMember
+  family: FamilyOverview
+  canEdit: boolean
   current: boolean
   showMoney: boolean
   onOpen?: () => void
@@ -205,19 +218,16 @@ function MemberRow({ m, current, showMoney, onOpen, onBook, bookLabel }: {
 }) {
   const years = ageYears(m.birthDate)
   const kid = years != null && years < 18
-  const about = [
-    years != null ? yearsText(years) : null,
-    kid ? 'ребёнок' : m.relation && m.relation !== 'CHILD' ? RELATION[m.relation] : null,
-    current ? 'эта карточка' : null,
-  ].filter(Boolean).join(' · ')
+  const role = roleText(m.role, family.members ?? [])
+  const about = [canEdit ? null : role, years != null ? yearsText(years) : null, current ? 'эта карточка' : null].filter(Boolean).join(' · ')
   return (
     <li className={current ? 'family-member-row current' : 'family-member-row'}>
       <span className={kid ? 'family-avatar kid' : 'family-avatar'} aria-hidden="true">{initials(m.fullName)}</span>
       <div className="family-member-body">
         <div className="family-member-name">
           {onOpen ? <button type="button" className="link" onClick={onOpen}>{m.fullName}</button> : <b>{m.fullName}</b>}
-          {about && <span className="hint"> · {about}</span>}
         </div>
+        <div className="family-member-who">{canEdit && <RolePick family={family} m={m} />}{about && <span className="hint">{about}</span>}</div>
         <div className="family-member-facts hint">
           {m.next ? <span className="tone-ok">Запись: <span className="num">{m.next.startAt ? shortDate(m.next.startAt, true) : ''}</span>{m.next.doctor ? ` · ${m.next.doctor}` : ''}</span>
             : <span>Не записан</span>}

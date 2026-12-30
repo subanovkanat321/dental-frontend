@@ -29,3 +29,12 @@ test('детская клиника: «Первый осмотр» — адап�
   expect(visitReasons(mixed).map((r) => r.key)).toContain('kid')
   expect(visitReasons(mixed, 'ADULTS').map((r) => r.key)).not.toContain('kid')
 })
+
+test('чистка при имплантах, урок чистки и удаление кисты — не то, что ищет пациент с обычной просьбой', () => {
+  const services = [
+    s(1, 'Чистка при брекетах', 'HYGIENE'), s(2, 'Чистка при имплантах', 'HYGIENE'), s(3, 'Урок чистки зубов', 'KIDS'), s(4, 'Профессиональная чистка', 'HYGIENE'),
+    s(5, 'Удаление кисты', 'SURGERY'), s(6, 'Удаление импланта', 'IMPLANTS'), s(7, 'Удаление зуба сложное', 'SURGERY'),
+  ]
+  const by = Object.fromEntries(visitReasons(services).map((r) => [r.key, r.service.id]))
+  expect(by).toMatchObject({ clean: 4, remove: 7 })
+})

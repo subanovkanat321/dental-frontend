@@ -52,6 +52,14 @@ test('тема подбирается по услуге приёма; ссылк
   expect(topicForService('Установка брекетов (металл)')).toBe('braces')
   expect(topicForService('Консультация ортодонта')).toBe('braces')
   expect(topicForService('Отбеливание в каппах')).toBe('whitening')
+  expect(topicForService('Керамический винир')).toBe('veneers')
+  expect(topicForService('Синус-лифтинг закрытый')).toBe('bone')
+  expect(topicForService('Костная пластика блоком')).toBe('bone')
+  expect(topicForService('Сохранение кости после удаления (костный материал в лунку)')).toBe('bone')
+  expect(topicForService('Мостовидный протез, посещение')).toBe('dentures')
+  expect(topicForService('Съёмный протез, посещение')).toBe('dentures')
+  expect(topicForService('Протез на имплантах')).toBe('implant')
+  expect(topicForService('Ночная капа от скрежета зубами')).toBe('bruxism')
   expect(topicForService('Консультация')).toBeNull()
   expect(topicForService(null)).toBeNull()
   expect(lessonUrl('https://tish.kg', 'caries', 'abc123', 'ky')).toBe('https://tish.kg/learn/caries?c=abc123&lang=ky')
@@ -59,7 +67,7 @@ test('тема подбирается по услуге приёма; ссылк
 })
 
 test('у каждой темы 4–6 слайдов: что это → … → что делать после; оба языка; ни цен, ни «Цены ожидания»', () => {
-  expect(TOPIC_LIST).toHaveLength(11)
+  expect(TOPIC_LIST).toHaveLength(15)
   for (const t of TOPIC_LIST) {
     expect(t.slides.length).toBeGreaterThanOrEqual(4)
     // 6 — у импланта («Если зубов нет совсем») и у каналов (зуб в 3D)
@@ -166,7 +174,7 @@ test('3D-кадры и ролики: файлы лежат в public/content/lea
   const media = allMedia()
   expect(new Set(media.flatMap((m) => ('img' in m ? [m.img] : []))).size).toBeGreaterThanOrEqual(37)
   expect(new Set(media.flatMap((m) => ('video' in m ? [m.video] : [])))).toEqual(new Set([
-    'filling-clip', 'canals-clip', 'crown-clip', 'implant-clip', 'socket-clip', 'sealant-clip', 'whiten-clip', 'allon-clip', 'braces-clip',
+    'filling-clip', 'canals-clip', 'crown-clip', 'implant-clip', 'socket-clip', 'sealant-clip', 'whiten-clip', 'allon-clip', 'braces-clip', 'veneer-clip',
   ]))
   const dir = resolve(import.meta.dirname, '../../public/content/learn')
   for (const m of media) {
@@ -455,7 +463,7 @@ test('/learn — список тем; ссылки сохраняют код к�
   expect(screen.getByRole('heading', { name: 'Коротко о лечении зубов' })).toBeInTheDocument()
   expect(screen.getByRole('link', { name: /Имплант/ })).toHaveAttribute('href', '/learn/implant?c=abc123')
   expect(screen.getAllByRole('link', { name: /Брекеты и элайнеры/ })[0]).toHaveAttribute('href', '/learn/braces?c=abc123')
-  expect(screen.getAllByRole('link')).toHaveLength(11)
+  expect(screen.getAllByRole('link')).toHaveLength(15)
 })
 
 test('/learn и урок: заголовок вкладки понятен поисковику — «Имплант — коротко о лечении зубов | Tish», а не «Имплант»', () => {

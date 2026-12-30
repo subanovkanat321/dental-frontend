@@ -22,6 +22,9 @@ export type AskAnswer = {
   go?: string
   /** Не понял — показать примеры */
   unknown?: boolean
+  /** О чём был ответ — чтобы понять «а у Арчи?» и «а просрочено?» следом */
+  about?: string
+  topic?: string
 }
 
 const plain = (s: string) => ` ${s.toLowerCase().replaceAll('ё', 'е').replace(/[«»"“”?!;:()]/g, ' ').replace(/[.,](?!\d)/g, ' ').replace(/\s+/g, ' ').trim()} `
@@ -114,6 +117,13 @@ const LATIN: Record<string, string> = { а: 'A', в: 'B', б: 'B', с: 'C', ц: 
 /** Обычные работы, если в прайсе такой нет. */
 const KINDS: readonly [RegExp, string][] = [[/ коронк/, 'Коронка'], [/ мост/, 'Мост'], [/ винир/, 'Винир'], [/ вкладк/, 'Вкладка'], [/ протез/, 'Протез'], [/ кап[ауыеп]/, 'Капа'], [/ ретейнер/, 'Ретейнер'], [/ абатмент/, 'Абатмент']]
 
+const kindIn = (text: string) => KINDS.find(([re]) => re.test(text))
+/** Ни у кого в работе: «что не раздали», «без техника». */
+const NOBODY = / без техник[а-я]* | никто не дел| не раздал| не раздан| нераспредел| не назначен| ээсиз /
+/** Тема списка — словами, которыми её можно спросить снова. */
+const TOPIC: Partial<Record<string, string>> = { unread: 'сообщения', late: 'просрочено', ready: 'готово', fresh: 'новые', rework: 'переделки', fitting: 'примерка', nobody: 'без техника' }
+const MONTH_OF = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря']
+
 /** «Запиши заказ для Улыбки: коронка 36, цвет A2, к пятнице» → адрес заполненной формы. Сохраняет человек. */
 export function orderDraftHref(text: string, own: Own, today: string): string {
   const { day, rest } = askedDay(plain(text), today)
@@ -139,7 +149,18 @@ export function orderDraftHref(text: string, own: Own, today: string): string {
 const WRITE = /( запиш[а-я]*| запис(ать|ываем)| добав[а-я]*| созда[а-я]*| оформ[а-я]*| внес[а-я]*| жаз(ып)?[а-я]* )/
 const NEW_ORDER = /^ (новый (заказ|наряд)|заказ жаз|жаңы заказ) /
 
-export function answer(question: string, world: AskWorld): AskAnswer {
+/**
+ * Вопрос с учётом прошлого: «а у Белого клыка?» — та же тема о другой клинике, «а просрочено?» — другая тема о той же.
+ * Сказано полностью — прошлое не мешает.
+ */
+export function answer(question: string, world: AskWorld, last?: AskAnswer): AskAnswer {
+  const now = answerOne(question, world)
+  if (now.go || !last || !/^ (а|и|ну а|ал эми) /.test(plain(question))) return now
+  const again = !now.topic && now.about && last.topic ? `${last.topic} ${now.about}` : !now.about && now.topic && last.about ? `${now.topic} ${last.about}` : undefined
+  return again ? answerOne(again, world) : now
+}
+
+function answerOne(question: string, world: AskWorld): AskAnswer {
   const { lang, own, techs, today, money } = world
   const t = askText(lang)
   const text = plain(question)
@@ -176,9 +197,9 @@ export function answer(question: string, world: AskWorld): AskAnswer {
   if (/ долж[а-я]* | долг| задолж| карыз| не (за|о)плат/.test(text)) {
     const link = { href: '#/money', label: t('toMoney') }
     if (!money) return { say: t('noMoney') }
-    if (client) return { say: client.dueSom > 0 ? t('owe1', { who: client.name, som: somText(client.dueSom) }) : t('owe1None', { who: client.name }), link: { href: `#/clinics/own/${client.id}`, label: client.name } }
+    if (client) return { about: client.name, topic: 'должен', say: client.dueSom > 0 ? t('owe1', { who: client.name, som: somText(client.dueSom) }) : t('owe1None', { who: client.name }), link: { href: `#/clinics/own/${client.id}`, label: client.name } }
     const top = [...debtorsOf(own.clients)].sort((a, b) => b.dueSom - a.dueSom)[0]
-    return { say: top ? t('owe', { som: somText(own.money.dueSom), who: top.name, top: somText(top.dueSom) }) : t('oweNone'), link }
+    return { topic: 'должен', say: top ? t('owe', { som: somText(own.money.dueSom), who: top.name, top: somText(top.dueSom) }) : t('oweNone'), link }
   }
   if (/ получи| получен| заработ| выруч| пришло| акча | алынды | алдык /.test(text) && !/ готов| работ /.test(text)) {
     return money ? { say: t('got', { som: somText(own.money.monthSom) }), link: { href: '#/money', label: t('toMoney') } } : { say: t('noMoney') }
@@ -188,11 +209,24 @@ export function answer(question: string, world: AskWorld): AskAnswer {
     return { say: low.length ? t('stockLow', { list: low.slice(0, 5).map(itemText).join(', ') }) : own.stockLow ? t('stock', { n: own.stockLow }) : t('stockNone'), link: toStock }
   }
 
+  // «Сколько стоит коронка циркониевая» — из своего прайса
+  if (/ стоит | стоят | цен[а-я]* | почем | расценк[а-я]* | баасы | канча турат /.test(text)) {
+    const link = { href: '#/prices', label: t('toPrices') }
+    if (!money) return { say: t('noMoney') }
+    const said = kindIn(rest)
+    const best = named(rest, own.prices, (p) => p.name)
+    const rows = own.prices.filter((p) => said ? said[0].test(plain(p.name)) : p === best)
+    // «Коронка циркониевая» — одна строка, «коронка» — все коронки
+    const exact = rows.filter((p) => words(p.name).filter((w) => w.length > 3 && !said?.[0].test(` ${w}`)).some((w) => words(rest).some((s) => s.startsWith(stem(w)))))
+    const shown = (exact.length ? exact : rows).slice(0, 4)
+    return { say: shown.length ? shown.map((p) => `${p.name} — ${p.priceSom == null ? t('noPrice') : somText(p.priceSom)}`).join('; ') + '.' : t('priceNone'), link }
+  }
+
   const tech = named(rest, techs, (x) => x.name)
   if (tech && !about) {
     return { say: t('tech', { who: tech.name, n: tech.open }) + (tech.overdue ? t('techLate', { n: tech.overdue }) : ''), link: { href: `#/team/${tech.id}`, label: tech.name } }
   }
-  if (/ техник| свобод| загруж| бош /.test(text)) {
+  if (/ техник| свобод| загруж| бош /.test(text) && !NOBODY.test(text)) {
     const link = { href: '#/team', label: t('toTeam') }
     const makers = techs.filter((x) => x.role === 'TECHNICIAN')
     const free = makers.filter((x) => x.open === 0)
@@ -203,8 +237,19 @@ export function answer(question: string, world: AskWorld): AskAnswer {
   const mine = (list: Work[]) => about ? list.filter((w) => w.clinicKey === about.key) : list
   const prefix = about ? t('of', { clinic: about.name }) : ''
   const list = (works: Work[], some: Parameters<typeof t>[0], none: Parameters<typeof t>[0], href: string): AskAnswer =>
-    ({ say: prefix + (works.length ? t(some, { n: works.length }) : t(none)), works, link: orders(href) })
+    ({ say: prefix + (works.length ? t(some, { n: works.length }) : t(none)), works, link: orders(href), about: about?.name, topic: TOPIC[some] })
 
+  if (/ сводк| итог| обстанов| как (у нас )?дела | что (у нас )?(нового|происходит) | кандай абал /.test(text)) {
+    const open = mine(active)
+    const on = open.filter((w) => w.dueOn === today)
+    const late = open.filter((w) => whenOf(w.dueOn, today) === 'late')
+    const count = (stage: Work['stage']) => mine(world.works.filter((w) => w.stage === stage)).length
+    const parts = [t('making', { n: open.length }), t('due', { day: t('today'), n: on.length }), late.length && t('late', { n: late.length }), count('NEW') && t('fresh', { n: count('NEW') }), count('DONE') && t('ready', { n: count('DONE') })]
+    return { say: prefix + parts.filter(Boolean).join(' '), works: [...late, ...on], link: orders(ordersHref({ show: 'making' })), about: about?.name }
+  }
+  if (NOBODY.test(text)) return list(mine(active.filter((w) => !w.makers && w.stage !== 'NEW')), 'nobody', 'nobodyNone', ordersHref({ show: 'making' }))
+  if (/ передел[а-я]* | возврат| кайра жас/.test(text)) return list(mine(active.filter((w) => w.rework)), 'rework', 'reworkNone', ordersHref({ show: 'making' }))
+  if (/ примерк| ченөө/.test(text)) return list(mine(world.works.filter((w) => w.stage === 'FITTING_READY')), 'fitting', 'fittingNone', ordersHref({ show: 'FITTING_READY' }))
   if (/ сообщен| пишут| написал| ответа | билдирүү/.test(text)) return list(mine(world.works.filter((w) => w.unread > 0)), 'unread', 'unreadNone', '#/orders')
   if (/ просроч| опазд| опозд| горит | горят |мөөнөтү өт| кечик/.test(text)) return list(mine(active.filter((w) => whenOf(w.dueOn, today) === 'late')), 'late', 'lateNone', ordersHref({ show: 'late' }))
   if (/ готов| даяр/.test(text) && !day) return list(mine(world.works.filter((w) => w.stage === 'DONE')), 'ready', 'readyNone', ordersHref({ show: 'DONE' }))
@@ -219,7 +264,13 @@ export function answer(question: string, world: AskWorld): AskAnswer {
     const name = week && !day ? t('week') : on === today ? t('today') : on === addDays(today, 1) ? t('tomorrow') : linkDayText(lang, on)
     const late = on === today ? mine(active.filter((w) => whenOf(w.dueOn, today) === 'late')).length : 0
     const say = works.length ? t('due', { day: name, n: works.length }) : t('dueNone', { day: prefix ? name : name[0]!.toUpperCase() + name.slice(1) })
-    return { say: prefix + say + (late ? ` ${t('andLate', { n: late })}` : ''), works, link: orders(week && !day ? '#/orders' : ordersHref({ day: on })) }
+    return { about: about?.name, topic: `что сдать ${week && !day ? 'на неделе' : on === today ? 'сегодня' : on === addDays(today, 1) ? 'завтра' : `${Number(on.slice(8))} ${MONTH_OF[Number(on.slice(5, 7)) - 1]}`}`, say: prefix + say + (late ? ` ${t('andLate', { n: late })}` : ''), works, link: orders(week && !day ? '#/orders' : ordersHref({ day: on })) }
+  }
+  // «Какие коронки в работе», «сколько виниров осталось»
+  const kind = kindIn(rest)
+  if (kind && !day) {
+    const found = mine(active).filter((w) => kind[0].test(plain(w.work)))
+    return { ...list(found, 'making', 'makingNone', ordersHref({ show: 'making', q: kind[1].toLowerCase() })), say: `${prefix}${kind[1]}. ${found.length ? t('making', { n: found.length }) : t('makingNone')}`, topic: kind[1] }
   }
   if (about || / в работе | делаем | иштелүүдө /.test(text)) return list(mine(active), 'making', 'makingNone', ordersHref({ show: 'making' }))
   return { say: t('unknown'), unknown: true }

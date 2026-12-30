@@ -62,8 +62,8 @@ export function visitReasons<S extends Svc>(services: S[], audience: Audience = 
     pain: pick(services, { groups: [], names: ['остр', 'боль', 'неотлож', 'экстрен'], prefer: ['остр', 'боль'], avoid: ['безбол', 'без бол'] }) ?? exam,
     exam,
     kid: pick(services, { groups: ['KIDS'], names: ['детск', 'ребен'], prefer: ['осмотр', 'консультац'] }),
-    clean: pick(services, { groups: ['HYGIENE'], names: ['чистк', 'гигиен'], prefer: ['чистк', 'гигиен'], avoid: ['детск', 'ребен'] }),
-    remove: pick(services, { groups: [], names: ['удален'], prefer: ['удален'], avoid: ['детск', 'ребен', 'нерв', 'налет', 'камн'] }),
+    clean: pick(services, { groups: ['HYGIENE'], names: ['чистк', 'гигиен'], prefer: ['чистк', 'гигиен'], avoid: ['детск', 'ребен', 'урок', 'при брекет', 'при имплант', 'под десн'] }),
+    remove: pick(services, { groups: [], names: ['удален'], prefer: ['удален'], avoid: ['детск', 'ребен', 'нерв', 'налет', 'камн', 'кист', 'экзостоз', 'имплант'] }),
     // Лечение — из раздела «Терапия» (кариес, пломба), не «острая боль»: для неё свой чип
     treat: pick(services, { groups: ['THERAPY'], names: [], prefer: ['кариес', 'лечени', 'пломб'], avoid: ['детск', 'ребен', 'остр', 'неотлож'] }),
     // Ортодонтия — сначала консультация ортодонта, а не «брекеты под ключ»

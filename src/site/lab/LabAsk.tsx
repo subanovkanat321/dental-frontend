@@ -56,7 +56,7 @@ export function LabAsk({ onClose }: { onClose: () => void }) {
   }
   const tell = (q: string, aloud = false) => {
     if (!q.trim()) return
-    const a = answer(q, { lang, works, own: data.own, techs: data.techs, stock, today, money: can.money, stage: (w) => stageName(lang, w.stage) })
+    const a = answer(q, { lang, works, own: data.own, techs: data.techs, stock, today, money: can.money, stage: (w) => stageName(lang, w.stage) }, asked?.a)
     setNote(null)
     if (a.go) return leave(a.go)
     setText('')
@@ -75,7 +75,7 @@ export function LabAsk({ onClose }: { onClose: () => void }) {
     if ('text' in heard) return tell(heard.text, true)
     setNote(t(heard.error === 'denied' ? 'denied' : 'silent'))
   }
-  const examples = [t('askToday'), t('askLate'), ...(can.money ? [t('askOwe')] : []), ...(data.techs.length ? [t('askFree')] : []), ...(stock.length ? [t('askStock')] : []), t('askOrder')]
+  const examples = [t('askAll'), t('askToday'), t('askLate'), ...(can.money ? [t('askOwe'), ...(data.own.prices.length ? [t('askPrice')] : [])] : []), ...(data.techs.length ? [t('askFree')] : []), ...(stock.length ? [t('askStock')] : []), t('askOrder')]
   const list = asked?.a.works ?? []
   return (
     <div className="lab-ask-back" onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>

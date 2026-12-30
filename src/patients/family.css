@@ -14,23 +14,36 @@
 .family-add:hover { color: var(--link); }
 
 /* Окно «Семья» */
-.family-title { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+/* Вся семья на одном экране: на компьютере окно шире, карточки — в два-три ряда */
+@media (min-width: 900px) { .confirm.tool-sheet.wide:has(.family-view) { max-width: 920px; width: min(920px, 94vw); } }
+.family-title { display: inline-flex; align-items: center; gap: 0 10px; flex-wrap: wrap; }
+.family-title .hint { font-size: .95rem; font-weight: 500; }
 .family-view { display: grid; gap: 14px; margin-top: 4px; }
 .family-view h4 { margin: 4px 0 0; font-size: .9rem; }
 .family-book-hint { margin: 0; padding: 8px 10px; border-radius: var(--r-md); background: var(--accent-soft); color: var(--accent-ink); }
-.family-members-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; border: 1px solid var(--separator); border-radius: var(--r-md); }
-.family-member-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 10px 12px; }
-.family-member-row + .family-member-row { border-top: 1px solid var(--separator); }
-.family-member-row.current { background: var(--sunken); }
-.family-avatar { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-ink);
-  font-weight: 700; font-size: .8rem; }
+/* Поколения: заголовок и карточки людей рядом — видно всю семью сразу */
+.family-group { display: grid; gap: 6px; }
+.family-group h4 { margin: 0; color: var(--hint); font-size: .82rem; }
+.family-members-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 8px; }
+.family-member-row { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 4px 12px; align-content: start; align-items: start; padding: 12px;
+  border: 1px solid var(--separator); border-radius: var(--r-md); background: var(--card); }
+.family-member-row.current { border-color: var(--accent); }
+.family-member-who { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-size: .88rem; }
+.family-role { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.family-view .family-role .ui-select.ui-select { width: auto; min-height: 32px; padding: 2px 10px; border-radius: 9999px; border-color: transparent; background-color: var(--accent-soft) !important;
+  color: var(--accent-ink); font-weight: 600; font-size: .85rem; }
+.family-view .family-role.is-empty .ui-select.ui-select { background-color: transparent !important; border: 1px dashed var(--line-strong); color: var(--hint); font-weight: 500; }
+.family-guess { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 12px; border-radius: var(--r-md); background: var(--accent-soft); color: var(--accent-ink); }
+.family-guess p { margin: 0; flex: 1 1 220px; }
+.family-avatar { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-ink);
+  font-weight: 700; font-size: .92rem; }
 .family-avatar.kid { background: var(--wait-bg); color: var(--wait-ink); }
 .family-member-body { min-width: 0; display: grid; gap: 2px; }
 .family-member-name { overflow-wrap: anywhere; }
 .family-member-name .link { font-weight: 600; text-align: left; }
 .family-member-facts { font-size: .85rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; }
 .family-checkup { margin-left: 4px; background: var(--wait-bg); color: var(--wait-ink); font-size: .78rem; }
-.family-member-side { display: grid; justify-items: end; gap: 3px; font-size: .85rem; white-space: nowrap; }
+.family-member-side { display: grid; justify-items: end; gap: 4px; font-size: .85rem; white-space: nowrap; }
 
 .family-money { display: grid; gap: 10px; }
 .family-money-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -54,7 +67,4 @@
   /* Телефон: шапка узкая (рядом кнопки) — родные одной строкой, листается вбок, а не столбиком */
   .family-line { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-right: -8px; padding-bottom: 2px; }
   .family-line::-webkit-scrollbar { display: none; }
-  .family-member-row { grid-template-columns: 32px minmax(0, 1fr); }
-  .family-avatar { width: 32px; height: 32px; }
-  .family-member-side { grid-column: 2; justify-items: start; display: flex; flex-wrap: wrap; gap: 4px 10px; }
 }

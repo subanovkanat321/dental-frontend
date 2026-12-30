@@ -2036,6 +2036,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/families/{id}/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["roles"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/expenses/{id}": {
         parameters: {
             query?: never;
@@ -19648,6 +19664,17 @@ export interface components {
             fullName?: string;
             /** @enum {string} */
             relation?: "CHILD" | "SPOUSE" | "PARENT" | "SIBLING" | "OTHER";
+            /** @enum {string} */
+            role?: "FATHER" | "MOTHER" | "HUSBAND" | "WIFE" | "SON" | "DAUGHTER" | "GRANDFATHER" | "GRANDMOTHER" | "BROTHER" | "SISTER" | "OTHER";
+        };
+        FamilyControllerMemberRole: {
+            /** Format: int64 */
+            patientId?: number;
+            /** @enum {string} */
+            role?: "FATHER" | "MOTHER" | "HUSBAND" | "WIFE" | "SON" | "DAUGHTER" | "GRANDFATHER" | "GRANDMOTHER" | "BROTHER" | "SISTER" | "OTHER";
+        };
+        FamilyControllerRoles: {
+            members?: components["schemas"]["FamilyControllerMemberRole"][];
         };
         ExpensesDraft: {
             /** Format: date */
@@ -23268,6 +23295,8 @@ export interface components {
             /** @enum {string} */
             relation?: "CHILD" | "SPOUSE" | "PARENT" | "SIBLING" | "OTHER";
             phone?: string;
+            /** @enum {string} */
+            role?: "FATHER" | "MOTHER" | "HUSBAND" | "WIFE" | "SON" | "DAUGHTER" | "GRANDFATHER" | "GRANDMOTHER" | "BROTHER" | "SISTER" | "OTHER";
         };
         BookingViewsTimeRequest: {
             /** Format: int64 */
@@ -23302,6 +23331,8 @@ export interface components {
             birthDate?: string;
             /** @enum {string} */
             relation?: "CHILD" | "SPOUSE" | "PARENT" | "SIBLING" | "OTHER";
+            /** @enum {string} */
+            role?: "FATHER" | "MOTHER" | "HUSBAND" | "WIFE" | "SON" | "DAUGHTER" | "GRANDFATHER" | "GRANDMOTHER" | "BROTHER" | "SISTER" | "OTHER";
         };
         PatientPushControllerDeviceForm: {
             endpoint?: string;
@@ -27874,6 +27905,10 @@ export interface components {
             fullName?: string;
             /** @enum {string} */
             relation?: "CHILD" | "SPOUSE" | "PARENT" | "SIBLING" | "OTHER";
+            /** @enum {string} */
+            role?: "FATHER" | "MOTHER" | "HUSBAND" | "WIFE" | "SON" | "DAUGHTER" | "GRANDFATHER" | "GRANDMOTHER" | "BROTHER" | "SISTER" | "OTHER";
+            /** @enum {string} */
+            guess?: "FATHER" | "MOTHER" | "HUSBAND" | "WIFE" | "SON" | "DAUGHTER" | "GRANDFATHER" | "GRANDMOTHER" | "BROTHER" | "SISTER" | "OTHER";
             /** Format: date */
             birthDate?: string;
             next?: components["schemas"]["FamilyOverviewsVisit"];
@@ -29018,6 +29053,8 @@ export interface components {
             /** Format: int64 */
             id: number;
             fullName?: string;
+            /** @enum {string} */
+            role?: "FATHER" | "MOTHER" | "HUSBAND" | "WIFE" | "SON" | "DAUGHTER" | "GRANDFATHER" | "GRANDMOTHER" | "BROTHER" | "SISTER" | "OTHER";
         };
         FamilyOverviewsRowVisit: {
             /** Format: int64 */
@@ -34887,6 +34924,32 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["FamilyControllerRename"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FamiliesFamily"];
+                };
+            };
+        };
+    };
+    roles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FamilyControllerRoles"];
             };
         };
         responses: {

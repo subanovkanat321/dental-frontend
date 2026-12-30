@@ -105,6 +105,8 @@ export const LAB_MARK: Record<string, string> = {
 /** Этап плана лечения — работа техника? «Коронка металлокерамика» → CROWN; не похоже — null (кнопки «🦷» нет). */
 export function labKindOf(title: string | undefined): LabKind | null {
   const t = (title ?? '').toLowerCase()
+  // «Снятие коронки», «Фиксация коронки», «Хирургическое удлинение коронки» — руками врача, технику заказывать нечего (2026-12-30)
+  if (/(снятие|фиксаци\S*|цементировк\S*|удлинени\S*|полировк\S*) (корон|мост|винир|протез|вкладк)|замена винт/.test(t)) return null
   if (/коронк/.test(t)) return 'CROWN'
   if (/мост/.test(t)) return 'BRIDGE'
   if (/винир/.test(t)) return 'VENEER'

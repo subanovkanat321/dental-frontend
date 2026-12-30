@@ -12,10 +12,20 @@ export type PresetWork = { kind: LabKind; teeth: string; kindNote?: string }
 /** Работ в наряде — не больше (сервер — LabOrders.MAX_WORKS). */
 const MAX_WORKS = 10
 
+/** Что уже сказано в названии услуги: «Ночная капа от скрежета» → ночная, «Культевая вкладка» → культевая. Врачу не повторять. */
+const DETAILS: [LabKind, RegExp, string][] = [
+  ['SPLINT', /ночн|скреж|бруксизм/, 'ночная, от скрежета'], ['SPLINT', /спорт/, 'спортивная'], ['SPLINT', /отбел/, 'для отбеливания'],
+  ['INLAY', /культев/, 'культевая'], ['DENTURE', /починк/, 'починка'], ['DENTURE', /бюгел/, 'бюгельный'], ['DENTURE', /нейлон/, 'нейлоновый'],
+]
+function detail(kind: LabKind, title: string): { kindNote?: string } {
+  const note = DETAILS.find(([k, re]) => k === kind && re.test(title))?.[2]
+  return note ? { kindNote: note } : {}
+}
+
 /** «Ретейнер несъёмный» в плане или услуге → вид и аппарат; не работа техника — null. */
 function named(title: string | null | undefined): Omit<PresetWork, 'teeth'> | null {
   const kind = labKindOf(title ?? undefined)
-  return kind && (kind === 'ORTHO' ? { kind, kindNote: applianceOf(title!)!.name } : { kind })
+  return kind && (kind === 'ORTHO' ? { kind, kindNote: applianceOf(title!)!.name } : { kind, ...detail(kind, title!.toLowerCase()) })
 }
 
 const join = (teeth: number[]) => [...new Set(teeth)].sort((a, b) => a - b).join(', ')

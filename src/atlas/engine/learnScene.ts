@@ -59,6 +59,8 @@ export function createLearnScene(m: Materials, id: LearnId): CustomScene {
     }
     // Участок челюсти: «пол» далеко внизу — тень под блоком кости в кадре видна серым пятном у края
     floorY = isSegment(geo) ? -50 : undefined
+    // Верхняя челюсть одна в кадре — опускаем к центру: выше камера не поднимается
+    if (geo.startsWith('sinus')) root.position.y = -2.95
     if (id === 'socket-heal') update = healClip(byName, bag)
     else if (id === 'sealant-apply') update = sealantClip(byName, root, bag)
   }
@@ -149,6 +151,9 @@ function learnMaterials(m: Materials, id: LearnId, bag: { dispose(): void }[]): 
       case 'ceramic': return m.ceramic
       case 'titanium': return m.titanium
       case 'clasp': return m.steel
+      case 'graft': return own(applySurface(phys({ color: '#fff3d6', roughness: 0.8 }), { kind: 'bone', ao: true }))
+      case 'membrane': return own(phys({ color: '#fbfdff', roughness: 0.45, clearcoat: 0.3 }))
+      case 'sinusLining': return own(applySurface(phys({ color: '#e79a98', roughness: 0.5, sheen: 0.4, sheenColor: new THREE.Color('#ffc6cc') }), { kind: 'gum', ao: true }))
       case 'acrylic': return own(applySurface(phys({ color: '#c4506b', roughness: 0.26, clearcoat: 0.9, clearcoatRoughness: 0.06, sheen: 0.2, sheenColor: new THREE.Color('#ffc6cc') }), { kind: 'gum', ao: true, sss: 0.35, sssColor: '#ff7a80' }))
       case 'follicle': return own(applySurface(phys({ color: '#d98d88', roughness: 0.6, sheen: 0.4, sheenColor: new THREE.Color('#ffc0c0'), polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }), { kind: 'plain', ao: true }))
     }
@@ -255,6 +260,7 @@ function sealantClip(by: Map<string, THREE.Mesh>, root: THREE.Group, bag: { disp
 /** Оттенок эмали «до» (желтоватый, ~A3,5) и «после» (светлый, ~B1) — множитель к цвету зуба по вершинам. */
 const BEFORE = new THREE.Color('#efdcae')
 const AFTER = new THREE.Color('#ffffff')
+const NATURAL = new THREE.Color('#f3e6c6')
 
 /**
  * Улыбка: верхние и нижние зубы до шестых, десна — как у челюсти атласа; рот закрыт (нижние подняты к
@@ -264,18 +270,25 @@ const AFTER = new THREE.Color('#ffffff')
 function smile(m: Materials, root: THREE.Group, bag: { dispose(): void }[], split: boolean, veneers = false): (t: number) => void {
   const data = buildProceduralJawShapes(0.022)
   const shapes = new Map(data.map(([name, mesh]) => [name, toGeometry(mesh)]))
-  // Виниры — тонкие коронки передних зубов (резцы и клыки): «надеваются» на зуб спереди
+  // Виниры — тонкие коронки передних зубов (резцы): «надеваются» на зуб спереди
   const shellGeo = new Map(data.filter(([name]) => /incisor|canine/i.test(name)).map(([name, mesh]) => [name, toGeometry(cropCrown(mesh))]))
   for (const g of shellGeo.values()) bag.push(g)
   const shells: THREE.Mesh[] = []
-  /** Очерёдность винира: от центра дуги (11 и 21 — первыми, 13 и 23 — последними) */
+  /** Очерёдность винира: от центра дуги (11 и 21 — первыми, 12 и 22 — следом) */
   const shellOrder: number[] = []
+  /** Зубы под винирами: винир сел — зуб виден уже с ним, без «ступеньки» у десны */
+  const under: THREE.Mesh[] = []
   for (const g of shapes.values()) bag.push(g)
   const before = cloneSurface(m.toothJaw)
   const after = cloneSurface(m.toothJaw)
-  before.color.copy(BEFORE)
+  // У виниров исходный цвет — обычный, чуть тёплый: виниры ставят не только на жёлтые зубы
+  before.color.copy(veneers ? NATURAL : BEFORE)
   after.color.copy(AFTER)
-  bag.push(before, after)
+  // Винир — ровного цвета до самого края (у зуба к шейке цвет темнее)
+  const shellMat = cloneSurface(after)
+  shellMat.vertexColors = false
+  shellMat.color.set('#f6f3ea')
+  bag.push(before, after, shellMat)
   const lower = new THREE.Group()
   // Нижние зубы — к верхним: прикус с перекрытием резцов ~2 мм
   lower.position.y = 2 * JAW_GAP + 0.2
@@ -293,8 +306,8 @@ function smile(m: Materials, root: THREE.Group, bag: { dispose(): void }[], spli
     mesh.scale.set(flip * p.scale, p.scale, p.scale)
     mesh.castShadow = mesh.receiveShadow = true
     place.add(mesh)
-    if (veneers && isUpper(fdi) && [13, 12, 11, 21, 22, 23].includes(fdi) && shellGeo.has(shapeOf(fdi))) {
-      const shell = new THREE.Mesh(shellGeo.get(shapeOf(fdi)), after)
+    if (veneers && isUpper(fdi) && [12, 11, 21, 22].includes(fdi) && shellGeo.has(shapeOf(fdi))) {
+      const shell = new THREE.Mesh(shellGeo.get(shapeOf(fdi)), shellMat)
       shell.rotation.copy(mesh.rotation)
       shell.scale.set(mesh.scale.x * 1.05, mesh.scale.y * 1.01, mesh.scale.z * 1.12)
       shell.castShadow = true
@@ -303,6 +316,7 @@ function smile(m: Materials, root: THREE.Group, bag: { dispose(): void }[], spli
       shells.push(shell)
       shellOrder.push(Math.abs((fdi % 10) - 1))
     }
+    if (shells.length && shells[shells.length - 1]!.parent === place) under.push(mesh)
     ;(isUpper(fdi) ? root : lower).add(place)
   }
   for (const upper of [true, false]) {
@@ -322,6 +336,10 @@ function smile(m: Materials, root: THREE.Group, bag: { dispose(): void }[], spli
         shell.visible = k > 0.001
         shell.position.z = (1 - k) * 0.9
         shell.position.y = (1 - k) * -0.08
+        const on = k > 0.985
+        if (on) shell.visible = false
+        const tooth = under[i]
+        if (tooth) tooth.material = on ? after : before
       })
       return
     }

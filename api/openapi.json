@@ -6032,6 +6032,43 @@
         }
       }
     },
+    "/api/families/{id}/roles" : {
+      "put" : {
+        "tags" : [ "family-controller" ],
+        "operationId" : "roles",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/FamilyControllerRoles"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FamiliesFamily"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/expenses/{id}" : {
       "put" : {
         "tags" : [ "expense-controller" ],
@@ -46094,9 +46131,35 @@
           "relation" : {
             "type" : "string",
             "enum" : [ "CHILD", "SPOUSE", "PARENT", "SIBLING", "OTHER" ]
+          },
+          "role" : {
+            "type" : "string",
+            "enum" : [ "FATHER", "MOTHER", "HUSBAND", "WIFE", "SON", "DAUGHTER", "GRANDFATHER", "GRANDMOTHER", "BROTHER", "SISTER", "OTHER" ]
           }
         },
         "required" : [ "id" ]
+      },
+      "FamilyControllerMemberRole" : {
+        "properties" : {
+          "patientId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "role" : {
+            "type" : "string",
+            "enum" : [ "FATHER", "MOTHER", "HUSBAND", "WIFE", "SON", "DAUGHTER", "GRANDFATHER", "GRANDMOTHER", "BROTHER", "SISTER", "OTHER" ]
+          }
+        }
+      },
+      "FamilyControllerRoles" : {
+        "properties" : {
+          "members" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/FamilyControllerMemberRole"
+            }
+          }
+        }
       },
       "ExpensesDraft" : {
         "properties" : {
@@ -55226,6 +55289,10 @@
           },
           "phone" : {
             "type" : "string"
+          },
+          "role" : {
+            "type" : "string",
+            "enum" : [ "FATHER", "MOTHER", "HUSBAND", "WIFE", "SON", "DAUGHTER", "GRANDFATHER", "GRANDMOTHER", "BROTHER", "SISTER", "OTHER" ]
           }
         }
       },
@@ -55305,6 +55372,10 @@
           "relation" : {
             "type" : "string",
             "enum" : [ "CHILD", "SPOUSE", "PARENT", "SIBLING", "OTHER" ]
+          },
+          "role" : {
+            "type" : "string",
+            "enum" : [ "FATHER", "MOTHER", "HUSBAND", "WIFE", "SON", "DAUGHTER", "GRANDFATHER", "GRANDMOTHER", "BROTHER", "SISTER", "OTHER" ]
           }
         },
         "required" : [ "id" ]
@@ -67010,6 +67081,14 @@
             "type" : "string",
             "enum" : [ "CHILD", "SPOUSE", "PARENT", "SIBLING", "OTHER" ]
           },
+          "role" : {
+            "type" : "string",
+            "enum" : [ "FATHER", "MOTHER", "HUSBAND", "WIFE", "SON", "DAUGHTER", "GRANDFATHER", "GRANDMOTHER", "BROTHER", "SISTER", "OTHER" ]
+          },
+          "guess" : {
+            "type" : "string",
+            "enum" : [ "FATHER", "MOTHER", "HUSBAND", "WIFE", "SON", "DAUGHTER", "GRANDFATHER", "GRANDMOTHER", "BROTHER", "SISTER", "OTHER" ]
+          },
           "birthDate" : {
             "type" : "string",
             "format" : "date"
@@ -69947,6 +70026,10 @@
           },
           "fullName" : {
             "type" : "string"
+          },
+          "role" : {
+            "type" : "string",
+            "enum" : [ "FATHER", "MOTHER", "HUSBAND", "WIFE", "SON", "DAUGHTER", "GRANDFATHER", "GRANDMOTHER", "BROTHER", "SISTER", "OTHER" ]
           }
         },
         "required" : [ "id" ]

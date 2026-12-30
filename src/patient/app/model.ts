@@ -10,6 +10,7 @@ import { stripLength } from '../slots'
 export type Me = Schemas['BookingViewsMe']
 export type Booking = Schemas['BookingViewsBooking']
 export type Relation = NonNullable<Schemas['RelativesRelative']['relation']>
+export type FamilyRole = NonNullable<Schemas['RelativesRelative']['role']>
 
 export type Screen =
   /** Главная: ближайший приём, важное, семья, лечение */
@@ -170,17 +171,22 @@ export const daysOf = (me: Me) => stripLength(me.daysAhead)
 export type Who = 'self' | 'new' | number
 
 /** Новый родственник — поля формы; телефон пустой — номер записывающего. */
-export type NewRelative = { fullName: string; birthDate: string; relation: Relation; phone: string
+export type NewRelative = { fullName: string; birthDate: string; role?: FamilyRole; phone: string
   /** В поле даты набрано не всё: дата необязательна, но молча записать без неё нельзя */
   birthUnfinished?: boolean }
 
-export const NO_RELATIVE: NewRelative = { fullName: '', birthDate: '', relation: 'CHILD', phone: '' }
+export const NO_RELATIVE: NewRelative = { fullName: '', birthDate: '', phone: '' }
 
-export const RELATIONS: Relation[] = ['CHILD', 'SPOUSE', 'PARENT', 'SIBLING', 'OTHER']
+/** «Кем приходится вам»: точный ответ (сын, жена, мама) и общий вид родства, который знает сервер и бот. */
+export const ROLE_RELATION: Record<FamilyRole, Relation> = {
+  SON: 'CHILD', DAUGHTER: 'CHILD', HUSBAND: 'SPOUSE', WIFE: 'SPOUSE', MOTHER: 'PARENT', FATHER: 'PARENT',
+  BROTHER: 'SIBLING', SISTER: 'SIBLING', GRANDMOTHER: 'OTHER', GRANDFATHER: 'OTHER', OTHER: 'OTHER',
+}
+export const FAMILY_ROLES = Object.keys(ROLE_RELATION) as FamilyRole[]
 
 /** Новый родственник для запроса: пустое не отправляем. */
 export const relativeBody = (r: NewRelative) => ({
-  fullName: r.fullName, birthDate: r.birthDate || undefined, relation: r.relation, phone: phoneFromInput(r.phone) || undefined,
+  fullName: r.fullName, birthDate: r.birthDate || undefined, relation: r.role && ROLE_RELATION[r.role], role: r.role, phone: phoneFromInput(r.phone) || undefined,
 })
 
 /** Ошибки полей формы — своими словами на языке пациента: сервер отвечает по-русски. Ключи — поля формы, пусто — ошибки нет. */

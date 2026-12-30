@@ -1,16 +1,29 @@
+import { useState } from 'react'
+
+import type { Schemas } from '../api/client'
 import { EmptyState } from '../layout/EmptyState'
 import { Loading } from '../layout/Loading'
 import { rowOpen } from '../lib/rowClick'
 import { shortDate, somText } from '../lib/time'
-import { firstName, peopleText, useFamilyRows, type FamilyRow } from './family'
+import type { BookPreset } from './ComebackTab'
+import { firstName, peopleText, useFamilyOverview, useFamilyRows, type FamilyRow } from './family'
+import { roleText } from './familyRoles'
+import { FamilySheet } from './FamilyView'
 import './family.css'
 
 /**
  * «Пациенты → Все → 👨‍👩‍👧 Семьи»: семьи клиники строками — название, кто в семье, долг и аванс семьи (кому видны деньги),
- * ближайшая запись кого-то из семьи. Нажать строку — карточка того, кто записан (или первого в семье); имя — его карточка.
+ * ближайшая запись кого-то из семьи. Нажать строку — общая карточка семьи; имя — карточка этого человека.
  * Поиск сверху фильтрует по названию семьи и именам.
  */
-export function FamiliesList({ query, money, onOpen }: { query: string; money: boolean; onOpen: (patientId: number) => void }) {
+export function FamiliesList({ query, me, money, onOpen, onBook }: {
+  query: string
+  me: Schemas['BookingViewsMe']
+  money: boolean
+  onOpen: (patientId: number) => void
+  onBook?: (p: Schemas['PatientView'], preset?: BookPreset) => void
+}) {
+  const [picked, setPicked] = useState<number | null>(null)
   const rows = useFamilyRows()
   if (rows.isPending) return <Loading />
   if (rows.error) return <p className="error">{rows.error.message}</p>
@@ -25,26 +38,40 @@ export function FamiliesList({ query, money, onOpen }: { query: string; money: b
     )
   }
   return (
-    <ul className="calm-list families-list" aria-label="Семьи">
-      {shown.map((f) => <FamilyLine key={f.id} f={f} money={money} onOpen={onOpen} />)}
-    </ul>
+    <>
+      <ul className="calm-list families-list" aria-label="Семьи">
+        {shown.map((f) => <FamilyLine key={f.id} f={f} money={money} onFamily={() => setPicked(f.members?.[0]?.id ?? null)} onOpen={onOpen} />)}
+      </ul>
+      {picked != null && <WholeFamily memberId={picked} me={me} onClose={() => setPicked(null)} onOpenPatient={onOpen} onBook={onBook} />}
+    </>
   )
 }
 
-function FamilyLine({ f, money, onOpen }: { f: FamilyRow; money: boolean; onOpen: (patientId: number) => void }) {
+/** Общая карточка семьи из списка: семью отдаёт сервер по любому её члену, которого сотрудник видит. */
+function WholeFamily({ memberId, me, onClose, onOpenPatient, onBook }: {
+  memberId: number
+  me: Schemas['BookingViewsMe']
+  onClose: () => void
+  onOpenPatient: (id: number) => void
+  onBook?: (p: Schemas['PatientView'], preset?: BookPreset) => void
+}) {
+  const family = useFamilyOverview(memberId)
+  if (!family.data) return family.error ? <p className="error" role="alert">{family.error.message}</p> : null
+  return <FamilySheet whole patient={{ id: memberId }} me={me} family={family.data} canEdit onClose={onClose} onOpenPatient={onOpenPatient} onBook={onBook} />
+}
+
+function FamilyLine({ f, money, onFamily, onOpen }: { f: FamilyRow; money: boolean; onFamily: () => void; onOpen: (patientId: number) => void }) {
   const members = f.members ?? []
-  const lead = f.next?.patientId ?? members[0]?.id
-  const open = () => lead != null && onOpen(lead)
   return (
-    <li {...rowOpen(open, 'calm-row family-list-row')}>
+    <li {...rowOpen(onFamily, 'calm-row family-list-row')}>
       <span className="calm-main">
         <span className="calm-title">
-          <button type="button" className="row-link calm-name" onClick={open}>{f.name}</button>
+          <button type="button" className="row-link calm-name" onClick={onFamily}>{f.name}</button>
           <span className="hint"> · {peopleText(members.length)}</span>
         </span>
         <span className="calm-sub family-row-members">
           {members.map((m, i) => (
-            <span key={m.id}>{i ? ', ' : ''}<button type="button" className="link" onClick={(e) => { e.stopPropagation(); onOpen(m.id) }}>{firstName(m.fullName)}</button></span>
+            <span key={m.id}>{i ? ', ' : ''}{m.role ? `${roleText(m.role, members)} ` : ''}<button type="button" className="link" onClick={(e) => { e.stopPropagation(); onOpen(m.id) }}>{firstName(m.fullName)}</button></span>
           ))}
         </span>
       </span>

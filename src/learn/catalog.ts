@@ -8,6 +8,7 @@ export type Lang = 'ru' | 'ky'
 export type L = Record<Lang, string>
 
 export type TopicSlug = 'caries' | 'canals' | 'extraction' | 'hygiene' | 'filling' | 'crown' | 'implant' | 'whitening' | 'gums' | 'kids' | 'braces'
+  | 'veneers' | 'bone' | 'dentures' | 'bruxism'
 /** Когда лечение каналов пошло не по плану: врач открывает сам в карточке приёма; на сайте клиники и в «Для пациента» их нет */
 export type MishapSlug = 'broken-file' | 'perforation' | 'retreatment' | 'after-canals'
 export type AnyTopic = TopicSlug | MishapSlug
@@ -26,6 +27,10 @@ export const TOPICS: (TopicInfo & { slug: TopicSlug })[] = [
   { slug: 'gums', emoji: '🌸', title: { ru: 'Дёсны: гингивит и пародонтит', ky: 'Бүйлө: гингивит жана пародонтит' } },
   { slug: 'kids', emoji: '🧸', title: { ru: 'Детские зубы и герметизация', ky: 'Балдардын тиштери жана герметизация' } },
   { slug: 'braces', emoji: '😁', title: { ru: 'Брекеты и элайнеры', ky: 'Брекеттер жана элайнерлер' } },
+  { slug: 'veneers', emoji: '🌟', title: { ru: 'Виниры', ky: 'Винирлер' } },
+  { slug: 'bone', emoji: '🧱', title: { ru: 'Наращивание кости и синус-лифтинг', ky: 'Сөөк өстүрүү жана синус-лифтинг' } },
+  { slug: 'dentures', emoji: '🌉', title: { ru: 'Мост и съёмный протез', ky: 'Көпүрө жана чечилме протез' } },
+  { slug: 'bruxism', emoji: '🌙', title: { ru: 'Скрежет зубами и ночная капа', ky: 'Тиш кычыратуу жана түнкү капа' } },
 ]
 
 /**
@@ -48,6 +53,9 @@ export const MISHAPS: (TopicInfo & { slug: MishapSlug; record: string })[] = [
  * «Лечение каналов» не станет «Кариесом», «Детская пломба» — «Детскими зубами».
  */
 const MATCH: [TopicSlug, string[]][] = [
+  ['bone', ['синус', 'костная пласт', 'костной пласт', 'костный материал', 'наращивание кост', 'костная регенерац']],
+  ['bruxism', ['скрежет', 'бруксизм', 'ночная кап']],
+  ['veneers', ['винир', 'люминир']],
   ['implant', ['имплант']],
   ['braces', ['брекет', 'элайнер', 'ортодонт', 'ретейнер']],
   ['kids', ['детск', 'молочн', 'фиссур', 'герметиз', 'ребён', 'ребен']],
@@ -56,7 +64,8 @@ const MATCH: [TopicSlug, string[]][] = [
   ['whitening', ['отбел']],
   ['hygiene', ['чистк', 'гигиен', 'камн', 'air flow', 'airflow', 'эйр флоу', 'скейл']],
   ['gums', ['дёсн', 'десн', 'гингив', 'пародонт', 'кюретаж']],
-  ['crown', ['коронк', 'протез', 'металлокерам', 'циркон', 'e.max', 'винир']],
+  ['dentures', ['мостовидн', 'съёмный протез', 'съемный протез', 'бюгел', 'протез']],
+  ['crown', ['коронк', 'металлокерам', 'циркон', 'e.max']],
   ['caries', ['кариес']],
   ['filling', ['пломб', 'вкладк', 'реставрац']],
 ]

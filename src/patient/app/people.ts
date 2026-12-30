@@ -1,5 +1,5 @@
 import type { Schemas } from '../../api/client'
-import { bookingsOf, type Booking, type Me, type Relation } from './model'
+import { bookingsOf, type Booking, type Me, type Relation, type FamilyRole, ROLE_RELATION } from './model'
 
 /**
  * Люди приложения пациента: сам, родственники, которых он записывает, и подопечные клиники. Всё, что про человека, лежит в
@@ -29,6 +29,7 @@ export type Person = {
   id?: number
   name: string
   relation?: Relation
+  role?: FamilyRole
   birthDate?: string
   next?: Soon
   last?: Past
@@ -83,7 +84,7 @@ export function belongsTo(p: Pick<Person, 'kind' | 'name'>, v: { self?: boolean;
 /** Семья: сам, родственники, подопечные клиники и те, у кого визиты есть, а в списке их нет (карточка в другой клинике). */
 export function peopleOf(me: Me, smile?: Smile): Person[] {
   const list: Person[] = [{ key: 'self', kind: 'self', name: me.fullName ?? '', birthDate: me.birthDate }]
-  for (const r of me.relatives ?? []) list.push({ key: `r${r.id}`, kind: 'relative', id: r.id, name: r.fullName ?? '', relation: r.relation, birthDate: r.birthDate })
+  for (const r of me.relatives ?? []) list.push({ key: `r${r.id}`, kind: 'relative', id: r.id, name: r.fullName ?? '', relation: r.relation, role: r.role, birthDate: r.birthDate })
   for (const w of me.wards ?? []) if (!list.some((p) => sameName(p.name, w.fullName))) list.push({ key: `w${w.id}`, kind: 'ward', id: w.id, name: w.fullName ?? '' })
   const soon = soonOf(me, smile)
   const past = pastOf(smile)
@@ -99,4 +100,23 @@ export function peopleOf(me: Me, smile?: Smile): Person[] {
     last: past.find((v) => belongsTo(p, v)),
     checkup: (smile?.checkups ?? []).find((c) => belongsTo(p, c)),
   }))
+}
+
+/**
+ * Кем приходится: точно («Сын»), если это сказал сам пациент. Роль от клиники — одна на всю семью: «Мама» для ребёнка верна,
+ * а для мужа — нет, поэтому без его ответа берём от неё только «сын» и «дочь» у детей.
+ */
+export function relationKey(p: Pick<Person, 'relation' | 'role'>, childLooking = false): `role${FamilyRole}` | `rel${Relation}` | null {
+  if (p.relation) return p.role && ROLE_RELATION[p.role] === p.relation && p.role !== 'OTHER' ? `role${p.role}` : `rel${p.relation}`
+  return !childLooking && (p.role === 'SON' || p.role === 'DAUGHTER') ? `role${p.role}` : null
+}
+
+/** «Семья Канатовых» по своей фамилии — только по-русски и если фамилия узнаётся по окончанию; иначе просто «Семья». */
+export function familyTitle(name: string): string | null {
+  for (const w of name.trim().split(/\s+/)) {
+    if (/.{2,}(ов|ев|ёв)$/i.test(w)) return `Семья ${w}ых`
+    if (/.{2,}(ова|ева|ёва)$/i.test(w)) return `Семья ${w.slice(0, -1)}ых`
+    if (/.{2,}(ский|цкий|ская|цкая)$/i.test(w)) return `Семья ${w.slice(0, -2)}их`
+  }
+  return null
 }

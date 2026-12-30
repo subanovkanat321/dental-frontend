@@ -76,6 +76,21 @@ export const SHOTS = {
     "h": 700,
     "at": {}
   },
+  "bone-graft": {
+    "w": 800,
+    "h": 760,
+    "at": {}
+  },
+  "bone-implant": {
+    "w": 800,
+    "h": 760,
+    "at": {}
+  },
+  "bone-low": {
+    "w": 800,
+    "h": 760,
+    "at": {}
+  },
   "braces-after": {
     "w": 900,
     "h": 700,
@@ -615,6 +630,21 @@ export const SHOTS = {
     "h": 520,
     "at": {}
   },
+  "sinus-graft": {
+    "w": 800,
+    "h": 760,
+    "at": {}
+  },
+  "sinus-implant": {
+    "w": 800,
+    "h": 760,
+    "at": {}
+  },
+  "sinus-low": {
+    "w": 800,
+    "h": 760,
+    "at": {}
+  },
   "socket": {
     "w": 800,
     "h": 960,
@@ -656,6 +686,16 @@ export const SHOTS = {
       "bone": [0.774, 0.8],
       "tartar": [0.648, 0.492]
     }
+  },
+  "veneer-clip": {
+    "w": 640,
+    "h": 426,
+    "at": {}
+  },
+  "veneer-end": {
+    "w": 900,
+    "h": 600,
+    "at": {}
   },
   "whiten-clip": {
     "w": 640,

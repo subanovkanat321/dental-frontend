@@ -50,6 +50,9 @@ const FRAMES = {
   segment: { w: 900, h: 640, ...cam([0.2, -0.75, 0], 7.2, 30, norm([0.35, 0.55, 2.6])) },
   // Пустое место: обе челюсти — плотно, чтобы на плакате «Если зуба нет» в узкой колонке было крупно
   gap: { w: 800, h: 760, ...cam([0.1, 0.15, 0], 9.0, 30, norm([0.3, 0.3, 2.6])) },
+  // Наращивание кости: одна челюсть крупно, снизу — гребень, сверху — пазуха
+  bone: { w: 800, h: 760, ...cam([0.1, -0.72, 0], 7.0, 30, norm([0.3, 0.3, 2.6])) },
+  sinus: { w: 800, h: 760, ...cam([0.1, -0.6, 0], 7.4, 30, norm([0.3, 0.3, 2.6])) },
   // Улыбка спереди: передние зубы в десне
   smile: { w: 900, h: 600, target: [0, 0.62, 0.5], pos: [0, 0.95, 6.4], fov: 26 },
   // Шкала оттенков: образцы на держателе
@@ -100,6 +103,8 @@ const SHOTS = [
   ...['gap-1', 'gap-2', 'gap-3'].map((id) => ({ name: id, frame: 'gap', set: { learn: id } })),
   // Чем заменить потерянный зуб — то же пустое место (плакат «Если зуба нет»): имплант, мост, съёмный протез
   ...['fix-implant', 'fix-bridge', 'fix-denture'].map((id) => ({ name: id, frame: 'gap', set: { learn: id } })),
+  // Наращивание кости: мало кости → материал → имплант
+  ...['low', 'graft', 'implant'].flatMap((id) => ['bone', 'sinus'].map((k) => ({ name: `${k}-${id}`, frame: k, set: { learn: `${k}-${id}` } }))),
   { name: 'whiten-split', frame: 'smile', set: { learn: 'whiten-split' } },
   { name: 'veneer-end', frame: 'smile', set: { learn: 'veneer' }, t: 4.5 },
   { name: 'veneer-mid', frame: 'smile', set: { learn: 'veneer' }, t: 1.6 },
@@ -126,6 +131,8 @@ const CLIPS = [
   // и брекеты (замочки → дуга → выравнивание → ретейнер); «насквозь» — сам по шагам, как в атласе
   { name: 'allon-clip', frame: 'arch', set: { view: 'arch', arch: 'all4-lower' }, from: 0.2, to: 11.6, speed: 2, hold: 1.4 },
   { name: 'braces-clip', frame: 'arch', set: { view: 'braces', ortho: 'braces' }, from: 0.2, to: 10.7, speed: 2, hold: 1.4 },
+  // Виниры надеваются на передние зубы
+  { name: 'veneer-clip', frame: 'smile', learn: 'veneer', from: 0.2, to: 3.2, speed: 1, hold: 1.4 },
 ]
 const CLIP_W = 640
 

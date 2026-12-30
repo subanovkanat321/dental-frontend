@@ -21,9 +21,11 @@ export type SectionId =
   | 'healthy' | 'plaque' | 'tartar' | 'gingivitis' | 'tartar-below' | 'perio' | 'perio-severe'
   | 'pulp-dead' | 'abscess' | 'spot' | 'crack-line' | 'crack-chip' | 'crack-split' | 'sealant'
   | 'socket' | 'kid' | 'kid-caries' | 'kid-deep' | 'kid-lost'
-export type SegmentId = 'wisdom-tilt' | 'wisdom-half' | 'wisdom-decay' | 'gap-1' | 'gap-2' | 'gap-3' | FixId
+export type SegmentId = 'wisdom-tilt' | 'wisdom-half' | 'wisdom-decay' | 'gap-1' | 'gap-2' | 'gap-3' | FixId | BoneId
 /** Чем заменить потерянный зуб — то же пустое место, что gap-1: имплант, мост, съёмный протез (плакат «Если зуба нет»). */
 export type FixId = 'fix-implant' | 'fix-bridge' | 'fix-denture'
+/** Наращивание кости: мало кости → костный материал → имплант; снизу — гребень, сверху — под пазухой (синус-лифтинг). */
+export type BoneId = 'bone-low' | 'bone-graft' | 'bone-implant' | 'sinus-low' | 'sinus-graft' | 'sinus-implant'
 export type LearnGeoId = SectionId | SegmentId
 /** Сцена кадра: состояние зуба или улыбка, шкала оттенков, ролики (заживление лунки, герметик, отбеливание). */
 export type LearnId = LearnGeoId | 'whiten-split' | 'whiten' | 'veneer' | 'shades' | 'socket-heal' | 'sealant-apply'
@@ -32,7 +34,7 @@ export type LearnId = LearnGeoId | 'whiten-split' | 'whiten' | 'veneer' | 'shade
 export type LearnMat =
   | 'enamel' | 'dentin' | 'pulp' | 'cementum' | 'pdl' | 'cortical' | 'spongy' | 'gum' | 'caries' | 'spot' | 'tartar' | 'tartarDeep'
   | 'plaque' | 'lesion' | 'sealant' | 'filling' | 'gutta' | 'clot' | 'newBone' | 'tooth' | 'kidEnamel' | 'germPulp' | 'follicle'
-  | 'ceramic' | 'titanium' | 'acrylic' | 'clasp'
+  | 'ceramic' | 'titanium' | 'acrylic' | 'clasp' | 'graft' | 'membrane' | 'sinusLining'
 
 export interface LearnMesh {
   name: string
@@ -411,6 +413,12 @@ interface SegSpec {
   redAt?: number
   /** Замена потерянного зуба на пустом месте (x = GAP_X). */
   fix?: 'implant' | 'bridge' | 'denture'
+  /** Сцена про верхнюю челюсть: гребень, десна и имплант — её (нижней в кадре нет) */
+  top?: boolean
+  /** Костный материал: снизу — на гребень под мембраной, сверху — под приподнятое дно пазухи */
+  graft?: boolean
+  /** Гайморова пазуха над корнями: обычная или с приподнятым дном */
+  sinus?: 'low' | 'lifted'
 }
 
 /** Точка мира → координаты формы зуба. */
@@ -462,7 +470,27 @@ const SEG_TEETH: Record<SegmentId, SegSpec> = (() => {
     gumBase: (x) => -0.04 - (fix === 'implant' ? 0.1 : 0.26) * Math.exp(-(((x - GAP_X) / 0.55) ** 2)),
     fix,
   })
+  // Мало кости: снизу гребень просел, сверху до пазухи всего несколько миллиметров. С имплантом кость уже наросла
+  const bone = (state: 'low' | 'graft' | 'implant', sinus: boolean): SegSpec => {
+    const teeth = gap(1).teeth.filter((t) => !!t.upper === sinus && !(sinus && t.x === GAP_X))
+    const drop = sinus || state === 'implant' ? 0.1 : 0.85
+    const gumDrop = sinus || state !== 'low' ? 0.1 : 0.78
+    return {
+      teeth, x0: -1.8, x1: 2.0, top: sinus,
+      crest: (x) => BONE_TOP - drop * Math.exp(-(((x - GAP_X) / 0.5) ** 2)),
+      gumBase: (x) => -0.04 - gumDrop * Math.exp(-(((x - GAP_X) / 0.52) ** 2)),
+      fix: state === 'implant' ? 'implant' : undefined,
+      graft: state === 'graft',
+      sinus: sinus ? (state === 'low' ? 'low' : 'lifted') : undefined,
+    }
+  }
   return {
+    'bone-low': bone('low', false),
+    'bone-graft': bone('graft', false),
+    'bone-implant': bone('implant', false),
+    'sinus-low': bone('low', true),
+    'sinus-graft': bone('graft', true),
+    'sinus-implant': bone('implant', true),
     'wisdom-tilt': wisdom({ x: 1.32, y: -0.62, tilt: 0.8 }),
     'wisdom-half': wisdom({ x: 1.2, y: -0.28, tilt: 0.3 }, { hood: [1.6, 0.06, 0.42, 0.2], redAt: 1.5 }),
     'wisdom-decay': wisdom({ x: 1.27, y: -0.45, tilt: 0.62 }, {}, [0.5, 0.22, 0.2, 0.13]),
@@ -511,6 +539,25 @@ function clasp(x0: number, rx: number, rz: number, y0: number, open: 1 | -1) {
 /** Высота «верхней» челюсти в сцене пустого места: верхние зубы смыкаются с нижними. */
 export const UPPER_OFFSET = 1.52
 
+/** Пазуха в координатах «нижней» челюсти (потом переворачивается): дно — у y ≈ −0,72, до гребня остаётся ~3 мм кости. */
+const sinusFull = (x: number, y: number, z: number) => sdEllipsoid(x - GAP_X, y + 2.0, z, 1.05, 1.28, 0.6)
+/** Приподнятое дно: ниже этого уровня (над будущим имплантом) пазуха остаётся, под ним — материал */
+const LIFT_Y = -2.12
+const sinusLifted = (x: number, y: number, z: number) => smax(sinusFull(x, y, z), y - LIFT_Y - 0.1 * Math.cos((x - GAP_X) * 1.6), 0.12)
+
+/** Крупинки костного материала: шарики со случайным сдвигом в клетках — видно, что это гранулы, а не цельная кость. */
+function granules(x: number, y: number, z: number): number {
+  const f = 9.5
+  const i = Math.floor(x * f), j = Math.floor(y * f), k = Math.floor(z * f)
+  let d = 9
+  for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (let c = -1; c <= 1; c++) {
+    const u = i + a, v = j + b, w = k + c
+    const px = u + 0.2 + 0.6 * hash3(u, v, w), py = v + 0.2 + 0.6 * hash3(u + 31, v, w), pz = w + 0.2 + 0.6 * hash3(u, v + 57, w)
+    d = Math.min(d, Math.hypot(x * f - px, y * f - py, z * f - pz) - (0.42 + 0.2 * hash3(u, v, w + 91)))
+  }
+  return d / f
+}
+
 function buildSegment(id: SegmentId, step: number): LearnMesh[] {
   const spec = SEG_TEETH[id]
   const out: LearnMesh[] = []
@@ -525,13 +572,20 @@ function buildSegment(id: SegmentId, step: number): LearnMesh[] {
     const toothAll = (x: number, y: number, z: number) => teeth.reduce((d, t) => Math.min(d, toothField(t, x, y, z)), 9)
     // Имплант стоит в кости и десне, как корень: они обходят винт, опору и низ коронки. У винта нет связки, как у
     // корня (кость прирастает к титану), — кость вплотную: зазор под связку (0,06) снят
-    const implantCrown = crownUnit('molarLower', GAP_X, 1.0, IMPLANT_TOP + 0.04)
-    const all = !upper && spec.fix === 'implant'
+    const implantCrown = crownUnit(spec.top ? 'molarUpper' : 'molarLower', GAP_X, 1.0, IMPLANT_TOP + 0.04)
+    /** Челюсть, о которой сцена: на ней пустое место, имплант, наращивание */
+    const own = upper === !!spec.top
+    const withImplant = own && spec.fix === 'implant'
       ? (x: number, y: number, z: number) => Math.min(toothAll(x, y, z), implantScrew(x, y, z) + 0.06, implantAbutment(x, y, z), implantCrown(x, y, z))
       : toothAll
+    // Пазуха — полость в кости. С материалом стенки прежние (дно подняла слизистая), с имплантом под ним уже кость
+    const cavity = spec.sinus === 'lifted' && !spec.graft ? sinusLifted : sinusFull
+    const all = own && spec.sinus
+      ? (x: number, y: number, z: number) => Math.min(withImplant(x, y, z), Math.max(cavity(x, y, z), 0.1 - toothAll(x, y, z)) + 0.06)
+      : withImplant
     const gB = makeGrid([spec.x0 - 0.05, -2.95, -0.8], [spec.x1 + 0.05, 0.05, 0.8], step * 1.35)
     const gG = makeGrid([spec.x0 - 0.05, -0.85, -0.82], [spec.x1 + 0.05, 0.75, 0.82], step * 1.25)
-    const crest = upper ? () => BONE_TOP : spec.crest
+    const crest = own ? spec.crest : () => BONE_TOP
     const block = (x: number, y: number, z: number) => smax(sdRoundBox(x - (spec.x0 + spec.x1) / 2, y + 1.5, z, (spec.x1 - spec.x0) / 2, 1.45, 0.75, 0.12), y - crest(x), 0.06)
     const A = sample(gB, all)
     const spongy = sample(gB, (x, y, z, n) => Math.max(block(x, y, z) + 0.075, -(A[n]! - 0.06 - 0.045)))
@@ -543,12 +597,15 @@ function buildSegment(id: SegmentId, step: number): LearnMesh[] {
       const [lx, ly] = local(t, x, 0, z)
       return Math.min(c, ((Math.hypot(lx / 0.56, z / (0.47 * t.scale)) - 1) * 0.5 + Math.max(0, -ly) * 0.0) * t.scale)
     }, 9)
-    const base = upper ? () => -0.04 : spec.gumBase
+    const base = own ? spec.gumBase : () => -0.04
     const top = (x: number, z: number) => {
       const tp = base(x) + 0.16 * Math.exp(-Math.max(collar(x, z), 0) * 7)
       return tp
     }
-    const Ag = sample(gG, all)
+    // Материал на гребне с мембраной: десна ложится поверх них
+    const ridge = !spec.graft || !own || spec.sinus ? null : (x: number, y: number, z: number) =>
+      smax(smax(y - (BONE_TOP - 0.06 - 0.5 * ((x - GAP_X) * 0.62) ** 2), crest(x) - 0.02 - y, 0.02), Math.max(Math.abs(x - GAP_X) - 0.62, Math.abs(z) - 0.7, 0.07 - toothAll(x, y, z)), 0.05)
+    const Ag = sample(gG, ridge ? (x, y, z) => Math.min(all(x, y, z), ridge(x, y, z) - 0.045) : all)
     const gumF = (x: number, y: number, z: number, n: number) => {
       const slab = sdRoundBox(x - (spec.x0 + spec.x1) / 2, y + 0.25, z, (spec.x1 - spec.x0) / 2 + 0.03, 0.55, 0.79, 0.1)
       let body = smax(slab, y - top(x, z), 0.08)
@@ -560,7 +617,30 @@ function buildSegment(id: SegmentId, step: number): LearnMesh[] {
     const red = upper ? undefined : spec.redAt
     const gum = tintGum(surfaceNets(gG, sample(gG, gumF)), (x) => (red == null ? 0 : Math.exp(-(((x - red) / 0.5) ** 2))))
     out.push({ name: `${upper ? 'u' : 'l'}gum`, mat: 'gum', mesh: flip(gum) })
-    if (!upper && spec.fix) out.push(...fixMeshes(spec, teeth, top, step))
+    if (own && spec.fix) out.push(...fixMeshes(spec, teeth, top, step).map((m) => ({ ...m, mesh: flip(m.mesh) })))
+    if (!own) continue
+    const part = (name: string, mat: LearnMat, lo: Vec, hi: Vec, st: number, f: (x: number, y: number, z: number) => number) => {
+      const g = makeGrid(lo, hi, st)
+      const m = surfaceNets(g, sample(g, (x, y, z) => Math.max(f(x, y, z), z)))
+      if (m.indices.length) out.push({ name, mat, mesh: flip(m) })
+    }
+    if (ridge) {
+      part('graft', 'graft', [-0.75, -1.3, -0.8], [0.9, 0, 0.05], step * 0.9, (x, y, z) => Math.max(ridge(x, y, z), Math.min(granules(x, y, z), z + 0.07)))
+      // Мембрана — тонкий лист поверх материала
+      part('membrane', 'membrane', [-0.8, -1.0, -0.82], [0.95, 0.05, 0.05], step * 0.55, (x, y, z) =>
+        Math.max(Math.abs(ridge(x, y, z) - 0.024) - 0.016, crest(x) + 0.02 - y))
+    }
+    if (spec.sinus) {
+      const roots = (x: number, y: number, z: number) => 0.1 - toothAll(x, y, z)
+      const air = spec.sinus === 'low' ? sinusFull : sinusLifted
+      // Слизистая пазухи — тонкая розовая оболочка полости
+      part('sinusLining', 'sinusLining', [-1.2, -2.93, -0.7], [1.35, -0.55, 0.05], step * 0.8, (x, y, z) =>
+        Math.max(Math.abs(Math.max(air(x, y, z), roots(x, y, z)) + 0.03) - 0.03, -2.92 - y))
+      if (spec.graft) {
+        const fill = (x: number, y: number, z: number) => Math.max(sinusFull(x, y, z), roots(x, y, z), -sinusLifted(x, y, z) + 0.01)
+        part('graft', 'graft', [-1.2, -2.4, -0.7], [1.35, -0.6, 0.05], step * 0.9, (x, y, z) => Math.max(fill(x, y, z), Math.min(granules(x, y, z), z + 0.07)))
+      }
+    }
   }
   return out
 }
@@ -582,7 +662,7 @@ function fixMeshes(spec: SegSpec, teeth: SegTooth[], gumTopAt: (x: number, z: nu
     // Резьба мельче шага сетки зуба — своя мелкая сетка только вокруг винта
     mesh('fixScrew', 'titanium', [GAP_X - 0.26, -2.05, -0.26], [GAP_X + 0.26, IMPLANT_TOP + 0.05, 0.26], implantScrew, 0.012)
     mesh('fixAbutment', 'titanium', [GAP_X - 0.22, IMPLANT_TOP - 0.06, -0.22], [GAP_X + 0.22, 0.36, 0.22], implantAbutment, 0.012)
-    const crown = crownUnit('molarLower', GAP_X, 1.0, IMPLANT_TOP + 0.04)
+    const crown = crownUnit(spec.top ? 'molarUpper' : 'molarLower', GAP_X, 1.0, IMPLANT_TOP + 0.04)
     mesh('fixCrown', 'ceramic', [GAP_X - 0.7, IMPLANT_TOP - 0.05, -0.7], [GAP_X + 0.7, 0.95, 0.7],
       (x, y, z) => Math.max(crown(x, y, z), -(implantAbutment(x, y, z) - 0.004), z))
   }
@@ -714,6 +794,7 @@ export const LEARN_ANCHORS: Record<LearnId, Partial<Record<string, Vec>>> = {
   'gap-2': { gap: [0.07, -0.45, 0] },
   'gap-3': { gap: [0.07, -0.45, 0] },
   'fix-implant': { crown: [0.3, 0.45, 0], abutment: [0.07, -0.08, 0.15], implant: [0.07, -1.05, 0.2], bone: [-1.4, -1.6, 0], gum: [-0.45, -0.1, 0] },
+  'bone-low': {}, 'bone-graft': {}, 'bone-implant': {}, 'sinus-low': {}, 'sinus-graft': {}, 'sinus-implant': {},
   'fix-bridge': { pontic: [0.07, 0.35, 0.5], crown: [1.2, 0.45, 0.52], bone: [0.07, -0.9, 0] },
   'fix-denture': { pontic: [0.07, 0.35, 0.48], base: [0.3, -0.22, 0], clasp: [1.2, 0.27, 0.5], bone: [0.07, -0.9, 0] },
   'whiten-split': { before: [-0.45, 1.0, 0.75], after: [0.45, 1.0, 0.75] },

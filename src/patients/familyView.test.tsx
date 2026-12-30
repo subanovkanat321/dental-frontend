@@ -91,13 +91,13 @@ test('окно «Семья»: возраст, записи, «пора на о�
   await userEvent.click(await screen.findByRole('button', { name: 'Маматова Гульнара' }))
   await userEvent.click(await screen.findByRole('button', { name: /Семья Маматовых · 4 — открыть семью/ }))
   const dialog = await screen.findByRole('dialog', { name: 'Семья Маматовых' })
-  const list = within(dialog).getByRole('list', { name: 'Члены семьи' })
-  const rows = within(list).getAllByRole('listitem')
-  // Старшие первыми, как прислал сервер
-  expect(rows.map((r) => r.querySelector('.family-member-name')?.textContent?.split(' · ')[0])).toEqual(
+  // Ролей ещё нет: взрослые отдельно, дети отдельно; внутри — старшие первыми, как прислал сервер
+  const rows = [...within(within(dialog).getByRole('region', { name: 'Взрослые' })).getAllByRole('listitem'),
+    ...within(within(dialog).getByRole('region', { name: 'Дети' })).getAllByRole('listitem')]
+  expect(rows.map((r) => r.querySelector('.family-member-name')?.textContent)).toEqual(
     ['Маматов Бакыт', 'Маматова Гульнара', 'Маматов Эмир', 'Маматова Айдана'])
   expect(rows[1]).toHaveTextContent('эта карточка')
-  expect(rows[2]).toHaveTextContent(/9 лет · ребёнок/)
+  expect(rows[2]).toHaveTextContent(/9 лет/)
   expect(rows[2]).toHaveTextContent(/Пора на осмотр с 01\.09/)
   expect(rows[2]).toHaveTextContent(/долг 2\s000 сом/)
   expect(rows[3]).toHaveTextContent(/план 10\s000 сом/)
@@ -132,6 +132,33 @@ test('окно «Семья»: ассистенту сервер не присл
   expect(dialog).not.toHaveTextContent(/долг|план \d/)
 })
 
+test('кто есть кто: Tish предлагает, одно нажатие сохраняет всем — семья встаёт по поколениям', async () => {
+  const roles = ['FATHER', 'MOTHER', 'SON', 'DAUGHTER'] as const
+  const members = (saved: boolean) => overview.members!.map((m, i) => ({ ...m, ...(saved ? { role: roles[i] } : { guess: roles[i] }) }))
+  let sent: Schemas['FamilyControllerRoles'] | undefined
+  backend(reception)
+  server.use(
+    http.get('*/api/patients/:id/family/overview', () => HttpResponse.json({ ...overview, members: members(sent != null) })),
+    http.put('*/api/families/7/roles', async ({ request }) => {
+      sent = await request.json() as typeof sent
+      return HttpResponse.json({ id: 7, name: 'Семья Маматовых', members: [] })
+    }),
+  )
+  renderApp()
+  await userEvent.click(await screen.findByRole('button', { name: 'Маматова Гульнара' }))
+  await userEvent.click(await screen.findByRole('button', { name: /Семья Маматовых · 4 — открыть семью/ }))
+  const dialog = await screen.findByRole('dialog', { name: 'Семья Маматовых' })
+  const guess = within(dialog).getByRole('note', { name: 'Кто есть кто' })
+  expect(guess).toHaveTextContent('Бакыт — папа, Гульнара — мама, Эмир — сын, Айдана — дочь')
+  await userEvent.click(within(guess).getByRole('button', { name: 'Да, сохранить' }))
+  const parents = await within(dialog).findByRole('region', { name: 'Родители' })
+  expect(sent?.members).toEqual([1, 2, 3, 4].map((patientId, i) => ({ patientId, role: roles[i] })))
+  expect(within(parents).getByRole('combobox', { name: 'Кто это: Маматов Бакыт' })).toHaveTextContent('папа')
+  expect(within(dialog).queryByRole('note', { name: 'Кто есть кто' })).not.toBeInTheDocument()
+  // И в чипах шапки
+  expect(screen.getByRole('button', { name: 'Карточка: Маматов Эмир', hidden: true })).toHaveTextContent('Эмир, сын · 9 лет')
+})
+
 test('не в семье: неприметное «＋ Семья» — окно со связью родственника', async () => {
   backend(reception, null)
   renderApp()
@@ -153,6 +180,13 @@ test('«Пациенты»: «👨‍👩‍👧 Семьи» — семьи с�
   expect(row).toHaveTextContent(/Бакыт, Гульнара, Эмир, Айдана/)
   expect(row).toHaveTextContent(/долг 7\s000 сом · аванс 20\s000 сом/)
   expect(row).toHaveTextContent(/Маматова Г\.: .*10:00/)
+  // Строка — общая карточка семьи: «эта карточка» и «следом» ни к кому, записать можно каждого
+  await userEvent.click(within(row).getByRole('button', { name: 'Семья Маматовых' }))
+  const whole = await screen.findByRole('dialog', { name: 'Семья Маматовых' })
+  expect(whole).toHaveTextContent('4 человека, детей: 2')
+  expect(whole).not.toHaveTextContent('эта карточка')
+  expect(within(whole).getAllByRole('button', { name: '＋ Записать' })).toHaveLength(4)
+  await userEvent.keyboard('{Escape}')
   await userEvent.click(within(row).getByRole('button', { name: 'Эмир' }))
   expect(await screen.findByRole('heading', { name: 'Маматов Эмир' })).toBeInTheDocument()
 })

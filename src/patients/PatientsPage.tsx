@@ -238,7 +238,7 @@ export function PatientsPage({ me, onBook, onBookLead, initialPatient, initialQu
         {tab === 'all' && !dupsOnly && !familiesOnly && money && (
           <BalanceChips counts={counts.data} value={balance} onChange={setBalance} />
         )}
-        {tab === 'all' && familiesOnly && <FamiliesList query={query} money={money} onOpen={setSelected} />}
+        {tab === 'all' && familiesOnly && <FamiliesList query={query} me={me} money={money} onOpen={setSelected} onBook={onBook} />}
         {tab === 'all' && dupsOnly && !familiesOnly && <DuplicatePairs onOpen={setSelected} />}
         {tab === 'all' && !dupsOnly && !familiesOnly && recent.error && <p className="error">{recent.error.message}</p>}
         {tab === 'all' && !dupsOnly && !familiesOnly && recent.isSuccess && sorted.length === 0 && (

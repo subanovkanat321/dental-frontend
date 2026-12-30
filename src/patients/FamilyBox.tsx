@@ -8,6 +8,7 @@ import { RELATION } from '../lib/relations'
 import { isAssistant, seesAllMoney } from '../lib/roles'
 import { somText } from '../lib/time'
 import { useAdvance } from './advance'
+import { roleText } from './familyRoles'
 import { usePatientSearch } from './patientSearch'
 
 type Me = Schemas['BookingViewsMe']
@@ -67,7 +68,8 @@ export function FamilyBox({ patient, me, onOpenPatient }: { patient: Patient; me
           <div className="family-members">
             {others.map((m) => {
               // Добавлен родителем из бота — кем приходится: «Аружан · ребёнок»
-              const label = m.relation ? `${m.fullName} · ${RELATION[m.relation]}` : m.fullName
+              const who = roleText(m.role, f.members ?? []) ?? (m.relation ? RELATION[m.relation] : null)
+              const label = who ? `${m.fullName} · ${who}` : m.fullName
               return onOpenPatient
                 ? <button key={m.id} type="button" className="chip" onClick={() => onOpenPatient(m.id)}>{label}</button>
                 : <span key={m.id} className="chip">{label}</span>
@@ -96,7 +98,7 @@ export function FamilyBox({ patient, me, onOpenPatient }: { patient: Patient; me
 }
 
 /** Найти родственника по имени или номеру и добавить в семью. */
-export function AddRelative({ patient, onDone }: { patient: Patient; onDone: () => void }) {
+export function AddRelative({ patient, onDone }: { patient: Pick<Patient, 'id'>; onDone: () => void }) {
   const [query, setQuery] = useState('')
   const { search, found } = usePatientSearch(query)
   const join = useMutation<unknown, ApiError, number>({

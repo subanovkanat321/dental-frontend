@@ -7,7 +7,7 @@ import { AddRelative } from './AddRelative'
 import { useInClinic, useSmile } from './data'
 import { errorText, type Ctx } from './model'
 import { callName } from './names'
-import { peopleOf, type Person } from './people'
+import { familyTitle, peopleOf, relationKey, type Person } from './people'
 import { PaAvatar, PaCard, PaPage, PaStatus } from './ui'
 
 /**
@@ -24,7 +24,7 @@ export function Family({ ctx, add = false }: { ctx: Ctx; add?: boolean }) {
   // «Добавить» — одна: у одного — крупным приглашением под своей карточкой, в семье — кнопкой у заголовка
   const alone = people.length < 2
   return (
-    <PaPage title={t('paFamily')} sub={t('paFamilySub')} className="pa-family-page"
+    <PaPage title={(!alone && ctx.lang === 'ru' && familyTitle(me.fullName ?? '')) || t('paFamily')} sub={t('paFamilySub')} className="pa-family-page"
       actions={me.hasCard && room && !alone && <button type="button" className="btn" onClick={openAdd}><LineIcon name="plus" size={18} />{t('paAdd')}</button>}>
       {!me.hasCard && alone ? (
         <EmptyState title={t('paFamilyHint')} action={me.bookingEnabled && <button type="button" className="btn primary" onClick={() => ctx.go({ name: 'book' })}>{t('paBook')}</button>}>{t('paAddFirst')}</EmptyState>
@@ -44,7 +44,8 @@ function noteOf(ctx: Ctx, p: Person): string {
   const { t, lang } = ctx
   const years = ageYears(p.birthDate)
   const age = p.kind !== 'self' && years != null && years < 18 ? (lang === 'ky' ? t('paYearsKy', { n: years }) : yearsText(years)) : ''
-  const who = p.kind === 'self' ? t('paYou') : p.kind === 'ward' ? t('profileWard') : p.relation ? t(`rel${p.relation}`) : ''
+  const key = relationKey(p, (ageYears(ctx.me.birthDate) ?? 99) < 18)
+  const who = p.kind === 'self' ? t('paYou') : p.kind === 'ward' ? t('profileWard') : key ? t(key) : ''
   return [who, age].filter(Boolean).join(' · ')
 }
 

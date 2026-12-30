@@ -14,6 +14,7 @@ import { waitForSlow } from '../test/wait'
 import { choose } from '../test/select'
 import { LabOrderDialog } from './LabOrderDialog'
 import { PatientLab } from './PatientLab'
+import { visitWorks } from './fromVisit'
 import { groupOrders, labKindOf, orderText, shortName, technicianText, tishInvite } from './text'
 
 type Order = Schemas['LabOrderView']
@@ -85,6 +86,10 @@ test('группы, имя технику коротко, вид работы и
   expect(labKindOf('Коронка металлокерамика')).toBe('CROWN')
   expect(labKindOf('Капа для отбеливания')).toBe('SPLINT')
   expect(labKindOf('Лечение каналов')).toBeNull()
+  expect(['Снятие коронки', 'Фиксация коронки', 'Хирургическое удлинение коронки зуба', 'Замена винтов протеза на имплантах'].map(labKindOf)).toEqual([null, null, null, null])
+  expect(visitWorks(1, [], [], 'Ночная капа от скрежета зубами')).toEqual([{ kind: 'SPLINT', kindNote: 'ночная, от скрежета', teeth: '' }])
+  expect(visitWorks(1, [], [], 'Мостовидный протез, посещение')).toEqual([{ kind: 'BRIDGE', teeth: '' }])
+  expect(visitWorks(1, [], [], 'Починка протеза')).toEqual([{ kind: 'DENTURE', kindNote: 'починка', teeth: '' }])
   expect(readDeepLink('?screen=lab&order=7')).toEqual({ page: 'lab', labOrderId: 7 })
 })
 
