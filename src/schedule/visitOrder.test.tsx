@@ -57,7 +57,7 @@ test('«Лаборатория» — в «Приёме», без «Ещё»: з�
   expect(await within(fold).findByText(/без заказа 4\s500 сом/)).toBeInTheDocument()
   await userEvent.click(within(fold).getByRole('button', { name: /^Лаборатория/ }))
   expect(within(within(fold).getByRole('list', { name: 'Заказы в лабораторию' })).getByRole('button', { name: 'Открыть заказ: Коронка 36' })).toHaveTextContent('Коронка 36Готово Дент-Лаб')
-  expect(within(fold).getByRole('list', { name: 'Расходы, записанные раньше' })).toHaveTextContent('4 500 сом 4 нояб')
+  expect(within(fold).getByRole('list', { name: 'Расходы, записанные раньше' })).toHaveTextContent(/4 500 сом Зуботехническая лаборатория\s*4 нояб/)
   expect(within(panel).queryByRole('button', { name: /^Ещё$|^Ещё ·/ })).toBeNull()
   expect(within(panel).getAllByRole('button', { name: /аказ в лабораторию/ }).map((b) => b.textContent)).toEqual(['＋ Заказ в лабораторию'])
   // Расход со статьями — только в «Кассе»; второго входа в «⋯» нет

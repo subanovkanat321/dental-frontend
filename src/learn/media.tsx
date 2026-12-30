@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react'
 
 import { PART_KEY, PART_TEXT, placeCallouts, type Part } from './callouts'
+import type { CanalStory } from './canal3d'
+import { CanalStoryView } from './CanalStoryView'
 import type { L, Lang } from './catalog'
 import { SHOTS, type ShotName } from './shots.gen'
 
@@ -13,7 +15,9 @@ export type ArtFn = (lang: Lang) => ReactNode
 export type { Part } from './callouts'
 export type Img3D = { img: ShotName; alt: L; labels?: Part[]; svg: ArtFn }
 export type Video3D = { video: ClipName; alt: L; svg: ArtFn }
-export type Art = ArtFn | Img3D | Video3D
+/** Живой 3D-рассказ о каналах: шаги и зуб, который крутят пальцем; svg — если 3D на устройстве нет */
+export type Story3D = { story: CanalStory; svg: ArtFn }
+export type Art = ArtFn | Img3D | Video3D | Story3D
 export type ClipName = Extract<ShotName, `${string}-clip`>
 
 const BASE = '/content/learn/'
@@ -37,6 +41,7 @@ const reducedMotion = () => typeof window.matchMedia === 'function' && window.ma
 /** Рисунок слайда, карточки стадии или обложки темы. */
 export function ArtView({ art, lang, place = 'slide' }: { art: Art; lang: Lang; place?: Place }) {
   if (typeof art === 'function') return <>{art(lang)}</>
+  if ('story' in art) return <CanalStoryView story={art.story} lang={lang} still={art.svg(lang)} />
   if ('img' in art) return <Shot art={art} lang={lang} place={place} />
   return <Clip art={art} lang={lang} />
 }

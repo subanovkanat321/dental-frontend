@@ -62,8 +62,8 @@ test('у каждой темы 4–6 слайдов: что это → … → �
   expect(TOPIC_LIST).toHaveLength(11)
   for (const t of TOPIC_LIST) {
     expect(t.slides.length).toBeGreaterThanOrEqual(4)
-    // 6 — только у импланта: отдельный слайд «Если зубов нет совсем» (All-on-4/6)
-    expect(t.slides.length).toBeLessThanOrEqual(t.slug === 'implant' ? 6 : 5)
+    // 6 — у импланта («Если зубов нет совсем») и у каналов (зуб в 3D)
+    expect(t.slides.length).toBeLessThanOrEqual(['implant', 'canals'].includes(t.slug) ? 6 : 5)
     expect(t.slides[0]!.kind).toBe('what')
     for (const s of t.slides) {
       expect(s.title.ru && s.title.ky).toBeTruthy()
@@ -170,8 +170,10 @@ test('3D-кадры и ролики: файлы лежат в public/content/lea
   ]))
   const dir = resolve(import.meta.dirname, '../../public/content/learn')
   for (const m of media) {
-    expect(m.alt.ru && m.alt.ky).toBeTruthy()
     expect(typeof m.svg).toBe('function')
+    // Живой 3D-рассказ: файлов нет, шаги проверяет canalStory.test.tsx
+    if ('story' in m) continue
+    expect(m.alt.ru && m.alt.ky).toBeTruthy()
     const files = 'img' in m ? [`${m.img}-640.webp`, `${m.img}-1280.webp`] : [`${m.video}.webm`, `${m.video}.mp4`, `${m.video}-poster.webp`]
     for (const f of files) expect(existsSync(resolve(dir, f)), f).toBe(true)
     if ('img' in m) {

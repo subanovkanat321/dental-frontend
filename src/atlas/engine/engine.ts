@@ -7,6 +7,7 @@ import { ALL_FDI, isUpper } from '../fdi'
 import type { BiteType } from '../geometry/bite'
 import { toothTip } from '../geometry/jawModel'
 import { watchVisible } from '../../lib/visibleLoop'
+import { loadEvenJaw } from '../../jaw3d/scene/evenModel'
 import { loadRealJaw, realToothTip } from '../geometry/realJaw'
 import { CUT_X, type ToothGroup } from '../geometry/toothModel'
 import type { MeshData } from '../geometry/mesher'
@@ -18,7 +19,7 @@ import { createJawScene, createWisdomScene, type JawScene, type WisdomScene } fr
 import { createBracesScene, type BracesScene } from './bracesScene'
 import { createMovementScene, type MovementScene } from './movementScene'
 import { createRealBracesScene, type RealBracesScene } from './realBracesScene'
-import { createRealJawScene, type JawPaint, type RealJawScene } from './realJawScene'
+import { createJawViews, createRealJawScene, type JawPaint, type RealJawScene } from './realJawScene'
 import { createRealWisdomScene, type RealWisdomScene } from './realWisdomScene'
 import { createMaterials, type Materials } from './materials'
 import { createPost } from './post'
@@ -581,12 +582,15 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
       // «Анатомия»: настоящие кости и зубы (jaw.glb); «Импланты» берут из модели кость, коронки протеза — из воркера
       const realView = anatomy
       const wantMovement = v === 'braces' && orthoId === 'movement'
-      const real = realView || wantMovement ? await loadRealJaw() : null
+      // Ровная челюсть с десной — «Челюсть» и «Брекеты»; витрине сайта нужна прозрачная кость, там только настоящая
+      const wantEven = realView && !opts.showcase && (v === 'jaw' || (v === 'braces' && !wantMovement))
+      const [real, even] = await Promise.all([
+        (realView || wantMovement) && !(wantEven && v === 'braces') ? loadRealJaw() : null, wantEven ? loadEvenJaw() : null])
       const g = (realView && v !== 'arch') || wantMovement ? null : await shapes()
       if (disposed) return
       if (v === 'jaw' && !jaw && (real || g)) {
         if (real) {
-          const rj = createRealJawScene(materials, real, { clean: opts.showcase })
+          const rj = even ? createJawViews(materials, real, even) : createRealJawScene(materials, real, { clean: opts.showcase })
           rj.setChart(chart)
           rj.setJaws(jawLook?.jaw ?? 'both')
           jaw = rj
@@ -613,8 +617,8 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
         movement.replay(now())
         scene.add(movement.root)
       }
-      if (v === 'braces' && !wantMovement && !braces && (real || g)) {
-        braces = realView && real ? createRealBracesScene(materials, real) : createBracesScene(materials, g!)
+      if (v === 'braces' && !wantMovement && !braces && (even || g)) {
+        braces = even ? createRealBracesScene(even) : createBracesScene(materials, g!)
         if (orthoId !== 'movement') braces.setPlan(orthoId, now())
         braces.setFixed(orthoFixed)
         braces.setLigatures(orthoLig[0], orthoLig[1])

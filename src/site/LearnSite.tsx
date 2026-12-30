@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { lessonUrl, type Lang } from '../learn/catalog'
 import { Presentation } from '../learn/Presentation'
 import { TopicTiles } from '../learn/Tiles'
-import { topicBySlug, UI } from '../learn/topics'
+import { TOPIC_LIST, UI } from '../learn/topics'
 import { TishHero } from './TishHero'
 import { getJson, useSiteLang, type ClinicPage } from './web'
 
@@ -30,7 +30,9 @@ export function LearnSite() {
   const lang: Lang = override ?? siteLang
   const setLang = (l: Lang) => { setOverride(null); setSiteLang(l) }
   const code = clinicParam()
-  const topic = topicBySlug(learnSlug())
+  // Темы осложнений врач показывает сам: на сайте их нет и по прямой ссылке
+  const slug = learnSlug()
+  const topic = TOPIC_LIST.find((t) => t.slug === slug)
   const [clinic, setClinic] = useState<ClinicPage | null>(null)
 
   useEffect(() => {

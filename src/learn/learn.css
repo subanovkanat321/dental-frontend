@@ -393,3 +393,25 @@
 .lsn-clip video { mix-blend-mode: lighten; }
 
 .pst { background: radial-gradient(ellipse 90% 60% at 50% 0%, #ffffff 0%, #eef6f6 70%); }
+
+/* Рассказ о каналах в 3D (CanalStoryView): зуб крутят пальцем, шаги кнопкой; пластины вокруг нет — свой светлый фон */
+.lsn-art:has(> .cnl) { background: none; border: 0; padding: 0; max-height: none; align-items: stretch; }
+.cnl { display: flex; flex-direction: column; gap: 10px; width: 100%; min-width: 0; }
+.cnl-view { position: relative; height: clamp(300px, 54vh, 560px); border-radius: 16px; overflow: hidden; border: 1px solid rgb(15 42 48 / 0.08);
+  background: radial-gradient(ellipse 75% 70% at 50% 42%, #ffffff 0%, #e9f5f6 60%, #d3e8eb 100%); }
+.cnl-canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.cnl-canvas:active { cursor: grabbing; }
+.cnl-still { position: absolute; inset: 0; display: grid; place-items: center; padding: 12px; }
+.cnl-still svg { width: 100%; height: 100%; }
+.cnl-tag { position: absolute; left: 0; top: 0; padding: 4px 11px; border-radius: 999px; background: #0f2a30; color: #fff; font-size: 14px; font-weight: 600; white-space: nowrap; pointer-events: none; }
+.cnl-tag::before { content: ''; position: absolute; right: 100%; top: 50%; width: var(--line, 0); height: 1.5px; background: #0f2a30; }
+.cnl-tag::after { content: ''; position: absolute; right: calc(100% + var(--line, 0px) - 4px); top: calc(50% - 3px); width: 8px; height: 8px; border-radius: 50%; background: #0f2a30; border: 1.5px solid #fff; box-sizing: border-box; }
+.cnl-hint { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; font-size: 12px; color: var(--lsn-muted); pointer-events: none; }
+.cnl-text { margin: 0; min-height: 4.2em; font-size: clamp(16px, 1.5vw, 19px); line-height: 1.4; }
+.cnl-text b { color: var(--lsn-teal-dark); font-variant-numeric: tabular-nums; margin-right: 4px; }
+.cnl-nav { display: flex; gap: 10px; }
+.lsn .cnl-nav button { flex: 1; min-height: 46px; border-radius: 10px; border: 1px solid var(--lsn-line-strong); background: #fff; font-weight: 600; }
+.lsn .cnl-nav button.main { flex: 2; background: var(--lsn-teal); border-color: var(--lsn-teal); color: #fff; }
+.lsn .cnl-nav button:disabled { opacity: 0.4; cursor: default; }
+.cnl-credit { margin: 0; font-size: 11px; color: var(--lsn-faint); }
+@media (max-width: 760px), (orientation: portrait) and (max-width: 1000px) { .cnl-view { height: clamp(250px, 40vh, 460px); } }

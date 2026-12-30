@@ -46,9 +46,10 @@ export function createRealWisdomScene(m: Materials, meshes: Map<string, RealMesh
   wisdom.renderOrder = 3
   root.add(wisdom)
 
-  // Кость — кусок нижней челюсти у моляров (до ветви), синяя полупрозрачная, как на «Челюсти»
+  // Кость — кусок нижней челюсти у моляров (до ветви), цвета слоновой кости, полупрозрачная
   const boneMat = own(ownBone(m.jawBone, 0.4))
-  boneMat.color.set('#6f9cf0')
+  boneMat.color.set('#fff3dc')
+  boneMat.emissive.set('#e9d5ad')
   boneMat.emissiveIntensity = 0.4
   const box = (x: number, y: number, z: number) => x > -2.25 && x < 3.2 && y > -3.9 && y < 0.6 && Math.abs(z) < 1.6
   const boneAll = local(realGeometry(meshes.get('mandible')!))

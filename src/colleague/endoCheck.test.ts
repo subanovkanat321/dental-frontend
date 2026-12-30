@@ -12,9 +12,9 @@ test('проверка сложности: ничего не отмечено �
 })
 
 test('черновик: заметка этого приёма важнее новой чужой, диагноз — только выбранного зуба', () => {
-  const mine = { appointmentId: 5, startAt: '2026-11-01T05:00:00Z', sections: { treatment: 'Пройдены каналы', diagnosisCodes: [
+  const mine = { appointmentId: 5, editable: true, startAt: '2026-11-01T05:00:00Z', sections: { treatment: 'Пройдены каналы', diagnosisCodes: [
     { code: 'K04.0', title: 'Пульпит', tooth: 36 }, { code: 'K02.1', title: 'Кариес дентина', tooth: 24 }] } }
-  const newer = { appointmentId: 6, startAt: '2026-11-05T05:00:00Z', sections: { diagnosis: 'другое' } }
+  const newer = { appointmentId: 6, editable: false, startAt: '2026-11-05T05:00:00Z', sections: { diagnosis: 'другое' } }
   expect(noteFor([newer, mine], 5)).toBe(mine)
   expect(noteFor([mine, newer], 99)).toBe(newer)
   expect(draftOf(mine, [36])).toEqual({ diagnosis: 'K04.0 Пульпит', done: 'Пройдены каналы', tooth: '36' })

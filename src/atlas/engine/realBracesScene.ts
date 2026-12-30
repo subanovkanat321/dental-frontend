@@ -3,18 +3,16 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 
 import { ALL_FDI, isUpper } from '../fdi'
 import { alignAt, BRACKET_H, BRACKET_TEETH, crowdedPose, type OrthoId } from '../geometry/orthoModel'
-import { realTooth, type RealMesh } from '../geometry/realJaw'
-import type { Materials } from './materials'
+import type { RealMesh } from '../geometry/realJaw'
+import { evenEnamel, evenGum, evenGumMaterial, evenTooth, evenToothFrame, evenToothGeometry } from './evenParts'
 import { createLigatures } from './ligatures'
 import { createPlayer, progressOf, type Player } from './player'
-import { cropBy, cropCrown, hitSurface, ownBone, realGeometry, realToothFrame, realToothGeometry, REAL_CLOSE_DY, whiten } from './realParts'
-import { cloneSurface } from './surface'
+import { cropBy, hitSurface, REAL_CLOSE_DY } from './realParts'
 
 /**
- * «Брекеты» на настоящей анатомии (BodyParts3D, 2026-12-16): 28 настоящих зубов в полупрозрачной кости челюстей
- * (только альвеолярная часть — где сидят корни), передние зубы скучены по orthoModel.ts и встают на место за ролик.
- * Брекеты клеятся на губную поверхность коронки (точку находит луч), дуга — трубка через замочки; элайнеры —
- * прозрачные «чехлы» по коронкам, план — полупрозрачные зубы там, куда их сдвинут. Шаги и тексты — как раньше.
+ * «Брекеты» на ровной челюсти с розовой десной (2026-12-30, как «Зубы в 3D»; раньше — корни в прозрачной синей кости). 28 зубов, передние
+ * скучены по orthoModel.ts и встают на место за ролик. Брекеты клеятся на губную поверхность коронки (точку находит луч), дуга —
+ * трубка через замочки; элайнеры — прозрачные «чехлы» по коронкам, план — полупрозрачные зубы там, куда их сдвинут.
  */
 
 const DURATIONS: Record<OrthoId, readonly number[]> = {
@@ -25,7 +23,7 @@ const RETAINER_TEETH = [13, 12, 11, 21, 22, 23, 43, 42, 41, 31, 32, 33]
 /** Нижняя челюсть приоткрыта: щель между зубами, чтобы видеть брекеты внизу (в файле она опущена на CLOSE_DY). */
 const LOWER_LIFT = REAL_CLOSE_DY - 0.5
 
-export function createRealBracesScene(m: Materials, meshes: Map<string, RealMesh>) {
+export function createRealBracesScene(meshes: Map<string, RealMesh>) {
   const root = new THREE.Group()
   const lowerJaw = new THREE.Group()
   lowerJaw.position.y = LOWER_LIFT
@@ -35,24 +33,21 @@ export function createRealBracesScene(m: Materials, meshes: Map<string, RealMesh
   const own = <T extends THREE.Material>(x: T): T => { mats.push(x); return x }
   const keep = <T extends THREE.BufferGeometry>(g: T): T => { geos.push(g); return g }
 
-  const toothMat = own(cloneSurface(m.toothJaw))
+  const toothMat = own(evenEnamel())
   const shell = own(new THREE.MeshPhysicalMaterial({ color: '#eaf6fa', roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.05, transparent: true, opacity: 0.38, depthWrite: false }))
-  const ghost = own(cloneSurface(m.toothJaw))
+  const ghost = own(evenEnamel())
   ghost.vertexColors = false
   ghost.color.set('#7fe3d6')
   ghost.transparent = true
   ghost.opacity = 0.35
   ghost.depthWrite = false
   // Зуб, который двигает врач (правка руками)
-  const picked = own(cloneSurface(m.toothJaw))
+  const picked = own(evenEnamel())
   picked.vertexColors = false
   picked.color.set('#ffcf5a')
   const metal = own(new THREE.MeshPhysicalMaterial({ color: '#d4d9de', metalness: 1, roughness: 0.25 }))
   const wireMat = own(new THREE.MeshPhysicalMaterial({ color: '#c9ced4', metalness: 1, roughness: 0.2 }))
-  // Кость — как на «Челюсти» (верх фиолетовый, низ синий), но прозрачнее: корни видно, как они двигаются в кости
-  const boneUpper = own(ownBone(m.jawBoneUpper, 0.34))
-  const boneLower = own(ownBone(m.jawBone, 0.34))
-  for (const b of [boneUpper, boneLower]) { b.color.set(b === boneLower ? '#6f9cf0' : '#b296f2'); b.emissiveIntensity = 0.4 }
+  const gumMat = own(evenGumMaterial())
 
   const lig = createLigatures()
   const bracketGeo = keep(new RoundedBoxGeometry(0.26, 0.24, 0.09, 2, 0.03))
@@ -60,18 +55,18 @@ export function createRealBracesScene(m: Materials, meshes: Map<string, RealMesh
   slotGeo.translate(0, 0, 0.045)
 
   type Tooth = {
-    fdi: number; pose: THREE.Group; frame: ReturnType<typeof realToothFrame>
+    fdi: number; pose: THREE.Group; frame: ReturnType<typeof evenToothFrame>
     bracket?: THREE.Group; slot?: THREE.Object3D; lingual?: THREE.Object3D; cap: THREE.Mesh; ghost?: THREE.Mesh
   }
   const teeth: Tooth[] = []
   const basis = new THREE.Matrix4()
   for (const fdi of ALL_FDI) {
     if (fdi % 10 === 8) continue
-    const t = realTooth(fdi)
-    const geo = whiten(realToothGeometry(fdi, meshes))
-    if (!t || !geo) continue
+    const t = evenTooth(fdi)
+    const geo = evenToothGeometry(fdi, meshes)
+    if (!geo) continue
     keep(geo)
-    const frame = realToothFrame(fdi)
+    const frame = evenToothFrame(fdi)
     const upper = isUpper(fdi)
     // Поза зуба — вокруг его шейки: группа pose стоит в шейке, сетка внутри сдвинута на −шейку
     const pose = new THREE.Group()
@@ -84,7 +79,7 @@ export function createRealBracesScene(m: Materials, meshes: Map<string, RealMesh
     pose.add(mesh)
     ;(upper ? root : lowerJaw).add(pose)
     // Элайнер: «чехол» по коронке чуть больше зуба (масштаб вокруг середины коронки)
-    const cap = new THREE.Mesh(keep(cropCrown(geo, fdi, -0.04)), shell)
+    const cap = new THREE.Mesh(keep(cropBy(geo, (_x, y) => (y - t.neck[1]) * t.axis[1] > -0.04)), shell)
     const mid = frame.neck.clone().addScaledVector(frame.axis, t.crownH * 0.5)
     cap.scale.setScalar(1.06)
     cap.position.copy(mid).multiplyScalar(1 - 1.06)
@@ -137,14 +132,11 @@ export function createRealBracesScene(m: Materials, meshes: Map<string, RealMesh
     teeth.push(tooth)
   }
 
-  // Кость: только альвеолярная часть у корней (выше/ниже — обрезано), без ветвей нижней челюсти
-  const alveolar = (upper: boolean) => (x: number, y: number, z: number) =>
-    z > -5.4 && Math.abs(x) < 3.9 && (upper ? y < 3.1 : y > -1.07 - 3.0)
-  const maxilla = new THREE.Mesh(keep(cropBy(keep(realGeometry(meshes.get('maxilla')!)), alveolar(true))), boneUpper)
-  const mandible = new THREE.Mesh(keep(cropBy(keep(realGeometry(meshes.get('mandible')!)), alveolar(false))), boneLower)
-  maxilla.renderOrder = mandible.renderOrder = 6
-  root.add(maxilla)
-  lowerJaw.add(mandible)
+  for (const upper of [true, false]) {
+    const gum = new THREE.Mesh(keep(evenGum(upper, meshes)), gumMat)
+    gum.receiveShadow = true
+    ;(upper ? root : lowerJaw).add(gum)
+  }
 
   // Дуги (верх и низ) и ретейнер — трубки, перестраиваются по месту замочков
   const wires = [new THREE.Mesh(new THREE.BufferGeometry(), wireMat), new THREE.Mesh(new THREE.BufferGeometry(), wireMat)]

@@ -40,8 +40,8 @@ afterEach(() => {
   window.location.hash = ''
 })
 
-test('вкладка «Оценки» — в конце «Пациентов» у руководителя, врача, регистратуры и ассистента; без врачей и роли — нет', () => {
-  const has = (who: Me) => subsOf('patients', who).map((s) => s.key)
+test('вкладка «Оценки» — последняя перед «Журналами» у руководителя, врача, регистратуры и ассистента; без врачей и роли — нет', () => {
+  const has = (who: Me) => subsOf('patients', who).filter((s) => s.group !== 'Журналы').map((s) => s.key)
   expect(has(me).at(-1)).toBe('ratings')
   expect(has({ ...me, admin: false })).toContain('ratings')
   expect(has({ ...me, admin: false, reception: true, doctorId: undefined })).toContain('ratings')

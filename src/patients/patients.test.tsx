@@ -133,7 +133,7 @@ test('карточка пациента: визиты, неявки, долг; �
   // «Деньги»: долг по приёму, прежний расход на техника — в блоке «Лаборатория»
   expect(await within(panel).findByRole('button', { name: /Долг 1\s500 сом — приём/ })).toBeInTheDocument()
   const lab = within(panel).getByRole('region', { name: 'Лаборатория пациента' })
-  expect(await within(lab).findByRole('list', { name: 'Расходы, записанные раньше' })).toHaveTextContent(/2 000 сом\s*Сделать заказом/)
+  expect(await within(lab).findByRole('list', { name: 'Расходы, записанные раньше' })).toHaveTextContent(/2 000 сом Зуботехническая лаборатория\s*Сделать заказом/)
   // Блок один на всю карточку: во вкладке «Деньги» второго нет
   expect(within(panel).getAllByRole('button', { name: '＋ Заказ в лабораторию' })).toHaveLength(1)
   await userEvent.click(within(panel).getByRole('button', { name: '＋ Записать' }))

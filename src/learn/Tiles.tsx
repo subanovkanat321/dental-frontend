@@ -2,13 +2,13 @@ import type { Lang } from './catalog'
 import { ArtView } from './media'
 import { SHOTS } from './shots.gen'
 import { POSTERS, posterCover, type Poster } from './posters'
-import { TOPIC_LIST, type Topic } from './topics'
+import { TOPIC_LIST, type OpenTopic } from './topics'
 
 /**
  * Обложки тем: рисунок первого слайда на светлой пластине, название и сколько слайдов. `action` —
  * подпись-кнопка внизу обложки («Показать» в CRM): нажимается вся обложка, подпись — подсказка, что это кнопка.
  */
-export function TopicTiles({ lang, onOpen, href, action }: { lang: Lang; onOpen?: (topic: Topic) => void; href?: (topic: Topic) => string; action?: string }) {
+export function TopicTiles({ lang, onOpen, href, action }: { lang: Lang; onOpen?: (topic: OpenTopic) => void; href?: (topic: OpenTopic) => string; action?: string }) {
   return (
     <ul className="learn-grid">
       {TOPIC_LIST.map((t) => {

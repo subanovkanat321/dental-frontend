@@ -1,5 +1,5 @@
 import type { Part } from './callouts'
-import type { L, TopicSlug } from './catalog'
+import type { L, TopicSlug, AnyTopic } from './catalog'
 import type { ShotName } from './shots.gen'
 
 /**
@@ -330,8 +330,8 @@ export const POSTERS: Poster[] = [
 ]
 
 /** Плакат к теме презентации (кнопка «Плакат» на слайдах). */
-export function posterForTopic(topic: TopicSlug): Poster | undefined {
-  return POSTERS.find((p) => p.topics.includes(topic))
+export function posterForTopic(topic: AnyTopic): Poster | undefined {
+  return POSTERS.find((p) => (p.topics as readonly AnyTopic[]).includes(topic))
 }
 
 /** Кадр плаката для обложки: картинка «строения» или самая показательная картинка из ряда. */
