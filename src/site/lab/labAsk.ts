@@ -1,7 +1,7 @@
 import type { Schemas } from '../../api/client'
 import { addDays, somText } from '../../lib/time'
 import { linkDayText, type LinkLang } from '../linkPage'
-import { chat, clinics as clinicsAsked, contact, lookFor, orderDetail, section, team, techMoney } from './labAskMore'
+import { chat, clinics as clinicsAsked, contact, lookFor, orderDetail, section, silent, team, techMoney } from './labAskMore'
 import { askText } from './labAskTexts'
 import { making, nextStage, whenOf, type Own, type Tech, type Work } from './labData'
 import { debtorsOf, type OwnClient, type OwnStatus } from './labOwnTexts'
@@ -241,13 +241,14 @@ function answerOne(question: string, world: AskWorld): AskAnswer {
   const client = named(rest, own.clients, (c) => c.name)
 
   const tech = named(rest, techs, (x) => x.name)
-  const other = contact(text, about, world) ?? (about ? undefined : techMoney(text, tech, world) ?? (tech ? undefined : team(text, world) ?? clinicsAsked(text, world)))
+  const other = contact(text, about, world) ?? silent(text, client, world) ?? (about ? undefined : techMoney(text, tech, world) ?? (tech ? undefined : team(text, world) ?? clinicsAsked(text, world)))
   if (other) return other
 
   const toStock = { href: '#/stock', label: t('toStock') }
+  if (items.length && / (сколько|канча) /.test(text) && / ушло | (по|из)трат| расход| израсход| взяли | жумша/.test(text)) return { say: t('spent', { list: items.slice(0, 3).map(itemText).join(', ') }), link: toStock }
   if (items.length && (STOCK.test(text) || LEFT.test(text)) && !about) return { say: t('stockLeft', { list: items.slice(0, 5).map(itemText).join(', ') }), link: toStock }
 
-  if (/ долж[а-я]* | долг| задолж| карыз| не (за|о)плат| напомн/.test(text)) {
+  if (/ долж[а-я]* | долг| задолж| карыз| не (за|о)?плат| напомн/.test(text)) {
     const link = { href: '#/money', label: t('toMoney') }
     if (!money) return { say: t('noMoney') }
     if (client) return { about: client.name, topic: 'должен', say: client.dueSom > 0 ? t('owe1', { who: client.name, som: somText(client.dueSom) }) : t('owe1None', { who: client.name }), debtors: client.dueSom > 0 ? [client] : undefined, link: { href: ownClinicHref(client.id), label: client.name } }

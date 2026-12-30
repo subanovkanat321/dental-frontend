@@ -1,12 +1,12 @@
 import { formatPhone } from '../../lib/phone'
-import { somText } from '../../lib/time'
-import type { LinkLang } from '../linkPage'
+import { addDays, dateOf, somText } from '../../lib/time'
+import { linkDayText, type LinkLang } from '../linkPage'
 import { appText } from './labAppTexts'
 import type { AskAnswer, AskWorld } from './labAsk'
 import { askText } from './labAskTexts'
 import { making, type Tech, type Work } from './labData'
 import { moreText } from './labMoreTexts'
-import { rest as unpaid } from './labOwnTexts'
+import { rest as unpaid, type OwnClient } from './labOwnTexts'
 import { reportText } from './labReportTexts'
 import { ownClinicHref, techHref, type LabPageName } from './labRoute'
 import { stockText } from './labStockTexts'
@@ -92,6 +92,21 @@ export function clinics(text: string, { lang, works }: AskWorld): AskAnswer | un
   const by = [...count.values()].sort((a, b) => b.n - a.n)
   if (!by.length) return { say: t('clinicsNone'), link }
   return { say: t(top ? 'clinicsTop' : 'clinicsCount', { n: by.length, list: by.slice(0, 3).map((c) => `${c.name} — ${c.n}`).join(', ') }), link }
+}
+
+/** «Кто давно не заказывал», «кто пропал» — кому пора написать; «когда Улыбка заказывала последний раз». Про долги — не сюда. */
+export function silent(text: string, client: OwnClient | undefined, { lang, own, today }: AskWorld): AskAnswer | undefined {
+  const t = askText(lang)
+  const last = (c: OwnClient) => own.orders.filter((o) => o.clientId === c.id).map((o) => dateOf(o.createdAt)).sort().at(-1)
+  if (client) {
+    const day = / последн[а-я]* (раз|заказ)| когда .*заказыва| акыркы (жолу|заказ)/.test(text) ? last(client) : undefined
+    return day ? { say: t('lastOrder', { who: client.name, day: linkDayText(lang, day) }), link: { href: ownClinicHref(client.id), label: client.name } } : undefined
+  }
+  if (!/ давно (уже )?(не|нет)| перестал[аи]? | пропал[аи]? | (не|нет) заказ(ыва|ов)[а-я]* | көптөн бери /.test(text) || / плат| опла| долг| долж| карыз/.test(text) || !/ (кто|какие|кому|клиник|клиент|врач|ким|кайсы)/.test(text)) return undefined
+  const border = addDays(today, -30)
+  const quiet = own.clients.filter((c) => c.open === 0 && (last(c) ?? '') < border).sort((a, b) => (last(b) ?? '').localeCompare(last(a) ?? ''))
+  const name = (c: OwnClient) => { const day = last(c); return day ? t('since', { who: c.name, day: linkDayText(lang, day) }) : c.name }
+  return { say: quiet.length ? t('silent', { list: quiet.slice(0, 5).map(name).join(', ') }) : t('silentNone'), link: { href: '#/clinics', label: appText(lang)('clinics') } }
 }
 
 /** «Телефон Улыбки», «позвони в Улыбку», «напиши Улыбке»: номер — здесь, звонок и WhatsApp — в карточке клиники. */

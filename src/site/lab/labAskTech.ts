@@ -11,7 +11,7 @@ type Task = MyTasks['tasks'][number]
 const byNeed = (a: Task, b: Task) => Number(b.urgent) - Number(a.urgent) || (a.dueOn ?? '9999').localeCompare(b.dueOn ?? '9999')
 
 /** «Мои задания», «сколько я заработал» — вопрос техника о себе: в своей лаборатории он тоже может работать руками. */
-export const aboutMe = (q: string) => / (мо[ийяе]|мне|меня|я|мага|мен|менин|мени) /.test(plain(q)) && / (задан|делать|работ|заработ|выплат|кыл|тапшырма|тапты|акы)/.test(plain(q))
+export const aboutMe = (q: string) => / (мо[ийяе]|мне|меня|я|мага|мен|менин|мени) /.test(plain(q)) && / (задан|делать|работ|заработ|выплат|кыл|тапшырма|тапты|акы|ставк|расценк|оклад)/.test(plain(q))
 
 /** Альтрон техника: что делать, что взять и сколько начислено — по его заданиям. Начать и закончить — кнопкой в строке. */
 export function answerTech(q: string, { lang, mine, today }: { lang: LinkLang; mine: MyTasks; today: string }): AskAnswer {
@@ -30,6 +30,8 @@ export function answerTech(q: string, { lang, mine, today }: { lang: LinkLang; m
     const month = mine.stats.months.at(-1)
     return { say: t('myDone', { n: month?.units ?? 0, som: somText(month?.som ?? 0) }), link: { href: '#/earned', label: t('toEarned') } }
   }
+  // «Какая у меня ставка», «какой оклад» — условия, а не сколько накопилось
+  if (/ ставк| расценк| оклад| сколько (мне )?плат/.test(text) && !/\d/.test(text)) return { say: `${mine.salarySom ? `${t('mySalary', { som: somText(mine.salarySom) })} ` : ''}${t('myTerms')}`, link: toMine }
   if (/ заработ| заплат| получ| выплат| зарплат| оклад| аванс| начисл| тапты| акча| акы| айлык/.test(text)) {
     const month = mine.stats.months.at(-1)?.som ?? 0
     return { say: `${t('myMoney', { som: somText(Math.max(0, mine.earnedSom - mine.advanceSom)) })} ${t('myMonth', { som: somText(month) })}`, link: { href: '#/earned', label: t('toEarned') } }
