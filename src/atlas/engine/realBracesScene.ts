@@ -285,10 +285,10 @@ export function followTeeth(geo: THREE.BufferGeometry, teeth: { neck: THREE.Vect
   for (let i = 0; i < pos.count; i++) {
     const near = teeth.map((t, tooth) => {
       const dx = rest[i * 3]! - t.neck.x, dz = rest[i * 3 + 2]! - t.neck.z
-      return { i, tooth, k: Math.exp(-(dx * dx + dz * dz) / 0.18), deep: Math.abs(rest[i * 3 + 1]! - t.neck.y) }
-    }).filter((n) => n.k > 0.02)
-    const sum = Math.max(0.6, near.reduce((a, n) => a + n.k, 0))
-    for (const n of near) pulls.push({ i, tooth: n.tooth, k: (n.k / sum) * Math.max(0, 1 - n.deep / 1.6) })
+      return { i, tooth, k: Math.exp(-(dx * dx + dz * dz) / 0.1), deep: Math.abs(rest[i * 3 + 1]! - t.neck.y) }
+    }).filter((n) => n.k > 0.001)
+    const sum = Math.max(0.01, near.reduce((a, n) => a + n.k, 0))
+    for (const n of near) pulls.push({ i, tooth: n.tooth, k: (n.k / sum) * Math.min(1, Math.max(0, 1.35 - n.deep / 1.3)) })
   }
   return () => {
     const out = pos.array as Float32Array
