@@ -1,6 +1,7 @@
 import { labStats, labTask } from '../../test/lab'
 import { aboutMe, answerTech } from './labAskTech'
 import type { MyTasks } from './labData'
+import { labTips } from './labTips'
 
 // Среда, 11 ноября
 const today = '2026-11-11'
@@ -42,4 +43,11 @@ test('Хозяин лаборатории, который и сам работа
   expect(aboutMe('сколько я заработал')).toBe(true)
   expect(aboutMe('что сдать сегодня')).toBe(false)
   expect(aboutMe('кто мне должен')).toBe(false)
+})
+
+test('Советы технику — про его задания и заработок; прайса, долгов и склада лаборатории среди них нет', () => {
+  const none = { setup: false, money: false } as Parameters<typeof labTips>[1]
+  expect(labTips('ru', none, false).map((x) => x.href)).toEqual(['', '#/mine', '#/earned', '#/community', '#/settings'])
+  expect(labTips('ky', none, false)[0]!.text).toContain('бүгүн эмне кылам')
+  expect(labTips('ru', none, true).some((x) => x.id === 'free')).toBe(false)
 })
