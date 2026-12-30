@@ -708,3 +708,8 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
   .lab-altron { grid-template-columns: auto minmax(0, 1fr); align-items: center; } .lab-altron-tips { justify-content: flex-end; } .lab-notices, .lab-tips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .lab-com, .lab-com.is-open { grid-template-columns: 340px minmax(0, 1fr); align-items: start; } .lab-com.is-open > .lab-com-list { display: grid; } .lab-com-pick { display: block; } .lab-com-feed > ul { max-height: calc(100vh - 330px); }
 }
+/* Самые узкие телефоны (320–359): сумме и названию хватает места, слово не рвётся */
+@media (max-width: 359px) {
+  .lab-tile { padding: 14px 12px; } .lab-tile strong { font-size: 1.2rem; }
+  .lab-people .lab-ava { width: 36px; height: 36px; border-radius: 12px; font-size: .88rem; }
+}
