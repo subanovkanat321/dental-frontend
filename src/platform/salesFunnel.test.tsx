@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../api/client'
+import { pickDate } from '../test/date'
 import { me, renderApp } from '../test/fixtures'
 import { choose } from '../test/select'
 import { server } from '../test/server'
@@ -69,8 +70,7 @@ test('воронка: счётчики с конверсией, фильтр п�
   await choose(within(card).getByRole('combobox', { name: 'Этап' }), 'Связались')
   await user.clear(within(card).getByRole('textbox', { name: 'Следующий шаг' }))
   await user.type(within(card).getByRole('textbox', { name: 'Следующий шаг' }), 'показать демо')
-  await user.clear(within(card).getByLabelText('Когда'))
-  await user.type(within(card).getByLabelText('Когда'), '2026-11-12')
+  await pickDate(within(card).getByLabelText('Когда'), '2026-11-12')
   await user.click(within(card).getByRole('button', { name: 'Сохранить' }))
   await waitForSlow(() => expect(saved).toEqual({ stage: 'CONTACTED', nextStep: 'показать демо', nextStepOn: '2026-11-12' }))
 })

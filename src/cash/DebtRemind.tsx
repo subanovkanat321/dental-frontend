@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
+import { DateInput } from '../layout/DateInput'
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { Loading } from '../layout/Loading'
 import { haptic, openLink } from '../lib/telegram'
@@ -95,7 +96,7 @@ export function DebtPromiseForm({ patientId, dueOn, onDone }: { patientId: numbe
   return (
     <form className="form debt-promise" aria-label="Обещал оплатить до" onSubmit={(e) => { e.preventDefault(); if (date) save.mutate(date) }}>
       <label className="field"><span>Обещал оплатить до</span>
-        <input type="date" value={date} min={todayIn()} onChange={(e) => { save.reset(); setDate(e.target.value) }} /></label>
+        <DateInput value={date} min={todayIn()} onChange={(e) => { save.reset(); setDate(e.target.value) }} /></label>
       <p className="hint small">В этот день, если долг не оплачен, вам придёт задача «Проверить оплату».</p>
       <div className="actions">
         <button type="submit" className="btn primary" disabled={!date || save.isPending}>Сохранить</button>

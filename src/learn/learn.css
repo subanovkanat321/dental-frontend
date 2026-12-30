@@ -378,19 +378,17 @@
   .tdemo .tdemo-full { display: none; }
 }
 
-/* ── Светлая сцена (2026-12-30, владелец: «на ярком фоне… мне это больше нравится»): кадры 3D — на том же светлом
-   бирюзовом фоне, что «Зубы в 3D» и атлас, плакаты — светлые целиком. Ролики сняты на почти чёрном (scripts/learn-art.mjs,
-   PLATE), из картинки этот фон не убрать, поэтому сам ролик — тёмная карточка на светлой пластине (.lsn-clip), кладётся через
-   lighten. Переснимут на светлом — удалить --studio и .lsn-clip. */
+/* ── Светлая сцена (2026-12-30, владелец: «на ярком фоне… мне это больше нравится»): кадры и ролики 3D — на том же светлом
+   бирюзовом фоне, что «Зубы в 3D» и атлас, плакаты — светлые целиком. Ролики сняты на белом (scripts/learn-art.mjs, PLATE):
+   через multiply белое становится фоном пластины. */
 .lsn, .learn-tile {
   --sky: radial-gradient(ellipse at 50% 40%, #f3fafa 0%, #e0f0f1 55%, #cde5e7 100%);
-  --studio: radial-gradient(ellipse 80% 70% at 50% 38%, #2c3d58 0%, #182339 52%, #0b1019 100%);
 }
 .lsn-art:has(> .lsn-3d), .lsn-card-art:has(> .lsn-3d), .pst-plate:has(> .lsn-3d), .pst-frame, .learn-art:has(> .lsn-3d), .learn-poster-art {
   background: var(--sky); border-color: rgb(15 42 48 / 0.08); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.8), 0 10px 26px -16px rgb(15 42 48 / 0.35);
 }
-.lsn-clip { background: var(--studio); border-radius: 12px; overflow: hidden; isolation: isolate; }
-.lsn-clip video { mix-blend-mode: lighten; }
+/* Крупный план обрезан краем кадра — верх и низ растворяются, ровной линии среза нет */
+.lsn-clip video { mix-blend-mode: multiply; -webkit-mask-image: linear-gradient(transparent, #000 8%, #000 80%, transparent 99%); mask-image: linear-gradient(transparent, #000 8%, #000 80%, transparent 99%); }
 
 .pst { background: radial-gradient(ellipse 90% 60% at 50% 0%, #ffffff 0%, #eef6f6 70%); }
 

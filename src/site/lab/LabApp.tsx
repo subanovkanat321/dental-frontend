@@ -31,6 +31,7 @@ import { LabReports } from './LabReports'
 import { LabScanned } from './LabScanned'
 import { LabSettings } from './LabSettings'
 import { LabStock } from './LabStock'
+import { stockDraftOf } from './labStockDraft'
 import { stockText } from './labStockTexts'
 import { LabSupportBar } from './LabSupportBar'
 import { LabEarned } from './LabEarned'
@@ -201,7 +202,7 @@ function Screen({ route, items, name, about, onLogout, onLang }: { route: LabRou
     case 'team': return route.id == null ? <LabTeam /> : <TechPage id={route.id} />
     case 'money': return <LabMoney />
     case 'reports': return <LabReports />
-    case 'stock': return <LabStock selling={route.query.has('sell')} />
+    case 'stock': return <LabStock key={route.query.toString()} selling={route.query.has('sell')} draft={stockDraftOf(route.query)} />
     case 'prices': return route.id == null ? <LabPrices /> : <LabPricePage id={route.id} />
     case 'page': return <LabMyPage />
     case 'mine': return route.id == null ? <LabTasks /> : <LabTaskPage id={route.id} />

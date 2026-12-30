@@ -11,27 +11,29 @@ import { LabSearch } from './LabList'
 import { matches } from './labListTexts'
 import { ownOrderHref } from './labRoute'
 import { LabStockSale } from './LabStockSale'
+import { digits, type StockDraft, type StockKind as Kind } from './labStockDraft'
 import { byNeed, isLow, stockText, type Stock, type StockItem, type StockMove } from './labStockTexts'
 import { LabCard, LabEmpty, LabPage } from './LabUi'
 
-type Kind = 'IN' | 'OUT' | 'COUNT'
 const KINDS: { kind: Kind; icon: LabIconName }[] = [{ kind: 'IN', icon: 'plus' }, { kind: 'OUT', icon: 'up' }, { kind: 'COUNT', icon: 'refresh' }]
 const MOVES_SHOWN = 8
 /** Поиск нужен, когда список уже не помещается на экран. */
 const SEARCH_FROM = 8
 
 /** «Склад»: сколько чего осталось и что пора заказать; пришло, взяли, пересчитали — нажатием на позицию, продажа — заказом клинике. */
-export function LabStock({ selling }: { selling: boolean }) {
+export function LabStock({ selling, draft }: { selling: boolean; draft?: StockDraft }) {
   const { lang, tr, data, act, go } = useLab()
   const t = stockText(lang)
   const [stock, setStock] = useState<Stock | null>(null)
   const [error, setError] = useState(false)
-  const [open, setOpen] = useState<number | 'new' | null>(null)
+  const [open, setOpen] = useState<number | 'new' | null>(draft?.item ?? null)
   const [query, setQuery] = useState('')
   const load = useCallback(() => getJson<Stock>('/web/l/stock').then((r) => {
     setError(!r.data)
     if (r.data) setStock(r.data)
   }), [])
+  // Обновили страницу после «пришло 10» — форма не должна открыться второй раз с тем же числом
+  useEffect(() => { if (draft) window.history.replaceState(window.history.state, '', '#/stock') }, [draft])
   // Остаток меняется и без этого экрана: продажу удалили, коллега записал приход
   useEffect(() => { void load() }, [load, data])
   if (!stock) return <LabPage title={t('title')}>{error ? <p className="error" role="alert">{tr('noData')}</p> : <p className="hint">{tr('loading')}</p>}</LabPage>
@@ -47,7 +49,7 @@ export function LabStock({ selling }: { selling: boolean }) {
             {stock.items.length >= SEARCH_FROM && <LabSearch lang={lang} value={query} onChange={setQuery} label={t('find')} />}
             {shown.length === 0 && <p className="hint">{t('nothing')}</p>}
             <ul className="lab-stock">
-              {shown.map((i) => <Item key={i.id} item={i} open={open === i.id} onOpen={(on) => setOpen(on ? i.id : null)} />)}
+              {shown.map((i) => <Item key={i.id} item={i} open={open === i.id} draft={draft?.item === i.id ? draft : undefined} onOpen={(on) => setOpen(on ? i.id : null)} />)}
             </ul>
           </LabCard>
           <Moves moves={stock.moves} onUndo={(m) => act(() => sendSite('DELETE', `/web/l/stock/moves/${m.id}`))} />
@@ -57,21 +59,23 @@ export function LabStock({ selling }: { selling: boolean }) {
   )
 }
 
-function Item({ item: i, open, onOpen }: { item: StockItem; open: boolean; onOpen: (open: boolean) => void }) {
+function Item({ item: i, open, draft, onOpen }: { item: StockItem; open: boolean; draft?: StockDraft; onOpen: (open: boolean) => void }) {
   const { lang, busy, act, can } = useLab()
   const t = stockText(lang)
-  const [form, setForm] = useState<Kind | 'edit' | null>(null)
-  const done = () => { setForm(null); onOpen(false) }
+  const [form, setForm] = useState<Kind | 'edit' | null>(draft?.kind ?? null)
+  // Сказанное Альтрону число — один раз: после сохранения следующий приход начинается с пустого поля
+  const [said, setSaid] = useState(draft?.qty ?? '')
+  const done = () => { setForm(null); setSaid(''); onOpen(false) }
   const remove = async () => {
     if (await ask(t('removeAsk', { name: i.name }), { ok: t('removeOk'), cancel: t('cancel'), danger: true }) && await act(() => sendSite('DELETE', `/web/l/stock/${i.id}`))) done()
   }
   return (
     <li className={open ? 'is-open' : undefined}>
-      <button type="button" className="lab-stock-row" aria-expanded={open} onClick={() => { setForm(null); onOpen(!open) }}>
+      <button type="button" className="lab-stock-row" aria-expanded={open} onClick={() => { setForm(null); setSaid(''); onOpen(!open) }}>
         <span><strong>{i.name}</strong>{can.money && i.sellSom != null && <small className="hint">{t('price', { som: somText(i.sellSom) })}</small>}</span>
         <span className="lab-stock-qty">{isLow(i) && <small className="is-late">{t(i.qty > 0 ? 'low' : 'none')}</small>}<b className="num">{i.qty} {i.unit}</b></span>
       </button>
-      {open && (form === 'edit' ? <ItemForm was={i} onDone={done} /> : form ? <MoveForm item={i} kind={form} onDone={done} onCancel={() => setForm(null)} /> : (
+      {open && (form === 'edit' ? <ItemForm was={i} onDone={done} /> : form ? <MoveForm item={i} kind={form} said={said} onDone={done} onCancel={() => setForm(null)} /> : (
         <div className="lab-flags">
           {KINDS.map((k) => <button key={k.kind} type="button" className="btn small lab-chip" onClick={() => setForm(k.kind)}><LabIcon name={k.icon} size={16} />{t(k.kind)}</button>)}
           <button type="button" className="btn small lab-chip" onClick={() => setForm('edit')}><LabIcon name="edit" size={16} />{t('edit')}</button>
@@ -82,12 +86,10 @@ function Item({ item: i, open, onOpen }: { item: StockItem; open: boolean; onOpe
   )
 }
 
-const digits = (s: string, max = 5) => s.replace(/\D/g, '').slice(0, max)
-
-function MoveForm({ item, kind, onDone, onCancel }: { item: StockItem; kind: Kind; onDone: () => void; onCancel: () => void }) {
+function MoveForm({ item, kind, said, onDone, onCancel }: { item: StockItem; kind: Kind; said: string; onDone: () => void; onCancel: () => void }) {
   const { lang, busy, act, can } = useLab()
   const t = stockText(lang)
-  const [qty, setQty] = useState('')
+  const [qty, setQty] = useState(said)
   const [som, setSom] = useState('')
   const [note, setNote] = useState('')
   const save = async () => {

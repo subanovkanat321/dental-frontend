@@ -4,6 +4,7 @@ import { askText } from './labAskTexts'
 import { making, whenOf, type Own, type Tech, type Work } from './labData'
 import { debtorsOf } from './labOwnTexts'
 import { ordersHref } from './labRoute'
+import { byNeed, isLow, type StockItem } from './labStockTexts'
 import { teethOf } from './labTeethCodes'
 
 /**
@@ -11,7 +12,7 @@ import { teethOf } from './labTeethCodes'
  * сервера и без внешнего ИИ: клиники, суммы и люди с устройства не уходят. Записать заказ — только заполнить форму:
  * сохраняет человек.
  */
-export type AskWorld = { lang: LinkLang; works: Work[]; own: Own; techs: Tech[]; today: string; money: boolean; stage: (w: Work) => string }
+export type AskWorld = { lang: LinkLang; works: Work[]; own: Own; techs: Tech[]; stock?: readonly StockItem[]; today: string; money: boolean; stage: (w: Work) => string }
 export type AskAnswer = {
   say: string
   works?: Work[]
@@ -42,6 +43,39 @@ function named<T>(text: string, list: readonly T[], name: (x: T) => string): T |
     if (score > (best?.score ?? 0)) best = { item, score }
   }
   return best?.item
+}
+
+const STOCK = / склад| кампа/
+const LEFT = / остал[а-я]* | остат[а-я]* | осталось | есть ли | сколько у нас | хватает| калды| калдык/
+const CAME = / пришл[а-я]* | привез[а-я]* | купил[а-я]* | приход[а-я]* | поступил[а-я]* | келди | сатып алдык /
+const TOOK = / взял[а-я]* | взят[а-я]* | потратил[а-я]* | израсходова[а-я]* | списа[а-я]* | спиш[а-я]* | жумшадык /
+
+/** Материалы из вопроса: общее начало слова — от четырёх букв («циркония» — «Диск циркониевый», но «виниров» — не «Винт»). */
+function stockIn(text: string, stock: readonly StockItem[]): StockItem[] {
+  // «а2» русской буквой — тот же цвет, что «A2»
+  const size = (w: string) => w.replace(/[авсдм]/g, (c) => ({ а: 'a', в: 'b', с: 'c', д: 'd', м: 'm' })[c]!)
+  const said = words(text)
+  const scored = stock.map((item) => ({ item, score: words(item.name).reduce((n, w) => {
+    if (/\d/.test(w)) return n + (said.some((s) => size(s) === size(w)) ? 2 : 0)
+    if (w.length < 4) return n
+    return n + (said.some((s) => {
+      let same = 0
+      while (same < w.length && w[same] === s[same]) same++
+      return same >= Math.max(4, Math.min(w.length, s.length) - 3) && s.length <= w.length + 3
+    }) ? 4 : 0)
+  }, 0) })).filter((x) => x.score >= 4)
+  const best = Math.max(0, ...scored.map((x) => x.score))
+  return scored.filter((x) => x.score === best).map((x) => x.item)
+}
+const itemText = (i: StockItem) => `${i.name} — ${i.qty} ${i.unit}`
+
+/** «Пришло 10 винтов», «взяли 2 диска» → открытая позиция склада с числом. Сохраняет человек. */
+function stockDraft(text: string, found: readonly StockItem[]): string | undefined {
+  const kind = TOOK.test(text) ? 'OUT' : CAME.test(text) || (WRITE.test(text) && STOCK.test(text)) ? 'IN' : undefined
+  if (!kind || / сколько | канча /.test(text) || found.length !== 1) return undefined
+  // Число из названия («M1.6», «A2») — не количество
+  const qty = / (\d{1,5}) /.exec(text)?.[1]
+  return `#/stock?item=${found[0]!.id}&kind=${kind}${qty ? `&qty=${qty}` : ''}`
 }
 
 const WEEKDAYS: readonly RegExp[] = [/ (в |к |до )?(воскресень[а-я]*|жекшемби[а-я]*) /, / (в |к |до )?(понедельник[а-я]*|дүйшөмбү[а-яө]*) /, / (во |в |ко |до )?(вторник[а-я]*|шейшемби[а-я]*) /, / (в |к |до )?(сред[ауые]|шаршемби[а-я]*) /,
@@ -110,6 +144,10 @@ export function answer(question: string, world: AskWorld): AskAnswer {
   const t = askText(lang)
   const text = plain(question)
   if (!text.trim()) return { say: t('intro'), unknown: true }
+  const items = stockIn(text, world.stock ?? [])
+  const toItem = stockDraft(text, items)
+  if (toItem) return { say: t('toStockForm'), go: toItem }
+  if (STOCK.test(text) && WRITE.test(text)) return { say: t('toStockForm'), go: '#/stock' }
   if (WRITE.test(text) || NEW_ORDER.test(text)) return { say: t('toForm'), go: orderDraftHref(question, own, today) }
 
   const active = world.works.filter(making)
@@ -132,6 +170,9 @@ export function answer(question: string, world: AskWorld): AskAnswer {
   const about = named(rest, clinics, (c) => c.name)
   const client = named(rest, own.clients, (c) => c.name)
 
+  const toStock = { href: '#/stock', label: t('toStock') }
+  if (items.length && (STOCK.test(text) || LEFT.test(text)) && !about) return { say: t('stockLeft', { list: items.slice(0, 5).map(itemText).join(', ') }), link: toStock }
+
   if (/ долж[а-я]* | долг| задолж| карыз| не (за|о)плат/.test(text)) {
     const link = { href: '#/money', label: t('toMoney') }
     if (!money) return { say: t('noMoney') }
@@ -143,7 +184,8 @@ export function answer(question: string, world: AskWorld): AskAnswer {
     return money ? { say: t('got', { som: somText(own.money.monthSom) }), link: { href: '#/money', label: t('toMoney') } } : { say: t('noMoney') }
   }
   if (/ склад| кампа| заканчив| закончил| материал| түгөн/.test(text)) {
-    return { say: own.stockLow ? t('stock', { n: own.stockLow }) : t('stockNone'), link: { href: '#/stock', label: t('toStock') } }
+    const low = byNeed(world.stock ?? []).filter(isLow)
+    return { say: low.length ? t('stockLow', { list: low.slice(0, 5).map(itemText).join(', ') }) : own.stockLow ? t('stock', { n: own.stockLow }) : t('stockNone'), link: toStock }
   }
 
   const tech = named(rest, techs, (x) => x.name)

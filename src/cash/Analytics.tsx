@@ -1,3 +1,4 @@
+import { DateInput } from '../layout/DateInput'
 import { plural } from '../lib/plural'
 import { useQueries, useQuery } from '@tanstack/react-query'
 import { useRef, useState, type KeyboardEvent } from 'react'
@@ -157,9 +158,9 @@ export function AnalyticsTab({ me, doctorId, seesAll, onOpenPatient }: {
           {kind === 'month' && <MonthPicker label="Месяц аналитики" value={month} max={today.slice(0, 7)} onChange={setMonth} />}
           {kind === 'custom' && (
             <span className="load-dates">
-              <label>с <input type="date" aria-label="С какого дня" value={custom.from} max={custom.to}
+              <label>с <DateInput short required aria-label="С какого дня" value={custom.from} max={custom.to}
                 onChange={(e) => e.target.value && setCustom({ ...custom, from: e.target.value })} /></label>
-              <label>по <input type="date" aria-label="По какой день" value={custom.to} min={custom.from}
+              <label>по <DateInput short required aria-label="По какой день" value={custom.to} min={custom.from}
                 onChange={(e) => e.target.value && setCustom({ ...custom, to: e.target.value })} /></label>
             </span>
           )}

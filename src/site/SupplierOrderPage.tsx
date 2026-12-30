@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import type { Schemas } from '../api/client'
+import { DateInput } from '../layout/DateInput'
 import { addDays, dateOf, formatPhone, somText, timeOf, todayIn } from '../lib/time'
 import { LangSwitch } from './LangSwitch'
 import { linkDayText as dayText, translator as linkTranslator, type LinkLang } from './linkPage'
@@ -213,7 +214,7 @@ export function SupplierOrderPage() {
                     <button type="button" className="btn" aria-pressed={eta === addDays(today, 1)} onClick={() => setEta(addDays(today, 1))}>{t('tomorrow')}</button>
                     <label className="field supplier-date">
                       <span className="sr-only">{t('otherDay')}</span>
-                      <input type="date" min={today} value={eta} aria-label={t('otherDay')} onChange={(e) => setEta(e.target.value)} />
+                      <DateInput weekday short locale={lang} min={today} value={eta} aria-label={t('otherDay')} onChange={(e) => setEta(e.target.value)} />
                     </label>
                   </div>
                   <label className="field">

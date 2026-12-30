@@ -12,6 +12,8 @@ import { askText } from './labAskTexts'
 import { useLab } from './labContext'
 import { LabIcon } from './LabIcon'
 import { WorkRow } from './LabWorks'
+import type { Stock } from './labStockTexts'
+import { getJson } from '../web'
 
 const SHOWN = 6
 
@@ -34,12 +36,15 @@ export function LabAsk({ onClose }: { onClose: () => void }) {
   const root = useRef<HTMLDivElement>(null)
   const field = useRef<HTMLInputElement>(null)
   const ear = useRef<Listening | null>(null)
+  const [stock, setStock] = useState<Stock['items']>([])
   const [text, setText] = useState('')
   const [asked, setAsked] = useState<{ q: string; a: AskAnswer } | null>(null)
   const [hearing, setHearing] = useState(false)
   const [note, setNote] = useState<string | null>(null)
   useDialog(onClose, root, field)
   useBack(onClose)
+  // Склад кабинет заранее не грузит: берём, когда открыли вопросы; не пришёл — ответим только числом позиций
+  useEffect(() => { void getJson<Stock>('/web/l/stock').then((r) => { if (r.data) setStock(r.data.items) }) }, [])
   useEffect(() => () => {
     ear.current?.cancel()
     hush()
@@ -51,7 +56,7 @@ export function LabAsk({ onClose }: { onClose: () => void }) {
   }
   const tell = (q: string, aloud = false) => {
     if (!q.trim()) return
-    const a = answer(q, { lang, works, own: data.own, techs: data.techs, today, money: can.money, stage: (w) => stageName(lang, w.stage) })
+    const a = answer(q, { lang, works, own: data.own, techs: data.techs, stock, today, money: can.money, stage: (w) => stageName(lang, w.stage) })
     setNote(null)
     if (a.go) return leave(a.go)
     setText('')
@@ -70,7 +75,7 @@ export function LabAsk({ onClose }: { onClose: () => void }) {
     if ('text' in heard) return tell(heard.text, true)
     setNote(t(heard.error === 'denied' ? 'denied' : 'silent'))
   }
-  const examples = [t('askToday'), t('askLate'), ...(can.money ? [t('askOwe')] : []), ...(data.techs.length ? [t('askFree')] : []), t('askOrder')]
+  const examples = [t('askToday'), t('askLate'), ...(can.money ? [t('askOwe')] : []), ...(data.techs.length ? [t('askFree')] : []), ...(stock.length ? [t('askStock')] : []), t('askOrder')]
   const list = asked?.a.works ?? []
   return (
     <div className="lab-ask-back" onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>

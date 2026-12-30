@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useId, useState, type ChangeEvent } from 'react'
 
+import { DateInput } from '../layout/DateInput'
 import { api, ApiError, fetchBlob, unwrap, upload, type Schemas } from '../api/client'
 import { Loading, Spinner } from '../layout/Loading'
 import { Select } from '../layout/Select'
@@ -129,7 +130,7 @@ export function ClinicDocumentsEditor({ canEdit }: { canEdit: boolean }) {
           <label className="field"><span>Номер (необязательно)</span>
             <input value={number} maxLength={50} placeholder="15/2026" onChange={(e) => setNumber(e.target.value)} /></label>
           <label className="field"><span>Действует до (необязательно)</span>
-            <input type="date" value={until} onChange={(e) => setUntil(e.target.value)} /></label>
+            <DateInput value={until} onChange={(e) => setUntil(e.target.value)} /></label>
           <label className="btn">
             {add.isPending ? <><Spinner />Загружаем…</> : '🗂 Добавить документ'}
             <input type="file" accept="application/pdf,image/jpeg,image/png" className="sr-only" aria-label="Файл документа: PDF или фото" disabled={add.isPending} onChange={pick} />

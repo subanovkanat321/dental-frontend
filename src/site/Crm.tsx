@@ -44,7 +44,7 @@ export function Crm() {
     if (window.location.hash.startsWith('#/')) window.location.replace(`/login${window.location.hash}`)
   }, [])
   const atlasShots = (
-    <div className="crm-shot"><img src={`${IMG}atlas.webp`} alt="3D-атлас Tish: зуб в разрезе, кариес в эмали и что внутри зуба"
+    <div className="crm-shot"><img src={`${IMG}atlas.webp`} alt="3D-атлас Tish: челюсть насквозь — зубы с корнями, каналы и нерв"
       width={1600} height={900} loading="lazy" decoding="async" /></div>
   )
   return (

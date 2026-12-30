@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
+import { DateInput } from '../layout/DateInput'
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { HelpHint } from '../help/HelpHint'
 import { Loading } from '../layout/Loading'
@@ -90,7 +91,7 @@ function ReviewSheet({ id, onClose }: { id: string; onClose: () => void }) {
                   onChange={(e) => { check.reset(); setDoctorName(e.target.value) }} /></label>
               {check.error?.fieldErrors.doctorName && <p className="error small">{check.error.fieldErrors.doctorName}</p>}
               <label className="field"><span>Дата проверки</span>
-                <input type="date" value={checkedOn} max={todayIn()} onChange={(e) => { check.reset(); setCheckedOn(e.target.value) }} /></label>
+                <DateInput value={checkedOn} max={todayIn()} onChange={(e) => { check.reset(); setCheckedOn(e.target.value) }} /></label>
               {check.error?.fieldErrors.checkedOn && <p className="error small">{check.error.fieldErrors.checkedOn}</p>}
               <button type="submit" className="btn primary" disabled={check.isPending || doctorName.trim().length < 3}>✓ Проверено врачом — для всех клиник</button>
             </form>

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
+import { DateInput } from '../layout/DateInput'
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { Sheet } from '../layout/Sheet'
 import { Loading } from '../layout/Loading'
@@ -113,7 +114,7 @@ export function ProtocolSheet({ id, patientId, tooth, onClose }: { id: string; p
                   onChange={(e) => { check.reset(); setDoctorName(e.target.value) }} /></label>
               {check.error?.fieldErrors.doctorName && <p className="error small">{check.error.fieldErrors.doctorName}</p>}
               <label className="field"><span>Дата проверки</span>
-                <input type="date" value={checkedOn} max={todayIn()} onChange={(e) => { check.reset(); setCheckedOn(e.target.value) }} /></label>
+                <DateInput value={checkedOn} max={todayIn()} onChange={(e) => { check.reset(); setCheckedOn(e.target.value) }} /></label>
               {check.error?.fieldErrors.checkedOn && <p className="error small">{check.error.fieldErrors.checkedOn}</p>}
               <button type="submit" className="btn primary" disabled={check.isPending || doctorName.trim().length < 3}>✓ Проверено нашим врачом</button>
             </form>

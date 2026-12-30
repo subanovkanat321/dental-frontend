@@ -1,6 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
+import { DateInput } from '../layout/DateInput'
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { PhoneInput } from '../clinic/PhoneInput'
 import { phoneFromInput } from '../clinic/phone'
@@ -110,7 +111,7 @@ function LeadCard({ lead: l, today }: { lead: Lead; today: string }) {
           <label className="field"><span>Заметка</span><textarea value={note} maxLength={1000} rows={2} onChange={(e) => setNote(e.target.value)} /></label>
           <label className="field"><span>Следующий шаг</span>
             <input value={nextStep} maxLength={200} placeholder="позвонить" onChange={(e) => setNextStep(e.target.value)} /></label>
-          <label className="field"><span>Когда</span><input type="date" value={nextStepOn} onChange={(e) => setNextStepOn(e.target.value)} /></label>
+          <label className="field"><span>Когда</span><DateInput value={nextStepOn} onChange={(e) => setNextStepOn(e.target.value)} /></label>
           {save.error && <p className="error" role="alert">{save.error.fieldErrors.nextStepOn ?? save.error.fieldErrors.nextStep ?? save.error.message}</p>}
           <div className="actions">
             <button type="submit" className="btn primary" disabled={save.isPending}>Сохранить</button>
@@ -148,7 +149,7 @@ function NewLead({ onDone }: { onDone: () => void }) {
       <label className="field"><span>Телефон</span><PhoneInput label="Телефон" value={phone} onChange={setPhone} /></label>
       {f.phone && <p className="error">{f.phone}</p>}
       <label className="field"><span>Следующий шаг</span><input value={nextStep} maxLength={200} placeholder="позвонить" onChange={(e) => setNextStep(e.target.value)} /></label>
-      <label className="field"><span>Когда</span><input type="date" value={nextStepOn} onChange={(e) => setNextStepOn(e.target.value)} /></label>
+      <label className="field"><span>Когда</span><DateInput value={nextStepOn} onChange={(e) => setNextStepOn(e.target.value)} /></label>
       {(f.nextStepOn || (add.error && !Object.keys(f).length)) && <p className="error" role="alert">{f.nextStepOn ?? add.error?.message}</p>}
       <div className="actions">
         <button type="submit" className="btn primary" disabled={add.isPending}>Добавить</button>

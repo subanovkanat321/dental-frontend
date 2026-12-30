@@ -152,10 +152,10 @@ body.site:has(.clinic-site) { background: var(--page); }
 .clinic-site .btn.cs-ig svg { width: 18px; height: 18px; }
 .cs-nav-inner { display: flex; align-items: center; gap: 16px; }
 .cs-nav-name { display: none; }
-.cs-nav-links { display: flex; gap: 2px; flex: 1; min-width: 0; padding-block: 4px 8px; overflow-x: auto; scrollbar-width: none;
+.cs-nav-links { display: flex; gap: 2px; flex: 1; min-width: 0; padding-block: 0 4px; overflow-x: auto; scrollbar-width: none;
   mask-image: linear-gradient(90deg, #000 85%, transparent); }
 .cs-nav-links::-webkit-scrollbar { display: none; }
-.cs-nav-links a { flex: none; padding: 6px 12px; border-radius: 999px; color: var(--cs-muted); font-size: .9rem; font-weight: 500; text-decoration: none; white-space: nowrap; transition: background .15s, color .15s; }
+.cs-nav-links a { flex: none; display: inline-flex; align-items: center; min-height: 40px; padding: 6px 12px; border-radius: 999px; color: var(--cs-muted); font-size: .9rem; font-weight: 500; text-decoration: none; white-space: nowrap; transition: background .15s, color .15s; }
 .cs-nav-links a:hover { color: var(--cs-ink); background: var(--cs-glass-strong); }
 .cs-nav-links a[aria-current=true] { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
 .cs-nav-links a:focus-visible, .cs-nav-name:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

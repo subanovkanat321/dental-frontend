@@ -1,5 +1,6 @@
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
+import { DateInput } from '../layout/DateInput'
 import { isPdfView } from '../medical/pdf'
 
 import { api, ApiError, fetchBlob, unwrap, type Schemas } from '../api/client'
@@ -382,7 +383,7 @@ function SiteControl({ me, work }: { me: Me; work: Work }) {
       )}
       {field('doctorId')}
       <label className="field"><span>Дата подписи согласия</span>
-        <input type="date" value={signedOn} max={todayIn()} required onChange={(e) => setSignedOn(e.target.value)} /></label>
+        <DateInput value={signedOn} max={todayIn()} required onChange={(e) => setSignedOn(e.target.value)} /></label>
       {field('consentSignedOn')}
       <label className="check"><input type="checkbox" checked={written} onChange={(e) => setWritten(e.target.checked)} />
         <span>Пациент подписал согласие на публикацию этой работы на сайте</span></label>

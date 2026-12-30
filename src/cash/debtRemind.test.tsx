@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../api/client'
 import { addDays, todayIn } from '../lib/time'
+import { pickDate } from '../test/date'
 import { appointment, me, findSub, openItem, renderApp } from '../test/fixtures'
 import { server } from '../test/server'
 
@@ -118,8 +119,7 @@ test('«⋯ → Обещал оплатить до…»: дата уходит �
   await userEvent.click(screen.getByRole('menuitem', { name: 'Обещал оплатить до…' }))
   const form = within(row).getByRole('form', { name: 'Обещал оплатить до' })
   const input = within(form).getByLabelText('Обещал оплатить до')
-  await userEvent.clear(input)
-  await userEvent.type(input, due)
+  await pickDate(input, due)
   await userEvent.click(within(form).getByRole('button', { name: 'Сохранить' }))
   expect(await within(box).findByText(/оплатит до/)).toBeInTheDocument()
   expect(bodies).toEqual([{ dueOn: due }])

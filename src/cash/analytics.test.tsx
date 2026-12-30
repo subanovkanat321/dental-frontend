@@ -1,9 +1,10 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../api/client'
 import { addDays, todayIn } from '../lib/time'
+import { pickDate } from '../test/date'
 import { me, renderApp, findSub } from '../test/fixtures'
 import { server } from '../test/server'
 
@@ -318,14 +319,14 @@ test('«Аналитика»: один переключатель периода
 
   // «Свои даты» — тот же период у всех карточек
   await user.click(screen.getByRole('button', { name: 'Свои даты' }))
-  fireEvent.change(screen.getByLabelText('С какого дня'), { target: { value: addDays(today, -9) } })
+  await pickDate(screen.getByLabelText('С какого дня'), addDays(today, -9))
   await visitAll()
   const ten = `${addDays(today, -9)}..${today}`
   await waitFor(() => expect(asked.load).toContain(ten))
   await waitFor(() => expect(asked.revenue).toContain(ten))
   expect(asked.sources).toContain(ten)
-  // «с» позже «по» — ошибка, карточки периода не спрашивают сервер; «6 месяцев» и «12 недель» остаются
-  fireEvent.change(screen.getByLabelText('С какого дня'), { target: { value: addDays(today, 5) } })
+  // Больше года — ошибка («с» позже «по» календарь не даст выбрать), карточки периода не спрашивают сервер; «6 месяцев» и «12 недель» остаются
+  await pickDate(screen.getByLabelText('С какого дня'), addDays(today, -400))
   expect(screen.getByText('Период — до года, «с» не позже «по».')).toBeInTheDocument()
   await openSection('Деньги')
   expect(screen.queryByRole('region', { name: 'Выручка по дням' })).not.toBeInTheDocument()
@@ -391,8 +392,7 @@ test('аналитика: загрузка врачей и кресел — св
 
   // Свои даты — запрос за выбранный период
   await user.click(screen.getByRole('button', { name: 'Свои даты' }))
-  const from = screen.getByLabelText('С какого дня')
-  fireEvent.change(from, { target: { value: '2026-10-01' } })
+  await pickDate(screen.getByLabelText('С какого дня'), '2026-10-01')
   await waitFor(() => expect(asked.some((a) => a.startsWith('2026-10-01..'))).toBe(true))
 })
 

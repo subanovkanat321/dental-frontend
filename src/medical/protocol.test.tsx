@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../api/client'
+import { pickDate } from '../test/date'
 import { appointment, me } from '../test/fixtures'
 import { server } from '../test/server'
 import { VisitNote } from '../schedule/VisitNote'
@@ -100,7 +101,7 @@ test('«Платформа → Настройки → Протоколы»: че
   const submit = within(sheet).getByRole('button', { name: /Проверено врачом — для всех клиник/ })
   expect(submit).toBeDisabled()
   await user.type(within(sheet).getByRole('textbox', { name: 'Кто проверил (ФИО врача)' }), 'Тестова А. Б.')
-  fireEvent.change(within(sheet).getByLabelText('Дата проверки'), { target: { value: '2026-11-10' } })
+  await pickDate(within(sheet).getByLabelText('Дата проверки'), '2026-11-10')
   await user.click(submit)
   expect(await within(sheet).findByText('Проверил врач: Тестова А. Б., 10.11.2026')).toBeInTheDocument()
   expect(puts).toEqual([{ doctorName: 'Тестова А. Б.', checkedOn: '2026-11-10' }])
@@ -137,7 +138,7 @@ test('непроверенный протокол у клиники: помет�
   const submit = within(sheet).getByRole('button', { name: '✓ Проверено нашим врачом' })
   expect(submit).toBeDisabled()
   await user.type(within(sheet).getByRole('textbox', { name: 'Кто проверил (ФИО врача)' }), 'Врачева А. Б.')
-  fireEvent.change(within(sheet).getByLabelText('Дата проверки'), { target: { value: '2026-11-01' } })
+  await pickDate(within(sheet).getByLabelText('Дата проверки'), '2026-11-01')
   await user.click(submit)
   expect(await within(sheet).findByText('Проверил врач клиники: Врачева А. Б., 01.11.2026')).toBeInTheDocument()
   expect(puts).toEqual([{ doctorName: 'Врачева А. Б.', checkedOn: '2026-11-01' }])

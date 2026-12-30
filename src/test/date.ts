@@ -11,7 +11,9 @@ const MONTHS = ['янв', 'фев', 'мар', 'апр', 'май', 'июн', 'и�
 export async function pickDate(field: HTMLElement, date: string) {
   const [y, m] = date.split('-').map(Number) as [number, number]
   await userEvent.click(field)
-  const dialog = await screen.findByRole('dialog')
+  // Поле может само стоять в окне — календарь тот, что поля не содержит
+  const dialog = (await screen.findAllByRole('dialog')).find((d) => !d.contains(field))
+  if (!dialog) throw new Error('Календарь не открылся')
   const toMonths = within(dialog).queryByRole('button', { name: /Выбрать месяц и год/ })
   if (toMonths) await userEvent.click(toMonths)
   const toYears = within(dialog).queryByRole('button', { name: /— Выбрать год/ })

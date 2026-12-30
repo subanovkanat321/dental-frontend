@@ -8,7 +8,7 @@
 // Скрипт ставит сцену (режим, стадия, камера) и время ролика, страница отдаёт PNG холста с прозрачным фоном
 // и где на нём точки частей (эмаль, пульпа…). Chromium без видеокарты рисует WebGL программно (SwiftShader):
 // медленно, но кадр зависит только от времени сцены. PNG → ffmpeg: WebP с прозрачностью; кадры роликов
-// кладутся на цвет «пластины» слайда (#f4f7f7) → VP9 и H.264. Временные файлы удаляются.
+// кладутся на белый (PLATE) → VP9 и H.264. Временные файлы удаляются.
 // Playwright: из node_modules фронта, иначе из соседнего бэкенда (../dental/e2e) или PLAYWRIGHT_MODULE.
 import { execFileSync, spawn } from 'node:child_process'
 import fs from 'node:fs'
@@ -21,9 +21,9 @@ const GEN = path.join(ROOT, 'src/learn/shots.gen.ts')
 const TMP = process.env.LEARN_ART_TMP || fs.mkdtempSync(path.join(os.tmpdir(), 'learn-art-'))
 const ONLY = process.env.LEARN_ART ? process.env.LEARN_ART.split(',') : null
 const DRAFT = !!process.env.LEARN_ART_DRAFT
-/** Фон роликов: почти чёрный — на тёмной «студийной» пластине (.lsn-art-3d в learn.css) ролик кладётся через
- * mix-blend-mode: lighten, и фон исчезает в градиенте пластины, без шва. */
-const PLATE = '0x0b1018'
+/** Фон роликов — белый: на светлой пластине слайда ролик кладётся через mix-blend-mode: multiply (.lsn-clip в learn.css),
+ * белое исчезает в её градиенте, без шва. */
+const PLATE = '0xffffff'
 const FPS = 24
 
 /** Камера: смотрим на target с направления атласа (спереди-справа-сверху, видны обе плоскости среза). */
@@ -229,8 +229,10 @@ async function shoot(browser, url, gen) {
 async function film(browser, url, gen) {
   for (const c of pick(CLIPS)) {
     const frame = FRAMES[c.frame ?? 'tooth']
-    // Ролик — пол-плотности кадра: 640 px по ширине хватает, а программный WebGL рисует вчетверо быстрее
-    const small = { ...frame, w: CLIP_W / 2, h: Math.round((CLIP_W / 2) * (frame.h / frame.w)) }
+    // 640 px по ширине хватает, а программный WebGL рисует быстрее. «Студийный» холст — с плотностью 1,5 (engine.ts),
+    // страница поэтому в полтора раза уже ролика, а кадр потом подгоняем точно: иначе он встанет в угол
+    const clipH = 2 * Math.round((CLIP_W * frame.h) / frame.w / 2)
+    const small = { ...frame, w: Math.ceil(CLIP_W / 1.5), h: Math.ceil(clipH / 1.5) }
     const page = await openPage(browser, url, small)
     const t0 = Date.now()
     const dir = path.join(TMP, c.name)
@@ -248,14 +250,15 @@ async function film(browser, url, gen) {
     const lastPng = path.join(dir, `${String(n).padStart(4, '0')}.png`)
     const holdFrames = Math.round(c.hold * FPS)
     for (let k = 1; k <= holdFrames; k++) fs.copyFileSync(lastPng, path.join(dir, `${String(n + k).padStart(4, '0')}.png`))
-    const size = `${small.w * 2}x${small.h * 2}`
-    const chain = `color=c=${PLATE}:s=${size}:r=${FPS}[bg];[bg][0:v]overlay=shortest=1,scale=${CLIP_W}:-2:flags=lanczos,format=yuv420p`
+    const size = `${CLIP_W}x${clipH}`
+    const fit = `[0:v]scale=${CLIP_W}:${clipH}:flags=lanczos[f];[bg][f]overlay=shortest=1`
+    const chain = `color=c=${PLATE}:s=${size}:r=${FPS}[bg];${fit},format=yuv420p`
     const input = ['-framerate', String(FPS), '-i', path.join(dir, '%04d.png')]
     ff([...input, '-filter_complex', chain, '-c:v', 'libvpx-vp9', '-b:v', '0', '-crf', '33', '-row-mt', '1', '-deadline', 'good', '-cpu-used', '1', '-an', path.join(OUT, `${c.name}.webm`)])
     ff([...input, '-filter_complex', chain, '-c:v', 'libx264', '-crf', '24', '-preset', 'slow', '-profile:v', 'high', '-movflags', '+faststart', '-an', path.join(OUT, `${c.name}.mp4`)])
-    ff(['-i', lastPng, '-filter_complex', `color=c=${PLATE}:s=${size}[bg];[bg][0:v]overlay=shortest=1,scale=${CLIP_W}:-2:flags=lanczos`, '-frames:v', '1', '-c:v', 'libwebp', '-quality', '82', path.join(OUT, `${c.name}-poster.webp`)])
+    ff(['-i', lastPng, '-filter_complex', `color=c=${PLATE}:s=${size}[bg];${fit}`, '-frames:v', '1', '-c:v', 'libwebp', '-quality', '82', path.join(OUT, `${c.name}-poster.webp`)])
     fs.rmSync(dir, { recursive: true, force: true })
-    gen[c.name] = { w: CLIP_W, h: Math.round(CLIP_W * (frame.h / frame.w)), at: {} }
+    gen[c.name] = { w: CLIP_W, h: clipH, at: {} }
     const kb = (f) => Math.round(fs.statSync(path.join(OUT, f)).size / 1024)
     console.log(`  ${c.name}: ${n + holdFrames} кадров, webm ${kb(`${c.name}.webm`)} КБ, mp4 ${kb(`${c.name}.mp4`)} КБ, ${((Date.now() - t0) / 60000).toFixed(1)} мин`)
     await page.close()
