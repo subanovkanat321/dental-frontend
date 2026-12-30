@@ -359,7 +359,8 @@ test('поиск стоматолога: по городу и поиск по н
   await user.click(within(cities).getByRole('button', { name: 'Бардык шаарлар' }))
   await user.type(screen.getByRole('searchbox', { name: 'Клиника, дарыгер, дарек же кызмат' }), 'ленина')
   expect(screen.getByRole('button', { name: 'Жазылуу: Улыбка' })).toBeInTheDocument()
-  expect(screen.getByText('Ош, ул. Ленина 1')).toBeInTheDocument()
+  // Рядом с адресом — «Как добраться»
+  expect(screen.getByText(/^Ош, ул\. Ленина 1/)).toHaveTextContent('Кантип жетүүгө болот')
   expect(screen.queryByRole('button', { name: /Нур/ })).not.toBeInTheDocument()
   await user.type(screen.getByRole('searchbox'), ' жок')
   expect(screen.getByText(/Эч нерсе табылган жок/)).toBeInTheDocument()
