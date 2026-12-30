@@ -214,7 +214,7 @@ export function FindScreen({ t, lang, me, actions }: { t: T; lang: Lang; me: Sch
               <PlacesMap lang={lang} me={near.point} locating={near.state.status === 'asking'} denied={near.state.status === 'denied'} onLocate={() => void near.toggle()} onList={() => setOnMap(false)}
                 spots={rows.flatMap((row) => {
                   const { point } = entryOf(row.c)
-                  return point ? [{ ...point, key: String(row.c.id), tone: 'tish' as const, name: row.c.name, address: withCity(row.c.address, row.c.city) ?? '', card: <div className="find-card">{card(row)}</div> }] : []
+                  return point ? [{ ...point, key: String(row.c.id), tone: 'tish' as const, name: row.c.name ?? '', address: withCity(row.c.address, row.c.city) ?? '', card: <div className="find-card">{card(row)}</div> }] : []
                 })} />
             </Suspense>
           )}

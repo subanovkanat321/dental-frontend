@@ -1,6 +1,7 @@
 import type { Schemas } from '../../api/client'
 import { addDays, somText } from '../../lib/time'
 import { linkDayText, type LinkLang } from '../linkPage'
+import { chat, clinics as clinicsAsked, contact, lookFor, orderDetail, section, team, techMoney } from './labAskMore'
 import { askText } from './labAskTexts'
 import { making, nextStage, whenOf, type Own, type Tech, type Work } from './labData'
 import { debtorsOf, type OwnClient, type OwnStatus } from './labOwnTexts'
@@ -58,7 +59,7 @@ function named<T>(text: string, list: readonly T[], name: (x: T) => string): T |
 }
 
 const STOCK = / склад| кампа/
-const LEFT = / остал[а-я]* | остат[а-я]* | осталось | есть ли | сколько у нас | хватает| калды| калдык/
+const LEFT = / остал[а-я]* | (за)?кончил[а-я]* | закаж[а-я]* | остат[а-я]* | осталось | есть ли | сколько у нас | хватает| калды| калдык/
 const CAME = / пришл[а-я]* | привез[а-я]* | купил[а-я]* | приход[а-я]* | поступил[а-я]* | келди | сатып алдык /
 const TOOK = / взял[а-я]* | взят[а-я]* | потратил[а-я]* | израсходова[а-я]* | списа[а-я]* | спиш[а-я]* | жумшадык /
 
@@ -195,6 +196,8 @@ function answerOne(question: string, world: AskWorld): AskAnswer {
   const t = askText(lang)
   const text = plain(question)
   if (!text.trim()) return { say: t('intro'), unknown: true }
+  const talk = chat(text, lang)
+  if (talk) return talk
   // Оплату вписываем в карточку клиники: сохраняет человек
   const som = PAID.test(text) && !NOT_PAID.test(text) ? sumIn(text) : undefined
   const payer = som && named(text, own.clients, (c) => c.name)
@@ -203,6 +206,9 @@ function answerOne(question: string, world: AskWorld): AskAnswer {
   const toItem = stockDraft(text, items)
   if (toItem) return { say: t('toStockForm'), go: toItem }
   if (STOCK.test(text) && WRITE.test(text)) return { say: t('toStockForm'), go: '#/stock' }
+  // «Открой прайс», «как добавить техника», «запиши расход» — раздел, а не новый заказ
+  const page = section(text, world)
+  if (page) return page
   if (WRITE.test(text) || NEW_ORDER.test(text)) return { say: t('toForm'), go: orderDraftHref(question, own, today) }
 
   const active = world.works.filter(making)
@@ -219,6 +225,8 @@ function answerOne(question: string, world: AskWorld): AskAnswer {
     const found = world.works.filter((w) => w.number === n)
     if (!found.length) return { say: t('orderNone', { n }), link: orders('#/orders') }
     const one = found.length === 1 ? found[0]! : undefined
+    const detail = one && orderDetail(text, one, world)
+    if (detail) return detail
     const next = one && one.stage !== 'SHIPPED' ? (to && to !== one.stage ? to : nextStage(one)) : null
     return {
       step: next ? { work: one!, to: next } : undefined,
@@ -232,6 +240,10 @@ function answerOne(question: string, world: AskWorld): AskAnswer {
   const about = named(rest, clinics, (c) => c.name)
   const client = named(rest, own.clients, (c) => c.name)
 
+  const tech = named(rest, techs, (x) => x.name)
+  const other = contact(text, about, world) ?? (about ? undefined : techMoney(text, tech, world) ?? (tech ? undefined : team(text, world) ?? clinicsAsked(text, world)))
+  if (other) return other
+
   const toStock = { href: '#/stock', label: t('toStock') }
   if (items.length && (STOCK.test(text) || LEFT.test(text)) && !about) return { say: t('stockLeft', { list: items.slice(0, 5).map(itemText).join(', ') }), link: toStock }
 
@@ -243,16 +255,17 @@ function answerOne(question: string, world: AskWorld): AskAnswer {
     const top = all[0]
     return { topic: 'должен', debtors: all.slice(0, 5), say: top ? t('owe', { som: somText(own.money.dueSom), who: top.name, top: somText(top.dueSom) }) : t('oweNone'), link }
   }
-  if (/ получи| получен| заработ| выруч| пришло| акча | алынды | алдык /.test(text) && !/ готов| работ /.test(text)) {
+  if (/ получи| получен| заработ| выруч| пришло| прибыл[ьи] | доход| ден[её]?г | по деньгам | акча | алынды | алдык /.test(text) && !/ готов| работ /.test(text)) {
     return money ? { say: t('got', { som: somText(own.money.monthSom) }), link: { href: '#/money', label: t('toMoney') } } : { say: t('noMoney') }
   }
-  if (/ склад| кампа| заканчив| закончил| материал| түгөн/.test(text)) {
+  if (/ (потратил|тратим|расход|ушло на|чыгым)/.test(text) && !items.length) return money ? { say: t('inSection', { page: t('toMoney') }), link: { href: '#/money', label: t('toMoney') } } : { say: t('noMoney') }
+  if (/ склад| кампа| заканчив| закончил| кончил| материал| закаж[а-я]* | (нужно|надо|пора) (купить|заказать|докупить)| түгөн/.test(text)) {
     const low = byNeed(world.stock ?? []).filter(isLow)
     return { say: low.length ? t('stockLow', { list: low.slice(0, 5).map(itemText).join(', ') }) : own.stockLow ? t('stock', { n: own.stockLow }) : t('stockNone'), link: toStock }
   }
 
   // «Сколько стоит коронка циркониевая» — из своего прайса
-  if (/ стоит | стоят | цен[а-я]* | почем | расценк[а-я]* | баасы | канча турат /.test(text)) {
+  if (/ стоит | стоят | цен[а-я]* | почем | расценк[а-я]* | берем за | сколько за | баасы | канча турат /.test(text) || (kindIn(rest) && / сколько $/.test(rest))) {
     const link = { href: '#/prices', label: t('toPrices') }
     if (!money) return { say: t('noMoney') }
     const said = kindIn(rest)
@@ -264,7 +277,6 @@ function answerOne(question: string, world: AskWorld): AskAnswer {
     return { say: shown.length ? shown.map((p) => `${p.name} — ${p.priceSom == null ? t('noPrice') : somText(p.priceSom)}`).join('; ') + '.' : t('priceNone'), link }
   }
 
-  const tech = named(rest, techs, (x) => x.name)
   if (tech && !about) {
     return { say: t('tech', { who: tech.name, n: tech.open }) + (tech.overdue ? t('techLate', { n: tech.overdue }) : ''), link: { href: `#/team/${tech.id}`, label: tech.name } }
   }
@@ -294,7 +306,7 @@ function answerOne(question: string, world: AskWorld): AskAnswer {
   if (/ примерк| ченөө/.test(text)) return list(mine(world.works.filter((w) => w.stage === 'FITTING_READY')), 'fitting', 'fittingNone', ordersHref({ show: 'FITTING_READY' }))
   if (/ сообщен| пишут| написал| ответа | билдирүү/.test(text)) return list(mine(world.works.filter((w) => w.unread > 0)), 'unread', 'unreadNone', '#/orders')
   if (/ просроч| опазд| опозд| горит | горят |мөөнөтү өт| кечик/.test(text)) return list(mine(active.filter((w) => whenOf(w.dueOn, today) === 'late')), 'late', 'lateNone', ordersHref({ show: 'late' }))
-  if (/ готов| даяр/.test(text) && !day) return list(mine(world.works.filter((w) => w.stage === 'DONE')), 'ready', 'readyNone', ordersHref({ show: 'DONE' }))
+  if (/ готов| даяр| (к|на|ждут|ждет) (отправк[а-я]*|выдач[а-я]*) | отправить | отвезти /.test(text) && !day) return list(mine(world.works.filter((w) => w.stage === 'DONE')), 'ready', 'readyNone', ordersHref({ show: 'DONE' }))
   if (/ новы[ехй] | новое | жаңы /.test(text)) return list(mine(world.works.filter((w) => w.stage === 'NEW')), 'fresh', 'freshNone', ordersHref({ show: 'NEW' }))
 
   const week = / недел[а-я]* | бул жума| жумада /.test(text)
@@ -308,12 +320,17 @@ function answerOne(question: string, world: AskWorld): AskAnswer {
     const say = works.length ? t('due', { day: name, n: works.length }) : t('dueNone', { day: prefix ? name : name[0]!.toUpperCase() + name.slice(1) })
     return { about: about?.name, topic: `что сдать ${week && !day ? 'на неделе' : on === today ? 'сегодня' : on === addDays(today, 1) ? 'завтра' : `${Number(on.slice(8))} ${MONTH_OF[Number(on.slice(5, 7)) - 1]}`}`, say: prefix + say + (late ? ` ${t('andLate', { n: late })}` : ''), works, link: orders(week && !day ? '#/orders' : ordersHref({ day: on })) }
   }
+  // «Что на обжиге», «заказ на 36 зуб», «цвет А2»
+  const seen = lookFor(text, world.works.filter((w) => w.stage !== 'SHIPPED'))
+  if (seen) return { say: prefix + (seen.length ? t('found', { n: seen.length }) : t('foundNone')), works: mine(seen), link: orders('#/orders') }
   // «Какие коронки в работе», «сколько виниров осталось»
   const kind = kindIn(rest)
   if (kind && !day) {
     const found = mine(active).filter((w) => kind[0].test(plain(w.work)))
     return { ...list(found, 'making', 'makingNone', ordersHref({ show: 'making', q: kind[1].toLowerCase() })), say: `${prefix}${kind[1]}. ${found.length ? t('making', { n: found.length }) : t('makingNone')}`, topic: kind[1] }
   }
-  if (about || / в работе | делаем | иштелүүдө /.test(text)) return list(mine(active), 'making', 'makingNone', ordersHref({ show: 'making' }))
+  // Сданное за месяц в кабинете не лежит — его считают отчёты
+  if (/ сда(ли|л|но) | сделал[аи]? | выполнил[аи]? | за (прошлый )?(месяц|год|квартал) | в (этом|прошлом) месяце /.test(text)) return { say: t('stagePast'), link: { href: '#/reports', label: t('toReports') } }
+  if (about || / в работе | делаем | сколько (у нас )?(сейчас )?(всего )?(заказов|работ|нарядов) | все заказы | иштелүүдө /.test(text)) return list(mine(active), 'making', 'makingNone', ordersHref({ show: 'making' }))
   return { say: t('unknown'), unknown: true }
 }

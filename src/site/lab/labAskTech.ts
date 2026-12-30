@@ -1,6 +1,7 @@
 import { addDays, somText } from '../../lib/time'
 import { linkDayText, type LinkLang } from '../linkPage'
 import { askedDay, plain, type AskAnswer } from './labAsk'
+import { chat } from './labAskMore'
 import { askText } from './labAskTexts'
 import type { MyTasks } from './labData'
 
@@ -17,15 +18,23 @@ export function answerTech(q: string, { lang, mine, today }: { lang: LinkLang; m
   const t = askText(lang)
   const text = plain(q)
   if (!text.trim()) return { say: t('introTech'), unknown: true }
+  const talk = chat(text, lang)
+  if (talk) return talk.say === t('can') ? { ...talk, say: t('canTech') } : talk.say === t('hello') ? { ...talk, say: t('helloTech') } : talk
   const open = mine.tasks.filter((x) => x.status !== 'DONE').sort(byNeed)
   const now = open.filter((x) => !x.waiting)
   const toMine = { href: '#/mine', label: t('toMine') }
 
-  if (/ заработ| получ| выплат| зарплат| оклад| аванс| начисл| тапты| акча| акы| айлык/.test(text)) {
+  // «Начать смену», «я ушёл», «сколько часов отработал» — смена у техника одна кнопка, вверху «Моих заданий»
+  if (/ смен[аеуы] | (при|у)шел | (при|у)шла | часов | келдим | кеттим /.test(text)) return { say: t('myShift'), link: toMine }
+  if (/ (с?дела(л|ла|но)|сда(л|ла|но)|выполнил[а]?|закончил[а]?) /.test(text) && !/\d/.test(text) && / (сколько|канча|за|в этом) /.test(text)) {
+    const month = mine.stats.months.at(-1)
+    return { say: t('myDone', { n: month?.units ?? 0, som: somText(month?.som ?? 0) }), link: { href: '#/earned', label: t('toEarned') } }
+  }
+  if (/ заработ| заплат| получ| выплат| зарплат| оклад| аванс| начисл| тапты| акча| акы| айлык/.test(text)) {
     const month = mine.stats.months.at(-1)?.som ?? 0
     return { say: `${t('myMoney', { som: somText(Math.max(0, mine.earnedSom - mine.advanceSom)) })} ${t('myMonth', { som: somText(month) })}`, link: { href: '#/earned', label: t('toEarned') } }
   }
-  if (/ свобод| взять | возьму | бош /.test(text)) return { say: mine.free.length ? t('myFree', { n: mine.free.length }) : t('myFreeNone'), tasks: mine.free, link: toMine }
+  if (/ свобод| взять | возьму | бош | дай(те)? (мне )?(работ|заказ|задани)/.test(text) && !/\d/.test(text)) return { say: mine.free.length ? t('myFree', { n: mine.free.length }) : t('myFreeNone'), tasks: mine.free, link: toMine }
   if (/ жд[ау]| ожида| күт/.test(text)) {
     const waiting = open.filter((x) => x.waiting)
     return { say: waiting.length ? t('myWait', { n: waiting.length }) : t('myWaitNone'), tasks: waiting, link: toMine }
@@ -35,11 +44,23 @@ export function answerTech(q: string, { lang, mine, today }: { lang: LinkLang; m
   if (number) {
     const n = Number(number[1])
     const found = open.filter((x) => x.number === n)
+    const free = mine.free.filter((x) => x.number === n)
+    if (!found.length && free.length) return { say: t('myTake', { n }), tasks: free, link: toMine }
+    // «Какой цвет у заказа 12», «для кого заказ 12», «сколько за заказ 12» — по самому заданию
+    if (found.length && / (цвет|оттен|что (в|за)|для кого|какая|какие|какой|чья|чей|сколько|цена|стоит|когда|срок|түсү|кимге|канча|качан|мөөнөт)/.test(text)) {
+      const x = found[0]!
+      const sum = / (сколько|цена|стоит|канча)/.test(text) ? ` ${x.amountSom == null ? t('myRateNone') : t('myRate', { som: somText(x.amountSom) })}` : ''
+      return { say: t('myOrder', { n, clinic: x.clinicName, work: x.work }) + sum + (x.dueOn ? t('orderDue', { day: linkDayText(lang, x.dueOn) }) : ''), tasks: found, link: toMine }
+    }
     return { say: found.length ? t('myNumber', { n, k: found.length }) : t('myNumberNone', { n }), tasks: found, link: toMine }
   }
   if (/ просроч| опазд| опозд| өттү | өткөн/.test(text)) {
     const late = open.filter((x) => x.dueOn && x.dueOn < today)
     return { say: late.length ? t('late', { n: late.length }) : t('lateNone'), tasks: late, link: toMine }
+  }
+  if (/ недел[а-я]* | жумада | бул жума /.test(text) && !day) {
+    const on = open.filter((x) => x.dueOn && x.dueOn < addDays(today, 7))
+    return { say: t('myWeek', { n: on.length }), tasks: on, link: toMine }
   }
   if (day && day !== today) {
     const on = open.filter((x) => x.dueOn === day)

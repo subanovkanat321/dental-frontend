@@ -41,6 +41,8 @@ ROADS = {'motorway': 1, 'trunk': 1, 'primary': 2, 'secondary': 3, 'tertiary': 3,
 ROAD_ZOOM = {1: 5, 2: 7, 3: 11, 4: 13, 5: 14}
 GREEN = {('leisure', 'park'), ('leisure', 'garden'), ('leisure', 'stadium'), ('leisure', 'pitch'), ('landuse', 'forest'), ('landuse', 'grass'),
          ('landuse', 'recreation_ground'), ('landuse', 'cemetery'), ('natural', 'wood')}
+# Дорога, обрезанная краем вырезки, — без координат части точек; контур, который не замкнулся
+BROKEN = (RuntimeError, osmium.InvalidLocationError)
 PLACES = {'city': 5, 'town': 8, 'suburb': 12, 'neighbourhood': 13, 'quarter': 13, 'village': 11}
 
 
@@ -98,7 +100,7 @@ class Reader(osmium.SimpleHandler):
             return
         try:
             line = wkb.loads(self.wkb.create_linestring(w), hex=True)
-        except RuntimeError:
+        except BROKEN:
             return
         layer = 'road' if kind else 'river' if river else 'rail'
         props = {'t': kind} if kind else {}
@@ -120,7 +122,7 @@ class Reader(osmium.SimpleHandler):
         if building or 'addr:housenumber' in t:
             try:
                 shape = wkb.loads(self.wkb.create_multipolygon(a), hex=True)
-            except RuntimeError:
+            except BROKEN:
                 return
             middle = shape.representative_point()
             self.house(t, middle.x, middle.y)
@@ -134,7 +136,7 @@ class Reader(osmium.SimpleHandler):
             return
         try:
             shape = wkb.loads(self.wkb.create_multipolygon(a), hex=True)
-        except RuntimeError:
+        except BROKEN:
             return
         layer = 'water' if water else 'green'
         if water and shape.area > 2e-3:  # Иссык-Куль, Сон-Куль, Чатыр-Куль, Токтогул
