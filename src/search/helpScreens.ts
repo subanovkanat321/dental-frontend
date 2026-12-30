@@ -125,6 +125,8 @@ export const HELP_SCREENS: Record<string, string> = {
   'dlya-pacienta/atlas': 'p:learn',
   'dlya-pacienta/plakaty': 'p:learn',
   'dlya-pacienta/prezentacii': 'p:learn',
+  'dlya-pacienta/oslozhnenie': 'p:schedule' + VISIT,
+  'dlya-pacienta/napravlenie': 'p:schedule' + VISIT,
 
   'kassa/slova-o-dengah': 's:cash/money|s:cash/earnings',
   'kassa/dengi-za-period': 's:cash/money',

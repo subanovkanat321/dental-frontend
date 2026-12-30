@@ -9,6 +9,7 @@ import { reviewOf, type Review } from './review'
 import { PreviousSheet, SaveTemplateSheet, TemplateSheet } from './VisitNoteSheets'
 import { DiagnosisPicker } from './DiagnosisPicker'
 import { LOCKED_HINT, lockedForMe } from './lineLabel'
+import { useNoteInsert } from './noteInsert'
 import { useWorkSave } from '../lib/workSave'
 import { useUnsaved } from '../lib/unsaved'
 import { VOICE_NAME_TO } from '../voice/persona'
@@ -111,6 +112,12 @@ export function VisitNote({ appointment: a, me, part }: { appointment: Appointme
   useWorkSave('note', changed && note.data?.editable !== false ? save.mutateAsync : null)
   // Набранная и не сохранённая заметка: Esc, ✕, «назад» и переход в медкарту спросят, а не сотрут её молча
   useUnsaved(changed && note.data?.editable !== false)
+  // Строка из «Показать пациенту» и «Направить к коллеге» — в черновик этой заметки
+  useNoteInsert(a.id, editable ? (line) => {
+    setDone('')
+    if (sectionsMode) setDraft(mergeSections(sections, { other: line }))
+    else setText(joinText(plain, line))
+  } : null)
 
   if (note.isPending || note.error) return null
   if (note.data.editable === false) {

@@ -23,7 +23,7 @@ type Kind = NonNullable<FileView['kind']>
 const KINDS: [Kind, string][] = [['XRAY', '🩻 Рентген'], ['PHOTO', '📷 Фото зубов'], ['OTHER', '📄 Документ']]
 /** Что именно загружать под каждым видом — чтобы не гадать, «снимок» это или «фото». */
 const KIND_HINT: Record<Kind, string> = {
-  XRAY: 'Прицельный снимок, панорама, КТ — для лечения.',
+  XRAY: 'Прицельный снимок, панорама, КТ. Пациент сразу увидит в своём кабинете — вместе с подписью.',
   PHOTO: 'Фото зубов и улыбки во рту — для медкарты. Из них же собирается «до / после» для Instagram.',
   OTHER: 'Анализы, заключения, направления, согласия — фото, скан или PDF.',
 }
@@ -131,7 +131,7 @@ export function PatientFiles({ patientId, compact = false, defaultKind = 'XRAY',
     mutationFn: (fileId) => unwrap(api.DELETE('/api/patients/{patientId}/files/{fileId}', { params: { path: { patientId, fileId } } })),
     onSuccess: () => client.invalidateQueries({ queryKey: ['files', patientId] }),
   })
-  // «Показать в кабинете пациента» (V501): по умолчанию нет — врач открывает пациенту только то, что решил сам
+  // «Показать в кабинете пациента» (V501): новый рентген сервер открывает сам, фото и документы — по галочке; снять можно всегда
   const share = useMutation<unknown, ApiError, { fileId: number; shared: boolean }>({
     mutationFn: ({ fileId, shared }) => unwrap(api.PUT('/api/patients/{patientId}/files/{fileId}/shared', { params: { path: { patientId, fileId } }, body: { shared } })),
     onSuccess: () => client.invalidateQueries({ queryKey: ['files', patientId] }),
@@ -160,7 +160,7 @@ export function PatientFiles({ patientId, compact = false, defaultKind = 'XRAY',
       onDragOver={dragOver} onDragLeave={dragLeave} onDrop={drop}>
       {compact ? head : <h2>Снимки и фото{count ? <span className="hint"> · {count}</span> : null}</h2>}
       {compact && count > 4 && <p className="hint small">Последние 4 — все в медкарте.</p>}
-      {!compact && <p className="hint small">Для лечения — видит только клиника. В соцсети отсюда ничего не уходит: картинки «до / после» собирают в «Клиника → До и после».</p>}
+      {!compact && <p className="hint small">Рентген пациент видит в своём кабинете, остальное — только если отметите галочку. В соцсети отсюда ничего не уходит: картинки «до / после» собирают в «Клиника → До и после».</p>}
       {/* Все снимки разом — то же окно «Куда / Как», снимки галочками (2026-12-10: врачу с 5–10 рентгенами) */}
       <FilesSendAll patientId={patientId} files={medical} phone={phone} />
       {medical.length ? (

@@ -111,7 +111,7 @@ test('PDF тоже отправляется: в бот файлом, по QR —
   expect(calls).toEqual(['link'])
 })
 
-test('«Показать в кабинете пациента»: галочка отправляет выбор, по умолчанию снята', async () => {
+test('«Показать в кабинете пациента»: галочка отправляет выбор врача', async () => {
   backend()
   const bodies: unknown[] = []
   server.use(http.put('*/api/patients/2/files/7/shared', async ({ request }) => {

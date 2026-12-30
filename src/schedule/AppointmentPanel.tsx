@@ -8,7 +8,7 @@ import { confirmLeave, guarded } from '../lib/unsaved'
 import { contactPhone } from '../lib/guardian'
 import { AnamnesisOffer } from './AnamnesisOffer'
 import { PatientHistory } from './PatientHistory'
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { TaskDialog } from '../tasks/TaskDialog'
 import { AppointmentLabOrder } from '../lab/AppointmentLabOrder'
 import { DocumentPack } from '../print/DocumentPack'
@@ -81,6 +81,9 @@ import { askPlanDone } from './planDoneStore'
 import { usePhoneCard } from './usePhoneCard'
 import { VisitChecklist } from './VisitChecklist'
 import { uncheckedOf, uncheckedText } from './checklistText'
+
+// «Направить к коллеге» нужно редко — отдельным чанком
+const ReferOut = lazy(() => import('../colleague/ReferOut'))
 
 type Me = Schemas['BookingViewsMe']
 type Appointment = Schemas['AppointmentView']
@@ -178,6 +181,7 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
   const canEdit = canEditDoctor(me, a.doctorId)
   // «📖 Показать пациенту» — строка выбора темы под шапкой, по значку
   const [lesson, setLesson] = useState(false)
+  const [referring, setReferring] = useState(false)
   // «＋ Задача» с пациентом этого приёма
   const [taskOpen, setTaskOpen] = useState(false)
   // «Оформить наряд технику» после «Приём состоялся» — тот же заказ, что в разделе «Лаборатория»
@@ -667,6 +671,8 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
     a.patient.id ? { label: 'Новая задача', hint: 'позвонить, напомнить', icon: 'task' as const, onSelect: () => setTaskOpen(true) } : null,
     a.patient.id ? { label: 'Документы пациенту', hint: 'договор, план, акт — одним PDF', icon: 'contract' as const, onSelect: () => setDocsOpen(true) } : null,
     a.patient && a.status !== 'CANCELLED' ? { label: 'Показать пациенту', hint: 'презентация по услуге', icon: 'show' as const, onSelect: () => setLesson(true) } : null,
+    canEdit && !desk && !isAssistant(me) && a.patient.id != null && a.status !== 'CANCELLED'
+      ? { label: 'Направить к коллеге', hint: 'лист с диагнозом и снимками', icon: 'user' as const, onSelect: () => setReferring(true) } : null,
     canEdit && a.status !== 'CANCELLED' && !a.comment && editing !== 'comment'
       ? { label: 'Комментарий к записи', hint: '«боится уколов», «придёт с мамой»', icon: 'memo' as const, group: more,
           onSelect: () => { setEditing('comment'); requestAnimationFrame(() => scrollTo('.appt-comment-edit')) } } : null,
@@ -717,7 +723,13 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
         </div>
       </header>
       {lesson && a.patient && (
-        <LessonPicker key={`${a.id}-${a.serviceName ?? ''}`} serviceName={a.serviceName} patientId={a.patient.id} onClose={() => setLesson(false)} />
+        <LessonPicker key={`${a.id}-${a.serviceName ?? ''}`} serviceName={a.serviceName} patientId={a.patient.id} appointmentId={a.id} onClose={() => setLesson(false)} />
+      )}
+      {referring && a.patient.id != null && (
+        <Suspense fallback={null}>
+          <ReferOut patient={{ id: a.patient.id, fullName: a.patient.fullName, birthDate: a.patient.birthDate }} doctorName={doctor?.fullName} appointmentId={a.id}
+            teeth={[...new Set((a.services ?? []).flatMap((s) => s.teeth))]} onClose={() => setReferring(false)} />
+        </Suspense>
       )}
 
       {/* Пациент — сразу под шапкой (по просьбе владельца, 2026-11-20): имя (→ его карточка), номер «Связаться ▾», метка

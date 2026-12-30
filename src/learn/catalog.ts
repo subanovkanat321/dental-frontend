@@ -8,10 +8,13 @@ export type Lang = 'ru' | 'ky'
 export type L = Record<Lang, string>
 
 export type TopicSlug = 'caries' | 'canals' | 'extraction' | 'hygiene' | 'filling' | 'crown' | 'implant' | 'whitening' | 'gums' | 'kids' | 'braces'
+/** Когда лечение каналов пошло не по плану: врач открывает сам в карточке приёма; на сайте клиники и в «Для пациента» их нет */
+export type MishapSlug = 'broken-file' | 'perforation' | 'retreatment' | 'after-canals'
+export type AnyTopic = TopicSlug | MishapSlug
 
-export type TopicInfo = { slug: TopicSlug; emoji: string; title: L }
+export type TopicInfo = { slug: AnyTopic; emoji: string; title: L }
 
-export const TOPICS: TopicInfo[] = [
+export const TOPICS: (TopicInfo & { slug: TopicSlug })[] = [
   { slug: 'caries', emoji: '🦷', title: { ru: 'Кариес', ky: 'Кариес' } },
   { slug: 'canals', emoji: '🔬', title: { ru: 'Пульпит и лечение каналов', ky: 'Пульпит жана каналдарды дарылоо' } },
   { slug: 'extraction', emoji: '🩹', title: { ru: 'Удаление зуба и зуб мудрости', ky: 'Тиш жулуу жана акыл тиш' } },
@@ -23,6 +26,21 @@ export const TOPICS: TopicInfo[] = [
   { slug: 'gums', emoji: '🌸', title: { ru: 'Дёсны: гингивит и пародонтит', ky: 'Бүйлө: гингивит жана пародонтит' } },
   { slug: 'kids', emoji: '🧸', title: { ru: 'Детские зубы и герметизация', ky: 'Балдардын тиштери жана герметизация' } },
   { slug: 'braces', emoji: '😁', title: { ru: 'Брекеты и элайнеры', ky: 'Брекеттер жана элайнерлер' } },
+]
+
+/**
+ * Объяснить осложнение (2026-12-30, владелец: «да добавь»). record — черновик строки в заметку приёма: что объяснили пациенту;
+ * «…» врач дописывает сам, без его «Сохранить» ничего не записывается.
+ */
+export const MISHAPS: (TopicInfo & { slug: MishapSlug; record: string })[] = [
+  { slug: 'broken-file', emoji: '🔧', title: { ru: 'Кончик инструмента остался в канале', ky: 'Аспаптын учу каналда калды' },
+    record: 'Пациенту объяснено: в канале остался фрагмент инструмента (зуб …, канал …). Показан снимок. Обсуждены варианты: извлечь, пройти рядом, оставить под наблюдением, направить к эндодонтисту. Решение: … Контрольный снимок: …' },
+  { slug: 'perforation', emoji: '🕳️', title: { ru: 'Отверстие в стенке корня', ky: 'Тамырдын дубалындагы тешик' },
+    record: 'Пациенту объяснено: перфорация (зуб …, место …). Обсуждены варианты: закрыть отверстие, направить к эндодонтисту, удалить зуб; прогноз. Решение: … Контрольный снимок: …' },
+  { slug: 'retreatment', emoji: '🔁', title: { ru: 'Перелечивание каналов', ky: 'Каналдарды кайра дарылоо' },
+    record: 'Пациенту объяснено: зубу … нужно повторное лечение каналов, причина: … Обсуждены варианты: перелечить, операция на верхушке корня, удалить, наблюдать; возможные осложнения и прогноз. Решение: …' },
+  { slug: 'after-canals', emoji: '🩹', title: { ru: 'Болит после лечения каналов', ky: 'Каналды дарылагандан кийин ооруйт' },
+    record: 'Пациенту объяснено, что после лечения каналов (зуб …) боль при накусывании возможна несколько дней и когда сразу обращаться: отёк, температура, боль усиливается. Назначения: …' },
 ]
 
 /**
@@ -51,7 +69,7 @@ export function topicForService(name?: string | null): TopicSlug | null {
 }
 
 export function topicInfo(slug: string | null | undefined): TopicInfo | undefined {
-  return TOPICS.find((t) => t.slug === slug)
+  return [...TOPICS, ...MISHAPS].find((t) => t.slug === slug)
 }
 
 /** Ссылка на тему без входа: название клиники и «Записаться» по её коду, язык пациента. Без имени и диагноза. */
