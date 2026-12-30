@@ -70,6 +70,8 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
   const [full, setFull] = useState(false)
   const narrow = useNarrow()
   const [fdiOpen, setFdiOpen] = useState(false)
+  /** «Двигать»: тянут — модель едет по экрану, а не крутится */
+  const [moving, setMoving] = useState(false)
   useEffect(() => {
     const onFull = () => setFull(document.fullscreenElement != null)
     document.addEventListener('fullscreenchange', onFull)
@@ -105,7 +107,8 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
             }
           },
           onLoading: (loading) => setStatus((st) => (st === 'error' ? st : loading ? 'loading' : 'ready')),
-          onPickTooth: (code) => { setFdi(code); setPart(null) },
+          // Тот же зуб второй раз — снять выбор, как у номера ниже и у частей зуба
+          onPickTooth: (code) => { setFdi((cur) => (cur === code ? null : code)); setPart(null) },
           onPickPart: (p) => setPart((cur) => (cur === p ? null : p)),
           onError: (message) => {
             setError(message)
@@ -137,6 +140,7 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
   useEffect(() => { engine?.setCariesStage(stage) }, [engine, stage])
   useEffect(() => { engine?.setPart(part) }, [engine, part])
   useEffect(() => { engine?.setTooth(fdi) }, [engine, fdi])
+  useEffect(() => { engine?.setMoving(moving) }, [engine, moving])
   useEffect(() => { engine?.setWisdom(wisdom) }, [engine, wisdom])
   useEffect(() => { engine?.setRoots(roots) }, [engine, roots])
   useEffect(() => { engine?.setBite(bite) }, [engine, bite])
@@ -207,6 +211,13 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
           options={VIEWS.map((v) => ({ id: v, text: t[v], short: SHORT_TOPIC[v](t) }))} />
         <div className="atlas-tools">
           <button type="button" className="atlas-icon atlas-lang" aria-label={t.lang} title={t.lang} onClick={() => setLang(lang === 'ru' ? 'ky' : 'ru')}>{t.langShort}</button>
+          {status !== 'nogl' && (
+            <button type="button" className="atlas-icon atlas-move" aria-label={t.move} title={t.move} aria-pressed={moving} onClick={() => setMoving(!moving)}>
+              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+                <path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3" />
+              </svg>
+            </button>
+          )}
           {status !== 'nogl' && <button type="button" className="atlas-icon" aria-label={t.resetView} title={t.resetView} onClick={() => engine?.resetView()}><span aria-hidden="true">⟲</span></button>}
           {/* Телефон: и так во весь экран — значка нет, место «Теме» */}
           {canFull && !narrow && (
@@ -226,7 +237,8 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
           </div>
         ) : (
           <>
-            <canvas ref={canvasRef} className="atlas-canvas" aria-label={t.hint} />
+            <canvas ref={canvasRef} className={moving ? 'atlas-canvas moving' : 'atlas-canvas'} aria-label={t.hint} />
+            {moving && <p className="atlas-move-hint" role="status">{t.moveHint}</p>}
             <div className="atlas-labels" aria-hidden={false}>
               <svg className="atlas-leaders" aria-hidden="true">
                 {labels.map((l, i) => (

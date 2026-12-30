@@ -35,7 +35,7 @@ async function visitSection() {
   const visit = within(panel).getByRole('region', { name: 'Приём' })
   // Ждём блоки, что приходят с сервера позже остальных
   await within(visit).findByRole('region', { name: 'Продолжение лечения' })
-  await within(within(visit).getByRole('region', { name: 'Лаборатория' })).findByText(/Коронка 36 — пришла/)
+  await within(within(visit).getByRole('region', { name: 'Лаборатория' })).findByRole('button', { name: 'Открыть заказ: Коронка 36' })
   return { panel, visit }
 }
 
@@ -54,8 +54,7 @@ test('«Лаборатория» — в «Приёме», без «Ещё»: з�
   backend()
   const { panel, visit } = await visitSection()
   const fold = within(visit).getByRole('region', { name: 'Лаборатория' })
-  expect(await within(fold).findByText(/без заказа 4\s500 сом/)).toBeInTheDocument()
-  await userEvent.click(within(fold).getByRole('button', { name: /^Лаборатория/ }))
+  expect(await within(fold).findByText(/4\s500 сом/)).toBeInTheDocument()
   expect(within(within(fold).getByRole('list', { name: 'Заказы в лабораторию' })).getByRole('button', { name: 'Открыть заказ: Коронка 36' })).toHaveTextContent('Коронка 36Готово Дент-Лаб')
   expect(within(fold).getByRole('list', { name: 'Расходы, записанные раньше' })).toHaveTextContent(/4 500 сом Зуботехническая лаборатория\s*4 нояб/)
   expect(within(panel).queryByRole('button', { name: /^Ещё$|^Ещё ·/ })).toBeNull()

@@ -13,9 +13,8 @@ import { waitForSlow } from '../test/wait'
 import { FileXray } from './FileXray'
 import { PatientXrays } from './PatientXrays'
 import { doseText, examTitle, parseDose } from './text'
-import { VisitXray } from './VisitXray'
 import { XrayJournal, XrayPaper } from './XrayJournal'
-import { XrayPrompt } from './XrayPrompt'
+import { XrayLogged } from './XrayLogged'
 
 type Log = Schemas['XrayLogPatientLog']
 type Exam = Schemas['XrayLogExam']
@@ -67,47 +66,27 @@ test('медкарта: сумма за 12 месяцев, список, уда�
   await waitForSlow(() => expect(deleted).toBe('1'))
 })
 
-test('форма: доза и аппарат подставляются по виду, пустую дозу не отправляем', async () => {
-  let body: Schemas['XrayLogNewExam'] | undefined
-  server.use(
-    http.get('*/api/patients/5/xrays', () => HttpResponse.json(log())),
-    http.post('*/api/patients/5/xrays', async ({ request }) => { body = await request.json() as typeof body; return HttpResponse.json(log(), { status: 201 }) }),
-  )
-  const user = userEvent.setup()
+test('пустой журнал: кнопки «Записать» нет — сказано, откуда берутся записи', async () => {
+  server.use(http.get('*/api/patients/5/xrays', () => HttpResponse.json(log())))
   show(<PatientXrays patientId={5} />)
-  await user.click(await screen.findByRole('button', { name: 'Записать в журнал' }))
-  const form = await screen.findByRole('dialog', { name: 'Записать в журнал рентгена' })
-  expect(within(form).getByLabelText('Доза одного, мкЗв')).toHaveValue('8')
-  expect(form).toHaveTextContent('Доза примерная')
-
-  await choose(within(form).getByLabelText('Вид снимка'), 'Другой снимок')
-  await user.click(within(form).getByRole('button', { name: 'Записать' }))
-  expect(form).toHaveTextContent('Впишите дозу')
-  expect(body).toBeUndefined()
-
-  await choose(within(form).getByLabelText('Вид снимка'), 'Панорамный (ОПТГ)')
-  expect(within(form).getByLabelText('Аппарат')).toHaveValue('Ортопантомограф')
-  await user.clear(within(form).getByLabelText('Сколько снимков'))
-  await user.type(within(form).getByLabelText('Сколько снимков'), '2')
-  expect(form).toHaveTextContent('Всего за 2 сн.: 43 мкЗв')
-  await user.click(within(form).getByRole('button', { name: 'Записать' }))
-  await waitForSlow(() => expect(body).toMatchObject({ kind: 'PANORAMIC', doneOn: '2026-11-11', shots: 2, doseUsv: 21.5, device: 'Ортопантомограф' }))
-  await waitForSlow(() => expect(screen.queryByRole('dialog')).toBeNull())
+  const block = await screen.findByRole('region', { name: 'Журнал рентгена' })
+  expect(block).toHaveTextContent('Загрузите рентген или отметьте снимок в услугах приёма — запись появится сама.')
+  expect(within(block).queryByRole('button')).toBeNull()
 })
 
-/** Журнал пациента 5 на «сервере»: новые записи — в начало списка; возвращает отправленное. */
+/** Журнал пациента 5 на «сервере»; возвращает отправленное. Вид не назван — «сервер» решает, что это прицельный. */
 function journal(...exams: Exam[]) {
   const sent: { how: string; body: unknown }[] = []
-  let next = 100
   const reply = () => HttpResponse.json(log({ exams }))
   server.use(
     http.get('*/api/patients/5/xrays', reply),
-    http.post('*/api/patients/5/xrays', async ({ request }) => {
-      const body = await request.json() as Schemas['XrayLogNewExam']
-      sent.push({ how: 'add', body })
-      const dose = body.doseUsv ?? 30
-      exams.unshift(exam(next++, { kind: body.kind!, area: body.area ?? '', shots: body.shots ?? 1, doneOn: body.doneOn!, doseUsv: dose, totalUsv: dose * (body.shots ?? 1),
-        fileIds: body.fileIds ?? [], outside: body.outside ?? false, canEdit: true }))
+    http.put('*/api/patients/5/xrays/files', async ({ request }) => {
+      const body = await request.json() as Schemas['XrayControllerXrayShots']
+      sent.push({ how: 'files', body })
+      const kind = body.kind ?? 'INTRAORAL', dose = kind === 'PANORAMIC' ? 30 : 8, shots = kind === 'INTRAORAL' ? body.fileIds!.length : 1
+      const was = exams.findIndex((e) => e.fileIds.some((id) => body.fileIds!.includes(id)))
+      if (was >= 0) exams.splice(was, 1)
+      exams.unshift(exam(100 + sent.length, { kind, area: '', shots, doseUsv: dose, totalUsv: dose * shots, fileIds: body.fileIds!, outside: body.outside ?? false, canEdit: true }))
       return reply()
     }),
     http.put('*/api/patients/5/xrays/:id', async ({ request, params }) => {
@@ -117,103 +96,64 @@ function journal(...exams: Exam[]) {
       Object.assign(e, { kind: body.kind, shots: body.shots, doseUsv: body.doseUsv, totalUsv: body.doseUsv! * body.shots!, estimated: false })
       return reply()
     }),
-    http.post('*/api/patients/5/xrays/:id/files', async ({ request, params }) => {
-      const body = await request.json() as Schemas['XrayLogExamFiles']
-      sent.push({ how: `files ${String(params.id)}`, body })
-      exams.find((x) => x.id === Number(params.id))!.fileIds.push(...body.fileIds!)
-      return reply()
-    }),
   )
   return sent
 }
 
-test('под рентгеном: вид — одним нажатием, дата и подпись снимка подставятся; уже записан — доза и «Изменить»', async () => {
-  const sent = journal(exam(1, { fileIds: [70], canEdit: false }))
+test('под старым рентгеном — «В журнал рентгена» одним нажатием, без вопросов; под записанным — доза', async () => {
+  const sent = journal(exam(1, { fileIds: [70] }))
   const user = userEvent.setup()
-  show(<><FileXray patientId={5} file={{ id: 70 }} /><FileXray patientId={5} file={{ id: 71, takenOn: '2026-10-02', caption: 'Прицельный 46' }} /></>)
+  show(<><FileXray patientId={5} fileId={70} /><FileXray patientId={5} fileId={71} /></>)
   expect(await screen.findByText(/В журнале: Прицельный · зуб 36 · ≈ 8 мкЗв/)).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Изменить' })).toBeNull()
   await user.click(screen.getByRole('button', { name: 'В журнал рентгена' }))
-  await user.click(screen.getByRole('button', { name: 'Панорамный (ОПТГ)' }))
-  expect(await screen.findByText(/В журнале: Панорамный \(ОПТГ\) · Прицельный 46/)).toBeInTheDocument()
-  expect(sent).toEqual([{ how: 'add', body: { kind: 'PANORAMIC', doneOn: '2026-10-02', area: 'Прицельный 46', shots: 1, fileIds: [71], outside: false,
-    doseUsv: 21.5, device: 'Ортопантомограф' } }])
+  await waitForSlow(() => expect(screen.getAllByText(/В журнале: Прицельный/)).toHaveLength(2))
+  expect(sent).toEqual([{ how: 'files', body: { fileIds: [71], outside: false } }])
+})
 
-  // Ошиблись числом — правим запись, а не удаляем
-  await user.click(screen.getByRole('button', { name: 'Изменить' }))
+test('загрузили — запись уже есть; вид и «не у нас» поправляют одним нажатием', async () => {
+  const sent = journal(exam(1, { area: '', shots: 2, totalUsv: 16, fileIds: [4, 5], canEdit: true }))
+  const user = userEvent.setup()
+  show(<XrayLogged patientId={5} fileIds={[4, 5]} />)
+  const status = await screen.findByRole('status')
+  expect(status).toHaveTextContent('В журнале: Прицельный · 2 сн. · ≈ 16 мкЗв')
+  expect(screen.queryByRole('button', { name: 'Прицельный' })).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'Панорамный (ОПТГ)' }))
+  await waitForSlow(() => expect(status).toHaveTextContent('В журнале: Панорамный (ОПТГ) · ≈ 30 мкЗв'))
+  await user.click(screen.getByRole('button', { name: 'Сделан не у нас' }))
+  await waitForSlow(() => expect(status).toHaveTextContent('не у нас'))
+  expect(screen.getByRole('button', { name: 'Сделан не у нас' })).toHaveAttribute('aria-pressed', 'true')
+  expect(sent.map((s) => s.body)).toEqual([
+    { fileIds: [4, 5], kind: 'PANORAMIC', outside: false }, { fileIds: [4, 5], kind: 'PANORAMIC', outside: true },
+  ])
+})
+
+test('старый снимок сам в журнал не попал — после загрузки ничего не говорим', async () => {
+  journal(exam(1, { fileIds: [70] }))
+  const { container } = show(<><FileXray patientId={5} fileId={70} /><div data-testid="new"><XrayLogged patientId={5} fileIds={[71]} /></div></>)
+  await screen.findByText(/В журнале/)
+  expect(container.querySelector('[data-testid=new]')).toBeEmptyDOMElement()
+})
+
+test('«Изменить»: доза и аппарат подставляются по виду, пустую дозу не отправляем', async () => {
+  const sent = journal(exam(1, { fileIds: [70], canEdit: true }))
+  const user = userEvent.setup()
+  show(<FileXray patientId={5} fileId={70} />)
+  await user.click(await screen.findByRole('button', { name: 'Изменить' }))
   const form = await screen.findByRole('dialog', { name: 'Исправить запись журнала' })
-  expect(within(form).getByLabelText('Доза одного, мкЗв')).toHaveValue('21,5')
-  await user.clear(within(form).getByLabelText('Доза одного, мкЗв'))
-  await user.type(within(form).getByLabelText('Доза одного, мкЗв'), '14')
+  expect(within(form).getByLabelText('Доза одного, мкЗв')).toHaveValue('8')
+  await choose(within(form).getByLabelText('Вид снимка'), 'Другой снимок')
   await user.click(within(form).getByRole('button', { name: 'Сохранить' }))
-  expect(await screen.findByText(/· 14 мкЗв/)).toBeInTheDocument()
-  expect(sent[1]).toMatchObject({ how: 'put 100', body: { kind: 'PANORAMIC', doseUsv: 14, shots: 1 } })
-})
-
-test('несколько файлов: прицельных — по числу файлов, у КТ и панорамы — один снимок', async () => {
-  const sent = journal()
-  const user = userEvent.setup()
-  const { unmount } = show(<XrayPrompt patientId={5} fileIds={[1, 2, 3]} />)
-  expect(await screen.findByText(/что на 3 файлах\?/)).toBeInTheDocument()
-  await user.click(screen.getByRole('button', { name: 'Прицельный' }))
-  expect(await screen.findByRole('status')).toHaveTextContent('Прицельный · 3 сн. · ≈ 24 мкЗв')
-  unmount()
-  show(<XrayPrompt patientId={5} fileIds={[4, 5]} />)
-  await user.click(await screen.findByRole('button', { name: 'Панорамный (ОПТГ)' }))
-  await waitForSlow(() => expect(sent.map((s) => (s.body as { shots: number }).shots)).toEqual([3, 1]))
-})
-
-test('запись за этот день уже есть — файл привязываем к ней, дозу не удваиваем', async () => {
-  const sent = journal(exam(1, { doneOn: '2026-11-11' }), exam(2, { doneOn: '2026-11-10', kind: 'CBCT' }))
-  const user = userEvent.setup()
-  show(<XrayPrompt patientId={5} fileIds={[9]} />)
-  const same = await screen.findAllByRole('button', { name: /Уже записан/ })
-  expect(same).toHaveLength(1)
-  await user.click(same[0]!)
-  expect(await screen.findByRole('status')).toHaveTextContent('В журнале: Прицельный · зуб 36')
-  expect(sent).toEqual([{ how: 'files 1', body: { fileIds: [9] } }])
-})
-
-test('«Сделан не у нас»: доза и аппарат нашей клиники не подставляются', async () => {
-  const sent = journal()
-  const user = userEvent.setup()
-  show(<XrayPrompt patientId={5} fileIds={[9]} />)
-  await user.click(await screen.findByRole('checkbox', { name: 'Сделан не у нас' }))
-  await user.click(screen.getByRole('button', { name: 'Панорамный (ОПТГ)' }))
-  expect(await screen.findByRole('status')).toHaveTextContent('не у нас')
-  expect(sent[0]!.body).toEqual({ kind: 'PANORAMIC', doneOn: '2026-11-11', area: '', shots: 1, fileIds: [9], outside: true })
-})
-
-test('«Другой снимок»: справочной дозы нет — форма с уже известным', async () => {
-  const sent = journal()
-  const user = userEvent.setup()
-  show(<XrayPrompt patientId={5} fileIds={[9]} caption="ВНЧС" />)
-  await user.click(await screen.findByRole('button', { name: 'Другой снимок' }))
-  const form = await screen.findByRole('dialog', { name: 'Записать в журнал рентгена' })
-  expect(within(form).getByLabelText('Что снимали')).toHaveValue('ВНЧС')
-  await user.type(within(form).getByLabelText('Доза одного, мкЗв'), '5')
-  await user.click(within(form).getByRole('button', { name: 'Записать' }))
-  await waitForSlow(() => expect(sent[0]?.body).toMatchObject({ kind: 'OTHER', doseUsv: 5, fileIds: [9] }))
-  expect(await screen.findByRole('status')).toHaveTextContent('Другой снимок · ВНЧС')
-})
-
-test('приём: снимок в услугах, в журнале нет — «Записать» с зубом и числом; услуги без снимка — строки нет', async () => {
-  const sent = journal()
-  server.use(http.get('*/api/service-types', () => HttpResponse.json([
-    { id: 3, name: 'Прицельный снимок', group: 'XRAY', durationMinutes: 10, active: true }, { id: 4, name: 'Пломба', group: 'THERAPY', durationMinutes: 30, active: true },
-  ] satisfies Schemas['ServiceTypeView'][])))
-  const visit = (serviceTypeId: number) => ({ id: 1, startAt: '2026-11-11T04:00:00Z', patient: { id: 5 },
-    services: [{ id: 1, serviceTypeId, name: 'Услуга', qty: 2, teeth: [36] }] }) as unknown as Schemas['AppointmentView']
-  const user = userEvent.setup()
-  const { unmount } = show(<VisitXray appointment={visit(3)} />)
-  await user.click(await screen.findByRole('button', { name: 'Записать' }))
-  await user.click(screen.getByRole('button', { name: 'Прицельный' }))
-  expect(await screen.findByRole('status')).toHaveTextContent('Прицельный · зуб 36 · 2 сн.')
-  expect(sent[0]!.body).toMatchObject({ doneOn: '2026-11-11', shots: 2, fileIds: [] })
-  unmount()
-  const { container } = show(<VisitXray appointment={visit(4)} />)
-  await new Promise((r) => setTimeout(r, 50))
-  expect(container).not.toHaveTextContent('журнале')
+  expect(form).toHaveTextContent('Впишите дозу')
+  expect(sent).toEqual([])
+  await choose(within(form).getByLabelText('Вид снимка'), 'Панорамный (ОПТГ)')
+  expect(within(form).getByLabelText('Аппарат')).toHaveValue('Ортопантомограф')
+  await user.clear(within(form).getByLabelText('Сколько снимков'))
+  await user.type(within(form).getByLabelText('Сколько снимков'), '2')
+  expect(form).toHaveTextContent('Всего за 2 сн.: 43 мкЗв')
+  await user.click(within(form).getByRole('button', { name: 'Сохранить' }))
+  expect(await screen.findByText(/· 43 мкЗв/)).toBeInTheDocument()
+  expect(sent[0]).toMatchObject({ how: 'put 1', body: { kind: 'PANORAMIC', doneOn: '2026-11-10', shots: 2, doseUsv: 21.5, device: 'Ортопантомограф' } })
 })
 
 test('медкарта закрыта (403) — блока нет', async () => {

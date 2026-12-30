@@ -37,3 +37,9 @@
 .my-branches legend { padding: 0; font-weight: 600; }
 .my-branches p { margin: 0; }
 .my-branch-form { max-width: 480px; }
+/* «● Проба — Джал ▾» над рабочими разделами (ClinicHere): какая клиника открыта — у кого их несколько */
+.clinic-here { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; min-height: 44px; margin: 0 0 8px; padding: 6px 14px; border: 1px solid var(--separator); border-radius: 999px;
+  background: var(--card); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+.clinic-here-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (min-width: 761px) { .clinic-here { min-height: 36px; padding: 4px 12px; font-size: .9375rem; } }
+@media print { .clinic-here { display: none; } }

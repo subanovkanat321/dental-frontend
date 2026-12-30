@@ -17,6 +17,7 @@ import type { LabTask } from './LabTaskText'
 import { teamError, teamText } from './labTeamTexts'
 import type { LinkLang } from '../linkPage'
 import { useLab } from './labContext'
+import { LabAboutPage } from './LabAboutPage'
 import { LabIcon } from './LabIcon'
 import { LabPeople } from './LabPeople'
 import { techHref } from './labRoute'
@@ -44,7 +45,7 @@ export function LabTeam() {
   }
   const button = can.setup && <button type="button" className="btn primary" onClick={() => setAdding(true)}><LabIcon name="plus" size={18} />{tt('add')}</button>
   return (
-    <LabPage title={tr('team')} actions={techs.length > 0 && !adding && button}>
+    <LabAboutPage at="team" actions={techs.length > 0 && !adding && button}>
       {adding && <LabCard title={tt('add')} className="lab-narrow"><TechForm lang={lang} onDone={done} /></LabCard>}
       {techs.length === 0 && !adding && <LabEmpty icon="team" title={tr('teamEmpty')} hint={tt('teamEmpty')}>{button}</LabEmpty>}
       {techs.length > 0 && (
@@ -55,7 +56,7 @@ export function LabTeam() {
           sum: t.dueSom > 0 ? { som: somText(t.dueSom), label: tr('payable') } : undefined,
         }))} />
       )}
-    </LabPage>
+    </LabAboutPage>
   )
 }
 

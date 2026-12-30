@@ -27,6 +27,12 @@
 .patient-lab-head h3 { margin: 0; }
 .patient-lab-head .btn { margin-left: auto; }
 
+/* «Лаборатория» в карточке приёма — открыта всегда: заголовок и сумма, под ними заказы; пусто — кнопка в той же строке */
+.lab-open { display: grid; gap: 8px; padding: 8px 2px 14px; border-bottom: 1px solid var(--separator); }
+.lab-open-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-height: 44px; }
+.lab-open-head .tech-add { margin-left: auto; }
+.lab-open-head .fold-sub { flex: 1 0 100%; color: var(--hint); font-size: .875rem; }
+.lab-open > .tech:empty { display: none; }
 /* «Техник и лаборатория»: работы карточками, расходы строками; главное — «＋ Работа технику», прочее — тихими ссылками */
 .tech { display: grid; gap: 10px; }
 .tech p { margin: 0; }

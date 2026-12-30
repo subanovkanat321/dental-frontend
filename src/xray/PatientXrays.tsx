@@ -14,12 +14,11 @@ const SHOWN = 5
 
 /**
  * «Журнал рентгена» в медкарте, вкладка «Снимки»: сколько пациент получил за 12 месяцев и список записей. Приложение только
- * складывает — «много» или «мало» не пишет: это решает врач. Нет доступа к медкарте (403) — блока нет.
+ * складывает — «много» или «мало» не пишет: это решает врач. Записи появляются сами: из загруженных снимков и услуг приёма. Нет доступа к медкарте (403) — блока нет.
  */
 export function PatientXrays({ patientId }: { patientId: number }) {
   const log = usePatientXrays(patientId)
   const { remove } = useXrayActions(patientId)
-  const [adding, setAdding] = useState(false)
   const [edit, setEdit] = useState<XrayExam | null>(null)
   const [all, setAll] = useState(false)
   if (log.error?.status === 403 || log.isPending) return null
@@ -31,12 +30,9 @@ export function PatientXrays({ patientId }: { patientId: number }) {
   }
   return (
     <section className="card-block patient-xrays" aria-label="Журнал рентгена">
-      <div className="patient-xrays-head">
-        <h2>Журнал рентгена</h2>
-        <button type="button" className="btn" onClick={() => setAdding(true)}>Записать в журнал</button>
-      </div>
+      <h2>Журнал рентгена</h2>
       {exams.length === 0
-        ? <p className="hint">Записей нет. Запишите снимок — Tish посчитает, сколько пациент получил за год.</p>
+        ? <p className="hint">Записей нет. Загрузите рентген или отметьте снимок в услугах приёма — запись появится сама.</p>
         : (
           <p className="xray-year">За 12 месяцев: <b className="num">{yearShots ? doseText(yearUsv, yearEstimated) : 'снимков не было'}</b>
             {yearShots > 0 && <span className="hint"> · {yearShots} {plural(yearShots, 'снимок', 'снимка', 'снимков')}</span>}</p>
@@ -59,7 +55,6 @@ export function PatientXrays({ patientId }: { patientId: number }) {
       {yearEstimated && <p className="hint small">«≈» — доза примерная, из справочника: в записи нет цифры из паспорта вашего аппарата.</p>}
       {remove.error && <p className="error" role="alert">{remove.error.message}</p>}
       {edit && <XraySheet patientId={patientId} presets={presets} exam={edit} onClose={() => setEdit(null)} />}
-      {adding && <XraySheet patientId={patientId} presets={presets} onClose={() => setAdding(false)} />}
     </section>
   )
 }

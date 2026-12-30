@@ -2,11 +2,11 @@
  * Адреса кабинета лаборатории — всё после «#/»: «Назад» браузера и телефона работает сам, вкладку можно обновить и открыть
  * заказ в соседней. Личного в адресе нет — только номера записей. Ссылки без «/» (#<секрет>, #c.…, #all.…) — страницы по ссылке.
  */
-export type LabPageName = 'home' | 'orders' | 'clinics' | 'team' | 'money' | 'reports' | 'stock' | 'tools' | 'wall' | 'prices' | 'page' | 'mine' | 'earned' | 'settings' | 'community' | 'bell' | 'help' | 'more'
+export type LabPageName = 'home' | 'orders' | 'clinics' | 'about' | 'team' | 'money' | 'reports' | 'stock' | 'tools' | 'wall' | 'prices' | 'page' | 'mine' | 'earned' | 'settings' | 'community' | 'bell' | 'help' | 'more'
 
 export type LabRoute = {
   page: LabPageName
-  /** own — своя запись, tish — клиника или наряд из Tish, new — форма, preview — «Моя страница» глазами клиник */
+  /** own — своя запись, tish — клиника или наряд из Tish, new — форма, preview — сайт лаборатории глазами клиник */
   kind?: 'own' | 'tish' | 'new' | 'preview'
   id?: number
   /** Номер наряда клиники Tish: у наряда нет одного id, он — «лаборатория в клинике + номер» */
@@ -19,7 +19,7 @@ export type LabRoute = {
   query: URLSearchParams
 }
 
-const PAGES: readonly LabPageName[] = ['home', 'orders', 'clinics', 'team', 'money', 'reports', 'stock', 'tools', 'wall', 'prices', 'page', 'mine', 'earned', 'settings', 'community', 'bell', 'help', 'more']
+const PAGES: readonly LabPageName[] = ['home', 'orders', 'clinics', 'about', 'team', 'money', 'reports', 'stock', 'tools', 'wall', 'prices', 'page', 'mine', 'earned', 'settings', 'community', 'bell', 'help', 'more']
 
 const num = (s: string | undefined) => s && /^\d{1,15}$/.test(s) ? Number(s) : undefined
 

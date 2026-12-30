@@ -3201,6 +3201,43 @@
         }
       }
     },
+    "/api/patients/{patientId}/xrays/files" : {
+      "put" : {
+        "tags" : [ "xray-controller" ],
+        "operationId" : "files",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/XrayControllerXrayShots"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/XrayLogPatientLog"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/{patientId}/teeth/{number}" : {
       "put" : {
         "tags" : [ "chart-controller" ],
@@ -12971,6 +13008,90 @@
         }
       }
     },
+    "/web/l/help/questions" : {
+      "get" : {
+        "tags" : [ "lab-help-controller" ],
+        "operationId" : "list",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/LabHelpDeskQuestion"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post" : {
+        "tags" : [ "lab-help-controller" ],
+        "operationId" : "ask",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabHelpControllerText"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabHelpDeskTalk"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/l/help/questions/{id}/messages" : {
+      "post" : {
+        "tags" : [ "lab-help-controller" ],
+        "operationId" : "reply_1",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/LabHelpControllerText"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabHelpDeskTalk"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/l/expenses" : {
       "post" : {
         "tags" : [ "lab-money-controller" ],
@@ -13232,7 +13353,7 @@
       },
       "post" : {
         "tags" : [ "concern-controller" ],
-        "operationId" : "ask",
+        "operationId" : "ask_1",
         "parameters" : [ {
           "name" : "X-Dental-Web",
           "in" : "header",
@@ -13744,7 +13865,7 @@
     "/api/waitlist" : {
       "get" : {
         "tags" : [ "waitlist-controller" ],
-        "operationId" : "list",
+        "operationId" : "list_1",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -13865,7 +13986,7 @@
     "/api/visit-templates" : {
       "get" : {
         "tags" : [ "visit-template-controller" ],
-        "operationId" : "list_1",
+        "operationId" : "list_2",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -14039,7 +14160,7 @@
     "/api/tasks" : {
       "get" : {
         "tags" : [ "task-controller" ],
-        "operationId" : "list_2",
+        "operationId" : "list_3",
         "parameters" : [ {
           "name" : "status",
           "in" : "query",
@@ -14230,7 +14351,7 @@
     "/api/support/tickets" : {
       "get" : {
         "tags" : [ "support-controller" ],
-        "operationId" : "list_3",
+        "operationId" : "list_4",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -14357,7 +14478,7 @@
       },
       "post" : {
         "tags" : [ "support-controller" ],
-        "operationId" : "ask_1",
+        "operationId" : "ask_2",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -14936,7 +15057,7 @@
     "/api/sterilization" : {
       "get" : {
         "tags" : [ "sterilization-controller" ],
-        "operationId" : "list_4",
+        "operationId" : "list_5",
         "parameters" : [ {
           "name" : "days",
           "in" : "query",
@@ -15021,7 +15142,7 @@
     "/api/shifts" : {
       "get" : {
         "tags" : [ "shift-controller" ],
-        "operationId" : "list_5",
+        "operationId" : "list_6",
         "parameters" : [ {
           "name" : "from",
           "in" : "query",
@@ -15548,7 +15669,7 @@
     "/api/purchases" : {
       "get" : {
         "tags" : [ "purchase-controller" ],
-        "operationId" : "list_6",
+        "operationId" : "list_7",
         "parameters" : [ {
           "name" : "doctorId",
           "in" : "query",
@@ -15771,7 +15892,7 @@
     "/api/platform/surveys" : {
       "get" : {
         "tags" : [ "survey-controller" ],
-        "operationId" : "list_7",
+        "operationId" : "list_8",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -15872,7 +15993,7 @@
     "/api/support/tickets/{id}/messages" : {
       "post" : {
         "tags" : [ "support-controller" ],
-        "operationId" : "reply_1",
+        "operationId" : "reply_2",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -15921,7 +16042,7 @@
     "/api/platform/support/tickets/{id}/messages" : {
       "post" : {
         "tags" : [ "support-controller" ],
-        "operationId" : "reply_2",
+        "operationId" : "reply_3",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -17381,7 +17502,7 @@
     "/api/plan-templates" : {
       "get" : {
         "tags" : [ "plan-template-controller" ],
-        "operationId" : "list_8",
+        "operationId" : "list_9",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -17525,51 +17646,6 @@
         "responses" : {
           "201" : {
             "description" : "Created",
-            "content" : {
-              "application/json" : {
-                "schema" : {
-                  "$ref" : "#/components/schemas/XrayLogPatientLog"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/patients/{patientId}/xrays/{xrayId}/files" : {
-      "post" : {
-        "tags" : [ "xray-controller" ],
-        "operationId" : "attach",
-        "parameters" : [ {
-          "name" : "patientId",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "integer",
-            "format" : "int64"
-          }
-        }, {
-          "name" : "xrayId",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "integer",
-            "format" : "int64"
-          }
-        } ],
-        "requestBody" : {
-          "content" : {
-            "application/json" : {
-              "schema" : {
-                "$ref" : "#/components/schemas/XrayLogExamFiles"
-              }
-            }
-          },
-          "required" : true
-        },
-        "responses" : {
-          "200" : {
-            "description" : "OK",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -17885,7 +17961,7 @@
     "/api/patients/{patientId}/prostheses" : {
       "get" : {
         "tags" : [ "prosthesis-controller" ],
-        "operationId" : "list_9",
+        "operationId" : "list_10",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -18132,7 +18208,7 @@
     "/api/patients/{patientId}/plan/variants" : {
       "get" : {
         "tags" : [ "plan-variant-controller" ],
-        "operationId" : "list_10",
+        "operationId" : "list_11",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -18920,7 +18996,7 @@
     "/api/patients/{patientId}/implants" : {
       "get" : {
         "tags" : [ "implant-controller" ],
-        "operationId" : "list_11",
+        "operationId" : "list_12",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -19056,7 +19132,7 @@
     "/api/patients/{patientId}/files" : {
       "get" : {
         "tags" : [ "medical-record-controller" ],
-        "operationId" : "files",
+        "operationId" : "files_1",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -21813,7 +21889,7 @@
     "/api/news" : {
       "get" : {
         "tags" : [ "news-controller" ],
-        "operationId" : "list_12",
+        "operationId" : "list_13",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -22353,7 +22429,7 @@
     "/api/leads" : {
       "get" : {
         "tags" : [ "lead-controller" ],
-        "operationId" : "list_13",
+        "operationId" : "list_14",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -22703,7 +22779,7 @@
     "/api/lab-orders" : {
       "get" : {
         "tags" : [ "lab-controller" ],
-        "operationId" : "list_14",
+        "operationId" : "list_15",
         "parameters" : [ {
           "name" : "fitted",
           "in" : "query",
@@ -23107,7 +23183,7 @@
     "/api/gift-certificates" : {
       "get" : {
         "tags" : [ "gift-certificate-controller" ],
-        "operationId" : "list_15",
+        "operationId" : "list_16",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -23368,7 +23444,7 @@
     "/api/expenses" : {
       "get" : {
         "tags" : [ "expense-controller" ],
-        "operationId" : "list_16",
+        "operationId" : "list_17",
         "parameters" : [ {
           "name" : "from",
           "in" : "query",
@@ -24452,7 +24528,7 @@
     "/api/clinic/photos" : {
       "get" : {
         "tags" : [ "clinic-photo-controller" ],
-        "operationId" : "list_17",
+        "operationId" : "list_18",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -25078,7 +25154,7 @@
     "/api/clinic/documents" : {
       "get" : {
         "tags" : [ "clinic-document-controller" ],
-        "operationId" : "list_18",
+        "operationId" : "list_19",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -25266,7 +25342,7 @@
     "/api/clinic/awards" : {
       "get" : {
         "tags" : [ "clinic-award-controller" ],
-        "operationId" : "list_19",
+        "operationId" : "list_20",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -25503,7 +25579,7 @@
     "/api/chairs" : {
       "get" : {
         "tags" : [ "chair-assignment-controller" ],
-        "operationId" : "list_20",
+        "operationId" : "list_21",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -25739,7 +25815,7 @@
     "/api/care-memos" : {
       "get" : {
         "tags" : [ "care-memo-controller" ],
-        "operationId" : "list_21",
+        "operationId" : "list_22",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -26137,7 +26213,7 @@
       },
       "post" : {
         "tags" : [ "assist-controller" ],
-        "operationId" : "ask_2",
+        "operationId" : "ask_3",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -27736,7 +27812,7 @@
       },
       "post" : {
         "tags" : [ "discount-approval-controller" ],
-        "operationId" : "ask_3",
+        "operationId" : "ask_4",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -30159,6 +30235,61 @@
         }
       }
     },
+    "/web/l/help/questions/{id}" : {
+      "get" : {
+        "tags" : [ "lab-help-controller" ],
+        "operationId" : "get_13",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/LabHelpDeskTalk"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/web/l/help/images/{message}" : {
+      "get" : {
+        "tags" : [ "lab-help-controller" ],
+        "operationId" : "image_3",
+        "parameters" : [ {
+          "name" : "message",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "string",
+                  "format" : "byte"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/web/l/community/channels" : {
       "get" : {
         "tags" : [ "lab-community-controller" ],
@@ -30428,7 +30559,7 @@
     "/web/clinics/others" : {
       "get" : {
         "tags" : [ "other-clinics-controller" ],
-        "operationId" : "list_22",
+        "operationId" : "list_23",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -30475,7 +30606,7 @@
     "/web/clinic-photos/{id}" : {
       "get" : {
         "tags" : [ "clinic-photo-controller" ],
-        "operationId" : "image_3",
+        "operationId" : "image_4",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -30503,7 +30634,7 @@
     "/web/clinic-logo/{id}" : {
       "get" : {
         "tags" : [ "clinic-logo-controller" ],
-        "operationId" : "image_4",
+        "operationId" : "image_5",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -30531,7 +30662,7 @@
     "/web/clinic-awards/{id}" : {
       "get" : {
         "tags" : [ "clinic-award-controller" ],
-        "operationId" : "image_5",
+        "operationId" : "image_6",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -31441,7 +31572,7 @@
     "/api/salaries" : {
       "get" : {
         "tags" : [ "salary-controller" ],
-        "operationId" : "list_23",
+        "operationId" : "list_24",
         "parameters" : [ {
           "name" : "month",
           "in" : "query",
@@ -31507,7 +31638,7 @@
     "/api/salaries/timesheet" : {
       "get" : {
         "tags" : [ "timesheet-controller" ],
-        "operationId" : "get_13",
+        "operationId" : "get_14",
         "parameters" : [ {
           "name" : "month",
           "in" : "query",
@@ -31761,7 +31892,7 @@
     "/api/protocols" : {
       "get" : {
         "tags" : [ "treatment-protocol-controller" ],
-        "operationId" : "list_24",
+        "operationId" : "list_25",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -31782,7 +31913,7 @@
     "/api/protocols/{id}" : {
       "get" : {
         "tags" : [ "treatment-protocol-controller" ],
-        "operationId" : "get_14",
+        "operationId" : "get_15",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -31957,7 +32088,7 @@
     "/api/support/tickets/{id}" : {
       "get" : {
         "tags" : [ "support-controller" ],
-        "operationId" : "get_15",
+        "operationId" : "get_16",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -31984,7 +32115,7 @@
     "/api/platform/support/tickets/{id}" : {
       "get" : {
         "tags" : [ "support-controller" ],
-        "operationId" : "get_16",
+        "operationId" : "get_17",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -32011,7 +32142,7 @@
     "/api/platform/support/messages/{id}/image" : {
       "get" : {
         "tags" : [ "support-controller" ],
-        "operationId" : "image_6",
+        "operationId" : "image_7",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -32039,7 +32170,7 @@
     "/api/support/messages/{id}/image" : {
       "get" : {
         "tags" : [ "support-controller" ],
-        "operationId" : "image_7",
+        "operationId" : "image_8",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -32175,7 +32306,7 @@
     "/api/platform/outreach" : {
       "get" : {
         "tags" : [ "outreach-controller" ],
-        "operationId" : "list_25",
+        "operationId" : "list_26",
         "parameters" : [ {
           "name" : "group",
           "in" : "query",
@@ -32304,7 +32435,7 @@
     "/api/platform/health" : {
       "get" : {
         "tags" : [ "health-controller" ],
-        "operationId" : "get_17",
+        "operationId" : "get_18",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -32603,7 +32734,7 @@
     "/api/platform/before-after/works" : {
       "get" : {
         "tags" : [ "before-after-moderation-controller" ],
-        "operationId" : "list_26",
+        "operationId" : "list_27",
         "parameters" : [ {
           "name" : "hidden",
           "in" : "query",
@@ -32806,7 +32937,7 @@
     "/api/platform-info" : {
       "get" : {
         "tags" : [ "platform-info-controller" ],
-        "operationId" : "get_18",
+        "operationId" : "get_19",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -33022,7 +33153,7 @@
     "/api/patients/{patientId}/warranties" : {
       "get" : {
         "tags" : [ "warranty-controller" ],
-        "operationId" : "list_27",
+        "operationId" : "list_28",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -33306,7 +33437,7 @@
     "/api/patients/{patientId}/plan/files" : {
       "get" : {
         "tags" : [ "plan-step-file-controller" ],
-        "operationId" : "list_28",
+        "operationId" : "list_29",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -33363,7 +33494,7 @@
     "/api/patients/{patientId}/ortho" : {
       "get" : {
         "tags" : [ "ortho-controller" ],
-        "operationId" : "list_29",
+        "operationId" : "list_30",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -33693,7 +33824,7 @@
     "/api/patients/{patientId}/contract" : {
       "get" : {
         "tags" : [ "contract-controller" ],
-        "operationId" : "get_19",
+        "operationId" : "get_20",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -34548,7 +34679,7 @@
     "/api/patient/documents/images/{id}" : {
       "get" : {
         "tags" : [ "patient-documents-controller" ],
-        "operationId" : "image_8",
+        "operationId" : "image_9",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -34884,7 +35015,7 @@
     "/api/patient-questions" : {
       "get" : {
         "tags" : [ "question-controller" ],
-        "operationId" : "list_30",
+        "operationId" : "list_31",
         "parameters" : [ {
           "name" : "done",
           "in" : "query",
@@ -34911,7 +35042,7 @@
     "/api/patient-questions/{id}" : {
       "get" : {
         "tags" : [ "question-controller" ],
-        "operationId" : "get_20",
+        "operationId" : "get_21",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -35155,7 +35286,7 @@
     "/api/opening-debts" : {
       "get" : {
         "tags" : [ "opening-debt-controller" ],
-        "operationId" : "list_31",
+        "operationId" : "list_32",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "query",
@@ -35185,7 +35316,7 @@
     "/api/members" : {
       "get" : {
         "tags" : [ "staff-members-controller" ],
-        "operationId" : "list_32",
+        "operationId" : "list_33",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -35263,7 +35394,7 @@
     "/api/me/phone" : {
       "get" : {
         "tags" : [ "my-phone-controller" ],
-        "operationId" : "get_21",
+        "operationId" : "get_22",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -35290,7 +35421,7 @@
     "/api/me/notifications" : {
       "get" : {
         "tags" : [ "bell-controller" ],
-        "operationId" : "list_33",
+        "operationId" : "list_34",
         "parameters" : [ {
           "name" : "before",
           "in" : "query",
@@ -35362,7 +35493,7 @@
     "/api/me/earnings" : {
       "get" : {
         "tags" : [ "earnings-controller" ],
-        "operationId" : "get_22",
+        "operationId" : "get_23",
         "parameters" : [ {
           "name" : "doctorId",
           "in" : "query",
@@ -36757,7 +36888,7 @@
     "/api/clinic/opinions" : {
       "get" : {
         "tags" : [ "opinion-clinic-controller" ],
-        "operationId" : "list_34",
+        "operationId" : "list_35",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -37344,7 +37475,7 @@
     "/api/appointments/{id}" : {
       "get" : {
         "tags" : [ "appointment-controller" ],
-        "operationId" : "get_23",
+        "operationId" : "get_24",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -37424,7 +37555,7 @@
     "/api/appointments/{id}/teeth" : {
       "get" : {
         "tags" : [ "visit-teeth-controller" ],
-        "operationId" : "list_35",
+        "operationId" : "list_36",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -37768,7 +37899,7 @@
     "/api/appointments/{id}/brave" : {
       "get" : {
         "tags" : [ "brave-certificate-controller" ],
-        "operationId" : "get_24",
+        "operationId" : "get_25",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -44439,6 +44570,24 @@
           }
         },
         "required" : [ "device", "estimated", "kind", "title" ]
+      },
+      "XrayControllerXrayShots" : {
+        "properties" : {
+          "fileIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int64"
+            }
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "INTRAORAL", "PANORAMIC", "CEPH", "CBCT", "OTHER" ]
+          },
+          "outside" : {
+            "type" : "boolean"
+          }
+        }
       },
       "ChartControllerUpdate" : {
         "properties" : {
@@ -52807,6 +52956,68 @@
         },
         "required" : [ "state" ]
       },
+      "LabHelpControllerText" : {
+        "properties" : {
+          "text" : {
+            "type" : "string"
+          }
+        }
+      },
+      "LabHelpDeskLine" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "team" : {
+            "type" : "boolean"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "hasImage" : {
+            "type" : "boolean"
+          },
+          "at" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "at", "hasImage", "id", "team", "text" ]
+      },
+      "LabHelpDeskQuestion" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "status" : {
+            "type" : "string"
+          },
+          "preview" : {
+            "type" : "string"
+          },
+          "updatedAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          }
+        },
+        "required" : [ "id", "preview", "status", "updatedAt" ]
+      },
+      "LabHelpDeskTalk" : {
+        "properties" : {
+          "question" : {
+            "$ref" : "#/components/schemas/LabHelpDeskQuestion"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/LabHelpDeskLine"
+            }
+          }
+        },
+        "required" : [ "lines", "question" ]
+      },
       "LabMoneyViewsExpenseDraft" : {
         "properties" : {
           "spentOn" : {
@@ -53628,7 +53839,7 @@
             "type" : "boolean"
           }
         },
-        "required" : [ "clinicId", "escalated", "id", "viaBot" ]
+        "required" : [ "escalated", "id", "viaBot" ]
       },
       "SupportControllerDeletionRequest" : {
         "properties" : {
@@ -55186,17 +55397,6 @@
           }
         },
         "required" : [ "solo" ]
-      },
-      "XrayLogExamFiles" : {
-        "properties" : {
-          "fileIds" : {
-            "type" : "array",
-            "items" : {
-              "type" : "integer",
-              "format" : "int64"
-            }
-          }
-        }
       },
       "WarrantyControllerVoidRequest" : {
         "properties" : {

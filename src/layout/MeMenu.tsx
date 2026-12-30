@@ -35,10 +35,12 @@ export function Avatar({ me, size = 'md' }: { me: Me; size?: 'md' | 'lg' }) {
  * Меню блока «Я» или «Помощи». Компьютер — карточка над кнопкой (в свёрнутом меню — справа от неё),
  * телефон — лист снизу, как «Ещё». Закрывается нажатием мимо, Esc и «назад» телефона.
  */
-export function MenuPanel({ label, anchor, phone, head, onClose, children }: {
+export function MenuPanel({ label, anchor, below, phone, head, onClose, children }: {
   label: string
   /** Кнопка, к которой привязана карточка (компьютер) */
   anchor: RefObject<HTMLElement | null>
+  /** Кнопка вверху страницы — карточка под ней, а не над ней */
+  below?: boolean
   phone: boolean
   /** Шапка листа (телефон) */
   head?: ReactNode
@@ -55,6 +57,13 @@ export function MenuPanel({ label, anchor, phone, head, onClose, children }: {
     const a = anchor.current
     if (phone || !el || !a) return
     const r = a.getBoundingClientRect()
+    if (below) {
+      el.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - el.offsetWidth - 8))}px`
+      el.style.top = `${r.bottom + 6}px`
+      el.style.maxHeight = `${Math.max(160, window.innerHeight - r.bottom - 22)}px`
+      el.style.visibility = 'visible'
+      return
+    }
     // Обычное меню — над кнопкой, вровень с её левым краем; свёрнутое — справа от иконки, низом по ней
     const narrow = a.closest('.shell.narrow') != null
     el.style.left = `${narrow ? r.right + 8 : r.left}px`
@@ -63,7 +72,7 @@ export function MenuPanel({ label, anchor, phone, head, onClose, children }: {
     // Высота — только до верха окна: иначе длинное меню уходило за край, и первый пункт было не достать (2026-12-25)
     el.style.maxHeight = `${Math.max(160, window.innerHeight - bottom - 16)}px`
     el.style.visibility = 'visible'
-  }, [anchor, phone])
+  }, [anchor, below, phone])
   useEffect(() => {
     if (phone) return
     const onDown = (e: PointerEvent) => {

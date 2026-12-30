@@ -60,13 +60,21 @@ test('«Добавить к себе» и «Подключить клинику�
   expect(screen.getByRole('link', { name: 'Подключить клинику' }).getAttribute('href')).toContain('from=lab')
 })
 
+test('Фото нет, но цены есть — первый экран показывает только работы с ценой', async () => {
+  const price = (name: string, priceSom?: number) => ({ name, days: 3, per: 'UNIT' as const, priceSom })
+  open({ code: 'dent-art', name: 'Дент-Арт Проба', phone: '996700000971', photos: [], prices: [price('Винир'), price('Коронка', 4000), price('Вкладка', 2500), price('Каппа', 1500)] })
+  await screen.findByRole('heading', { level: 1, name: 'Дент-Арт Проба' })
+  expect([...document.querySelectorAll('.cs-hero .cs-svc-name')].map((x) => x.textContent)).toEqual(['Коронка', 'Вкладка', 'Каппа'])
+})
+
 test('Мало данных: ни пустых разделов, ни чужих фото; о себе — только известное; по-кыргызски', async () => {
   open({ code: 'dent-art', name: 'Дент-Арт Проба', phone: '996700000971', prices: [{ name: 'Коронка', days: 1, per: 'UNIT' }], photos: [] }, '?lang=ky')
   expect(await screen.findByRole('heading', { level: 1, name: 'Дент-Арт Проба' })).toBeInTheDocument()
   expect(screen.queryByRole('region', { name: 'Жумуштардын сүрөттөрү' })).toBeNull()
-  // Фото нет — в первом экране начало прайса
-  expect(document.querySelector('.cs-hero .cs-svc-name')).toHaveTextContent('Коронка')
-  expect(document.querySelector('.cs-hero img')).toBeNull()
+  // Ни фото, ни цен — в первом экране наша модель, а не столбик «по договорённости»; подписи у рисунка нет: это не работа лаборатории
+  expect(document.querySelector('.cs-hero .cs-svc-name')).toBeNull()
+  expect(document.querySelector('.cs-hero-photo img')).toHaveAttribute('src', '/about/lab-model.webp')
+  expect(document.querySelector('.cs-hero-photo img')).toHaveAttribute('alt', '')
   const about = within(screen.getByRole('region', { name: 'Лаборатория жөнүндө' }))
   expect(about.getByText('Тиш-техникалык лаборатория. Клиника иштин абалын каалаган убакта шилтемеден көрөт.')).toBeInTheDocument()
   expect(about.getByRole('heading', { name: 'Жасайбыз' }).nextElementSibling).toHaveTextContent('Коронка')

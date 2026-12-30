@@ -284,7 +284,6 @@ test('карточка приёма: приём уже отметили сост
   renderApp()
   await userEvent.click(await screen.findByRole('button', { name: /Бакыт Тестов/ }))
   const panel = screen.getByRole('complementary', { name: 'Карточка приёма' })
-  await userEvent.click(await within(panel).findByRole('button', { name: /^Лаборатория/ }))
   await userEvent.click(within(panel).getByRole('button', { name: '＋ Заказ в лабораторию' }))
   const short = await screen.findByRole('dialog', { name: 'Заказ в лабораторию' })
   expect(short).not.toHaveTextContent('Примерка — на этом приёме')
@@ -315,9 +314,9 @@ test('карточка приёма: на примерку работа ещё �
   expect(decodeURIComponent(wa.getAttribute('href')!)).not.toContain('Бакыт')
   await userEvent.click(within(block).getByRole('button', { name: 'Пришла' }))
   await waitForSlow(() => expect(calls).toContainEqual({ path: 'status 9', body: { status: 'READY' } }))
-  // Пришла — предупреждения нет; что с работой, видно в строке «Лаборатория» и без раскрытия
+  // Пришла — предупреждения нет; заказ виден в «Лаборатории» сразу, без раскрытия
   await waitForSlow(() => expect(screen.queryByRole('region', { name: 'Лаборатория на этот приём' })).toBeNull())
-  expect(screen.getByRole('region', { name: 'Лаборатория' })).toHaveTextContent('Коронка 36 — пришла')
+  expect(within(screen.getByRole('region', { name: 'Лаборатория' })).getByRole('button', { name: 'Открыть заказ: Коронка 36' })).toHaveTextContent('Готово')
 })
 
 test('работ нет — только «Работ в лаборатории нет», без пустой строки «Установлено»', async () => {
@@ -407,7 +406,6 @@ test('карточка приёма: заказы пациента с други
   await waitForSlow(() => expect(block).toHaveTextContent('другие заказы: Коронка 36 — у техника, срок 14 нояб'))
   // Примерка у неё на другом приёме — тревоги нет
   expect(screen.queryByRole('region', { name: 'Лаборатория на этот приём' })).toBeNull()
-  await userEvent.click(within(block).getByRole('button', { name: /^Лаборатория/ }))
   await userEvent.click(within(block).getByRole('button', { name: 'Другие заказы пациента: 1' }))
   await userEvent.click(within(block).getByRole('button', { name: 'Открыть заказ: Коронка 36' }))
   expect(await screen.findByRole('dialog', { name: 'Заказ: Коронка 36' })).toBeInTheDocument()

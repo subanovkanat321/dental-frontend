@@ -19,6 +19,7 @@ import { createRealBracesScene, type RealBracesScene } from './realBracesScene'
 import { createRealJawScene, type JawPaint, type RealJawScene } from './realJawScene'
 import { createRealWisdomScene, type RealWisdomScene } from './realWisdomScene'
 import { createMaterials, type Materials } from './materials'
+import { clampMove, lookAround } from './moveLimits'
 import { createPost } from './post'
 import { createToothScene, TIMELINE } from './toothScene'
 
@@ -83,6 +84,8 @@ export interface AtlasEngine {
   setXray(on: boolean | null): void
   replay(): void
   resetView(): void
+  /** «Двигать»: левая кнопка и один палец двигают модель, а не крутят */
+  setMoving(on: boolean): void
   /**
    * Камера точно в позу, без подгонки под панели — для кадров слайдов (tools/learn-art). В CRM не вызывается:
    * там камеру ставит вид и пациент пальцем.
@@ -197,10 +200,9 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
   const controls = new OrbitControls(camera, canvas)
   controls.enableDamping = true
   controls.dampingFactor = 0.08
-  // Двигать модель: два пальца на телефоне (вместе со щипком), правая кнопка или Shift+мышь на компьютере.
-  // Далеко не уводим — см. clampPan; «Вернуть вид» ставит на место
-  controls.enablePan = true
-  controls.screenSpacePanning = true
+  // Двигает модель не OrbitControls, а moveBy ниже: два пальца на телефоне (вместе со щипком), правая кнопка или
+  // Shift+мышь на компьютере, кнопка «Двигать» — одним пальцем и левой кнопкой. «Вернуть вид» ставит на место
+  controls.enablePan = false
   controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }
   controls.autoRotate = false
   controls.rotateSpeed = 0.7
@@ -211,7 +213,6 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
     controls.autoRotate = !reducedMotion()
     controls.autoRotateSpeed = 1.1
     controls.enableZoom = false
-    controls.enablePan = false
     // Посетитель взял модель сам — больше не крутим за него
     controls.addEventListener('start', () => { controls.autoRotate = false })
   }
@@ -346,29 +347,67 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
     return Math.min(cover, s.height * 0.5)
   }
 
-  let shift = 0
+  /** Куда человек подвинул модель, px экрана (moveBy). */
+  let move = { x: 0, y: 0 }
   function applyShift(w: number, h: number) {
-    shift = Math.round(bottomCover() / 2)
     const side = sideCovers()
-    const shiftX = Math.round((side.right - side.left) / 2)
-    if (shift > 0 || shiftX !== 0) camera.setViewOffset(w, h, shiftX, shift, w, h)
+    const shift = Math.round(bottomCover() / 2 - move.y)
+    const shiftX = Math.round((side.right - side.left) / 2 - move.x)
+    if (shift !== 0 || shiftX !== 0) camera.setViewOffset(w, h, shiftX, shift, w, h)
     else camera.clearViewOffset()
   }
 
   /** Куда смотрит камера «вида целиком»: центр модели с метками (считает fitView), до него — из CAMERAS. */
   const home = new THREE.Vector3()
 
-  /** Сдвиг (pan) — не дальше радиуса модели от её центра: модель не «улетает» за край. */
+  /** Насколько камера может отойти от центра модели вдоль неё: только приблизив и не дальше радиуса модели. */
   function clampPan() {
-    const c = CAMERAS[view]
+    if (custom || fly || !fitted) return
     const away = controls.target.clone().sub(home)
-    const limit = c.radius * 1.1
+    const limit = CAMERAS[view].radius * 1.1 * lookAround(fitted / camera.position.distanceTo(controls.target))
     if (away.length() <= limit) return
     const back = away.clone().setLength(away.length() - limit)
     controls.target.sub(back)
     camera.position.sub(back)
   }
-  controls.addEventListener('change', clampPan)
+  /** Модель на экране — в свободной части холста (moveLimits.ts); покрутили или отдалили — проверяем заново. */
+  function clampOnScreen() {
+    if (custom || !width || !height || (!move.x && !move.y)) return
+    const at = new THREE.Vector3()
+    camera.updateMatrixWorld()
+    const b = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity }
+    for (const p of modelPoints(view)) {
+      at.copy(p).project(camera)
+      const x = (at.x * 0.5 + 0.5) * width - move.x, y = (-at.y * 0.5 + 0.5) * height - move.y
+      b.x0 = Math.min(b.x0, x); b.x1 = Math.max(b.x1, x); b.y0 = Math.min(b.y0, y); b.y1 = Math.max(b.y1, y)
+    }
+    if (b.x0 > b.x1) return
+    const side = sideCovers()
+    move = clampMove(move, b, { x0: side.left, x1: width - side.right, y0: 0, y1: height - bottomCover() })
+    applyShift(width, height)
+  }
+  controls.addEventListener('change', () => { clampPan(); clampOnScreen() })
+
+  /**
+   * Подвинуть модель на dx, dy пикселей. Приблизили — камера идёт вдоль модели (рассматривают соседний зуб), остаток
+   * и весь сдвиг «вида целиком» — на самом экране: тогда модель крутится на новом месте, а не улетает по дуге.
+   */
+  function moveBy(dx: number, dy: number) {
+    if (custom || !height) return
+    fly = null
+    userMoved = true
+    const perPx = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.distanceTo(controls.target) / height
+    const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1)
+    const before = controls.target.clone()
+    const step = right.clone().multiplyScalar(-dx * perPx).addScaledVector(up, dy * perPx)
+    controls.target.add(step)
+    camera.position.add(step)
+    clampPan()
+    const done = controls.target.clone().sub(before)
+    move = { x: move.x + dx + done.dot(right) / perPx, y: move.y + dy - done.dot(up) / perPx }
+    applyShift(width, height)
+    clampOnScreen()
+  }
   /** Пользователь крутил или приближал модель: смена состояния и поворот экрана его вид не сбрасывают. */
   let userMoved = false
   controls.addEventListener('start', () => { userMoved = true })
@@ -518,6 +557,10 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
   /** Камера — в «вид целиком» (смена вида, «Вернуть вид»). */
   function placeCamera(v: AtlasView) {
     fly = null
+    if (move.x || move.y) {
+      move = { x: 0, y: 0 }
+      applyShift(width, height)
+    }
     const fit = fitView(v)
     home.copy(fit.target)
     controls.target.copy(fit.target)
@@ -653,6 +696,28 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
     panels.observe(canvas.parentElement, { childList: true })
   }
   resize()
+
+  // Двигать модель (moveBy): пальцы и кнопка мыши, которыми сейчас тянут
+  let moving = false
+  const held = new Map<number, { x: number; y: number }>()
+  const onMoveDown = (e: PointerEvent) => {
+    if (opts.showcase) return
+    const drags = e.pointerType === 'touch' || e.button === 2 || (e.button === 0 && (moving || e.shiftKey || e.ctrlKey || e.metaKey))
+    if (drags) held.set(e.pointerId, { x: e.clientX, y: e.clientY })
+  }
+  const onMove = (e: PointerEvent) => {
+    const from = held.get(e.pointerId)
+    if (!from) return
+    held.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    // Один палец двигает только с кнопкой «Двигать»; двумя — середина между пальцами. Правят дугу — тянут зуб, не модель
+    if (!controls.enabled || (e.pointerType === 'touch' && held.size < 2 && !moving)) return
+    moveBy((e.clientX - from.x) / held.size, (e.clientY - from.y) / held.size)
+  }
+  const onMoveUp = (e: PointerEvent) => { held.delete(e.pointerId) }
+  canvas.addEventListener('pointerdown', onMoveDown)
+  canvas.addEventListener('pointermove', onMove)
+  canvas.addEventListener('pointerup', onMoveUp)
+  canvas.addEventListener('pointercancel', onMoveUp)
 
   // Нажатие (не поворот): на челюсти — выбрать зуб, на разрезе — ткань
   const raycaster = new THREE.Raycaster()
@@ -966,6 +1031,11 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
       busy(Math.max(TIMELINE[mode]?.total ?? 0, view === 'arch' || view === 'braces' ? 30 : 0) + 0.5)
     },
     resetView: () => placeCamera(view),
+    setMoving(on) {
+      moving = on
+      controls.mouseButtons.LEFT = on ? null : THREE.MOUSE.ROTATE
+      controls.touches.ONE = on ? null : THREE.TOUCH.ROTATE
+    },
     setCameraPose(pos, target, fov) {
       // Точно в позу: пределы зума атласа (от «вида целиком») здесь не действуют — иначе камера отъезжала
       controls.minDistance = 0
@@ -1011,6 +1081,10 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
       renderer.setAnimationLoop(null)
       stopWatching()
       observer.disconnect()
+      canvas.removeEventListener('pointerdown', onMoveDown)
+      canvas.removeEventListener('pointermove', onMove)
+      canvas.removeEventListener('pointerup', onMoveUp)
+      canvas.removeEventListener('pointercancel', onMoveUp)
       canvas.removeEventListener('pointerdown', onDown)
       canvas.removeEventListener('pointerup', onUp)
       canvas.removeEventListener('pointerdown', onEditDown, { capture: true })

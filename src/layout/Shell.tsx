@@ -32,7 +32,9 @@ import { ClinicToday, MoreLinks } from '../more/MoreExtras'
 import { NewsCarousel } from '../more/NewsCarousel'
 import { MiniHead, MoreGrid, type MoreTile } from './MoreGrid'
 import { PhoneSearchButton } from '../search/PhoneSearchButton'
+import { ClinicHere } from './ClinicHere'
 import { Avatar, HelpMenuItems, MeMenuItems, MenuPanel } from './MeMenu'
+import { isWorkPage } from './myClinics'
 import { useWhoAmI, roleAndClinic } from './me'
 import { useFitPanels } from './fitPanels'
 import { PanelModal } from './PanelModal'
@@ -745,7 +747,7 @@ export function Shell({ me, page, onNavigate, onOpenLink, children }: {
       )}
       {/* Напоминания админу (договор) и приглашение в опрос — на главном экране, чтобы не занимать место в каждом разделе;
           «Заполните профиль» и «Что настроить» (2026-11-30) — в «Настройках» и «Я», не над расписанием */}
-      <main ref={workspace} className="workspace"><NavContext.Provider value={nav}><DemoBanner />{hub && hubSection ? <>
+      <main ref={workspace} className="workspace"><NavContext.Provider value={nav}><DemoBanner />{me.doctor && isWorkPage(page) && <ClinicHere me={me} phone={phone} />}{hub && hubSection ? <>
           <MiniHead title={hubSection.title} backLabel={`${hubSection.title} — назад к разделу`} onBack={closeSheet}><PhoneSearchButton className="mini-search" /><PhoneBell className="head-bell" /></MiniHead>
           <SectionHub me={me} section={hubSection} subs={subsBy[hub] ?? []} active={activeSub(hub)} counts={counts} loud={loud}
             onPick={(sub) => goSub(hub, sub)} onClose={closeSheet} />

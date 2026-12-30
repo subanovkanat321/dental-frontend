@@ -6,14 +6,14 @@ import { initials } from './labName'
 import { LabNavTiles, MAIN, type NavItem } from './LabNav'
 import { LabPage } from './LabUi'
 
-/** «Ещё» на телефоне: чей кабинет, три числа и все разделы плитками. Язык и выход — в «Настройках». */
+/** «Ещё» на телефоне: сверху — «Я» (профиль, уведомления, язык, выход), три числа и остальные разделы плитками. */
 export function LabMore({ items, name, about }: { items: NavItem[]; name: string; about: string }) {
   const { tr, works, data, lab, can } = useLab()
   return (
     <LabPage title={tr('more')}>
       <a className="lab-card lab-profile" href="#/settings">
         <span className="lab-avatar">{initials(name)}</span>
-        <span className="lab-profile-text"><strong>{name}</strong><span className="num">{about}</span></span>
+        <span className="lab-profile-text"><strong>{name}</strong><span className="num">{about}</span><small>{tr('meHint')}</small></span>
         <LabIcon name="next" />
       </a>
       {lab && (
@@ -23,7 +23,7 @@ export function LabMore({ items, name, about }: { items: NavItem[]; name: string
           {can.money && <span><strong className="num">{somText(data.own.money.dueSom)}</strong>{tr('tileOwed')}</span>}
         </div>
       )}
-      <LabNavTiles items={items.filter((i) => !MAIN(lab).includes(i.page))} />
+      <LabNavTiles items={items.filter((i) => i.page !== 'settings' && !MAIN(lab, can).includes(i.page))} />
     </LabPage>
   )
 }

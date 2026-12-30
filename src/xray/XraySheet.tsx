@@ -4,42 +4,34 @@ import { DateInput } from '../layout/DateInput'
 import { Select } from '../layout/Select'
 import { Sheet } from '../layout/Sheet'
 import { todayIn } from '../lib/time'
-import { usePatientXrays, useXrayActions, type NewExam, type PatientLog, type XrayExam, type XrayKind, type XrayPreset } from './api'
+import { usePatientXrays, useXrayActions, type NewExam, type XrayExam, type XrayKind, type XrayPreset } from './api'
 import { doseInput, doseText, parseDose } from './text'
 
-/** Что уже известно о снимке: вид, день, подпись и файлы — остальное дописывают в форме. */
-export type XrayDraft = Pick<NewExam, 'kind' | 'doneOn' | 'area' | 'shots' | 'fileIds' | 'outside'>
-
 /**
- * Запись журнала рентгена формой: вид, день, что снимали, сколько снимков и доза одного. Новая — доза и аппарат подставляются:
- * те, что клиника записывала для этого вида в прошлый раз, а в первый — примерная из справочника. С `exam` — исправить запись.
+ * Исправить запись журнала рентгена: вид, день, что снимали, сколько снимков и доза одного. Сменили вид — доза и аппарат
+ * подставляются: те, что клиника записывала для него в прошлый раз, а в первый — примерная из справочника.
  */
-export function XraySheet({ patientId, presets: given, draft, exam, onClose, onSaved }: {
+export function XraySheet({ patientId, presets: given, exam, onClose }: {
   patientId: number
   presets?: XrayPreset[]
-  draft?: XrayDraft
-  exam?: XrayExam
+  exam: XrayExam
   onClose: () => void
-  onSaved?: (log: PatientLog) => void
 }) {
   const today = todayIn()
   const log = usePatientXrays(patientId, !given)
   const presets = given ?? log.data?.presets ?? []
   const presetOf = (k: XrayKind) => presets.find((p) => p.kind === k)
-  const from = exam ?? draft
-  const first = from?.kind ?? 'INTRAORAL'
-  const [kind, setKind] = useState<XrayKind>(first)
-  const [doneOn, setDoneOn] = useState(from?.doneOn ?? today)
-  const [area, setArea] = useState(from?.area ?? '')
-  const [shots, setShots] = useState(String(from?.shots ?? 1))
-  const [outside, setOutside] = useState(Boolean(from?.outside))
-  const [dose, setDose] = useState(exam ? doseInput(exam.doseUsv) : outside ? '' : doseInput(presetOf(first)?.doseUsv))
-  const [device, setDevice] = useState(exam ? exam.device : outside ? '' : presetOf(first)?.device ?? '')
-  const [note, setNote] = useState(exam?.note ?? '')
+  const [kind, setKind] = useState<XrayKind>(exam.kind)
+  const [doneOn, setDoneOn] = useState(exam.doneOn)
+  const [area, setArea] = useState(exam.area)
+  const [shots, setShots] = useState(String(exam.shots))
+  const [outside, setOutside] = useState(exam.outside)
+  const [dose, setDose] = useState(doseInput(exam.doseUsv))
+  const [device, setDevice] = useState(exam.device)
+  const [note, setNote] = useState(exam.note)
   const [local, setLocal] = useState<Record<string, string>>({})
-  const { add, update } = useXrayActions(patientId)
-  const save = exam ? update : add
-  const title = exam ? 'Исправить запись журнала' : 'Записать в журнал рентгена'
+  const { update: save } = useXrayActions(patientId)
+  const title = 'Исправить запись журнала'
 
   /** Доза и аппарат по виду; у снимка «не у нас» — пусто: аппарат не наш, сервер возьмёт справочную дозу. */
   const fill = (k: XrayKind, out: boolean) => {
@@ -55,7 +47,7 @@ export function XraySheet({ patientId, presets: given, draft, exam, onClose, onS
   const preset = presetOf(kind)
   const usv = parseDose(dose)
   const count = Number(shots)
-  const own = exam && exam.kind === kind && usv === exam.doseUsv
+  const own = exam.kind === kind && usv === exam.doseUsv
   const byList = outside && !dose.trim() && kind !== 'OTHER'
   const estimated = byList || (own ? exam.estimated : Boolean(preset?.estimated) && usv === preset?.doseUsv)
   const errors: Record<string, string> = { ...save.error?.fieldErrors, ...local }
@@ -67,9 +59,7 @@ export function XraySheet({ patientId, presets: given, draft, exam, onClose, onS
     setLocal(bad)
     if (Object.keys(bad).length) return
     const body: NewExam = { kind, doneOn, area: area.trim(), shots: count, doseUsv: usv, device: device.trim(), note: note.trim(), outside }
-    const done = { onSuccess: (data: PatientLog) => { onSaved?.(data); onClose() } }
-    if (exam) update.mutate({ xrayId: exam.id, body }, done)
-    else add.mutate({ ...body, fileIds: draft?.fileIds }, done)
+    save.mutate({ xrayId: exam.id, body }, { onSuccess: onClose })
   }
   const error = (key: string) => errors[key] && <p className="error">{errors[key]}</p>
   return (
@@ -109,7 +99,7 @@ export function XraySheet({ patientId, presets: given, draft, exam, onClose, onS
         {save.error && !Object.keys(save.error.fieldErrors).length && <p className="error" role="alert">{save.error.message}</p>}
         <div className="confirm-actions">
           <button type="button" className="btn" onClick={onClose}>Отмена</button>
-          <button type="submit" className="btn primary" disabled={save.isPending}>{exam ? 'Сохранить' : 'Записать'}</button>
+          <button type="submit" className="btn primary" disabled={save.isPending}>Сохранить</button>
         </div>
       </form>
     </Sheet>

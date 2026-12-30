@@ -27,6 +27,8 @@ import './labSite.css'
 const SHOWN = 12
 /** Сколько работ назвать в «О лаборатории»: весь список — в прайсе ниже. */
 const MAKES = 8
+/** Цен столько и больше — первый экран показывает их; меньше — модель: столбик «по договорённости» ничего не говорит. */
+const PRICED = 3
 /** Мозаика фото; больше — «+N» на последнем. */
 const MOSAIC = 8
 
@@ -61,6 +63,7 @@ export function LabSiteView({ site, lang, header }: { site: LabSiteData; lang: L
   useReveal(page, true)
   const { prices, photos } = site
   const makes = labMakes(prices)
+  const priced = prices.filter((p) => p.priceSom != null)
   const sections = ([
     [true, 'o-laboratorii', t('about')], [prices.length > 0, 'ceny', t('prices')], [photos.length > 0, 'foto', t('photos')], [true, 'kak', t('how')], [true, 'kontakty', t('contacts')],
   ] as [boolean, string, string][]).filter(([on]) => on).map(([, id, text]): [string, string] => [id, text])
@@ -100,7 +103,8 @@ export function LabSiteView({ site, lang, header }: { site: LabSiteData; lang: L
             <p className="cs-slogan">{t('lead')}</p>
           </div>
           {photos[0] ? <div className="cs-hero-photo cs-glass cs-reveal"><img src={photos[0].url} alt={photos[0].caption ?? t('photoN', { n: 1 })} width={1200} height={900} fetchPriority="high" decoding="async" /></div>
-            : prices.length > 0 && <div className="cs-hero-photo ls-hero-prices cs-glass cs-reveal"><PriceList prices={prices.slice(0, 5)} lang={lang} /></div>}
+            : priced.length >= PRICED ? <div className="cs-hero-photo ls-hero-prices cs-glass cs-reveal"><PriceList prices={priced.slice(0, 5)} lang={lang} /></div>
+            : <div className="cs-hero-photo ls-hero-model cs-reveal"><img src="/about/lab-model.webp" alt="" width={1200} height={962} fetchPriority="high" decoding="async" /></div>}
           <div className="cs-hero-more cs-reveal">
             <ul className="cs-facts">{facts.map(([value, label]) => <li key={label} className="cs-glass"><b className="num">{value}</b><span>{label}</span></li>)}</ul>
             <div className="cs-hero-actions">{actions}</div>

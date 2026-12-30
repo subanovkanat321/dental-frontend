@@ -2,8 +2,7 @@
 
 .patient-xrays { display: grid; gap: 10px; }
 .patient-xrays p { margin: 0; }
-.patient-xrays-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
-.patient-xrays-head h2 { margin: 0; }
+.patient-xrays h2 { margin: 0; }
 .xray-year b { font-size: 1.15rem; }
 
 .xray-list { display: grid; margin: 0; padding: 0; list-style: none; }
@@ -20,12 +19,10 @@
 /* «Когда» и «Сколько снимков» — одной высоты и вровень */
 .xray-form .xray-form-row .field :is(.date-input, input) { height: 48px; min-height: 48px; }
 
-/* «В журнал рентгена: что за снимок?» — сразу после загрузки, под снимком и в приёме */
+/* Запись, которая появилась сама, — сразу после загрузки: вид поправляют одним нажатием */
 .xray-prompt { display: grid; gap: 8px; min-width: 0; padding: 12px; border: 1px solid var(--separator); border-radius: 12px; background: var(--card); }
-.xray-prompt p, .xray-prompt-done, .xray-visit { margin: 0; }
-.xray-prompt .chips-pick { margin: 0; }
-.xray-prompt > .link { justify-self: start; text-align: left; }
-.xray-prompt-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; }
+.xray-prompt p { margin: 0; }
+.xray-prompt .chips-pick { align-items: center; margin: 0; }
 
 .xray-journal { display: grid; gap: 12px; }
 .xray-journal > p { margin: 0; }
@@ -35,7 +32,7 @@
 .xray-journal-tools > .segments button { white-space: nowrap; }
 
 @media (max-width: 640px) {
-  .patient-xrays-head .btn, .file-xray, .xray-prompt .chip, .xray-prompt .link, .xray-prompt .check { min-height: 44px; }
+  .file-xray, .xray-prompt .chip, .xray-prompt .link { min-height: 44px; }
   .xray-journal-tools > .segments { width: 100%; }
 }
 

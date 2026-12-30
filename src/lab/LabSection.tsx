@@ -2,7 +2,6 @@ import { useState } from 'react'
 
 import type { Schemas } from '../api/client'
 import { usePatientExpenses } from '../cash/expenses'
-import { Fold } from '../layout/Fold'
 import { plural } from '../lib/plural'
 import { inTelegram } from '../lib/telegram'
 import { whatsappUrl } from '../lib/texts'
@@ -23,7 +22,7 @@ type Me = Schemas['BookingViewsMe']
 
 const sumOf = (list: readonly (number | undefined)[]) => list.reduce<number>((sum, x) => sum + (x ?? 0), 0)
 
-/** Что с работами сейчас — словами в свёрнутой строке: «Коронка 36 — пришла», «Мост 14, 15, 16 — у техника, срок 14 нояб», «у техника 2, пришла 1». */
+/** Что с работами сейчас — словами под заголовком: «Коронка 36 — пришла», «Мост 14, 15, 16 — у техника, срок 14 нояб», «у техника 2, пришла 1». */
 function now(orders: readonly LabOrder[]): string | null {
   const active = orders.filter((o) => o.status !== 'FITTED')
   const [one] = active
@@ -39,9 +38,10 @@ function now(orders: readonly LabOrder[]): string | null {
  * лабораторию, и цену сразу в расходы в кассе»): заказы и одна кнопка «＋ Заказ в лабораторию». Цена в заказе — это и есть расход в
  * кассе, отдельно его не записывают; аренду и коммунальные — в «Кассе», не у пациента. В приёме — заказы этого приёма (сделаны из него
  * или примерка на нём), остальные — по нажатию. Расходы пациента, записанные раньше, — строками внизу: у расхода на техника «Сделать
- * заказом», остальные правят в «Кассе».
+ * заказом», остальные правят в «Кассе». Не сворачивается (владелец, 2026-12-31: «зачем скрывать и раскрывать? может сразу
+ * покажем заказ в лабораторию?»): заказов нет — одна строка с кнопкой.
  *
- * Над строкой, без раскрытия, — то, из-за чего приём может сорваться: примерка сегодня, а работа ещё не пришла (WhatsApp и звонок
+ * Сверху — то, из-за чего приём может сорваться: примерка сегодня, а работа ещё не пришла (WhatsApp и звонок
  * технику), и работа, у которой примерка не записана.
  */
 export function LabSection({ me, patient, appointment: a, doctorId, money, canOrder = true, quiet = false, ordering = false, onOrdered }: {
@@ -85,11 +85,10 @@ export function LabSection({ me, patient, appointment: a, doctorId, money, canOr
   )
   const owed = sumOf(main.map((o) => (o.paid ? 0 : o.priceSom)))
   const total = sumOf(main.map((o) => o.priceSom))
-  const meta = total ? somText(total) : main.length ? `${main.length} ${plural(main.length, 'заказ', 'заказа', 'заказов')}` : list.data ? 'нет' : undefined
-  // Из этого приёма ничего не заказывали, а у техника работы пациента есть — видно и без раскрытия
+  const meta = total ? somText(total) : main.length ? `${main.length} ${plural(main.length, 'заказ', 'заказа', 'заказов')}` : undefined
+  // Из этого приёма ничего не заказывали, а у техника работы пациента есть — скажем, какие
   const others = main.length ? null : now(rest)
-  const sub = [now(main), others && `другие заказы: ${others}`, owed ? `не оплачено ${somText(owed)}` : null, loose.length ? `без заказа ${somText(sumOf(loose.map((x) => x.amountSom)))}` : null]
-    .filter(Boolean).join(' · ')
+  const sub = [others && `другие заказы: ${others}`, owed ? `не оплачено ${somText(owed)}` : null].filter(Boolean).join(' · ')
 
   const alerts = fitting.some(waiting) || unassigned.length > 0 ? (
     <section className="appt-lab" aria-label="Лаборатория на этот приём">
@@ -122,6 +121,7 @@ export function LabSection({ me, patient, appointment: a, doctorId, money, canOr
     </section>
   ) : null
 
+  const add = canOrder && <button type="button" className="btn tech-add" onClick={() => setAdding(true)}>＋ Заказ в лабораторию</button>
   const body = (
     <div className="tech">
       {shown.length > 0 && (
@@ -138,7 +138,7 @@ export function LabSection({ me, patient, appointment: a, doctorId, money, canOr
       {rest.length > 0 && !all && (
         <button type="button" className="link tech-more" onClick={() => setAll(true)}>{a ? 'Другие заказы пациента' : 'Установленные'}: {rest.length}</button>
       )}
-      {canOrder && <button type="button" className="btn tech-add" onClick={() => setAdding(true)}>＋ Заказ в лабораторию</button>}
+      {shown.length > 0 && add}
       {money && <PastExpenses me={me} patient={patient} doctorId={doctorId} orders={list.data} canOrder={canOrder} />}
       {(error ?? status.error) && <p className="error" role="alert">{(error ?? status.error)!.message}</p>}
     </div>
@@ -150,7 +150,17 @@ export function LabSection({ me, patient, appointment: a, doctorId, money, canOr
     <>
       {alerts}
       {save.error && <p className="error" role="alert">{save.error.message}</p>}
-      {!hidden && <Fold title="Лаборатория" meta={meta} sub={sub || undefined}>{body}</Fold>}
+      {!hidden && (
+        <section className="lab-open" aria-label="Лаборатория">
+          <div className="lab-open-head">
+            <span className="fold-title">Лаборатория</span>
+            {meta && <span className="fold-meta">{meta}</span>}
+            {shown.length === 0 && add}
+            {sub && <span className="fold-sub">{sub}</span>}
+          </div>
+          {body}
+        </section>
+      )}
       {(adding || ordering) && (a ? <AppointmentLabOrder me={me} appointment={a} onClose={closeNew} />
         : <LabOrderDialog me={me} preset={{ patient: { id: patient.id, fullName: patient.fullName }, doctorId, short: true }} onClose={closeNew} />)}
       {dialogs}

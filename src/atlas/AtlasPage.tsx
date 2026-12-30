@@ -22,6 +22,14 @@ export function AtlasPage({ route, onClose, byUrl = false }: { route: AtlasRoute
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
 
+  // Страница под атласом не прокручивается: её полоса прокрутки стояла справа поверх атласа
+  useEffect(() => {
+    const boxes = [document.documentElement, document.body]
+    const before = boxes.map((el) => el.style.overflow)
+    for (const el of boxes) el.style.overflow = 'hidden'
+    return () => boxes.forEach((el, i) => { el.style.overflow = before[i] ?? '' })
+  }, [])
+
   return (
     <div className="atlas-page">
       <Atlas initialView={route.view} initialMode={route.mode} initialTooth={route.tooth} onClose={onClose} fullscreen />

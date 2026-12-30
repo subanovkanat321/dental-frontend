@@ -1,19 +1,21 @@
-import { useState } from 'react'
-
-import { usePatientXrays } from './api'
-import { Recorded, XrayPrompt } from './XrayPrompt'
+import { usePatientXrays, useXrayActions } from './api'
+import { Recorded } from './XrayLogged'
 import './xray.css'
 
-/** Снимок из медкарты, который заносят в журнал: дата и подпись подставятся. */
-type XrayFile = { id: number; takenOn?: string; caption?: string }
-
-/** Под рентгеном в медкарте: «В журнал рентгена», а если он уже там — его доза и «Изменить». */
-export function FileXray({ patientId, file }: { patientId: number; file: XrayFile }) {
+/**
+ * Под рентгеном в медкарте — его запись в журнале. Новые снимки попадают туда сами; под старым (задним числом сами не пишем) —
+ * «В журнал рентгена»: одно нажатие, вид угадает сервер, поправить — «Изменить».
+ */
+export function FileXray({ patientId, fileId }: { patientId: number; fileId: number }) {
   const log = usePatientXrays(patientId)
-  const [open, setOpen] = useState(false)
+  const { file } = useXrayActions(patientId)
   if (!log.data) return null
-  const exam = log.data.exams.find((e) => e.fileIds.includes(file.id))
+  const exam = log.data.exams.find((e) => e.fileIds.includes(fileId))
   if (exam) return <Recorded patientId={patientId} exam={exam} />
-  if (open) return <XrayPrompt patientId={patientId} fileIds={[file.id]} takenOn={file.takenOn} caption={file.caption} onSkip={() => setOpen(false)} />
-  return <button type="button" className="link file-xray" onClick={() => setOpen(true)}>В журнал рентгена</button>
+  return (
+    <>
+      <button type="button" className="link file-xray" disabled={file.isPending} onClick={() => file.mutate({ fileIds: [fileId], outside: false })}>В журнал рентгена</button>
+      {file.error && <span className="error small" role="alert">{file.error.message}</span>}
+    </>
+  )
 }

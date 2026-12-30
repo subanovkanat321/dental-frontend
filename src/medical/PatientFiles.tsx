@@ -6,7 +6,7 @@ import { api, ApiError, fetchBlob, unwrap, type Schemas } from '../api/client'
 import { ActionMenu } from '../layout/ActionMenu'
 import { DateInput } from '../layout/DateInput'
 import { EmptyState } from '../layout/EmptyState'
-import { addDays, shortDate, todayIn } from '../lib/time'
+import { shortDate, todayIn } from '../lib/time'
 import { PhotoPick } from '../layout/PhotoPick'
 import { FileSend, FilesSendAll } from './FileSend'
 import { isComposite } from './composite'
@@ -14,8 +14,8 @@ import { uploadPatientPdf, uploadPatientPhoto } from './uploadPhoto'
 import { isPdfFile, isPdfView, MAX_PDF_BYTES } from './pdf'
 import { Thumb } from './Thumb'
 import { FileXray } from '../xray/FileXray'
-import { XrayPrompt } from '../xray/XrayPrompt'
-import type { PatientLog } from '../xray/api'
+import { XrayLogged } from '../xray/XrayLogged'
+import { XRAY } from '../xray/api'
 
 type FileView = Schemas['PatientFilesView']
 type Kind = NonNullable<FileView['kind']>
@@ -36,9 +36,6 @@ const KIND_HINT: Record<Kind, string> = {
 const FILE_ACCEPT = 'image/jpeg,image/png,image/webp,application/pdf,.jpg,.jpeg,.png,.webp,.pdf'
 const isImage = (f: File) => f.type.startsWith('image/') || /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name)
 const accepted = (f: File) => isImage(f) || isPdfFile(f)
-
-/** Снято на этой неделе: старые снимки в журнал сами не предлагаем. */
-const recent = (day: string) => !day || day >= addDays(todayIn(), -7)
 
 const kindName = (k?: Kind) => KINDS.find(([x]) => x === k)?.[1].replace(/^\S+ /, '')
 
@@ -70,10 +67,9 @@ export function PatientFiles({ patientId, compact = false, defaultKind = 'XRAY',
   const [takenOn, setTakenOn] = useState(day && day <= todayIn() ? day : todayIn())
   const [status, setStatus] = useState('')
   const [dragging, setDragging] = useState(false)
-  // Загрузили «Рентген» — тут же предлагаем запись в журнал. Снимали по одному с телефона — все в одном вопросе
-  const [toLog, setToLog] = useState<{ ids: number[]; takenOn: string; caption: string } | null>(null)
+  // Только что загруженный «Рентген»: сервер уже записал его в журнал — показываем, что именно
+  const [xrayIds, setXrayIds] = useState<number[]>([])
 
-  const logged = (ids: number[]) => Boolean(client.getQueryData<PatientLog>(['xray', 'patient', patientId])?.exams.some((e) => e.fileIds.includes(ids[0]!)))
   const send = async (picked: File[]) => {
     let done = 0
     const xrays: number[] = []
@@ -95,9 +91,8 @@ export function PatientFiles({ patientId, compact = false, defaultKind = 'XRAY',
       }
     }
     if (xrays.length) {
-      // Старый снимок задним числом сами не предлагаем — запись остаётся кнопкой под ним
-      setToLog((was) => (!recent(takenOn) ? null
-        : was && was.takenOn === takenOn && !logged(was.ids) ? { ...was, ids: [...was.ids, ...xrays] } : { ids: xrays, takenOn, caption: caption.trim() }))
+      setXrayIds(xrays)
+      void client.invalidateQueries({ queryKey: XRAY })
     }
     if (done === picked.length) {
       setStatus(`Загружено: ${done}`)
@@ -129,7 +124,8 @@ export function PatientFiles({ patientId, compact = false, defaultKind = 'XRAY',
 
   const remove = useMutation<unknown, ApiError, number>({
     mutationFn: (fileId) => unwrap(api.DELETE('/api/patients/{patientId}/files/{fileId}', { params: { path: { patientId, fileId } } })),
-    onSuccess: () => client.invalidateQueries({ queryKey: ['files', patientId] }),
+    // Вместе с рентгеном уходит и его запись в журнале
+    onSuccess: () => Promise.all([client.invalidateQueries({ queryKey: ['files', patientId] }), client.invalidateQueries({ queryKey: XRAY })]),
   })
   // «Показать в кабинете пациента» (V501): новый рентген сервер открывает сам, фото и документы — по галочке; снять можно всегда
   const share = useMutation<unknown, ApiError, { fileId: number; shared: boolean }>({
@@ -175,7 +171,7 @@ export function PatientFiles({ patientId, compact = false, defaultKind = 'XRAY',
               <FileHead name={f.caption ?? kindName(f.kind) ?? 'Снимок'} onDelete={f.canDelete ? () => void ask('Удалить снимок?').then((ok) => ok && remove.mutate(f.id)) : undefined}
                 what="снимок" />
               <span className="hint">{f.takenOn ? shortDate(`${f.takenOn}T12:00:00Z`) : ''}{f.createdBy ? ` · ${f.createdBy}` : ''}</span>
-              {!compact && f.kind === 'XRAY' && <FileXray patientId={patientId} file={{ id: f.id!, takenOn: f.takenOn, caption: f.caption }} />}
+              {!compact && f.kind === 'XRAY' && <FileXray patientId={patientId} fileId={f.id!} />}
               {f.postText && <PostTextCopy text={f.postText} />}
               {/* PDF — тоже: в бот файлом, по ссылке — карточка «Открыть PDF» */}
               <FileSend patientId={patientId} file={f} phone={phone} />
@@ -199,7 +195,7 @@ export function PatientFiles({ patientId, compact = false, defaultKind = 'XRAY',
           dropHint="или перетащите снимки и PDF сюда" onFiles={(picked) => void send(picked)} />
       </div>
       {status && <p role="status" className={status.startsWith('Загружено') ? 'tone-ok' : 'hint'}>{status}</p>}
-      {toLog && <XrayPrompt key={toLog.ids[0]} patientId={patientId} fileIds={toLog.ids} takenOn={toLog.takenOn} caption={toLog.caption} onSkip={() => setToLog(null)} />}
+      {xrayIds.length > 0 && <XrayLogged key={xrayIds[0]} patientId={patientId} fileIds={xrayIds} />}
       {remove.error && <p className="error">{remove.error.message}</p>}
       {share.error && <p className="error" role="alert">{share.error.message}</p>}
     </section>

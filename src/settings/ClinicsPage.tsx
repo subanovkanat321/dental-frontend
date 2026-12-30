@@ -89,7 +89,7 @@ function ClinicList({ places }: { places: Place[] }) {
         ))}
       </ul>
       {places.length > 1 && (
-        <p className="hint">В каждой клинике видны только её пациенты и записи. Перешли — приложение откроется заново в выбранной клинике.</p>
+        <p className="hint">В каждой клинике видны только её пациенты и записи. Перешли — откроется расписание выбранной клиники.</p>
       )}
       {error && <p className="error" role="alert">{error.message}</p>}
     </div>

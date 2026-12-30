@@ -8,6 +8,7 @@ import { formatPhone, todayIn } from '../../lib/time'
 import { whatsappUrl } from '../../lib/texts'
 import type { LinkLang } from '../linkPage'
 import { patchJson, sendSite } from '../web'
+import { aboutTabs, isAbout } from './labAbout'
 import { appText } from './labAppTexts'
 import { LabOrb } from './LabAskButton'
 import { LabBell } from './LabBell'
@@ -61,7 +62,8 @@ const LabPagePreview = lazy(() => import('./LabPagePreview').then((m) => ({ defa
 
 /**
  * Кабинет лаборатории — приложение, а не страница (владелец, 2026-12-26: «у лаборатории должен быть сайт как у клиник»): меню
- * слева на компьютере и снизу на телефоне, «Сегодня», «Заказы» списком, доской и по неделе, клиники, техники, деньги, настройки.
+ * слева на компьютере и снизу на телефоне — в том же порядке, что у клиник: «Сегодня», «Заказы», «Клиники», «Касса», «Склад»,
+ * «О лаборатории» (сайт, персонал, прайс), внизу — «Помощь» и «Я».
  * Разделы — адресами «#/…» (labRoute), данные — одним снимком (useLabSession): экраны считают из него сами.
  */
 export function LabApp({ lang, onLang, data, offline, load, patch, onLogout }: {
@@ -150,37 +152,42 @@ export function LabApp({ lang, onLang, data, offline, load, patch, onLogout }: {
   })
   const late = works.filter((w) => making(w) && whenOf(w.dueOn, today) === 'late').length
   const fresh = data.mine?.tasks.filter((t) => t.live && t.status === 'NEW' && !t.waiting).length ?? 0
+  const proposed = data.techs.reduce((n, t) => n + t.proposed, 0)
   const items: NavItem[] = [
     ...(lab ? [
       { page: 'home', tone: 'home', label: tr('home') },
       { page: 'orders', tone: 'orders', label: tr('orders'), badge: late, bad: true },
-      { page: 'clinics', tone: 'clinics', label: tr('clinics') },
-      { page: 'team', tone: 'team', label: tr('team'), badge: data.techs.reduce((n, t) => n + t.proposed, 0) },
-      ...(can.money ? [{ page: 'money', tone: 'money', label: tr('money') }] as const : []),
-      { page: 'stock', tone: 'stock', label: stockText(lang)('title'), badge: data.own.stockLow ?? 0 },
-      ...(can.money && can.setup ? [{ page: 'prices', tone: 'prices', label: tr('prices') }] as const : []),
-      ...(can.setup ? [{ page: 'page', tone: 'page', label: tr('myPage') }] as const : []),
     ] as const : []),
     ...(data.cabinet.technician ? [{ page: 'mine', tone: 'mine', label: tr('mine'), short: tr('mineShort'), badge: fresh }] as const : []),
+    ...(lab ? [
+      { page: 'clinics', tone: 'clinics', label: tr('clinics') },
+      ...(can.money ? [{ page: 'money', tone: 'money', label: tr('money') }] as const : []),
+    ] as const : []),
     ...(data.cabinet.technician || data.cabinet.paid ? [{ page: 'earned', tone: 'money', label: tr('earned'), short: tr('earnedShort') }] as const : []),
-    { page: 'tools', tone: 'stock', label: toolText(lang)('title') },
+    ...(lab ? [{ page: 'stock', tone: 'stock', label: stockText(lang)('title'), badge: data.own.stockLow ?? 0 }] as const : []),
+    { page: 'tools', tone: 'prices', label: toolText(lang)('title') },
+    ...(lab ? [{ page: 'about', tone: 'page', label: tr('aboutLab'), badge: proposed }] as const : []),
     { page: 'community', tone: 'team', label: communityText(lang)('title'), badge: channels.reduce((n, c) => n + c.unread, 0) },
-    { page: 'help', tone: 'home', label: moreText(lang)('help') },
-    { page: 'settings', tone: 'settings', label: tr('settings') },
+    { page: 'help', tone: 'mine', label: moreText(lang)('help'), foot: true },
+    { page: 'settings', tone: 'settings', label: tr('settings'), foot: true },
   ]
   // Кто вошёл: у лаборатории — её название, у техника — он сам и где работает
   const tech = !lab && data.cabinet.technician ? data.mine : null
   const name = tech?.name ?? data.own.labName ?? data.cabinet.clinics[0]?.board.labName ?? tr('title')
   const about = tech?.labs.join(', ') || formatPhone(data.cabinet.labPhone)
   // Номер подтверждён, а работы ещё нет ни своей, ни чужой: всё равно показываем кабинет лаборатории с первыми шагами
-  const closed = lab && (route.page === 'reports' ? !can.money : (['money', 'prices', 'page', 'earned'] as const).some((p) => p === route.page) && !items.some((i) => i.page === route.page))
-  const page = closed ? 'home' : !lab && (route.page === 'home' || !items.some((i) => i.page === route.page) && route.page !== 'more' && route.page !== 'bell' && !(route.page === 'orders' && route.kind)) ? data.cabinet.technician ? 'mine' : 'home' : route.page
+  const inMenu = items.some((i) => i.page === route.page)
+  const tabs = aboutTabs(can)
+  const closed = lab && (route.page === 'reports' ? !can.money : isAbout(route.page) ? !tabs.includes(route.page) : (route.page === 'money' || route.page === 'earned') && !inMenu)
+  const page = closed ? 'home' : !lab && (route.page === 'home' || !inMenu && route.page !== 'more' && route.page !== 'bell' && !(route.page === 'orders' && route.kind)) ? data.cabinet.technician ? 'mine' : 'home'
+    // «О лаборатории» — сразу вкладка: просят согласовать цену — «Персонал», иначе первая
+    : route.page === 'about' ? proposed > 0 ? 'team' : tabs[0]! : route.page
   if (lab && page === 'page' && route.kind === 'preview') {
     return <LabContext.Provider value={value}><Suspense fallback={<Loading className="site-message" />}><LabPagePreview /></Suspense></LabContext.Provider>
   }
   if (lab && page === 'wall') return <LabContext.Provider value={value}><LabWall offline={offline} /></LabContext.Provider>
-  // Внутренние страницы «Денег» — без своего пункта меню
-  const at = page === 'reports' ? 'money' : page
+  // Внутренние страницы раздела — без своего пункта меню
+  const at = page === 'reports' ? 'money' : isAbout(page) ? 'about' : page
   return (
     <LabContext.Provider value={value}>
       <div className="lab-app">
@@ -190,7 +197,7 @@ export function LabApp({ lang, onLang, data, offline, load, patch, onLogout }: {
           {!support && (page === 'home' || page === 'mine' && route.id == null) && <LabInstallNote />}
           <Screen key={`${page}/${route.kind ?? ''}/${route.id ?? ''}/${route.number ?? ''}${route.edit ? '/edit' : route.blank ? '/blank' : route.prices ? '/prices' : ''}`} route={{ ...route, page }} items={items} name={name} about={about} onLogout={logout} onLang={onLang} />
         </main>
-        <LabTabs items={items} page={at} badge={data.techs.reduce((n, t) => n + t.proposed, 0) > 0} />
+        <LabTabs items={items} page={at} badge={proposed > 0} />
         {toast && (
           <div className={toast.bad ? 'lab-toast is-bad' : 'lab-toast'} role={toast.bad ? 'alert' : 'status'}>
             <span>{toast.text}</span>
@@ -226,10 +233,10 @@ function Screen({ route, items, name, about, onLogout, onLang }: { route: LabRou
     case 'page': return <LabMyPage />
     case 'mine': return route.id == null ? <LabTasks /> : <LabTaskPage id={route.id} />
     case 'earned': return <LabEarned />
-    case 'settings': return <LabSettings install={route.query.has('install')} onLogout={onLogout} onLang={onLang} />
+    case 'settings': return <LabSettings name={name} install={route.query.has('install')} onLogout={onLogout} onLang={onLang} />
     case 'community': return <LabCommunity id={route.id} />
     case 'bell': return <LabBell />
-    case 'help': return <LabHelp />
+    case 'help': return <LabHelp id={route.id} />
     case 'more': return <LabMore items={items} name={name} about={about} />
     default: return <LabHome />
   }

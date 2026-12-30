@@ -5,6 +5,7 @@ import { SomInput } from '../../layout/SomInput'
 import { sendSite } from '../web'
 import { useKept, useLab } from './labContext'
 import type { Own } from './labData'
+import { LabAboutPage } from './LabAboutPage'
 import { LabIcon } from './LabIcon'
 import { moneyText, pdfHref } from './labMoneyTexts'
 import { orthoWorks } from './labOrtho'
@@ -14,7 +15,7 @@ import { chainText, type Stage } from './labStages'
 import { stagesCount, stageText } from './labStageTexts'
 import { priceHref } from './labRoute'
 import { LabSaveBar } from './LabSaveBar'
-import { LabEmpty, LabPage } from './LabUi'
+import { LabEmpty } from './LabUi'
 import type { Per } from './labUnits'
 
 /** Больше сервер не примет (LabPrices.MAX). */
@@ -116,7 +117,7 @@ export function LabPrices() {
     )
   }
   return (
-    <LabPage title={tr('prices')} sub={t('pricesSub')}
+    <LabAboutPage at="prices" sub={t('pricesSub')}
       actions={data.own.prices.length > 0 && <a className="btn" href={pdfHref(lang)} target="_blank" rel="noopener noreferrer"><LabIcon name="orders" size={18} />{moneyText(lang)('pdf')}</a>}>
       <form className="lab-prices" onSubmit={(e) => void save(e)} onKeyDown={enter} noValidate>
         {rows.length === 0 ? (
@@ -154,6 +155,6 @@ export function LabPrices() {
         {problem && problem.id === undefined && <p className="error" role="alert">{problem.text}</p>}
         {changed && <LabSaveBar busy={busy} onUndo={() => update(undefined)} />}
       </form>
-    </LabPage>
+    </LabAboutPage>
   )
 }

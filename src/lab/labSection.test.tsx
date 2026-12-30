@@ -78,11 +78,8 @@ function show(ui: React.ReactElement) {
 const visit = appointment(10, 1, '09:00', 'Бакыт Тестов', { status: 'DONE' })
 const section = (props: Partial<React.ComponentProps<typeof LabSection>> = {}) =>
   show(<LabSection me={me} patient={visit.patient} appointment={visit} doctorId={1} money {...props} />)
-const open = async () => {
-  const fold = await screen.findByRole('region', { name: 'Лаборатория' })
-  await userEvent.click(within(fold).getByRole('button', { name: /^Лаборатория/ }))
-  return fold
-}
+/** Блок открыт сразу — раскрывать не нужно */
+const open = () => screen.findByRole('region', { name: 'Лаборатория' })
 const pressed = (name: string) => within(screen.getByRole('group', { name })).getAllByRole('button', { pressed: true }).map((b) => b.textContent)
 
 beforeEach(() => localStorage.clear())
@@ -92,7 +89,7 @@ test('«＋ Заказ в лабораторию»: только главное,
   const calls = backend({ recent: [6] })
   section()
   const fold = await open()
-  await waitForSlow(() => expect(fold).toHaveTextContent('Лабораториянет'))
+  expect(within(fold).queryByRole('button', { name: /^Лаборатория/ })).toBeNull()
   await userEvent.click(within(fold).getByRole('button', { name: '＋ Заказ в лабораторию' }))
   const dialog = await screen.findByRole('dialog', { name: 'Заказ в лабораторию' })
   // Последняя лаборатория врача — выбрана; можно и не указывать, и завести новую

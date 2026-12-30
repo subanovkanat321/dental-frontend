@@ -69,6 +69,15 @@
 .atlas-stage { position: relative; min-height: 0; overflow: hidden; }
 .atlas-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
 .atlas-canvas:active { cursor: grabbing; }
+/* Телефон 320: пять значков не оставляют места теме — двигают двумя пальцами */
+@media (max-width: 359px) { .atlas .atlas-move { display: none; } }
+.atlas-canvas.moving { cursor: move; }
+/* Включили «Двигать» — что делать и как вернуться к вращению; нажатиям не мешает, через пять секунд гаснет — не закрывать челюсть */
+.atlas-move-hint { position: absolute; left: 50%; bottom: 10px; -webkit-transform: translateX(-50%); transform: translateX(-50%); z-index: 2; margin: 0; padding: 6px 14px; max-width: calc(100% - 24px);
+  border-radius: 999px; background: var(--a-accent); color: var(--a-accent-ink); font-size: .9rem; line-height: 1.35; text-align: center; pointer-events: none;
+  -webkit-animation: atlas-move-hint 5s ease-in forwards; animation: atlas-move-hint 5s ease-in forwards; }
+@-webkit-keyframes atlas-move-hint { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes atlas-move-hint { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
 .atlas-labels { position: absolute; inset: 0; pointer-events: none; }
 
 /* Номер части — кружок как в анатомическом атласе: белый с тёмной цифрой, выбранный — бирюзовый */
@@ -180,7 +189,8 @@
 .atlas-fdi-half { display: flex; }
 .atlas-fdi-half.mid { margin-left: 6px; padding-left: 6px; border-left: 1px solid rgba(15, 42, 48, .25); }
 /* Настоящие зубы: ряд смыкается, как во рту, — номер у корней, коронки обеих челюстей навстречу друг другу */
-.atlas-fdi button { --fdi-img: 92px; --fdi-cut: 86px; display: flex; flex-direction: column; align-items: center; gap: 2px; width: 48px; padding: 3px 0; border: 1px solid transparent; border-radius: 10px; background: transparent; font-weight: 600; }
+/* Ряд невысокий: главное — челюсть над ним (владелец, 2026-12-30: «нижние зубы сделай меньше») */
+.atlas-fdi button { --fdi-img: 50px; --fdi-cut: 47px; display: flex; flex-direction: column; align-items: center; gap: 1px; width: 38px; padding: 2px 0; border: 1px solid transparent; border-radius: 10px; background: transparent; font-weight: 600; }
 .atlas-fdi .upper button { flex-direction: column-reverse; }
 .atlas-fdi-tooth { position: relative; width: 100%; height: var(--fdi-cut); overflow: hidden; }
 .atlas-fdi-tooth img { position: absolute; left: 50%; height: var(--fdi-img); width: auto; max-width: none; -webkit-transform: translateX(-50%); transform: translateX(-50%); pointer-events: none; }

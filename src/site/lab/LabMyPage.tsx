@@ -12,11 +12,12 @@ import { whatsappUrl } from '../../lib/texts'
 import { formatPhone, somText } from '../../lib/time'
 import { sendSite, type SiteProblem } from '../web'
 import { useKept, useLab } from './labContext'
+import { LabAboutPage } from './LabAboutPage'
 import { LabIcon } from './LabIcon'
 import { pageText } from './labPageTexts'
 import { LabPhotos } from './LabPhotos'
 import { LabSaveBar } from './LabSaveBar'
-import { LabCard, LabEmpty, LabPage } from './LabUi'
+import { LabCard, LabEmpty } from './LabUi'
 import { useMyPage, type MyPage, type PageDraft } from './useMyPage'
 
 const FIELDS = ['name', 'city', 'address', 'hours', 'about', 'instagram'] as const
@@ -37,7 +38,7 @@ export function LabMyPage() {
   const [draft, setDraft] = useKept<Form>('page')
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<SiteProblem | null>(null)
-  if (!mine) return <LabPage title={tr('myPage')} sub={t('pageSub')}>{failed ? <LabEmpty icon="page" title={t('pageFailed')}><button type="button" className="btn" onClick={() => void load()}>{tr('retry')}</button></LabEmpty> : <p className="hint">{tr('loading')}</p>}</LabPage>
+  if (!mine) return <LabAboutPage at="page" sub={t('pageSub')}>{failed ? <LabEmpty icon="page" title={t('pageFailed')}><button type="button" className="btn" onClick={() => void load()}>{tr('retry')}</button></LabEmpty> : <p className="hint">{tr('loading')}</p>}</LabAboutPage>
 
   // Страницу ещё не сохраняли — часы и рассказ о себе уже вписаны: поправить быстрее, чем начинать с пустого
   const fresh = !mine.code && draft === undefined
@@ -89,7 +90,7 @@ export function LabMyPage() {
   )
   const { prices } = data.own
   return (
-    <LabPage title={tr('myPage')} sub={t('pageSub')}>
+    <LabAboutPage at="page" sub={t('pageSub')}>
       <State mine={mine} form={form} prices={prices.length} busy={busy} onPublish={(on) => void publish(on)} />
       <div className="lab-cols is-even">
         <div className="lab-col">
@@ -128,7 +129,7 @@ export function LabMyPage() {
           </LabCard>
         </div>
       </div>
-    </LabPage>
+    </LabAboutPage>
   )
 }
 

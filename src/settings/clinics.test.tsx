@@ -89,6 +89,36 @@ test('переход в другую клинику — запрос и загр
   expect(reload).toHaveBeenCalledOnce()
 })
 
+test('после перехода открыт тот же раздел с начала, а не карточка прежней клиники; из «Моих клиник» — расписание', async () => {
+  server.use(http.put('*/api/me/clinics/current', () => new HttpResponse(null, { status: 204 })))
+  window.location.hash = '/patients/all/25'
+  await switchClinic(7, vi.fn())
+  expect(window.location.hash).toBe('#/patients')
+  window.location.hash = '/me/clinics'
+  await switchClinic(7, vi.fn())
+  expect(window.location.hash).toBe('#/schedule')
+})
+
+test('над рабочими разделами видно, в какой клинике человек; нажал — выбрал другую', async () => {
+  const chosen: unknown[] = []
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me)),
+    http.get('*/api/me/clinics', () => HttpResponse.json(TWO)),
+    // Ошибка — чтобы тест не перезагружал страницу
+    http.put('*/api/me/clinics/current', async ({ request }) => {
+      chosen.push(await request.json())
+      return HttpResponse.json({ title: 'Нельзя', status: 409, detail: 'Клиника закрыта' }, { status: 409 })
+    }),
+  )
+  window.location.hash = '/patients'
+  renderApp()
+  await userEvent.click(await screen.findByRole('button', { name: 'Вы в клинике «Улыбка» — сменить' }))
+  const menu = await screen.findByRole('dialog', { name: 'Сменить клинику' })
+  await userEvent.click(within(menu).getByRole('button', { name: /Дент Плюс/ }))
+  expect(chosen).toEqual([{ clinicId: 7 }])
+  expect(await within(menu).findByRole('alert')).toHaveTextContent('Клиника закрыта')
+})
+
 const manage = (...clinics: [number, string, boolean][]): Schemas['ClinicBranchesView'] =>
   ({ canOpen: true, clinics: clinics.map(([clinicId, clinicName, branch]) => ({ clinicId, clinicName, branch })) })
 

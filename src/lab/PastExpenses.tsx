@@ -11,6 +11,9 @@ import { LabOrderDialog } from './LabOrderDialog'
 import { dayText } from './text'
 import { useNotTechnician } from './useNotTechnician'
 
+/** Блок открыт всегда — длинный список прежних расходов карточку не растягивает. */
+const SHOWN = 2
+
 /**
  * Расходы за пациента, записанные до того, как цена стала частью заказа (2026-12-28): под его заказами в карточке приёма и пациента.
  * У расхода на техника — «Сделать заказом», прочие статьи — только строкой: правят их в «Кассе». Таких нет — нет и блока.
@@ -26,6 +29,7 @@ export function PastExpenses({ me, patient, doctorId, orders, canOrder }: {
   const spent = usePatientExpenses(patient.id)
   const notTech = useNotTechnician()
   const [making, setMaking] = useState<Expense | null>(null)
+  const [all, setAll] = useState(false)
   if (!orders || !spent.data) return null
   const linked = new Set(orders.map((o) => o.expenseId))
   const loose = withoutWork(spent.data, orders)
@@ -35,7 +39,7 @@ export function PastExpenses({ me, patient, doctorId, orders, canOrder }: {
     <div className="tech-loose">
       <p className="hint small">Расходы, записанные раньше. Исправить — в «Кассе».</p>
       <ul className="lab-lines" aria-label="Расходы, записанные раньше">
-        {before.map((x) => (
+        {(all ? before : before.slice(0, SHOWN)).map((x) => (
           <li key={x.id}>
             {canOrder && loose.includes(x) ? <ExpenseLine expense={x} busy={notTech.busy} onWork={() => setMaking(x)} onNot={() => notTech.mark(x)} /> : (
               <span className="lab-line-what">
@@ -46,6 +50,7 @@ export function PastExpenses({ me, patient, doctorId, orders, canOrder }: {
           </li>
         ))}
       </ul>
+      {before.length > SHOWN && !all && <button type="button" className="link tech-more" onClick={() => setAll(true)}>Показать все: {before.length}</button>}
       {notTech.notice}
       {making && <LabOrderDialog me={me} preset={orderFrom(making, patient, doctorId)} onClose={() => setMaking(null)} />}
     </div>

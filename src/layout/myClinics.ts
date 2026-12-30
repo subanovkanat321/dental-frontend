@@ -20,11 +20,19 @@ export function useMyClinics(me: Me) {
   })
 }
 
+/** Рабочие разделы: у каждой клиники свои — над ними и видно, в какой клинике человек (ClinicHere). */
+const WORK_PAGES = ['schedule', 'patients', 'cash', 'stock', 'lab']
+
+export const isWorkPage = (page: string) => WORK_PAGES.includes(page)
+
 /**
  * Перейти в другую свою клинику и загрузить приложение заново: в кэше экрана не должно остаться ни одного пациента
- * прежней клиники (изоляция клиник — и на экране тоже).
+ * прежней клиники (изоляция клиник — и на экране тоже). Открываем тот же раздел с начала — карточки, открытой в прежней
+ * клинике, в новой нет, — а из «Моих клиник» и настроек — расписание.
  */
 export async function switchClinic(clinicId: number, reload: () => void = () => window.location.reload()): Promise<void> {
   await unwrap(api.PUT('/api/me/clinics/current', { body: { clinicId } }))
+  const page = window.location.hash.replace(/^#\/?/, '').split(/[/?]/)[0] ?? ''
+  window.history.replaceState(null, '', `#/${isWorkPage(page) ? page : 'schedule'}`)
   reload()
 }

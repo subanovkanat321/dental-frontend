@@ -3,21 +3,29 @@ import { createPortal } from 'react-dom'
 
 import { LabOrb } from './LabAskButton'
 import { LabBellLink } from './LabBell'
-import { useLab } from './labContext'
+import { useLab, type Rights } from './labContext'
 import { LabIcon, type LabIconName } from './LabIcon'
 import { moreText } from './labMoreTexts'
+import type { AboutTab } from './labAbout'
 import type { LabPageName } from './labRoute'
 import { useFullView } from '../../lib/fullView'
 import { LOGO } from '../../lib/logo'
 
-export type NavItem = { page: Exclude<LabPageName, 'more' | 'reports' | 'wall' | 'bell'>; tone: string; label: string; /** Короче — для узкого нижнего меню телефона. */ short?: string; badge?: number; bad?: boolean }
+export type NavItem = {
+  page: Exclude<LabPageName, 'more' | 'reports' | 'wall' | 'bell' | AboutTab>; tone: string; label: string
+  /** Короче — для узкого нижнего меню телефона. */
+  short?: string
+  badge?: number; bad?: boolean
+  /** «Помощь» и «Я» — внизу меню, как у клиник */
+  foot?: boolean
+}
 
-const HREF: Record<LabPageName, string> = { community: '#/community', bell: '#/bell', help: '#/help', home: '#/', orders: '#/orders', clinics: '#/clinics', team: '#/team', money: '#/money', reports: '#/reports', stock: '#/stock', tools: '#/tools', wall: '#/wall', prices: '#/prices', page: '#/page', mine: '#/mine', earned: '#/earned', settings: '#/settings', more: '#/more' }
+const HREF: Record<NavItem['page'], string> = { about: '#/about', community: '#/community', help: '#/help', home: '#/', orders: '#/orders', clinics: '#/clinics', money: '#/money', stock: '#/stock', tools: '#/tools', mine: '#/mine', earned: '#/earned', settings: '#/settings' }
 
-const ICON = (page: NavItem['page']): LabIconName => page === 'community' ? 'chat' : page === 'tools' ? 'scale' : page
+const ICON = (page: NavItem['page']): LabIconName => page === 'community' ? 'chat' : page === 'tools' ? 'scale' : page === 'about' ? 'lab' : page === 'settings' ? 'user' : page
 
-/** Разделы, что видны внизу на телефоне: остальные — в «Ещё». */
-export const MAIN = (lab: boolean): readonly string[] => lab ? ['home', 'orders', 'community'] : ['mine', 'earned', 'community']
+/** Разделы, что видны внизу на телефоне, — каждый день: заказы и касса, как у клиник; касса закрыта — клиники. Остальные — в «Ещё». */
+export const MAIN = (lab: boolean, can: Rights): readonly string[] => lab ? ['home', 'orders', can.money ? 'money' : 'clinics'] : ['mine', 'earned', 'community']
 
 function Badge({ item }: { item: NavItem }) {
   return item.badge ? <span className={item.bad ? 'lab-badge is-bad' : 'lab-badge'}>{item.badge > 99 ? '99+' : item.badge}</span> : null
@@ -31,7 +39,7 @@ const TYPING = 'input, textarea, select, [contenteditable], [role="textbox"], [r
  * свернуть вкладки для лаба в ноуте?») — кнопкой у названия или клавишей «[», как у клиник; выбор запоминается на этом
  * устройстве. Подписи свёрнутого меню — подсказкой справа: само меню прокручивается, поэтому подсказка — поверх страницы.
  */
-export function LabNav({ items, page, name, about, add }: { items: NavItem[]; page: LabPageName; name: string; about: string; add?: string }) {
+export function LabNav({ items, page, name, about, add }: { items: NavItem[]; page: LabPageName | 'about'; name: string; about: string; add?: string }) {
   const { tr, lang } = useLab()
   const t = moreText(lang)
   const [narrow, toggleNarrow] = useFullView('lab-menu')
@@ -73,7 +81,7 @@ export function LabNav({ items, page, name, about, add }: { items: NavItem[]; pa
       {add && <a className="btn primary" href="#/orders/new" {...tipOn(add)}><LabIcon name="plus" size={18} /><span className="lab-nav-name">{add}</span></a>}
       <nav aria-label={tr('menu')}>
         {items.map((item) => (
-          <a key={item.page} className={`lab-nav tone-${item.tone}`} href={HREF[item.page]} aria-current={item.page === page ? 'page' : undefined} onClick={hide} {...tipOn(item.label)}>
+          <a key={item.page} className={`lab-nav tone-${item.tone}${item.foot ? ' is-foot' : ''}`} href={HREF[item.page]} aria-current={item.page === page ? 'page' : undefined} onClick={hide} {...tipOn(item.label)}>
             <span className="lab-nav-ico"><LabIcon name={ICON(item.page)} size={18} /></span><span className="lab-nav-name">{item.label}</span>{' '}<Badge item={item} />
           </a>
         ))}
@@ -84,9 +92,9 @@ export function LabNav({ items, page, name, about, add }: { items: NavItem[]; pa
 }
 
 /** Нижнее меню — телефон, как у клиник: главные разделы, посередине Альтрон, остальное — в «Ещё». «＋» и колокольчик — в шапке. */
-export function LabTabs({ items, page, badge }: { items: NavItem[]; page: LabPageName; badge: boolean }) {
-  const { tr, lab } = useLab()
-  const main = MAIN(lab)
+export function LabTabs({ items, page, badge }: { items: NavItem[]; page: LabPageName | 'about'; badge: boolean }) {
+  const { tr, lab, can } = useLab()
+  const main = MAIN(lab, can)
   const shown = items.filter((i) => main.includes(i.page))
   const tab = (href: string, icon: LabIconName, label: string, on: boolean, mark?: ReactNode) => (
     <a key={href} className="lab-tab" href={href} aria-current={on ? 'page' : undefined}><span className="lab-tab-ico"><LabIcon name={icon} size={24} />{mark}</span>{' '}{label}</a>
