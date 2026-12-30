@@ -50,7 +50,8 @@ export type OrderPreset = {
   patient?: TaskPatient
   doctorId?: number
   /**
-   * Приём, из которого открыли: если он ещё впереди и не закрыт — это и есть примерка. Без статуса сервер
+   * Приём, из которого открыли: если он не сегодня, а впереди, и не закрыт — это и есть примерка (сегодня работу
+   * только отдают, готовой она к этому приёму не будет). Без статуса сервер
    * отвечал 422 «Примерка — только на запланированный приём», если приём уже отметили состоявшимся (или
    * отменили) до его времени, а в поле «Примерка» стоял прочерк — непонятно, что исправлять.
    */
@@ -109,7 +110,7 @@ export function LabOrderDialog({ me, order, preset, onClose, onSaved }: {
   const [ownDue, setDueOn] = useState<string | null>(order?.dueOn ?? null)
   const [dueAt, setDueAt] = useState(order?.dueAt?.slice(0, 5) ?? '')
   const planned = preset?.appointment?.status == null || preset.appointment.status === 'SCHEDULED' || preset.appointment.status === 'REQUESTED'
-  const futureVisit = preset?.appointment && planned && preset.appointment.startAt > new Date().toISOString() ? preset.appointment.id : undefined
+  const futureVisit = preset?.appointment && planned && dateOf(preset.appointment.startAt) > today ? preset.appointment.id : undefined
   const [fitting, setFitting] = useState<number | ''>(order?.fittingAppointmentId ?? futureVisit ?? '')
   const [ownPrice, setPrice] = useState<string | null>(order ? String(order.priceSom ?? '') : source ? String(source.amountSom) : null)
   const [payLater, setPayLater] = useState(false)

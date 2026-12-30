@@ -18,7 +18,7 @@ import { VisitPrescriptions } from './VisitPrescriptions'
 import { SourceLine } from '../patients/SourceLine'
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { useAnamnesis } from '../api/anamnesis'
-import { AnamnesisBlock, MedAlertPill } from '../medical/Anamnesis'
+import { AnamnesisBlock, AnamnesisFilled, MedAlertPill } from '../medical/Anamnesis'
 import { WarrantyHint } from '../warranty/WarrantyHint'
 import { QuickAllergy } from '../medical/QuickAllergy'
 import { useVisitLayout } from '../lib/visitLayout'
@@ -191,6 +191,8 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
   ] as const).filter((x): x is Rare => x != null)
   // «⋯ → Попросить предоплату / В лист ожидания» — форма открывается внизу карточки
   const [extra, setExtra] = useState<Rare | null>(null)
+  // «⋯ → Заказ в лабораторию» до прихода пациента
+  const [ordering, setOrdering] = useState(false)
   // Пациент уже в листе ожидания — вместо ссылки сразу строка листа (из общего кэша листа)
   const waitlist = useWaitlist(canEditDoctor(me, a.doctorId) && rare.includes('waitlist'))
   const waiting = Boolean(waitlist.data?.some((e) => e.patient?.id === a.patient.id))
@@ -522,12 +524,14 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
     </>
   )
   const patientId = a.patient.id
-  // «Лаборатория» — единственный вход к заказу (в «⋯» его нет), поэтому и до прихода пациента. Суммы — врачу и руководителю;
+  // До прихода пациента «Лаборатория» видна, только если у него есть заказ («Коронка 36 — у техника»); новый — из «⋯»
+  // (владелец, 2026-12-29: «почему до приёма выходит лаборатория отдельно?»). Суммы — врачу и руководителю;
   // регистратуре — только если заказы есть: их делает врач
   const seesExpenses = seesMoney && Boolean(me.admin || me.doctorId != null)
+  const canOrderLab = canEdit && !desk && (active || a.status === 'DONE')
   const laboratory = patientId != null && (
     <LabSection appointment={a} me={me} patient={a.patient} doctorId={a.doctorId} money={seesExpenses} 
-      canOrder={canEdit && !desk && (active || a.status === 'DONE')} />
+      canOrder={canOrderLab} quiet={!visitTools} ordering={ordering} onOrdered={() => setOrdering(false)} />
   )
   const teethReadOnly = lockedForMe(a, me) || !(seesAllMoney(me) || (a.doctorId != null && a.doctorId === me.doctorId))
   const stepSection = stepMode && (
@@ -667,6 +671,8 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
       ? { label: 'Промокод', hint: 'код из рекламы', icon: 'star' as const, group: more, onSelect: () => { setEditing('promo'); toAdding() } } : null,
     canEdit && rare.includes('deposit') && extra !== 'deposit'
       ? { label: 'Попросить предоплату', icon: 'pay' as const, group: more, onSelect: () => { setExtra('deposit'); toAdding() } } : null,
+    canOrderLab && !visitTools && patientId != null
+      ? { label: 'Заказ в лабораторию', icon: 'tooth' as const, group: more, onSelect: () => setOrdering(true) } : null,
     canEdit && rare.includes('waitlist') && !waiting && extra !== 'waitlist'
       ? { label: 'В лист ожидания', hint: 'хочет раньше', icon: 'clock' as const, group: more, onSelect: () => { setExtra('waitlist'); toAdding() } } : null,
     canEdit && a.status !== 'CANCELLED' && a.patient.id != null && !repeating
@@ -772,6 +778,10 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
         {/* «Анкеты нет · Отправить анкету» (2026-12-12, владелец): тихая строка, пока приём не подтверждён; подтвердил —
             предложение под статусом. Заполнил — строка пропадает и на следующих приёмах не появляется */}
         {anamnesisAsk && <AnamnesisOffer appointment={a} place="line" confirmed={patientConfirmed} note={anamnesisNote} onNote={setAnamnesisNote} />}
+        {/* Заполнил — видно и без важных ответов: «✓ Анкета заполнена 29 дек, пациентом · важного нет» (владелец, 2026-12-29) */}
+        {a.patient.id != null && a.status === 'SCHEDULED' && (clinical || anamnesisAsk) && (
+          <AnamnesisFilled patientId={a.patient.id} an={anamnesis.data} clinical={clinical} onOpen={onMedical ? () => onMedical(a.patient, 'anamnesis') : undefined} />
+        )}
         {/* Метки после записи (2026-11-24): «⋯ → Метки пациента» раскрывает те же чипы-переключатели, что в «Новой
             записи» (руководитель и регистратура); поставленные — словом в строке выше */}
         {canTag(me) && a.status !== 'CANCELLED' && tagging && (

@@ -164,6 +164,12 @@ export function shortDate(instant: string, withTime = false): string {
   return withTime ? `${date}, ${timeOf(instant)}` : date
 }
 
+/** Как shortDate, но год — только если он не нынешний: «29 дек», а прошлогоднее — «29 дек 2025». */
+export function briefDate(instant: string, today = todayIn()): string {
+  const date = shortDate(instant)
+  return date.endsWith(today.slice(0, 4)) ? date.slice(0, -5) : date
+}
+
 /** С понедельника этой недели или с 1-го числа месяца — до сегодня (по Бишкеку). */
 export function periodOf(kind: 'day' | 'week' | 'month', today = todayIn()): { from: string; to: string } {
   if (kind === 'day') return { from: today, to: today }

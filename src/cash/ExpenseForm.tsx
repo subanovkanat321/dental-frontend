@@ -135,7 +135,7 @@ export function ExpenseForm({ me, doctorId, patientPick, shared: sharedDefault =
           <button type="button" aria-pressed={shared} onClick={() => setShared(true)}>Общий — делится между врачами</button>
         </div>
       )}
-      <DateInput aria-label="Когда" value={form.spentOn} max={todayIn()} required onChange={(e) => setForm({ ...form, spentOn: e.target.value })} />
+      <DateInput short aria-label="Когда" value={form.spentOn} max={todayIn()} required onChange={(e) => setForm({ ...form, spentOn: e.target.value })} />
       <input type="number" aria-label="Сумма, сом" placeholder="Сумма, сом" min={1} inputMode="numeric" required value={form.amount}
         onChange={(e) => setForm({ ...form, amount: e.target.value })} />
       <CategoryPick value={form.category} other={form.other} onChange={(v) => setForm({ ...form, category: v })} onOther={(v) => setForm({ ...form, other: v })} />
@@ -229,7 +229,7 @@ export function QuickExpenseForm({ me, doctorId, day, onDone }: { me: Me; doctor
       </div>
       {what.trim() === MATERIALS && <p className="hint small expense-hint" role="note">{MATERIALS_HINT}</p>}
       <label className="field"><span>Дата</span>
-        <DateInput value={spentOn} max={todayIn()} required onChange={(e) => setSpentOn(e.target.value)} /></label>
+        <DateInput short value={spentOn} max={todayIn()} required onChange={(e) => setSpentOn(e.target.value)} /></label>
       <button type="submit" className="btn primary" disabled={add.isPending}>Записать расход</button>
       {add.error && <p className="error" role="alert">{errorText(add.error)}</p>}
     </form>

@@ -44,7 +44,7 @@ function now(orders: readonly LabOrder[]): string | null {
  * Над строкой, без раскрытия, — то, из-за чего приём может сорваться: примерка сегодня, а работа ещё не пришла (WhatsApp и звонок
  * технику), и работа, у которой примерка не записана.
  */
-export function LabSection({ me, patient, appointment: a, doctorId, money, canOrder = true }: {
+export function LabSection({ me, patient, appointment: a, doctorId, money, canOrder = true, quiet = false, ordering = false, onOrdered }: {
   me: Me
   patient: TaskPatient
   /** Приём, из карточки которого открыли: его зубы — в новую работу, его время — примерка */
@@ -54,6 +54,11 @@ export function LabSection({ me, patient, appointment: a, doctorId, money, canOr
   money: boolean
   /** Может отдать работу технику; нет — раздел виден, только если заказы есть */
   canOrder?: boolean
+  /** До прихода пациента: заказов нет — строки нет, новый заказ — из «⋯» карточки (владелец, 2026-12-29) */
+  quiet?: boolean
+  /** Новый заказ попросили снаружи («⋯ → Заказ в лабораторию») */
+  ordering?: boolean
+  onOrdered?: () => void
 }) {
   const list = useLabOrders({ patientId: patient.id }, patient.id > 0)
   const spent = usePatientExpenses(patient.id, money)
@@ -139,14 +144,15 @@ export function LabSection({ me, patient, appointment: a, doctorId, money, canOr
     </div>
   )
 
-  const hidden = !canOrder && orders.length === 0
+  const hidden = (!canOrder || (quiet && loose.length === 0)) && orders.length === 0
+  const closeNew = () => { setAdding(false); onOrdered?.() }
   return (
     <>
       {alerts}
       {save.error && <p className="error" role="alert">{save.error.message}</p>}
       {!hidden && <Fold title="Лаборатория" meta={meta} sub={sub || undefined}>{body}</Fold>}
-      {adding && (a ? <AppointmentLabOrder me={me} appointment={a} onClose={() => setAdding(false)} />
-        : <LabOrderDialog me={me} preset={{ patient: { id: patient.id, fullName: patient.fullName }, doctorId, short: true }} onClose={() => setAdding(false)} />)}
+      {(adding || ordering) && (a ? <AppointmentLabOrder me={me} appointment={a} onClose={closeNew} />
+        : <LabOrderDialog me={me} preset={{ patient: { id: patient.id, fullName: patient.fullName }, doctorId, short: true }} onClose={closeNew} />)}
       {dialogs}
     </>
   )

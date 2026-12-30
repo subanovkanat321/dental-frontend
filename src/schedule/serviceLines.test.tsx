@@ -407,7 +407,12 @@ test('повторный визит без услуги: «Продолжени�
   expect(await within(block).findByRole('button', { name: /ещё канал · 2\s000 сом/ })).toBeInTheDocument()
 
   expect(panel).toHaveTextContent('Продолжение лечения — сегодня доплаты нет')
-  await userEvent.click(within(panel).getByRole('button', { name: '✅ Отметить: 0 сом' }))
+  // Одно «без оплаты» на виду; «Бесплатно» и «Оплачено заранее» — за «Другая причина»
+  expect(within(panel).queryByRole('button', { name: 'Бесплатно' })).toBeNull()
+  await userEvent.click(within(panel).getByRole('button', { name: 'Другая причина' }))
+  expect(within(panel).getByRole('button', { name: 'Бесплатно' })).toBeInTheDocument()
+  expect(within(panel).getByRole('button', { name: 'Оплачено заранее' })).toBeInTheDocument()
+  await userEvent.click(within(panel).getByRole('button', { name: '✅ Сегодня без оплаты' }))
   await waitForSlow(() => expect(sent).toEqual([
     { continued: { lineId: 55 } },
     { pay: { amountSom: 0, method: 'CASH', chargeSom: 0, freeReason: 'PREPAID', freeComment: 'Продолжение лечения, начали 1 окт 2026' } },

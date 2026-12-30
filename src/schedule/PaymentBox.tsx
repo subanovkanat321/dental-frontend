@@ -363,6 +363,7 @@ function Unpaid({ a, onPay, primary, qr }: { a: Appointment; onPay?: () => void;
   const action = useAppointmentAction(a)
   const [prepaid, setPrepaid] = useState(false)
   const [note, setNote] = useState('')
+  const [other, setOther] = useState(false)
   const free = () => void ask('Отметить приём бесплатным? В кассу он попадёт с суммой 0 сом.', { ok: 'Бесплатно' })
     .then((ok) => ok && action.mutate({ kind: 'payment', body: { amountSom: 0, method: 'CASH', chargeSom: 0, freeReason: 'FREE' } }))
   const savePrepaid = () => void ask('Отметить приём оплаченным заранее? В кассу сегодня ничего не добавится — деньги уже учтены раньше.',
@@ -381,7 +382,7 @@ function Unpaid({ a, onPay, primary, qr }: { a: Appointment; onPay?: () => void;
     <div className="payment payment-unpaid">
       <span className="payment-unpaid-text"><span aria-hidden="true">💳</span> {started ? 'Продолжение лечения — сегодня доплаты нет' : 'Оплата не отмечена'}</span>
       {started && !prepaid && (
-        <button type="button" className={primary ? 'btn primary' : 'btn'} disabled={action.isPending} onClick={saveContinuation}>✅ Отметить: 0 сом</button>
+        <button type="button" className={primary ? 'btn primary' : 'btn'} disabled={action.isPending} onClick={saveContinuation}>✅ Сегодня без оплаты</button>
       )}
       {!prepaid && (
         <>
@@ -392,10 +393,13 @@ function Unpaid({ a, onPay, primary, qr }: { a: Appointment; onPay?: () => void;
             {onPay && <button type="button" className={primary && !started ? 'btn primary' : 'btn'} data-pay-main disabled={action.isPending} onClick={onPay}><span aria-hidden="true">💰</span> Принять оплату</button>}
             {qr}
           </div>
+          {/* Продолжение: «без оплаты» уже сказано главной кнопкой — другие причины по нажатию, а не тремя кнопками об одном */}
           <span className="payment-unpaid-links">
-            <span className="hint small">Без оплаты:</span>
-            <button type="button" className="link" disabled={action.isPending} onClick={free}>Бесплатно</button>
-            <button type="button" className="link" disabled={action.isPending} onClick={() => setPrepaid(true)}>Оплачено заранее</button>
+            {started && !other ? <button type="button" className="link" onClick={() => setOther(true)}>Другая причина</button> : <>
+              <span className="hint small">Без оплаты:</span>
+              <button type="button" className="link" disabled={action.isPending} onClick={free}>Бесплатно</button>
+              <button type="button" className="link" disabled={action.isPending} onClick={() => setPrepaid(true)}>Оплачено заранее</button>
+            </>}
           </span>
         </>
       )}

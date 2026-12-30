@@ -1,14 +1,7 @@
 import type { CSSProperties } from 'react'
 
+import { toothImage } from '../lib/toothImages'
 import type { Lang } from './content'
-
-const FILES = import.meta.glob<string>('../assets/teeth/[ul][1-8].webp', { eager: true, import: 'default' })
-
-/** Сколько пустого места в картинке за жевательным краем, доля высоты: по нему зубы встают на одну линию, как во рту. */
-const EDGE = {
-  u: [.016, .063, .035, .083, .102, .125, .139, .16],
-  l: [.076, .063, .023, .083, .104, .125, .146, .16],
-}
 
 /** Верхний ряд FDI (справа у пациента — слева на экране) и нижний — как в зубной формуле. */
 const UPPER_ROW = [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28]
@@ -33,8 +26,8 @@ export function FdiPicker({ lang, value, onPick }: { lang: Lang; value: number |
               {half.map((code) => (
                 <button key={code} type="button" className={value === code ? 'active' : undefined} aria-pressed={value === code} onClick={() => onPick(code)}>
                   <span className="atlas-fdi-tooth" aria-hidden="true">
-                    <img src={FILES[`../assets/teeth/${r ? 'l' : 'u'}${code % 10}.webp`]} alt="" draggable={false} className={h ? 'mirror' : undefined}
-                      style={{ '--edge': EDGE[r ? 'l' : 'u'][code % 10 - 1] } as CSSProperties}
+                    <img src={toothImage(code).src} alt="" draggable={false} className={h ? 'mirror' : undefined}
+                      style={{ '--edge': toothImage(code).edge } as CSSProperties}
                       onError={(e) => { e.currentTarget.hidden = true }} />
                   </span>
                   <span className="atlas-fdi-no">{code}</span>

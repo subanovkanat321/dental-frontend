@@ -53,12 +53,16 @@ test('медкарта: анкета с плашкой — отметить бо
   await user.click(within(form).getByRole('checkbox', { name: 'Диабет' }))
   await user.type(within(form).getByRole('textbox', { name: 'Заметки' }), 'боится уколов')
   await user.click(within(form).getByRole('button', { name: 'Сохранить анкету' }))
-  expect(await within(form).findByText('Анкета сохранена')).toBeInTheDocument()
+  // Сохранили — форма уступает место сводке: кто, когда, ответы «да» (здесь сервер вернул аллергию)
+  expect(await screen.findByText(/^✓ Заполнена .* · Айгерим$/)).toBeInTheDocument()
+  expect(screen.getByRole('list', { name: 'Ответы пациента' })).toHaveTextContent('Есть аллергия лидокаин')
+  expect(screen.getByText('На остальные вопросы — «нет».')).toBeInTheDocument()
+  expect(screen.queryByRole('form', { name: 'Анкета пациента' })).toBeNull()
   expect(saved).toEqual({ answers: [
     { questionId: 1, yes: true, text: 'лидокаин' },
     { questionId: 2, yes: false, text: 'боится уколов' },
     { questionId: 3, yes: true },
-  ] })
+  ], seen: {} })
 })
 
 test('карточка приёма: важное из анкеты — жёлтой пилюлей у пациента; нажать — весь список и «Анкета в медкарте ›»', async () => {
@@ -144,4 +148,62 @@ test('карточка приёма: пациент ответил в боте �
   await user.click(await within(panel).findByRole('button', { name: /Здоровье изменилось/ }))
   const form = await screen.findByRole('form', { name: 'Анкета пациента' })
   expect(within(form).getByText(/в здоровье есть изменения/)).toBeInTheDocument()
+})
+
+/** Медкарта пациента «Айгуль Т.», вкладка «Анкета»; saves — тела PUT. */
+async function openAnamnesis(view: () => Schemas['AnamnesisView'], put: (body: unknown) => Response) {
+  window.location.hash = '/patients'
+  server.use(
+    http.get('*/api/patient/me', () => HttpResponse.json(me)),
+    http.get('*/api/patients/recent', () => HttpResponse.json([{ id: 2, fullName: 'Айгуль Т.', phone: '996700333444' }])),
+    http.get('*/api/appointments/by-patient/2', () => HttpResponse.json({
+      patient: { id: 2, fullName: 'Айгуль Т.', phone: '996700333444' }, done: 1, noShow: 0, cancelled: 0, upcoming: [], past: [],
+    })),
+    http.get('*/api/appointments/debts', () => HttpResponse.json([])),
+    http.get('*/api/patients/2/teeth', () => HttpResponse.json([])),
+    http.get('*/api/patients/2/plan', () => HttpResponse.json([])),
+    http.get('*/api/patients/2/notes', () => HttpResponse.json([])),
+    http.get('*/api/patients/2/files', () => HttpResponse.json([])),
+    http.get('*/api/patients/2/anamnesis', () => HttpResponse.json(view())),
+    http.put('*/api/patients/2/anamnesis', async ({ request }) => put(await request.json())),
+  )
+  renderApp()
+  await userEvent.click(await screen.findByRole('button', { name: 'Айгуль Т.' }))
+  await openMedicalTab()
+  await medTab('Анкета')
+}
+
+const healthy: Schemas['AnamnesisView'] = {
+  items: anamnesis.items!.map((i) => ({ ...i, yes: false, text: '' })), updatedAt: '2026-11-10T05:00:00Z', updatedBy: 'пациент, дома по ссылке',
+}
+
+test('пациент ответил на всё «нет»: видно, что анкета заполнена, кем и когда, а не пустые галочки', async () => {
+  await openAnamnesis(() => healthy, () => HttpResponse.json(healthy))
+  expect(await screen.findByText(/^✓ Заполнена .* · пациент, дома по ссылке$/)).toBeInTheDocument()
+  expect(screen.getByText('На все вопросы — «нет».')).toBeInTheDocument()
+  expect(screen.queryByRole('checkbox', { name: 'Диабет' })).toBeNull()
+  expect(screen.getByRole('button', { name: 'Попросить обновить' })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Изменить' }))
+  expect(screen.getByRole('checkbox', { name: 'Диабет' })).not.toBeChecked()
+})
+
+test('пациент заполнил, пока медкарта открыта: сервер отвечает 409, его ответы появляются, отметка врача остаётся', async () => {
+  const empty: Schemas['AnamnesisView'] = { items: healthy.items }
+  const filled: Schemas['AnamnesisView'] = { ...anamnesis, updatedAt: '2026-11-11T05:00:00Z', updatedBy: 'пациент, дома по ссылке' }
+  let now = empty
+  const saves: { seen?: unknown }[] = []
+  await openAnamnesis(() => now, (body) => {
+    saves.push(body as { seen?: unknown })
+    if (saves.length > 1) return HttpResponse.json(filled)
+    now = filled
+    return HttpResponse.json({ code: 'anamnesis-changed', detail: 'Анкету только что обновили — проверьте ответы и сохраните ещё раз' }, { status: 409 })
+  })
+  await userEvent.click(await screen.findByRole('checkbox', { name: 'Диабет' }))
+  await userEvent.click(screen.getByRole('button', { name: 'Сохранить анкету' }))
+  expect(await screen.findByText(/Анкету только что обновили/)).toBeInTheDocument()
+  expect(await screen.findByDisplayValue('лидокаин')).toBeInTheDocument()
+  expect(screen.getByRole('checkbox', { name: 'Диабет' })).toBeChecked()
+  await userEvent.click(screen.getByRole('button', { name: 'Сохранить анкету' }))
+  await screen.findByText(/^✓ Заполнена/)
+  expect(saves.map((s) => s.seen)).toEqual([{}, { at: '2026-11-11T05:00:00Z' }])
 })

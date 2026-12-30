@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
 import { crowdedTemplate } from '../atlas/geometry/orthoModel'
+import { DateInput } from '../layout/DateInput'
 import { ask } from '../lib/confirm'
 import { todayIn } from '../lib/time'
 import { dateText } from './ortho'
@@ -112,7 +113,7 @@ export function OrthoPlanSection({ patientId, readOnly }: { patientId: number; r
           <form className="ortho-stage-form" aria-label="Отметить осмотр"
             onSubmit={(e) => { e.preventDefault(); mark.mutate(trays ? Math.round((tray * 100) / trays) : percent, { onSuccess: () => { setTrayPick(null); setPctPick(null) } }) }}>
             <label className="ortho-field">Дата осмотра
-              <input type="date" value={day} max={today} onChange={(e) => setDay(e.target.value)} />
+              <DateInput value={day} max={today} onChange={(e) => setDay(e.target.value)} />
             </label>
             {trays > 0 ? (
               <label className="ortho-field">Сейчас капа {tray} из {trays}

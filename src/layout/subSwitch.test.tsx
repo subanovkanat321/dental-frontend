@@ -102,7 +102,9 @@ test('телефон: строка «Пациенты · Записаны ▾» 
   expect(lit.querySelector('.hub-hint')).toHaveTextContent('У кого есть запись')
   // Две группы по смыслу — подзаголовками над своими карточками
   expect(within(hub).getAllByRole('heading', { level: 2 }).map((h) => h.textContent).slice(0, 2)).toEqual(['Списки пациентов', 'Ответить и сделать'])
-  expect(hub.querySelectorAll('.hub-rows')).toHaveLength(2)
+  // «Рентген» — журнал, а не список пациентов: своя карточка снизу
+  expect(within(hub).getByRole('heading', { level: 2, name: 'Журналы' })).toBeInTheDocument()
+  expect(hub.querySelectorAll('.hub-rows')).toHaveLength(3)
   expect(await within(hub).findByRole('link', { name: 'Вопросы: 2 без ответа — Из бота и второе мнение' })).toBeInTheDocument()
   await userEvent.click(within(hub).getByRole('link', { name: /^Лист ожидания · 3/ }))
   expect(window.location.hash).toBe('#/patients/waitlist')
@@ -127,7 +129,7 @@ test('телефон: страница раздела — по правам ро
 })
 
 // 2026-12-09: «Перезвонить» — в «Задачах», «Запросы» — в «Вопросах», «До и после» — в «Клинике»
-const ORDER = ['Все', 'Записаны', 'Позвать снова', 'Лист ожидания', 'Дни рождения', 'Без бота', 'Рентген', 'Вопросы', 'Задачи', 'Оценки']
+const ORDER = ['Все', 'Записаны', 'Позвать снова', 'Лист ожидания', 'Дни рождения', 'Без бота', 'Вопросы', 'Задачи', 'Оценки', 'Рентген']
 const CASH = ['Деньги', 'Касса дня', 'Мой заработок', 'Аналитика', 'Расходы', 'Должники', 'Сертификаты', 'Зарплата', 'Приёмы за месяц', 'Отчёт за месяц']
 
 test('телефон: нажатие на «Касса» внизу — сразу страница раздела; повторное её не закрывает; выбрали пункт — его экран', async () => {

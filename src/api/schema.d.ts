@@ -18783,8 +18783,13 @@ export interface components {
             yes?: boolean;
             text?: string;
         };
+        AnamnesisSeen: {
+            /** Format: date-time */
+            at?: string;
+        };
         MedicalRecordControllerAnswers: {
             answers?: components["schemas"]["AnamnesisAnswer"][];
+            seen?: components["schemas"]["AnamnesisSeen"];
         };
         AnamnesisItem: {
             /** Format: int64 */
@@ -27293,6 +27298,9 @@ export interface components {
             /** Format: date-time */
             sentAt?: string;
             bot: boolean;
+            /** Format: date-time */
+            filledAt?: string;
+            byPatient: boolean;
         };
         FileLinksTarget: {
             telegram: boolean;

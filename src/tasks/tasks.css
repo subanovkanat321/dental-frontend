@@ -13,6 +13,10 @@
 .patient-tasks .calm-meta { grid-column: -2; grid-row: 1; }
 .patient-tasks .calm-row:has(.calm-meta) .calm-act { grid-column: -2; grid-row: 2; }
 .patient-tasks .calm-row:has(.calm-meta):has(.calm-act) :is(.calm-main, .calm-lead) { grid-row: 1 / span 2; }
+/* Колонка карточки пациента узкая и на компьютере: врач — под задачей, а не отдельным столбцом «Те…» */
+.patient-tasks .calm-list > .calm-row.with-lead { grid-template-columns: 28px minmax(0, 1fr) auto; }
+.patient-tasks .calm-list > .calm-row.with-lead .calm-main { display: grid; grid-column: 2; }
+.patient-tasks .calm-list > .calm-row.with-lead .calm-main > .calm-sub { grid-column: auto; grid-row: auto; }
 .calm-row .calm-lead:has(.task-check) { align-self: center; padding-top: 0; }
 .task-check { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 2px solid var(--line-strong); border-radius: 50%;
   background: var(--card); color: var(--card); font: 700 .9rem/1 var(--ui); cursor: pointer; }

@@ -976,7 +976,7 @@ export function NewAppointmentPanel({ slot, me, initialPatient = null, initialCo
         ) : (
           <div className="row">
             <label className="field"><span>День</span>
-              <DateInput weekday value={date} required marks={freeDays} onMonthView={setCalMonth} min={todayIn()}
+              <DateInput weekday short value={date} required marks={freeDays} onMonthView={setCalMonth} min={todayIn()}
                 onChange={(e) => { touch('time'); setDate(e.target.value); setTime('') }} /></label>
             {durationField}
           </div>

@@ -420,7 +420,7 @@ export const server = setupServer(
   http.get('*/api/patients/:id/expenses', () => HttpResponse.json([])),
   http.get('*/api/patients/:id/anamnesis', () => HttpResponse.json({ items: [] })),
   // Нужна ли анкета (карточка приёма): по умолчанию нет — вопросов у клиники нет
-  http.get('*/api/patients/:id/home-sign/anamnesis', () => HttpResponse.json({ needed: false, old: false, bot: false } satisfies Schemas['HomeSignsAnamnesisState'])),
+  http.get('*/api/patients/:id/home-sign/anamnesis', () => HttpResponse.json({ needed: false, old: false, bot: false, byPatient: false } satisfies Schemas['HomeSignsAnamnesisState'])),
   // Согласие на публикацию фото (V139): по умолчанию его нет — «До / после» выключена
   http.get('*/api/patients/:id/files', () => HttpResponse.json([] satisfies Schemas['PatientFilesView'][])),
   // Договор с пациентом (V181): по умолчанию не подписан

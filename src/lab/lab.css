@@ -146,10 +146,19 @@
 .lab-stepper button { width: 44px; min-height: 44px; border: 0; background: var(--sunken); color: var(--text); font: inherit; font-size: 1.2rem; cursor: pointer; }
 .lab-stepper button:disabled { opacity: .4; cursor: default; }
 .lab-stepper output { display: grid; place-items: center; min-width: 44px; padding: 0 6px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.lab-formula { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 10px; }
-.lab-formula-q { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 3px; }
-.lab-tooth { min-width: 0; min-height: 36px; padding: 0; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--card); color: var(--text);
-  font: inherit; font-size: .85rem; font-variant-numeric: tabular-nums; cursor: pointer; }
+.lab-formula { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 0; }
+.lab-formula-q { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.lab-formula-q:nth-child(even) { border-left: 1px solid var(--line-strong); }
+/* Настоящие зубы, как в атласе: номер у корней, коронки навстречу; выбранный — плиткой цвета бренда */
+.lab-tooth { --tooth-h: 78px; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; min-height: 44px; padding: 3px 0; border: 1px solid transparent;
+  border-radius: 10px; background: none; color: var(--text); font: inherit; font-size: .85rem; font-variant-numeric: tabular-nums; cursor: pointer; }
+.lab-formula-q.upper .lab-tooth { flex-direction: column-reverse; }
+.lab-tooth-img { position: relative; width: 100%; height: calc(var(--tooth-h) * .92); overflow: hidden; }
+.lab-tooth-img img { position: absolute; left: 50%; top: calc(var(--tooth-h) * var(--edge) * -1); height: var(--tooth-h); width: auto; max-width: none; pointer-events: none;
+  -webkit-transform: translateX(-50%); transform: translateX(-50%); }
+.lab-tooth-img img.mirror { -webkit-transform: translateX(-50%) scaleX(-1); transform: translateX(-50%) scaleX(-1); }
+.lab-formula-q.upper .lab-tooth-img img { top: auto; bottom: calc(var(--tooth-h) * var(--edge) * -1); }
+@media (hover: hover) { .lab-tooth:hover { background: var(--sunken); } }
 .lab-tooth[aria-pressed=true] { border-color: var(--accent); background: var(--accent); color: var(--accent-text); font-weight: 600; }
 .lab-shade-row { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; padding-bottom: 2px; scrollbar-width: thin; }
 .lab-shade-row .chip { flex: none; }
@@ -171,8 +180,8 @@
   .lab-sheet.full.sheet::before { content: none; }
   .lab-dialog input:not([type=checkbox]):not([type=radio]), .lab-dialog textarea, .lab-dialog .ui-select { min-height: 44px; font-size: 16px; }
   .lab-dialog .chip { min-height: 44px; }
-  .lab-tooth { min-height: 44px; }
   .lab-formula { grid-template-columns: minmax(0, 1fr); }
+  .lab-formula-q:nth-child(even) { border-left: 0; }
   .lab-sheet-bar { margin: 0 -16px; padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); }
   .lab-bar-actions { display: grid; grid-template-columns: 1fr 1.4fr; }
   .lab-bar-actions .btn { width: 100%; min-height: 48px; }
