@@ -4,53 +4,76 @@ import { DateInput } from '../layout/DateInput'
 import { Select } from '../layout/Select'
 import { Sheet } from '../layout/Sheet'
 import { todayIn } from '../lib/time'
-import { useXrayActions, type XrayKind, type XrayPreset } from './api'
+import { usePatientXrays, useXrayActions, type NewExam, type PatientLog, type XrayExam, type XrayKind, type XrayPreset } from './api'
 import { doseInput, doseText, parseDose } from './text'
 
-/** Снимок из медкарты, который заносят в журнал: дата и подпись подставятся. */
-export type XrayFile = { id: number; takenOn?: string; caption?: string }
+/** Что уже известно о снимке: вид, день, подпись и файлы — остальное дописывают в форме. */
+export type XrayDraft = Pick<NewExam, 'kind' | 'doneOn' | 'area' | 'shots' | 'fileIds' | 'outside'>
 
 /**
- * «Записать в журнал рентгена»: вид, день, что снимали, сколько снимков и доза одного. Доза и аппарат подставляются — те, что
- * записывали для этого вида в прошлый раз, а в первый — примерная из справочника.
+ * Запись журнала рентгена формой: вид, день, что снимали, сколько снимков и доза одного. Новая — доза и аппарат подставляются:
+ * те, что клиника записывала для этого вида в прошлый раз, а в первый — примерная из справочника. С `exam` — исправить запись.
  */
-export function XraySheet({ patientId, presets, file, onClose }: { patientId: number; presets: XrayPreset[]; file?: XrayFile; onClose: () => void }) {
+export function XraySheet({ patientId, presets: given, draft, exam, onClose, onSaved }: {
+  patientId: number
+  presets?: XrayPreset[]
+  draft?: XrayDraft
+  exam?: XrayExam
+  onClose: () => void
+  onSaved?: (log: PatientLog) => void
+}) {
   const today = todayIn()
+  const log = usePatientXrays(patientId, !given)
+  const presets = given ?? log.data?.presets ?? []
   const presetOf = (k: XrayKind) => presets.find((p) => p.kind === k)
-  const [kind, setKind] = useState<XrayKind>('INTRAORAL')
-  const [doneOn, setDoneOn] = useState(file?.takenOn && file.takenOn <= today ? file.takenOn : today)
-  const [area, setArea] = useState((file?.caption ?? '').slice(0, 100))
-  const [shots, setShots] = useState('1')
-  const [dose, setDose] = useState(doseInput(presetOf('INTRAORAL')?.doseUsv))
-  const [device, setDevice] = useState(presetOf('INTRAORAL')?.device ?? '')
-  const [note, setNote] = useState('')
+  const from = exam ?? draft
+  const first = from?.kind ?? 'INTRAORAL'
+  const [kind, setKind] = useState<XrayKind>(first)
+  const [doneOn, setDoneOn] = useState(from?.doneOn ?? today)
+  const [area, setArea] = useState(from?.area ?? '')
+  const [shots, setShots] = useState(String(from?.shots ?? 1))
+  const [outside, setOutside] = useState(Boolean(from?.outside))
+  const [dose, setDose] = useState(exam ? doseInput(exam.doseUsv) : outside ? '' : doseInput(presetOf(first)?.doseUsv))
+  const [device, setDevice] = useState(exam ? exam.device : outside ? '' : presetOf(first)?.device ?? '')
+  const [note, setNote] = useState(exam?.note ?? '')
   const [local, setLocal] = useState<Record<string, string>>({})
-  const { add } = useXrayActions(patientId)
+  const { add, update } = useXrayActions(patientId)
+  const save = exam ? update : add
+  const title = exam ? 'Исправить запись журнала' : 'Записать в журнал рентгена'
 
+  /** Доза и аппарат по виду; у снимка «не у нас» — пусто: аппарат не наш, сервер возьмёт справочную дозу. */
+  const fill = (k: XrayKind, out: boolean) => {
+    setDose(out ? '' : doseInput(presetOf(k)?.doseUsv))
+    setDevice(out ? '' : presetOf(k)?.device ?? '')
+    setLocal({})
+    save.reset()
+  }
   const pickKind = (k: XrayKind) => {
     setKind(k)
-    setDose(doseInput(presetOf(k)?.doseUsv))
-    setDevice(presetOf(k)?.device ?? '')
-    setLocal({})
-    add.reset()
+    fill(k, outside)
   }
   const preset = presetOf(kind)
   const usv = parseDose(dose)
   const count = Number(shots)
-  const estimated = Boolean(preset?.estimated) && usv === preset?.doseUsv
-  const errors: Record<string, string> = { ...add.error?.fieldErrors, ...local }
+  const own = exam && exam.kind === kind && usv === exam.doseUsv
+  const byList = outside && !dose.trim() && kind !== 'OTHER'
+  const estimated = byList || (own ? exam.estimated : Boolean(preset?.estimated) && usv === preset?.doseUsv)
+  const errors: Record<string, string> = { ...save.error?.fieldErrors, ...local }
   const submit = (e: FormEvent) => {
     e.preventDefault()
     const bad: Record<string, string> = {}
-    if (usv == null) bad.doseUsv = dose.trim() ? 'Доза — числом, например 2,4' : 'Впишите дозу — она есть в паспорте или протоколе аппарата'
+    if (usv == null && !byList) bad.doseUsv = dose.trim() ? 'Доза — числом, например 2,4' : 'Впишите дозу — она есть в паспорте или протоколе аппарата'
     if (!(count >= 1 && count <= 50)) bad.shots = 'Снимков — от 1 до 50'
     setLocal(bad)
     if (Object.keys(bad).length) return
-    add.mutate({ kind, doneOn, area: area.trim(), shots: count, doseUsv: usv, device: device.trim(), note: note.trim(), fileId: file?.id }, { onSuccess: onClose })
+    const body: NewExam = { kind, doneOn, area: area.trim(), shots: count, doseUsv: usv, device: device.trim(), note: note.trim(), outside }
+    const done = { onSuccess: (data: PatientLog) => { onSaved?.(data); onClose() } }
+    if (exam) update.mutate({ xrayId: exam.id, body }, done)
+    else add.mutate({ ...body, fileIds: draft?.fileIds }, done)
   }
   const error = (key: string) => errors[key] && <p className="error">{errors[key]}</p>
   return (
-    <Sheet label="Записать в журнал рентгена" title="Записать в журнал рентгена" onClose={onClose}>
+    <Sheet label={title} title={title} onClose={onClose}>
       <form className="xray-form" onSubmit={submit}>
         <label className="field"><span>Вид снимка</span>
           <Select aria-label="Вид снимка" value={kind} onChange={(e) => pickKind(e.target.value as XrayKind)}>
@@ -78,13 +101,15 @@ export function XraySheet({ patientId, presets, file, onClose }: { patientId: nu
         <p className="hint small">{estimated
           ? 'Доза примерная, из справочника. Точная — в паспорте или протоколе вашего аппарата: впишите один раз, дальше подставится.'
           : 'В следующий раз эта доза и аппарат подставятся сами.'}</p>
+        <label className="check"><input type="checkbox" checked={outside} onChange={(e) => { setOutside(e.target.checked); fill(kind, e.target.checked) }} />
+          <span>Сделан не у нас <span className="hint small">— в дозе пациента считается, в журнал клиники не идёт</span></span></label>
         <label className="field"><span>Заметка</span>
           <input value={note} maxLength={300} placeholder="Необязательно" onChange={(e) => setNote(e.target.value)} /></label>
         {error('note')}
-        {add.error && !Object.keys(add.error.fieldErrors).length && <p className="error" role="alert">{add.error.message}</p>}
+        {save.error && !Object.keys(save.error.fieldErrors).length && <p className="error" role="alert">{save.error.message}</p>}
         <div className="confirm-actions">
           <button type="button" className="btn" onClick={onClose}>Отмена</button>
-          <button type="submit" className="btn primary" disabled={add.isPending}>Записать</button>
+          <button type="submit" className="btn primary" disabled={save.isPending}>{exam ? 'Сохранить' : 'Записать'}</button>
         </div>
       </form>
     </Sheet>

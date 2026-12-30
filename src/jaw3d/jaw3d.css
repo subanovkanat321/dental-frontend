@@ -1,5 +1,5 @@
-/* «3D-карта зубов» (Jaw3dDialog.tsx, 2026-12-17): сверху тёмная сцена атласа (фон рисует сам движок — тот же градиент
-   с виньеткой, что у атласа) во всех темах, снизу — обычная страница с карточкой выбранного зуба */
+/* «3D-карта зубов» (Jaw3dDialog.tsx, 2026-12-17): сверху сцена 3D, снизу — обычная страница с карточкой выбранного зуба.
+   Сцена светлая (data-light) у пациента и врача; тёмная осталась только у просмотра STL (LabStl.tsx) */
 
 .jaw3d { position: fixed; inset: 0; z-index: 1000; overflow-y: auto; overscroll-behavior: contain; background: var(--page); color: var(--text, #0F2A30); }
 .jaw3d { box-shadow: 0 0 0 100vmax var(--page); }
@@ -83,7 +83,7 @@
 }
 @keyframes jaw3d-in { from { opacity: 0; transform: translateY(16px); } }
 
-/* «Зубы в 3D» — светлая сцена (2026-12-29, как у Dentra): ровная челюсть с десной. Брекеты, STL и показ лечения остаются тёмными */
+/* «Зубы в 3D» — светлая сцена (2026-12-29, как у Dentra): ровная челюсть с десной. С 2026-12-30 так же — «брекеты» и «что это было» у пациента; тёмным остался просмотр STL */
 .jaw3d-stage[data-light] {
   --stage-ink: #0F2A30; --stage-soft: #4C6268; --stage-line: rgba(15, 42, 48, .12); color-scheme: light;
   background: radial-gradient(ellipse at 50% 40%, #f3fafa 0%, #e0f0f1 55%, #cde5e7 100%);
@@ -108,6 +108,6 @@
 
 /* Брекеты пациента: ползунок «начало → сейчас → после снятия» под 3D */
 .braces-slider { width: min(100%, 980px); margin: 12px auto 0; display: grid; gap: 6px; color: var(--stage-ink); }
-.braces-slider input[type=range] { width: 100%; min-height: 36px; accent-color: #37d6c8; }
+.braces-slider input[type=range] { width: 100%; min-height: 36px; accent-color: #0C8379; }
 .braces-slider-marks { display: flex; justify-content: space-between; align-items: center; font-size: .82rem; color: var(--stage-soft); }
 .braces-slider-marks button { padding: 4px 12px; border-radius: 999px; border: 1px solid currentColor; background: none; color: inherit; font: inherit; cursor: pointer; }

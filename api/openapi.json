@@ -2805,10 +2805,81 @@
         }
       }
     },
+    "/api/patients/{patientId}/xrays/{xrayId}" : {
+      "put" : {
+        "tags" : [ "xray-controller" ],
+        "operationId" : "update_13",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "xrayId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/XrayLogNewExam"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/XrayLogPatientLog"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete" : {
+        "tags" : [ "xray-controller" ],
+        "operationId" : "delete_11",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "xrayId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "No Content"
+          }
+        }
+      }
+    },
     "/api/patients/{patientId}/teeth/{number}" : {
       "put" : {
         "tags" : [ "chart-controller" ],
-        "operationId" : "update_13",
+        "operationId" : "update_14",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -2982,7 +3053,7 @@
       },
       "delete" : {
         "tags" : [ "prosthesis-controller" ],
-        "operationId" : "delete_11",
+        "operationId" : "delete_12",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -3147,7 +3218,7 @@
       },
       "delete" : {
         "tags" : [ "plan-variant-controller" ],
-        "operationId" : "delete_12",
+        "operationId" : "delete_13",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -3394,7 +3465,7 @@
       },
       "delete" : {
         "tags" : [ "plan-step-file-controller" ],
-        "operationId" : "delete_13",
+        "operationId" : "delete_14",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -4003,7 +4074,7 @@
       },
       "delete" : {
         "tags" : [ "implant-controller" ],
-        "operationId" : "delete_14",
+        "operationId" : "delete_15",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -4469,7 +4540,7 @@
     "/api/patients/{id}" : {
       "put" : {
         "tags" : [ "patient-controller" ],
-        "operationId" : "update_14",
+        "operationId" : "update_15",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -5004,7 +5075,7 @@
     "/api/patient-tags/{id}" : {
       "put" : {
         "tags" : [ "patient-tags-controller" ],
-        "operationId" : "update_15",
+        "operationId" : "update_16",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -5042,7 +5113,7 @@
       },
       "delete" : {
         "tags" : [ "patient-tags-controller" ],
-        "operationId" : "delete_15",
+        "operationId" : "delete_16",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -5072,7 +5143,7 @@
     "/api/patient-sources/{id}" : {
       "put" : {
         "tags" : [ "patient-sources-controller" ],
-        "operationId" : "update_16",
+        "operationId" : "update_17",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -5156,7 +5227,7 @@
     "/api/patient-groups/{id}" : {
       "put" : {
         "tags" : [ "segment-controller" ],
-        "operationId" : "update_17",
+        "operationId" : "update_18",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -5191,7 +5262,7 @@
       },
       "delete" : {
         "tags" : [ "segment-controller" ],
-        "operationId" : "delete_16",
+        "operationId" : "delete_17",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -5671,7 +5742,7 @@
       },
       "put" : {
         "tags" : [ "lead-controller" ],
-        "operationId" : "update_18",
+        "operationId" : "update_19",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -5706,7 +5777,7 @@
       },
       "delete" : {
         "tags" : [ "lead-controller" ],
-        "operationId" : "delete_17",
+        "operationId" : "delete_18",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -5806,7 +5877,7 @@
       },
       "put" : {
         "tags" : [ "lab-controller" ],
-        "operationId" : "update_19",
+        "operationId" : "update_20",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -5841,7 +5912,7 @@
       },
       "delete" : {
         "tags" : [ "lab-controller" ],
-        "operationId" : "delete_18",
+        "operationId" : "delete_19",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -5964,7 +6035,7 @@
     "/api/expenses/{id}" : {
       "put" : {
         "tags" : [ "expense-controller" ],
-        "operationId" : "update_20",
+        "operationId" : "update_21",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -5999,7 +6070,7 @@
       },
       "delete" : {
         "tags" : [ "expense-controller" ],
-        "operationId" : "delete_19",
+        "operationId" : "delete_20",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -6366,7 +6437,7 @@
       },
       "put" : {
         "tags" : [ "doctor-hours-controller" ],
-        "operationId" : "update_21",
+        "operationId" : "update_22",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -6619,7 +6690,7 @@
       },
       "delete" : {
         "tags" : [ "community-controller" ],
-        "operationId" : "delete_20",
+        "operationId" : "delete_21",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -6730,7 +6801,7 @@
       },
       "put" : {
         "tags" : [ "clinic-controller" ],
-        "operationId" : "update_22",
+        "operationId" : "update_23",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -7078,7 +7149,7 @@
       },
       "put" : {
         "tags" : [ "review-settings-controller" ],
-        "operationId" : "update_23",
+        "operationId" : "update_24",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -7266,7 +7337,7 @@
       },
       "put" : {
         "tags" : [ "patient-referral-controller" ],
-        "operationId" : "update_24",
+        "operationId" : "update_25",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -7338,7 +7409,7 @@
       },
       "put" : {
         "tags" : [ "clinic-profile-controller" ],
-        "operationId" : "update_25",
+        "operationId" : "update_26",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -7448,7 +7519,7 @@
       },
       "delete" : {
         "tags" : [ "clinic-photo-controller" ],
-        "operationId" : "delete_21",
+        "operationId" : "delete_22",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -7553,7 +7624,7 @@
       },
       "put" : {
         "tags" : [ "opinion-clinic-controller" ],
-        "operationId" : "update_26",
+        "operationId" : "update_27",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -7681,7 +7752,7 @@
     "/api/clinic/documents/{id}" : {
       "put" : {
         "tags" : [ "clinic-document-controller" ],
-        "operationId" : "update_27",
+        "operationId" : "update_28",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -7719,7 +7790,7 @@
       },
       "delete" : {
         "tags" : [ "clinic-document-controller" ],
-        "operationId" : "delete_22",
+        "operationId" : "delete_23",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -7969,7 +8040,7 @@
       },
       "put" : {
         "tags" : [ "auto-comeback-controller" ],
-        "operationId" : "update_28",
+        "operationId" : "update_29",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -8217,7 +8288,7 @@
       },
       "put" : {
         "tags" : [ "birthday-controller" ],
-        "operationId" : "update_29",
+        "operationId" : "update_30",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -8421,7 +8492,7 @@
     "/api/clinic/awards/{id}" : {
       "put" : {
         "tags" : [ "clinic-award-controller" ],
-        "operationId" : "update_30",
+        "operationId" : "update_31",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -8459,7 +8530,7 @@
       },
       "delete" : {
         "tags" : [ "clinic-award-controller" ],
-        "operationId" : "delete_23",
+        "operationId" : "delete_24",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -8643,7 +8714,7 @@
       },
       "delete" : {
         "tags" : [ "chair-controller" ],
-        "operationId" : "delete_24",
+        "operationId" : "delete_25",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -8728,7 +8799,7 @@
     "/api/care-memos/{id}" : {
       "put" : {
         "tags" : [ "care-memo-controller" ],
-        "operationId" : "update_31",
+        "operationId" : "update_32",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -8942,7 +9013,7 @@
     "/api/appointments/{id}/services/{lineId}" : {
       "put" : {
         "tags" : [ "appointment-lines-controller" ],
-        "operationId" : "update_32",
+        "operationId" : "update_33",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -15624,7 +15695,7 @@
       },
       "delete" : {
         "tags" : [ "lab-platform-controller" ],
-        "operationId" : "delete_25",
+        "operationId" : "delete_26",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -16630,6 +16701,51 @@
         "responses" : {
           "201" : {
             "description" : "Created",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/XrayLogPatientLog"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/patients/{patientId}/xrays/{xrayId}/files" : {
+      "post" : {
+        "tags" : [ "xray-controller" ],
+        "operationId" : "attach",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "xrayId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/XrayLogExamFiles"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
             "content" : {
               "application/json" : {
                 "schema" : {
@@ -21358,7 +21474,7 @@
       },
       "post" : {
         "tags" : [ "account-deletion-controller" ],
-        "operationId" : "delete_26",
+        "operationId" : "delete_27",
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -23673,7 +23789,7 @@
       },
       "delete" : {
         "tags" : [ "clinic-logo-controller" ],
-        "operationId" : "delete_27",
+        "operationId" : "delete_28",
         "responses" : {
           "200" : {
             "description" : "OK",
@@ -24909,7 +25025,7 @@
       },
       "delete" : {
         "tags" : [ "calendar-feed-controller" ],
-        "operationId" : "delete_28",
+        "operationId" : "delete_29",
         "responses" : {
           "204" : {
             "description" : "No Content"
@@ -27226,7 +27342,7 @@
       },
       "patch" : {
         "tags" : [ "supplier-order-controller" ],
-        "operationId" : "update_33",
+        "operationId" : "update_34",
         "parameters" : [ {
           "name" : "token",
           "in" : "path",
@@ -27286,7 +27402,7 @@
       },
       "patch" : {
         "tags" : [ "lab-link-controller" ],
-        "operationId" : "update_34",
+        "operationId" : "update_35",
         "parameters" : [ {
           "name" : "token",
           "in" : "path",
@@ -27692,7 +27808,7 @@
       },
       "patch" : {
         "tags" : [ "lab-cabinet-controller" ],
-        "operationId" : "update_35",
+        "operationId" : "update_36",
         "parameters" : [ {
           "name" : "lab",
           "in" : "path",
@@ -32491,7 +32607,7 @@
       },
       "delete" : {
         "tags" : [ "medical-record-controller" ],
-        "operationId" : "delete_29",
+        "operationId" : "delete_30",
         "parameters" : [ {
           "name" : "patientId",
           "in" : "path",
@@ -36278,7 +36394,7 @@
       },
       "delete" : {
         "tags" : [ "appointment-controller" ],
-        "operationId" : "delete_30",
+        "operationId" : "delete_31",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -38047,7 +38163,7 @@
     "/api/time-off/{id}" : {
       "delete" : {
         "tags" : [ "time-off-controller" ],
-        "operationId" : "delete_31",
+        "operationId" : "delete_32",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -38087,7 +38203,7 @@
     "/api/sterilization/{id}" : {
       "delete" : {
         "tags" : [ "sterilization-controller" ],
-        "operationId" : "delete_32",
+        "operationId" : "delete_33",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -38127,7 +38243,7 @@
     "/api/platform/clinics/{id}" : {
       "delete" : {
         "tags" : [ "platform-controller" ],
-        "operationId" : "delete_33",
+        "operationId" : "delete_34",
         "parameters" : [ {
           "name" : "id",
           "in" : "path",
@@ -38177,34 +38293,6 @@
                 }
               }
             }
-          }
-        }
-      }
-    },
-    "/api/patients/{patientId}/xrays/{xrayId}" : {
-      "delete" : {
-        "tags" : [ "xray-controller" ],
-        "operationId" : "delete_34",
-        "parameters" : [ {
-          "name" : "patientId",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "integer",
-            "format" : "int64"
-          }
-        }, {
-          "name" : "xrayId",
-          "in" : "path",
-          "required" : true,
-          "schema" : {
-            "type" : "integer",
-            "format" : "int64"
-          }
-        } ],
-        "responses" : {
-          "204" : {
-            "description" : "No Content"
           }
         }
       }
@@ -42940,6 +43028,147 @@
           }
         },
         "required" : [ "editable", "id", "shared", "steps", "title", "usesTeeth" ]
+      },
+      "XrayLogNewExam" : {
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "INTRAORAL", "PANORAMIC", "CEPH", "CBCT", "OTHER" ]
+          },
+          "doneOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "area" : {
+            "type" : "string"
+          },
+          "shots" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "doseUsv" : {
+            "type" : "number"
+          },
+          "device" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "fileIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int64"
+            }
+          },
+          "outside" : {
+            "type" : "boolean"
+          }
+        }
+      },
+      "XrayLogExam" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "INTRAORAL", "PANORAMIC", "CEPH", "CBCT", "OTHER" ]
+          },
+          "doneOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "area" : {
+            "type" : "string"
+          },
+          "shots" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "doseUsv" : {
+            "type" : "number"
+          },
+          "totalUsv" : {
+            "type" : "number"
+          },
+          "estimated" : {
+            "type" : "boolean"
+          },
+          "device" : {
+            "type" : "string"
+          },
+          "note" : {
+            "type" : "string"
+          },
+          "createdName" : {
+            "type" : "string"
+          },
+          "fileIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int64"
+            }
+          },
+          "outside" : {
+            "type" : "boolean"
+          },
+          "canEdit" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "area", "canEdit", "createdName", "device", "doneOn", "doseUsv", "estimated", "fileIds", "id", "kind", "note", "outside", "shots", "totalUsv" ]
+      },
+      "XrayLogPatientLog" : {
+        "properties" : {
+          "exams" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/XrayLogExam"
+            }
+          },
+          "yearUsv" : {
+            "type" : "number"
+          },
+          "yearShots" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "yearEstimated" : {
+            "type" : "boolean"
+          },
+          "presets" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/XrayLogPreset"
+            }
+          }
+        },
+        "required" : [ "exams", "presets", "yearEstimated", "yearShots", "yearUsv" ]
+      },
+      "XrayLogPreset" : {
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "INTRAORAL", "PANORAMIC", "CEPH", "CBCT", "OTHER" ]
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "doseUsv" : {
+            "type" : "number"
+          },
+          "estimated" : {
+            "type" : "boolean"
+          },
+          "device" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "device", "estimated", "kind", "title" ]
       },
       "ChartControllerUpdate" : {
         "properties" : {
@@ -53567,134 +53796,16 @@
         },
         "required" : [ "solo" ]
       },
-      "XrayLogNewExam" : {
+      "XrayLogExamFiles" : {
         "properties" : {
-          "kind" : {
-            "type" : "string",
-            "enum" : [ "INTRAORAL", "PANORAMIC", "CEPH", "CBCT", "OTHER" ]
-          },
-          "doneOn" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "area" : {
-            "type" : "string"
-          },
-          "shots" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "doseUsv" : {
-            "type" : "number"
-          },
-          "device" : {
-            "type" : "string"
-          },
-          "note" : {
-            "type" : "string"
-          },
-          "fileId" : {
-            "type" : "integer",
-            "format" : "int64"
+          "fileIds" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int64"
+            }
           }
         }
-      },
-      "XrayLogExam" : {
-        "properties" : {
-          "id" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "kind" : {
-            "type" : "string",
-            "enum" : [ "INTRAORAL", "PANORAMIC", "CEPH", "CBCT", "OTHER" ]
-          },
-          "doneOn" : {
-            "type" : "string",
-            "format" : "date"
-          },
-          "area" : {
-            "type" : "string"
-          },
-          "shots" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "doseUsv" : {
-            "type" : "number"
-          },
-          "totalUsv" : {
-            "type" : "number"
-          },
-          "estimated" : {
-            "type" : "boolean"
-          },
-          "device" : {
-            "type" : "string"
-          },
-          "note" : {
-            "type" : "string"
-          },
-          "createdName" : {
-            "type" : "string"
-          },
-          "fileId" : {
-            "type" : "integer",
-            "format" : "int64"
-          },
-          "canDelete" : {
-            "type" : "boolean"
-          }
-        },
-        "required" : [ "area", "canDelete", "createdName", "device", "doneOn", "doseUsv", "estimated", "id", "kind", "note", "shots", "totalUsv" ]
-      },
-      "XrayLogPatientLog" : {
-        "properties" : {
-          "exams" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/XrayLogExam"
-            }
-          },
-          "yearUsv" : {
-            "type" : "number"
-          },
-          "yearShots" : {
-            "type" : "integer",
-            "format" : "int32"
-          },
-          "yearEstimated" : {
-            "type" : "boolean"
-          },
-          "presets" : {
-            "type" : "array",
-            "items" : {
-              "$ref" : "#/components/schemas/XrayLogPreset"
-            }
-          }
-        },
-        "required" : [ "exams", "presets", "yearEstimated", "yearShots", "yearUsv" ]
-      },
-      "XrayLogPreset" : {
-        "properties" : {
-          "kind" : {
-            "type" : "string",
-            "enum" : [ "INTRAORAL", "PANORAMIC", "CEPH", "CBCT", "OTHER" ]
-          },
-          "title" : {
-            "type" : "string"
-          },
-          "doseUsv" : {
-            "type" : "number"
-          },
-          "estimated" : {
-            "type" : "boolean"
-          },
-          "device" : {
-            "type" : "string"
-          }
-        },
-        "required" : [ "device", "estimated", "kind", "title" ]
       },
       "WarrantyControllerVoidRequest" : {
         "properties" : {

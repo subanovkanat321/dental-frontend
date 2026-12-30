@@ -48,7 +48,7 @@ export function BracesDialog({ progress, active, t, lang, onClose }: {
   const posesByNumber = Object.fromEntries(Object.entries(poses).map(([k, v]) => [Number(k), v])) as Partial<Record<number, ToothPose>>
   return createPortal(
     <div ref={dialog} className="jaw3d" role="dialog" aria-modal="true" aria-label={t(trays ? 'alignerViewTitle' : 'bracesViewTitle')}>
-      <div className="jaw3d-stage">
+      <div className="jaw3d-stage" data-light="">
         <div className="jaw3d-bar">
           <div>
             <h2>{t(trays ? 'alignerViewTitle' : 'bracesViewTitle')}</h2>

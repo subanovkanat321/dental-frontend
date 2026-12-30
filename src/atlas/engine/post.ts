@@ -3,7 +3,6 @@ import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 
 /**
  * «Студийная» картинка атласа (2026-12-16, владелец: «у diagnocat 3D супер-пупер, у нас простой»): обработка кадра после
@@ -11,8 +10,8 @@ import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPa
  *
  * - GTAO (ambient occlusion по экрану) — мягкая темнота в щелях: между зубами, у шейки в десне, в фиссурах. Даёт объём,
  *   который не дают обычные тени от лампы.
- * - Bloom — лёгкое свечение только самых ярких бликов (влажная эмаль, металл импланта): «дорогой» глянец.
- * - Фон — в самой сцене (градиент с виньеткой, как был в CSS): bloom и AO затирают прозрачность холста.
+ * - Фон — прозрачный: светлый градиент рисует страница (CSS), холст кладётся поверх. Свечения бликов (bloom) нет с
+ *   2026-12-30: на светлом фоне его не видно, а прозрачность холста оно портит.
  * - MSAA 4× у буфера — края как у обычного рендера со сглаживанием; OutputPass — та же тональная кривая.
  *
  * Слабое устройство — без обработки (обычный рендер); тормозит — engine выключает её первой ({@link Post.off}).
@@ -28,17 +27,15 @@ export interface Post {
 
 export function createPost(
   renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera,
-  { enabled, transparent }: { enabled: boolean; transparent: boolean },
+  { enabled }: { enabled: boolean },
 ): Post {
-  const background = transparent ? null : backgroundTexture()
-  scene.background = background
   if (!enabled) {
     return {
       render: () => renderer.render(scene, camera),
       setSize: () => {},
       off: () => {},
       on: false,
-      dispose: () => background?.dispose(),
+      dispose: () => {},
     }
   }
   const target = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 })
@@ -52,23 +49,18 @@ export function createPost(
   // Десна и кость — двусторонние: без этого AO «видит» корни сквозь их обратные грани (тёмные полосы на десне)
   ao.normalMaterial.side = THREE.DoubleSide
   composer.addPass(ao)
-  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.12, 0.3, 0.97)
-  // Свечение складывается и в прозрачность — на прозрачном холсте вокруг модели был бы «туман»
-  bloom.enabled = !transparent
-  composer.addPass(bloom)
   composer.addPass(new OutputPass())
   let on = true
   let frames = 0
-  // Прозрачный холст (сайт) и полупрозрачное в кадре: буфер обработки складывает их неверно — зубы выходили серыми или
+  // Прозрачный холст и полупрозрачное в кадре: буфер обработки складывает их неверно — зубы выходили серыми или
   // пересвеченными, по-разному на разных компьютерах. Такой кадр рисуем напрямую
   let direct = false
   return {
     render() {
       // Полупрозрачное в кадре (десна челюсти, «насквозь») — AO рисует его как сплошное, и сквозь него
-      // проступают тёмные контуры корней. Там — без AO; проверка раз в 20 кадров (обход сцены дешёвый, но не бесплатный)
+      // проступают тёмные контуры корней. Там — без обработки; проверка раз в 20 кадров (обход сцены дешёвый, но не бесплатный)
       if (on && frames++ % 20 === 0) {
-        ao.enabled = !hasSeeThrough(scene)
-        direct = transparent && !ao.enabled
+        direct = hasSeeThrough(scene)
       }
       if (on && !direct) composer.render()
       else renderer.render(scene, camera)
@@ -85,31 +77,10 @@ export function createPost(
     },
     dispose() {
       ao.dispose()
-      bloom.dispose()
       composer.dispose()
       target.dispose()
-      background?.dispose()
     },
   }
-}
-
-/** Фон сцены: тот же тёмный градиент с виньеткой, что был у холста в CSS (atlas.css, `.atlas`). */
-function backgroundTexture(): THREE.Texture {
-  const canvas = document.createElement('canvas')
-  canvas.width = 512
-  canvas.height = 512
-  const ctx = canvas.getContext('2d')
-  if (ctx) {
-    const g = ctx.createRadialGradient(256, 215, 0, 256, 215, 400)
-    g.addColorStop(0, '#36465a')
-    g.addColorStop(0.45, '#1f2a37')
-    g.addColorStop(1, '#0b1016')
-    ctx.fillStyle = g
-    ctx.fillRect(0, 0, 512, 512)
-  }
-  const texture = new THREE.CanvasTexture(canvas)
-  texture.colorSpace = THREE.SRGBColorSpace
-  return texture
 }
 
 function hasSeeThrough(scene: THREE.Scene): boolean {

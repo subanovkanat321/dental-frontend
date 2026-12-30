@@ -7,7 +7,7 @@ import { realTooth, type RealMesh } from '../geometry/realJaw'
 import type { Materials } from './materials'
 import { createLigatures } from './ligatures'
 import { createPlayer, progressOf, type Player } from './player'
-import { cropBy, cropCrown, hitSurface, ownBone, realGeometry, realToothFrame, realToothGeometry, REAL_CLOSE_DY } from './realParts'
+import { cropBy, cropCrown, hitSurface, ownBone, realGeometry, realToothFrame, realToothGeometry, REAL_CLOSE_DY, whiten } from './realParts'
 import { cloneSurface } from './surface'
 
 /**
@@ -68,7 +68,7 @@ export function createRealBracesScene(m: Materials, meshes: Map<string, RealMesh
   for (const fdi of ALL_FDI) {
     if (fdi % 10 === 8) continue
     const t = realTooth(fdi)
-    const geo = realToothGeometry(fdi, meshes)
+    const geo = whiten(realToothGeometry(fdi, meshes))
     if (!t || !geo) continue
     keep(geo)
     const frame = realToothFrame(fdi)

@@ -14,6 +14,7 @@ import { AppointmentLabOrder } from '../lab/AppointmentLabOrder'
 import { DocumentPack } from '../print/DocumentPack'
 import { LabSection } from '../lab/LabSection'
 import { VisitPrescriptions } from './VisitPrescriptions'
+import { VisitXray } from '../xray/VisitXray'
 
 import { SourceLine } from '../patients/SourceLine'
 import { api, ApiError, unwrap, type Schemas } from '../api/client'
@@ -551,6 +552,7 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
         services: (
           <>
             {servicesBlock}
+            <VisitXray appointment={a} />
             <VisitPrescriptions appointment={a} />
             <Supplies appointment={a} me={me} />
             {laboratory}
@@ -576,6 +578,8 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
           {canEdit && (visitTools || a.status === 'NO_SHOW') && !desk && <VisitNote appointment={a} me={me} />}
           {/* Назначения (V369): препарат, доза, как принимать — лист на печать и кабинет пациента; регистратуре сервер не отдаёт */}
           {canEdit && visitTools && !desk && <VisitPrescriptions appointment={a} />}
+          {/* Снимок в услугах, а в журнале рентгена его нет — одна строка «Записать» */}
+          {canEdit && visitTools && !desk && <VisitXray appointment={a} />}
           {/* Одна строка «Зубы и медкарта» (2026-12-12, владелец: «а нельзя сразу перейти на зубы в медкарте, а то всё равно в
               медкарте сначала зубы открываются»): нажали — сразу «Зубы» медкарты в режиме этого приёма (отметки идут в приём,
               «＋ Услуга на выбранные» — в его счёт); справа — зубы этого приёма. Отдельных строк «План лечения» и «Снимки» нет.

@@ -5,7 +5,7 @@ import { CANAL_R, NERVE_R } from '../geometry/boneModel'
 import type { RealMesh } from '../geometry/realJaw'
 import { canalShift, REAL_WISDOM_SCALE, realWisdomPose, wisdomCanalLine, wisdomFrame } from '../geometry/realWisdom'
 import type { Materials } from './materials'
-import { cropBy, ownBone, realGeometry, realToothGeometry } from './realParts'
+import { cropBy, ownBone, realGeometry, realToothGeometry, whiten } from './realParts'
 import { cloneSurface } from './surface'
 
 /**
@@ -31,7 +31,7 @@ export function createRealWisdomScene(m: Materials, meshes: Map<string, RealMesh
   wisdomMat.color.set('#a6eae2')
   wisdomMat.emissive.set('#0e8a80')
   for (const fdi of [35, 36, 37]) {
-    const g = realToothGeometry(fdi, meshes)
+    const g = whiten(realToothGeometry(fdi, meshes))
     if (!g) continue
     const t = new THREE.Mesh(local(g), toothMat)
     t.castShadow = true
@@ -39,7 +39,7 @@ export function createRealWisdomScene(m: Materials, meshes: Map<string, RealMesh
     root.add(t)
   }
   // Зуб мудрости: 37 в осях участка, уменьшенный вокруг своей шейки (начала осей)
-  const wGeo = local(realToothGeometry(37, meshes)!)
+  const wGeo = local(whiten(realToothGeometry(37, meshes))!)
   wGeo.scale(REAL_WISDOM_SCALE, REAL_WISDOM_SCALE, REAL_WISDOM_SCALE)
   const wisdom = new THREE.Mesh(wGeo, wisdomMat)
   wisdom.castShadow = true
