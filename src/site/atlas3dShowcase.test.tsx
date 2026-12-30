@@ -13,7 +13,7 @@ vi.mock('../atlas/engine/engine', () => ({
     const fn = () => vi.fn()
     engine.api = {
       setView: fn(), setMode: fn(), setCariesStage: fn(), setPart: fn(), setTooth: fn(), setWisdom: fn(), setRoots: fn(),
-      setAnatomy: fn(), setBite: fn(), setClosed: fn(), setAnchors: fn(), setArch: fn(), setOrtho: fn(), stepTo: fn(),
+      setBite: fn(), setClosed: fn(), setAnchors: fn(), setArch: fn(), setOrtho: fn(), stepTo: fn(),
       setXray: fn(), replay: fn(), resetView: fn(), setCameraPose: fn(), setCustom: fn(), setRunning: fn(), setAutoRotate: fn(), dispose: fn(),
     } as unknown as AtlasEngine
     return engine.api
@@ -43,7 +43,6 @@ test('3D грузится, когда блок на экране: первой �
   act(() => seen!([{ isIntersecting: true }]))
   await screen.findByRole('img', { name: '3D-модель: Брекеты' })
   expect(engine.opts).toEqual({ showcase: true })
-  expect(engine.api!.setAnatomy).toHaveBeenCalledWith(true)
   await waitFor(() => expect(engine.api!.setOrtho).toHaveBeenCalledWith('braces'))
   expect(engine.api!.setView).toHaveBeenLastCalledWith('braces')
   expect(engine.api!.setAutoRotate).toHaveBeenLastCalledWith(true)

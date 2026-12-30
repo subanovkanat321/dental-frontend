@@ -100,6 +100,9 @@
 .lab-card.late { border-left-color: var(--bad-ink); }
 .lab-card.today { border-left-color: var(--wait-ink); }
 .lab-card.done { opacity: .85; }
+.lab-card.opens { cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.lab-card.opens:active { background: var(--sunken); }
+@media (hover: hover) { .lab-card.opens:hover { border-color: var(--accent); box-shadow: 0 4px 14px rgb(15 118 110 / .1); } }
 .lab-card p { margin: 0; }
 .lab-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
 .lab-card-open { display: grid; gap: 2px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
@@ -123,7 +126,8 @@
 .lab-card-meta, .lab-card-sum { color: var(--hint); font-size: .9rem; overflow-wrap: anywhere; }
 .lab-card-sum strong { color: var(--text); }
 .lab-card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 8px; border-top: 1px solid var(--separator); }
-.lab-card-actions .row-menu { margin-left: auto; }
+.lab-card-actions .lab-card-more { min-height: 44px; margin-left: auto; padding: 0 4px; font-weight: 600; white-space: nowrap; }
+.lab-card-actions .lab-card-more ~ .row-menu { margin-left: 0; }
 @media (max-width: 640px) {
   .lab-card-actions .btn { min-height: 44px; }
 }

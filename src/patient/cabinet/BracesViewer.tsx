@@ -41,7 +41,6 @@ export default function BracesViewer({ poses, done, upper, lower, aligners = fal
         onPickPart: () => undefined,
         onError: () => { if (!dead) fail.current() },
       }, { view: 'braces' })
-      made.setAnatomy(true)
       made.setOrtho(aligners ? 'aligners' : 'braces')
       made.setOrthoFixed(done)
       made.setOrthoLigatures(upper, lower)

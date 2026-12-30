@@ -91,14 +91,14 @@ export function crownBox(geo: THREE.BufferGeometry): CrownBox {
 
 /**
  * Пятна на поверхностях — мягкие, как на снимке: копия зуба чуть поверх эмали, у каждой вершины своя прозрачность
- * (1 в центре пятна, к краю — 0). Пятен несколько (МОД) — берём самое сильное.
+ * (1 в центре пятна, к краю — 0); rim — цвет края. Пятен несколько (МОД) — берём самое сильное.
  */
-function spots(src: THREE.BufferGeometry, centres: readonly THREE.Vector3[], r: number, color: string): THREE.BufferGeometry {
+function spots(src: THREE.BufferGeometry, centres: readonly THREE.Vector3[], r: number, color: string, rim?: string): THREE.BufferGeometry {
   const p = src.getAttribute('position') as THREE.BufferAttribute
   const n = src.getAttribute('normal') as THREE.BufferAttribute
   const pos = new Float32Array(p.count * 3)
   const rgba = new Float32Array(p.count * 4)
-  const c = new THREE.Color(color)
+  const inside = new THREE.Color(color), edge = new THREE.Color(rim ?? color), c = new THREE.Color()
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i)
     pos[i * 3] = x + n.getX(i) * 0.008; pos[i * 3 + 1] = y + n.getY(i) * 0.008; pos[i * 3 + 2] = z + n.getZ(i) * 0.008
@@ -110,6 +110,8 @@ function spots(src: THREE.BufferGeometry, centres: readonly THREE.Vector3[], r: 
         w = Math.max(w, 1 - THREE.MathUtils.smoothstep(d, 0.45, 1))
       }
     }
+    // С краем (полость): середина — своим цветом, к границе — тень края
+    c.copy(edge).lerp(inside, THREE.MathUtils.smoothstep(w, 0.55, 1))
     rgba[i * 4] = c.r; rgba[i * 4 + 1] = c.g; rgba[i * 4 + 2] = c.b; rgba[i * 4 + 3] = Math.min(1, w * 1.15)
   }
   const g = new THREE.BufferGeometry()
@@ -309,8 +311,8 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
   // Пятна на поверхностях: кариес — поменьше, пломба/лечение — шире
   const spotColor = state === 'CARIES' ? COLORS.caries : state === 'FILLING' ? COLORS.filling : state === 'TREATING' ? COLORS.treating : null
   const surfaces = look.surfaces?.length ? look.surfaces : (['O'] as const)
-  const spotMesh = (color: string, caries: boolean, size = caries ? 0.8 : 0.9) => {
-    const g = keep(spots(tooth, surfaces.map((x) => spotCentre(x, box)), Math.max(box.hw, box.hd) * size, color))
+  const spotMesh = (color: string, caries: boolean, size = caries ? 0.8 : 0.9, rim?: string) => {
+    const g = keep(spots(tooth, surfaces.map((x) => spotCentre(x, box)), Math.max(box.hw, box.hd) * size, color, rim))
     const mat = own(new THREE.MeshStandardMaterial({
       vertexColors: true, transparent: true, depthWrite: false, roughness: caries ? 0.85 : 0.4, emissive: color, emissiveIntensity: caries ? 0 : 0.12,
       polygonOffset: true, polygonOffsetFactor: -2,
@@ -326,8 +328,9 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
   const oldCaries = state === 'FILLING' || (state === 'CROWN' && look.surfaces?.length) ? spotMesh(COLORS.caries, true) : null
   if (oldCaries) oldCaries.visible = false
   // После «Кариес убрали» — очищенная полость (матовый дентин) до пломбы или коронки, чтобы не выглядело здоровым зубом
-  // Меньше пятна кариеса и тёмная матовая: ямка, а не жёлтая подсветка во всю жевательную поверхность (владелец, 2026-12-18)
-  const cavity = oldCaries ? spotMesh(COLORS.cavity, true, 0.55) : null
+  // Меньше пятна кариеса. Светлая чистая середина и тонкий край-тень: ямка, а не остаток кариеса (тёмно-коричневую владелец
+  // принял за него, 2026-12-30) и не жёлтая подсветка во всю поверхность (2026-12-18)
+  const cavity = oldCaries ? spotMesh(COLORS.cavity, true, 0.6, COLORS.cavityRim) : null
   if (cavity) cavity.visible = false
 
   let capMat: THREE.MeshStandardMaterial | null = null
@@ -491,7 +494,12 @@ export async function createToothView(canvas: HTMLCanvasElement, number: number,
   }
   const show: Partial<Record<StoryStep, (p: number, time: number) => void>> = {
     caries: (p) => { fade(cavity, 0); fade(oldCaries, ease(p)) },
-    clean: (p) => { fade(oldCaries, 1 - ease(p)); fade(cavity, ease(p)) },
+    // Кариес уходит в первой половине шага, зуб коротко «блестит» — видно, что стало чисто
+    clean: (p) => {
+      fade(oldCaries, 1 - ease(Math.min(1, p / 0.5)))
+      fade(cavity, ease(Math.min(1, p / 0.6)))
+      if (toothLook) toothLook.glow.value = p < 1 ? Math.sin(Math.PI * p) * 0.5 : 0
+    },
     pulpitis: (p, time) => {
       fade(livePulp, 1)
       // Воспаление: нерв краснеет и «пульсирует»

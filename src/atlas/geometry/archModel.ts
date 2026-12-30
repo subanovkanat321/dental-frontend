@@ -19,6 +19,9 @@ export type Vec3 = [number, number, number]
 export const ARCH_IDS = ['all4-lower', 'all4-upper', 'all6', 'zygoma', 'pterygoid', 'bar', 'locator', 'sinus-lift', 'bone-graft'] as const
 export type ArchId = (typeof ARCH_IDS)[number]
 
+/** Сценарии с плотной десной: импланты вкручиваются прямо в неё, кости, нерва и пазух не видно (и подписей к ним нет). */
+export const ARCH_SOLID: readonly ArchId[] = ['all4-lower', 'all4-upper', 'all6', 'bar', 'locator']
+
 /** Что появляется на шаге сценария (сцена показывает всё, что «введено» на этом шаге и раньше). */
 export type ArchAction =
   | { kind: 'implants'; group: number }

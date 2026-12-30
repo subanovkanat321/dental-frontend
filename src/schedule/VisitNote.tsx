@@ -170,8 +170,6 @@ export function VisitNote({ appointment: a, me, part }: { appointment: Appointme
   // выписку, историю зуба и отчёты. Остальные пустые разделы — чипами; диагноз не обязателен
   const shownKeys = SECTIONS.map(([k]) => k).filter(inPart)
     .filter((k) => (sections[k] ?? '').trim() || opened.includes(k) || k === 'diagnosis' || always(k))
-  // Работа по зубам без диагноза — одна строка подсказки под полем, без окон и запретов
-  const dxHint = !hasCodes && !(sections.diagnosis ?? '').trim() && (a.services ?? []).some((s) => s.teeth.length > 0)
   const hiddenKeys = SECTIONS.filter(([k]) => inPart(k) && !shownKeys.includes(k))
   // По шагам: инструменты — на «Осмотре», крупная «🎤 Сказать Альтрону» — на «Анамнезе»
   const showTools = !part || part === 'exam'
@@ -235,7 +233,6 @@ export function VisitNote({ appointment: a, me, part }: { appointment: Appointme
               <DiagnosisPicker wordsLink={!part} codes={sections.diagnosisCodes ?? []} text={sections.diagnosis ?? ''} patientId={a.patient.id}
                 autoFocus={opened.includes(k) && !(sections.diagnosis ?? '') && !hasCodes}
                 onCodes={(codes) => setDraft((d) => ({ ...(d ?? base), diagnosisCodes: codes }))} onText={(v) => setPart('diagnosis', v)} />
-              {dxHint && <span className="hint small">Диагноз попадёт в выписку и историю зуба</span>}
             </div>
           ) : (
             <label key={k} className="field note-section">{single ? null : <span>{SECTION_TITLE[k]}</span>}

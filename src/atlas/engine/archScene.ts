@@ -1,17 +1,19 @@
 import * as THREE from 'three'
 
 import {
-  ARCH_PLANS, archPterygoid, archSinus, archZygoma, graftShape, implantAxis, liftSinus, muTop, neckY, stepOf,
+  ARCH_PLANS, ARCH_SOLID, archPterygoid, archSinus, archZygoma, graftShape, implantAxis, liftSinus, muTop, neckY, stepOf,
   type ArchFocus, type ArchId, type ArchPlan, type Vec3,
 } from '../geometry/archModel'
 import { archFrame, boneSection } from '../geometry/boneModel'
 import { shapeOf, toothPlacement, toothArc } from '../geometry/jawModel'
 import { createLowerBone, createUpperBone } from './boneScene'
-import { gumGeometry } from './jawScene'
+import { gumGeometry } from './gum'
 import type { RealMesh } from '../geometry/realJaw'
 import type { Materials } from './materials'
 import { createPlayer, progressOf, type Player } from './player'
+import { evenGumMaterial } from './evenParts'
 import { realArchBone } from './realArchBone'
+import { cuffGeometry, ridgeGeometry } from './ridge'
 import { applySurface, cloneSurface } from './surface'
 
 /**
@@ -20,6 +22,12 @@ import { applySurface, cloneSurface } from './surface'
  * протез-дуга и винты — простые тела three.js по формулам geometry/archModel.ts. Ролик — по шагам (player.ts).
  * «Насквозь» — кость и десна полупрозрачные, видно импланты внутри.
  */
+
+/**
+ * Обычная челюсть без зубов — плотная розовая десна, импланты вкручиваются прямо в неё (владелец 2026-12-30). Насквозь остаётся
+ * там, где смысл — в кости: скуловые, птеригоидные, синус-лифтинг, костная пластика.
+ */
+const SOLID: ReadonlySet<ArchId> = new Set(ARCH_SOLID)
 
 /** Сколько секунд «въезжает» каждый шаг (первый — беззубая челюсть — просто показ). */
 const STEP_SECONDS = 2.2
@@ -36,6 +44,9 @@ export function createArchScene(m: Materials, shapes: Map<string, THREE.BufferGe
   const gumMat = own(cloneSurface(m.gumJaw))
   // Кость здесь — привычная, цвета слоновой кости (цветная «как на КТ» — только у «Челюсти»)
   const ivory = (mat: THREE.MeshPhysicalMaterial) => { mat.color.set('#fff3dc'); mat.emissive.set('#e9d5ad'); mat.clearcoat = 0; mat.roughness = 0.85; return mat }
+  const ridgeMat = own(evenGumMaterial())
+  ridgeMat.side = THREE.DoubleSide
+  const cuffMat = own(new THREE.MeshPhysicalMaterial({ color: '#d9596f', roughness: 0.45, clearcoat: 0.5 }))
   const boneMat = own(ivory(m.jawBone.clone()))
   const nerveMat = own(m.nerve.clone())
   const sinusMat = own(m.sinus.clone())
@@ -100,11 +111,14 @@ export function createArchScene(m: Materials, shapes: Map<string, THREE.BufferGe
   let opaqueFrom = -1
   /** Кадры слайдов (tools/learn-art): насквозь или нет — жёстко, без автомата по шагам. */
   let forced: boolean | null = null
+  /** Сейчас плотная десна (кадры «насквозь» для слайдов — прежние). */
+  let solid = false
 
   function build(id: ArchId, time: number) {
     root.remove(content)
     parts?.dispose()
     plan = ARCH_PLANS[id]
+    solid = SOLID.has(id) && forced !== true
     content = new THREE.Group()
     root.add(content)
     parts = buildPlan(plan)
@@ -112,13 +126,13 @@ export function createArchScene(m: Materials, shapes: Map<string, THREE.BufferGe
     player.start(time)
     // Синус-лифтинг и пластика — «насквозь» до конца: смысл ролика — кость, материал и имплант внутри, а не коронка снаружи
     opaqueFrom = plan.site ? -1 : stepOf(plan, (a) => a.kind === 'prosthesis' || a.kind === 'denture')
-    xray = 1
+    xray = solid ? 0 : 1
     xrayAt = time
     applyXray()
   }
 
   type Built = {
-    implants: { outer: THREE.Group; inner: THREE.Group; intro: number; length: number }[]
+    implants: { outer: THREE.Group; inner: THREE.Group; intro: number; length: number; cuff?: THREE.Object3D }[]
     drop: { obj: THREE.Object3D; intro: number; dist: number; spin?: THREE.Object3D }[]
     /** Синус-лифтинг: пазуха над местом (дно поднимается на шаге lift) */
     lift?: { mesh: THREE.Mesh; intro: number }
@@ -134,7 +148,7 @@ export function createArchScene(m: Materials, shapes: Map<string, THREE.BufferGe
     const occlusal = p.upper ? -1 : 1
     // Десна-валик и кость атласа без зубов
     // С зубами (синус-лифтинг, пластика) — десна по зубам, как на «Челюсти»; без зубов — валик
-    const gum = new THREE.Mesh(lg(gumGeometry(p.upper, !p.site)), gumMat)
+    const gum = new THREE.Mesh(lg(solid ? ridgeGeometry(p.upper) : gumGeometry(p.upper, !p.site)), solid ? ridgeMat : gumMat)
     gum.renderOrder = 3
     gum.receiveShadow = true
     content.add(gum)
@@ -149,8 +163,8 @@ export function createArchScene(m: Materials, shapes: Map<string, THREE.BufferGe
       // Анатомия: кость атласа прячем, вместо неё — настоящая (канал с нервом остаются)
       if (real && mesh.material === boneMat) mesh.visible = false
     })
-    content.add(bone.root)
-    if (real) {
+    if (!solid) content.add(bone.root)
+    if (real && !solid) {
       const rb = new THREE.Mesh(realBone(p.upper), boneMat)
       rb.renderOrder = 2
       rb.receiveShadow = true
@@ -169,7 +183,7 @@ export function createArchScene(m: Materials, shapes: Map<string, THREE.BufferGe
       return e
     }
     let lift: Built['lift']
-    if (p.upper) {
+    if (p.upper && !solid) {
       const extra: Shape[] = [...(p.implants.some((i) => i.zygoma) ? [archZygoma()] : []), ...(p.implants.some((i) => i.pterygoid) ? [archPterygoid()] : [])]
       for (const side of [1, -1] as const) {
         // Синус-лифтинг слева: своя пазуха над местом зуба — дно ниже, на шаге lift поднимается
@@ -213,6 +227,9 @@ export function createArchScene(m: Materials, shapes: Map<string, THREE.BufferGe
 
     const implants: Built['implants'] = []
     const drop: Built['drop'] = []
+    const cuffGeo = solid ? lg(cuffGeometry()) : null
+    const headGeo = solid ? lg(new THREE.CylinderGeometry(0.22, 0.22, 0.1, 32)) : null
+    const holeGeo = solid ? lg(new THREE.CylinderGeometry(0.1, 0.1, 0.03, 6)) : null
     for (const imp of p.implants) {
       const { dir, length } = implantAxis(imp)
       const outer = new THREE.Group()
@@ -225,7 +242,18 @@ export function createArchScene(m: Materials, shapes: Map<string, THREE.BufferGe
       inner.add(mesh)
       outer.add(inner)
       content.add(outer)
-      implants.push({ outer, inner, intro: stepOf(p, (a) => a.kind === 'implants' && a.group === imp.group), length })
+      // В плотной десне имплант «стоит»: валик десны вокруг и титановая головка вровень с ним
+      const cuff = cuffGeo && headGeo ? new THREE.Group() : undefined
+      if (cuff) {
+        const head = new THREE.Mesh(headGeo!, m.titanium)
+        const hole = new THREE.Mesh(holeGeo!, m.titaniumDark)
+        head.position.y = occlusal * 0.03
+        hole.position.y = occlusal * 0.085
+        cuff.add(new THREE.Mesh(cuffGeo!, cuffMat), head, hole)
+        cuff.position.set(...imp.platform)
+        content.add(cuff)
+      }
+      implants.push({ outer, inner, intro: stepOf(p, (a) => a.kind === 'implants' && a.group === imp.group), length, cuff })
     }
 
     // Переходники (мультиюниты): короткая часть по оси импланта и вертикальная — к протезу
@@ -355,7 +383,7 @@ export function createArchScene(m: Materials, shapes: Map<string, THREE.BufferGe
   /** Шаг → цель «насквозь»: до протеза — 1, с протезом — 0; подходим к цели плавно. */
   function followXray(step: number, k: number, time: number) {
     const auto = opaqueFrom >= 0 && (step > opaqueFrom || (step === opaqueFrom && k > 0.6)) ? 0 : 1
-    const target = forced == null ? auto : forced ? 1 : 0
+    const target = solid ? 0 : forced == null ? auto : forced ? 1 : 0
     const dt = xrayAt < 0 ? 0 : Math.min(0.1, Math.max(0, time - xrayAt))
     xrayAt = time
     if (xray === target) return
@@ -379,7 +407,11 @@ export function createArchScene(m: Materials, shapes: Map<string, THREE.BufferGe
     replay(time: number) { player.start(time) },
     stepTo(step: number, time: number) { player.go(step, time) },
     /** Только для кадров слайдов: true/false — жёстко, null — сам по шагам (как в атласе). */
-    setXray(on: boolean | null) { forced = on; if (on != null) { xray = on ? 1 : 0; applyXray() } },
+    setXray(on: boolean | null) {
+      forced = on
+      if (parts && solid !== (SOLID.has(plan.id) && on !== true)) build(plan.id, xrayAt)
+      if (on != null) { xray = on ? 1 : 0; applyXray() }
+    },
     /** Откуда смотреть: на нижнюю — спереди сверху, на верхнюю — спереди снизу (скуловые — шире, сбоку-спереди). */
     viewDir(): THREE.Vector3 {
       if (plan.id === 'zygoma') return new THREE.Vector3(0.75, -0.25, 1).normalize()
@@ -387,6 +419,7 @@ export function createArchScene(m: Materials, shapes: Map<string, THREE.BufferGe
       if (plan.id === 'pterygoid') return new THREE.Vector3(1, -0.35, 0.45).normalize()
       // Синус-лифтинг и пластика — левая сторона пациента сбоку: место зуба, пазуха или гребень с материалом
       if (plan.site) return plan.upper ? new THREE.Vector3(1, -0.3, 0.55).normalize() : new THREE.Vector3(1, 0.3, 0.3).normalize()
+      if (solid) return new THREE.Vector3(0.3, plan.upper ? -0.75 : 0.8, 1).normalize()
       return plan.upper ? new THREE.Vector3(0.35, -0.45, 1).normalize() : new THREE.Vector3(0.35, 0.5, 1).normalize()
     },
     /** Шаг для подписи; кадр анимации. */
@@ -398,7 +431,9 @@ export function createArchScene(m: Materials, shapes: Map<string, THREE.BufferGe
         const p = progressOf(im.intro, step, k)
         im.outer.visible = p > 0
         // Вкручивается: выходит из кости по оси (локальная −y — вглубь) с поворотом
-        im.inner.position.y = (1 - p) * im.length * 0.9
+        // В плотную десну — целиком снаружи и вниз до платформы: иначе его не видно
+        im.inner.position.y = (1 - p) * (solid ? im.length + 0.5 : im.length * 0.9)
+        if (im.cuff) im.cuff.visible = p > 0.9
         im.inner.rotation.y = (1 - p) * Math.PI * 10
       }
       for (const d of parts.drop) {

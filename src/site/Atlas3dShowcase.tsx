@@ -117,7 +117,6 @@ export default function Atlas3dShowcase({ fallback, only }: { fallback: ReactNod
           onPickPart: () => undefined,
           onError: () => setStatus('failed'),
         }, { showcase: true })
-        made.setAnatomy(true)
         made.setRoots(true)
         setEngine(made)
         setStatus('ready')

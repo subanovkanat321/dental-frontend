@@ -1,10 +1,9 @@
 import { CARIES_STAGES, numberedLabels, PARTS, UI, WISDOM, type AtlasMode, type AtlasView, type Lang, type PartId, type WisdomPosition } from './content'
 import { fdiToIndex, toothTitle } from './fdi'
-import { jawBoneAnchors, wisdomNerveAnchor } from './geometry/boneModel'
-import { toothTip, wisdomAnchor } from './geometry/jawModel'
+import { jawBoneAnchor } from './geometry/boneModel'
 import { realJawAnchors, realToothTip } from './geometry/realJaw'
 import { realWisdomAnchors } from './geometry/realWisdom'
-import { ARCH_PLANS, archSinus, canalPolyline, liftSinus, type ArchId } from './geometry/archModel'
+import { ARCH_PLANS, ARCH_SOLID, archSinus, canalPolyline, liftSinus, type ArchId } from './geometry/archModel'
 
 /** Метка на экране: номер, часть (для подписи) и точка в 3D. */
 export interface ShownLabel {
@@ -19,21 +18,21 @@ export interface ShownLabel {
 export const EVEN_NERVE = [2.79, -3.34, -4.95] as const
 
 /** Короткие подписи меток кости и нерва (на кнопке-метке). */
-const SHORT: Record<'jawbone' | 'nerve' | 'sinus' | 'bone' | 'gum', Record<Lang, string>> = {
+const SHORT: Record<'jawbone' | 'nerve' | 'sinus' | 'bone', Record<Lang, string>> = {
   jawbone: { ru: 'кость', ky: 'сөөк' },
   nerve: { ru: 'нерв', ky: 'нерв' },
   sinus: { ru: 'пазуха', ky: 'көңдөй' },
   bone: { ru: 'кость', ky: 'сөөк' },
-  gum: { ru: 'десна', ky: 'бил' },
 }
 
 /**
  * Метки текущего вида: на разрезе — части по номерам, на челюсти — номер зуба (и с «Корни и нерв» — нерв,
- * кость, пазуха; номер зуба всегда первый), у мудрости — 38, 47, кость, десна и нерв.
+ * кость, пазуха; номер зуба всегда первый), у мудрости — 38, 37, кость и нерв.
  */
-export function atlasLabels(view: AtlasView, mode: AtlasMode, fdi: number | null, wisdom: WisdomPosition, lang: Lang, roots = false, arch: ArchId = 'all4-lower', anatomy = true, stage = 1, even = false): ShownLabel[] {
+export function atlasLabels(view: AtlasView, mode: AtlasMode, fdi: number | null, wisdom: WisdomPosition, lang: Lang, roots = false, arch: ArchId = 'all4-lower', stage = 1, even = false): ShownLabel[] {
   if (view === 'braces') return []
   if (view === 'arch') {
+    if (ARCH_SOLID.includes(arch)) return []
     // «Импланты»: что обходят импланты — нерв у выхода из кости (снизу) или пазуха (сверху), слева у пациента
     if (ARCH_PLANS[arch].upper) {
       // Синус-лифтинг — своя пазуха над местом зуба (дно приподнято)
@@ -45,30 +44,23 @@ export function atlasLabels(view: AtlasView, mode: AtlasMode, fdi: number | null
   }
   if (view === 'tooth') return numberedLabels(mode, stage).map((l) => ({ key: `${mode}-${l.part}`, n: l.n, part: l.part, at: l.at }))
   if (view === 'jaw') {
-    const out: ShownLabel[] = fdi != null && fdiToIndex(fdi) != null ? [{ key: `fdi-${fdi}`, n: fdi, title: toothTitle(fdi, lang), at: (anatomy ? realToothTip : toothTip)(fdi) }] : []
-    // Ровная челюсть «Для пациента»: кости и пазух в ней нет — подписан только нерв
-    if (roots && even) out.push({ key: 'jnerve', n: SHORT.nerve[lang], part: 'nerve', at: EVEN_NERVE })
+    const out: ShownLabel[] = fdi != null && fdiToIndex(fdi) != null ? [{ key: `fdi-${fdi}`, n: fdi, title: toothTitle(fdi, lang), at: realToothTip(fdi) }] : []
+    // Ровная челюсть «Для пациента»: нерв и нижняя кость, пазух в ней нет
+    if (roots && even) {
+      out.push({ key: 'jnerve', n: SHORT.nerve[lang], part: 'nerve', at: EVEN_NERVE }, { key: 'jjawbone', n: SHORT.jawbone[lang], part: 'jawbone', at: jawBoneAnchor() })
+    }
     else if (roots) {
-      const a = anatomy ? realJawAnchors() : jawBoneAnchors()
+      const a = realJawAnchors()
       for (const part of ['nerve', 'jawbone', 'sinus'] as const) out.push({ key: `j${part}`, n: SHORT[part][lang], part, at: a[part] })
     }
     return out
   }
-  if (anatomy) {
-    const a = realWisdomAnchors(wisdom)
-    return [
-      { key: 'w38', n: 38, title: toothTitle(38, lang), at: a.w38 },
-      { key: 'w37', n: 37, title: toothTitle(37, lang), at: a.w37 },
-      { key: 'wbone', n: SHORT.bone[lang], part: 'bone', at: a.bone },
-      { key: 'wnerve', n: SHORT.nerve[lang], part: 'nerve', at: a.nerve },
-    ]
-  }
+  const a = realWisdomAnchors(wisdom)
   return [
-    { key: 'w38', n: 38, title: toothTitle(38, lang), at: wisdomAnchor(wisdom) },
-    { key: 'w37', n: 37, title: toothTitle(37, lang), at: [0, 0.62, 0.45] },
-    { key: 'wbone', n: SHORT.bone[lang], part: 'bone', at: [-1.75, -1.15, 0.76] },
-    { key: 'wgum', n: SHORT.gum[lang], part: 'gum', at: [-1.95, 0.06, 0.78] },
-    { key: 'wnerve', n: SHORT.nerve[lang], part: 'nerve', at: wisdomNerveAnchor(wisdom) },
+    { key: 'w38', n: 38, title: toothTitle(38, lang), at: a.w38 },
+    { key: 'w37', n: 37, title: toothTitle(37, lang), at: a.w37 },
+    { key: 'wbone', n: SHORT.bone[lang], part: 'bone', at: a.bone },
+    { key: 'wnerve', n: SHORT.nerve[lang], part: 'nerve', at: a.nerve },
   ]
 }
 

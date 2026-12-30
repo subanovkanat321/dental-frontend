@@ -143,7 +143,7 @@ export function TechPage({ id }: { id: number }) {
   const remove = async () => {
     if (await ask(tr('removeAsk', { name: t.name }))) await run(() => sendSite('DELETE', `/web/l/team/${id}`), () => go('#/team', true))
   }
-  const invite = t.phone && !t.notified ? whatsappUrl(t.phone, tr(isStaff(t.role) ? 'staffInvite' : 'inviteText', { url: `${window.location.host}/l`, phone: formatPhone(t.phone) })) : null
+  const invite = t.phone && !t.notified ? whatsappUrl(t.phone, tr(isStaff(t.role) ? 'staffInvite' : 'inviteText', { url: `${window.location.origin}/l`, phone: formatPhone(t.phone) })) : null
   // Управляющий не меняет себя и других, кому открыт кабинет
   const mayEdit = can.setup && (can.owner || !isStaff(t.role))
   const choices = techs.map((x) => ({ id: x.id, name: x.name, courier: x.role === 'COURIER' }))

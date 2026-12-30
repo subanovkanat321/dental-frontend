@@ -4,6 +4,7 @@ import { ALL_FDI, fdiToIndex, indexToFdi, isUpper } from '../fdi'
 import { anteriorShift, BITE_POSES, ease, HINGE, lerpPose, lowerMotion, lowerPoint, poseOf, upperSideShift, type BiteType, type JawPose } from '../geometry/bite'
 import { primaryMatrix, primaryShape, primaryTooth, REAL_JAW_NERVE, REAL_JAW_SINUS, realTooth, type RealMesh } from '../geometry/realJaw'
 import { canalLines, evenEnamel, evenGum, evenGumMaterial, evenNerve, evenTooth, evenToothGeometry } from './evenParts'
+import { anatomicLowerBone } from './anatomyBone'
 import type { Materials } from './materials'
 import { cropBy, realGeometry, realToothGeometry, taperedTube, whiten } from './realParts'
 import { cloneSurface } from './surface'
@@ -149,6 +150,18 @@ export function createRealJawScene(m: Materials, meshes: Map<string, RealMesh>, 
   }
   upperJaw.add(maxilla)
   lowerJaw.add(mandible)
+  // Ровная челюсть: кость под прозрачной десной — только с «Корнями» (look), костного цвета; край темнее — форма читается
+  const evenBone = even ? new THREE.Mesh(anatomicLowerBone(), m.jawBone) : null
+  if (evenBone) {
+    geos.push(evenBone.geometry)
+    evenBone.userData.part = 'jawbone'
+    evenBone.renderOrder = 4
+    m.jawBone.color.set('#d9b36c')
+    m.jawBone.emissive.set('#8a6420')
+    m.jawBone.emissiveIntensity = 0.15
+    m.jawBone.opacity = 0.42
+    lowerJaw.add(evenBone)
+  }
   // Чистый вид: сначала кость пишет только глубину — потом рисуется один ближний слой, а не все стенки друг на друге
   const depthMat = clean ? new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true }) : null
   // У верхней — только ниже среза: там, где кость уже растворилась, она не должна ничего загораживать
@@ -168,6 +181,8 @@ export function createRealJawScene(m: Materials, meshes: Map<string, RealMesh>, 
       b.add(depth)
     }
   }
+  // Ровная челюсть: нерв жёлтый и толще настоящего — иначе на телефоне его не видно; канал — лёгкой дымкой вокруг
+  const nerveMat = even ? new THREE.MeshStandardMaterial({ color: '#ffc21a', emissive: '#e08a00', emissiveIntensity: 0.5, roughness: 0.4 }) : m.nerve
   const canalMatOuter = clean ? new THREE.MeshStandardMaterial({ color: '#f0566a', emissive: '#d8324a', emissiveIntensity: 0.35, roughness: 0.4 }) : m.canal
   const inner: THREE.Mesh[] = []
   for (const all of even ? [evenNerve('left'), evenNerve('right')] : [REAL_JAW_NERVE.left, REAL_JAW_NERVE.right].map((side) => side.map((p) => new THREE.Vector3(p[0], p[1], p[2])))) {
@@ -177,8 +192,8 @@ export function createRealJawScene(m: Materials, meshes: Map<string, RealMesh>, 
     const last = pts[pts.length - 1]!, prev = pts[pts.length - 2]!
     const out = last.clone().add(last.clone().sub(prev).normalize().multiplyScalar(0.35)).add(new THREE.Vector3(0, 0.15, 0))
     const nerveCurve = new THREE.CatmullRomCurve3([...pts, out], false, 'centripetal')
-    const canal = new THREE.Mesh(new THREE.TubeGeometry(curve, 96, clean ? 0.12 : 0.15, clean ? 20 : 12, false), canalMatOuter)
-    const nerve = new THREE.Mesh(new THREE.TubeGeometry(nerveCurve, 96, 0.07, 10, false), m.nerve)
+    const canal = new THREE.Mesh(new THREE.TubeGeometry(curve, 96, clean ? 0.12 : even ? 0.17 : 0.15, clean ? 20 : 12, false), canalMatOuter)
+    const nerve = new THREE.Mesh(new THREE.TubeGeometry(nerveCurve, 96, even ? 0.11 : 0.07, 10, false), nerveMat)
     canal.renderOrder = 1
     if (clean) {
       // Начало канала в ветви — круглое, а не обрубок трубки
@@ -204,9 +219,12 @@ export function createRealJawScene(m: Materials, meshes: Map<string, RealMesh>, 
   // «Корни, кость и нерв» челюсть становилась мельче (владелец, 2026-12-16)
   for (const o of [...inner, ...canals]) o.userData.noFit = true
   // Десну не нажимают: про неё рассказывает «Зуб в разрезе»
-  const pickable = even ? inner : [maxilla, mandible, ...inner]
+  const pickable = evenBone ? [evenBone, ...inner] : [maxilla, mandible, ...inner]
 
-  /** Вид: обычный — кость плотнее, зубы целые; «КТ» — всё прозрачнее, внутри каналы, нерв, пазухи. */
+  /**
+   * Вид: обычный — кость плотнее, зубы целые; «КТ» — всё прозрачнее, внутри каналы, нерв, пазухи. У ровной челюсти прозрачна
+   * только десна: зубы с корнями плотные (владелец 2026-12-30: «а то и зубов не особо видно»).
+   */
   const look = (ct: boolean) => {
     // Цвет — слоновая кость, как у «Имплантов»; синяя и сиреневая «как на КТ» на светлом фоне смотрелась чужой (2026-12-30)
     for (const mat of clean || even ? [] : [m.jawBone, m.jawBoneUpper]) {
@@ -219,12 +237,13 @@ export function createRealJawScene(m: Materials, meshes: Map<string, RealMesh>, 
       mat.emissiveIntensity = ct ? 0.45 : 0.35
       mat.needsUpdate = true
     }
-    for (const mat of [toothMat, ...paintMats.values(), ...(selMat ? [selMat] : [])]) glass(mat, ct && !clean)
+    for (const mat of [toothMat, ...paintMats.values(), ...(selMat ? [selMat] : [])]) glass(mat, ct && !clean && !even)
     for (const o of inner) o.visible = ct
+    if (evenBone) evenBone.visible = ct
     if (gumMat) {
       gumMat.transparent = ct
       gumMat.depthWrite = !ct
-      gumMat.opacity = ct ? 0.2 : 1
+      gumMat.opacity = ct ? 0.1 : 1
       gumMat.needsUpdate = true
     }
     paintTeeth()
@@ -266,7 +285,7 @@ export function createRealJawScene(m: Materials, meshes: Map<string, RealMesh>, 
         mat.emissiveIntensity = p.metal ? 0.08 : 0.22
         if (p.metal) { mat.metalness = 0.85; mat.roughness = 0.28; mat.vertexColors = false }
       }
-      glass(mat, roots)
+      glass(mat, roots && !even)
       paintMats.set(key, mat)
     }
     return mat
@@ -295,11 +314,11 @@ export function createRealJawScene(m: Materials, meshes: Map<string, RealMesh>, 
         selMat.userData.faded = false
         if (mat === toothMat || mat.userData.faded) { selMat.color.set('#62d8cb'); selMat.emissive.set('#0e8a80') }
         else selMat.emissive.copy(mat.color)
-        glass(selMat, roots)
+        glass(selMat, roots && !even)
         mat = selMat
       }
       mesh.material = mat
-      for (const c of canalsAt(i)) c.visible = !p?.hidden && !p?.faded && ((roots && !clean) || Boolean(p?.canals))
+      for (const c of canalsAt(i)) c.visible = !p?.hidden && !p?.faded && ((roots && !clean && !even) || Boolean(p?.canals))
     }
   }
 

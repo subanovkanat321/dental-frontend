@@ -26016,7 +26016,7 @@ export interface components {
         };
         ClinicCaseNumbersChannel: {
             /** @enum {string} */
-            channel: "BOT" | "MINI_APP" | "SITE" | "INSTAGRAM" | "TWOGIS" | "GMAPS" | "WHATSAPP" | "REELS" | "QR" | "REFERRAL" | "RECALL" | "SECOND_OPINION" | "WIDGET" | "DOCTOR" | "WA_CHAT";
+            channel: "BOT" | "MINI_APP" | "SITE" | "INSTAGRAM" | "TWOGIS" | "GMAPS" | "WHATSAPP" | "REELS" | "QR" | "REFERRAL" | "RECALL" | "SECOND_OPINION" | "WIDGET" | "DOCTOR" | "WA_CHAT" | "AI";
             /** Format: int32 */
             newPatients: number;
             /** Format: int32 */
@@ -30053,7 +30053,7 @@ export interface components {
         };
         TishReportControllerChannelRow: {
             /** @enum {string} */
-            channel: "BOT" | "MINI_APP" | "SITE" | "INSTAGRAM" | "TWOGIS" | "GMAPS" | "WHATSAPP" | "REELS" | "QR" | "REFERRAL" | "RECALL" | "SECOND_OPINION" | "WIDGET" | "DOCTOR" | "WA_CHAT";
+            channel: "BOT" | "MINI_APP" | "SITE" | "INSTAGRAM" | "TWOGIS" | "GMAPS" | "WHATSAPP" | "REELS" | "QR" | "REFERRAL" | "RECALL" | "SECOND_OPINION" | "WIDGET" | "DOCTOR" | "WA_CHAT" | "AI";
             /** Format: int32 */
             newPatients: number;
             /** Format: int32 */

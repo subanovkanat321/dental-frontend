@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 
-import { archFrame, boneSection, LOWER_LAST, UPPER_END } from '../geometry/boneModel'
+import { archFrame, boneSection, LOWER_LAST } from '../geometry/boneModel'
 import { toothArc } from '../geometry/jawModel'
 
 /**
@@ -79,11 +79,6 @@ function lowerSection(a: number): { top: number; bottom: number; half: number; u
   const bottom = base.bottom + 0.5 * smooth(0, 20, u) + 3.6 * smooth(20, 31, u) ** 1.6
   const half = lerp(base.half, 0.3, smooth(0, 9, u))
   return { top, bottom, half, u }
-}
-
-function upperSection(a: number): { top: number; bottom: number; half: number } {
-  const b = boneSection(a, true)
-  return { top: b.top, bottom: b.bottom, half: b.half }
 }
 
 /** Протянуть сечение вдоль дуги; shape(s, n, d) → [x, y, z]. Торцы закрыты веером. */
@@ -166,61 +161,4 @@ export function anatomicLowerBone(): THREE.BufferGeometry {
     const y = top + (b.bottom - top) * d
     return [f.x + f.nx * off, y, f.z + f.nz * off]
   }, false)
-}
-
-/** Верхняя челюсть: альвеолярный отросток с возвышениями, наружная стенка к скуле, вырез носа, внутри — к нёбу. */
-export function anatomicUpperBone(): THREE.BufferGeometry {
-  const list = roots(true)
-  return sweep(UPPER_END, 0.55, (s, n, d) => {
-    const a = Math.abs(s)
-    const b = upperSection(a)
-    const f = archFrame(s, true)
-    const crest = 1 - smooth(0, 0.4, d)
-    const j = juga(list, a)
-    // Наружная стенка высокая (к скуле и носу), внутренняя — до нёба; по середине спереди — вырез носа
-    const palate = b.bottom - 0.2
-    // Бугор челюсти сзади — кость сходит на нет округло, а не обрывается торцом
-    const back = smooth(UPPER_END - 12, UPPER_END, a)
-    // Верх кости на КТ — не ровная линия: где кончилась разметка, край неровный
-    const ragged = 0.35 * fbm(s * 0.09, 3.1, 0.7)
-    const wall = b.bottom + 1.3 * smooth(5, 20, a) - 1.4 * back - 0.55 * Math.exp(-((a / 5.5) ** 2)) + ragged
-    const height = lerp(palate - 0.6 * back, wall, smooth(-0.5, 0.7, n))
-    const top = b.top + 0.07 * j
-    let off = n * b.half * (1 - 0.45 * back)
-    if (n > 0) off += 0.13 * j * crest * n + 0.1 * smooth(0.4, 1, d) * smooth(14, 30, a) * n
-    const y = top + (height - top) * d
-    return [f.x + f.nx * off, y, f.z + f.nz * off]
-  }, true)
-}
-
-/** Нёбо: пластина между язычными краями верхней кости, чуть сводом вверх; обе стороны видны. */
-export function palateGeometry(): THREE.BufferGeometry {
-  const pos: number[] = []
-  const idx: number[] = []
-  const cols = 10
-  const end = UPPER_END - 3
-  const rows = Math.round(end / 1.5)
-  for (let r = 0; r <= rows; r++) {
-    const s = (end * r) / rows
-    const b = upperSection(s)
-    const y0 = b.bottom - 0.25
-    const L = archFrame(s, true), R = archFrame(-s, true)
-    const lx = L.x - L.nx * b.half * 0.7, lz = L.z - L.nz * b.half * 0.7
-    const rx = R.x - R.nx * b.half * 0.7, rz = R.z - R.nz * b.half * 0.7
-    for (let c = 0; c <= cols; c++) {
-      const t = c / cols
-      const dome = 0.45 * Math.sin(Math.PI * t) * smooth(0, 12, s)
-      pos.push(lerp(lx, rx, t), y0 + dome, lerp(lz, rz, t))
-    }
-  }
-  const w = cols + 1
-  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
-    const a = r * w + c, b = a + 1, d = a + w, e = d + 1
-    idx.push(a, d, b, b, d, e, a, b, d, b, e, d)
-  }
-  const geo = new THREE.BufferGeometry()
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
-  geo.setIndex(idx)
-  geo.computeVertexNormals()
-  return geo
 }

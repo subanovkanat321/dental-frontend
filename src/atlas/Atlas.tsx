@@ -50,8 +50,6 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
   const [wisdom, setWisdom] = useState<WisdomPosition>('vertical')
   // По умолчанию выключено: подписи «кость», «пазуха», «нерв» закрывали зубы (владелец 2026-12-19)
   const [roots, setRoots] = useState(false)
-  // Модель: настоящая анатомия (по умолчанию) или прежняя схема; выбор помнит браузер (не персональные данные)
-  const [anatomy, setAnatomy] = useState(readAnatomy)
   const [bite, setBite] = useState<BiteType>('normal')
   // Челюсти разведены (как всегда было), «Сомкнуть» или выбор прикуса — смыкаются
   const [closed, setClosed] = useState(false)
@@ -86,7 +84,7 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
   const labels = useMemo((): ShownLabel[] => (view === 'braces' && orthoId === 'movement'
     // «Как двигается зуб»: выноски-подписи; точки ставит сама сцена (зуб и кость движутся), здесь — центр зуба для подгонки кадра
     ? MOVE_CALLOUTS[lang].map((n, i) => ({ key: `move-${i}`, n, at: [0, 0, 0] as const }))
-    : atlasLabels(view, mode, fdi, wisdom, lang, roots, archId, anatomy, stage, anatomy)), [view, orthoId, mode, fdi, wisdom, lang, roots, archId, anatomy, stage])
+    : atlasLabels(view, mode, fdi, wisdom, lang, roots, archId, stage, true)), [view, orthoId, mode, fdi, wisdom, lang, roots, archId, stage])
 
   // Движок: создаём один раз (three.js — динамическим import), убираем при закрытии (dispose)
   useEffect(() => {
@@ -140,7 +138,6 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
   useEffect(() => { engine?.setTooth(fdi) }, [engine, fdi])
   useEffect(() => { engine?.setWisdom(wisdom) }, [engine, wisdom])
   useEffect(() => { engine?.setRoots(roots) }, [engine, roots])
-  useEffect(() => { engine?.setAnatomy(anatomy) }, [engine, anatomy])
   useEffect(() => { engine?.setBite(bite) }, [engine, bite])
   useEffect(() => { engine?.setClosed(closed) }, [engine, closed])
   useEffect(() => { engine?.setArch(archId) }, [engine, archId])
@@ -175,16 +172,10 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
   const info = view === 'arch' && !part ? ARCH_INFO[archId][lang] : view === 'braces' ? ORTHO_INFO[orthoId][lang] : infoText(view, mode, stage, part, fdi, wisdom, lang)
   const shownStep = steps ? Math.min(step, steps.length - 1) : 0
   const biteInfo = BITES.find((b) => b.id === bite)!
-  // «Модель» (анатомия/схема) — где она что-то меняет: у разреза зуба и у «Как двигается зуб» модель одна
-  const modelMenu = view !== 'tooth' && status !== 'nogl' && !(view === 'braces' && orthoId === 'movement')
   // Телефон, челюсть без выбранного зуба: в карточке под моделью — прикус (3 строки и «ещё»), а не подсказка
   const biteCard = narrow && view === 'jaw' && fdi == null && part == null && status !== 'nogl'
   const phoneInfo = biteCard ? { name: `${t.bite}: ${biteInfo[lang].name.toLowerCase()}`, text: biteInfo[lang].text } : info
   /** «Корни и нерв»: вместе с корнями — кость, канал с нервом и пазухи; скрыли — подпись кости/нерва убрать. */
-  const chooseAnatomy = (on: boolean) => {
-    setAnatomy(on)
-    try { localStorage.setItem(ANATOMY_KEY, on ? '1' : '0') } catch { /* приватный режим — просто не запомним */ }
-  }
   const toggleRoots = (show: boolean) => {
     setRoots(show)
     setPart(null)
@@ -213,11 +204,6 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
         <strong className="atlas-title">{t.title}</strong>
         <AtlasMenu className="atlas-topic" label={t.topic} value={view} onChange={chooseView}
           options={VIEWS.map((v) => ({ id: v, text: t[v], short: SHORT_TOPIC[v](t) }))} />
-        {/* Модель: настоящая анатомия или прежняя схема — в шапке, чтобы не занимать второй ряд кнопок под моделью */}
-        {!narrow && modelMenu && (
-          <AtlasMenu className="atlas-model" label={t.model} value={anatomy ? 'anatomy' : 'schema'} onChange={(id) => chooseAnatomy(id === 'anatomy')}
-            options={[{ id: 'anatomy', text: t.anatomy }, { id: 'schema', text: t.schema }]} />
-        )}
         <div className="atlas-tools">
           <button type="button" className="atlas-icon atlas-lang" aria-label={t.lang} title={t.lang} onClick={() => setLang(lang === 'ru' ? 'ky' : 'ru')}>{t.langShort}</button>
           {status !== 'nogl' && <button type="button" className="atlas-icon" aria-label={t.resetView} title={t.resetView} onClick={() => engine?.resetView()}><span aria-hidden="true">⟲</span></button>}
@@ -269,7 +255,7 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
             {/* Понятный текст пациенту; техническая причина — мелко, чтобы владелец мог прислать скриншот */}
             {status === 'error' && <div className="atlas-loading error" role="alert">{t.loadFailed}<small className="atlas-error-detail">{error}</small></div>}
             {/* Анатомия — кости и зубы из BodyParts3D: лицензия CC BY-SA требует подписи */}
-            {view !== 'tooth' && (anatomy || (view === 'braces' && orthoId === 'movement')) && (
+            {view !== 'tooth' && (
               <p className="atlas-credit">
                 {t.credit},{' '}
                 <a href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en" target="_blank" rel="noopener noreferrer">CC BY-SA 2.1 JP</a>
@@ -374,11 +360,6 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
               {status !== 'nogl' && <button type="button" className="atlas-pill" onClick={seeBite}>{t.seeBite} <span aria-hidden="true">›</span></button>}
             </>
           )}
-          {/* Телефон: шапка узкая (там тема) — «Модель» внизу, к остальным кнопкам */}
-          {narrow && modelMenu && (
-            <AtlasMenu up label={t.model} value={anatomy ? 'anatomy' : 'schema'} onChange={(id) => chooseAnatomy(id === 'anatomy')}
-              options={[{ id: 'anatomy', text: t.anatomy }, { id: 'schema', text: t.schema }]} />
-          )}
         </div>
       </footer>
     </div>
@@ -387,12 +368,6 @@ export function Atlas({ initialView, initialMode, initialTooth, lang: initialLan
 
 /** До какого слоя дошёл кариес на стадии (0 — пятно … 3 — пульпа): этот слой отмечен в легенде. */
 const CARIES_LAYER: readonly PartId[] = ['enamel', 'enamel', 'dentin', 'pulp']
-
-/** Где браузер помнит выбор «Модель» (анатомия/схема). */
-const ANATOMY_KEY = 'tish.atlas.anatomy'
-function readAnatomy(): boolean {
-  try { return localStorage.getItem(ANATOMY_KEY) !== '0' } catch { return true }
-}
 
 /** Темы атласа — пункты списка «Тема» в шапке. */
 const VIEWS: readonly AtlasView[] = ['tooth', 'jaw', 'wisdom', 'arch', 'braces']

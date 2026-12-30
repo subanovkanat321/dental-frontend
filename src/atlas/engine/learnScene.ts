@@ -6,7 +6,7 @@ import { buildProceduralJawShapes, toothPlacement, shapeOf, JAW_GAP, PROCEDURAL_
 import { buildLearn, isSegment, type LearnGeoId, type LearnId, type LearnMat } from '../geometry/learnModel'
 import type { MeshData } from '../geometry/mesher'
 import type { CustomScene } from './engine'
-import { gumGeometry } from './jawScene'
+import { gumGeometry } from './gum'
 import type { Materials } from './materials'
 import { applySurface, cloneSurface } from './surface'
 import { buildVessels } from './toothScene'

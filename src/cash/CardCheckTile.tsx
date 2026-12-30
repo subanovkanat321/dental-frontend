@@ -39,9 +39,9 @@ function ContinueVisit({ appointmentId, offer }: { appointmentId: number; offer:
 
 /**
  * «Проверка карт» в «Аналитике» (бэклог, «Отчёты руководителю»): состоявшиеся приёмы за период, где в медкарте не
- * хватает услуги, отмеченных зубов (если услуга про зуб: осмотру и консультации зуб не нужен), диагноза (если заметка
- * разделами) или договора (если клиника их подписывает), — дописать, пока помнят приём. Заметку не требуем: врачи
- * их почти не пишут. Права — сервер: руководитель всех, врач свои; регистратуре и ассистенту — 403, плитки нет. Всё
+ * хватает услуги, отмеченных зубов (если услуга про зуб: осмотру и консультации зуб не нужен), наряда или
+ * договора (если клиника их ведёт), — дописать, пока помнят приём. Заметку и диагноз не требуем: врачи их почти не
+ * пишут (владелец 2026-12-30: «указали услугу — и то победа»). Права — сервер: руководитель всех, врач свои; регистратуре и ассистенту — 403, плитки нет. Всё
  * дописано — плитки тоже нет: тут только список дел.
  */
 export function CardCheckTile({ from, to, label, doctorId, onOpenPatient }: {
@@ -60,7 +60,7 @@ export function CardCheckTile({ from, to, label, doctorId, onOpenPatient }: {
   const r = data.data
   if (!r || r.total === 0) return null
   const rows = all ? r.rows : r.rows.slice(0, SHOWN)
-  const counts: [Gap, number][] = [['SERVICE', r.noService], ['TEETH', r.noTeeth], ['ORDER', r.noOrder], ['DIAGNOSIS', r.noDiagnosis], ['CONSENT', r.noConsent]]
+  const counts: [Gap, number][] = [['SERVICE', r.noService], ['TEETH', r.noTeeth], ['ORDER', r.noOrder], ['CONSENT', r.noConsent]]
   return (
     <section className="card-block chart card-check" id="card-check" aria-label="Проверка карт">
       <h2>Проверка карт {label}</h2>
@@ -81,8 +81,7 @@ export function CardCheckTile({ from, to, label, doctorId, onOpenPatient }: {
       {r.rows.length > SHOWN && (
         <button type="button" className="btn ghost small" onClick={() => setAll(!all)}>{all ? 'Свернуть' : `Показать все ${r.rows.length}`}</button>
       )}
-      <p className="hint small">Пришёл долечить начатое — «Продолжение»: цена 0, второй раз не посчитается. Остальное — в карточке приёма, договор — в карточке пациента.
-        {!r.checks.includes('DIAGNOSIS') && <> Диагноз проверяем, когда заметка ведётся разделами — <a href="#/settings/visits/visit-templates">«Шаблоны приёма»</a>.</>}</p>
+      <p className="hint small">Пришёл долечить начатое — «Продолжение»: цена 0, второй раз не посчитается. Остальное — в карточке приёма, договор — в карточке пациента.</p>
     </section>
   )
 }

@@ -19,6 +19,7 @@ export const CHANNEL_LABELS: Record<Channel, string> = {
   WIDGET: '🧩 С вашего сайта',
   DOCTOR: '👩‍⚕️ По ссылке врача',
   WA_CHAT: '💬 Чат WhatsApp',
+  AI: '✨ ChatGPT и Claude',
 }
 
 /**

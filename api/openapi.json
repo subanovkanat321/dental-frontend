@@ -62344,7 +62344,7 @@
         "properties" : {
           "channel" : {
             "type" : "string",
-            "enum" : [ "BOT", "MINI_APP", "SITE", "INSTAGRAM", "TWOGIS", "GMAPS", "WHATSAPP", "REELS", "QR", "REFERRAL", "RECALL", "SECOND_OPINION", "WIDGET", "DOCTOR", "WA_CHAT" ]
+            "enum" : [ "BOT", "MINI_APP", "SITE", "INSTAGRAM", "TWOGIS", "GMAPS", "WHATSAPP", "REELS", "QR", "REFERRAL", "RECALL", "SECOND_OPINION", "WIDGET", "DOCTOR", "WA_CHAT", "AI" ]
           },
           "newPatients" : {
             "type" : "integer",
@@ -72429,7 +72429,7 @@
         "properties" : {
           "channel" : {
             "type" : "string",
-            "enum" : [ "BOT", "MINI_APP", "SITE", "INSTAGRAM", "TWOGIS", "GMAPS", "WHATSAPP", "REELS", "QR", "REFERRAL", "RECALL", "SECOND_OPINION", "WIDGET", "DOCTOR", "WA_CHAT" ]
+            "enum" : [ "BOT", "MINI_APP", "SITE", "INSTAGRAM", "TWOGIS", "GMAPS", "WHATSAPP", "REELS", "QR", "REFERRAL", "RECALL", "SECOND_OPINION", "WIDGET", "DOCTOR", "WA_CHAT", "AI" ]
           },
           "newPatients" : {
             "type" : "integer",

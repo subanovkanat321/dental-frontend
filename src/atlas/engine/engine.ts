@@ -5,7 +5,6 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import type { AtlasMode, AtlasView, PartId, WisdomPosition } from '../content'
 import { ALL_FDI, isUpper } from '../fdi'
 import type { BiteType } from '../geometry/bite'
-import { toothTip } from '../geometry/jawModel'
 import { watchVisible } from '../../lib/visibleLoop'
 import { loadEvenJaw } from '../../jaw3d/scene/evenModel'
 import { loadRealJaw, realToothTip } from '../geometry/realJaw'
@@ -15,8 +14,6 @@ import type { GeometryRequest, GeometryResponse } from '../geometry/worker'
 import type { ArchId } from '../geometry/archModel'
 import { setPatientCrowding, type OrthoView, type ToothPose } from '../geometry/orthoModel'
 import { createArchScene, type ArchScene } from './archScene'
-import { createJawScene, createWisdomScene, type JawScene, type WisdomScene } from './jawScene'
-import { createBracesScene, type BracesScene } from './bracesScene'
 import { createMovementScene, type MovementScene } from './movementScene'
 import { createRealBracesScene, type RealBracesScene } from './realBracesScene'
 import { createRealJawScene, type JawPaint, type RealJawScene } from './realJawScene'
@@ -55,8 +52,6 @@ export interface AtlasEngine {
   setTooth(fdi: number | null): void
   setWisdom(pos: WisdomPosition): void
   setRoots(show: boolean): void
-  /** Модель: настоящая анатомия (BodyParts3D) или прежняя схема; сцена перестраивается. */
-  setAnatomy(on: boolean): void
   /** Вид прикуса на «Челюсти» (переход плавный). */
   setBite(bite: BiteType): void
   /** Сомкнуть (true) или раскрыть челюсти — плавно; без анимаций в системе — сразу. */
@@ -149,8 +144,8 @@ const MIN_ZOOM = 0.85
 /** Насколько стартовая камера дальше точки, куда смотрит. */
 const startDistance = (c: (typeof CAMERAS)[AtlasView]) => Math.hypot(c.pos[0] - c.target[0], c.pos[1] - c.target[1], c.pos[2] - c.target[2])
 
-/** Вершины всех зубов челюсти — точки меток для подгонки камеры (анатомия и схема). */
-const JAW_TIPS = { real: ALL_FDI.map(realToothTip), schema: ALL_FDI.map(toothTip) }
+/** Вершины всех зубов челюсти — точки меток для подгонки камеры. */
+const JAW_TIPS = ALL_FDI.map(realToothTip)
 
 /** Меш сцены «зуб» → часть атласа (нажали на ткань — открыли её описание). */
 const MESH_PART: Record<string, PartId> = {
@@ -275,14 +270,12 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
 
   const tooth = createToothScene(materials, load)
   scene.add(tooth.root)
-  let jaw: RealJawScene | JawScene | null = null
-  let wisdom: RealWisdomScene | WisdomScene | null = null
+  let jaw: RealJawScene | null = null
+  let wisdom: RealWisdomScene | null = null
   let arch: ArchScene | null = null
-  let braces: RealBracesScene | BracesScene | null = null
+  let braces: RealBracesScene | null = null
   /** «Брекеты → Как двигается зуб»: один зуб в кости (всегда настоящая анатомия). */
   let movement: MovementScene | null = null
-  /** Настоящая анатомия (BodyParts3D) или прежняя схема — выбор в атласе («Модель»). */
-  let anatomy = true
   let archId: ArchId = 'all4-lower'
   let orthoId: OrthoView = 'braces'
   let orthoFixed: number | null = null
@@ -446,7 +439,7 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
     basis.y.crossVectors(basis.z, basis.x)
     const pts = model.map((p) => ({ p, label: false }))
     // Челюсть: метка — у выбранного зуба; берём вершины всех зубов, чтобы выбор зуба не двигал камеру
-    const tips = JAW_TIPS[anatomy ? 'real' : 'schema'].filter((_, i) => !jawLook || jawLook.jaw === 'both' || isUpper(ALL_FDI[i]!) === (jawLook.jaw === 'upper'))
+    const tips = JAW_TIPS.filter((_, i) => !jawLook || jawLook.jaw === 'both' || isUpper(ALL_FDI[i]!) === (jawLook.jaw === 'upper'))
     for (const a of v === 'jaw' ? tips : anchors) pts.push({ p: new THREE.Vector3(...a), label: true })
     // Центр: середина размаха точек в плоскости экрана (метки сбоку тоже учтены)
     const center = box.setFromPoints(model).getCenter(new THREE.Vector3())
@@ -579,30 +572,26 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
     }
     if ((v === 'jaw' && !jaw) || (v === 'wisdom' && !wisdom) || (v === 'arch' && !arch) || (v === 'braces' && !ortho())) {
       cb.onLoading(true)
-      // «Анатомия»: настоящие кости и зубы (jaw.glb); «Импланты» берут из модели кость, коронки протеза — из воркера
-      const realView = anatomy
+      // Настоящие кости и зубы (jaw.glb); «Импланты» берут из модели кость, коронки протеза — из воркера
       const wantMovement = v === 'braces' && orthoId === 'movement'
       // Ровная челюсть с десной — «Челюсть» и «Брекеты»; витрине сайта нужна прозрачная кость, там только настоящая
-      const wantEven = realView && !opts.showcase && (v === 'jaw' || (v === 'braces' && !wantMovement))
+      const wantEven = !opts.showcase && (v === 'jaw' || (v === 'braces' && !wantMovement))
       const [real, even] = await Promise.all([
-        (realView || wantMovement) && !wantEven ? loadRealJaw() : null, wantEven ? loadEvenJaw() : null])
-      const g = (realView && v !== 'arch') || wantMovement ? null : await shapes()
+        wantEven ? null : loadRealJaw(), wantEven ? loadEvenJaw() : null])
+      const g = v === 'arch' ? await shapes() : null
       if (disposed) return
-      if (v === 'jaw' && !jaw && (even || real || g)) {
-        if (even || real) {
-          const rj = createRealJawScene(materials, (even ?? real)!, { clean: opts.showcase, even: Boolean(even) })
-          rj.setChart(chart)
-          rj.setJaws(jawLook?.jaw ?? 'both')
-          jaw = rj
-        } else jaw = createJawScene(materials, g!)
+      if (v === 'jaw' && !jaw && (even || real)) {
+        jaw = createRealJawScene(materials, (even ?? real)!, { clean: opts.showcase, even: Boolean(even) })
+        jaw.setChart(chart)
+        jaw.setJaws(jawLook?.jaw ?? 'both')
         jaw.select(tooth_fdi)
         jaw.setRoots(roots)
         jaw.setBite(bite, now(), false)
         jaw.setClosed(closed, now(), false)
         scene.add(jaw.root)
       }
-      if (v === 'wisdom' && !wisdom && (real || g)) {
-        wisdom = real ? createRealWisdomScene(materials, real) : createWisdomScene(materials, g!)
+      if (v === 'wisdom' && !wisdom && real) {
+        wisdom = createRealWisdomScene(materials, real)
         wisdom.setPosition(wisdomPos, -10)
         scene.add(wisdom.root)
       }
@@ -617,8 +606,8 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
         movement.replay(now())
         scene.add(movement.root)
       }
-      if (v === 'braces' && !wantMovement && !braces && (even || g)) {
-        braces = even ? createRealBracesScene(even) : createBracesScene(materials, g!)
+      if (v === 'braces' && !wantMovement && !braces && even) {
+        braces = createRealBracesScene(even)
         if (orthoId !== 'movement') braces.setPlan(orthoId, now())
         braces.setFixed(orthoFixed)
         braces.setLigatures(orthoLig[0], orthoLig[1])
@@ -832,7 +821,7 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
     const w = canvas.clientWidth, h = canvas.clientHeight
     // Челюсть: метка выбранного зуба едет вместе с нижней челюстью (смыкание, вид прикуса)
     // Метки кости и нерва на нижней челюсти — тоже с ней
-    const tip = view === 'jaw' && tooth_fdi != null ? (anatomy ? realToothTip : toothTip)(tooth_fdi) : null
+    const tip = view === 'jaw' && tooth_fdi != null ? realToothTip(tooth_fdi) : null
     const live: readonly (readonly [number, number, number] | null)[] = view === 'jaw' && jaw && !custom
       ? anchors.map((a) => (tip && a[0] === tip[0] && a[1] === tip[1] && a[2] === tip[2] ? jaw!.labelPoint(tooth_fdi!) : jaw!.livePoint(a)))
       // «Как двигается зуб»: выноски ставит сама сцена — зуб едет, кость тает и нарастает, точки едут с ними
@@ -890,17 +879,6 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
       wisdom?.setPosition(pos, now())
       if (view === 'wisdom') refit()
       busy(1.2)
-    },
-    setAnatomy(on) {
-      if (on === anatomy) return
-      anatomy = on
-      // Сцены другого варианта строятся заново при показе (материалы и формы — общие, их не трогаем)
-      for (const s of [jaw, braces, wisdom, arch]) { if (s) { scene.remove(s.root); s.dispose() } }
-      jaw = null
-      braces = null
-      wisdom = null
-      arch = null
-      if (view !== 'tooth') void run(showView(view))
     },
     setRoots(show) {
       roots = show
@@ -1012,13 +990,12 @@ export function createAtlasEngine(canvas: HTMLCanvasElement, cb: EngineCallbacks
     },
     setChart(next) {
       chart = next
-      // Схема (не анатомия) остаётся белой
-      if (jaw && anatomy) (jaw as RealJawScene).setChart(next)
+      jaw?.setChart(next)
       busy(0.3)
     },
     setJawLook(next) {
       jawLook = next
-      if (jaw && anatomy) (jaw as RealJawScene).setJaws(next?.jaw ?? 'both')
+      jaw?.setJaws(next?.jaw ?? 'both')
       userMoved = false
       if (view === 'jaw' && jaw && !custom) flyTo('jaw')
     },

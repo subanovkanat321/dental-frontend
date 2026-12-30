@@ -133,6 +133,8 @@ test('Техников ещё нет: из заказа — в раздел «Т
   const invite = decodeURIComponent((await screen.findByRole('link', { name: 'Пригласить в WhatsApp' })).getAttribute('href')!)
   expect(invite).toContain('996700000982')
   expect(invite).toContain('Войдите по этому номеру')
+  // С http(s) — иначе в переписке это просто текст, а не ссылка
+  expect(invite).toContain(`Ваши задания — на ${window.location.origin}/l.`)
   expect(screen.getByText('Сейчас без работы')).toBeInTheDocument()
 })
 

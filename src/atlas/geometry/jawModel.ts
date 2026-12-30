@@ -397,13 +397,6 @@ export function toothPlacement(fdi: number, metrics: ShapeMetrics = ATLAS_METRIC
   }
 }
 
-/** Точка над коронкой выделенного зуба — для метки с номером. */
-export function toothTip(fdi: number): [number, number, number] {
-  const p = toothPlacement(fdi)
-  const tip = (ATLAS_METRICS[shapeOf(fdi)].crownH + 0.1) * p.scale
-  return [p.x, p.upper ? p.y - tip : p.y + tip, p.z]
-}
-
 /** Зуб мудрости (48) рядом с 47 и 46: положение (x, y) и наклон к соседу (радианы; + — коронкой к 47). */
 export const WISDOM_POSES: Record<WisdomPosition, { x: number; y: number; tilt: number }> = {
   vertical: { x: 1.16, y: -0.02, tilt: 0 },
@@ -418,10 +411,3 @@ export const WISDOM_SCALE = 0.86
 export const WISDOM_NEIGHBOURS = [{ fdi: 47, x: 0 }, { fdi: 46, x: -1.22 }] as const
 /** Верх кости и десны в сцене зуба мудрости. */
 export const WISDOM_BONE_TOP = -0.08
-
-/** Точка на коронке зуба мудрости — для метки. */
-export function wisdomAnchor(pos: WisdomPosition): [number, number, number] {
-  const p = WISDOM_POSES[pos]
-  const h = 0.55 * WISDOM_SCALE
-  return [p.x - Math.sin(p.tilt) * h, p.y + Math.cos(p.tilt) * h, 0.45]
-}

@@ -29,7 +29,7 @@ vi.mock('./engine/engine', () => ({
     engine.api = {
       setView: vi.fn(), setMode: vi.fn(), setCariesStage: vi.fn(), setPart: vi.fn(), setTooth: vi.fn(), setWisdom: vi.fn(),
       setRoots: vi.fn(),
-    setAnatomy: vi.fn(), setBite: vi.fn(), setClosed: vi.fn(), setAnchors: vi.fn(), replay: vi.fn(), resetView: vi.fn(), setCameraPose: vi.fn(), setCustom: vi.fn(), setRunning: vi.fn(), dispose: vi.fn(),
+    setBite: vi.fn(), setClosed: vi.fn(), setAnchors: vi.fn(), replay: vi.fn(), resetView: vi.fn(), setCameraPose: vi.fn(), setCustom: vi.fn(), setRunning: vi.fn(), dispose: vi.fn(),
       setArch: vi.fn(), setOrtho: vi.fn(), setOrthoFixed: vi.fn(), setOrthoLigatures: vi.fn(), setOrthoEdit: vi.fn(), setOrthoPoses: vi.fn(), selectOrthoTooth: vi.fn(), rotateOrthoTooth: vi.fn(), stepTo: vi.fn(), setXray: vi.fn(), setChart: vi.fn(), setJawLook: vi.fn(),
     }
     return engine.api
@@ -304,15 +304,15 @@ describe('<Atlas />', () => {
     expect(api.setArch).toHaveBeenLastCalledWith('all4-lower')
     expect(screen.getByRole('heading', { name: ARCH_INFO['all4-lower'].ru.name })).toBeInTheDocument()
     expect(document.querySelector('.atlas-step')).toHaveTextContent(ARCH_STEPS['all4-lower'][0]!.ru)
-    // Метка нерва — что обходят наклонные импланты
-    expect(screen.getByRole('button', { name: 'нерв. Нижнечелюстной нерв' })).toBeInTheDocument()
+    // Десна плотная, импланты прямо в ней: нерва и пазух не видно — и подписей к ним нет
+    expect(screen.queryByRole('button', { name: 'нерв. Нижнечелюстной нерв' })).toBeNull()
     choose('Схема', 'All-on-4 сверху')
     expect(api.setArch).toHaveBeenLastCalledWith('all4-upper')
-    expect(screen.getByRole('button', { name: 'пазуха. Гайморова пазуха' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'пазуха. Гайморова пазуха' })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Дальше' }))
     expect(api.stepTo).toHaveBeenLastCalledWith(1)
     expect(document.querySelector('.atlas-step')).toHaveTextContent(ARCH_STEPS['all4-upper'][1]!.ru)
-    // «Кость насквозь» — сама по шагам в движке (до протеза кость и десна прозрачные), галочки нет
+    // Галочки «насквозь» нет: у обычных схем десна плотная, у скуловых и подобных — насквозь сама
     expect(screen.queryByRole('checkbox', { name: /насквозь/ })).toBeNull()
     expect(api.setXray).not.toHaveBeenCalled()
   })
@@ -407,12 +407,10 @@ describe('<Atlas />', () => {
     expect(api.setPart).toHaveBeenLastCalledWith('dentin')
   })
 
-  it('«Как двигается зуб»: выноски на модели — подписи, не кнопки; легенда подсвечивает шаг; «Модели» нет — она одна', async () => {
+  it('«Как двигается зуб»: выноски на модели — подписи, не кнопки; легенда подсвечивает шаг', async () => {
     render(<Atlas initialView="braces" />)
     await waitForSlow(() => expect(engine.api).not.toBeNull())
-    expect(screen.getByRole('button', { name: /^Модель: / })).toBeInTheDocument()
     choose('Что показать', 'Как двигается зуб')
-    expect(screen.queryByRole('button', { name: /^Модель: / })).toBeNull()
     const callouts = Array.from(document.querySelectorAll('.atlas-dot'))
     expect(callouts.map((c) => c.textContent)).toEqual(['Давление', 'Кость тает', 'Новая кость', 'Связки тянут', 'Ретейнер'])
     expect(callouts.every((c) => c.tagName === 'SPAN')).toBe(true)
@@ -426,18 +424,11 @@ describe('<Atlas />', () => {
     expect(on()).toEqual(['Рассасывается', 'Новая кость'])
   })
 
-  it('«Модель»: анатомия по умолчанию, «Схема» — прежние модели; выбор запоминается', async () => {
-    localStorage.removeItem('tish.atlas.anatomy')
-    const first = render(<Atlas initialView="braces" />)
+  it('модель у темы одна: выбора «Анатомия / Схема» нет', async () => {
+    render(<Atlas initialView="braces" />)
     await waitForSlow(() => expect(engine.api).not.toBeNull())
-    expect(engine.api!.setAnatomy).toHaveBeenLastCalledWith(true)
-    choose('Модель', 'Схема')
-    expect(engine.api!.setAnatomy).toHaveBeenLastCalledWith(false)
-    first.unmount()
-    render(<Atlas initialView="jaw" />)
-    await waitForSlow(() => expect(screen.getByRole('button', { name: 'Модель: Схема' })).toBeInTheDocument())
-    expect(screen.queryByText(/BodyParts3D/)).toBeNull()
-    localStorage.removeItem('tish.atlas.anatomy')
+    expect(screen.queryByRole('button', { name: /^Модель/ })).toBeNull()
+    expect(screen.getByText(/BodyParts3D/)).toBeInTheDocument()
   })
 
   describe('телефон', () => {
@@ -505,7 +496,7 @@ describe('<Atlas />', () => {
       expect(screen.getByRole('heading', { name: '11 — центральный резец, верх справа' })).toBeInTheDocument()
     })
 
-    it('челюсть: «Корни и нерв» выключены сразу (подписи закрывали зубы); включили — метка нерва (кости и пазух на ровной челюсти нет); нажали на нерв — его подпись', async () => {
+    it('челюсть: «Корни и нерв» выключены сразу (подписи закрывали зубы); включили — метки нерва и кости (пазух нет); нажали на нерв — его подпись', async () => {
       render(<Atlas initialView="jaw" />)
       await waitForSlow(() => expect(engine.api).not.toBeNull())
       // По умолчанию выключено (владелец, 2026-12-19: подписи «кость», «пазуха», «нерв» мешали); включаем галочкой
@@ -515,8 +506,9 @@ describe('<Atlas />', () => {
       expect(engine.api!.setRoots).toHaveBeenLastCalledWith(true)
       fireEvent.click(screen.getByRole('button', { name: 'нерв. Нижнечелюстной нерв' }))
       expect(screen.getByRole('heading', { name: 'Нижнечелюстной нерв' })).toBeInTheDocument()
-      // Череп с костью и пазухами владелец забраковал (2026-12-30) — их подписей нет
-      expect(screen.queryByRole('button', { name: /Кость челюсти|Гайморова пазуха/ })).toBeNull()
+      // Верхней кости с пазухами на модели нет (владелец, 2026-12-30)
+      expect(screen.getByRole('button', { name: /^кость\./ })).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /Гайморова пазуха/ })).toBeNull()
       // Нажатие на модель: зуб — подпись зуба
       act(() => engine.cb!.onPickTooth(38))
       expect(screen.getByRole('heading', { name: /^38 — / })).toBeInTheDocument()

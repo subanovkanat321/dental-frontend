@@ -33,7 +33,6 @@ import { LabSettings } from './LabSettings'
 import { LabStock } from './LabStock'
 import { stockDraftOf } from './labStockDraft'
 import { stockText } from './labStockTexts'
-import { LabSupportBar } from './LabSupportBar'
 import { LabEarned } from './LabEarned'
 import { LabTaskPage } from './LabTaskPage'
 import { LabTasks } from './LabTasks'
@@ -169,7 +168,6 @@ export function LabApp({ lang, onLang, data, offline, load, patch, onLogout }: {
       <div className="lab-app">
         <LabNav items={items} page={at} name={name} about={about} add={lab || !data.cabinet.technician ? tr('add') : undefined} />
         <main className="lab-main">
-          {support && <LabSupportBar onLeave={logout} />}
           {offline && <p className="lab-offline" role="status">{tr('offline')}</p>}
           {!support && (page === 'home' || page === 'mine' && route.id == null) && <LabInstallNote />}
           <Screen key={`${page}/${route.kind ?? ''}/${route.id ?? ''}/${route.number ?? ''}${route.edit ? '/edit' : route.blank ? '/blank' : route.prices ? '/prices' : ''}`} route={{ ...route, page }} items={items} name={name} about={about} onLogout={logout} onLang={onLang} />

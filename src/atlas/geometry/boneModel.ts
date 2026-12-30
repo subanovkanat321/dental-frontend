@@ -146,17 +146,10 @@ export function sinusShape(): { center: [number, number, number]; radii: [number
   return { center: [f.x - f.nx * 0.1, floor + ry, f.z - f.nz * 0.1], radii: [0.62, ry, 1.15], rotY: Math.atan2(-f.nz, f.nx) }
 }
 
-/** Точки меток на «Челюсти», когда показаны кость и нерв (нижние — в координатах нижней челюсти). */
-export function jawBoneAnchors(): { nerve: [number, number, number]; jawbone: [number, number, number]; sinus: [number, number, number] } {
-  // Камера с «Корни и нерв» — вполоборота слева у пациента: нерв — под 36 слева, кость — на ветви слева
-  const k = canalKeys()[4]!
-  const sin = sinusShape()
+/** Точка метки «кость» — на ветви слева у пациента (камера с «Корнями» стоит вполоборота слева). */
+export function jawBoneAnchor(): [number, number, number] {
   const ramus = boneSection(RAMUS_END - 3, false)
-  return {
-    nerve: bonePoint(k[0], k[1], k[2]),
-    jawbone: bonePoint(RAMUS_END - 3, ramus.half, (ramus.top + ramus.bottom) / 2 - 0.4),
-    sinus: [sin.center[0], sin.center[1] + sin.radii[1] * 0.4, sin.center[2]],
-  }
+  return bonePoint(RAMUS_END - 3, ramus.half, (ramus.top + ramus.bottom) / 2 - 0.4)
 }
 
 /**
@@ -188,10 +181,4 @@ export function wisdomRootGap(pos: WisdomPosition): number {
   const tx = p.x + Math.sin(p.tilt) * root
   const ty = p.y - Math.cos(p.tilt) * root
   return ty - (WISDOM_CANAL_Y[pos] + wisdomCanalRise(tx) + CANAL_R)
-}
-
-/** Метка нерва в сцене «зуб мудрости»: на канале под 46–47, на передней стенке кости. */
-export function wisdomNerveAnchor(pos: WisdomPosition): [number, number, number] {
-  const x = -0.6
-  return [x, WISDOM_CANAL_Y[pos] + wisdomCanalRise(x), WISDOM_BONE.depth / 2 + 0.03]
 }

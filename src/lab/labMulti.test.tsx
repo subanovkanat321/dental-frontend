@@ -172,6 +172,19 @@ test('телефон: выбор лаборатории — лист снизу 
   expect(within(dialog).getByRole('combobox', { name: 'Лаборатория' })).toHaveTextContent('Керамика')
 })
 
+test('заказ открывается нажатием на любое место карточки и по «Подробнее»; кнопки внутри — сами по себе', async () => {
+  const onEdit = vi.fn()
+  const onSend = vi.fn()
+  render(<ul><LabRow order={{ ...base, labPriceSom: 8800 }} actions={{ onEdit, onSend, onLink: vi.fn(), onRecord: vi.fn(), onStatus: () => {} }} /></ul>)
+  await userEvent.click(screen.getByText(/От лаборатории/))
+  expect(onEdit).toHaveBeenCalledTimes(1)
+  await userEvent.click(screen.getByRole('button', { name: /^Подробнее/ }))
+  expect(onEdit).toHaveBeenCalledTimes(2)
+  await userEvent.click(screen.getByRole('button', { name: /Отправить в WhatsApp/ }))
+  expect(onSend).toHaveBeenCalledTimes(1)
+  expect(onEdit).toHaveBeenCalledTimes(2)
+})
+
 test('карточка наряда в списке: шапка «П-0012 · лаборатория · срок», бейдж, работы строками, сумма и действия внизу', async () => {
   const onSend = vi.fn()
   const onLink = vi.fn()

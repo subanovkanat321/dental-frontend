@@ -1,3 +1,5 @@
+import type { MouseEvent } from 'react'
+
 import { TalkBadge } from '../labtalk/LabTalk'
 import { RowMenu, type MenuItem } from '../patients/CalmList'
 import { somText, todayIn } from '../lib/time'
@@ -79,8 +81,14 @@ export function LabRow({ order: o, showPatient = true, showDoctor = true, compac
   if (onOpenPatient && showPatient) items.push({ label: 'Открыть пациента', onSelect: () => onOpenPatient(o.patientId) })
   if (onDelete && o.canDelete) items.push({ label: 'Удалить', tone: 'bad', onSelect: () => onDelete(o) })
 
+  // Нажимается вся карточка (владелец 2026-12-30: «не понятно, что можно нажать»): кнопки внутри — сами по себе; с клавиатуры — имя и «Подробнее»
+  const openCard = (e: MouseEvent<HTMLLIElement>) => {
+    if (!onEdit || (e.target as HTMLElement).closest('button, a, input, [role=menu]') || window.getSelection()?.toString()) return
+    onEdit(o)
+  }
+
   return (
-    <li className={['lab-card', late && 'late', today && 'today', o.status === 'FITTED' && 'done'].filter(Boolean).join(' ')}>
+    <li onClick={openCard} className={['lab-card', onEdit && 'opens', late && 'late', today && 'today', o.status === 'FITTED' && 'done'].filter(Boolean).join(' ')}>
       <div className="lab-card-head">
         <button type="button" className="lab-card-open" disabled={!onEdit} onClick={() => onEdit?.(o)} aria-label={`Открыть заказ: ${o.work}`}>
           {compact && worksOf(o).map((w, i) => (
@@ -131,6 +139,9 @@ export function LabRow({ order: o, showPatient = true, showDoctor = true, compac
         {owed && <button type="button" className="btn small" onClick={() => onPay(o)} aria-label={`Заплатить технику: ${o.work}`}>Заплатить</button>}
         {record && (
           <button type="button" className="btn small" onClick={() => onRecord(o)}>Записать расход · {somText(o.labPriceSom!)}</button>
+        )}
+        {onEdit && (
+          <button type="button" className="link lab-card-more" onClick={() => onEdit(o)} aria-label={`Подробнее: ${o.work}`}>Подробнее <span aria-hidden="true">›</span></button>
         )}
         {items.length > 0 && <RowMenu label={`Ещё: ${o.work}`} items={items} />}
       </div>

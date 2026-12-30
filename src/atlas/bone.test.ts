@@ -131,8 +131,9 @@ describe('тексты кости и нерва', () => {
     expect(atlasLabels('jaw', 'healthy', null, 'vertical', 'ru')).toEqual([])
     const shown = atlasLabels('jaw', 'healthy', 36, 'vertical', 'ru', true)
     expect(shown[0]!.n).toBe(36)
-    expect(shown.slice(1).map((l) => l.part)).toEqual(NEW.slice().sort((a, b) => ['nerve', 'jawbone', 'sinus'].indexOf(a) - ['nerve', 'jawbone', 'sinus'].indexOf(b)))
-    expect(atlasLabels('jaw', 'healthy', null, 'vertical', 'ky', true).map((l) => l.n)).toEqual(['нерв', 'сөөк', 'көңдөй'])
+    expect(shown.slice(1).map((l) => l.part)).toEqual(['nerve', 'jawbone', 'sinus'])
+    // Ровная челюсть «Для пациента»: пазух в ней нет
+    expect(atlasLabels('jaw', 'healthy', null, 'vertical', 'ky', true, 'all4-lower', 1, true).map((l) => l.n)).toEqual(['нерв', 'сөөк'])
     // Нажали на нерв — его подпись вместо подсказки о зубе
     expect(infoText('jaw', 'healthy', 0, 'nerve', 36, 'vertical', 'ru')).toEqual(PARTS.nerve.ru)
   })

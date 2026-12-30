@@ -217,17 +217,16 @@ test('Настройки: название лаборатории меняетс
   expect((await screen.findByRole('link', { name: 'Написать в WhatsApp' })).getAttribute('href')).toContain('996700000001')
 })
 
-test('Зашла команда Tish: полоса на каждом экране, «Вернуться» — в «Платформу» без вопроса, сообщения не переключить', async () => {
+test('Зашла команда Tish: кабинет как у техника, без полосы; «Вернуться» — в настройках, в «Платформу» без вопроса, сообщения не переключить', async () => {
   const go = vi.spyOn(nav, 'go').mockImplementation(() => {})
   const lab = fakeLab({ cabinet: { support: true } })
   const login = telegram('done')
   const { user } = openLab('#/settings')
-  expect(await screen.findByText('Вы зашли в этот кабинет как команда Tish.')).toBeInTheDocument()
+  const back = await screen.findByRole('button', { name: 'Вернуться в «Платформу»' })
   // Сообщения идут в Telegram самой лаборатории: видно, включены ли, но переключает их только она
   expect(within(screen.getByRole('region', { name: 'Уведомления в Telegram' })).queryByRole('button')).toBeNull()
-  await user.click(menuItem('Заказы'))
-  expect(await screen.findByText('Вы зашли в этот кабинет как команда Tish.')).toBeInTheDocument()
-  await user.click(screen.getByRole('button', { name: 'Вернуться в «Платформу»' }))
+  expect(screen.queryByText(/команда Tish/)).toBeNull()
+  await user.click(back)
   await waitFor(() => expect(go).toHaveBeenCalledWith('/#/platform/labs'))
   expect(login.state).toBe('none')
   expect(lab.sent).toEqual([])
