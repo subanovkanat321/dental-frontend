@@ -3,7 +3,7 @@ import type { AskAnswer, AskWorld } from './labAsk'
 import { askedDay, closest, kindIn, plain, words } from './labAskWords'
 import { linkDayText, type LinkLang } from '../linkPage'
 import { addDays } from '../../lib/time'
-import type { Work } from './labData'
+import { whenOf, type Work } from './labData'
 import type { OwnStatus } from './labOwnTexts'
 import type { ReworkFault, ReworkReason } from './labReworkTexts'
 import { teethOf } from './labTeethCodes'
@@ -22,9 +22,9 @@ export type Deal =
   | { kind: 'pay'; clientId?: number; orderId?: number; som?: number; all?: boolean }
   | { kind: 'payout'; techId?: number; what: 'ALL' | 'ADVANCE' | 'BONUS' | 'SALARY'; som?: number; held?: number; month?: string }
   | { kind: 'price'; from: number[]; id?: number; som?: number }
-  | { kind: 'due'; keys: string[]; from?: string[]; day?: string; shift?: number }
-  | { kind: 'task'; keys: string[]; from?: string[]; techId?: number; courier?: boolean; day?: string; urgent?: boolean }
-  | { kind: 'stage'; keys: string[]; to: OwnStatus }
+  | { kind: 'due'; keys: string[]; from?: string[]; day?: string; shift?: number; at?: string }
+  | { kind: 'task'; keys: string[]; from?: string[]; techId?: number; courier?: boolean; day?: string; urgent?: boolean; /** Уже у этого техника: меняется только срок или «срочно» */ same?: true }
+  | { kind: 'stage'; keys: string[]; from?: string[]; to: OwnStatus }
   | { kind: 'rework'; keys: string[]; from?: string[]; day?: string; reason?: ReworkReason; fault?: ReworkFault }
   | { kind: 'order'; clientId?: number; works: AskedWork[]; day?: string; at?: string; doctor?: string; mark?: string; note?: string }
   | { kind: 'message'; keys: string[]; from?: string[]; text?: string }
@@ -32,7 +32,7 @@ export type Deal =
   | { kind: 'client'; name?: string; phone?: string }
   | { kind: 'person'; name?: string; phone?: string; role: Role }
   | { kind: 'support'; text?: string }
-  | { kind: 'mine'; taskId?: number; from?: number[]; act: 'TAKE' | 'START' | 'DONE' }
+  | { kind: 'mine'; taskId?: number; from?: number[]; /** Назвали несколько: «12 и 13 готовы» */ all?: number[]; act: 'TAKE' | 'START' | 'DONE' | 'BACK' | 'REDO' }
   | { kind: 'shift'; techId?: number; came: boolean }
 export type DealOf<K extends Deal['kind']> = Extract<Deal, { kind: K }>
 
@@ -58,7 +58,7 @@ export function unpolite(text: string): string {
 
 /** Просьба сделать: «запиши…», «отдай…», «перенеси…»; по-кыргызски глагол — в конце: «…жаз», «…бер». */
 const ORDERS_ME = /^ (?:запиш|запис|добав|внес|впиш|отмет|отмеч|постав|перенес|перенос|сдвин|отлож|продли|отда[йт]|отпра|поруч|назнач|переда[йт]|выплат|заплат|выда[йт]|дай |прими|принять|спиш|списа|возьми|взять|начни|начать|закончи|напиш|написа|ответ|сообщ|созда|оформ|измен|поменя|подним|подня|сниз|сдела|убер|рассчита|раздай|верни|скажи|спрос|посчитай)|[а-яөүң] (?:жаз|жазып кой|жазып койчу|кош|кошуп кой|бер|берчи|бергиле|жылдыр|жылдырып кой|белгиле|белгилеп кой|өткөр|төлө|чыгар|ал|алып кой) $/
-export const orders = (text: string) => ORDERS_ME.test(text)
+export const orders = (text: string) => ORDERS_ME.test(text) && !/ ли /.test(text)
 
 const QUESTION = / (?:сколько|кто|кому|кого|чей|чья|чье|чьи|какой|какая|какое|какие|какую|каких|каким|какого|когда|где|куда|откуда|почему|зачем|ли|канча|канчага|ким|кимге|кимдин|кимге|качан|кайда|кайдан|кайсы|кайсынын|эмнеге|эмне|барбы|жокпу) |^ (?:а |и )?(?:что|чего) /
 const KY_QUESTION = /[а-яөүң](?:дыбы|диби|дубу|дүбү|тыбы|тиби|тубу|түбү|дыкпы|дикпи|дукпу|дүкпү|ярбы|рылабы|болобу) $/
@@ -90,13 +90,13 @@ export const capital = (s: string) => s ? s[0]!.toUpperCase() + s.slice(1) : s
 
 /** Номера заказов во фразе: «заказ 5», «заказы 5, 7 и 9», «5-заказ». loose — и без слова «заказ»: «перенеси 5 на пятницу». */
 export function saidNumbers(text: string, loose = false): number[] {
-  const list = / (?:№|n|номер[а-я]*|заказ[а-яөүң]*|наряд[а-яөүң]*) ?(?:№|номер[а-я]*)? ?(\d{1,6}(?:(?:[ ,]| и | да | жана )+\d{1,6})*)(?= |-)/.exec(text)?.[1]
-    ?? / (\d{1,6}(?:(?:[ ,]| и | да | жана )+\d{1,6})*)(?:-?(?:й|ый|ой|го|му|м|я|ю|чи|инчи))?[ -]?(?:заказ|наряд)/.exec(text)?.[1]
+  const list = / (?:№|n|номер[а-я]*|заказ[а-яөүң]*|наряд[а-яөүң]*) ?(?:№|номер[а-я]*)? ?(\d{1,6}(?:(?:[ ,]| и | да | жана | менен )+\d{1,6})*)(?= |-)/.exec(text)?.[1]
+    ?? / (\d{1,6}(?:(?:[ ,]| и | да | жана | менен )+\d{1,6})*)(?:-?(?:й|ый|ой|го|му|м|я|ю|чи|инчи))?[ -]?(?:заказ|наряд)/.exec(text)?.[1]
   if (list) return list.match(/\d+/g)!.map(Number)
   return loose ? text.trim().split(' ').flatMap((w) => /^(?:№)?\d{1,6}(?:-?(?:й|го|му|я))?$/.test(w) ? Number(/\d+/.exec(w)![0]) : []) : []
 }
 
-export type Found = { works: Work[]; /** Назвали номер, которого нет */ lost?: number; /** Подошло больше, чем назвали, — спросить, какой */ several: boolean }
+export type Found = { works: Work[]; /** Нашли по номеру */ byNumber?: true; /** Назвали номер, которого нет */ lost?: number; /** Подошло больше, чем назвали, — спросить, какой */ several: boolean }
 
 /**
  * О каких заказах речь: по номеру, по метке («К-482»), по клинике и работе («коронку Улыбки»). which — какие подходят делу: «отдай технику» —
@@ -118,7 +118,7 @@ export function worksIn(text: string, world: AskWorld, which: (w: Work) => boole
       return fit.length ? fit : here.length ? here : same
     })
     const lost = numbers.find((_, i) => found[i]!.length === 0)
-    return { works: [...new Set(found.flat())], lost, several: found.some((f) => f.length > 1) }
+    return { works: [...new Set(found.flat())], byNumber: true, lost, several: found.some((f) => f.length > 1) }
   }
   const mark = / ([а-яa-z])-?(\d{2,6}) /.exec(text)
   const marked = mark ? world.works.filter((w) => new RegExp(`${mark[1]}-0*${Number(mark[2])}(?!\\d)`, 'i').test(w.work)) : []
@@ -128,6 +128,21 @@ export function worksIn(text: string, world: AskWorld, which: (w: Work) => boole
   const works = world.works.filter((w) => which(w) && there(w) && (!kind || kind[0].test(plain(w.work))) && teeth.every((n) => teethOf(w.work).includes(n)))
   return { works, several: works.length > 1 }
 }
+
+const MANY = / (?:заказы|наряды|заказдар[а-яөүң]*|наряддар[а-яөүң]*) /
+/** «Все просроченные», «все сегодняшние», «все заказы Улыбки» — сразу несколько; клинику назвали — только её. */
+export function bunch(text: string, world: AskWorld, which: (w: Work) => boolean): Work[] | undefined {
+  const late = / просроч| мөөнөтү өт/.test(text)
+  const today = / сегодняшн| бүгүнкү/.test(text)
+  const fresh = / (?:новы[ехй]|жаңы) /.test(text)
+  // «Прими новые заказы»: «все» и так понятно
+  if (!late && !today && !/ (?:все|всё|всех|бардык|баары|баарын) /.test(text) && !(fresh && MANY.test(text))) return undefined
+  const near = closest(text, [...new Map(world.works.map((w) => [w.clinicKey, w])).values()], (w) => w.clinic)
+  if (!late && !today && !fresh && !near.length) return undefined
+  return world.works.filter((w) => which(w) && (!near.length || near.some((c) => c.clinicKey === w.clinicKey)) && (!late || whenOf(w.dueOn, world.today) === 'late') && (!today || w.dueOn === world.today) && (!fresh || w.stage === 'NEW'))
+}
+/** Кроме номера заказа ничего не сказано: «заказ 5 — пятница», «заказ 5 Азамату» (день и имя уже убрали). */
+export const justNumber = (text: string) => saidNumbers(text).length > 0 && words(text).every((w) => /^(?:\d+|№\d*|[—–]|заказ[а-я]*|наряд[а-я]*|номер[а-я]*|на|к|и|до|га|ге|го|гө|срок|срочно|кой|коюп|технику|курьеру|техникке)$/.test(w))
 
 /** Заказы дела: выбранные — keys, на выбор — from. */
 export const target = (found: Found): { keys: string[]; from?: string[] } => found.several ? { keys: [], from: found.works.map((w) => w.key) } : { keys: found.works.map((w) => w.key) }
@@ -153,7 +168,8 @@ export function dayIn(text: string, today: string, bare: (day: number) => string
 
 const DAYS = { ru: ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'], ky: ['жекшемби', 'дүйшөмбү', 'шейшемби', 'шаршемби', 'бейшемби', 'жума', 'ишемби'] }
 /** «сегодня», «завтра», «13 ноября, пятница»: в день недели человек сразу видит, что понял не то. */
-export function dayName(lang: LinkLang, day: string, today: string, t: (key: 'today' | 'tomorrow') => string): string {
+export function dayName(lang: LinkLang, day: string, today: string, t: (key: 'today' | 'tomorrow' | 'yesterday') => string): string {
   if (day === today) return t('today')
-  return day === addDays(today, 1) ? t('tomorrow') : `${linkDayText(lang, day)}, ${DAYS[lang][new Date(`${day}T00:00:00Z`).getUTCDay()]}`
+  const near = day === addDays(today, 1) ? t('tomorrow') : day === addDays(today, -1) ? t('yesterday') : linkDayText(lang, day)
+  return `${near}, ${DAYS[lang][new Date(`${day}T00:00:00Z`).getUTCDay()]}`
 }

@@ -26,17 +26,27 @@ const categoryIn = (text: string) => CATEGORY.find(([re]) => re.test(text))?.[1]
 /** Само название раздела расходов: «аренда» — не комментарий, а «такси» — комментарий к «Доставке». */
 const JUST_CATEGORY = /^(?:аренд[а-я]*|ижара[а-я]*|налог[а-я]*|салык[а-я]*|оборудовани[а-я]*|доставк[а-я]*|материал[а-я]*|друг[а-я]*|жабдуу[а-я]*|жеткирүү[а-яүө]*|башка|прочее|разное|помещени[а-я]*)$/
 
-const SPENT = / (?:расход[а-я]*|потрат[а-я]*|истрат[а-я]*|купил[аи]?|закупил[аи]?|покупал[аи]?|ушло|чыгым[а-яөүң]*|кетти|короттук|жумшадык|жумшадым|сатып алд[а-яөүң]*) /
+/** «Гипс 300», «цирконий 2000» — может быть и склад, и цена: одного слова мало. */
+const STOCKED = / (?:материал|гипс|воск|диск|циркон|металл|керамик|титан|винт|абатмент|аналог|блок|фрез|печ|зуб|коронк)/
+const SPENT = / (?:минус|расход[а-я]*|потрат[а-я]*|истрат[а-я]*|купил[аи]?|закупил[аи]?|покупал[аи]?|ушло|чыгым[а-яөүң]*|кетти|короттук|жумшадык|жумшадым|сатып алд[а-яөүң]*) /
 const BOUGHT = / (?:купил[аи]?|закупил[аи]?|сатып алд[а-яөүң]*) /
 const PAID_FOR = / (?:оплат[а-я]*|заплат[а-я]*|отдал[аи]?|внес(?:ла|ли)?|төлөд[а-яөүң]*) /
 /** Слова самой просьбы: в комментарий к расходу не идут. */
-const NOISE = /^(?:расход[а-я]*|запиш[а-я]*|запис[а-я]*|добав[а-я]*|внес[а-я]*|впиш[а-я]*|отмет[а-я]*|потрат[а-я]*|истрат[а-я]*|купил[аи]?|закупил[аи]?|покупал[аи]?|оплат[а-я]*|заплат[а-я]*|отдал[аи]?|ушло|на|за|в|во|из|по|для|и|мы|я|мне|нам|это|еще|сом[а-я]*|руб[а-я]*|чыгым[а-яөүң]*|кетти|короттук|жумшадык|жумшадым|жаз[а-я]*|кой|сатып|алд[а-яөүң]*|төлөд[а-яөүң]*|болду|стоил[аои]?|вышло|обош[а-я]*|только|сумма|сумму|сумм[а-я]*|деньги|денег|касс[а-я]*|из)$/
+const NOISE = /^(?:расход[а-я]*|запиш[а-я]*|запис[а-я]*|добав[а-я]*|внес[а-я]*|впиш[а-я]*|отмет[а-я]*|потрат[а-я]*|истрат[а-я]*|купил[аи]?|закупил[аи]?|покупал[аи]?|оплат[а-я]*|заплат[а-я]*|отдал[аи]?|ушло|на|за|в|во|из|по|для|и|мы|я|мне|нам|это|еще|сом[а-я]*|руб[а-я]*|чыгым[а-яөүң]*|кетти|короттук|жумшадык|жумшадым|жаз[а-я]*|кой|сатып|алд[а-яөүң]*|төлөд[а-яөүң]*|болду|стоил[аои]?|вышло|обош[а-я]*|только|сумма|сумму|сумм[а-я]*|деньги|денег|касс[а-я]*|из|что|чтобы|мен|биз|минус|наличн[а-я]*|картой|налом)$/
 
 function noteIn(said: string, raw: string): string | undefined {
   const kept = words(said).filter((w) => !NOISE.test(w) && !/^\d+$/.test(w))
   if (!kept.length || kept.every((w) => JUST_CATEGORY.test(w))) return undefined
   return capital(asWritten(raw, kept.join(' ')) || kept.join(' ')).slice(0, 100)
 }
+
+/**
+ * «Заплатил за свет 2300», «оплатили интернет» — платили мы: глагол впереди и сказано, за что. «Ромашка заплатила 5000» — оплата клиники, которой нет
+ * в списке: расходом её не записываем.
+ */
+const wePaid = (text: string, raw: string, known: boolean) =>
+  / (?:за|на) (?!заказ|наряд|работ|коронк|№|\d)/.test(text) && (known || /^ (?:(?:я|мы|уже|еще) )*(?:о|за)плат/.test(text)) || known && / (?:аренд|налог|патент|ижара|салык|доставк|курьеру|таксист|водител)/.test(text)
+  || /^ (?:(?:я|мы|уже|еще) )*оплатил[аи]? (?!заказ|наряд|работ|№|\d)[а-я]{3,}/.test(text) && !/\s[А-ЯЁӨҮҢ«]/.test(raw)
 
 /** Расход — не позже сегодня и не старше года: так примет сервер. */
 const spentDay = (day: string | undefined, today: string) => day && day <= today && day >= addDays(today, -365) ? day : undefined
@@ -48,8 +58,10 @@ export const expense: Doing<'expense'> = {
     const som = sumIn(text)
     const { day, rest: left } = askedDay(withoutSum(text), world.today)
     const category = categoryIn(left)
-    const spent = SPENT.test(text) || (PAID_FOR.test(text) && category && / (?:за|на) | аренд| налог| патент| ижара| салык| доставк/.test(text) && !closest(left, world.own.clients, (c) => c.name).length)
-    if (!spent || (!som && !orders(text) && !BOUGHT.test(text))) return undefined
+    const spent = SPENT.test(text) || (PAID_FOR.test(text) && wePaid(left, raw, Boolean(category)) && !closest(left, world.own.clients, (c) => c.name).length && !closest(left, world.techs, (x) => x.name).length)
+    // «Такси 300», «аренда 20 000»: раздел и сумма — больше ничего и не надо
+    const brief = som != null && category != null && words(left).length <= 2 && !STOCKED.test(left)
+    if (!spent && !brief || (!som && !orders(text) && !BOUGHT.test(text))) return undefined
     if (!som && BOUGHT.test(text) && !noteIn(left, raw)) return undefined
     const note = noteIn(left, raw)
     return { kind: 'expense', som, category: category ?? (note ? 'OTHER' : undefined), note, day: spentDay(day, world.today) }
@@ -76,10 +88,10 @@ export const expense: Doing<'expense'> = {
 }
 
 /** «Улыбка заплатила 5000», «получили от Арчи 12 тысяч» — оплата, а не вопрос о долге. */
-const PAID = / (?:(?:за|о)плат(?:ил[аио]?|у|а|ы)?|оплачен[аоы]?|внес(?:ла|ли)?|перевел[аи]?|перевод|перечислил[аи]?|получил[аи]?|получен[аоы]?|принесл?[аи]?|дал[аи]?|отдал[аи]?|пришл[аои]|рассчитал[а-я]*|расплатил[а-я]*|погасил[аи]?|закрыл[аи]?|прими|принял[аи]?|төлөд[а-яү]*|төлөм[а-яөүн]*|берди|которду|алдык|алдым) /
-const NOT_PAID = / (?:не|кто|ким|почему|когда|эмес) /
+const PAID = / (?:(?:за|о)плат(?:ил[аио]?|у|а|ы)?|оплачен[аоы]?|внес(?:ла|ли)?|перевел[аи]?|перевод|перечислил[аи]?|(?:за|с)?кинул[аи]?|закр(?:ой|ойте|ыть) долг|оплаченн[а-я]*|получил[аи]?|получен[аоы]?|принесл?[аи]?|дал[аи]?|отдал[аи]?|пришл[аои]|рассчитал[а-я]*|расплатил[а-я]*|погасил[аи]?|закрыл[аи]?|прими|принял[аи]?|төлөд[а-яү]*|төлөм[а-яөүн]*|берди|которду|алдык|алдым) /
+const NOT_PAID = / (?:отмен[а-я]*|верн(?:и|ите|уть)|удали[а-я]*|жокко чыгар[а-я]*|не|кто|ким|почему|когда|эмес) /
 /** Без суммы: «рассчиталась», «закрыла долг», «оплатила всё». */
-const ALL = / (?:рассчитал[а-я]*|расплатил[а-я]*|погасил[аи]?|закрыл[аи]? долг|долг закрыл[аи]?|весь долг|полностью|целиком|все|баарын|толук|карызын жапты) /
+const ALL = / (?:рассчитал[а-я]*|расплатил[а-я]*|погасил[аи]?|закр(?:ой|ойте|ыть|ыл|ыла|ыли) долг|долг закрыл[аи]?|весь долг|полностью|целиком|все|баарын|толук|карызын жапты) /
 /** Одно «дала» или «получили» без суммы — ещё не оплата. */
 const VAGUE = / (?:дал[аи]?|отдал[аи]?|получил[аи]?|получен[аоы]?|принесл?[аи]?|пришл[аои]|берди|алдык|алдым|прими|принял[аи]?|закрыл[аи]?) /
 const MONEY = / (?:оплат[а-я]*|плат[а-я]*|деньг[а-я]*|денег|долг[а-я]*|сом[а-я]*|төлөм[а-яөүн]*|акча[а-я]*) /
@@ -102,7 +114,8 @@ export const pay: Doing<'pay'> = {
       // Клиника шлёт наряды из Tish: её оплату лаборатория здесь не ведёт
       const tish = closest(left, works.filter((w) => w.labId != null), (w) => w.clinic)[0]
       if (tish && (som || MONEY.test(text))) return { say: doText(lang)('payTish', { who: tish.clinic }), link: { href: tish.clinicHref, label: tish.clinic } }
-      if (!(orders(text) && MONEY.test(text)) && !/^ (?:оплата|төлөм) /.test(text)) return undefined
+      // «Заплатили 5000» — кто-то из клиник: спросим, кто
+      if (!(orders(text) && MONEY.test(text)) && !/^ (?:оплата|төлөм) /.test(text) && !(som && /^ (?:нам )?(?:(?:о|за)платили|перевели|перечислили|(?:за|с)кинули|внесли) (?:сом[а-я]* )?(?:за (?:работ[а-я]*|заказ[а-я]*|коронк[а-я]*|мост[а-я]*|винир[а-я]*|протез[а-я]*|вкладк[а-я]*|кап[а-я]*) )?$/.test(left))) return undefined
     }
     return { kind: 'pay', clientId: about.length === 1 ? about[0]!.id : undefined, som, all: !som && ALL.test(text) || undefined }
   },
@@ -167,7 +180,8 @@ export const payout: Doing<'payout'> = {
     // «Отдай Азамату 5» — заказ, «отдай Азамату 5000» — деньги
     if (!PAYOUT.test(text) && !(som && who.length && !world.works.some((w) => w.number === som && !/ сом| тысяч| тыс | миң /.test(text)))) return undefined
     if (!who.length && !what && !/ (?:техник[а-я]*|курьер[а-я]*|сотрудник[а-я]*) /.test(text) && !(orders(text) && / (?:выплат|зарплат|получк)/.test(text))) return undefined
-    if (!who.length && / (?:техникам|всем|сотрудникам|баарына) /.test(text)) return undefined
+    // «Выплати всем» — по одному: у каждого своя сумма и свой аванс
+    if (!who.length && / (?:техникам|всем|сотрудникам|баарына) /.test(text) && !orders(text)) return undefined
     return { kind: 'payout', techId: who.length === 1 ? who[0]!.id : undefined, what: what ?? 'ALL', som }
   },
   more(deal, { text }, { techs }) {
@@ -218,7 +232,7 @@ export function usualMonth(months: readonly string[], today: string): string | u
 }
 
 const PRICE = / (?:цен[ауыое][а-я]*|цен|стоит|стоить|стоимост[а-я]*|расценк[а-я]*|прайс[а-я]*|баасы?[а-яөүң]*) /
-const SET = / (?:постав[а-я]*|измен[а-я]*|поменя[а-я]*|сдела[а-я]*|подним[а-я]*|подня[а-я]*|сниз[а-я]*|увелич[а-я]*|уменьш[а-я]*|теперь|будет|впиш[а-я]*|запиш[а-я]*|кой|коюп|өзгөрт[а-яөүң]*|көтөр[а-яөүң]*) /
+const SET = / (?:постав[а-я]*|измен[а-я]*|поменя[а-я]*|сдела[а-я]*|подним[а-я]*|подня[а-я]*|сниз[а-я]*|увелич[а-я]*|уменьш[а-я]*|теперь|будет|впиш[а-я]*|запиш[а-я]*|кой|коюп|кыл|кылып|болсун|болот|өзгөрт[а-яөүң]*|көтөр[а-яөүң]*) /
 
 /** Строки прайса, о которых сказали: «коронка циркониевая» — одна, просто «коронка» — все коронки. */
 export function pricesIn(text: string, { own }: Pick<AskWorld, 'own'>): number[] {
@@ -231,13 +245,14 @@ export function pricesIn(text: string, { own }: Pick<AskWorld, 'own'>): number[]
 export const price: Doing<'price'> = {
   hear(said, world) {
     const { text } = said
-    if (!PRICE.test(text) || asks(said) || !SET.test(text) && !/ цен[ау] (?:на )?/.test(text)) return undefined
+    const off = / (?:скидк|арзандат|жеңилдик)/.test(text)
+    if (!PRICE.test(text) && !off && !/ (?:болсун|кылып кой) $/.test(text) || asks(said) || !off && !SET.test(text) && !/ цен[ау] (?:на )?/.test(text)) return undefined
     const som = sumIn(text)
     const left = withoutSum(text)
-    const from = pricesIn(left, world)
-    if (!from.length || (!som && !orders(text))) return undefined
     const client = closest(left, world.own.clients, (c) => c.name)[0]
     const t = doText(world.lang)
+    const from = pricesIn(left, world)
+    if (!(off && client) && (off || !from.length || (!som && !orders(text)))) return undefined
     if (client) return { say: t('prClinic'), link: { href: clinicPricesHref(client.id), label: t('prClinicBtn') } }
     return { kind: 'price', from, id: from.length === 1 ? from[0] : undefined, som }
   },

@@ -19,6 +19,6 @@ export function tips({ lang, works, own, techs, money, setup }: Pick<AskWorld, '
       ...(next ? [t('doDue', { n: next.number })] : []), ...(next && maker ? [t('doGive', { n: next.number, who: maker.name })] : []),
       ...(money ? [t('doExpense', { som: somText(3000) })] : []), ...(money && debtor ? [t('doPay', { who: debtor.name, som: somText(debtor.dueSom) })] : []),
       ...(money && setup && maker && maker.dueSom > 0 ? [t('doPayout', { who: maker.name })] : []), t('askOrder'),
-    ].slice(0, 5),
+    ].slice(0, 4),
   }
 }

@@ -2,10 +2,10 @@ import { addDays, somText } from '../../lib/time'
 import { whatsappUrl } from '../../lib/texts'
 import { linkDayText } from '../linkPage'
 import type { AskAnswer, AskWorld } from './labAsk'
-import { answerOf, asks, byKeys, capital, dayIn, dayName, orders, shiftIn, target, worksIn, type AskedWork, type Deal, type DealOf, type Doing, type Found } from './labAskDeal'
+import { answerOf, asks, bunch, byKeys, capital, dayIn, dayName, justNumber, orders, saidNumbers, shiftIn, target, worksIn, type AskedWork, type Deal, type DealOf, type Doing, type Found } from './labAskDeal'
 import { doText } from './labAskDoTexts'
 import { askText } from './labAskTexts'
-import { closest, kindIn, KINDS, nextDate, plain, words } from './labAskWords'
+import { closest, endDate, kindIn, KINDS, nextDate, plain, stem, words } from './labAskWords'
 import { making, orderPath, type Tech, type Work } from './labData'
 import { doctorsOf } from './labDoctors'
 import { counted, emptyLine, totalOf, type Line } from './labLines'
@@ -20,15 +20,18 @@ import { workGroups } from './labWorkGroups'
 export type OrderTasks = Schemas['LabTeamViewsOrderTasks']
 
 const FAR = 365
+/** Столько номеров называем вслух, дальше — «и ещё 5». */
+const HEADS = 8
 const open = (w: Work) => w.stage !== 'SHIPPED'
 
 /** «Заказ № 5, Улыбка»; несколько — номерами. */
 export function headOf(works: readonly Work[], { lang }: Pick<AskWorld, 'lang'>): string {
   const t = doText(lang)
-  return works.length === 1 ? t('head', { n: works[0]!.number, clinic: works[0]!.clinic }) : t('many', { list: works.map((w) => w.number).join(', ') })
+  if (works.length === 1) return t('head', { n: works[0]!.number, clinic: works[0]!.clinic })
+  return t('many', { list: works.slice(0, HEADS).map((w) => w.number).join(', ') + (works.length > HEADS ? ` ${askText(lang)('more', { n: works.length - HEADS })}` : '') })
 }
 
-type Aimed = DealOf<'due' | 'task' | 'rework' | 'message'>
+type Aimed = DealOf<'due' | 'task' | 'rework' | 'message' | 'stage'>
 /** Заказы дела — или вопрос «Какой заказ?» с кнопками: из подошедших, а не назвали ничего — из тех, что сдавать раньше. */
 function aim(deal: Aimed, world: AskWorld, which: (w: Work) => boolean): Work[] | AskAnswer {
   const works = byKeys(deal.keys, world)
@@ -64,30 +67,40 @@ function wrongDay(day: string, deal: Deal, world: AskWorld): AskAnswer | undefin
   if (day < world.today) return { deal: { ...deal, day: undefined, shift: undefined } as Deal, say: t('duePast', { day: linkDayText(world.lang, day) }), choices: days(deal, world) }
   return day > addDays(world.today, FAR) ? { deal: { ...deal, day: undefined, shift: undefined } as Deal, say: t('dueFar'), choices: days(deal, world) } : undefined
 }
-const dayOf = (text: string, today: string) => dayIn(text, today, (n) => nextDate(n, today))
+const dayOf = (text: string, today: string) => {
+  const end = endDate(text, today)
+  return end.day ? end : dayIn(text, today, (n) => nextDate(n, today))
+}
 
-const MOVE = / (?:перенес[а-я]*|перенос[а-я]*|сдвин[а-я]*|отлож[а-я]*|продли[а-я]*|жылдыр[а-яөүң]*) /
+const MOVE = / (?:ускор[а-я]*|перенес[а-я]*|перенос[а-я]*|сдвин[а-я]*|отлож[а-я]*|продли[а-я]*|жылдыр[а-яөүң]*) /
 const TERM = / (?:срок[а-я]*|дат[ау]|мөөнөт[а-яөүң]*) /
+/** «Заказ 5 нужен к субботе», «пятый сдадим в пятницу». */
+const NEED = / (?:постав[а-я]*|кой|коюңуз|нуж(?:ен|на|но|ны)|сдадим|сдам|сдать|сдаем|сделаем|успеем|жд[её]т|ждут|будет готов[а-я]*|будут готов[а-я]*|готов[а-я]* буд[а-я]*|керек|бүтөт|даяр болот) /
 
 export const due: Doing<'due'> = {
   hear(said, world) {
     const moves = MOVE.test(said.text)
-    if (asks(said) || (!moves && !TERM.test(said.text))) return undefined
-    const { shift, rest } = shiftIn(said.text)
+    if (asks(said)) return undefined
+    const { at, rest: timeless } = atIn(said.text)
+    const { shift, rest } = shiftIn(timeless)
     const { day, rest: left } = shift ? { day: undefined, rest } : dayOf(rest, world.today)
+    const told = (day || at) && saidNumbers(left).length > 0 && (NEED.test(said.text) || justNumber(left))
+    if (!moves && !TERM.test(said.text) && !told) return undefined
+    const many = moves || orders(said.text) ? bunch(left, world, making) : undefined
+    if (many) return many.length ? { kind: 'due', keys: many.map((w) => w.key), day, shift, at } : { say: doText(world.lang)('stageNone') }
     const found = worksIn(left, world, making)
     if (found.lost != null) return { say: doText(world.lang)('orderNone', { n: found.lost }) }
     // «Срок заказа 5 — пятница»: без «перенеси» нужны и заказ, и день
-    if (!moves && !((day || shift) && found.works.length) && !(orders(said.text) && found.works.length)) return undefined
-    return { kind: 'due', ...aimed(found, world), day, shift }
+    if (!moves && !((day || shift || at) && found.works.length) && !(orders(said.text) && found.works.length)) return undefined
+    return { kind: 'due', ...aimed(found, world), day, shift, at }
   },
   more(deal, { text }, world) {
-    const said = answerOf(text)
+    const { at, rest: said } = atIn(answerOf(text))
     const { shift, rest } = shiftIn(said)
     const { day, rest: left } = shift ? { day: undefined, rest } : dayOf(rest, world.today)
     const to = reaim(left, deal, world, making)
-    if (!day && !shift && !to) return undefined
-    return { ...deal, ...to, day: day ?? (shift ? undefined : deal.day), shift: shift ?? (day ? undefined : deal.shift) }
+    if (!day && !shift && !to && !at) return undefined
+    return { ...deal, ...to, day: day ?? (shift ? undefined : deal.day), shift: shift ?? (day ? undefined : deal.shift), at: at ?? deal.at }
   },
   show(deal, world) {
     const works = aim(deal, world, making)
@@ -100,42 +113,65 @@ export const due: Doing<'due'> = {
     const one = live.length === 1 ? live[0]! : undefined
     const keys = live.map((w) => w.key)
     if (deal.shift && !one) return { deal: { ...deal, keys }, say: t('dueOk', { head, day: t('dueShift', { n: deal.shift }) }), ok: t('yesMove') }
-    const day = deal.day ?? (deal.shift ? addDays(one!.dueOn ?? today, deal.shift) : undefined)
+    // Час сдачи лаборатория ставит только в своих заказах: в наряде из Tish его назвала клиника
+    const at = live.every((w) => w.own) ? deal.at : undefined
+    const same = deal.at && one?.dueOn && one.dueOn >= today ? one.dueOn : undefined
+    if (deal.at && !at && !deal.day && !deal.shift) return { say: t('dueTish', { head }), key: one?.key }
+    const day = deal.day ?? (deal.shift ? addDays(one!.dueOn ?? today, deal.shift) : same)
     if (!day) return { deal, say: t('dueDay', { head }), choices: days(deal, world) }
     const wrong = wrongDay(day, deal, world)
     if (wrong) return wrong
-    const name = (d: string) => dayName(lang, d, today, t)
-    if (live.every((w) => w.dueOn === day)) return { say: t('dueSame', { head, day: name(day) }), key: one?.key }
-    const say = one?.dueOn ? t('dueWas', { head, was: name(one.dueOn), day: name(day) }) : t('dueOk', { head, day: name(day) })
-    return { deal: { ...deal, keys, day, shift: undefined }, say, ok: t('yesMove') }
+    const name = (d: string, hour?: string) => dayName(lang, d, today, t) + (hour ? `, ${hour.slice(0, 5)}` : '')
+    if (live.every((w) => w.dueOn === day && (!at || w.dueAt?.slice(0, 5) === at))) return { say: t('dueSame', { head, day: name(day, at) }), key: one?.key }
+    const say = one?.dueOn ? t('dueWas', { head, was: name(one.dueOn, one.dueAt), day: name(day, at ?? one.dueAt) }) : t('dueOk', { head, day: name(day, at) })
+    return { deal: { ...deal, keys, day, at, shift: undefined }, say, ok: t('yesMove') }
   },
 }
 
-const GIVE = / (?:отдай[а-я]*|отдать|отдадим|передай[а-я]*|передать|поруч[а-я]*|назнач[а-я]*|дай|дайте|дать|отправ[а-я]*|пусть|пускай|бер|берчи|бергиле|тапшыр[а-яөүң]*|жөнөт[а-яөүң]*) /
-const MAKES = / (?:делает|сделает|доделает|возьмет|взял[а]?|займется|жасайт|жасасын|алат) /
+const GIVE = / (?:отдай[а-я]*|отдать|отдадим|передай[а-я]*|передать|поруч[а-я]*|назнач[а-я]*|дай|дайте|дать|отправ[а-я]*|пусть|пускай|бер|берип (?:кой|койчу|коюңуз)|берчи|бергиле|тапшыр[а-яөүң]*|жөнөт[а-яөүң]*) /
+const MAKES = / (?:делает|сделает|доделает|возьмет|берет|берется|взял[а]?|займется|будет делать|повезет|отвезет|везет|доставит|алып барат|алып барсын|жасайт|жасасын|кылат|кылсын|алат|алсын|бүтүрсүн) /
+const URGENT = / (?:срочн|шашыл)/
 const isCourier = (t: Pick<Tech, 'role'>) => t.role === 'COURIER'
 /** Имя техника — не часть названия клиники: перед поиском заказа убираем. */
-const without = (text: string, name: string) => { const drop = words(name).map((w) => w.slice(0, Math.max(3, w.length - 1))); return ` ${text.trim().split(' ').filter((w) => !drop.some((d) => w.startsWith(d))).join(' ')} ` }
+export const without = (text: string, name: string) => { const drop = words(name).map((w) => w.slice(0, Math.max(3, w.length - 1))); return ` ${text.trim().split(' ').filter((w) => !drop.some((d) => w.startsWith(d))).join(' ')} ` }
 
+/** «Кому отдать», «кимге берсек»: кто возьмётся. */
+export const TO_WHOM = / (?:кому|кимге) .*(?:отда(?:ть|м|дим|вать) |дать |дадим |поручить|поручим|назначить|берели|берем |берейин|берсе|берсем|берсек|берүү)| кто (?:\S+ )?(?:возьмет|сможет взять|может взять) /
 export const task: Doing<'task'> = {
   hear(said, world) {
     const { text } = said
-    if (asks(said)) return undefined
+    if (asks(said)) {
+      // «Кому отдать заказ 5?» — покажем, кому: кнопками
+      const about = TO_WHOM.test(text) ? worksIn(text, world, making) : undefined
+      return about?.works.length === 1 && making(about.works[0]!) ? { kind: 'task', ...aimed(about, world) } : undefined
+    }
     const courier = / курьер/.test(text) || undefined
     const { day, rest } = dayOf(text, world.today)
     const who = closest(rest, world.techs, (x) => x.name)
-    if (!GIVE.test(text) && !(who.length && MAKES.test(text))) return undefined
-    const tech = who.length === 1 ? who[0] : undefined
+    const taken = / (?:забери|забрать|сними|снять|алып кой) /.test(text) && who.length === 1 && saidNumbers(rest).length > 0
+    const tech = who.length === 1 && !taken ? who[0] : undefined
+    // «Заказ 5 — Азамату»: глагола нет, но и так ясно
+    const rush = URGENT.test(text) && !who.length && !courier && saidNumbers(rest).length > 0
+    if (!GIVE.test(text) && !taken && !rush && !(who.length && MAKES.test(text)) && !(tech && justNumber(without(rest, tech.name)))) return undefined
     const which = courier || (tech && isCourier(tech)) ? open : making
-    const found = worksIn(tech ? without(rest, tech.name) : rest, world, which)
-    if (found.lost != null && (who.length || courier)) return { say: doText(world.lang)('orderNone', { n: found.lost }) }
+    const named = tech || taken ? without(rest, who[0]!.name) : rest
+    const more = { techId: tech?.id, courier: courier || (tech && isCourier(tech)) || undefined, day: day && day >= world.today ? day : undefined, urgent: URGENT.test(text) || undefined }
+    const many = tech ? bunch(named, world, courier || isCourier(tech) ? (w) => w.stage === 'DONE' : making) : undefined
+    if (many) return many.length ? { kind: 'task', keys: many.slice(0, 20).map((w) => w.key), ...more } : { say: doText(world.lang)('stageNone') }
+    const found = worksIn(named, world, which)
+    if (found.lost != null && (who.length || courier || rush)) return { say: doText(world.lang)('orderNone', { n: found.lost }) }
+    if (rush) {
+      // «Заказ 5 срочно»: отмечаем у того, кто его делает; никто — спросим, кому отдать
+      const maker = found.works.length === 1 ? world.techs.find((x) => x.name === found.works[0]!.makers?.split(', ')[0]) : undefined
+      return found.works.some(making) ? { kind: 'task', ...target(found), ...more, techId: maker?.id } : undefined
+    }
     if (!who.length && !courier) {
       // «Отдай заказ 5»: готовый — клинике, это состояние; остальное отдают техникам — спросим, кому
       if (!found.works.length || !orders(text) || found.works.every((w) => !making(w)) || / (?:клиник|врач|дарыгер)/.test(text)) return undefined
       if (!/ (?:техник|делать)/.test(text) && closest(rest, world.own.clients, (c) => c.name).length) return undefined
     }
     if (!found.works.length && !orders(text)) return undefined
-    return { kind: 'task', ...aimed(found, world), techId: tech?.id, courier: courier || (tech && isCourier(tech)) || undefined, day: day && day >= world.today ? day : undefined, urgent: / (?:срочн|шашыл)/.test(text) || undefined }
+    return { kind: 'task', ...aimed(found, world), ...more }
   },
   more(deal, { text }, world) {
     const said = answerOf(text)
@@ -144,7 +180,7 @@ export const task: Doing<'task'> = {
     const tech = who.length === 1 ? who[0] : undefined
     const courier = / курьер/.test(said) || (tech ? isCourier(tech) : undefined)
     const to = reaim(tech ? without(rest, tech.name) : rest, deal, world, courier ? open : making)
-    const urgent = / (?:срочн|шашыл)/.test(said) || undefined
+    const urgent = URGENT.test(said) || undefined
     if (!day && !tech && !to && !urgent && !courier) return undefined
     return { ...deal, ...to, techId: tech?.id ?? (courier && !deal.courier ? undefined : deal.techId), courier: courier ?? deal.courier, day: day ?? deal.day, urgent: urgent ?? deal.urgent }
   },
@@ -162,7 +198,7 @@ export const task: Doing<'task'> = {
       if (!from.length) return { say: t(deal.courier ? 'noCourier' : 'noTechs'), link }
       return { deal, say: t('giveWho', { head }), choices: [...from].sort((a, b) => a.open - b.open).slice(0, 8).map((x) => ({ label: x.name, deal: { ...deal, techId: x.id } })) }
     }
-    const need = works.slice(0, 10).map((w) => `${orderPath(w)}/tasks`)
+    const need = works.map((w) => `${orderPath(w)}/tasks`)
     if (need.some((path) => !extra?.[path])) return { deal, say: t('looking'), need }
     if (deal.day) { const wrong = wrongDay(deal.day, deal, world); if (wrong) return wrong }
     const more = (deal.day ? t('giveBy', { day: dayName(lang, deal.day, world.today, t) }) : '') + (deal.urgent ? t('giveUrgent') : '')
@@ -170,6 +206,7 @@ export const task: Doing<'task'> = {
     const plans = works.map((w) => planOf(extra![`${orderPath(w)}/tasks`] as OrderTasks | undefined, tech))
     if (plans.every((p) => p.is === 'has') && !more) return { say: t('giveHas', { head, who: tech.name }), key: works[0]!.key }
     if (plans.every((p) => p.is === 'none')) return { say: t('noStep', { head }), key: works[0]!.key }
+    if (plans.every((p) => p.is === 'has')) return { deal: { ...done, same: true }, say: t('giveSame', { head, who: tech.name, more }), ok: t('yesMark') }
     const was = [...new Set(plans.flatMap((p) => p.was ?? []))].join(', ')
     const key = isCourier(tech) ? 'giveCourier' : was ? 'givePass' : 'giveOk'
     return { deal: done, say: t(key, { head, who: tech.name, was, more }), ok: t(isCourier(tech) ? 'yesSend' : was ? 'yesPass' : 'yesGive') }
@@ -187,9 +224,10 @@ export function planOf(page: OrderTasks | undefined, tech: Pick<Tech, 'id' | 'ro
 
 /** Что сделали с заказом — словом: «готовы», «отдали». Первое подошедшее. */
 export const STEPS: readonly [RegExp, OwnStatus][] = [
-  [/ отдал[аи]? | отдан[аыо]? | отдать | отдай(?:те)? | отгруз| забрал[аи]? | отправил[аи]? | отвез(?:ли|ла)? | берилди | бердик | алып кетти /, 'SHIPPED'],
+  [/ (?:с|со|после) примерк| ченөөдөн /, 'IN_WORK'],
   [/ примерк| ченөө/, 'FITTING_READY'],
-  [/ готов[а-я]* | доделал[аи]? | закончил[аи]? | сделал[аи]? | даяр | бүттү | бүтүрдүк /, 'DONE'],
+  [/ отдал[аи]? | отдан[аыо]? | отдать | отдай(?:те)? | отгруз| забрал[аи]? | отправил[аи]? | отвез(?:ли|ла)? | берилди | бердик | бердим | алып кетти(?:шти)? | тапшырдык | тапшырылды | берип (?:жибердик|салдык|койдук) | жеткирдик | жеткирилди /, 'SHIPPED'],
+  [/ готов[а-я]* | доделал[аи]? | закончил[аи]? | сделал[аи]? | даяр | бүттү | бүтүрдүк | бүтүрдүм /, 'DONE'],
   [/ начал[аи]? | в работу | баштадык | баштадым /, 'IN_WORK'],
   [/ прими | принять | принимаю | принимаем | приняли | кабыл /, 'ACCEPTED'],
 ]
@@ -203,7 +241,7 @@ export const stage: Doing<'stage'> = {
     const to = stepIn(text)
     if (!to || asks(said) || / (?:не|еще не|эмес) /.test(text)) return undefined
     const fits = (w: Work) => open(w) && w.stage !== to
-    if (EVERY.test(text)) {
+    if (EVERY.test(text) || (to === 'ACCEPTED' && / новые (?:заказы|наряды) | жаңы (?:заказдар|наряддар)/.test(text))) {
       const near = closest(text, [...new Map(world.works.map((w) => [w.clinicKey, w])).values()], (w) => w.clinic)
       const here = world.works.filter((w) => !near.length || near.some((c) => c.clinicKey === w.clinicKey))
       if (to === 'SHIPPED') { const ready = here.filter((w) => w.stage === 'DONE'); return ready.length ? { kind: 'stage', keys: ready.map((w) => w.key), to } : { say: doText(world.lang)('stageNone') } }
@@ -212,18 +250,26 @@ export const stage: Doing<'stage'> = {
     }
     const found = worksIn(text, world, fits)
     if (found.lost != null && found.works.length) return { say: doText(world.lang)('orderNone', { n: found.lost }) }
-    return found.works.length > 1 && !found.several ? { kind: 'stage', keys: found.works.map((w) => w.key), to } : undefined
+    if (found.byNumber) return found.works.length > 1 && !found.several ? { kind: 'stage', keys: found.works.map((w) => w.key), to } : undefined
+    // «Отдали Улыбке», «коронка Улыбки готова» — без номера: готовый её заказ; их несколько — спросим, какой
+    const from = found.works.filter((w) => to === 'SHIPPED' ? w.stage === 'DONE' || w.stage === 'FITTING_READY' : fits(w))
+    return from.length ? { kind: 'stage', ...(from.length === 1 ? { keys: [from[0]!.key] } : { keys: [], from: from.map((w) => w.key) }), to } : undefined
   },
-  more: () => undefined,
+  more(deal, { text }, world) {
+    const to = reaim(answerOf(text), deal, world, open)
+    return to && { ...deal, ...to }
+  },
   show(deal, world) {
     const t = doText(world.lang)
-    const works = byKeys(deal.keys, world).filter((w) => w.stage !== deal.to)
+    const to = aim(deal, world, open)
+    if (!Array.isArray(to)) return to
+    const works = to.filter((w) => w.stage !== deal.to)
     if (!works.length) return { say: t('stageNone') }
     return { deal: { ...deal, keys: works.map((w) => w.key) }, say: t('stageOk', { status: ownText(world.lang)(deal.to), head: headOf(works, world) }), ok: t('yesMark'), works }
   },
 }
 
-const BACK = / (?:верну[а-я]*|возвра[а-я]*|передел[а-я]*|кайтар[а-яөүң]*|кайра жас[а-яөүң]*) /
+const BACK = / (?:верну[а-я]*|возвра[а-я]*|передел[а-я]*|кайтар[а-яөүң]*|кайтып кел[а-яөүң]*|кайра жас[а-яөүң]*) /
 const REASON: readonly [RegExp, ReworkReason][] = [
   [/ (?:цвет|оттен|түс)/, 'SHADE'], [/ (?:оттиск|слеп|скан|калып)/, 'IMPRESSION'], [/ (?:прикус|завыш|высок|окклюз|тиштем)/, 'BITE'], [/ контакт/, 'CONTACT'],
   [/ (?:скол|слома|трещ|отлом|раскол|разби|сынд|сынып)/, 'BROKEN'], [/ (?:передума|другой вариант|оюн өзгөрт)/, 'CHANGED'], [/ (?:посад|не сел|не сад|туго|болта|балансир|отурб|отуруш)/, 'FIT'], [/ (?:форм[ауеы] |анатом)/, 'SHAPE'],
@@ -235,7 +281,7 @@ const wasReady = (w: Work) => w.stage === 'FITTING_READY' || w.stage === 'DONE' 
 export const rework: Doing<'rework'> = {
   hear(said, world) {
     const { text } = said
-    if (!BACK.test(text) || asks(said)) return undefined
+    if (!BACK.test(text) || asks(said) || / (?:с|со|после) примерк| в работу | ченөөдөн /.test(text)) return undefined
     const t = doText(world.lang)
     const { day, rest } = dayOf(text, world.today)
     const found = worksIn(rest, world, wasReady)
@@ -276,6 +322,8 @@ export const rework: Doing<'rework'> = {
 
 const WRITE = / (?:запиш[а-я]*|запис(?:ать|ываем|ывай)|добав[а-я]*|созда[а-я]*|оформ[а-я]*|внес(?:и|ем|ти)|открой новый|нов(?:ый|ая|ое|ую) (?:заказ|наряд|работа|работу)|жаз|жазып|жазып кой|жаңы (?:заказ|жумуш)) /
 const CAME = / (?:прислал[аи]?|привез(?:ла|ли)?|принес(?:ла|ли)?|заказал[аи]?|жиберди|алып келди|заказ кылды) /
+/** «Нужна коронка», «прими заказ от Улыбки». */
+const NEEDS = / (?:нужн[аоы]|нужен|требуется|прими|примите|принимай|керек) /
 const LATIN: Record<string, string> = { а: 'A', в: 'B', б: 'B', с: 'C', ц: 'C', д: 'D', a: 'A', b: 'B', c: 'C', d: 'D' }
 
 /** «A2», «а3,5», «цвет а 2», «bl2» — цвет по шкале. «А 2» без слова «цвет» — это «а 2 капы». */
@@ -288,8 +336,8 @@ export function shadeIn(text: string): { shade?: string; rest: string } {
 /** Где во фразе начинается каждая работа: «коронка 36 и керамический винир 11» — прилагательное относится к своей работе. */
 function parts(text: string): { text: string; kind: (typeof KINDS)[number] }[] {
   const at = KINDS.flatMap((kind) => [...text.matchAll(new RegExp(kind[0].source, 'g'))].map((m) => ({ i: m.index!, kind })))
-    // «Коронка на имплант» — одна работа
-    .filter(({ i }) => !/ (?:на|под|с|для)$/.test(text.slice(0, i))).sort((a, b) => a.i - b.i)
+    // «Коронка на имплант», «бюгельный протез» — одна работа
+    .filter(({ i, kind }) => !/ (?:на|под|с|для)$/.test(text.slice(0, i)) && !(kind[1] === 'Протез' && / бюгельн[а-я]*$/.test(text.slice(0, i)))).sort((a, b) => a.i - b.i)
   return at.map(({ i, kind }, n) => {
     const cut = (from: number, to: number) => {
       const between = text.slice(from, to)
@@ -312,7 +360,7 @@ export function worksSaid(text: string, { own }: Pick<AskWorld, 'own'>): AskedWo
     const near = closest(rest, rows, (p) => p.name)
     const from = near.length ? near : rows
     const teeth = askedTeeth(rest)
-    const jaws = wholeJaws(rest)
+    const jaws = jawsIn(rest)
     const units = / (\d{1,2}) (?:шт[а-я]*|единиц[а-я]*|даана[а-я]*) /.exec(rest)?.[1] ?? new RegExp(` (\\d{1,2})(?:[а-я-]*)?${kind[0].source}`).exec(rest)?.[1]
     return {
       work: from.length === 1 ? from[0]!.name : kind[1], pick: from.length > 1 ? from.map((p) => p.name) : undefined, shade: shade ?? '',
@@ -326,6 +374,8 @@ export function worksSaid(text: string, { own }: Pick<AskWorld, 'own'>): AskedWo
   const row = closest(text, own.prices, (p) => p.name)
   return row.length === 1 && words(row[0]!.name).filter((w) => w.length > 3).every((w) => text.includes(` ${w.slice(0, Math.max(4, w.length - 2))}`)) ? [{ work: row[0]!.name, teeth: askedTeeth(text).join(', '), shade: shadeIn(text).shade ?? '' }] : []
 }
+/** «Капу верхнюю», «протез на низ» — и без слова «челюсть». */
+const jawsIn = (text: string) => wholeJaws(text.replace(/ (?:на )?(верхн[а-я]*|верх|нижн[а-я]*|низ|үстүнкү|үстүңкү|астынкы|астыңкы)(?= )(?! челюст)/g, (_, w: string) => ` ${/^(?:верх|үст)/.test(w) ? 'верхняя' : 'нижняя'} челюсть`))
 const ownJaws = (jaws: readonly ('upper' | 'lower')[]) => jaws.length === 2 ? 'обе челюсти' : jaws[0] === 'upper' ? 'верхняя челюсть' : 'нижняя челюсть'
 
 export const linesOf = (deal: DealOf<'order'>): Line[] => deal.works.map((w, i) => ({ ...emptyLine(i), work: w.work, teeth: w.teeth, shade: w.shade, units: w.units == null ? null : String(w.units) }))
@@ -347,11 +397,13 @@ export const worksText = (works: readonly AskedWork[]) => works.map((w) => [w.un
 
 const NOTE = /(?:комментарий|примечание|заметка|эскертүү)\s*[:—-]?\s+(.+)$/i
 const MARK = /(?:^|\s)(?:метка|метку|метки|код пациента|белги|белгиси)\s*[:—-]?\s*([\p{L}\d][\p{L}\d-]{0,19})/iu
-const AT = / (?:к|до|в|саат) (\d{1,2})[:. ](\d{2}) | (?:к|до) (\d{1,2}) (?:час[а-я]*|утра|дня|вечера) /
+const AT = / (?:к|до|в|саат) (\d{1,2})[:. ](\d{2})(?:-?(?:га|ге|го|гө))? | (?:к|до|в) (\d{1,2}) (?:час[а-я]*|утра|дня|вечера) | саат (\d{1,2})(?:-?(?:га|ге|го|гө|ка|ке|ко|кө))? /
 function atIn(text: string): { at?: string; rest: string } {
   const m = AT.exec(text)
   if (!m) return { rest: text }
-  const hour = Number(m[1] ?? m[3]) + (/ (?:дня|вечера) $/.test(m[0]) && Number(m[3]) < 12 ? 12 : 0)
+  const said = Number(m[1] ?? m[3] ?? m[4])
+  // «К 3 часам» — это 15:00: ночью работы не сдают; «к 7 утра» — как сказали
+  const hour = said + (/ (?:дня|вечера) $/.test(m[0]) && said < 12 || said < 7 && !/ утра $/.test(m[0]) ? 12 : 0)
   return hour < 24 && Number(m[2] ?? 0) < 60 ? { at: `${String(hour).padStart(2, '0')}:${m[2] ?? '00'}`, rest: text.replace(m[0], ' ') } : { rest: text }
 }
 /** Врач: из знакомых этой клинике — или как назвали: «врач Иванова». */
@@ -367,16 +419,21 @@ export const order: Doing<'order'> = {
   hear(said, world) {
     const { text } = said
     const writes = WRITE.test(text)
-    if ((!writes && !CAME.test(text)) || asks(said)) return undefined
-    const note = NOTE.exec(said.raw)?.[1]?.trim()
+    if (asks(said)) return undefined
+    const came = writes || CAME.test(text) || NEEDS.test(text) || / (?:срочн[а-я]*|шашылыш) (?:заказ|наряд|работа) /.test(text)
+    const told = NOTE.exec(said.raw)?.[1]?.trim()
+    // «Срочно» техник увидит в комментарии к заказу
+    const note = told ?? (URGENT.test(text) ? askText(world.lang)('urgent') : undefined)
     const mark = MARK.exec(said.raw)?.[1]
-    const head = plain(note ? said.raw.slice(0, NOTE.exec(said.raw)!.index) : said.raw)
-    const body = note ? ` ${text.trim().split(' ').slice(0, head.trim().split(' ').length).join(' ')} ` : text
+    const head = plain(told ? said.raw.slice(0, NOTE.exec(said.raw)!.index) : said.raw)
+    const body = told ? ` ${text.trim().split(' ').slice(0, head.trim().split(' ').length).join(' ')} ` : text
     const { at, rest: timeless } = atIn(body)
     const { day, rest } = dayOf(timeless, world.today)
     const near = closest(rest, world.own.clients, (c) => c.name)
     const works = worksSaid(near.length === 1 ? withoutClient(rest, near[0]!.name) : rest, world)
-    if (!works.length && (!writes || !near.length || !/ (?:заказ|наряд|работ|жумуш)/.test(text))) return undefined
+    // «Коронка циркониевая 36 Улыбке к пятнице» — глагола нет, но названы работа, зубы и клиника; такой работы у неё ещё нет — это новый заказ
+    if (!came && (near.length !== 1 || !(works.some((w) => w.teeth) || / (?:для|үчүн) /.test(text)) || stepIn(text) || saidNumbers(text).length || !day && worksIn(text, world, open).works.length)) return undefined
+    if (!works.length && (!came || !near.length || !/ (?:заказ|наряд|работ|жумуш)/.test(text))) return undefined
     const clientId = near.length === 1 ? near[0]!.id : undefined
     return { kind: 'order', clientId, works, day: day && day >= world.today ? day : undefined, at: day ? at : undefined, doctor: doctorIn(rest, said.raw, clientId, world), mark, note: note && capital(note).slice(0, 200) }
   },
@@ -398,7 +455,7 @@ export const order: Doing<'order'> = {
       else if (/ (?:просто|обычн|любая|любую|не важно|жөнөкөй)/.test(left)) { works[at0] = { ...now, pick: undefined }; heard = true }
     }
     const teeth = askedTeeth(plainLeft)
-    const jaws = wholeJaws(plainLeft)
+    const jaws = jawsIn(plainLeft)
     if (!heard && (teeth.length || jaws.length) && works.length) {
       const i = at0 >= 0 ? at0 : works.length - 1
       works[i] = { ...works[i]!, teeth: teeth.length ? teeth.join(', ') : ownJaws(jaws) }
@@ -438,24 +495,40 @@ export const order: Doing<'order'> = {
     if (wrong) return { ...wrong, form }
     const total = money ? totalOf(linesOf(deal).map((l) => counted(own, client.id, l))) : null
     const who = deal.doctor ? t('ordDoctor', { who: client.name, doctor: deal.doctor }) : client.name
-    return { deal: { ...deal, day }, form, say: t('ordOk', { who, works: worksText(deal.works), day: dayName(lang, day, today, t) + (deal.at ? `, ${deal.at}` : ''), som: total == null ? '' : `, ${somText(total)}` }), ok: t('yesWrite') }
+    return { deal: { ...deal, day }, form, say: t('ordOk', { who, works: worksText(deal.works), day: dayName(lang, day, today, t) + (deal.at ? `, ${deal.at}` : ''), som: total == null ? '' : `, ${somText(total)}` }) + (deal.note ? ` ${t('ordNote', { note: deal.note })}` : '') + ` ${t('ordAsk')}`, ok: t('yesWrite') }
   },
 }
 const needsTeeth = (w: AskedWork) => !w.noTeeth && !w.units && missing([{ work: w.work, teeth: w.teeth, shade: w.shade }]).some((m) => m.gap === 'teeth')
 const withoutClient = (text: string, name: string) => kindIn(plain(name)) ? without(text, name) : text
 
-const TELL = / (?:напиш[а-я]*|сообщ[а-я]*|ответь[а-я]*|скаж[а-я]*|передай[а-я]*|жаз|жазып кой|айт|айтып кой) /
+const TELL = / (?:спроси|спросите|уточни|уточните|узнай|узнайте|сура|сурап кой|напиш[а-я]*|сообщ[а-я]*|ответь[а-я]*|скаж[а-я]*|передай[а-я]*|жаз|жазып кой|айт|айтып кой) /
 /** Текст сообщения — после двоеточия, «что» или в кавычках; как сказали, так и уйдёт. */
 function bodyOf(raw: string): { head: string; text: string } | undefined {
   const m = /[«"“](.{2,})[»"”]\s*$/.exec(raw) ?? /:\s*(.{2,})$/.exec(raw) ?? /,?\s+что(?:бы)?\s+(.{2,})$/i.exec(raw) ?? /\s+деп\s+(.{2,})$/i.exec(raw)
   return m ? { head: raw.slice(0, m.index), text: capital(m[1]!.trim().replace(/[»"”]$/, '')).slice(0, 1000) } : undefined
 }
 
+/** «Напиши клинике по заказу 21 когда привезёте слепок», «спроси у Арчи какой цвет»: без двоеточия — текст идёт сразу за адресатом. */
+function tailOf(raw: string, world: AskWorld): { head: string; text: string } | undefined {
+  const all = raw.trim().split(/\s+/)
+  const names = [...new Set(world.works.map((w) => w.clinic).concat(world.own.clients.map((c) => c.name)))].flatMap((n) => words(n)).filter((w) => w.length > 2).map(stem)
+  const w = all.map((x) => plain(x).trim())
+  const to = (x: string) => /^(?:клиник[а-я]*|врач[а-я]*|доктор[а-я]*|стоматолог[а-я]*|им|ей|ему|них|нее|него|дарыгер[а-я]*)$/.test(x) || names.some((n) => x.startsWith(n))
+  let i = 0
+  while (i < w.length && (TELL.test(` ${w[i]!} `) || to(w[i]!) || /^(?:по|в|во|у|для|о|об|про|на|заказ[а-я]*|наряд[а-я]*|№|номер[а-я]*|№?\d+(?:-?(?:чы|чи|инчи))?(?:-?(?:заказ|наряд)[а-яөүң]*)?|пожалуйста|и|боюнча)$/.test(w[i]!))) i++
+  // «Напиши по заказу 21 …» — клинику знаем по заказу; «скажи, когда заказ 5» — вопрос к нам, а не письмо
+  const known = w.slice(0, i).some(to) || / (?:напиш|сообщ|спрос|уточн|жаз|сура)/.test(` ${w.slice(0, i).join(' ')}`) && w.slice(0, i).some((x) => /\d/.test(x))
+  if (all.length - i < 2 || !known || !w.slice(0, i).some((x) => TELL.test(` ${x} `))) return undefined
+  const text = capital(all.slice(i).join(' ').replace(/^[,:—-]+\s*/, '')).slice(0, 1000)
+  return { head: all.slice(0, i).join(' '), text: /^(?:какой|какая|какие|какое|когда|сколько|где|кто|почему|можно ли|кайсы|качан|канча)$/.test(w[i]!) && !/[?.!]$/.test(text) ? `${text}?` : text }
+}
+
 export const message: Doing<'message'> = {
   hear(said, world) {
     if (!TELL.test(said.text)) return undefined
-    const body = bodyOf(said.raw)
-    if (!body || !TELL.test(plain(body.head))) return undefined
+    const body = bodyOf(said.raw) ?? tailOf(said.raw, world)
+    // «Улыбкага заказ жаз: …» — новый заказ, а не письмо
+    if (!body || !TELL.test(plain(body.head)) || / (?:заказ|наряд)(?:ды)? жаз/.test(plain(body.head))) return undefined
     const head = plain(body.head)
     const found = worksIn(head, world, open)
     if (found.lost != null) return { say: doText(world.lang)('orderNone', { n: found.lost }) }

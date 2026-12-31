@@ -8,10 +8,12 @@ import type { StockItem } from './labStockTexts'
  */
 
 /** Ровный текст: маленькие буквы, без «ё» и знаков, пробелы по краям — чтобы слово искать как « слово ». */
-export const plain = (s: string) => ` ${s.toLowerCase().replaceAll('ё', 'е').replace(/[«»"“”?!;:()]/g, ' ').replace(/[.,](?!\d)/g, ' ').replace(/\s+/g, ' ').trim()} `
+export const plain = (s: string) => ` ${s.toLowerCase().replaceAll('ё', 'е').replace(/[«»"“”?!;:()]/g, ' ').replace(/[.,](?!\d)/g, ' ').replace(/ [—–-] (?=\D)/g, ' ').replace(/([^\d ]) [—–-] /g, '$1 ').replace(/\s+/g, ' ').trim()} `
 
 /** Слова, по которым клинику не узнать: они есть почти в каждом названии. */
 const COMMON = /^(стоматолог|клиник|доктор|дент|лаборатор|центр|кабинет|врач)/
+/** Слово из названия прозвучало: «Улыбки» — «Улыбка», «циркон» и «металл» — «циркониевая» и «металлокерамическая», «металлокерамиканын» — она же. */
+export const heard = (said: readonly string[], w: string) => said.some((s) => s.startsWith(stem(w)) && s.length <= w.length + 3 || w.length > 8 && s.length > 5 && (w.startsWith(stem(s)) || s.length > 8 && s.startsWith(w.slice(0, 9))))
 export const words = (s: string) => plain(s).trim().split(/[\s-]+/).filter(Boolean)
 /** Начало слова без окончания: «Улыбка» — «для Улыбки», «Азамат» — «у Азамата». */
 export const stem = (w: string) => w.slice(0, Math.max(3, w.length - (w.length > 5 ? 2 : 1)))
@@ -24,7 +26,7 @@ export function namedAll<T>(text: string, list: readonly T[], name: (x: T) => st
   const said = words(text).filter((w) => !ASKING.test(w))
   const scored = list.map((item) => {
     const own = words(name(item)).filter((w) => w.length > 2 && !COMMON.test(w))
-    return { item, score: own.filter((w) => said.some((s) => s.startsWith(stem(w)) && s.length <= w.length + 3)).reduce((n, w) => n + w.length, 0) }
+    return { item, score: own.filter((w) => heard(said, w)).reduce((n, w) => n + w.length, 0) }
   })
   const best = Math.max(0, ...scored.map((x) => x.score))
   return best ? scored.filter((x) => x.score === best).map((x) => x.item) : []
@@ -40,7 +42,7 @@ function nearest<T>(found: T[], own: (x: T) => string[], isSaid: (w: string) => 
 /** Кого назвали, точно. Осталось несколько — надо спросить, кого. */
 export function closest<T>(text: string, list: readonly T[], name: (x: T) => string): T[] {
   const said = words(text)
-  return nearest(namedAll(text, list, name), (x) => words(name(x)).filter((w) => w.length > 2 && !COMMON.test(w)), (w) => said.some((s) => s.startsWith(stem(w))))
+  return nearest(namedAll(text, list, name), (x) => words(name(x)).filter((w) => w.length > 2 && !COMMON.test(w)), (w) => heard(said, w))
 }
 
 /** Материалы из вопроса: общее начало слова — от четырёх букв («циркония» — «Диск циркониевый», но «виниров» — не «Винт»). */
@@ -68,7 +70,7 @@ export function stockPick(text: string, stock: readonly StockItem[]): StockItem[
 export const itemText = (i: StockItem) => `${i.name} — ${i.qty} ${i.unit}`
 
 /** Обычные работы, если в прайсе такой нет. */
-export const KINDS: readonly [RegExp, string][] = [[/ коронк/, 'Коронка'], [/ мост/, 'Мост'], [/ винир/, 'Винир'], [/ вкладк/, 'Вкладка'], [/ протез/, 'Протез'], [/ кап[ауыеп]/, 'Капа'], [/ ретейнер/, 'Ретейнер'], [/ абатмент/, 'Абатмент']]
+export const KINDS: readonly [RegExp, string][] = [[/ корон(?:к|ок )/, 'Коронка'], [/ мост/, 'Мост'], [/ винир/, 'Винир'], [/ вклад(?:к|ок )/, 'Вкладка'], [/ бюгел/, 'Бюгельный протез'], [/ протез/, 'Протез'], [/ кап[ауыеп ]/, 'Капа'], [/ ретейнер/, 'Ретейнер'], [/ абатмент/, 'Абатмент']]
 export const kindIn = (text: string) => KINDS.find(([re]) => re.test(text))
 
 /* Числа словами: голос слышит «три тысячи», а в сумму и срок нужны цифры */
@@ -86,9 +88,35 @@ const ORDINALS: readonly [RegExp, number][] = [['перв', 1], ['втор', 2],
   ['четырнадцат', 14], ['пятнадцат', 15], ['шестнадцат', 16], ['семнадцат', 17], ['восемнадцат', 18], ['девятнадцат', 19], ['двадцат', 20], ['тридцат', 30], ['сороков', 40]]
   .map(([w, n]) => [new RegExp(`^${w}(ый|ой|ий|ого|ому|ым|ом|ое|ая|ую|ья|ье|ью|ьего|ьему)$`), n as number])
 const KY_ORDINALS: Record<string, number> = { биринчи: 1, экинчи: 2, үчүнчү: 3, төртүнчү: 4, бешинчи: 5, алтынчы: 6, жетинчи: 7, сегизинчи: 8, тогузунчу: 9, онунчу: 10 }
-const ordinal = (w: string) => ORDINALS.find(([re]) => re.test(w))?.[1] ?? KY_ORDINALS[w]
+const ordinal = (w: string) => ORDINALS.find(([re]) => re.test(w))?.[1] ?? KY_ORDINALS[w.replace(/(нч[иыуү])[а-яөүң]{2,3}$/, '$1')]
+/** «Второй», «вторую», «последний» — который из предложенных. Последний — это -1. */
+export function nth(text: string): number | undefined {
+  const w = /^ (?:(?:вот|тот|та|ту) )?([а-яөүң]+) $/.exec(text)?.[1]
+  return !w ? undefined : /^(?:последн|акыркы)/.test(w) ? -1 : ordinal(w)
+}
+/** Сколько строк показывает окно: «последний» — последний из показанных. */
+export const SHOWN = 6
+
+/**
+ * «Первый перенеси на завтра», «возьму вторую» сразу после списка — о том, что показано: место меняем на номер. Дальше третьего
+ * места не считаем: «пятый» — это уже заказ № 5. «Первый раз», «второе января» — не о списке.
+ */
+export function fromList(text: string, shown: readonly { number: number }[], word: string): string {
+  // «Первый перенеси на завтра к 15:00»: час и день — не номер заказа
+  if (!shown.length || /\d/.test(text.replace(TIMES, ' '))) return text
+  return text.replace(/ ([а-яөүң]+)(?= (\S+)?)/g, (all, w: string, next: string | undefined) => {
+    const n = /^(?:последн(?:ий|юю|яя|ее|его|ему)|акыркысы?н?)$/.test(w) ? shown.length : (ordinal(w) ?? 0)
+    const at = n > 0 && (n <= 3 || n === shown.length) && !MONTH.test(next ?? '') && !/^(?:раз|числ|врем|квартал|сорт|класс|челюст|зуб|ай|жолу)/.test(next ?? '') ? shown[n - 1] : undefined
+    return at ? ` ${word} ${at.number}` : all
+  })
+}
+const TIMES = / (?:(?:к|до|в|саат|с) )?\d{1,2}(?:[:. ]\d{2}(?= )| (?:час|утра|дня|вечера|числ|дн[яейи]|недел|күн|жума|янв|фев|мар|апр|ма[йя]|июн|июл|авг|сен|окт|ноя|дек)\S*|-го)/g
 const MONTH = /^(янв|фев|мар(та|т)$|апр|ма[йя]$|июн|июл|авг|сен|окт|ноя|дек)/
 const COUNTED = /^(заказ|наряд|зуб|тиш)/
+/** Что бывает с заказом: «пятый готов», «начали седьмой», «срок шестого». */
+const DOING = /^(возьм|беру|алам$|готов|отда|отвез|отправ|достав|нача|начин|прим|прин|срок|переда|перенес|сдвин|отлож|продл|дела|сдела|додел|законч|сда|забра|забер|передел|верн|даяр|бүт|башта|тапшыр|берил)/
+const MASCULINE = /(ый|ой|ий|ого|ому|ым|ом|нч[иыуү][а-яөүң]{0,3})$/
+const AND = /^(и|да|жана|менен)$/
 
 /** «Пять тысяч пятьсот» → «5500», «тридцать шесть тридцать семь» → «36 37», «к пятнадцатому» → «к 15-го». Остальные слова — как были. */
 export function digits(text: string, lang: LinkLang): string {
@@ -143,10 +171,19 @@ export function digits(text: string, lang: LinkLang): string {
     const place = ordinal(w)
     if (place) {
       const tens = last === 10
-      const near = COUNTED.test(next) || COUNTED.test(all[i - (tens ? 2 : 1)] ?? '')
+      const prev = all[i - (tens ? 2 : 1)] ?? ''
+      const back = i - (tens ? 2 : 1)
+      // «Пятый и шестой готовы», «где пятый»: рядом дело с заказом, второй такой же номер или конец фразы
+      const second = all[i + 2] ?? ''
+      const paired = (AND.test(next) && (ordinal(second) || (TENS[second] ?? KY_TENS[second]) && ordinal(all[i + 3] ?? ''))) || (AND.test(prev) && ordinal(all[back - 1] ?? ''))
+      const counted = COUNTED.test(next) || COUNTED.test(prev)
+      const alone = !counted && (last >= 100 || tens || place > 3) && MASCULINE.test(w) && (!!paired || !next || DOING.test(next) || DOING.test(prev) || /нч[иыуү]н[иыуү]$/.test(w))
+      const near = counted || alone
       // «Пятое ноября», «перенеси на пятнадцатое», «к двадцатому»
-      const date = MONTH.test(next) || (/(ое|ому|ого|ье|ьему|ьего)$/.test(w) && /^(к|на|до|с)$/.test(all[i - (tens ? 2 : 1)] ?? ''))
+      const date = MONTH.test(next) || (/(ое|ому|ого|ье|ьему|ьего)$/.test(w) && /^(к|на|до|с)$/.test(all[i - (tens ? 2 : 1)] ?? '')) || (/ого$/.test(w) && /^сда(?:ть|ем|вать|ча|дим)$/.test(prev))
       if (near || date) {
+        // Говорят о заказе, но слова «заказ» нет: добавляем его — «где пятый» → «где заказ 5»
+        if (alone && !date && !(paired && AND.test(prev))) { const n = thousands + group; thousands = group = last = 0; out.push('заказ'); if (n) add(n, tens ? 10 : 100) }
         add(place, place >= 20 ? 10 : 1)
         // «Двадцать первое» скажут двумя словами, а «двадцатое» — уже весь день
         return flush(date && !MONTH.test(next) ? '-го' : '')
@@ -226,6 +263,23 @@ export function askedDay(text: string, today: string): { day?: string; rest: str
     const next = / (следующ[а-я]*|кийинки) $/.test(text.slice(0, m.index + 1))
     const day = next ? addDays(today, (i + 6) % 7 - (weekday + 6) % 7 + 7) : addDays(today, (i - weekday + 7) % 7)
     return { day, rest: text.replace(m[0], ' ').replace(/ (на |в |к )?(следующ[а-я]*|кийинки) /, ' ') }
+  }
+  return { rest: text }
+}
+
+/** «К концу недели» — пятница, «в конце месяца» — последний его день, «через месяц»: сроку нужен один день, и перед «да» его видно. */
+export function endDate(text: string, today: string): { day?: string; rest: string } {
+  const [y, m, d] = today.split('-').map(Number) as [number, number, number]
+  const lastOf = (year: number, month: number) => new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10)
+  const weekday = new Date(`${today}T00:00:00Z`).getUTCDay()
+  const rules: [RegExp, () => string][] = [
+    [/ (?:к |до |в |на )?кон(?:цу|ца|це|ец) (?:этой |текущей )?недели | (?:бул )?жуманын (?:аягын|акырын)[а-я]*(?: чейин)? /, () => addDays(today, (5 - weekday + 7) % 7)],
+    [/ (?:к |до |в |на )?кон(?:цу|ца|це|ец) (?:этого |текущего )?месяца | (?:бул )?айдын (?:аягын|акырын)[а-я]*(?: чейин)? /, () => lastOf(y, m)],
+    [/ через (?:1 |один )?месяц | (?:бир |1 )?айдан кийин /, () => real(m === 12 ? of(y + 1, 1, d) : of(y, m + 1, d)) ?? lastOf(y, m + 1)],
+  ]
+  for (const [re, day] of rules) {
+    const found = re.exec(text)
+    if (found) return { day: day(), rest: text.replace(found[0], ' ') }
   }
   return { rest: text }
 }

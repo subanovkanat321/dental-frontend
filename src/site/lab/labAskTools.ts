@@ -1,9 +1,9 @@
 import type { AskAnswer, AskWorld } from './labAsk'
 import { askText } from './labAskTexts'
 import { making, type Work } from './labData'
+import { recipe, toTools } from './labAskRecipe'
 import { missing, missingText } from './labMissing'
 import { passportText } from './labPassportTexts'
-import type { LinkLang } from '../linkPage'
 import type { StockItem } from './labStockTexts'
 import { toolText } from './labToolTexts'
 
@@ -12,11 +12,13 @@ import { toolText } from './labToolTexts'
  * калькуляторы и печь. Текст сюда приходит уже ровным (plain): маленькие буквы, пробелы по краям.
  */
 
-/** «Сколько воды на 150 грамм гипса», «программа печи», «сколько металла на каркас»: цифры — с упаковки, их вписала сама лаборатория. */
-export function calculator(text: string, lang: LinkLang): AskAnswer | undefined {
-  if (!/ пропорци| соотношени| (сколько|канча) (нужно |надо |лить )?(воды|жидкости|порошка|металла|сплава|суу|суюктук|металл|порошок) | (программ[а-я]*|режим[а-я]*|температур[а-я]*) (печи|печк[а-я]*|обжиг[а-я]*|спекани[а-я]*|глазур[а-я]*|для (печи|обжига|спекания)) | мештин программ/.test(text)) return undefined
-  const label = toolText(lang)('title')
-  return { say: askText(lang)('inTools'), link: { href: '#/tools', label } }
+const TOOLS = / (?:инструмент[а-я]*|калькулятор[а-я]*|куралдар[а-я]*|рецепт[а-я]*) /
+const OPEN = / (?:откро[а-я]*|открыть|перейди|зайди|ач|ачып) /
+
+/** «Калькуляторы», «сколько воды на 150 грамм гипса», «программа печи»: цифры — с упаковки, их вписала сама лаборатория. */
+export function calculator(text: string, { lang, extra }: Pick<AskWorld, 'lang' | 'extra'>): AskAnswer | undefined {
+  if (TOOLS.test(text) && OPEN.test(text)) return { say: toolText(lang)('title'), go: '#/tools' }
+  return recipe(text, lang, extra) ?? (TOOLS.test(text) ? toTools(lang) : undefined)
 }
 
 /** Чего нет в своём заказе; у нарядов клиник Tish подробности открываются в самом наряде. */
@@ -53,5 +55,5 @@ export function workshop(text: string, items: readonly StockItem[], world: AskWo
     const found = works.filter((w) => making(w) && gaps(w).length > 0)
     return { say: found.length ? t('gapsAll', { list: found.slice(0, 5).map((w) => `№ ${w.number} — ${about(w)}`).join('; ') }) : t('gapsAllNone'), works: found }
   }
-  return calculator(text, lang)
+  return calculator(text, world)
 }

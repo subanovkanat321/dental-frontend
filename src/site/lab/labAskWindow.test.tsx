@@ -2,7 +2,8 @@ import { screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 
 import { addDays, todayIn } from '../../lib/time'
-import { fakeLab, labClient, labOrder, labPrice, labTech, openLab, warmLab } from '../../test/lab'
+import { fakeLab, labClient, labOrder, labPrice, labStats, labTask, labTech, openLab, warmLab } from '../../test/lab'
+import { askReport } from '../../test/labAsk'
 import { server } from '../../test/server'
 
 /** Окно «Альтрона»: ответ — по данным кабинета, дело — после «да» теми же запросами, что и кнопки. */
@@ -25,6 +26,11 @@ const open = async () => {
     taken('*/web/l/stock/:id/moves', () => { stock.items[0]!.qty += 10; return HttpResponse.json({}) }),
     taken('*/web/l/own/clients/:id/pay', () => HttpResponse.json({ status: 422, detail: 'Не оплачено только 1 000 сом' }, { status: 422, headers: { 'content-type': 'application/problem+json' } })),
     taken('*/web/l/own/orders/:id/tasks', () => HttpResponse.json({}, { status: 201 })),
+    http.patch('*/web/l/own/orders/:id', async ({ request, params }) => { sent.push({ what: `PATCH order ${String(params.id)}`, body: await request.json() }); return HttpResponse.json({}) }),
+    http.get('*/web/l/report', ({ request }) => {
+      const month = new URL(request.url).searchParams.get('from')
+      return HttpResponse.json({ ...askReport, from: month, to: month })
+    }),
   )
   fakeLab({ own: { clients: [labClient({ dueSom: 5000 })], prices: [labPrice('Коронка циркониевая', undefined, 3)], orders: [labOrder({ dueOn: addDays(todayIn(), -1) })] }, techs: [labTech()] })
   const { user } = openLab()
@@ -111,8 +117,56 @@ test('«Пришло 10 винтов» — записал приход, и ск�
 
 test('Не понял — так и говорит и показывает, что умеет', async () => {
   const { box, tell } = await open()
-  await tell('расскажи анекдот')
+  await tell('почему трава зелёная')
   expect(box.getByRole('status')).toHaveTextContent('Не понял вопрос')
   expect(box.getByRole('button', { name: 'Что сегодня по заказам?' })).toBeInTheDocument()
   expect(box.getByRole('button', { name: 'Перенеси заказ 4 на пятницу' })).toBeInTheDocument()
+})
+
+test('Отчёт за период догружается сам, «а за прошлый месяц?» — тот же вопрос', async () => {
+  const { box, tell } = await open()
+  await tell('какая прибыль за этот месяц')
+  await waitFor(() => expect(box.getByRole('status')).toHaveTextContent('получено 180 000 сом, техникам 60 000 сом, расходы 35 000 сом. Осталось 85 000 сом.'))
+  const first = box.getByRole('status').textContent
+  await tell('а за прошлый месяц')
+  await waitFor(() => expect(box.getByRole('status').textContent).not.toBe(first))
+  await waitFor(() => expect(box.getByRole('status')).toHaveTextContent('Осталось 85 000 сом.'))
+})
+
+test('Срок с часом и «срочно» уходят на сервер: день, время, пометка', async () => {
+  const { box, tell, sent } = await open()
+  await tell('перенеси заказ 4 на завтра к 15:00')
+  expect(box.getByRole('status')).toHaveTextContent('15:00')
+  await tell('да')
+  await waitFor(() => expect(sent.at(-1)).toMatchObject({ what: 'PATCH order 9', body: { dueOn: addDays(todayIn(), 1), dueAt: '15:00' } }))
+})
+
+test('«Повтори» — тот же ответ, «закрой» — окна нет', async () => {
+  const { box, tell } = await open()
+  await tell('что просрочено')
+  await tell('повтори')
+  expect(box.getByRole('status')).toHaveTextContent('Просрочено: 1.')
+  await tell('закрой')
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+})
+
+test('Техник вернул работу словами — она уходит в свободные', async () => {
+  const back: string[] = []
+  const step = labTask({ id: 5, number: 15, step: 1 })
+  server.use(http.delete('*/web/l/tasks/:id', ({ params }) => { back.push(String(params.id)); return new HttpResponse(null, { status: 204 }) }))
+  fakeLab({ cabinet: { technician: true, team: false }, own: { labName: undefined }, mine: { name: 'Азамат', stats: labStats(0), tasks: [step] } })
+  const { user } = openLab('#/mine')
+  await user.click((await screen.findAllByRole('button', { name: 'Альтрон' }))[0]!)
+  const box = within(await screen.findByRole('dialog', { name: 'Альтрон' }))
+  await user.type(box.getByRole('textbox', { name: FIELD }), 'верни 15{Enter}')
+  expect(box.getByRole('status')).toHaveTextContent('Вернуть в свободные?')
+  await user.type(box.getByRole('textbox', { name: FIELD }), 'да{Enter}')
+  await waitFor(() => expect(back).toEqual(['5']))
+})
+
+test('Отчёт не загрузился — говорит прямо, а не показывает нули', async () => {
+  const { box, tell } = await open()
+  server.use(http.get('*/web/l/report', () => HttpResponse.json({}, { status: 500 })))
+  await tell('какая прибыль за этот месяц')
+  await waitFor(() => expect(box.getByRole('status')).toHaveTextContent('Не загрузилось. Проверьте связь и спросите ещё раз.'))
 })

@@ -1,53 +1,20 @@
-import { labClient, labOrder, tishClinic } from '../../test/lab'
-import { answer, type AskAnswer, type AskWorld } from './labAsk'
+import { askTalk as talk, noTasks, plainSay } from '../../test/labAsk'
+import type { AskAnswer, AskWorld } from './labAsk'
 import type { Deal } from './labAskDeal'
-import { allWorks, type LabData, type Tech } from './labData'
-import { stageName } from './labAppTexts'
-import type { StockItem } from './labStockTexts'
 
-// Среда, 11 ноября
-const today = '2026-11-11'
-const price = (id: number, name: string, priceSom?: number, over: object = {}) => ({ id, name, priceSom, per: 'UNIT', since: '2026-01-01T00:00:00Z', stages: [], norms: [], ...over }) as unknown as LabData['own']['prices'][number]
-const own: LabData['own'] = {
-  labName: 'Проба-Лаб', money: { dueSom: 15000, monthSom: 42000, months: [] } as unknown as LabData['own']['money'], payments: [], stockLow: 0,
-  clients: [labClient({ dueSom: 5000 }), labClient({ id: 4, name: 'Стоматология «Белый клык»', dueSom: 10000 }), labClient({ id: 6, name: 'Доктор Образцова', dueSom: 0, inTish: true })],
-  prices: [price(1, 'Коронка металлокерамическая', 5500, { days: 5 }), price(2, 'Коронка циркониевая', 9000, { days: 4 }), price(3, 'Винир E.max', 12000), price(4, 'Капа', 1500, { per: 'JAW' })],
-  orders: [
-    labOrder({ dueOn: today, priceSom: 5000, paidSom: 0, status: 'SHIPPED' }), labOrder({ id: 10, number: 5, clientId: 4, dueOn: '2026-11-13', priceSom: 10000, paidSom: 0 }),
-    labOrder({ id: 11, number: 6, dueOn: '2026-11-08', priceSom: 6000, paidSom: 0 }), labOrder({ id: 12, number: 7, status: 'DONE', clientId: 6, dueOn: '2026-11-08', priceSom: undefined }),
-    labOrder({ id: 13, number: 12, clientId: 4, status: 'DONE', dueOn: '2026-11-12', priceSom: undefined }),
-  ],
-}
-const cabinet = { clinics: [tishClinic(5, 'Клиника Арча', [{ number: 21, status: 'IN_WORK', dueOn: '2026-11-12' }, { number: 24, status: 'SENT' }])] } as unknown as LabData['cabinet']
-const tech = (id: number, name: string, over: Partial<Tech> = {}) => ({ id, name, open: 0, overdue: 0, dueSom: 0, role: 'TECHNICIAN', ...over }) as Tech
-const techs = [tech(1, 'Азамат Пробный', { dueSom: 8000, open: 3 }), tech(2, 'Нурия Пробная'), tech(3, 'Тимур Пробный', { role: 'COURIER' })]
-const item = (id: number, name: string, qty: number, unit = 'шт') => ({ id, name, qty, unit }) as StockItem
-const stock = [item(1, 'Винт M1.6', 20), item(2, 'Диск циркониевый A2', 3), item(3, 'Гипс', 10, 'кг'), item(4, 'Гипс супер', 5, 'кг')]
-const noTasks = { tasks: [], techs: [], rates: [], unstaged: [], works: [] }
-/** Окно догружает задания заказов и страницу техника само: здесь — пустые. */
-const extra: Record<string, unknown> = new Proxy({}, { get: (_, path) => String(path).includes('/team/') ? { salaryMonths: ['2026-10', '2026-11'], advanceSom: 0 } : noTasks })
-const world = (over: Partial<AskWorld> = {}): AskWorld => ({ lang: 'ru', works: allWorks(cabinet, own), own, techs, stock, today, money: true, setup: true, owner: true, stage: (w) => stageName('ru', w.stage), extra, ...over })
-const flat = (s: string) => s.replace(/[\u00a0\u202f]/g, ' ')
-
-/** Разговор: каждая реплика — ответ на прошлый вопрос. Последнее — что спросил Альтрон и само дело. */
-function talk(lines: string[], over: Partial<AskWorld> = {}): AskAnswer {
-  let last: AskAnswer | undefined
-  for (const line of lines) last = answer(line, world(over), last)
-  return { ...last!, say: flat(last!.say) }
-}
 const deal = (lines: string[], over: Partial<AskWorld> = {}) => talk(lines, over).deal
-const labels = (a: AskAnswer) => (a.choices ?? []).map((c) => flat(c.label))
+const labels = (a: AskAnswer) => (a.choices ?? []).map((c) => plainSay(c.label))
 
 describe('Расход', () => {
   test.each<[string[], string, Partial<Deal>]>([
     [['запиши расход 3000 на гипс'], 'Расход 3 000 сом: Гипс (материалы), сегодня. Записать?', { som: 3000, category: 'MATERIALS', note: 'Гипс' }],
-    [['потратили вчера 1 200 на такси'], 'Расход 1 200 сом: Такси (доставка), 10 ноября, вторник. Записать?', { som: 1200, category: 'DELIVERY', day: '2026-11-10' }],
+    [['потратили вчера 1 200 на такси'], 'Расход 1 200 сом: Такси (доставка), вчера, вторник. Записать?', { som: 1200, category: 'DELIVERY', day: '2026-11-10' }],
     [['заплатили за аренду 25 тысяч'], 'Расход 25 000 сом: Аренда, сегодня. Записать?', { som: 25000, category: 'RENT', note: undefined }],
     [['запиши расход', '1500', 'фрезы'], 'Расход 1 500 сом: Фрезы (материалы), сегодня. Записать?', { som: 1500, category: 'MATERIALS' }],
     [['купили печь за 180000'], 'Расход 180 000 сом: Печь (оборудование), сегодня. Записать?', { category: 'EQUIPMENT' }],
     [['расход три тысячи пятьсот на свет'], 'Расход 3 500 сом: Свет, сегодня. Записать?', { som: 3500, category: 'OTHER', note: 'Свет' }],
     [['запиши расход 3000 на гипс', 'нет, 3500'], 'Расход 3 500 сом: Гипс (материалы), сегодня. Записать?', { som: 3500 }],
-    [['запиши расход 3000 на гипс', 'вчера'], 'Расход 3 000 сом: Гипс (материалы), 10 ноября, вторник. Записать?', { day: '2026-11-10' }],
+    [['запиши расход 3000 на гипс', 'вчера'], 'Расход 3 000 сом: Гипс (материалы), вчера, вторник. Записать?', { day: '2026-11-10' }],
     [['потратили 700 сом на обед техникам'], 'Расход 700 сом: Обед техникам, сегодня. Записать?', { som: 700, category: 'OTHER' }],
   ])('%j', (lines, say, d) => {
     const a = talk(lines)
@@ -133,7 +100,7 @@ describe('Срок', () => {
   test.each<[string[], string, object]>([
     [['перенеси заказ 5 на понедельник'], 'Заказ № 5, Стоматология «Белый клык»: срок был 13 ноября, пятница, станет 16 ноября, понедельник. Перенести?', { keys: ['own-10'], day: '2026-11-16' }],
     [['сдвинь пятый заказ на 2 дня'], 'Заказ № 5, Стоматология «Белый клык»: срок был 13 ноября, пятница, станет 15 ноября, воскресенье. Перенести?', { day: '2026-11-15' }],
-    [['перенеси 21 на 20 ноября'], 'Заказ № 21, Клиника Арча: срок был завтра, станет 20 ноября, пятница. Перенести?', { keys: ['tish-5-21'], day: '2026-11-20' }],
+    [['перенеси 21 на 20 ноября'], 'Заказ № 21, Клиника Арча: срок был завтра, четверг, станет 20 ноября, пятница. Перенести?', { keys: ['tish-5-21'], day: '2026-11-20' }],
     [['перенеси заказ 5', 'на субботу'], 'Заказ № 5, Стоматология «Белый клык»: срок был 13 ноября, пятница, станет 14 ноября, суббота. Перенести?', { day: '2026-11-14' }],
     [['где заказ 5', 'перенеси на субботу'], 'Заказ № 5, Стоматология «Белый клык»: срок был 13 ноября, пятница, станет 14 ноября, суббота. Перенести?', { keys: ['own-10'] }],
     [['поставь срок заказа 24 на пятницу'], 'Заказ № 24, Клиника Арча: срок 13 ноября, пятница. Перенести?', { keys: ['tish-5-24'], day: '2026-11-13' }],
@@ -157,7 +124,7 @@ describe('Отдать технику', () => {
     [['отдай заказ 5 Азамату'], 'Заказ № 5, Стоматология «Белый клык». Делает: Азамат Пробный. Отдать?', { keys: ['own-10'], techId: 1 }],
     [['отдай Азамату 5'], 'Заказ № 5, Стоматология «Белый клык». Делает: Азамат Пробный. Отдать?', { keys: ['own-10'], techId: 1 }],
     [['отдай заказ 5', 'Нурие'], 'Заказ № 5, Стоматология «Белый клык». Делает: Нурия Пробная. Отдать?', { techId: 2 }],
-    [['поручи Нурие заказы 5 и 21 срочно к четвергу'], 'Заказы № 5, 21. Делает: Нурия Пробная, срок завтра, срочно. Отдать?', { keys: ['own-10', 'tish-5-21'], techId: 2, day: '2026-11-12', urgent: true }],
+    [['поручи Нурие заказы 5 и 21 срочно к четвергу'], 'Заказы № 5, 21. Делает: Нурия Пробная, срок завтра, четверг, срочно. Отдать?', { keys: ['own-10', 'tish-5-21'], techId: 2, day: '2026-11-12', urgent: true }],
     [['отправь заказ 7 курьером'], 'Заказ № 7, Доктор Образцова. Отвезёт: Тимур Пробный. Отправить?', { keys: ['own-12'], techId: 3, courier: true }],
     [['пусть заказ 5 делает Азамат'], 'Заказ № 5, Стоматология «Белый клык». Делает: Азамат Пробный. Отдать?', { techId: 1 }],
   ])('%j', (lines, say, d) => {
@@ -173,7 +140,12 @@ describe('Отдать технику', () => {
   })
   test('Заданий заказа ещё не загрузили — просит окно загрузить', () => expect(talk(['отдай заказ 5 Азамату'], { extra: {} })).toMatchObject({ need: ['/web/l/own/orders/10/tasks'] }))
   test('Кому — кнопками: первым тот, у кого меньше работы', () => expect(labels(talk(['отдай заказ 5']))).toEqual(['Нурия Пробная', 'Азамат Пробный']))
-  test.each(['кому отдать заказ 5', 'что у Азамата', 'кто делает заказ 5'])('Вопрос — не поручение: %s', (q) => expect(talk([q]).deal).toBeUndefined())
+  test('«Кому отдать заказ 5?» — покажет, кому; без номера — кто свободен', () => {
+    expect(talk(['кому отдать заказ 5'])).toMatchObject({ say: 'Заказ № 5, Стоматология «Белый клык»: кому отдать?', deal: { keys: ['own-10'] } })
+    expect(talk(['кому отдать заказ 5', 'Нурие']).ok).toBe('Да, отдать')
+    expect(talk(['кому отдать новый заказ']).say).toBe('Сейчас без работы: Нурия Пробная.')
+  })
+  test.each(['что у Азамата', 'кто делает заказ 5', 'кому отдали заказ 5'])('Вопрос — не поручение: %s', (q) => expect(talk([q]).deal).toBeUndefined())
 })
 
 describe('Состояние', () => {
@@ -197,7 +169,7 @@ describe('Переделка', () => {
   test('Вернули — день, причина и чья ошибка', () => {
     expect(talk(['Образцова вернула заказ 7, цвет не подошёл']).say).toBe('Заказ № 7, Доктор Образцова: к какому дню переделать?')
     expect(talk(['Образцова вернула заказ 7, цвет не подошёл', 'на пятницу'])).toMatchObject({ say: 'Заказ № 7, Доктор Образцова: на переделку (цвет), срок 13 ноября, пятница. Записать?', deal: { kind: 'rework', reason: 'SHADE', day: '2026-11-13' } })
-    expect(talk(['заказ 4 на переделку к завтра, скол, наша ошибка']).say).toBe('Заказ № 4, Улыбка: на переделку (скол, поломка, ошибка наша), срок завтра. Записать?')
+    expect(talk(['заказ 4 на переделку к завтра, скол, наша ошибка']).say).toBe('Заказ № 4, Улыбка: на переделку (скол, поломка, ошибка наша), срок завтра, четверг. Записать?')
   })
   test('Ещё в работе или наряд из Tish — объясняет', () => {
     expect(talk(['заказ 5 на переделку']).say).toMatch(/ещё в работе/)

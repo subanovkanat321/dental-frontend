@@ -4,7 +4,7 @@ import { doText } from './labAskDoTexts'
 import { expense, pay, payout, price } from './labAskMoney'
 import { due, message, order, rework, stage, task } from './labAskOrders'
 import { client, person, stock, support } from './labAskOthers'
-import { digits, plain } from './labAskWords'
+import { digits, nth, plain } from './labAskWords'
 
 /**
  * Разговор о деле: «запиши расход» → «Сколько?» → «3000» → «На что?» → «гипс» → «Записать?» → «да». Каждый раз спрашиваем одно —
@@ -44,6 +44,10 @@ export function carryOn(said: Said, last: AskAnswer | undefined, world: AskWorld
   if (!deal) return undefined
   if (agreed(text)) return last.ok ? { ...last, run: true } : { ...last, say: last.say }
   if (refused(text)) return { say: t('dropped') }
+  // «Второй», «последнюю» — из предложенного; «пятый» — № 5, если он там есть
+  const n = last.choices && nth(plain(said.raw))
+  const chosen = n && (last.choices!.find((c) => c.label.startsWith(`№ ${n} `)) ?? last.choices!.at(n > 0 ? n - 1 : n))
+  if (chosen) return show(chosen.deal, world)
   if (asks(said)) return undefined
   // Новая просьба целиком — прежнее дело забываем: «запиши расход» посреди заказа
   const other = orders(text) ? request(said, world) : undefined

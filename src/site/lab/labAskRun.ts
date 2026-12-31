@@ -7,6 +7,7 @@ import { byKeys, dayName, type Deal, type DealOf } from './labAskDeal'
 import { doText, type DoKey } from './labAskDoTexts'
 import { payLeft } from './labAskMoney'
 import { taskText } from './labAskMine'
+import { askText } from './labAskTexts'
 import { headOf, linesOf, planOf, worksText, type OrderTasks } from './labAskOrders'
 import type { Act, LabContextValue } from './labContext'
 import { orderPath, type MyTasks, type Tech, type Work } from './labData'
@@ -65,15 +66,15 @@ export async function runDeal(deal: Deal, world: AskWorld, mine: MyTasks | null,
     case 'due': {
       const works = byKeys(deal.keys, world)
       const dayFor = (w: Work) => deal.day ?? shifted(w.dueOn ?? today, deal.shift ?? 0)
-      const ok = await act(() => each(works, (w) => moveDue(w, dayFor(w), world)))
-      const day = deal.day ? dayName(lang, deal.day, today, t) : t('dueShift', { n: deal.shift ?? 0 })
+      const ok = await act(() => each(works, (w) => moveDue(w, dayFor(w), world, deal.at)))
+      const day = deal.day ? dayName(lang, deal.day, today, t) + (deal.at ? `, ${deal.at}` : '') : t('dueShift', { n: deal.shift ?? 0 })
       return done(ok, () => ({ say: t('dueDone', { head: headOf(works, world), day }), works, key: works.length === 1 ? works[0]!.key : undefined }))
     }
     case 'task': {
       const works = byKeys(deal.keys, world)
       const tech = techs.find((x) => x.id === deal.techId)!
       const ok = await act(() => each(works, (w) => give(w, tech, deal, world)))
-      return done(ok, () => ({ say: t(tech.role === 'COURIER' ? 'giveSent' : 'giveDone', { head: headOf(works, world), who: tech.name }), works, key: works.length === 1 ? works[0]!.key : undefined }))
+      return done(ok, () => ({ say: deal.same ? t('giveSet', { head: headOf(works, world), who: tech.name, more: (deal.day ? t('giveBy', { day: dayName(lang, deal.day, today, t) }) : '') + (deal.urgent ? t('giveUrgent') : '') }) : t(tech.role === 'COURIER' ? 'giveSent' : 'giveDone', { head: headOf(works, world), who: tech.name }), works, key: works.length === 1 ? works[0]!.key : undefined }))
     }
     case 'stage': {
       const works = byKeys(deal.keys, world)
@@ -123,9 +124,12 @@ export async function runDeal(deal: Deal, world: AskWorld, mine: MyTasks | null,
       return done(ok, () => ({ say: t('suDone'), link: { href: helpHref(), label: t('toHelp') } }))
     }
     case 'mine': {
-      const x = [...mine!.tasks, ...mine!.free].find((y) => y.id === deal.taskId)!
-      const ok = await act(() => deal.act === 'TAKE' ? post(`/web/l/tasks/${x.id}/take`) : post(`/web/l/tasks/${x.id}/status`, { status: deal.act === 'DONE' ? 'DONE' : 'IN_WORK' }))
-      return done(ok, () => ({ say: t(`mi${deal.act}d`, { what: taskText(x, lang) }), link: { href: `#/mine/${x.id}`, label: t('task', { n: x.number, work: x.work }) } }))
+      const ids = deal.all ?? [deal.taskId!]
+      const list = [...mine!.tasks, ...mine!.free].filter((y) => ids.includes(y.id))
+      const ok = await act(() => each(list, ({ id }) => deal.act === 'BACK' ? sendSite('DELETE', `/web/l/tasks/${id}`) : deal.act === 'TAKE' ? post(`/web/l/tasks/${id}/take`) : post(`/web/l/tasks/${id}/status`, { status: deal.act === 'DONE' ? 'DONE' : 'IN_WORK' })))
+      const x = list[0]!
+      return done(ok, () => ({ say: t(`mi${deal.act}d`, { what: list.map((y) => taskText(y, lang)).join('; ') }),
+        link: deal.act === 'BACK' ? undefined : list.length > 1 ? { href: '#/mine', label: askText(lang)('toMine') } : { href: `#/mine/${x.id}`, label: t('task', { n: x.number, work: x.work }) } }))
     }
     case 'shift': {
       const ok = await act(() => post(`/web/l/shifts/${deal.techId}`, { came: deal.came }))
@@ -145,11 +149,11 @@ async function payout(deal: DealOf<'payout'>, tech: Tech, act: Act, t: T, done: 
 }
 
 /** Срок: свой заказ сохраняем целиком, как он есть; у наряда из Tish меняется только срок лаборатории — цену и комментарий возвращаем. */
-async function moveDue(w: Work, dueOn: string, { own }: AskWorld): Promise<Reply> {
+async function moveDue(w: Work, dueOn: string, { own }: AskWorld, at?: string): Promise<Reply> {
   if (w.own) {
     const o = w.own
     const works = wasLines(own, o).map((l) => workDraft(l, counted(own, o.clientId, l)))
-    return patchJson(`/web/l/own/orders/${o.id}`, { works, mark: o.mark, note: o.note, dueAt: o.dueAt, dueOn })
+    return patchJson(`/web/l/own/orders/${o.id}`, { works, mark: o.mark, note: o.note, dueAt: at ?? o.dueAt, dueOn })
   }
   const { status, data } = await getJson<Schemas['LabLinkViewsPage']>(orderPath(w))
   if (!data) return { status, problem: null }

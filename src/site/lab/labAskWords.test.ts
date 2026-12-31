@@ -1,4 +1,4 @@
-import { askedDay, closest, digits, nextDate, plain, sumIn, withoutSum } from './labAskWords'
+import { askedDay, closest, digits, endDate, fromList, nextDate, nth, plain, sumIn, withoutSum } from './labAskWords'
 
 /** «Сегодня» — среда, 11 ноября 2026. */
 const today = '2026-11-11'
@@ -56,4 +56,28 @@ test('кого назвали: точное название важнее пох
   expect(who('от улыбки плюс')).toEqual(['Улыбка Плюс'])
   expect(who('белому клыку')).toEqual(['Стоматология «Белый клык»'])
   expect(who('стоматология')).toEqual([])
+})
+
+test('«Первый», «второй», «последний» после списка — номер из него; без списка — как есть', () => {
+  const shown = [{ number: 12 }, { number: 5 }, { number: 21 }]
+  const said = (s: string) => fromList(plain(s), shown, 'заказ').trim()
+  expect(said('первый перенеси на завтра')).toBe('заказ 12 перенеси на завтра')
+  expect(said('второй отдай Азамату')).toBe('заказ 5 отдай азамату')
+  expect(said('последний готов')).toBe('заказ 21 готов')
+  // Час и день — не номер заказа
+  expect(said('первый перенеси на завтра к 15:00')).toBe('заказ 12 перенеси на завтра к 15 00')
+  expect(said('первый перенеси на 20 ноября')).toBe('заказ 12 перенеси на 20 ноября')
+  expect(said('первый перенеси на 2 дня')).toBe('заказ 12 перенеси на 2 дня')
+  expect(said('заказ 5 первый')).toBe('заказ 5 первый')
+  expect(said('второго января')).toBe('второго января')
+  expect(said('первый раз слышу')).toBe('первый раз слышу')
+  expect(said('пятый готов')).toBe('пятый готов')
+  expect(fromList(plain('первый готов'), [], 'заказ').trim()).toBe('первый готов')
+})
+
+test('Конец недели и месяца — день, а не «когда-нибудь»', () => {
+  expect(endDate(plain('на конец месяца'), today).day).toBe('2026-11-30')
+  expect(endDate(plain('к концу недели'), today).day).toMatch(/^2026-11-1[345]$/)
+  expect(endDate(plain('на завтра'), today).day).toBeUndefined()
+  expect([nth(plain('второй')), nth(plain('вот третий')), nth(plain('последний')), nth(plain('Азамат'))]).toEqual([2, 3, -1, undefined])
 })

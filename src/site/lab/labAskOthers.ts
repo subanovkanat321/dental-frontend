@@ -1,9 +1,10 @@
 import { somText } from '../../lib/time'
 import { formatPhone } from '../../lib/phone'
 import { phoneFromInput, phoneFromText } from '../../clinic/phone'
-import { answerOf, asks, asWritten, capital, orders, type Doing, type Role } from './labAskDeal'
+import type { AskAnswer, AskWorld } from './labAsk'
+import { answerOf, asks, asWritten, capital, orders, type DealOf, type Doing, type Role, type Said } from './labAskDeal'
 import { doText } from './labAskDoTexts'
-import { closest, itemText, plain, stockIn, stockPick, sumIn, withoutSum, words } from './labAskWords'
+import { closest, itemText, plain, stockIn, stockPick, stem, sumIn, withoutSum, words } from './labAskWords'
 import { bareNumber } from './labAskMoney'
 import { ownClinicHref, techHref } from './labRoute'
 import type { StockItem } from './labStockTexts'
@@ -16,7 +17,7 @@ const TOOK = / (?:взял[аи]?|взято|потратил[аи]?|израс�
 const LEFT = / (?:осталось|остался|осталась|остались|остаток|пересчитал[аи]?|пересчет|на складе сейчас|калды|калдык|кайра санадык) /
 const STORE = / (?:склад[а-я]*|кампа[а-яөүң]*) /
 /** Деньги у склада — только названные деньгами: «10 винтов за 3000», «на 3000 сом». Просто «100» — это штуки. */
-const FOR = / (?:за|на|отдал[аи]?|заплатил[аи]?) (\d{1,3}(?:[ .]\d{3})+|\d{3,7})(?: сом[а-я]*)? /
+const FOR = / (?:за|на|отдал[аи]?|заплатил[аи]?) (\d{1,3}(?:[ .]\d{3})+|\d{3,7})(?: сом[а-яөү]*)? /
 const paidIn = (text: string) => {
   const m = FOR.exec(text)
   if (m) return Number(m[1]!.replace(/[ .]/g, ''))
@@ -35,14 +36,20 @@ export const stock: Doing<'stock'> = {
     if (asks(said)) return undefined
     const items = stockIn(text, world.stock ?? [])
     if (!items.length) return undefined
-    const move = LEFT.test(text) ? 'COUNT' : TOOK.test(text) ? 'OUT' : CAME.test(text) ? 'IN' : undefined
+    // «Алдык» — и «взяли», и «купили»: названа цена — купили
+    const bought = / сатып ал/.test(text) || / (?:алдык|алдым) /.test(text) && paidIn(text) != null
+    const move = LEFT.test(text) ? 'COUNT' : bought ? 'IN' : TOOK.test(text) ? 'OUT' : CAME.test(text) ? 'IN' : undefined
     if (!move) return undefined
+    // «Гипске 3000 кетти», «на гипс ушло 3 тысячи» — это деньги, а не килограммы
+    if (move === 'OUT' && (sumIn(text) ?? 0) >= 1000 || move === 'OUT' && / (?:сом[а-яөү]*|тысяч[а-я]*|тыс|миң) /.test(text)) return undefined
     const som = move === 'IN' ? paidIn(text) : undefined
     const qty = qtyIn(som ? withoutSum(text) : text, items)
     // «Гипса осталось мало», «запиши коронку циркониевую»: без числа и без слова «склад» — не движение
     if (qty == null && (move === 'COUNT' || !STORE.test(text) && !/ (?:взял|спис|спиш|пришл|пришел|привез|купил|закупил|поступил|получил|израсход|келди|жумша)/.test(text))) return undefined
     if (move === 'IN' && / (?:добав|запиш|кош|жаз)/.test(text) && !STORE.test(text) && !/ (?:пришл|привез|купил|поступил|приход|келди)/.test(text)) return undefined
     const exact = stockPick(text, world.stock ?? [])
+    // «Гипс и воск на 6 тысяч» — сумма на всё: приход каждого не знаем, это просто расход
+    if (som && new Set(exact.map((i) => stem(words(i.name)[0]!))).size > 1) return undefined
     return { kind: 'stock', itemId: exact.length === 1 ? exact[0]!.id : undefined, from: exact.length > 1 ? exact.map((i) => i.id) : undefined, move, qty, som }
   },
   more(deal, { text }, { stock: items = [] }) {
@@ -86,7 +93,9 @@ function nameIn(raw: string): string | undefined {
   if (quoted) return quoted.trim()
   const kept = words(withoutPhone(raw)).filter((w) => !NOT_NAME.test(w))
   const name = asWritten(withoutPhone(raw), kept.join(' '))
-  return name && /\p{L}{2,}/u.test(name) ? name.split(' ').map(capital).join(' ').slice(0, 80) : undefined
+  if (!name || !/\p{L}{2,}/u.test(name)) return undefined
+  // Напечатали с большими буквами — как написали; голос пишет всё маленькими — ставим сами
+  return (/\p{Lu}/u.test(name) ? capital(name) : name.split(' ').map(capital).join(' ')).slice(0, 80)
 }
 const NEW = / (?:добав[а-я]*|запиш[а-я]*|созда[а-я]*|завед[а-я]*|внес[а-я]*|нов(?:ая|ый|ую|ого)|кош|кошуп|жаңы) /
 const phoneIn = (raw: string) => { const p = phoneFromText(raw); return p == null ? undefined : phoneFromInput(p) }
@@ -146,16 +155,18 @@ export const person: Doing<'person'> = {
 
 const TO_TISH = / (?:в поддержку|в тиш|в tish|команде tish|команде тиш|поддержке|разработчик[а-я]*|тишке|колдоого|tish ?командасына|тиш командасына) /
 
-export const support: Doing<'support'> = {
-  hear(said) {
-    const { text, raw } = said
-    if (!TO_TISH.test(text) || !/ (?:напиш|отправ|переда|скаж|сообщ|спрос|задай|жаз|айт|жөнөт)/.test(text) || / как /.test(text)) return undefined
-    const m = /[:—]\s*(.{3,})$/.exec(raw) ?? /,?\s+что(?:бы)?\s+(.{3,})$/i.exec(raw)
+/** Письмо команде Tish пишут и техники: им, кроме языка, ничего из кабинета не нужно. */
+export const support = {
+  hear({ text, raw }: Said): DealOf<'support'> | undefined {
+    if (!TO_TISH.test(text) || !/ (?:напиш|отправ|переда|скаж|сообщ|спрос|задай|жаз|айт|жөнөт)/.test(text)) return undefined
+    const m = /[:—]\s*(.{3,})$/.exec(raw) ?? /,?\s+что(?:бы)?\s+(.{3,})$/i.exec(raw) ?? /(?:поддержк[а-я]*|тиш|tish|колдоого|командасына|напиши|жаз|айт)\s+((?!(?:поддержк|в\s|команд|жаз|айт|напиш))\S+(?:\s+\S+){1,})$/i.exec(raw)
+    // «Как написать в поддержку» — вопрос, «напиши в поддержку: как поменять…» — уже само письмо
+    if (/ (?:как|кантип) /.test(plain(m ? raw.slice(0, m.index) : raw))) return undefined
     return { kind: 'support', text: m ? capital(m[1]!.trim()).slice(0, 1000) : undefined }
   },
-  more: (deal, { raw }) => deal.text || raw.trim().length < 3 ? undefined : { ...deal, text: capital(raw.trim()).slice(0, 1000) },
-  show(deal, { lang }) {
+  more: (deal: DealOf<'support'>, { raw }: Said): DealOf<'support'> | undefined => deal.text || raw.trim().length < 3 ? undefined : { ...deal, text: capital(raw.trim()).slice(0, 1000) },
+  show(deal: DealOf<'support'>, { lang }: Pick<AskWorld, 'lang'>): AskAnswer {
     const t = doText(lang)
     return deal.text ? { deal, say: t('suOk', { text: deal.text }), ok: t('yesSend') } : { deal, say: t('suText') }
   },
-}
+} satisfies Doing<'support'>
