@@ -69,7 +69,7 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 .lab-foldcard-head::before { content: ''; flex: none; width: 4px; height: 1.1em; border-radius: 2px; background: var(--lab-grad); }
 .lab-foldcard-brief { flex: 1; min-width: 0; overflow: hidden; color: var(--hint); font: 400 .94rem/1.3 var(--ui); letter-spacing: 0; text-align: end; text-overflow: ellipsis; white-space: nowrap; }
 .lab-foldcard-head > .lab-ico { margin-left: auto; color: var(--hint); transition: transform .15s; } .lab-foldcard-brief + .lab-ico { margin-left: 0 !important; }
-.lab-foldcard-head[aria-expanded=true] > .lab-ico { transform: rotate(180deg); }
+.lab-foldcard-head[aria-expanded=true] > .lab-ico { transform: rotate(90deg); }
 .lab-foldcard-body { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 10px; min-width: 0; padding: 4px 0 calc(var(--lab-pad) - 4px); }
 @media (hover: hover) { .lab-foldcard-head:hover > .lab-ico { color: var(--accent-ink); } }
 .lab-card.is-bad { box-shadow: inset 4px 0 0 var(--s-late), var(--lab-shadow); }
@@ -292,7 +292,7 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 .lab-task-row, .lab-task-text { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; } .lab-task-side { display: flex; align-items: center; justify-content: space-between; gap: 6px; } .lab-task-side > .lab-iconbtn { margin: 0 -8px 0 auto; }
 @media (min-width: 700px) { .lab-task-row { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 18px; } .lab-task-side { justify-content: flex-end; } }
 /* На компьютере задание — две строки: чьё и что слева, сколько и когда — столбцом рядом */
-@media (min-width: 1000px) { .lab-task-text { grid-template-columns: minmax(0, max-content) minmax(0, 1fr) minmax(0, .8fr); align-items: center; gap: 2px 10px; } .lab-task-text > * { grid-column: 1 / 3; } .lab-task-text > .hint { grid-column: 3; grid-row: 1 / span 2; margin-left: 14px; } .lab-task-text > .lab-board-top { grid-column: 1; justify-content: flex-start; gap: 10px; } .lab-task-text > .lab-flags { grid-area: 1 / 2; } }
+@media (min-width: 1000px) { .lab-task-text { grid-template-columns: minmax(0, max-content) minmax(0, 1fr) minmax(0, 320px); align-items: center; gap: 2px 10px; } .lab-task-text > * { grid-column: 1 / 3; } .lab-task-text > .hint { grid-column: 3; grid-row: 1 / span 2; margin-left: 14px; } .lab-task-text > .lab-board-top { grid-column: 1; justify-content: flex-start; gap: 10px; } .lab-task-text > .lab-flags { grid-area: 1 / 2; } }
 .lab-flags { display: flex; flex-wrap: wrap; gap: 6px; }
 .lab-flag { padding: 2px 10px; border-radius: 999px; background: var(--s-off-bg); color: var(--s-off); font-size: .82rem; font-weight: 600; } .lab-flag.is-today { background: var(--s-work-bg); color: var(--s-work); } .lab-flag.is-tomorrow { background: var(--s-fit-bg); color: var(--s-fit); } .lab-flag.is-urgent { background: #C62F2F; color: #fff; }
 .lab-payout { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 6px 0; } .lab-payout > span { display: grid; flex: 1; gap: 1px; min-width: 0; overflow-wrap: anywhere; } .lab-payout strong { font-weight: 600; } .lab-payout small { font-size: .87rem; } .lab-payout > .num { white-space: nowrap; }
@@ -405,6 +405,7 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 .lab-teeth .segments { padding: 4px; border-radius: 999px; background: #EEF3F2; } .lab-teeth .segments button { min-width: 44px; min-height: 40px; border-radius: 999px; font-weight: 600; } .lab-teeth .segments button[aria-pressed=true] { background: #fff; color: var(--accent-ink); }
 .lab-teeth .source-chip { display: inline-flex; align-items: center; min-height: var(--lab-chip); padding: 3px 13px; border: 0; border-radius: 999px; background: #F4F8F7; color: inherit; font: inherit; font-weight: 600; font-size: .87rem; cursor: pointer; }
 @media (hover: hover) { .lab-teeth .source-chip:hover { background: var(--accent-soft); color: var(--accent-ink); } }
+@media (min-width: 700px) { .lab-teeth { grid-template-columns: repeat(2, minmax(0, 440px)); justify-content: center; align-items: end; gap: 12px 24px; } }
 .lab-teeth .arch-count { display: none; }
 /* Шкала VITA — плашками цвета эмали: нажали — вписалось в поле */
 .lab-shade { display: grid; gap: 8px; }
@@ -455,6 +456,8 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 .lab-unit { position: relative; display: block; min-width: 0; }
 .lab-app .lab-unit input { padding-right: 46px; font-variant-numeric: tabular-nums; } .lab-app .lab-unit input:placeholder-shown { padding-right: 12px; }
 .lab-unit > span { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--hint); font-size: .87rem; pointer-events: none; }
+/* Узкий телефон: «сом» и «дн.» съедали саму цену — остаётся число */
+@media (max-width: 374px) { .lab-price-row { grid-template-columns: minmax(0, 1fr) 58px auto auto; } .lab-price-row .lab-unit > span { display: none; } .lab-app .lab-price-row .lab-unit input { padding-inline: 10px; } }
 
 /* Работа прайса и её этапы (V566): строка — что, кто и почём; нажали — правка на месте */
 .lab-perprice { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; } .lab-card .lab-perprice .lab-switch { justify-self: stretch; }
@@ -497,6 +500,12 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 .lab-mytask-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; } .lab-mytask-top strong { min-width: 0; font-size: 1rem; line-height: 1.35; } .lab-mytask-top .lab-due { flex: none; }
 .lab-mytask-foot { display: grid; align-content: center; gap: 2px; font-size: .9rem; } .lab-mytask-foot b { color: var(--text); font-weight: 600; white-space: nowrap; } .lab-mytask.has-step .lab-mytask-foot { min-height: var(--lab-btn); padding-right: 136px; }
 .lab-app .lab-mytask > .btn { position: absolute; right: 0; bottom: 12px; width: 124px; min-height: var(--lab-btn) !important; padding-inline: 8px !important; }
+/* С планшета задание — в две строки на всю ширину: что сделать · чьё и сколько · срок · следующий шаг */
+@media (min-width: 700px) {
+  .lab-mytask { display: grid; grid-template-columns: minmax(0, 1fr) 130px; align-items: center; gap: 14px; } .lab-app .lab-mytask > .btn { position: static; width: auto; }
+  .lab-mytask > a { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) 170px; align-items: center; gap: 2px 18px; padding: 9px 0; } .lab-mytask-top { display: contents; } .lab-mytask-top strong, .lab-mytask-work { grid-column: 1; }
+  .lab-mytask-top .lab-due { grid-area: 1 / 3; justify-self: end; } .lab-mytask .lab-flags { grid-area: 2 / 3; justify-content: flex-end; } .lab-mytask .lab-mytask-foot { grid-area: 1 / 2 / span 2; } .lab-mytask.has-step .lab-mytask-foot { min-height: 0; padding-right: 0; }
+}
 .lab-mine-sum { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; } .lab-mine-sum strong { font: 700 1.35rem/1.2 var(--display); }
 .is-status > .lab-flags { align-items: center; gap: 6px 12px; } .is-status > .lab-flags:empty { display: none; }
 .lab-bigstep { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 8px; } .lab-app .lab-bigstep .btn { min-height: calc(var(--lab-btn) + 6px); font-size: 1rem; } .lab-bigstep .btn:only-child { grid-column: 1 / -1; }
@@ -571,6 +580,7 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 @media (min-width: 700px) {
   .lab-kcol { flex-basis: 300px; }
   .lab-tilerow { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); } .lab-tile { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; }
+  @media (max-width: 859px) { .lab-tilerow:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); } } /* Четыре плитки — по две, а не три и одна */
   .lab-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); padding: 16px 22px; } .lab-hero-text > a { justify-content: flex-end; flex-direction: row-reverse; } .lab-hero-bar { height: 48px; }
   .lab-latecards { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
   .lab-tools { grid-template-columns: minmax(220px, 1fr) auto auto; } .lab-app .lab-search, .lab-searchrow { grid-column: auto; } .lab-tools .lab-switch .lab-ico { display: block; } .lab-filter > span { display: inline; } .lab-app .lab-filter { width: auto; padding: 0 18px; }
@@ -604,7 +614,7 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
   .lab-only-pc { display: inline-flex !important; } p.lab-only-pc { display: block !important; }
 
   .lab-savebar.is-form { position: static; justify-self: end; padding: 0; background: none; box-shadow: none; } .lab-savebar.is-form .btn { flex: none; min-width: 150px; }
-  .lab-teeth { grid-template-columns: repeat(2, minmax(0, 440px)); justify-content: center; align-items: end; gap: 12px 48px; } .lab-shade-row { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+  .lab-teeth { gap: 12px 48px; } .lab-shade-row { grid-template-columns: repeat(10, minmax(0, 1fr)); }
   .lab-week { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; } .lab-day { min-height: 220px; padding: 10px 6px; } .lab-day h2 { padding: 0 4px; } .lab-day .lab-daycard { font-size: .87rem; } .lab-day .lab-daycard a { padding: 9px 6px 9px 12px; } .lab-chips { flex-wrap: wrap; margin: 0; padding: 0; } .lab-chipbtn { gap: 6px; padding: 4px 12px; }
   /* «Отдано» — узким столбцом: сюда перетаскивают, а сами отданные — списком по ссылке. Все столбцы видны без прокрутки */
   .lab-kcol { flex: 1 0 158px; } .lab-kcol:is(.is-SHIPPED, .is-empty) { flex: 0 0 112px; } .lab-kcol.is-SHIPPED > :is(ul, .hint) { display: none; } .lab-kcol.is-SHIPPED .lab-more { min-height: 44px; font-size: .85rem; }
@@ -616,14 +626,20 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
   .is-fill .lab-kcol ul { flex: 1 1 0; align-content: start; min-height: 0; margin: 0 -8px -10px; padding: 2px 8px 12px; overflow-y: auto; scrollbar-width: thin; }
   .lab-entry { grid-template-columns: minmax(0, 1.15fr) minmax(420px, 1fr); } .lab-entry-side { min-height: 100vh; padding: 48px clamp(40px, 5vw, 88px); } .lab-app .lab-entry-side h1 { font-size: 2.6rem; } .lab-entry-side > p { max-width: 520px; font-size: 1.15rem; } .lab-entry-side ul { display: grid; } .lab-entry-main { align-content: center; margin: 0 auto; width: min(480px, 100%); padding: 40px 20px; }
 }
-/* Широкий экран: заказы — таблицей: чьё и что · срок и техник · сумма · состояние · следующий шаг. Кнопка — в своём столбце */
-@media (min-width: 1240px) {
-  .lab-app:not(.lab-link) .lab-page .lab-item { display: grid; grid-template-columns: minmax(0, 1fr) 140px; align-items: center; gap: 18px; } .lab-app:not(.lab-link) .lab-page .lab-item > .lab-next { position: static; }
-  .lab-app:not(.lab-link) .lab-page .lab-item-link { grid-template: "n clinic due sum stage" auto "n work maker sum stage" auto / 52px minmax(0, 1.25fr) minmax(0, 1fr) 150px 128px; align-items: center; gap: 2px 18px; padding: 9px 0; }
+/* С планшета заказы — таблицей в две строки: чьё и что · срок и техник · состояние и сумма · следующий шаг. Кнопка — в своём столбце.
+   На телефоне те же данные занимают три строки: рядом им тесно, а на планшете три строки — это пустая правая половина */
+@media (min-width: 700px) {
+  .lab-app:not(.lab-link) .lab-page .lab-item { display: grid; grid-template-columns: minmax(0, 1fr) 130px; align-items: center; gap: 14px; } .lab-app:not(.lab-link) .lab-page .lab-item > .lab-next { position: static; width: auto; }
+  .lab-app:not(.lab-link) .lab-page .lab-item-link { grid-template: "n clinic due stage" auto "n work maker sum" auto / 46px minmax(0, 1.3fr) minmax(0, 1fr) 124px; align-items: center; gap: 4px 14px; padding: 9px 0; }
   .lab-app:not(.lab-link) .lab-page :is(.li-top, .li-mid, .li-meta) { display: contents; line-height: inherit; }
-  .lab-app:not(.lab-link) .lab-page .li-n { grid-area: n; } .lab-app:not(.lab-link) .lab-page .li-clinic { grid-area: clinic; } .lab-app:not(.lab-link) .lab-page .li-work { grid-area: work; } .lab-app:not(.lab-link) .lab-page .li-due { grid-area: due; } .lab-app:not(.lab-link) .lab-page .li-maker { grid-area: maker; min-width: 0; color: var(--hint); font-size: .87rem; } .lab-app:not(.lab-link) .lab-page .li-sum { grid-area: sum; justify-self: end; } .lab-app:not(.lab-link) .lab-page .lab-stage { grid-area: stage; }
+  .lab-app:not(.lab-link) .lab-page .li-n { grid-area: n; } .lab-app:not(.lab-link) .lab-page .li-clinic { grid-area: clinic; } .lab-app:not(.lab-link) .lab-page .li-work { grid-area: work; } .lab-app:not(.lab-link) .lab-page .li-due { grid-area: due; } .lab-app:not(.lab-link) .lab-page .li-maker { grid-area: maker; min-width: 0; color: var(--hint); font-size: .87rem; } .lab-app:not(.lab-link) .lab-page .li-sum { grid-area: sum; justify-self: end; } .lab-app:not(.lab-link) .lab-page .lab-item .lab-stage { grid-area: stage; justify-self: end; }
   .lab-app:not(.lab-link) .lab-page .is-oneline .li-clinic { grid-area: 1 / 2 / 3 / 3; } .lab-app:not(.lab-link) .lab-page .is-oneline .li-clinic .li-cut { white-space: normal; }
   .lab-app:not(.lab-link) .lab-page .lab-item:hover { background: linear-gradient(90deg, transparent, #F4F8F7 6%, #F4F8F7 94%, transparent); }
+}
+/* Широкий экран: сумма и состояние — своими столбцами */
+@media (min-width: 1240px) {
+  .lab-app:not(.lab-link) .lab-page .lab-item { grid-template-columns: minmax(0, 1fr) 140px; gap: 18px; }
+  .lab-app:not(.lab-link) .lab-page .lab-item-link { grid-template: "n clinic due sum stage" auto "n work maker sum stage" auto / 52px minmax(0, 1.25fr) minmax(0, 1fr) 150px 128px; gap: 2px 18px; } .lab-app:not(.lab-link) .lab-page .lab-item .lab-stage { justify-self: start; }
 }
 
 /* Сканируют телефоном и планшетом; у компьютера с мышью камеры под рукой нет — там номер набирают */
@@ -710,6 +726,7 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 .lab-firing { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; } .lab-firing li { padding: 5px 11px; border-radius: 999px; background: var(--accent-soft); font-weight: 600; font-size: .9rem; } .lab-recipe .hint.small { margin: 0; }
 .lab-recipe-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; align-items: end; }
 .lab-norms { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; } .lab-norms > li { display: grid; gap: 8px; } .lab-norms > li > .field { margin: 0; } .lab-norm-count { display: flex; align-items: center; gap: 10px; } .lab-norm-count .field { flex: 0 1 84px; min-width: 56px; margin: 0; } .lab-norm-count .field input { text-align: center; } .lab-norm-count .lab-iconbtn { margin-left: auto; }
+@media (min-width: 700px) { .lab-norms { gap: 8px; } .lab-norms > li { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 14px; } .lab-norm-count .field { flex: none; width: 84px; } }
 .lab-passport { margin-top: 12px; } .lab-passport > ul { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; } .lab-passport li { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) auto; align-items: center; gap: 8px; } .lab-passport li .field { margin: 0; } .lab-passport > .btn { justify-self: start; } .lab-passport-term { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 10px; align-items: end; } .lab-passport-lang { display: flex; gap: 8px; }
 @media (max-width: 560px) { .lab-passport li { grid-template-columns: minmax(0, 1fr) auto; } .lab-passport li .field:first-child { grid-column: 1 / -1; } .lab-passport li + li { padding-top: 10px; border-top: 1px solid var(--separator); } .lab-passport-term { grid-template-columns: minmax(0, 1fr); } }
 .lab-fileadd > button:nth-child(3) { grid-column: 1 / -1; }
@@ -763,8 +780,9 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 .lab-altron-tips { display: flex; flex-wrap: wrap; gap: 8px; } .lab-altron-tips button { min-height: var(--lab-chip); padding: 4px 13px; border: 0; border-radius: 999px; background: #fff; color: var(--accent-ink); font: 600 .9rem var(--ui); cursor: pointer; }
 .lab-head-row { position: relative; } .lab-head-tools { display: flex; gap: 8px; order: 1; } .lab-head-actions { order: 2; } /* Заголовок не уже своего слова: не помещается рядом с кнопками — кнопки уходят строкой ниже */
 @media (max-width: 999px) {
-  /* Под заголовком есть пояснение — ему вся ширина, кнопки страницы ниже */
-  .lab-head-text:has(> p) ~ .lab-head-actions { flex-basis: 100%; }
+  /* Пояснение под заголовком — на всю ширину, а не столбиком рядом с колокольчиком; кнопки страницы ниже */
+  .lab-head-text { display: contents; } .lab-head-text h1 { flex: 1 1 0; min-width: min-content; } .lab-head-text p { flex-basis: 100%; order: 2; margin-top: -8px; } .lab-head-actions { order: 3; }
+  @media (min-width: 700px) { .lab-head-text p { order: 4; } } /* На планшете кнопкам страницы хватает места рядом с заголовком */
   /* «Правки не сохранены» — всегда над меню, а не наполовину под ним, пока форма только показалась снизу */
   .lab-savebar:not(.is-form) { position: fixed; left: 16px; right: 16px; bottom: calc(100px + env(safe-area-inset-bottom)); }
   .lab-main:has(.lab-savebar:not(.is-form)) { padding-bottom: calc(190px + env(safe-area-inset-bottom)); }

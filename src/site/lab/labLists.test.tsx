@@ -35,9 +35,11 @@ test('Сводка: сколько сдать сегодня и неделя в�
   expect(hero.getByText('ещё на неделе: 1')).toBeInTheDocument()
   expect(within(hero.getByRole('group', { name: 'Сроки на неделю' })).getAllByRole('link')).toHaveLength(7)
   // Плитка открывает тот список, из которого посчитана
-  expect(screen.getByRole('link', { name: '1Новые наряды' })).toHaveAttribute('href', '#/orders?show=NEW')
+  expect(screen.getByRole('link', { name: '1Готово, не отдано' })).toHaveAttribute('href', '#/orders?show=DONE')
   expect(screen.getByRole('link', { name: '5В работе' })).toHaveAttribute('href', '#/orders?show=making')
-  const load = region('Загрузка техников')
+  // Второстепенное свёрнуто строкой: просрочка видна сразу, остальное — по нажатию
+  await user.click(screen.getByRole('button', { name: 'Загрузка техников просрочено: Азамат 1' }))
+  const load = region(/^Загрузка техников/)
   expect(load.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Азаматпросрочено: 1 из 2', 'Бакытсвободен'])
   await user.click(hero.getByRole('link', { name: 'Сдать сегодня2' }))
   expect(await screen.findByText(/11 ноября/)).toBeInTheDocument()
@@ -159,7 +161,7 @@ test('Клиники: завести можно до первого заказа
   const { user } = openLab('#/clinics')
   await user.click(await screen.findByRole('button', { name: 'Добавить клинику' }))
   const save = screen.getByRole('button', { name: 'Сохранить' })
-  await user.type(screen.getByLabelText('Клиника или врач'), ' Улыбка ')
+  await user.type(screen.getByRole('textbox', { name: /^Название клиники/ }), ' Улыбка ')
   await user.type(screen.getByLabelText('WhatsApp клиники'), '70')
   // Лаборатория ещё не назвалась: этим именем подпишутся сообщения клинике
   expect(save).toBeDisabled()
@@ -172,15 +174,16 @@ test('Клиники: завести можно до первого заказа
   expect(sent.at(-1)).toEqual({ name: 'Улыбка', phone: '+996700000973', labName: 'Проба-Лаб' })
 })
 
-test('Оплаты клиники: видна последняя, остальные — по кнопке', async () => {
+test('Оплаты клиники свёрнуты: в заголовке — сколько и последняя; раскрыли — все, каждую можно отменить', async () => {
   const pay = (i: number) => ({ clientId: 3, paidAt: `2026-11-0${i}T05:00:00Z`, som: 1000 * i, orders: [i] })
   fakeLab({ own: { clients: [labClient({ dueSom: 6000 })], orders: [labOrder({ status: 'DONE' })], payments: [pay(9), pay(5), pay(2)] } })
   const { user } = openLab('#/clinics/own/3')
-  const payments = within(await screen.findByRole('group', { name: 'Последние оплаты' }))
-  expect(payments.getAllByRole('button', { name: 'Отменить' })).toHaveLength(1)
-  await user.click(payments.getByRole('button', { name: 'Все оплаты · 3' }))
-  expect(payments.getAllByRole('button', { name: 'Отменить' })).toHaveLength(3)
-  expect(payments.queryByRole('button', { name: /Все оплаты/ })).toBeNull()
+  const title = await screen.findByRole('button', { name: /^Последние оплаты/ })
+  expect(title).toHaveTextContent(/3.*9\s000 сом · 9 ноября/)
+  expect(title).toHaveAttribute('aria-expanded', 'false')
+  expect(screen.queryByRole('button', { name: 'Отменить' })).toBeNull()
+  await user.click(title)
+  expect(region(/^Последние оплаты/).getAllByRole('button', { name: 'Отменить' })).toHaveLength(3)
 })
 
 test('Деньги: по месяцам — одна величина за раз и таблицей; кто должен; история оплат', async () => {
@@ -198,7 +201,11 @@ test('Деньги: по месяцам — одна величина за ра�
   // Оплату нарядов Tish отмечает сама клиника — иначе «Сдано» и «Получено» не сходились бы без объяснения
   expect(screen.getByText(/Из сданного в этом месяце 3\s000 сом — работы клиник Tish/)).toBeInTheDocument()
   expect(screen.getByRole('link', { name: /^1\s500 сомВыплатить техникам$/ })).toHaveAttribute('href', '#/team')
-  const history = region('История оплат')
+  // Прошлые оплаты нужны редко — свёрнуты, последняя видна в заголовке
+  const title = screen.getByRole('button', { name: /^История оплат/ })
+  expect(title).toHaveTextContent(/10 ноября · Прежняя клиника · 1\s000 сом/)
+  await user.click(title)
+  const history = region(/^История оплат/)
   expect(history.getAllByRole('listitem')).toHaveLength(8)
   // Клинику уже убрали из списка — строка без ссылки, но деньги на месте
   expect(history.getAllByRole('link')).toHaveLength(7)

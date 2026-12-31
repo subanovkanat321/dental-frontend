@@ -7,7 +7,7 @@ import type { Schemas } from '../../api/client'
 import { LabInvite } from '../../lab/LabInvite'
 import { labInvite } from '../../lib/labInvite'
 import { addDays, somNumber, todayIn } from '../../lib/time'
-import { fakeLab, LAB_TOKEN, labClient, labMenu, labOrder, labPrice, openLab, plain, warmLab, workRow } from '../../test/lab'
+import { choose, fakeLab, LAB_TOKEN, labClient, labMenu, labOrder, labPrice, openLab, plain, warmLab, workRow } from '../../test/lab'
 import { server } from '../../test/server'
 import { waitForSlow } from '../../test/wait'
 
@@ -33,11 +33,15 @@ test('Первый заказ: клиника, работа и название 
   const { user } = openLab()
   await user.click(await screen.findByRole('link', { name: /Запишите первый заказ/ }))
   expect(await screen.findByRole('heading', { level: 1, name: 'Новый заказ' })).toBeInTheDocument()
-  await user.type(screen.getByLabelText('Клиника или врач'), 'Улыбка')
+  await user.type(screen.getByRole('textbox', { name: /^Название клиники/ }), 'Улыбка')
   // Код страны — в самом поле: +996 набирать не нужно
   expect(screen.getByRole('combobox', { name: 'Код страны' })).toHaveTextContent('+996')
   await user.type(screen.getByLabelText('WhatsApp клиники'), '700')
-  await user.click(screen.getByRole('button', { name: 'Коронка' }))
+  await user.type(screen.getByLabelText('Врач'), 'Пробный Азамат')
+  await choose(user, 'Что сделать', /^Коронка/)
+  // Метку пациента придумывать не нужно: код уже стоит, его только пишут на модели
+  const mark = (screen.getByLabelText(/Метка пациента/) as HTMLInputElement).value
+  expect(mark).toMatch(/^[А-Я]-\d{3}$/)
   // Чего не хватает — сказано под полем, и фокус уже там; на сервер ничего не ушло
   await user.click(screen.getByRole('button', { name: 'Сохранить' }))
   expect(await screen.findByRole('alert')).toHaveTextContent('Напишите название')
@@ -50,7 +54,7 @@ test('Первый заказ: клиника, работа и название 
   await user.type(screen.getByLabelText(/WhatsApp клиники/), '700000973')
   await user.click(screen.getByRole('button', { name: 'Сохранить' }))
   expect(await screen.findByRole('heading', { level: 1, name: 'Заказ № 4' })).toBeInTheDocument()
-  expect(sent.at(-1)).toEqual({ body: { clientName: 'Улыбка', clientPhone: '+996700000973', labName: 'Проба-Лаб', works: [{ work: 'Коронка', units: 1 }] }, web: '1' })
+  expect(sent.at(-1)).toEqual({ body: { clientName: 'Улыбка', clientPhone: '+996700000973', labName: 'Проба-Лаб', doctor: 'Пробный Азамат', mark, works: [{ work: 'Коронка', units: 1 }] }, web: '1' })
   expect(screen.getByRole('link', { name: 'Улыбка' })).toHaveAttribute('href', '#/clinics/own/3')
   const message = within(screen.getByRole('region', { name: 'Сообщение клинике' }))
   expect(message.getByText(/Приняли в работу/)).toBeInTheDocument()
@@ -124,8 +128,8 @@ test('Клиника заплатила частью: сумма уходит с
   )
   const { user } = openLab()
   // На сводке — сколько должны и кто; отсюда — на страницу клиники
-  const owed = within(await screen.findByRole('region', { name: 'Вам должны' }))
-  expect(owed.getAllByText(/^6\s000 сом$/)).toHaveLength(2)
+  const owed = within(await screen.findByRole('region', { name: /^Вам должны/ }))
+  expect(owed.getByText(/^6\s000 сом$/)).toBeInTheDocument()
   expect(plain(decodeURIComponent(owed.getByRole('link', { name: 'Напомнить' }).getAttribute('href')!))).toContain('Всего — 6 000 сом.')
   await user.click(owed.getByRole('link', { name: /Улыбка/ }))
   expect(await screen.findByRole('heading', { level: 1, name: 'Улыбка' })).toBeInTheDocument()
@@ -140,11 +144,15 @@ test('Клиника заплатила частью: сумма уходит с
   await user.clear(sum)
   await user.type(sum, '4000')
   await user.click(screen.getByRole('button', { name: 'Записать оплату' }))
-  const payments = within(await screen.findByRole('group', { name: 'Последние оплаты' }))
+  // Прошлые оплаты нужны редко: свёрнуты, но последняя видна и так
+  const history = await screen.findByRole('button', { name: /Последние оплаты/ })
+  expect(history).toHaveTextContent(/4\s000 сом/)
+  await user.click(history)
+  const payments = within(screen.getByRole('region', { name: /Последние оплаты/ }))
   expect(await workRow(4)).toHaveTextContent(/осталось 2\s000 сом/)
   await user.click(payments.getByRole('button', { name: 'Отменить' }))
   await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Отменить' }))
-  await waitForSlow(() => expect(screen.queryByRole('group', { name: 'Последние оплаты' })).toBeNull())
+  await waitForSlow(() => expect(screen.queryByRole('button', { name: /Последние оплаты/ })).toBeNull())
   expect(calls).toEqual([{ som: 4000 }, { paidAt: '2026-11-11T05:00:00Z' }])
 })
 
@@ -194,7 +202,10 @@ test('Повторить заказ: клиника и работа те же, �
   }))
   const { user } = openLab('#/orders/own/9')
   await user.click(await screen.findByRole('link', { name: 'Повторить' }))
-  expect(await screen.findByLabelText('Что сделать')).toHaveValue('Коронка')
+  expect(await screen.findByRole('combobox', { name: 'Что сделать' })).toHaveTextContent('Коронка')
+  // Вторая такая же работа — другой пациент: метка новая
+  const mark = (screen.getByLabelText(/Метка пациента/) as HTMLInputElement).value
+  expect(mark).not.toBe('К-12')
   expect(screen.getByLabelText('Зубы')).toHaveValue('')
   // Схема зубов — сразу перед глазами, открывать её не нужно; на узком экране челюсть одна, вторая — кнопкой сверху
   const tap = (tooth: number) => user.click(screen.getByRole('button', { name: new RegExp(`Зуб ${tooth}`) }))
@@ -211,7 +222,7 @@ test('Повторить заказ: клиника и работа те же, �
   expect(screen.getByText('Как этой клинике в прошлый раз')).toBeInTheDocument()
   expect(screen.getByText(/^= 12\s000 сом$/)).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Сохранить' }))
-  await waitForSlow(() => expect(sent).toEqual({ clientId: 3, works: [{ work: 'Коронка', teeth: '12, 11', shade: 'A2', units: 2, unitSom: 6000 }] }))
+  await waitForSlow(() => expect(sent).toEqual({ clientId: 3, mark, works: [{ work: 'Коронка', teeth: '12, 11', shade: 'A2', units: 2, unitSom: 6000 }] }))
 })
 
 test('Правка заказа: поля заполнены, клиника не меняется, уходит только сам заказ', async () => {
@@ -277,12 +288,14 @@ test('Своя клиника: контакты меняются, ссылку �
   const { user } = openLab('#/clinics/own/3')
   expect(await screen.findByText('Заказов этой клиники ещё нет.')).toBeInTheDocument()
   // «Новый заказ» отсюда — сразу с этой клиникой
-  expect(within(screen.getByRole('main')).getByRole('link', { name: 'Новый заказ' })).toHaveAttribute('href', '#/orders/new?client=3')
+  for (const a of within(screen.getByRole('main')).getAllByRole('link', { name: 'Новый заказ' })) expect(a).toHaveAttribute('href', '#/orders/new?client=3')
+  // Страница и контакты нужны редко — свёрнуты
+  await user.click(screen.getByRole('button', { name: /^Страница клиники/ }))
   await user.click(screen.getByRole('button', { name: 'Скопировать' }))
   expect(await toast('Ссылка скопирована')).toBeInTheDocument()
   expect(await navigator.clipboard.readText()).toBe(labClient().url)
-  await user.click(screen.getByRole('button', { name: 'Изменить' }))
-  await user.type(screen.getByLabelText('Клиника или врач'), ' Плюс')
+  await user.click(screen.getByRole('button', { name: /^Контакты/ }))
+  await user.type(screen.getByLabelText('Название клиники'), ' Плюс')
   await user.click(screen.getByRole('button', { name: 'Сохранить' }))
   expect(await screen.findByRole('heading', { level: 1, name: 'Улыбка Плюс' })).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: 'Новая ссылка' }))
@@ -329,14 +342,16 @@ test('Клиника из Tish: подсказка по фамилии врач�
   const { user } = openLab('#/orders/new')
   const list = within(await screen.findByRole('group', { name: /Есть в Tish/ }))
   expect(list.getAllByRole('button')).toHaveLength(2)
-  await user.type(screen.getByLabelText('Клиника или врач'), 'азамат')
+  await user.type(screen.getByRole('textbox', { name: /^Название клиники/ }), 'азамат')
   await user.click(list.getByRole('button', { name: /Пробный Азамат.*Белый Клык/ }))
   expect(screen.queryByLabelText('WhatsApp клиники')).toBeNull()
   expect(screen.getByText(/подтвердит, что вы работаете вместе/)).toBeInTheDocument()
-  await user.click(screen.getByRole('button', { name: 'Коронка' }))
+  // Врача, по фамилии которого нашли, подставили сами — отдельно от названия клиники
+  expect(screen.getByRole('combobox', { name: 'Врач' })).toHaveTextContent('Пробный Азамат Тестович')
+  await choose(user, 'Что сделать', /^Коронка/)
   await user.click(screen.getByRole('button', { name: 'Сохранить' }))
   await waitFor(() => expect(sent).toHaveLength(1))
-  expect(sent[0]).toMatchObject({ clinicCode: 'aa11', clientName: 'Белый Клык · Пробный Азамат' })
+  expect(sent[0]).toMatchObject({ clinicCode: 'aa11', clientName: 'Белый Клык', doctor: 'Пробный Азамат Тестович' })
   expect(sent[0]).not.toHaveProperty('clientPhone')
 })
 
@@ -360,7 +375,8 @@ test('Клиника ещё не ответила — видно в её кар�
   expect(await screen.findByText(/Ждём ответа клиники «Белый Клык»/)).toBeInTheDocument()
   await user.click(screen.getByRole('button', { name: /Не та клиника/ }))
   await user.click(await screen.findByRole('button', { name: 'Связать' }))
-  expect(await screen.findByText(/видит ваши заказы у себя в Tish/)).toBeInTheDocument()
+  // Связаны — говорить не о чём: знак под названием
+  expect(await screen.findByText(/Работает в Tish/)).toBeInTheDocument()
   expect(calls).toEqual(['unlink', 'aa11'])
 })
 
@@ -368,7 +384,8 @@ test('Сервер ещё прежней версии и не прислал «�
   const old = { ...labClient(), prices: undefined as never }
   fakeLab({ own: { clients: [old], prices: [labPrice('Коронка', 6000)] } })
   const { user } = openLab('#/orders/new?client=3')
-  await user.click(await screen.findByRole('button', { name: 'Коронка' }))
+  await screen.findByRole('combobox', { name: 'Что сделать' })
+  await choose(user, 'Что сделать', /^Коронка/)
   expect(await screen.findByRole('button', { name: 'Сохранить' })).toBeEnabled()
   expect([...document.querySelectorAll('input')].map((i) => plain(`${i.value} ${i.placeholder}`)).join(' ')).toContain('6 000')
 })

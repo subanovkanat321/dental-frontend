@@ -92,7 +92,7 @@ function PriceForm({ row }: { row: PriceRow }) {
             <label className="field"><span>{t('name')}</span>
               <input value={draft.name} maxLength={80} aria-invalid={problem?.field === 'name' || undefined} onChange={(e) => set({ name: e.target.value })} />{bad('name')}
             </label>
-            <div className="field"><label htmlFor={`${sections}-s`}><span>{t('section')}</span></label>
+            <div className="field"><span><label htmlFor={`${sections}-s`}>{t('section')}</label></span>
               <input id={`${sections}-s`} list={sections} value={draft.section} maxLength={40} placeholder={t('sectionHint')} aria-invalid={problem?.field === 'section' || undefined} onChange={(e) => set({ section: e.target.value })} />{bad('section')}
               <datalist id={sections}>{known.map((s) => <option key={s} value={s} />)}</datalist>
               {known.some((s) => s !== draft.section) && (

@@ -15,13 +15,13 @@ const admin = { role: 'ADMIN', money: false } as const
 /** Что присылает сервер тому, кто денег не видит. */
 const veiled = { clients: [labClient({ url: undefined })], orders: [labOrder({ priceSom: undefined, status: 'DONE' })], prices: [labPrice('Коронка')] }
 
-test('Администратор без денег: ни раздела «Деньги», ни прайса, ни страницы; в заказе и клинике нет оплаты', async () => {
+test('Администратор без денег: ни «Кассы», ни прайса, ни сайта; в заказе и клинике нет оплаты', async () => {
   fakeLab({ cabinet: admin, own: veiled, techs: [labTech()] })
   const { user } = openLab()
   await labReady()
   const names = labMenu().getAllByRole('link').map((a) => a.textContent)
-  expect(names.join()).toMatch(/Сегодня.*Заказы.*Клиники.*Техники.*Настройки/)
-  expect(names.join()).not.toMatch(/Деньги|Прайс|страница/)
+  expect(names.join()).toMatch(/Сегодня.*Заказы.*Клиники.*О лаборатории.*Я/)
+  expect(names.join()).not.toMatch(/Касса/)
   expect(screen.queryByText('Впишите свой прайс')).not.toBeInTheDocument()
   await user.click((await screen.findAllByRole('link', { name: /^№ 4/ }))[0]!)
   expect(await screen.findByRole('region', { name: 'Состояние' })).toBeInTheDocument()
@@ -117,7 +117,11 @@ test('Оклад с авансом: сколько удержат и сколь�
   const { user } = openLab('#/team/7')
   const due = within(await screen.findByRole('region', { name: 'Начислено' }))
   expect(due.getByRole('button', { name: /^Выплатить 2\s000 сом$/ })).toBeInTheDocument()
-  expect(screen.getByRole('region', { name: 'Выплаты' })).toHaveTextContent(/5\s000 сом.*Аванс · до пятницы/)
+  // Прошлые выплаты свёрнуты: в заголовке — последняя
+  const paid = screen.getByRole('button', { name: /^Выплаты/ })
+  expect(paid).toHaveTextContent(/5\s000 сом · 5 ноября/)
+  await user.click(paid)
+  expect(screen.getByRole('region', { name: /^Выплаты/ })).toHaveTextContent(/5\s000 сом.*Аванс · до пятницы/)
   await user.click(due.getByRole('button', { name: 'Оклад, аванс, премия' }))
   // 11 ноября: оклад обычно платят за прошлый месяц
   expect(due.getByRole('combobox', { name: 'За какой месяц' })).toHaveTextContent('Октябрь')

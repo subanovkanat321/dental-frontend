@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
@@ -62,12 +62,12 @@ test('кабинет из бота: номер не спрашиваем, уст
     }),
   )
   const { user } = openLab()
-  await waitFor(() => expect(menuItem('Настройки')).toBeInTheDocument())
+  await waitFor(() => expect(menuItem('Я')).toBeInTheDocument())
   expect(signed).toEqual([expect.stringMatching(/^tma /)])
   rememberLaunch('?door=1')
   expect(doorToLab()).toBe(true)
-  await user.click(menuItem('Настройки'))
-  await user.click(within(await screen.findByRole('region', { name: 'Войти как' })).getByRole('button', { name: 'Я пациент' }))
+  await user.click(menuItem('Я'))
+  await user.click(await screen.findByRole('button', { name: 'Я пациент' }))
   expect(go).toHaveBeenCalledWith('/')
   expect(doorToLab()).toBe(false)
 })

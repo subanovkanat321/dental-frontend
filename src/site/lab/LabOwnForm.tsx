@@ -131,7 +131,8 @@ export function LabOwnForm({ lang, own, was, like, asked, client: given, busy, p
       ...(was ? {} : isNew ? clinic ? { clinicCode: clinic.clinic.code, clientName: pickedName(clinic), ...(f.clientPhone.trim() ? { clientPhone: phoneFromInput(f.clientPhone) } : {}) }
         : { clientName: f.clientName.trim(), clientPhone: phoneFromInput(f.clientPhone) } : { clientId: Number(client) }),
       ...(askLab ? { labName: f.labName.trim() } : {}),
-      doctor: f.doctor.trim(), mark: f.mark.trim() || undefined, dueOn: due || undefined, dueAt: due && hour ? hour : undefined, note: f.note.trim() || undefined, ...(repriced && f.priceReason.trim() ? { priceReason: f.priceReason.trim() } : {}),
+      // Пустая строка — «стереть врача»: нужна, только если он был
+      doctor: f.doctor.trim() || (was?.doctor ? '' : undefined), mark: f.mark.trim() || undefined, dueOn: due || undefined, dueAt: due && hour ? hour : undefined, note: f.note.trim() || undefined, ...(repriced && f.priceReason.trim() ? { priceReason: f.priceReason.trim() } : {}),
       works: lines.map((l, i) => workDraft(l, works[i]!)),
     })
   }

@@ -2,19 +2,20 @@ import type { Schemas } from '../../api/client'
 import { dateOf, somText } from '../../lib/time'
 import type { LinkLang } from '../linkPage'
 import { useLab } from './labContext'
+import { shortClinic } from './labName'
 import { LabStats } from './LabStats'
 import type { LabTask } from './LabTaskText'
 import { dayText, monthText, tasksCount, teamText } from './labTeamTexts'
 import { LabCard, LabFold, LabPage } from './LabUi'
 
-/** Выплаты списком: когда и за сколько заданий, сумма — ровным столбцом справа. onUndo — руководителю, может отменить; fold — на странице техника: свёрнуто, в заголовке последняя выплата. */
-export function Payouts({ lang, payouts, fold = false, onUndo }: { lang: LinkLang; payouts: Schemas['LabTeamViewsPayout'][]; fold?: boolean; onUndo?: (p: Schemas['LabTeamViewsPayout']) => void }) {
+/** Выплаты списком: когда и за сколько заданий, сумма — ровным столбцом справа. Свёрнуты, в заголовке — последняя выплата. onUndo — руководителю, может отменить. */
+export function Payouts({ lang, payouts, onUndo }: { lang: LinkLang; payouts: Schemas['LabTeamViewsPayout'][]; onUndo?: (p: Schemas['LabTeamViewsPayout']) => void }) {
   const tr = teamText(lang)
   const last = payouts[0]
   if (!last) return null
-  const list = (
-    <ul className="lab-board">
-      {payouts.map((p) => {
+  return (
+    <LabFold id="tech-payouts" title={tr('payouts')} count={payouts.length} brief={`${somText(last.som)} · ${dayText(lang, dateOf(last.paidAt))}`}>
+      <ul className="lab-board">{payouts.map((p) => {
         const about = [p.kind === 'PIECE' ? tasksCount(lang, p.tasks) : [tr(p.kind), p.month && monthText(lang, p.month)].filter(Boolean).join(' · '),
           p.advanceSom > 0 && tr('heldShort', { som: somText(p.advanceSom) }), p.note].filter(Boolean).join(' · ')
         return (
@@ -24,11 +25,9 @@ export function Payouts({ lang, payouts, fold = false, onUndo }: { lang: LinkLan
             {onUndo ? <button type="button" className="btn small" onClick={() => onUndo(p)}>{tr('undo')}</button> : <strong className="num">{somText(p.som)}</strong>}
           </li>
         )
-      })}
-    </ul>
+      })}</ul>
+    </LabFold>
   )
-  if (fold) return <LabFold id="tech-payouts" title={tr('payouts')} count={payouts.length} brief={`${somText(last.som)} · ${dayText(lang, dateOf(last.paidAt))}`}>{list}</LabFold>
-  return <LabCard title={tr('payouts')}>{list}</LabCard>
 }
 
 /** «Заработок» техника: сколько ждёт выплаты и за что, что уже выплатили и как идёт работа. */
@@ -60,7 +59,7 @@ function Done({ task: t }: { task: LabTask }) {
   return (
     <li>
       <a className="lab-payout" href={`#/mine/${t.id}`}>
-        <span><strong>{t.operation ?? t.work}</strong> <small className="hint">{[t.operation && t.work, `№ ${t.number}`, t.clinicName, t.doneAt && dayText(lang, dateOf(t.doneAt)).replace(/ /g, '\u00A0')].filter(Boolean).join(' · ')}</small></span>
+        <span><strong>{t.operation ?? t.work}</strong> <small className="hint">{[t.operation && t.work, `№ ${t.number}`, shortClinic(t.clinicName), t.doneAt && dayText(lang, dateOf(t.doneAt)).replace(/ /g, '\u00A0')].filter(Boolean).join(' · ')}</small></span>
         {t.amountSom == null ? <small className="hint">{t.proposed ? tr('waiting') : t.kind !== 'DELIVERY' && tr('noSum')}</small> : <strong className="num">{somText(t.amountSom)}</strong>}
       </a>
     </li>

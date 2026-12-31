@@ -70,6 +70,7 @@ export const server = setupServer(
   http.get('*/api/patient/lab', () => HttpResponse.json({ here: false } satisfies Schemas['LabDoorControllerDoor'])),
   http.get('*/api/labs/incoming', () => HttpResponse.json([] satisfies Schemas['LabClientViewsIncoming'][])),
   http.get('*/web/l/community/channels', () => HttpResponse.json([] satisfies Schemas['CommunityServiceChannelView'][])),
+  http.get('*/web/l/help/questions', () => HttpResponse.json([] satisfies Schemas['LabHelpDeskQuestion'][])),
   http.get('*/web/l/clinics', () => HttpResponse.json([] satisfies Schemas['LabClientViewsTishClinic'][])),
   http.get('*/api/labs/sites', () => HttpResponse.json([] satisfies Schemas['LabPageViewsCard'][])),
   http.get('*/api/clinic/awards', () => HttpResponse.json([] satisfies Schemas['ClinicAwardsAward'][])),

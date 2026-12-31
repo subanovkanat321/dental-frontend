@@ -15,11 +15,13 @@ import { chainText, type Stage } from './labStages'
 import { stagesCount, stageText } from './labStageTexts'
 import { priceHref } from './labRoute'
 import { LabSaveBar } from './LabSaveBar'
-import { LabEmpty } from './LabUi'
+import { LabEmpty, LabFold } from './LabUi'
 import type { Per } from './labUnits'
 
 /** Больше сервер не примет (LabPrices.MAX). */
 const MAX = 100
+/** Длиннее — разделы, кроме первого, свёрнуты: на телефоне работа занимает три строки, и прайс на 14 работ не пролистать. */
+const SHORT = 8
 
 /** id — с сервера: по нему этапы остаются при работе, даже если её переименовали. У новой строки он отрицательный, а этапы — из готового списка. */
 type Row = { id: number; name: string; price: string; days: string; per: Per; section: string; stages?: Stage[] }
@@ -117,7 +119,7 @@ export function LabPrices() {
     )
   }
   return (
-    <LabAboutPage at="prices" sub={t('pricesSub')}
+    <LabAboutPage at="prices" sub={t(rows.length === 0 ? 'pricesSub' : data.own.prices.some((p) => p.priceSom != null) ? 'priceHint' : 'taken')}
       actions={data.own.prices.length > 0 && <a className="btn" href={pdfHref(lang)} target="_blank" rel="noopener noreferrer"><LabIcon name="orders" size={18} />{moneyText(lang)('pdf')}</a>}>
       <form className="lab-prices" onSubmit={(e) => void save(e)} onKeyDown={enter} noValidate>
         {rows.length === 0 ? (
@@ -127,22 +129,23 @@ export function LabPrices() {
           </LabEmpty>
         ) : (
           <>
-            <p className="hint">{t(data.own.prices.some((p) => p.priceSom != null) ? 'priceHint' : 'taken')}</p>
             {sections.map((section, n) => {
               const list = rows.filter((r) => r.section === section)
               const title = section || st('noSection')
-              return (
-                <section key={section} className="lab-card lab-price-group" aria-label={title}>
-                  {sections.length > 1 || section ? (
-                    <div className="lab-card-top">
-                      <h2>{title}</h2>
-                      {n > 0 && section && <button type="button" className="lab-iconbtn" aria-label={st('sectionUp', { name: section })} title={st('sectionUp', { name: section })} onClick={() => sectionUp(n)}><LabIcon name="up" /></button>}
-                    </div>
-                  ) : null}
+              const inside = (
+                <>
                   {n === 0 && <div className="lab-price-row is-head" aria-hidden="true"><span>{t('work')}</span><span>{t('price')}</span><span>{t('days')}</span></div>}
                   <ol className="lab-price-list">{list.map((r, i) => line(r, i === 0))}</ol>
-                  {rows.length < MAX && <button type="button" className="btn lab-start-btn" aria-label={section ? st('addTo', { name: section }) : undefined} onClick={() => add(section)}><LabIcon name="plus" size={18} />{t('addRow')}</button>}
-                </section>
+                  <div className="lab-task-actions">
+                    {rows.length < MAX && <button type="button" className="btn" aria-label={section ? st('addTo', { name: section }) : undefined} onClick={() => add(section)}><LabIcon name="plus" size={18} />{t('addRow')}</button>}
+                    {n > 0 && section && <button type="button" className="btn" aria-label={st('sectionUp', { name: section })} onClick={() => sectionUp(n)}><LabIcon name="up" size={18} />{st('higher')}</button>}
+                  </div>
+                </>
+              )
+              if (sections.length === 1 && !section) return <section key={section} className="lab-card lab-price-group" aria-label={title}>{inside}</section>
+              return (
+                <LabFold key={section} id={`prices-${section}`} title={title} count={list.length} brief={list.map((r) => r.name.trim()).filter(Boolean).join(', ')} className="lab-price-group"
+                  open={n === 0 || rows.length <= SHORT} must={list.some((r) => r.id < 0 || r.id === problem?.id)}>{inside}</LabFold>
               )
             })}
             {ortho.length > 0 && rows.length + ortho.length <= MAX && (

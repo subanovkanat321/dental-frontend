@@ -1,9 +1,10 @@
 import type { Schemas } from '../../api/client'
-import { addDays, somText, todayIn } from '../../lib/time'
+import { addDays, somNumber, somText, todayIn } from '../../lib/time'
 import type { LinkLang } from '../linkPage'
+import { shortDay } from './labAppTexts'
 import { useMoney } from './labContext'
 import { stageText, taskTime } from './labStageTexts'
-import { dayText, teamText } from './labTeamTexts'
+import { teamText } from './labTeamTexts'
 
 export type LabTask = Schemas['LabTeamViewsTask']
 
@@ -39,8 +40,8 @@ export function TaskText({ task, lang, title }: { task: LabTask; lang: LinkLang;
       )}
       <span className="lab-board-work">{task.operation ? `${task.operation} · ${task.work}` : task.work}</span>
       <span className="hint">
-        {[task.proposed ? tr('unitsN', { n: task.units }) : task.amountSom == null ? money && task.kind !== 'DELIVERY' && tr('noSum') : task.units > 1 ? `${task.units} × ${somText(task.rateSom!)} = ${somText(task.amountSom)}` : somText(task.amountSom),
-          task.dueOn && tr('dueBy', { date: dayText(lang, task.dueOn) })].filter(Boolean).join(' · ')}
+        {[task.proposed ? tr('unitsN', { n: task.units }) : task.amountSom == null ? money && task.kind !== 'DELIVERY' && tr('noSum') : task.units > 1 ? `${task.units} × ${somNumber(task.rateSom!)} = ${somText(task.amountSom)}` : somText(task.amountSom),
+          task.dueOn && tr('dueBy', { date: shortDay(lang, task.dueOn) })].filter(Boolean).join(' · ')}
         {late && <span className="error"> · {tr('late')}</span>}
         {time && ` · ${time}`}
       </span>

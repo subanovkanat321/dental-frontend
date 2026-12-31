@@ -19,6 +19,7 @@ import type { LinkLang } from '../linkPage'
 import { useLab } from './labContext'
 import { LabAboutPage } from './LabAboutPage'
 import { LabIcon } from './LabIcon'
+import { shortClinic } from './labName'
 import { LabPeople } from './LabPeople'
 import { techHref } from './labRoute'
 import { ShiftDays } from './LabShift'
@@ -173,7 +174,7 @@ export function TechPage({ id }: { id: number }) {
   // Управляющий не меняет себя и других, кому открыт кабинет
   const mayEdit = can.setup && (can.owner || !isStaff(t.role))
   const choices = techs.map((x) => ({ id: x.id, name: x.name, courier: x.role === 'COURIER' }))
-  const row = (task: LabTask) => <OwnerTask key={task.id} task={task} lang={lang} title={`№ ${task.number} · ${task.clinicName}`} techs={choices} rates={data.rates} onChanged={() => load().then(reload)} />
+  const row = (task: LabTask) => <OwnerTask key={task.id} task={task} lang={lang} title={`№ ${task.number} · ${shortClinic(task.clinicName)}`} techs={choices} rates={data.rates} onChanged={() => load().then(reload)} />
   const asked = data.tasks.filter((x) => x.proposed)
   const making = data.tasks.filter((x) => !x.proposed && x.status !== 'DONE')
   const done = data.tasks.filter((x) => !x.proposed && x.status === 'DONE')
@@ -215,7 +216,7 @@ export function TechPage({ id }: { id: number }) {
       )}
       <LabStats stats={data.stats} lang={lang} fold />
       <ShiftDays days={data.shifts} />
-      <Payouts lang={lang} payouts={data.payouts} fold onUndo={mayEdit ? (p) => void undo(p) : undefined} />
+      <Payouts lang={lang} payouts={data.payouts} onUndo={mayEdit ? (p) => void undo(p) : undefined} />
       {t.notified && <p className="hint small">{tr('notified')}</p>}
       {mayEdit && <button type="button" className="btn lab-quiet" disabled={busy} onClick={() => void remove()}>{tr('remove')}</button>}
     </LabPage>

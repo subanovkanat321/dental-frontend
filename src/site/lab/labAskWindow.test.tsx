@@ -31,7 +31,7 @@ test('«Запиши заказ…» — открывается заполнен
   const { user, box } = await open()
   await user.type(box.getByRole('textbox', { name: 'Ваш вопрос' }), 'запиши заказ для Улыбки коронка 36 А2 завтра{Enter}')
   expect(await screen.findByRole('heading', { level: 1, name: 'Новый заказ' })).toBeInTheDocument()
-  expect(screen.getByRole('textbox', { name: 'Что сделать' })).toHaveValue('Коронка')
+  expect(screen.getByRole('combobox', { name: 'Что сделать' })).toHaveTextContent('Коронка')
   expect(screen.getByRole('textbox', { name: /Зубы/ })).toHaveValue('36')
 })
 

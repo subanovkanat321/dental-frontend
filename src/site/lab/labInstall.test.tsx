@@ -32,11 +32,11 @@ test('Браузер предложил установку: «Установит
   expect(localStorage.getItem('tish.app.installed')).toBeNull()
   view.unmount()
   openLab('#/settings')
-  await screen.findByRole('region', { name: 'Язык' })
+  await screen.findByText('Язык')
   expect(screen.queryByRole('region', { name: 'Кабинет на экране телефона' })).toBeNull()
 })
 
-test('iPhone: «Как поставить» ведёт к шагам в «Настройках»; закрыли подсказку — она не возвращается, шаги остаются', async () => {
+test('iPhone: «Как поставить» ведёт к шагам в «Я»; закрыли подсказку — она не возвращается, шаги остаются', async () => {
   userAgent(IPHONE)
   fakeLab()
   const { user, view } = openLab()

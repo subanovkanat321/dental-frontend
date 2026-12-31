@@ -1,4 +1,5 @@
 import { minutesOf, somText } from '../../lib/time'
+import { useMedia } from '../../lib/useMedia'
 import { useLab } from './labContext'
 import { debtorsOf } from './labOwnTexts'
 import { dayTitle, greeting, weekday } from './labAppTexts'
@@ -16,8 +17,8 @@ import { LabCard, LabFold, LabNote, LabPage, LabTile } from './LabUi'
 import { WorkRow } from './LabWorks'
 import { useClosed } from './useClosed'
 
-/** Сколько строк списка видно на сводке: остальное — в разделе. */
-const SHOWN = 5
+/** Сколько строк списка видно на сводке: остальное — в разделе. На телефоне строка выше втрое — и строк меньше. */
+const SHOWN = { phone: 3, wide: 5 }
 
 /**
  * «Сегодня»: первое, что видит лаборатория утром, — сколько сдавать и что горит; ниже — новые наряды, готовое, что пора отдать,
@@ -25,8 +26,10 @@ const SHOWN = 5
  */
 export function LabHome() {
   const { lang, tr, data, works, today, lab, can } = useLab()
+  const shown = SHOWN[useMedia('(min-width: 760px)') ? 'wide' : 'phone']
   const active = works.filter(making)
-  const urgent = active.filter((w) => ['late', 'today', 'tomorrow'].includes(whenOf(w.dueOn, today)) && w.stage !== 'NEW' && !toTell(w))
+  // Уже стоят выше — «Сообщите клинике» и «Сообщения от клиник» — второй раз не повторяем
+  const urgent = active.filter((w) => ['late', 'today', 'tomorrow'].includes(whenOf(w.dueOn, today)) && w.stage !== 'NEW' && !toTell(w) && w.unread === 0)
   const fresh = works.filter((w) => w.stage === 'NEW')
   const ready = works.filter((w) => w.stage === 'DONE')
   // Этапы дошли до примерки или кончились, а клиника ещё не знает
@@ -39,18 +42,18 @@ export function LabHome() {
   const { money } = data.own
   const empty = works.length === 0
   // Строк уже на экран — долги, загрузка и сообщество свёрнуты: главное в них видно и в заголовке
-  const roomy = [asked, fresh, tell, urgent, ready].reduce((n, items) => n + Math.min(SHOWN, items.length), 0) <= SHOWN
+  const roomy = [asked, fresh, tell, urgent, ready].reduce((n, items) => n + Math.min(shown, items.length), 0) <= shown
   const names = data.techs.map((t) => t.name)
   const who = (list: typeof busyTechs, n: (t: typeof busyTechs[number]) => string) => list.map((t) => `${shortNames(t.name, names)}${n(t)}`).join(', ')
   const late = busyTechs.filter((t) => t.overdue > 0)
   const free = busyTechs.filter((t) => t.open === 0)
-  const list = (items: Work[]) => <ul>{items.slice(0, SHOWN).map((w) => <WorkRow key={w.key} work={w} />)}</ul>
+  const list = (items: Work[]) => <ul>{items.slice(0, shown).map((w) => <WorkRow key={w.key} work={w} />)}</ul>
   return (
     <LabPage title={greeting(tr, minutesOf(new Date().toISOString()))} sub={dayTitle(lang, today)} actions={!data.cabinet.technician && <LabShift />}>
       <Steps />
       {empty ? lab && <LabAskBanner /> : <Hero works={active} />}
       {asked.length > 0 && <LabCard title={tr('askedTitle')} count={asked.length} className="is-asked">{list(asked)}</LabCard>}
-      {fresh.length > 0 && <LabCard title={tr('freshTitle')} count={fresh.length} className="is-new" more={fresh.length > SHOWN ? { href: ordersHref({ show: 'NEW' }), label: tr('allOrders') } : undefined}>{list(fresh)}</LabCard>}
+      {fresh.length > 0 && <LabCard title={tr('freshTitle')} count={fresh.length} className="is-new" more={fresh.length > shown ? { href: ordersHref({ show: 'NEW' }), label: tr('allOrders') } : undefined}>{list(fresh)}</LabCard>}
       {!empty && lab && <LabAskBanner />}
       {!empty && (
         <div className="lab-tilerow">
@@ -61,13 +64,13 @@ export function LabHome() {
       )}
       {tell.length > 0 && <LabCard title={stageText(lang)('ready')} count={tell.length} className="is-ready">{list(tell)}</LabCard>}
       {urgent.length > 0 && <LabCard title={tr('urgent')} count={urgent.length} hint={tr('urgentHint')} more={{ href: '#/orders', label: tr('allOrders') }}>{list(urgent)}</LabCard>}
-      {ready.length > 0 && <LabCard title={tr('readyTitle')} count={ready.length} more={ready.length > SHOWN ? { href: ordersHref({ show: 'DONE' }), label: tr('allOrders') } : undefined}>{list(ready)}</LabCard>}
+      {ready.length > 0 && <LabCard title={tr('readyTitle')} count={ready.length} more={ready.length > shown ? { href: ordersHref({ show: 'DONE' }), label: tr('allOrders') } : undefined}>{list(ready)}</LabCard>}
       {!empty && urgent.length + fresh.length + ready.length + tell.length + asked.length === 0 && (
         <LabCard title={tr('tileWorking')} count={active.length} more={{ href: '#/orders', label: tr('allOrders') }}>{active.length > 0 ? list(active) : <p className="hint">{tr('heroCalm')}</p>}</LabCard>
       )}
       {money.dueSom > 0 && (
         <LabFold id="home-debts" title={`${tr('tileOwed')} ${somText(money.dueSom)}`} brief={debtors.map((c) => shortClinic(c.name)).join(', ')} open={roomy}>
-          <LabDebtors clients={debtors.slice(0, SHOWN)} />
+          <LabDebtors clients={debtors.slice(0, SHOWN.wide)} />
           <a className="lab-more" href="#/money">{tr('allMoney')}<LabIcon name="next" size={16} /></a>
         </LabFold>
       )}

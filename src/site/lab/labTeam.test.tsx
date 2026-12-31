@@ -105,11 +105,11 @@ test('Руководитель отдаёт работу: прошлая ста�
   expect(who.getByText('Технику: 800 сом')).toBeInTheDocument()
   await user.click(who.getByLabelText(/Срочно/))
   await user.click(who.getByRole('button', { name: 'Отдать технику' }))
-  expect(await who.findByText(/2 × 400 сом = 800 сом/)).toBeInTheDocument()
+  expect(await who.findByText(/2 × 400 = 800 сом/)).toBeInTheDocument()
   expect(body).toEqual({ techId: 8, operation: 'каркас', units: 2, rateSom: 400, urgent: true })
 })
 
-test('Техников ещё нет: из заказа — в раздел «Техники», завели — открыта карточка с приглашением', async () => {
+test('Техников ещё нет: из заказа — в «Персонал», завели — открыта карточка с приглашением', async () => {
   const lab = fakeLab({ own: { clients: [labClient()], orders: [labOrder()] } })
   let sent: unknown
   server.use(
@@ -194,9 +194,9 @@ test('Техник добавил операцию: у него «Ждёт по�
     http.patch('*/web/l/task/2', async ({ request }) => { patch = await request.json(); return new HttpResponse(null, { status: 204 }) }),
   )
   const { user } = openLab()
-  // Число у «Техников» в меню — сколько операций ждёт решения
+  // Число у «О лаборатории» в меню — сколько операций ждёт решения; оттуда — сразу «Персонал»
   await labReady()
-  await user.click(labMenu().getByRole('link', { name: 'Техники 1' }))
+  await user.click(labMenu().getByRole('link', { name: 'О лаборатории 1' }))
   await user.click(await screen.findByRole('link', { name: /ждёт подтверждения: 1/ }))
   await user.click(await screen.findByRole('button', { name: 'Подтвердить…' }))
   expect(screen.getByLabelText('Ставка за единицу, сом')).toHaveValue('300')

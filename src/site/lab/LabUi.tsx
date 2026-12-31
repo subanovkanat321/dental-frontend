@@ -45,15 +45,18 @@ export function LabCard({ title, count, hint, more, action, className, children 
 /**
  * Второстепенное — свёрнутой карточкой (владелец, 2026-12-31: «просто сверху вниз, как ленту; слишком длинная получается —
  * добавь скрывашки»): заголовок и итог (brief) видны всегда. Раскрыли или свернули — помним на этом устройстве, по id.
+ * must — раскрыта, даже если её свернули: внутри новая строка или ошибка.
  */
-export function LabFold({ id, title, count, brief, open = false, className, children }: { id: string; title: string; count?: number; brief?: ReactNode; open?: boolean; className?: string; children: ReactNode }) {
-  const [shown, toggle] = useFullView(`lab.${id}`, () => open)
+export function LabFold({ id, title, count, brief, open = false, must = false, className, children }: { id: string; title: string; count?: number; brief?: ReactNode; open?: boolean; must?: boolean; className?: string; children: ReactNode }) {
+  const [full, toggle] = useFullView(`lab.${id}`, () => open)
+  const shown = full || must
   const body = useId()
   return (
     <section className={className ? `lab-card lab-foldcard ${className}` : 'lab-card lab-foldcard'} aria-label={title}>
       <h2>
         <button type="button" className="lab-foldcard-head" aria-expanded={shown} aria-controls={shown ? body : undefined} onClick={toggle}>
-          <span>{title}</span>{count != null && <span className="lab-count">{count}</span>}{!shown && brief && <span className="lab-foldcard-brief">{brief}</span>}<LabIcon name="next" size={18} />
+          {/* Пробелы — для читалки: «Выплаты 1 5 000 сом», а не «Выплаты15 000 сом» */}
+          <span>{title}</span>{' '}{count != null && <span className="lab-count">{count}</span>}{' '}{!shown && brief && <span className="lab-foldcard-brief">{brief}</span>}<LabIcon name="next" size={18} />
         </button>
       </h2>
       {shown && <div id={body} className="lab-foldcard-body">{children}</div>}

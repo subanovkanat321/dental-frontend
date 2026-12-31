@@ -3,6 +3,7 @@ import { sendSite } from '../web'
 import { dayTitle } from './labAppTexts'
 import { useLab } from './labContext'
 import { LabIcon } from './LabIcon'
+import { shortClinic } from './labName'
 import { LabScanButton } from './LabScanButton'
 import { LabShift } from './LabShift'
 import { DueBadge } from './LabStage'
@@ -57,7 +58,7 @@ export function TaskRow({ task: t, today }: { task: LabTask; today: string }) {
     <li className={step ? 'lab-mytask has-step' : 'lab-mytask'}>
       <a href={`#/mine/${t.id}`}>
         <span className="lab-mytask-top"><strong>{t.operation ?? t.work}</strong>{step && t.dueOn && <DueBadge lang={lang} today={today} dueOn={t.dueOn} dueAt={t.dueAt} />}</span>
-        {t.operation && <span>{t.work}</span>}
+        {t.operation && <span className="lab-mytask-work">{t.work}</span>}
         {(t.urgent || t.proposed || !t.live) && (
           <span className="lab-flags">
             {t.live && t.urgent && <span className="lab-flag is-urgent">{tr('urgent')}</span>}
@@ -66,7 +67,7 @@ export function TaskRow({ task: t, today }: { task: LabTask; today: string }) {
           </span>
         )}
         <span className="lab-mytask-foot hint">
-          <span>№ {t.number} · {t.clinicName}</span>
+          <span title={t.clinicName}>№ {t.number} · {shortClinic(t.clinicName)}</span>
           <span>{t.amountSom != null && <b className="num">{somText(t.amountSom)}</b>}{time && ` ${time}`}</span>
           {t.waiting && t.waitsFor && <span className="lab-waits">{stageText(lang)('waitsFor', { name: t.waitsFor })}</span>}
         </span>

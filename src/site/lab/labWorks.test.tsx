@@ -3,7 +3,7 @@ import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../../api/client'
 import { somNumber } from '../../lib/time'
-import { fakeLab, labClient, labOrder, labPrice, labStep, labTask, openLab, plain, warmLab, workRow } from '../../test/lab'
+import { choose, fakeLab, labClient, labOrder, labPrice, labStep, labTask, openLab, plain, warmLab, workRow } from '../../test/lab'
 import { server } from '../../test/server'
 import { waitForSlow } from '../../test/wait'
 
@@ -18,7 +18,7 @@ const veneer = { work: 'Винир', teeth: '11', shade: 'A1', units: 1, unitSom
 const order = (over: Partial<Schemas['LabClientViewsOrder']> = {}) => labOrder({ works: [crowns, veneer], priceSom: 20000, dueAt: '15:00:00', note: 'Край прозрачнее', ...over })
 type Draft = Schemas['LabClientViewsOrderDraft']
 
-test('Новый заказ с двумя работами: прайс по разделам, итог складывается, час и комментарий уходят вместе с работами', async () => {
+test('Новый заказ с двумя работами: прайс по разделам — выпадающим списком, итог складывается, час и комментарий уходят вместе с работами', async () => {
   const lab = fakeLab({ own: { clients: [labClient()], prices } })
   let sent: Draft | undefined
   server.use(http.post('*/web/l/own/orders', async ({ request }) => {
@@ -27,16 +27,16 @@ test('Новый заказ с двумя работами: прайс по ра
     return HttpResponse.json(order())
   }))
   const { user } = openLab('#/orders/new')
-  // Прайс — по разделам: чужие работы перед глазами не лежат
-  const sections = within(await screen.findByRole('group', { name: 'Разделы прайса' }))
-  expect(screen.queryByRole('button', { name: 'Бюгель' })).toBeNull()
-  await user.click(sections.getByRole('button', { name: 'Съёмные' }))
-  expect(screen.getByRole('button', { name: 'Бюгель' })).toBeInTheDocument()
-  await user.click(sections.getByRole('button', { name: 'Несъёмные' }))
   // Ещё не сказали, что за работа, — вторую не добавить, и видно почему
-  await user.click(screen.getByRole('button', { name: 'Ещё работа' }))
+  await user.click(await screen.findByRole('button', { name: 'Ещё работа' }))
   expect(await screen.findByRole('alert')).toHaveTextContent('Выберите или напишите работу')
-  await user.click(screen.getByRole('button', { name: 'Коронка' }))
+  // Весь прайс — в одном списке: разделы заголовками, цена рядом с работой
+  await user.click(screen.getByRole('combobox', { name: 'Что сделать' }))
+  const list = within(await screen.findByRole('listbox'))
+  expect(list.getByText('Несъёмные')).toBeInTheDocument()
+  expect(list.getByText('Съёмные')).toBeInTheDocument()
+  expect(plain(list.getByRole('option', { name: /^Бюгель/ }).textContent!)).toMatch(/Бюгель.*сом/)
+  await user.click(list.getByRole('option', { name: /^Коронка/ }))
   await user.type(screen.getByLabelText('Зубы'), '36, 46')
   expect(screen.getByLabelText('Цена за зуб, сом')).toHaveValue(somNumber(6000))
   expect(screen.getByText(/^= 12\s000 сом$/)).toBeInTheDocument()
@@ -45,8 +45,7 @@ test('Новый заказ с двумя работами: прайс по ра
   // Первая свернулась в строку: что, где и сколько
   expect(plain(screen.getByRole('button', { name: 'Изменить: Коронка' }).textContent!)).toBe('1Коронка36, 462 × 6 000 = 12 000 сом')
   expect(screen.getByRole('region', { name: 'Работа 2' })).toBeInTheDocument()
-  await user.type(screen.getByLabelText('Что сделать'), 'вин')
-  await user.click(screen.getByRole('button', { name: 'Винир' }))
+  await choose(user, 'Что сделать', /^Винир/)
   await user.type(screen.getByLabelText('Зубы'), '11')
   expect(screen.getByText('Итого').parentElement).toHaveTextContent(/20\s000 сом/)
   // Срок — самый долгий из обычных для этих работ
@@ -54,7 +53,7 @@ test('Новый заказ с двумя работами: прайс по ра
   await user.type(screen.getByLabelText('К какому часу'), '15:00')
   await user.type(screen.getByLabelText(/Комментарий технику/), 'Край прозрачнее')
   await user.click(screen.getByRole('button', { name: 'Сохранить' }))
-  await waitForSlow(() => expect(sent).toEqual({ clientId: 3, dueOn: '2026-11-18', dueAt: '15:00', note: 'Край прозрачнее',
+  await waitForSlow(() => expect(sent).toEqual({ clientId: 3, mark: expect.stringMatching(/^[А-Я]-\d{3}$/), dueOn: '2026-11-18', dueAt: '15:00', note: 'Край прозрачнее',
     works: [{ work: 'Коронка', teeth: '36, 46', units: 2, unitSom: 6000 }, { work: 'Винир', teeth: '11', units: 1, unitSom: 8000 }] }))
 
   // Карточка: работы с расчётом, комментарий, час; клинике — то же, но без комментария и пока без денег
@@ -144,15 +143,14 @@ test('Этап — одна из работ заказа: техник види�
 test('Работа ортодонта: вместо шкалы VITA — цвет пластмассы; у ретейнера цвета нет', async () => {
   fakeLab({ own: { clients: [labClient()], prices: [labPrice('Пластинка съёмная', 4500, 7, undefined, { per: 'JAW' }), labPrice('Ретейнер проволочный', 2500, 3, undefined, { per: 'JAW' }), labPrice('Коронка', 6000)] } })
   const { user } = openLab('#/orders/new')
-  await user.click(await screen.findByRole('button', { name: 'Пластинка съёмная' }))
+  await screen.findByRole('combobox', { name: 'Что сделать' })
+  await choose(user, 'Что сделать', /^Пластинка съёмная/)
   expect(screen.queryByRole('group', { name: 'Шкала VITA' })).toBeNull()
   await user.click(within(screen.getByRole('group', { name: 'Цвета пластмассы' })).getByRole('button', { name: 'розовый' }))
   expect(screen.getByLabelText('Цвет пластмассы')).toHaveValue('розовый')
   await user.clear(screen.getByLabelText('Цвет пластмассы'))
-  await user.clear(screen.getByLabelText('Что сделать'))
-  await user.click(screen.getByRole('button', { name: 'Ретейнер проволочный' }))
+  await choose(user, 'Что сделать', /^Ретейнер проволочный/)
   expect(screen.queryByLabelText(/^Цвет/)).toBeNull()
-  await user.clear(screen.getByLabelText('Что сделать'))
-  await user.click(screen.getByRole('button', { name: 'Коронка' }))
+  await choose(user, 'Что сделать', /^Коронка/)
   expect(screen.getByRole('group', { name: 'Шкала VITA' })).toBeInTheDocument()
 })

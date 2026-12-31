@@ -12,7 +12,7 @@
 .lab-talk .lab-talk-doc { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; text-decoration: none; cursor: pointer; } .lab-talk-doc span { display: grid; min-width: 0; } .lab-talk-doc strong { font-weight: 600; } .lab-talk-doc svg { flex: none; color: var(--accent-ink); }
 .lab-talk-tell { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--hint); font-size: .92rem; }
 .lab-talk-write { display: grid; gap: 6px; }
-.lab-talk-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: end; gap: 8px; }
+.lab-talk-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: end; gap: 8px; } .lab-talk-row.is-text { grid-template-columns: minmax(0, 1fr) auto; }
 .lab-talk .lab-talk-row textarea { min-height: 46px; max-height: 160px; padding: 11px 14px; border: 1px solid var(--separator); border-radius: 23px; background: transparent; color: var(--text); font: inherit; font-size: 16px; line-height: 1.4; resize: none; field-sizing: content; }
 .lab-talk .lab-talk-row textarea:focus { border-color: var(--accent); outline: 1px solid var(--accent); outline-offset: 0; }
 .lab-talk .lab-talk-btn { display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 1px solid var(--separator); border-radius: 50%; background: transparent; color: var(--accent-ink); cursor: pointer; }

@@ -51,8 +51,8 @@ test('Вход по номеру через бота: на сводке наря
   expect(await screen.findByRole('link', { name: 'Клиника-Б' })).toHaveAttribute('href', '#/clinics/tish/6')
   expect(screen.getByRole('heading', { level: 1, name: 'Наряд № 12' })).toBeInTheDocument()
 
-  await user.click(menuItem('Настройки'))
-  const news = within(await screen.findByRole('region', { name: 'Уведомления в Telegram' }))
+  await user.click(menuItem('Я'))
+  const news = within((await screen.findByText('Уведомления в Telegram')).closest('li')!)
   await user.click(news.getByRole('button', { name: 'Выключить' }))
   expect(await news.findByText('Выключены')).toBeInTheDocument()
   // Не сохранилось — не делаем вид, что включили
@@ -88,11 +88,11 @@ test('/l?new=1: регистрация — название уходит с на
   backToTab()
   const start = within(await screen.findByRole('region', { name: 'С чего начать' }))
   expect(start.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['#/orders/new', '#/prices', '#/page', '#/team', '#/settings'])
-  // Разделы — все сразу, название из регистрации — в меню
-  for (const name of ['Сегодня', 'Заказы', 'Клиники', 'Техники', 'Деньги', 'Прайс', 'Моя страница', 'Настройки']) expect(menuItem(name)).toBeInTheDocument()
+  // Разделы — в том же порядке, что у клиники; название из регистрации — в меню
+  expect(labMenu().getAllByRole('link').map((a) => a.textContent.trim())).toEqual(['Сегодня', 'Заказы', 'Клиники', 'Касса', 'Склад', 'Инструменты', 'О лаборатории', 'Сообщество', 'Помощь', 'Я'])
   expect(screen.getByText('Дент Лаб Ош')).toBeInTheDocument()
   // Вышли — встречаем входом, а не формой регистрации
-  await user.click(menuItem('Настройки'))
+  await user.click(menuItem('Я'))
   await user.click(await screen.findByRole('button', { name: 'Выйти' }))
   await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Выйти' }))
   expect(await screen.findByRole('button', { name: 'Войти по номеру' })).toBeInTheDocument()
@@ -106,8 +106,8 @@ test('Меню на компьютере сворачивается до зна�
   // Подписи не видно, но читалка и подсказка раздел называют
   expect(screen.getByRole('button', { name: 'Развернуть меню' })).toHaveAttribute('aria-expanded', 'false')
   expect(screen.queryByRole('tooltip')).not.toBeInTheDocument()
-  await user.hover(menuItem('Деньги'))
-  expect(screen.getByRole('tooltip')).toHaveTextContent('Деньги')
+  await user.hover(menuItem('Касса'))
+  expect(screen.getByRole('tooltip')).toHaveTextContent('Касса')
   view.unmount()
   const again = openLab()
   const open = await screen.findByRole('button', { name: 'Развернуть меню' })
@@ -115,9 +115,9 @@ test('Меню на компьютере сворачивается до зна�
   expect(open).toHaveAttribute('aria-expanded', 'true')
   expect(open).toHaveAccessibleName('Свернуть меню')
   // В поле «[» — просто символ
-  await again.user.click(menuItem('Настройки'))
-  await again.user.click(await screen.findByRole('button', { name: 'Изменить' }))
-  await again.user.type(await screen.findByDisplayValue('Дент Лаб Ош'), '[[')
+  await again.user.click(menuItem('Сообщество'))
+  await again.user.click(menuItem('Помощь'))
+  await again.user.type(await screen.findByRole('textbox', { name: 'Ваш вопрос' }), '[[')
   expect(open).toHaveAttribute('aria-expanded', 'true')
 })
 
@@ -196,7 +196,7 @@ test('Меню: просроченное — числом у «Заказов»;
   fakeLab({ cabinet: { team: false, technician: true }, own: { labName: undefined }, mine: { name: 'Азамат', labs: ['Дент-Арт Проба'], tasks: [labTask(), labTask({ id: 2, status: 'IN_WORK' })] } })
   openLab()
   expect(await screen.findByRole('heading', { level: 1, name: 'Мои задания' })).toBeInTheDocument()
-  expect(labMenu().getAllByRole('link').map((a) => a.textContent)).toEqual(['Мои задания 1', 'Заработок ', 'Инструменты ', 'Сообщество ', 'Помощь ', 'Настройки '])
+  expect(labMenu().getAllByRole('link').map((a) => a.textContent)).toEqual(['Мои задания 1', 'Заработок ', 'Инструменты ', 'Сообщество ', 'Помощь ', 'Я '])
   expect(screen.getByText('Азамат')).toBeInTheDocument()
   expect(screen.getByText('Дент-Арт Проба')).toBeInTheDocument()
   // Нижнее меню телефона — тоже без «＋ Новый заказ»; Альтрон посередине и у техника
@@ -213,41 +213,31 @@ test('«Ещё» на телефоне: чей кабинет, три числа
   const main = within(screen.getByRole('main'))
   expect(main.getByText('В работе').textContent).toBe('1В работе')
   expect(main.getByText('Вам должны')).toHaveTextContent(/6\s000 сом/)
-  expect(main.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['#/bell', '#/orders/new', '#/settings', '#/clinics', '#/team', '#/money', '#/stock', '#/prices', '#/page', '#/tools', '#/help', '#/settings'])
-  // «Выйти» и язык — в «Настройках», второй раз здесь не повторяются
+  expect(main.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['#/bell', '#/orders/new', '#/settings', '#/clinics', '#/stock', '#/tools', '#/about', '#/community', '#/help'])
+  // «Выйти» и язык — в «Я», второй раз здесь не повторяются
   expect(main.queryByRole('button', { name: 'Выйти' })).toBeNull()
 })
 
-test('Настройки: название лаборатории меняется, помощь — в WhatsApp', async () => {
-  const lab = fakeLab()
-  server.use(
-    http.get('*/web/links', () => HttpResponse.json({ supportWhatsapp: '996700000001' } satisfies Schemas['LinksControllerLinks'])),
-    http.post('*/web/l/own/name', async ({ request }) => {
-      lab.own.labName = (await request.json() as { name: string }).name
-      return new HttpResponse(null, { status: 204 })
-    }),
-  )
+test('«Я»: кто вошёл и по какому номеру; название правят на «Сайте»; язык меняется сразу', async () => {
+  fakeLab({ own: { labName: 'Новая Проба' } })
   const { user } = openLab('#/settings')
-  const card = within(await screen.findByRole('region', { name: 'Лаборатория' }))
-  await user.click(card.getByRole('button', { name: 'Изменить' }))
-  await user.clear(card.getByLabelText('Название лаборатории'))
-  expect(card.getByRole('button', { name: 'Сохранить' })).toBeDisabled()
-  await user.type(card.getByLabelText('Название лаборатории'), ' Новая Проба ')
-  await user.click(card.getByRole('button', { name: 'Сохранить' }))
-  expect(await card.findByText('Новая Проба')).toBeInTheDocument()
-  // И в меню — сразу новое
-  await waitFor(() => expect(screen.getAllByText('Новая Проба')).toHaveLength(2))
-  expect((await screen.findByRole('link', { name: 'Написать в WhatsApp' })).getAttribute('href')).toContain('996700000001')
+  const card = within(await screen.findByRole('region', { name: 'Вход' }))
+  expect(card.getByRole('heading', { name: 'Новая Проба' })).toBeInTheDocument()
+  expect(card.getByText('Руководитель')).toBeInTheDocument()
+  expect(card.getByText('+996 700 000 971')).toBeInTheDocument()
+  expect(card.getByRole('link', { name: 'Изменить' })).toHaveAttribute('href', '#/page')
+  await user.click(screen.getByRole('button', { name: 'Кыргызча' }))
+  expect(await screen.findByRole('heading', { level: 1, name: 'Мен' })).toBeInTheDocument()
 })
 
-test('Зашла команда Tish: кабинет как у техника, без полосы; «Вернуться» — в настройках, в «Платформу» без вопроса, сообщения не переключить', async () => {
+test('Зашла команда Tish: кабинет как у техника, без полосы; «Вернуться» — в «Я», в «Платформу» без вопроса, сообщения не переключить', async () => {
   const go = vi.spyOn(nav, 'go').mockImplementation(() => {})
   const lab = fakeLab({ cabinet: { support: true } })
   const login = telegram('done')
   const { user } = openLab('#/settings')
   const back = await screen.findByRole('button', { name: 'Вернуться в «Платформу»' })
   // Сообщения идут в Telegram самой лаборатории: видно, включены ли, но переключает их только она
-  expect(within(screen.getByRole('region', { name: 'Уведомления в Telegram' })).queryByRole('button')).toBeNull()
+  expect(within(screen.getByText('Уведомления в Telegram').closest('li')!).queryByRole('button')).toBeNull()
   expect(screen.queryByText(/команда Tish/)).toBeNull()
   await user.click(back)
   await waitFor(() => expect(go).toHaveBeenCalledWith('/#/platform/labs'))

@@ -22,7 +22,7 @@ import { rowOpen } from '../lib/rowClick'
 
 type Version = Schemas['AgreementsVersion']
 
-/** «Обращения клиник» (владелец): сначала ждущие ответа; переписка — справа. */
+/** «Обращения» клиник и лабораторий (владелец): сначала ждущие ответа; переписка — справа. */
 export function TicketsTab({ header, onPanel }: { header: ReactNode; onPanel: (open: boolean) => void }) {
   const list = useQuery({ queryKey: ['platform-tickets'], queryFn: () => unwrap(api.GET('/api/platform/support/tickets')) })
   const [opened, setOpenedState] = useState<number | null>(null)
@@ -42,8 +42,8 @@ export function TicketsTab({ header, onPanel }: { header: ReactNode; onPanel: (o
           <section className="card-block">
             {/* Итог — в карточке над таблицей, а не одной строкой-шапкой над ней; нет обращений — его и не нужно */}
             <p className={open ? 'tone-wait strong' : 'hint'}>{open ? `Ждут ответа: ${open}` : 'Все обращения отвечены.'}</p>
-            <table className="table" aria-label="Обращения клиник">
-              <thead><tr><th>Клиника</th><th>Обращение</th><th>Статус</th><th>Обновлено</th></tr></thead>
+            <table className="table" aria-label="Обращения">
+              <thead><tr><th>Кто пишет</th><th>Обращение</th><th>Статус</th><th>Обновлено</th></tr></thead>
               <tbody>
                 {list.data.map((t) => {
                   const [status, cls] = TICKET_STATUS[t.status ?? 'OPEN'] ?? ['', 's-quiet']

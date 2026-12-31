@@ -42,7 +42,7 @@ export function LabPriceNorms({ norms, per, error, onChange }: { norms: NormDraf
         )
       })}</ul>}
       {error && <p className="error" role="alert">{error}</p>}
-      {left.length > 0 && norms.length < MAX && <button type="button" className="btn" onClick={() => onChange([...norms, { itemId: left[0]!.id, qty: '1', works: '1' }])}><LabIcon name="plus" size={18} />{t('normAdd')}</button>}
+      {left.length > 0 && norms.length < MAX && <button type="button" className="btn lab-start-btn" onClick={() => onChange([...norms, { itemId: left[0]!.id, qty: '1', works: '1' }])}><LabIcon name="plus" size={18} />{t('normAdd')}</button>}
     </LabCard>
   )
 }

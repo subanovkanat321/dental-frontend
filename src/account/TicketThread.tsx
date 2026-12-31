@@ -84,7 +84,7 @@ export function TicketPanel({ id, platform = false, onClose }: { id: number; pla
       </div>
       {t?.status === 'CLOSED' ? <p className="hint">Обращение закрыто. Новый вопрос — новым обращением.</p> : t && (
         <form className="form" onSubmit={(e) => { e.preventDefault(); send.mutate() }}>
-          <label className="field"><span>{platform ? 'Ответ клинике' : 'Дописать'}</span>
+          <label className="field"><span>{platform ? 'Ответ' : 'Дописать'}</span>
             <textarea rows={3} maxLength={2000} required value={text} onChange={(e) => setText(e.target.value)} /></label>
           <ShotPicker file={file} onChange={setFile} />
           {send.error && <p className="error" role="alert">{send.error instanceof ApiError ? send.error.fieldErrors.text ?? send.error.message : 'Это не картинка — приложите скриншот'}</p>}

@@ -111,7 +111,7 @@ function Due({ client: c, pay }: { client: OwnClient; pay?: number }) {
         {!paying && (all > 0 || c.dueSom > 0) && (
           <div className="lab-duebar-btns">
             <button type="button" className={c.dueSom > 0 ? 'btn primary' : 'btn'} disabled={busy} onClick={() => setPaying(true)}>{own('takePay')}</button>
-            {c.dueSom > 0 && <a className="btn" target="_blank" rel="noopener noreferrer" href={whatsappUrl(c.phone, billMessage(lang, data.own.labName ?? '', data.own.orders, c))} onClick={() => void act(() => sendSite('POST', `${path(c)}/reminded`))}><LabIcon name="whatsapp" size={18} />{own('bill')}</a>}
+            {c.dueSom > 0 && <a className="btn" target="_blank" rel="noopener noreferrer" href={whatsappUrl(c.phone, billMessage(lang, data.own.labName ?? '', data.own.orders, c))} onClick={() => void act(() => sendSite('POST', `${path(c)}/reminded`))}><LabIcon name="whatsapp" size={18} />{tr('remind')}</a>}
           </div>
         )}
       </div>

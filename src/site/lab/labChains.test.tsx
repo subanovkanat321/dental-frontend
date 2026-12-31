@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../../api/client'
-import { fakeLab, labClient, labOrder, labPrice, labStage, labStep, labTask, labTech, openLab, plain, tishClinic, tishOrder, warmLab, workRow } from '../../test/lab'
+import { choose, fakeLab, labClient, labOrder, labPrice, labStage, labStep, labTask, labTech, openLab, plain, tishClinic, tishOrder, warmLab, workRow } from '../../test/lab'
 import { server } from '../../test/server'
 import { waitForSlow } from '../../test/wait'
 
@@ -168,6 +168,7 @@ test('«Сегодня»: этапы дошли до примерки — «Со
   // Тот же заказ второй раз — в «Срочном» — не повторяется
   expect(screen.getAllByRole('link', { name: /^№ 4(?![\d:])/ })).toHaveLength(1)
   await user.click(screen.getAllByRole('link', { name: /Новый заказ/ })[0]!)
-  await user.click(await screen.findByRole('button', { name: 'Коронка' }))
+  await screen.findByRole('combobox', { name: 'Что сделать' })
+  await choose(user, 'Что сделать', /^Коронка/)
   expect(screen.getByText('Пойдёт по этапам: Каркас → Примерка → Керамика')).toBeInTheDocument()
 })

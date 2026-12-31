@@ -49,6 +49,8 @@ test('Склад: заканчивается — сверху; пришло — 
   await user.type(within(items).getByRole('textbox', { name: /^Отдали за всё/ }), '1500')
   await user.click(within(items).getByRole('button', { name: 'Пришло' }))
   await waitFor(() => expect(sent).toEqual([{ what: 'POST /web/l/stock/1/moves', body: { kind: 'IN', qty: 10, som: 1500 } }]))
+  // Что было — нужно редко: свёрнуто
+  await user.click(await screen.findByRole('button', { name: /^Что было/ }))
   const moves = await region('Что было')
   expect(within(moves).getByRole('link', { name: /Абатмент/ })).toHaveAttribute('href', '#/orders/own/77')
   await user.click(within(moves).getByRole('button', { name: 'Отменить: Винт M1.6' }))
@@ -81,6 +83,7 @@ test('Норма: в прайсе говорят «1 диск на 20 зубов
   const disk = within(items).getByRole('button', { name: /Диск циркония/ })
   expect(plain(disk)).toContain('хватит примерно на 33')
   expect(plain(disk)).toContain('партия Z-15')
+  await stock.user.click(await screen.findByRole('button', { name: /^Что было/ }))
   const moves = await region('Что было')
   expect(within(moves).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['#/orders/own/77', '#/orders/tish/5/12'])
   expect(plain(moves)).toContain('По норме')
