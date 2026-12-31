@@ -76,6 +76,8 @@ import { cancelledWhen } from './cancelled'
 import { HelpHint } from '../help/HelpHint'
 import { PlanDone } from './PlanDone'
 import { VisitPlan } from './VisitPlan'
+import { talkDraft } from './talk/open'
+import { VisitTalk } from './talk/VisitTalk'
 import { askPlanDone } from './planDoneStore'
 import { usePhoneCard } from './usePhoneCard'
 
@@ -247,6 +249,21 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
     })
   }
 
+  /**
+   * «Приём состоялся»: сказали Альтрону, а «Записать» не нажали — сначала это в карточку, иначе пропало бы вместе с ней.
+   * Набранное руками и не сохранённое — спросим, как раньше.
+   */
+  const finishVisit = async () => {
+    const said = talkDraft(a.id)
+    if (said) {
+      if (!await ask(`Записать в карточку то, что вы сказали (${said.what}), и отметить приём?`, { ok: 'Записать и отметить', cancel: 'Не сейчас' })) return
+      // Не записалось — ошибка и список в блоке Альтрона, приём не закрываем
+      const saved = await said.store().then(() => true, () => false)
+      if (saved) void setStatus('DONE')
+      return
+    }
+    if (confirmLeave()) void setStatus('DONE')
+  }
   const setStatus = async (status: Status, opts: { question?: string; undo?: string; reason?: CancelReason | null; note?: string | null; next?: NextStep; notifyPatient?: boolean } = {}) => {
     if (opts.question && !await ask(opts.question)) return
     const previous = a.status as Status
@@ -306,7 +323,7 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
     arrive,
     seat,
     // Заметка или назначения набраны, но не сохранены — спросим, а не закроем приём без них
-    done: () => { if (confirmLeave()) void setStatus('DONE') },
+    done: () => void finishVisit(),
     noShow: () => setReasonFor('NO_SHOW'),
     cancel: () => setReasonFor('CANCELLED'),
   }) : null
@@ -326,7 +343,7 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
     confirm: () => void setStatus('SCHEDULED'),
     arrive: () => arrive(true),
     seat: () => seat(true),
-    done: () => { if (confirmLeave()) void setStatus('DONE') },
+    done: () => void finishVisit(),
   }[step.kind] }
   // Долг пациента за все визиты (кто видит «Должников»; врачу — за его приёмы; регистратуре — по всей клинике, она
   // принимает оплату) и за прошлые — без этого приёма
@@ -527,9 +544,14 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
       canOrder={canOrderLab} quiet={!visitTools} ordering={ordering} onOrdered={() => setOrdering(false)} />
   )
   const teethReadOnly = lockedForMe(a, me) || !(seesAllMoney(me) || (a.doctorId != null && a.doctorId === me.doctorId))
+  // «Альтрон» — первым в «Приёме» (2026-12-31): врач говорит, что сделал, — услуги, зубы, заметка и назначения встают сами
+  const altron = canEdit && visitTools && clinical && !desk && a.patient.id != null && (
+    <VisitTalk key={a.id} appointment={a} prices={!isAssistant(me)} onNext={canBook ? bookAgain : undefined}
+      onFinish={a.status === 'SCHEDULED' && started ? () => { if (confirmLeave()) void setStatus('DONE') } : undefined} />
+  )
   const stepSection = stepMode && (
     <VisitSteps appointment={a} prices={!isAssistant(me)} phone={phone}
-      canFinish={a.status === 'SCHEDULED' && started} finishing={action.isPending} onFinish={() => { if (confirmLeave()) void setStatus('DONE') }}
+      canFinish={a.status === 'SCHEDULED' && started} finishing={action.isPending} onFinish={() => void finishVisit()}
       before={{ summary: <ContinueTreatment appointment={a} open={a.status === 'SCHEDULED'} onMedical={medical} /> }}
       note={(part) => <VisitNote appointment={a} me={me} part={part} />}
       after={{
@@ -556,6 +578,7 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
   const teethRow = canEdit && visitTools && clinical && a.patient.id != null
   const visitBlocks = (
     <>
+          {altron}
           {clinical && <ContinueTreatment appointment={a} open={visitTools && a.status === 'SCHEDULED'} onMedical={teethRow ? medical : undefined} />}
           {/* Строки «Зубы и медкарта» ещё нет (приём не начался: завтра, утром) — медкарта всё равно одной строкой, иначе
               «Приём» у руководителя раскрывался пустым (2026-12-15, владелец: «медкарта не открывается») */}
@@ -592,11 +615,11 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
   const visitSection = managerFold ? (
     (clinical || (canEdit && (visitTools || a.status === 'NO_SHOW'))) && a.status !== 'CANCELLED'
       ? <Fold title="Приём" sub={doctor?.fullName ? `заметка, зубы, план — ведёт ${shortName(doctor.fullName)}` : undefined}>
-          <div className="appt-visit appt-visit-folded">{stepSection || visitBlocks}</div></Fold>
+          <div className="appt-visit appt-visit-folded">{stepSection ? <>{altron}{stepSection}</> : visitBlocks}</div></Fold>
       : null
-  ) : stepSection ? <section className="appt-visit appt-steps" aria-label="Приём">{stepSection}</section> : (
+  ) : stepSection ? <section className="appt-visit appt-steps" aria-label="Приём">{altron}{stepSection}</section> : (
     <>
-      {/* «Приём» — работа врача, по приоритету: продолжение лечения, заметка (диктовка — в её строке), зубы, план
+      {/* «Приём» — работа врача, по приоритету: Альтрон, продолжение лечения, услуги, заметка, зубы, план
           лечения, снимки, материалы, лаборатория. Раскрывашками со счётчиками */}
       {(clinical || (canEdit && (visitTools || a.status === 'NO_SHOW'))) && a.status !== 'CANCELLED' && (
         <section className="appt-visit" aria-label="Приём">

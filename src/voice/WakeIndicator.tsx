@@ -1,6 +1,7 @@
 import { useCallback, useEffect } from 'react'
 
 import { openTalk } from '../lib/helpChat'
+import { startVisitTalk } from '../schedule/talk/open'
 import { VOICE_NAME } from './persona'
 import { appSpeaker } from './speaker'
 import { useTalking, useWake, useWakeSetting } from './useWake'
@@ -14,7 +15,8 @@ import './wake.css'
 export function WakeIndicator() {
   const talking = useTalking()
   const enabled = useWakeSetting()
-  const heard = useCallback(() => openTalk(), [])
+  // Открыта карточка приёма — говорят о нём: её разговор, а не общий чат
+  const heard = useCallback(() => { if (!startVisitTalk()) openTalk() }, [])
   const listening = useWake(talking, heard)
   // Голос ответа браузер разрешает только после нажатия — «будим» звук первым же нажатием
   useEffect(() => {

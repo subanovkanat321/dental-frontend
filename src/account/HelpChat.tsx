@@ -15,12 +15,11 @@ import { TalkIcon } from '../voice/TalkIcon'
 import { useTalk, type TalkAnswer } from '../voice/useTalk'
 import { setTalking } from '../voice/wake'
 import { AltronStage } from './AltronStage'
+import { talkAnswer, type Answered, type ChatButton } from './assistTalk'
 import { DayCard } from './DayCard'
 import './helpchat.css'
 
 type Thread = Schemas['SupportTicketsThread']
-type Answered = Schemas['AssistChatAnswered']
-type ChatButton = Schemas['AssistChatChatButton']
 type QuickChip = Schemas['AssistChatQuickChip']
 type Me = Schemas['BookingViewsMe']
 
@@ -155,21 +154,7 @@ export function HelpChatPanel({ me, ticketId, voice, onClose, onOpenLink }: {
   })
   // ———— «Альтрон»: тот же разговор голосом ————
   /** Ответ помощника → что сказать и что можно ответить голосом: «да»/«нет» карточки и варианты внутри неё (роль кнопки). */
-  const spoken = (a: Answered, line: number | null): TalkAnswer => {
-    const buttons = line == null ? [] : (a.rows ?? []).flat().filter((b) => b.data)
-    const by = (b: ChatButton) => () => voicePress(line!, b)
-    const yes = buttons.find((b) => b.role === 'yes')
-    const no = buttons.find((b) => b.role === 'no')
-    return {
-      text: a.text ?? '',
-      yes: yes && by(yes),
-      no: no && by(no),
-      choices: buttons.filter((b) => b.role === 'choice').map((b) => ({ label: b.text, pick: by(b) })),
-      // Переходы («Открыть приём») голосом не нажать — на экране «Альтрона» их нажимают пальцем
-      links: (a.rows ?? []).flat().filter((b) => !b.data && (b.link || b.url)).map((b) => ({ label: b.text, link: b.link, url: b.url })),
-      template: a.template,
-    }
-  }
+  const spoken = (a: Answered, line: number | null): TalkAnswer => talkAnswer(a, line == null ? null : (b) => voicePress(line, b))
   const voiceFailed = (e: unknown): TalkAnswer => {
     const text = e instanceof ApiError ? e.message : 'Не получилось ответить. Попробуйте ещё раз.'
     push({ mine: false, text })

@@ -7,6 +7,7 @@ import { Sheet } from '../layout/Sheet'
 import { contactPhone } from '../lib/guardian'
 import { DocPreview } from '../print/DocPreview'
 import { useWorkSave } from '../lib/workSave'
+import { useVisitDraft } from './visitDrafts'
 import { useUnsaved } from '../lib/unsaved'
 import { PrescriptionPaper } from '../print/PrescriptionPaper'
 import { PrintSheet } from '../print/PrintSheet'
@@ -62,6 +63,8 @@ export function VisitPrescriptions({ appointment: a }: { appointment: Appointmen
   })
   // «Дальше ›» (по шагам): открытая форма назначений — тем же PUT, что её «Сохранить»
   useWorkSave('prescriptions', rows == null ? null : () => save.mutateAsync(rows.filter(filled).map(itemOf)))
+  // …и перед записью «Альтрона»: он дописывает к сохранённым назначениям
+  useVisitDraft(a.id, 'prescriptions', rows?.some(filled) ? () => save.mutateAsync(rows.filter(filled).map(itemOf)) : null)
   // Заполненная и не сохранённая строка назначений: закрытие карточки спросит, а не сотрёт её
   useUnsaved(rows != null && rows.some(filled))
 

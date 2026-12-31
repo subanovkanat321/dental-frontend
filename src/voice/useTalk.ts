@@ -85,6 +85,8 @@ export const NOTE_DENIED = 'Нет доступа к микрофону — ра
 export const NOTE_SILENT = 'Вопроса не слышно — попробуйте ещё раз и говорите чуть громче'
 /** То же, когда говорят не с вопросом, а диктуют (свой экран). */
 export const NOTE_SILENT_OWN = 'Ничего не слышно — попробуйте ещё раз и говорите чуть громче'
+export const NOTE_DENIED_OWN = 'Нет доступа к микрофону — разрешите его в настройках браузера или напишите текстом'
+export const NOTE_FAILED_OWN = 'Не получилось распознать речь — попробуйте ещё раз или напишите текстом'
 export const NOTE_FAILED = 'Не получилось распознать речь — попробуйте ещё раз или напишите вопрос'
 /** Разговор закончился, а карточка так и не подтверждена: запись не сделана — видно на экране. */
 export const NOTE_PENDING = 'Ещё не подтверждено — нажмите «Да» на карточке или скажите «да»'
@@ -385,7 +387,8 @@ export function useTalk(setup: TalkSetup) {
             continue
           }
           // Промолчали после ответа — разговор окончен молча; не сказали ничего с самого начала — подскажем
-          setNote(heard.error === 'denied' ? NOTE_DENIED : heard.error === 'failed' ? NOTE_FAILED : anyQuestion ? null : own ? NOTE_SILENT_OWN : NOTE_SILENT)
+          setNote(heard.error === 'denied' ? (own ? NOTE_DENIED_OWN : NOTE_DENIED) : heard.error === 'failed' ? (own ? NOTE_FAILED_OWN : NOTE_FAILED)
+            : anyQuestion ? null : own ? NOTE_SILENT_OWN : NOTE_SILENT)
           ended = heard.error === 'silent' ? 'silent' : 'failed'
           break
         }

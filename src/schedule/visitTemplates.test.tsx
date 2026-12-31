@@ -28,7 +28,7 @@ const past: Schemas['VisitNoteView'][] = [
 
 type Calls = { put: Schemas['ChartControllerNote'][]; apply: Schemas['VisitDictationApply'][]; proposal: unknown[]; created: Schemas['VisitTemplatesFields'][] }
 
-function backend(note: Schemas['ChartControllerNoteView'], opts: { parse?: Schemas['VisitDictationProposal'] } = {}): Calls {
+function backend(note: Schemas['ChartControllerNoteView']): Calls {
   const calls: Calls = { put: [], apply: [], proposal: [], created: [] }
   server.use(
     http.get('*/api/appointments/:id/note', () => HttpResponse.json(note)),
@@ -52,7 +52,6 @@ function backend(note: Schemas['ChartControllerNoteView'], opts: { parse?: Schem
       calls.apply.push(body)
       return HttpResponse.json({ teeth: [], plan: [], note: body.note, sections: body.sections } satisfies Schemas['VisitDictationApplied'])
     }),
-    http.post('*/api/appointments/:id/dictation/parse', () => HttpResponse.json(opts.parse ?? { teeth: [], plan: [] })),
     http.get('*/api/service-types', () => HttpResponse.json([{ id: 3, name: 'Лечение кариеса', durationMinutes: 60, active: true, priceSom: 2500 }] satisfies Schemas['ServiceTypeView'][])),
     http.post('*/api/visit-templates', async ({ request }) => {
       const body = await request.json() as Schemas['VisitTemplatesFields']
@@ -108,10 +107,10 @@ test('разделы включены: пустые — чипами «＋ Жа�
   })
 })
 
-test('разделы включены, заметки нет: «или заполнить вручную» — «Заметка» сразу полем, свободный текст сохраняется в «Заметке»', async () => {
+test('разделы включены, заметки нет: «заполнить вручную» — «Заметка» сразу полем, свободный текст сохраняется в «Заметке»', async () => {
   const calls = backend({ editable: true, sectionsOn: true })
   renderNote()
-  await userEvent.click(await screen.findByRole('button', { name: 'или заполнить вручную' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'заполнить вручную' }))
   const form = await screen.findByRole('form', { name: 'Заметка о приёме' })
   expect(within(form).queryByRole('button', { name: '＋ Заметка' })).not.toBeInTheDocument()
   await userEvent.type(within(form).getByRole('textbox', { name: 'Заметка' }), 'Пациент просил вечером')
@@ -121,34 +120,24 @@ test('разделы включены, заметки нет: «или запо�
   expect(within(form).getByRole('textbox', { name: 'Заметка' })).toHaveValue('Пациент просил вечером')
 })
 
-test('шаблон с разделами — к своим разделам; диктовка с разделами — тоже', async () => {
-  const calls = backend({ note: 'Жалобы: Болит', sections: { complaints: 'Болит' }, editable: true, sectionsOn: true }, {
-    parse: { teeth: [], plan: [], note: '', sections: { treatment: 'Пломба 36', recommendations: 'Не есть 2 часа' } },
-  })
+test('шаблон с разделами — к своим разделам, «Сохранить» отправляет их вместе с тем, что уже было', async () => {
+  const calls = backend({ note: 'Жалобы: Болит', sections: { complaints: 'Болит' }, editable: true, sectionsOn: true })
   renderNote()
   await userEvent.click(await screen.findByRole('button', { name: 'Шаблон' }))
   await userEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: /Профгигиена/ }))
-  let review = await screen.findByRole('region', { name: 'Проверьте шаблон' })
+  const review = await screen.findByRole('region', { name: 'Проверьте шаблон' })
   expect(within(review).getByRole('textbox', { name: 'Жалобы — из шаблона' })).toHaveValue('Болит')
   expect(within(review).getByRole('textbox', { name: 'Лечение — из шаблона' })).toHaveValue('Чистка Air Flow')
-  await userEvent.click(within(review).getByRole('button', { name: 'Отмена' }))
-
-  // Диктовка: без распознавания речи — поле текста, «Разобрать» → разделы от ИИ
-  await userEvent.click(await screen.findByRole('button', { name: 'Дополнить голосом' }))
-  await userEvent.type(screen.getByRole('textbox', { name: 'Текст диктовки' }), 'на 36 пломба не есть два часа')
-  await userEvent.click(screen.getByRole('button', { name: 'Разобрать' }))
-  review = await screen.findByRole('region', { name: 'Проверьте диктовку' })
-  expect(within(review).getByRole('textbox', { name: 'Лечение — из диктовки' })).toHaveValue('Пломба 36')
   await userEvent.click(within(review).getByRole('button', { name: 'Сохранить' }))
   await screen.findByText(/Сохранено в медкарту/)
-  expect(calls.apply[0]!.sections).toEqual({ complaints: 'Болит', treatment: 'Пломба 36', recommendations: 'Не есть 2 часа' })
-  expect(calls.apply[0]!.note).toBe('Жалобы: Болит\nЛечение: Пломба 36\nРекомендации: Не есть 2 часа')
+  expect(calls.apply[0]!.sections).toEqual({ complaints: 'Болит', treatment: 'Чистка Air Flow', recommendations: 'Не есть 2 часа' })
+  expect(calls.apply[0]!.note).toBe('Жалобы: Болит\nЛечение: Чистка Air Flow\nРекомендации: Не есть 2 часа')
 })
 
 test('«Из прошлого визита»: галочки по разделам, «Отметить все / Сбросить», «Вставить» — выбранное в заметку', async () => {
   backend({ editable: true, sectionsOn: true })
   renderNote()
-  await userEvent.click(await screen.findByRole('button', { name: 'или заполнить вручную' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'заполнить вручную' }))
   await userEvent.click(await screen.findByRole('button', { name: 'Из прошлого визита' }))
   const sheet = await screen.findByRole('dialog', { name: 'Из прошлого визита' })
   expect(within(sheet).getAllByRole('checkbox')).toHaveLength(3)
@@ -165,12 +154,12 @@ test('«Из прошлого визита»: галочки по раздела
   expect(within(form).getByRole('button', { name: 'Сохранить заметку' })).toBeInTheDocument()
 })
 
-test('«Прошлые визиты» — не под заметкой (они в «Продолжении лечения»); «🎤 Дополнить голосом» — в строке инструментов', async () => {
+test('«Прошлые визиты» — не под заметкой (они в «Продолжении лечения»); голоса здесь нет — он у «Альтрона» выше', async () => {
   backend({ note: 'Сегодня', editable: true, sectionsOn: false })
   renderNote()
   const form = await screen.findByRole('form', { name: 'Заметка о приёме' })
-  expect(within(form).getByRole('button', { name: 'Дополнить голосом' })).toBeInTheDocument()
   expect(within(form).getByRole('button', { name: 'Шаблон' })).toBeInTheDocument()
+  expect(within(form).queryByRole('button', { name: /голосом|Альтрон/ })).not.toBeInTheDocument()
   expect(screen.queryByRole('region', { name: 'Прошлые визиты' })).not.toBeInTheDocument()
 })
 
@@ -195,7 +184,7 @@ test('«Настроить шаблоны» из листа (история бр
   try {
     window.location.hash = '/schedule'
     renderNote()
-    await userEvent.click(await screen.findByRole('button', { name: 'или заполнить вручную' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'заполнить вручную' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Шаблон' }))
     const sheet = await screen.findByRole('dialog', { name: 'Шаблоны приёма' })
     await within(sheet).findByRole('group', { name: 'Общие клиники' })
@@ -210,15 +199,15 @@ test('«Настроить шаблоны» из листа (история бр
   }
 })
 
-// Пустая заметка — одна крупная «🎤 Сказать Альтрону» и тихая ссылка «или заполнить вручную» (2026-12-11, владелец: «оставь только это»)
-test('заметки нет: одна кнопка «Сказать Альтрону» и ссылка «или заполнить вручную», полей нет; ссылка — два поля «Диагноз» и «Заметка», «Жалобы» — чипом', async () => {
+// Пустая заметка — строка со ссылкой «заполнить вручную»: голосом её заполняет «Альтрон» первым блоком карточки
+test('заметки нет: одна ссылка «заполнить вручную», полей нет; нажали — два поля «Диагноз» и «Заметка»', async () => {
   backend({ editable: true, sectionsOn: true })
   renderNote()
   const block = await screen.findByRole('region', { name: 'Заметка о приёме' })
-  expect(within(block).getAllByRole('button').map((b) => b.textContent)).toEqual(['🎤Сказать Альтрону', 'или заполнить вручную'])
+  expect(within(block).getAllByRole('button').map((b) => b.textContent)).toEqual(['заполнить вручную'])
   expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
 
-  await userEvent.click(within(block).getByRole('button', { name: 'или заполнить вручную' }))
+  await userEvent.click(within(block).getByRole('button', { name: 'заполнить вручную' }))
   const form = await screen.findByRole('form', { name: 'Заметка о приёме' })
   // Два поля (2026-12-11, владелец: «хотя бы в двух: заметки и диагноз, чтобы не путать»): курсор — в «Заметке»
   expect(within(form).getByRole('textbox', { name: 'Заметка' })).toHaveFocus()
@@ -230,26 +219,24 @@ test('заметки нет: одна кнопка «Сказать Альтро
   // «＋ Жалобы» — поле появляется, курсор в нём
   await userEvent.click(within(add).getByRole('button', { name: '＋ Жалобы' }))
   expect(within(form).getByRole('textbox', { name: 'Жалобы' })).toHaveFocus()
-  // Передумали — голос и шаблон и в форме
-  expect(within(form).getByRole('button', { name: 'Сказать Альтрону' })).toBeInTheDocument()
+  // Шаблон — и в форме
   expect(within(form).getByRole('button', { name: 'Шаблон' })).toBeInTheDocument()
 })
 
-test('без разделов: «или заполнить вручную» — одно поле заметки', async () => {
+test('без разделов: «заполнить вручную» — одно поле заметки', async () => {
   backend({ note: '', editable: true, sectionsOn: false })
   renderNote()
-  await userEvent.click(await screen.findByRole('button', { name: 'или заполнить вручную' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'заполнить вручную' }))
   expect(await screen.findByRole('textbox', { name: 'Заметка о приёме' })).toHaveFocus()
 })
 
-test('заметка есть — сразу форма с «🎤 Дополнить голосом · 📄 Шаблон», без выбора', async () => {
+test('заметка есть — сразу форма с «📄 Шаблон», без выбора', async () => {
   backend({ note: 'Жалобы: Болит', sections: { complaints: 'Болит' }, editable: true, sectionsOn: true })
   renderNote()
   const form = await screen.findByRole('form', { name: 'Заметка о приёме' })
   expect(within(form).getByRole('textbox', { name: 'Жалобы' })).toHaveValue('Болит')
   expect(within(form).queryByRole('button', { name: '＋ Жалобы' })).not.toBeInTheDocument()
   const tools = within(form).getByRole('group', { name: 'Инструменты заметки' })
-  expect(within(tools).getByRole('button', { name: 'Дополнить голосом' })).toBeInTheDocument()
   expect(within(tools).getByRole('button', { name: 'Шаблон' })).toBeInTheDocument()
-  expect(screen.queryByRole('button', { name: 'или заполнить вручную' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'заполнить вручную' })).not.toBeInTheDocument()
 })

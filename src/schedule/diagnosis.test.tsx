@@ -53,7 +53,7 @@ test('«Диагноз»: поиск МКБ-10 → чип с зубом, сво�
   const calls = backend({ editable: true, sectionsOn: true })
   const user = userEvent.setup()
   renderWith(<VisitNote appointment={visit} me={me} />)
-  await userEvent.click(await screen.findByRole('button', { name: 'или заполнить вручную' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'заполнить вручную' }))
   // «Диагноз» — сразу полем, без чипа «＋ Диагноз»
   const box = await screen.findByRole('combobox', { name: 'Диагноз по МКБ-10' })
   expect(screen.queryByRole('button', { name: '＋ Диагноз' })).not.toBeInTheDocument()
@@ -103,11 +103,11 @@ test('Esc в подсказках закрывает их, а не карточ�
   expect(screen.getByRole('list', { name: 'Диагнозы МКБ-10' })).toHaveTextContent('K02.1')
 })
 
-test('«Проверьте» диктовки: код МКБ от ИИ — чипом, лишний убирается и не уходит в /dictation/apply', async () => {
+test('«Проверьте» шаблона: код МКБ — чипом, лишний убирается и не уходит в /dictation/apply', async () => {
   const calls = backend({ editable: true, sectionsOn: true })
   const user = userEvent.setup()
   const review = reviewOf({ teeth: [], plan: [], sections: { diagnosis: 'Кариес дентина 36', diagnosisCodes: [{ code: 'K02.1', title: 'Кариес дентина', tooth: 36 }, { code: 'K04.0', title: 'Пульпит' }] } },
-    { note: '', sections: {}, sectionsMode: true }, true)
+    { note: '', sections: {}, sectionsMode: true }, 'Шаблон «Кариес»')
   renderWith(<ProposalReview appointment={visit} initial={review} onSaved={() => {}} onCancel={() => {}} />)
   const chips = screen.getByRole('list', { name: 'Диагнозы МКБ-10' })
   expect(chips).toHaveTextContent('K02.1 Кариес дентина · 36')
@@ -126,7 +126,7 @@ test('«Диагноз»: «предв.» отмечает предварите�
   const calls = backend({ editable: true, sectionsOn: true })
   const user = userEvent.setup()
   renderWith(<VisitNote appointment={visit} me={me} />)
-  await userEvent.click(await screen.findByRole('button', { name: 'или заполнить вручную' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'заполнить вручную' }))
   await user.type(await screen.findByRole('combobox', { name: 'Диагноз по МКБ-10' }), 'пульп')
   await user.click(await screen.findByRole('option', { name: /K04\.0 Пульпит/ }))
   const chips = screen.getByRole('list', { name: 'Диагнозы МКБ-10' })
@@ -159,7 +159,7 @@ test('«Диагноз» пустой — всё равно полем; не о�
   const user = userEvent.setup()
   const onTooth = { ...visit, services: [{ id: 1, name: 'Пломба', qty: 1, teeth: [36] }] }
   renderWith(<VisitNote appointment={onTooth} me={me} />)
-  await userEvent.click(await screen.findByRole('button', { name: 'или заполнить вручную' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'заполнить вручную' }))
   await screen.findByRole('combobox', { name: 'Диагноз по МКБ-10' })
   expect(screen.queryByText(/попадёт в выписку/)).not.toBeInTheDocument()
   const add = screen.getByRole('group', { name: 'Добавить раздел заметки' })

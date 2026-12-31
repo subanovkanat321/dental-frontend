@@ -6,7 +6,7 @@ export type ToothState = NonNullable<Schemas['ToothView']['state']>
 /** Поверхность зуба (V161): код в API латиницей, по-русски — {@link surfaceLetter}. */
 export type Surface = NonNullable<Schemas['ToothView']['surfaces']>[number]
 
-/** Состояние зуба: подпись и значок — на карте зубов и в «Проверьте» после диктовки. */
+/** Состояние зуба: подпись и значок — на карте зубов, в «Проверьте» шаблона и в списке «Альтрона». */
 export const TOOTH_STATES: Record<ToothState, [string, string]> = {
   HEALTHY: ['Здоров', '⚪'],
   CARIES: ['Кариес', '🟤'],

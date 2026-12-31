@@ -75,11 +75,9 @@ export function ProposalReview({ appointment: a, initial, onSaved, onCancel }: {
   const setSection = (k: Exclude<keyof Sections, 'diagnosisCodes'>, v: string) => setReview((x) => ({ ...x, sections: { ...x.sections, [k]: v } }))
 
   return (
-    <section className="dictation" aria-label={r.source ? 'Проверьте шаблон' : 'Проверьте диктовку'}>
-      <h3>{r.source ?? 'Проверьте'}</h3>
-      {r.source ? <p className="hint small">Поправьте и снимите лишнее. Ничего не сохранится без «Сохранить».</p>
-        : r.ai ? <p className="hint small">Разобрал ИИ — снимите лишнее и поправьте. Ничего не сохранится без «Сохранить».</p>
-          : <p className="tone-wait small" role="status">{r.problem} Текст добавлен в заметку.</p>}
+    <section className="dictation" aria-label="Проверьте шаблон">
+      <h3>{r.source}</h3>
+      <p className="hint small">Поправьте и снимите лишнее. Ничего не сохранится без «Сохранить».</p>
       {/* Услуги шаблона — добавятся в приём (которых там ещё нет); снимите лишние */}
       {r.services.map((x, i) => (
         <label key={x.id} className="check dictation-service">
@@ -101,7 +99,7 @@ export function ProposalReview({ appointment: a, initial, onSaved, onCancel }: {
                 onChange={(e) => setTooth(i, { state: e.target.value as ToothState })}>
                 {Object.entries(TOOTH_STATES).map(([k, [label, icon]]) => <option key={k} value={k}>{`${icon} ${label}`}</option>)}
               </Select>
-              {/* Поверхности, которые назвал врач («36 МО пломба»): видно и можно убрать, если ИИ ошибся */}
+              {/* Поверхности из шаблона: видно и можно убрать */}
               {hasSurfaces(t.state) && t.surfaces.length > 0 && (
                 <button type="button" className="chip" disabled={!t.on} aria-label={`Убрать поверхности зуба ${t.tooth}: ${surfacesText(Number(t.tooth), t.surfaces)}`}
                   onClick={() => setTooth(i, { surfaces: [] })}>{surfacesText(Number(t.tooth), t.surfaces)} ✕</button>
@@ -139,11 +137,11 @@ export function ProposalReview({ appointment: a, initial, onSaved, onCancel }: {
           {/* Только разделы с текстом: пустые не занимают место (добавить — в самой заметке) */}
           {[...SECTIONS.map(([k]) => k), 'other' as const].filter((k) => (r.sections?.[k] ?? '').trim() || (initial.sections?.[k] ?? '').trim()).map((k) => (
             <label key={k} className="field"><span>{SECTION_TITLE[k]}</span>
-              <textarea aria-label={`${SECTION_TITLE[k]} — из ${r.source ? 'шаблона' : 'диктовки'}`} rows={2} maxLength={2000}
+              <textarea aria-label={`${SECTION_TITLE[k]} — из шаблона`} rows={2} maxLength={2000}
                 value={r.sections?.[k] ?? ''} onChange={(e) => setSection(k, e.target.value)} />
             </label>
           ))}
-          {/* Диагноз МКБ от ИИ или шаблона — только из списка (сервер проверил); лишний — ✕ */}
+          {/* Диагноз МКБ из шаблона — только из списка (сервер проверил); лишний — ✕ */}
           {codes.length > 0 && (
             <ul className="dx-chips" aria-label="Диагнозы МКБ-10">
               {codes.map((d, i) => (
@@ -158,7 +156,7 @@ export function ProposalReview({ appointment: a, initial, onSaved, onCancel }: {
         </fieldset>
       ) : (
         <label className="field"><span>Заметка о приёме</span>
-          <textarea aria-label={r.source ? 'Заметка из шаблона' : 'Заметка из диктовки'} rows={4} maxLength={2000} value={r.note}
+          <textarea aria-label="Заметка из шаблона" rows={4} maxLength={2000} value={r.note}
             onChange={(e) => setReview({ ...r, note: e.target.value })} />
         </label>
       )}
