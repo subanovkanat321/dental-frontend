@@ -1,4 +1,3 @@
-import { Select } from '../../layout/Select'
 import type { LinkLang } from '../linkPage'
 import { shortName } from '../web'
 import { LabIcon } from './LabIcon'
@@ -16,21 +15,13 @@ export function LabClinicPick({ lang, name, picked, error, onName, onPick }: {
   const tr = ownText(lang)
   const clinics = useTishClinics()
   if (picked) {
-    const { clinic, doctor } = picked
+    const { clinic } = picked
     return (
       <div className="lab-picked">
         <div className="lab-picked-row">
           <span><strong>{clinic.name}</strong> <span className="lab-tish">Tish</span><small>{[clinic.city, clinic.address].filter(Boolean).join(', ')}</small></span>
           <button type="button" className="btn" onClick={() => onPick(null)}>{tr('otherClinic')}</button>
         </div>
-        {clinic.doctors.length > 1 && (
-          <div className="field"><span>{tr('doctor')}</span>
-            <Select aria-label={tr('doctor')} locale={lang} value={doctor ?? ''} onChange={(e) => onPick({ clinic, doctor: e.target.value || undefined })}>
-              <option value="">{tr('anyDoctor')}</option>
-              {clinic.doctors.map((d) => <option key={d} value={d}>{d}</option>)}
-            </Select>
-          </div>
-        )}
         <p className="hint small">{tr('pickedHint')}</p>
       </div>
     )
@@ -40,7 +31,7 @@ export function LabClinicPick({ lang, name, picked, error, onName, onPick }: {
     <div className="lab-pick">
       <label className="field"><span>{tr('name')}</span>
         <input value={name} maxLength={80} autoComplete="off" placeholder={clinics.length > 0 ? tr('pickPlace') : undefined} aria-invalid={error ? true : undefined} onChange={(e) => onName(e.target.value)} />
-        {error && <span className="error" role="alert">{error}</span>}
+        {error ? <span className="error" role="alert">{error}</span> : <span className="hint small">{tr('nameHint')}</span>}
       </label>
       {list.length > 0 && (
         <div className="lab-pick-list" role="group" aria-label={tr('inTishList')}>

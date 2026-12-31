@@ -25,7 +25,7 @@ export function LabOrderForm({ order, lang }: { order: ReturnType<typeof useLabO
     return (
       <LabCard title={tr('answer')} className="lab-orderform">
         {empty ? <p className="hint">{tr('answerHint')}</p> : (
-          <dl className="lab-facts">
+          <dl className="lab-facts is-grid">
             {page.labDueOn && <div><dt>{tr('labDue')}</dt><dd>{linkDayText(lang, page.labDueOn)}</dd></div>}
             {page.priceSom != null && <div><dt>{tr('sum')}</dt><dd className="num">{somText(page.priceSom)}</dd></div>}
           </dl>

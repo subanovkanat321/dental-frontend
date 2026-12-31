@@ -102,22 +102,18 @@ export function LabClientPage({ token }: { token: string }) {
               <p className="lab-hero-chips">{ready.length > 0 && <span>{app('readyN', { n: ready.length })}</span>}{working.length > 0 && <span>{app('openN', { n: working.length })}</span>}{page.dueSom === 0 && <span>{app('noDebt')}</span>}</p>
             </section>
           )}
-          <div className="lab-cols">
-            <div className="lab-col">
-              {orders.length === 0 && <LabEmpty icon="orders" title={tr('pageEmpty')} />}
-              {group(tr('pageReady'), ready)}
-              {group(tr('working'), working)}
-              {group(tr('closed'), closed, true)}
+          {orders.length === 0 && <LabEmpty icon="orders" title={tr('pageEmpty')} />}
+          {group(tr('pageReady'), ready)}
+          {group(tr('working'), working)}
+          {group(tr('closed'), closed, true)}
+          <LabCard title={tr('promoTitle')} className="lab-promo">
+            <p>{tr('promo', { lab: labCalled(page.labName) })}</p>
+            <div className="lab-btns">
+              <a className="btn primary" href={signupLink('lab')} onClick={() => keepLabInvite({ token })}>{tr('promoJoin')}</a>
+              <a className="btn" href="/#/lab" onClick={() => keepLabInvite({ token })}>{tr('promoHave')}</a>
             </div>
-            <div className="lab-col">
-              <LabCard title={tr('promoTitle')} className="lab-promo">
-                <p>{tr('promo', { lab: labCalled(page.labName) })}</p>
-                <a className="btn primary" href={signupLink('lab')} onClick={() => keepLabInvite({ token })}>{tr('promoJoin')}</a>
-                <a className="btn" href="/#/lab" onClick={() => keepLabInvite({ token })}>{tr('promoHave')}</a>
-              </LabCard>
-              <p className="hint small">{tr('pageKeep')}</p>
-            </div>
-          </div>
+          </LabCard>
+          <p className="hint small">{tr('pageKeep')}</p>
         </LabPage>
       )}
     </LabLink>

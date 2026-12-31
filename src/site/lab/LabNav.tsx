@@ -10,6 +10,7 @@ import type { AboutTab } from './labAbout'
 import type { LabPageName } from './labRoute'
 import { useFullView } from '../../lib/fullView'
 import { LOGO } from '../../lib/logo'
+import { matches } from '../../lib/useMedia'
 
 export type NavItem = {
   page: Exclude<LabPageName, 'more' | 'reports' | 'wall' | 'bell' | AboutTab>; tone: string; label: string
@@ -31,6 +32,9 @@ function Badge({ item }: { item: NavItem }) {
   return item.badge ? <span className={item.bad ? 'lab-badge is-bad' : 'lab-badge'}>{item.badge > 99 ? '99+' : item.badge}</span> : null
 }
 
+/** Ноутбук: пока сам не выбрал — меню значками, как у клиник (layout/Shell): заказам нужнее ширина. */
+const NARROW_BY_DEFAULT = '(min-width: 1000px) and (max-width: 1366px)'
+
 /** «[» в поле ввода — просто символ, а не команда. */
 const TYPING = 'input, textarea, select, [contenteditable], [role="textbox"], [role="combobox"], [role="listbox"]'
 
@@ -42,7 +46,7 @@ const TYPING = 'input, textarea, select, [contenteditable], [role="textbox"], [r
 export function LabNav({ items, page, name, about, add }: { items: NavItem[]; page: LabPageName | 'about'; name: string; about: string; add?: string }) {
   const { tr, lang } = useLab()
   const t = moreText(lang)
-  const [narrow, toggleNarrow] = useFullView('lab-menu')
+  const [narrow, toggleNarrow] = useFullView('lab-menu', () => matches(NARROW_BY_DEFAULT))
   const [tip, setTip] = useState<{ text: string; top: number; left: number } | null>(null)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {

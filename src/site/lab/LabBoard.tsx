@@ -77,18 +77,12 @@ export function LabBoard({ token, number }: { token: string; number: number | nu
       {board && (
         <LabPage title={tr('title')} tab={`${board.clinicName} — ${board.labName}`} sub={<><strong>{board.clinicName}</strong> · {tr('forLab', { lab: labCalled(board.labName) })}</>}
           actions={board.clinicPhone && <a className="btn" href={`tel:+${board.clinicPhone}`} title={formatPhone(board.clinicPhone)}><LabIcon name="phone" size={18} />{tr('call')}</a>}>
-          <div className="lab-cols">
-            <div className="lab-col">
-              {orders.length >= SEARCH_FROM && <LabSearch lang={lang} value={query} onChange={setQuery} />}
-              {(searching ? found : active).length === 0 && <LabEmpty icon={searching ? 'search' : 'orders'} title={searching ? listText(lang)('nothing') : tr('empty')} />}
-              {group(tr('active'), active)}
-              {group(ownText(lang)('closed'), done, !searching)}
-            </div>
-            <div className="lab-col">
-              <LabCabinetPromo lang={lang} />
-              <p className="hint small">{tr('keep')} {tr('privacy')}</p>
-            </div>
-          </div>
+          {orders.length >= SEARCH_FROM && <LabSearch lang={lang} value={query} onChange={setQuery} />}
+          {(searching ? found : active).length === 0 && <LabEmpty icon={searching ? 'search' : 'orders'} title={searching ? listText(lang)('nothing') : tr('empty')} />}
+          {group(tr('active'), active)}
+          {group(ownText(lang)('closed'), done, !searching)}
+          <LabCabinetPromo lang={lang} />
+          <p className="hint small">{tr('keep')} {tr('privacy')}</p>
         </LabPage>
       )}
     </LabLink>

@@ -35,15 +35,17 @@ export function LabPayout({ lang, page, today, busy, error, onSave, onCancel }: 
   return (
     <form className="lab-task-form" onSubmit={(e) => { e.preventDefault(); onSave({ kind, som: Number(som), month: salary ? month : undefined, note: note.trim() || undefined, advanceSom: salary ? held : undefined }) }}>
       <div className="lab-flags">{kinds.map((k) => <button key={k} type="button" className="btn small lab-chip" aria-pressed={k === kind} onClick={() => setKind(k)}>{tr(k)}</button>)}</div>
-      {salary && months.length > 1 && (
-        <div className="field"><span>{tr('month')}</span>
-          <Select aria-label={tr('month')} locale={lang} value={month} onChange={(e) => setMonth(e.target.value)}>
-            {months.map((m) => <option key={m} value={m}>{monthText(lang, m)}</option>)}
-          </Select>
-        </div>
-      )}
-      <label className="field"><span>{salary && months.length === 1 ? `${tr('sum')} · ${monthText(lang, month)}` : tr('sum')}</span><SomInput value={som} onChange={setTyped} /></label>
-      <label className="field"><span>{tr('note')}</span><input value={note} maxLength={100} onChange={(e) => setNote(e.target.value)} /></label>
+      <div className="lab-fields">
+        {salary && months.length > 1 && (
+          <div className="field"><span>{tr('month')}</span>
+            <Select aria-label={tr('month')} locale={lang} value={month} onChange={(e) => setMonth(e.target.value)}>
+              {months.map((m) => <option key={m} value={m}>{monthText(lang, m)}</option>)}
+            </Select>
+          </div>
+        )}
+        <label className="field"><span>{salary && months.length === 1 ? `${tr('sum')} · ${monthText(lang, month)}` : tr('sum')}</span><SomInput value={som} onChange={setTyped} /></label>
+        <label className="field"><span>{tr('note')}</span><input value={note} maxLength={100} onChange={(e) => setNote(e.target.value)} /></label>
+      </div>
       {held > 0 && <p>{tr('held', { advance: somText(held), som: somText(Number(som) - held) })}</p>}
       {error && <p className="error" role="alert">{error}</p>}
       <div className="lab-task-actions">

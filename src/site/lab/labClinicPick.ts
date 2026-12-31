@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 
 import type { Schemas } from '../../api/client'
-import { getJson, shortName } from '../web'
+import { getJson } from '../web'
 import { matches } from './labListTexts'
 
 export type TishClinic = Schemas['LabClientViewsTishClinic']
-/** Выбрали клинику Tish; doctor — конкретный врач, если известен. */
+/** Выбрали клинику Tish; doctor — нашли по фамилии врача: он подставится в заказ. */
 export type Picked = { clinic: TishClinic; doctor?: string }
 
 const MAX = 5
@@ -19,8 +19,8 @@ export function found(clinics: TishClinic[], query: string): Picked[] {
   return [...byName, ...byDoctor].slice(0, MAX)
 }
 
-/** Как клиника будет записана у лаборатории: «Улыбка» или «Улыбка · Айбек Т.». */
-export const pickedName = ({ clinic, doctor }: Picked) => (doctor ? `${clinic.name} · ${shortName(doctor)}` : clinic.name).slice(0, 80)
+/** Как клиника будет записана у лаборатории. Врач — в заказе, а не в названии (V609, владелец 31.12: «почему написан один врач, а не все»). */
+export const pickedName = ({ clinic }: Picked) => clinic.name.slice(0, 80)
 
 /** Каталог один на кабинет: форма открывается часто, клиники меняются редко. */
 let cache: Promise<TishClinic[]> | null = null

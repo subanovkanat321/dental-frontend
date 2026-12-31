@@ -14,7 +14,7 @@ import { LabCard, LabEmpty, LabPage } from './LabUi'
 
 /**
  * «Мои задания» техника (V554 бэкенда): что делать и к какому сроку — срочное и просроченное первым, следующий шаг — кнопкой прямо в
- * строке; рядом свободные работы и что придёт, когда закончат до него. Сданное — в «Заработке». Наряд — без цены лаборатории и телефонов
+ * строке; ниже свободные работы и что придёт, когда закончат до него. Сданное — в «Заработке». Наряд — без цены лаборатории и телефонов
  * клиники (их не отдаёт сервер), пациентов нет.
  */
 export function LabTasks() {
@@ -38,14 +38,11 @@ export function LabTasks() {
       {earned > 0 && (
         <a className="lab-card lab-earnline" href="#/earned"><span className="lab-tile-ico tone-money"><LabIcon name="earned" /></span><span>{at('toPay')}</span><strong className="num">{somText(earned)}</strong><LabIcon name="next" size={18} /></a>
       )}
-      <div className="lab-cols is-even">
-        <div className="lab-col">
-          {active.length === 0 && <LabEmpty icon="mine" title={tr('mineEmpty')} />}
-          {group(tr('working'), active.filter((t) => t.status === 'IN_WORK'))}
-          {group(tr('NEW'), active.filter((t) => t.status === 'NEW'))}
-        </div>
-        {free.length + waiting.length > 0 && <div className="lab-col">{group(st('freeList'), free, st('freeHint'))}{group(st('waitList'), waiting)}</div>}
-      </div>
+      {active.length === 0 && <LabEmpty icon="mine" title={tr('mineEmpty')} />}
+      {group(tr('working'), active.filter((t) => t.status === 'IN_WORK'))}
+      {group(tr('NEW'), active.filter((t) => t.status === 'NEW'))}
+      {group(st('freeList'), free, st('freeHint'))}
+      {group(st('waitList'), waiting)}
     </LabPage>
   )
 }

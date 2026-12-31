@@ -13,8 +13,11 @@ import type { LinkLang } from '../linkPage'
 import type { SiteProblem } from '../web'
 import { LabClinicPick } from './LabClinicPick'
 import { pickedName, type Picked } from './labClinicPick'
+import { LabDoctorField } from './LabDoctorField'
+import { doctorsOf } from './labDoctors'
 import { LabIcon } from './LabIcon'
 import { askedLine, counted, emptyLine, likeLines, MAX_WORKS, totalOf, wasLines, workDraft, type Line } from './labLines'
+import { newMark } from './labMark'
 import { moneyText } from './labMoneyTexts'
 import { hourOf, ownText, type OwnOrder } from './labOwnTexts'
 import { LabCard } from './LabUi'
@@ -32,6 +35,7 @@ const WORK_FIELD = /^works\[(\d+)\]\.(\w+)$/
  * Новый заказ клиники вне Tish или правка (was); like — «Повторить заказ»: клиника, работы и цвет оттуда. Клиника — последняя, с
  * которой работали. Работ бывает несколько (V567): открыта одна, остальные — строками. Сумма и срок подставляются сами: цена единицы
  * из прайса или прошлая этой клинике, на число зубов; срок — самый долгий из обычных для этих работ. Вписали своё — его не трогаем.
+ * Одна колонка сверху вниз: для кого, что сделать, срок и комментарий (владелец, 31.12.2026: «не делить экран на два»).
  */
 export function LabOwnForm({ lang, own, was, like, asked, client: given, busy, problem, onSave, onCancel }: {
   lang: LinkLang; own: Own; was?: OwnOrder; like?: OwnOrder; /** Со слов «Альтрону»: работа, зубы, цвет и срок */ asked?: URLSearchParams; client?: number; busy: boolean; problem?: SiteProblem | null
@@ -41,7 +45,9 @@ export function LabOwnForm({ lang, own, was, like, asked, client: given, busy, p
   const money = moneyText(lang)
   const latest = own.orders.reduce<OwnOrder | null>((a, o) => !a || o.id > a.id ? o : a, null)
   const [client, setClient] = useState(String((was ?? like)?.clientId ?? given ?? latest?.clientId ?? own.clients[0]?.id ?? ''))
-  const [f, setF] = useState({ clientName: '', clientPhone: '', labName: '', mark: was?.mark ?? '', note: was?.note ?? '', priceReason: '' })
+  // Метку ставим сами; вторая такая же работа — другой пациент, поэтому и у «Повторить» она новая
+  const [ownMark] = useState(() => was ? '' : newMark(own.orders.map((o) => o.mark)))
+  const [f, setF] = useState({ clientName: '', clientPhone: '', labName: '', doctor: (was ?? like)?.doctor ?? '', mark: was ? was.mark ?? '' : ownMark, note: was?.note ?? '', priceReason: '' })
   const [clinic, setClinic] = useState<Picked | null>(null)
   const [picked, setPicked] = useState<string | null>(was ? was.dueOn ?? '' : asked?.get('due') ?? null)
   const [hour, setHour] = useState(was?.dueAt ? hourOf(was.dueAt) : '')
@@ -74,13 +80,22 @@ export function LabOwnForm({ lang, own, was, like, asked, client: given, busy, p
   const wrong = refused.map((e) => WORK_FIELD.exec(e.field)).find((m) => m != null)
   const shown = wrong && open.after !== problem ? lines[Number(wrong[1])]?.key ?? open.key : open.key
   const toOpen = (key: number | null, fresh = false) => setOpen({ key, fresh, after: problem })
-  const known = (field: string) => ['clientName', 'clientPhone', 'labName', 'mark', 'note', 'dueOn', 'priceReason'].includes(field) || WORK_FIELD.test(field)
+  const known = (field: string) => ['clientName', 'clientPhone', 'labName', 'doctor', 'mark', 'note', 'dueOn', 'priceReason'].includes(field) || WORK_FIELD.test(field)
 
-  const text = (key: keyof typeof f, label: string, max: number, hint?: string, more: Record<string, unknown> = {}) => (
+  const text = (key: keyof typeof f, label: string, max: number, place?: string, more: Record<string, unknown> = {}, hint?: string) => (
     <label className="field"><span>{label}</span>
-      <input value={f[key]} maxLength={max} placeholder={hint} aria-invalid={error(key) ? true : undefined} onChange={(e) => set({ [key]: e.target.value })} {...more} />
+      <input value={f[key]} maxLength={max} placeholder={place} aria-invalid={error(key) ? true : undefined} onChange={(e) => set({ [key]: e.target.value })} {...more} />
       {errorLine(key)}
+      {hint && <span className="hint small">{hint}</span>}
     </label>
+  )
+  const whose = was ? <div className="field"><span>{tr('client')}</span><p className="lab-forwhom">{own.clients.find((c) => c.id === was.clientId)?.name}</p></div> : (
+    <div className="field"><span>{tr('client')}</span>
+      <Select aria-label={tr('client')} locale={lang} value={client} onChange={(e) => { setClient(e.target.value); setClinic(null); set({ doctor: '' }) }}>
+        {own.clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+        <option value="">{tr('newClient')}</option>
+      </Select>
+    </div>
   )
   const focusWrong = () => requestAnimationFrame(() => form.current?.querySelector<HTMLElement>('[aria-invalid=true]')?.focus())
   /** Работа без названия — открыть её и сказать об этом; все названы — можно дальше. */
@@ -116,24 +131,17 @@ export function LabOwnForm({ lang, own, was, like, asked, client: given, busy, p
       ...(was ? {} : isNew ? clinic ? { clinicCode: clinic.clinic.code, clientName: pickedName(clinic), ...(f.clientPhone.trim() ? { clientPhone: phoneFromInput(f.clientPhone) } : {}) }
         : { clientName: f.clientName.trim(), clientPhone: phoneFromInput(f.clientPhone) } : { clientId: Number(client) }),
       ...(askLab ? { labName: f.labName.trim() } : {}),
-      mark: f.mark.trim() || undefined, dueOn: due || undefined, dueAt: due && hour ? hour : undefined, note: f.note.trim() || undefined, ...(repriced && f.priceReason.trim() ? { priceReason: f.priceReason.trim() } : {}),
+      doctor: f.doctor.trim(), mark: f.mark.trim() || undefined, dueOn: due || undefined, dueAt: due && hour ? hour : undefined, note: f.note.trim() || undefined, ...(repriced && f.priceReason.trim() ? { priceReason: f.priceReason.trim() } : {}),
       works: lines.map((l, i) => workDraft(l, works[i]!)),
     })
   }
   return (
     <form ref={form} className="lab-draft" noValidate onSubmit={(e) => { e.preventDefault(); save() }}>
-      {/* Слева — чьё и что, справа — когда и на что обратить внимание; на телефоне — в том же порядке друг под другом */}
-      <div className="lab-draft-col">
-        <LabCard title={tr('forWhom')}>
-          {was ? <p className="lab-forwhom">{own.clients.find((c) => c.id === was.clientId)?.name}</p> : own.clients.length > 0 && (
-            <div className="field"><span>{tr('client')}</span>
-              <Select aria-label={tr('client')} locale={lang} value={client} onChange={(e) => setClient(e.target.value)}>
-                {own.clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                <option value="">{tr('newClient')}</option>
-              </Select>
-            </div>
-          )}
-          {isNew && <LabClinicPick lang={lang} name={f.clientName} picked={clinic} error={error('clientName')} onName={(clientName) => set({ clientName })} onPick={setClinic} />}
+      <LabCard title={tr('forWhom')}>
+        {isNew && own.clients.length > 0 && whose}
+        {isNew && <LabClinicPick lang={lang} name={f.clientName} picked={clinic} error={error('clientName')} onName={(clientName) => set({ clientName })} onPick={(p) => { setClinic(p); set({ doctor: p?.doctor ?? '' }) }} />}
+        <div className="lab-fields">
+          {!isNew && whose}
           {/* У клиники Tish номер уже есть; не указан — сервер попросит, тогда поле и появится */}
           {isNew && (!clinic || error('clientPhone')) && (
             <div className="field"><span>{tr('phone')}</span>
@@ -142,31 +150,31 @@ export function LabOwnForm({ lang, own, was, like, asked, client: given, busy, p
               <span className="hint small">{tr('phoneHint')}</span>
             </div>
           )}
-          {text('mark', tr('mark'), 20, tr('markHint'), { autoComplete: 'off' })}
-          {askLab && text('labName', tr('labName'), 80)}
-          {askLab && <p className="hint small">{tr('labNameHint')}</p>}
-        </LabCard>
-        {lines.map((l, i) => l.key !== shown
-          ? <LabWorkLine key={l.key} lang={lang} line={l} counted={works[i]!} n={i + 1} onOpen={() => toOpen(l.key, true)} />
-          : (
-            <LabWorkFields key={l.key} lang={lang} line={l} counted={works[i]!} own={own} clientId={clientId} title={lines.length > 1 ? tr('workN', { n: i + 1 }) : tr('workCard')} fresh={Boolean(open.fresh)}
-              error={(field) => tried && field === 'work' && !l.work.trim() ? tr('needWork') : refused.find((e) => e.field === `works[${i}].${field}`)?.message}
-              onChange={(part) => setLines(lines.map((x) => x.key === l.key ? { ...x, ...part } : x))} onRemove={lines.length > 1 ? () => void remove(l) : undefined} />
-          ))}
-        <div className="lab-worksfoot">
-          {lines.length < MAX_WORKS && <button type="button" className="btn" onClick={add}><LabIcon name="plus" size={18} />{tr('addWork')}</button>}
-          {lines.length > 1 && total != null && <p><span className="hint">{tr('total')}</span><strong className="num">{somText(total)}</strong></p>}
+          <LabDoctorField key={clinic?.clinic.code ?? client} lang={lang} names={clinic ? clinic.clinic.doctors : doctorsOf(own, clientId)} value={f.doctor} error={error('doctor')} onChange={(doctor) => set({ doctor })} />
+          {text('mark', tr('mark'), 20, tr('markHint'), { autoComplete: 'off' }, ownMark !== '' && f.mark === ownMark ? tr('markOwn') : undefined)}
+          {askLab && text('labName', tr('labName'), 80, undefined, { autoComplete: 'organization' }, tr('labNameHint'))}
         </div>
-        {repriced && (
-          <LabCard title={money('reason')} hint={money('reasonHint')}>
-            <div className="lab-flags">{(['r1', 'r2', 'r3'] as const).map((k) => <button key={k} type="button" className="btn small lab-chip" aria-pressed={f.priceReason === money(k)} onClick={() => set({ priceReason: money(k) })}>{money(k)}</button>)}</div>
-            <label className="field"><input value={f.priceReason} maxLength={100} aria-label={money('reason')} placeholder={money('aboutPh')} onChange={(e) => set({ priceReason: e.target.value })} />{errorLine('priceReason')}</label>
-          </LabCard>
-        )}
+      </LabCard>
+      {lines.map((l, i) => l.key !== shown
+        ? <LabWorkLine key={l.key} lang={lang} line={l} counted={works[i]!} n={i + 1} onOpen={() => toOpen(l.key, true)} />
+        : (
+          <LabWorkFields key={l.key} lang={lang} line={l} counted={works[i]!} own={own} clientId={clientId} title={lines.length > 1 ? tr('workN', { n: i + 1 }) : tr('workCard')} fresh={Boolean(open.fresh)}
+            error={(field) => tried && field === 'work' && !l.work.trim() ? tr('needWork') : refused.find((e) => e.field === `works[${i}].${field}`)?.message}
+            onChange={(part) => setLines(lines.map((x) => x.key === l.key ? { ...x, ...part } : x))} onRemove={lines.length > 1 ? () => void remove(l) : undefined} />
+        ))}
+      <div className="lab-worksfoot">
+        {lines.length < MAX_WORKS && <button type="button" className="btn" onClick={add}><LabIcon name="plus" size={18} />{tr('addWork')}</button>}
+        {lines.length > 1 && total != null && <p><span className="hint">{tr('total')}</span><strong className="num">{somText(total)}</strong></p>}
       </div>
-      <div className="lab-draft-col is-side">
-        <LabCard title={tr('whenHow')}>
-          <div className="field"><span>{tr('dueLabel')}</span>
+      {repriced && (
+        <LabCard title={money('reason')} hint={money('reasonHint')}>
+          <div className="lab-flags">{(['r1', 'r2', 'r3'] as const).map((k) => <button key={k} type="button" className="btn small lab-chip" aria-pressed={f.priceReason === money(k)} onClick={() => set({ priceReason: money(k) })}>{money(k)}</button>)}</div>
+          <label className="field"><input value={f.priceReason} maxLength={100} aria-label={money('reason')} placeholder={money('aboutPh')} onChange={(e) => set({ priceReason: e.target.value })} />{errorLine('priceReason')}</label>
+        </LabCard>
+      )}
+      <LabCard title={tr('whenHow')}>
+        <div className="field"><span>{tr('dueLabel')}</span>
+          <div className="lab-duerow">
             <div className="lab-days">
               {([['tomorrow', 1], ['in3', 3], ['in7', 7]] as const).map(([key, n]) => (
                 <button key={key} type="button" className="btn" aria-pressed={due === addDays(today, n)} onClick={() => setPicked(addDays(today, n))}>{tr(key)}</button>
@@ -176,20 +184,20 @@ export function LabOwnForm({ lang, own, was, like, asked, client: given, busy, p
               <DateInput weekday short locale={lang} aria-label={tr('dueLabel')} placeholder={tr('dueOther')} min={was?.dueOn && was.dueOn < today ? was.dueOn : today} value={due} onChange={(e) => setPicked(e.target.value)} />
               <TimeInput clearable hours={HOURS} locale={lang} aria-label={tr('dueAt')} value={due ? hour : ''} disabled={!due} onChange={setHour} />
             </div>
-            {picked == null && days > 0 && <span className="hint small">{tr('dueByPrice', { days: daysText(days, lang) })}</span>}
-            {errorLine('dueOn')}
           </div>
-          <label className="field"><span>{tr('note')}</span>
-            <textarea rows={3} maxLength={500} value={f.note} placeholder={tr('notePlace')} aria-invalid={error('note') ? true : undefined} onChange={(e) => set({ note: e.target.value })} />
-            <span className="hint small">{tr('noteHint')}</span>
-            {errorLine('note')}
-          </label>
-        </LabCard>
-        {problem && !refused.some((e) => known(e.field)) && <p className="error" role="alert">{refused[0]?.message ?? problem.detail ?? tr('failed')}</p>}
-        <div className="lab-savebar is-form">
-          <button type="button" className="btn" onClick={onCancel}>{tr('cancel')}</button>
-          <button type="submit" className="btn primary" disabled={busy}>{tr('save')}</button>
+          {picked == null && days > 0 && <span className="hint small">{tr('dueByPrice', { days: daysText(days, lang) })}</span>}
+          {errorLine('dueOn')}
         </div>
+        <label className="field"><span>{tr('note')}</span>
+          <textarea rows={2} maxLength={500} value={f.note} placeholder={tr('notePlace')} aria-invalid={error('note') ? true : undefined} onChange={(e) => set({ note: e.target.value })} />
+          <span className="hint small">{tr('noteHint')}</span>
+          {errorLine('note')}
+        </label>
+      </LabCard>
+      {problem && !refused.some((e) => known(e.field)) && <p className="error" role="alert">{refused[0]?.message ?? problem.detail ?? tr('failed')}</p>}
+      <div className="lab-savebar is-form">
+        <button type="button" className="btn" onClick={onCancel}>{tr('cancel')}</button>
+        <button type="submit" className="btn primary" disabled={busy}>{tr('save')}</button>
       </div>
     </form>
   )

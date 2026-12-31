@@ -24,7 +24,7 @@ type Talk = Schemas['LabTalkViewsTalk']
 export const LAB_TOKEN = 'a'.repeat(43)
 
 export const labClient = (over: Partial<Schemas['LabClientViewsClient']> = {}): Schemas['LabClientViewsClient'] => ({
-  id: 3, name: 'Улыбка', phone: '996700000973', url: `https://tish.test/l#c.${LAB_TOKEN}`, open: 1, dueSom: 0, inTish: false, prices: [], ...over,
+  id: 3, name: 'Улыбка', phone: '996700000973', url: `https://tish.test/l#c.${LAB_TOKEN}`, open: 1, dueSom: 0, inTish: false, prices: [], doctors: [], ...over,
 })
 
 /** Заказ своей клиники. works — все работы; не назвали — одна, без расшифровки суммы, как у записанных до V567. */

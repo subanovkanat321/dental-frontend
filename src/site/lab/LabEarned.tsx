@@ -5,29 +5,30 @@ import { useLab } from './labContext'
 import { LabStats } from './LabStats'
 import type { LabTask } from './LabTaskText'
 import { dayText, monthText, tasksCount, teamText } from './labTeamTexts'
-import { LabCard, LabPage } from './LabUi'
+import { LabCard, LabFold, LabPage } from './LabUi'
 
-/** Выплаты списком: когда и за сколько заданий, сумма — ровным столбцом справа. onUndo — руководителю: там столбец узкий, сумма — первой строкой. */
-export function Payouts({ lang, payouts, onUndo }: { lang: LinkLang; payouts: Schemas['LabTeamViewsPayout'][]; onUndo?: (p: Schemas['LabTeamViewsPayout']) => void }) {
+/** Выплаты списком: когда и за сколько заданий, сумма — ровным столбцом справа. onUndo — руководителю, может отменить; fold — на странице техника: свёрнуто, в заголовке последняя выплата. */
+export function Payouts({ lang, payouts, fold = false, onUndo }: { lang: LinkLang; payouts: Schemas['LabTeamViewsPayout'][]; fold?: boolean; onUndo?: (p: Schemas['LabTeamViewsPayout']) => void }) {
   const tr = teamText(lang)
-  if (payouts.length === 0) return null
-  return (
-    <LabCard title={tr('payouts')}>
-      <ul className="lab-board">
-        {payouts.map((p) => {
-          const about = [p.kind === 'PIECE' ? tasksCount(lang, p.tasks) : [tr(p.kind), p.month && monthText(lang, p.month)].filter(Boolean).join(' · '),
-            p.advanceSom > 0 && tr('heldShort', { som: somText(p.advanceSom) }), p.note].filter(Boolean).join(' · ')
-          return (
-            <li key={`${p.kind}-${p.id ?? p.paidAt}`} className="lab-payout">
-              {onUndo ? <span><strong className="num">{somText(p.som)}</strong> <small className="hint">{dayText(lang, dateOf(p.paidAt))} · {about}</small></span>
-                : <span><strong>{dayText(lang, dateOf(p.paidAt))}</strong> <small className="hint">{about}</small></span>}
-              {onUndo ? <button type="button" className="btn small" onClick={() => onUndo(p)}>{tr('undo')}</button> : <strong className="num">{somText(p.som)}</strong>}
-            </li>
-          )
-        })}
-      </ul>
-    </LabCard>
+  const last = payouts[0]
+  if (!last) return null
+  const list = (
+    <ul className="lab-board">
+      {payouts.map((p) => {
+        const about = [p.kind === 'PIECE' ? tasksCount(lang, p.tasks) : [tr(p.kind), p.month && monthText(lang, p.month)].filter(Boolean).join(' · '),
+          p.advanceSom > 0 && tr('heldShort', { som: somText(p.advanceSom) }), p.note].filter(Boolean).join(' · ')
+        return (
+          <li key={`${p.kind}-${p.id ?? p.paidAt}`} className="lab-payout">
+            {onUndo ? <span><strong className="num">{somText(p.som)}</strong> <small className="hint">{dayText(lang, dateOf(p.paidAt))} · {about}</small></span>
+              : <span><strong>{dayText(lang, dateOf(p.paidAt))}</strong> <small className="hint">{about}</small></span>}
+            {onUndo ? <button type="button" className="btn small" onClick={() => onUndo(p)}>{tr('undo')}</button> : <strong className="num">{somText(p.som)}</strong>}
+          </li>
+        )
+      })}
+    </ul>
   )
+  if (fold) return <LabFold id="tech-payouts" title={tr('payouts')} count={payouts.length} brief={`${somText(last.som)} · ${dayText(lang, dateOf(last.paidAt))}`}>{list}</LabFold>
+  return <LabCard title={tr('payouts')}>{list}</LabCard>
 }
 
 /** «Заработок» техника: сколько ждёт выплаты и за что, что уже выплатили и как идёт работа. */
@@ -39,14 +40,15 @@ export function LabEarned() {
   const done = mine.tasks.filter((t) => t.status === 'DONE').sort((a, b) => (b.doneAt ?? '').localeCompare(a.doneAt ?? ''))
   return (
     <LabPage title={at('earned')}>
-      <div className="lab-cols is-even">
-        <div className="lab-col">
-          <LabCard title={at('toPay')}><p className="lab-big num">{somText(Math.max(0, mine.earnedSom - mine.advanceSom))}</p>{mine.salarySom > 0 && <p className="hint">{tr('mySalary', { som: somText(mine.salarySom) })}</p>}{mine.advanceSom > 0 && <p className="hint">{tr('gotAdvance', { som: somText(mine.advanceSom) })}</p>}{done.length === 0 && mine.salarySom === 0 && <p className="hint">{tr('nothing')}</p>}</LabCard>
-          {done.length > 0 && <LabCard title={tr('done')} count={done.length}><ul className="lab-board">{done.map((t) => <Done key={t.id} task={t} />)}</ul></LabCard>}
-          <Payouts lang={lang} payouts={mine.payouts} />
-        </div>
-        <div className="lab-col"><LabStats stats={mine.stats} lang={lang} /></div>
-      </div>
+      <LabCard title={at('toPay')}>
+        <p className="lab-big num">{somText(Math.max(0, mine.earnedSom - mine.advanceSom))}</p>
+        {mine.salarySom > 0 && <p className="hint">{tr('mySalary', { som: somText(mine.salarySom) })}</p>}
+        {mine.advanceSom > 0 && <p className="hint">{tr('gotAdvance', { som: somText(mine.advanceSom) })}</p>}
+        {done.length === 0 && mine.salarySom === 0 && <p className="hint">{tr('nothing')}</p>}
+      </LabCard>
+      {done.length > 0 && <LabCard title={tr('done')} count={done.length}><ul className="lab-board">{done.map((t) => <Done key={t.id} task={t} />)}</ul></LabCard>}
+      <LabStats stats={mine.stats} lang={lang} />
+      <Payouts lang={lang} payouts={mine.payouts} />
     </LabPage>
   )
 }

@@ -33,7 +33,7 @@ export function LabTools() {
   return (
     <LabPage title={t('title')} sub={t('sub')}>
       {!recipes ? failed ? <p className="error" role="alert">{tr('noData')} <button type="button" className="btn small" onClick={() => void load()}>↻</button></p> : <p className="hint">{tr('loading')}</p> : (
-        <div className="lab-tools">{KINDS.map((kind) => <Tools key={kind} kind={kind} recipes={recipes.filter((r) => r.kind === kind)} save={save} />)}</div>
+        <div className="lab-toolset">{KINDS.map((kind) => <Tools key={kind} kind={kind} recipes={recipes.filter((r) => r.kind === kind)} save={save} />)}</div>
       )}
     </LabPage>
   )
@@ -45,12 +45,12 @@ function Tools({ kind, recipes, save }: { kind: RecipeKind; recipes: Recipe[]; s
   const [form, setForm] = useState<number | 'new' | null>(null)
   const close = () => setForm(null)
   return (
-    <LabCard title={t(kind)} hint={recipes.length === 0 || form === 'new' ? t(HINT[kind]) : undefined} className={kind === 'FIRE' ? 'is-fire' : undefined}>
+    <LabCard title={t(kind)} hint={recipes.length === 0 || form === 'new' ? t(HINT[kind]) : undefined}>
       {recipes.length > 0 && <ul className="lab-recipes">{recipes.map((r) => (
         <li key={r.id}>{form === r.id ? <RecipeForm kind={kind} was={r} save={save} onDone={close} /> : <Row r={r} onEdit={() => setForm(r.id)} />}</li>
       ))}</ul>}
       {form === 'new' ? <RecipeForm kind={kind} save={save} onDone={close} />
-        : <button type="button" className="btn" aria-label={`${t('add')}: ${t(kind)}`} onClick={() => setForm('new')}><LabIcon name="plus" size={18} />{t('add')}</button>}
+        : <button type="button" className="btn lab-start-btn" aria-label={`${t('add')}: ${t(kind)}`} onClick={() => setForm('new')}><LabIcon name="plus" size={18} />{t('add')}</button>}
     </LabCard>
   )
 }

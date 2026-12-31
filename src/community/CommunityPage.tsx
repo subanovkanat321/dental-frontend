@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type FormEvent, type KeyboardEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type FormEvent, type KeyboardEvent } from 'react'
 
 import { ApiError } from '../api/client'
 import { ActionMenu, type ActionItem } from '../layout/ActionMenu'
@@ -7,18 +7,20 @@ import { SectionTitle } from '../layout/section'
 import { useHeadSlot } from '../layout/headSlot'
 import { useBack } from '../lib/back'
 import { ask, notify } from '../lib/confirm'
-import { LOGO } from '../lib/logo'
 import { addDays, dateOf, dayTitle, timeOf, todayIn } from '../lib/time'
 import { useMedia } from '../lib/useMedia'
 import {
-  loadEarlier, looksLikePhone, useBan, useChannels, useCommunityMe, useDelete, useEdit, useMarkRead, useMessages, usePin, usePinned, usePost, useReact,
-  useReport, REACTIONS,
+  loadEarlier, useBan, useChannels, useCommunityMe, useDelete, useEdit, useMarkRead, useMessages, usePin, usePinned, usePost, useReact,
+  useReport,
   type Channel, type Message,
 } from './api'
+import { Avatar } from './Avatar'
 import { onChannelRequest, peekChannelRequest, takeChannelRequest } from './intent'
+import { oldTeam, sameAuthor, short, whenShort, whoStyle } from './look'
 import { InviteColleague, WeeklyPoll, WhoIsHere } from './Overview'
 import { PinnedBar } from './Pinned'
 import { MessageBody } from './RichText'
+import { looksLikePhone, REACTIONS } from './text'
 import './community.css'
 
 /** Сколько знаков можно в сообщении (сервер: CommunityService.MAX_LENGTH). */
@@ -199,13 +201,10 @@ function ChannelChat({ channel, drafts, channels, onDiscuss, onBack, pinnedOpen 
           const prev = messages[i - 1]
           const day = dateOf(m.createdAt)
           const newDay = !prev || dateOf(prev.createdAt) !== day
-          // Подряд от одного человека — фото и имя только у первого, как в WhatsApp
-          const sameAuthor = !newDay && prev && !prev.deleted && prev.authorName === m.authorName && prev.authorClinic === m.authorClinic
-            && prev.platform === m.platform && prev.mine === m.mine
           return (
             <div key={m.id}>
               {newDay && <p className="community-day"><span>{dayLabel(day)}</span></p>}
-              <Bubble message={m} compact={Boolean(sameAuthor)} moderator={me?.moderator ?? false} announcements={channel.teamOnly}
+              <Bubble message={m} compact={!newDay && sameAuthor(prev, m)} moderator={me?.moderator ?? false} announcements={channel.teamOnly}
                 pinned={pinnedIds.has(m.id)} onChanged={changed}
                 onReply={readOnly ? undefined : () => { setEditing(null); setReply(m) }} onEdit={() => { setReply(null); setEditing(m) }} />
             </div>
@@ -241,6 +240,8 @@ function Bubble({ message: m, compact, moderator, announcements, pinned, onReply
   // Своё в обычном канале — справа, без фото и имени (как в WhatsApp). Сообщение команды Tish — всегда слева, с логотипом:
   // правила канала от владельца платформы выглядят так же, как в «Новостях Tish»
   const right = m.mine && !announcements && !m.platform
+  // Уже поставленные — в строке: нажать их можно там же, второй раз не показываем
+  const free = REACTIONS.filter((e) => !m.reactions.some((r) => r.emoji === e))
   if (m.deleted) {
     return <p className={right ? 'community-msg mine deleted' : 'community-msg deleted'}>Сообщение удалено</p>
   }
@@ -295,48 +296,33 @@ function Bubble({ message: m, compact, moderator, announcements, pinned, onReply
           <p className="community-quote"><strong>{m.replyTo.authorName}</strong> {m.replyTo.deleted ? 'сообщение удалено' : m.replyTo.text}</p>
         )}
         <MessageBody text={m.text ?? ''} />
-        <div className="community-reactions">
-          {m.reactions.map((r) => (
-            <button key={r.emoji} type="button" className={r.mine ? 'chip on' : 'chip'} aria-pressed={r.mine}
-              aria-label={`Реакция ${r.emoji}: ${r.count}`} onClick={() => react.mutate({ id: m.id, emoji: r.emoji }, { onSuccess: onChanged })}>
-              {r.emoji} {r.count}
-            </button>
-          ))}
-          {picking
-            ? REACTIONS.map((emoji) => (
-              <button key={emoji} type="button" className="chip pick" aria-label={`Поставить ${emoji}`}
-                onClick={() => { setPicking(false); react.mutate({ id: m.id, emoji }, { onSuccess: onChanged }) }}>{emoji}</button>
-            ))
-            : <button type="button" className="chip add" aria-label="Добавить реакцию" onClick={() => setPicking(true)}>☺＋</button>}
+        {/* Реакции и время — одной строкой: короткое сообщение не растёт на две лишние */}
+        <div className="community-foot">
+          <div className="community-reactions">
+            {m.reactions.map((r) => (
+              <button key={r.emoji} type="button" className={r.mine ? 'chip on' : 'chip'} aria-pressed={r.mine}
+                aria-label={`Реакция ${r.emoji}: ${r.count}`} onClick={() => react.mutate({ id: m.id, emoji: r.emoji }, { onSuccess: onChanged })}>
+                {r.emoji} {r.count}
+              </button>
+            ))}
+            {picking
+              ? free.map((emoji) => (
+                <button key={emoji} type="button" className="chip pick" aria-label={`Поставить ${emoji}`}
+                  onClick={() => { setPicking(false); react.mutate({ id: m.id, emoji }, { onSuccess: onChanged }) }}>{emoji}</button>
+              ))
+              : free.length > 0 && <button type="button" className="chip add" aria-label="Добавить реакцию" onClick={() => setPicking(true)}>☺＋</button>}
+          </div>
+          <p className="community-meta">
+            {moderator && m.reports > 0 && <span className="community-reports">жалоб: {m.reports}</span>}
+            {pinned && <span title="Закреплено сверху канала">📌 закреплено</span>}
+            {m.editedAt && <span>изменено</span>}
+            <time dateTime={m.createdAt}>{timeOf(m.createdAt)}</time>
+          </p>
         </div>
-        <p className="community-meta">
-          {moderator && m.reports > 0 && <span className="community-reports">жалоб: {m.reports}</span>}
-          {pinned && <span title="Закреплено сверху канала">📌 закреплено</span>}
-          {m.editedAt && <span>изменено</span>}
-          <time dateTime={m.createdAt}>{timeOf(m.createdAt)}</time>
-        </p>
       </div>
       <ActionMenu label="Действия с сообщением" buttonLabel="Действия с сообщением" items={items} className="community-more" content="⋯" caret={false} align={right ? 'right' : 'left'} />
     </article>
   )
-}
-
-/** Старое сообщение команды — подписано не человеком, а «Команда Tish»: аватар — логотип, имени нет. */
-function oldTeam(m: Message): boolean {
-  return m.platform && m.authorName === 'Команда Tish'
-}
-
-/** Круглое фото автора; нет фото (или не загрузилось) — цветной кружок с инициалами; старое сообщение команды — логотип Tish. */
-function Avatar({ message: m }: { message: Message }) {
-  const [broken, setBroken] = useState(false)
-  if (oldTeam(m)) {
-    return <img className="community-avatar logo" src={LOGO} alt="" width={32} height={32} />
-  }
-  if (m.authorPhotoUrl && !broken) {
-    return <img className="community-avatar photo" src={m.authorPhotoUrl} alt="" width={32} height={32} loading="lazy" decoding="async"
-      onError={() => setBroken(true)} />
-  }
-  return <span className="community-avatar" aria-hidden="true">{initials(m.authorName)}</span>
 }
 
 function Composer({ channel, drafts, reply, editing, draft, onSent, onCancel }: {
@@ -415,39 +401,13 @@ function Composer({ channel, drafts, reply, editing, draft, onSent, onCancel }: 
 const STARTERS: Record<string, string[]> = {
   general: ['👋 Всем привет! Я ', 'Коллеги, кто из какого города?', 'Как у вас перед праздниками?'],
   cases: ['Интересный случай (обезличенно): ', 'Коллеги, нужен совет: '],
+  'lab-doctors': ['Вопрос техникам: ', 'Как удобнее передавать цвет? '],
   tish: ['Как в Tish сделать ', 'Предложение для Tish: '],
   jobs: ['Ищем в клинику: ', 'Ищу работу: '],
-}
-
-function short(text: string): string {
-  const line = text.replace(/\s+/g, ' ').trim()
-  return line.length > 60 ? `${line.slice(0, 59)}…` : line
-}
-
-function initials(name: string): string {
-  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join('')
-}
-
-/**
- * Свой цвет человека — оттенок по имени (один и тот же человек всегда одного цвета, как в WhatsApp): кружок и имя.
- * Насыщенность и яркость — в community.css, отдельно для светлой и тёмной темы.
- */
-function whoStyle(name: string): CSSProperties {
-  let h = 0
-  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) % 360
-  return { '--who': h } as CSSProperties
 }
 
 function dayLabel(day: string, today = todayIn()): string {
   if (day === today) return 'Сегодня'
   if (day === addDays(today, -1)) return 'Вчера'
   return dayTitle(day)
-}
-
-/** Время в списке каналов: сегодня — часы, раньше — дата. */
-function whenShort(at: string, today = todayIn()): string {
-  const day = dateOf(at)
-  if (day === today) return timeOf(at)
-  if (day === addDays(today, -1)) return 'вчера'
-  return `${Number(day.slice(8))}.${day.slice(5, 7)}`
 }

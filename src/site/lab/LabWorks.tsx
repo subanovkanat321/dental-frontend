@@ -5,6 +5,7 @@ import { appText, stageName } from './labAppTexts'
 import { useLab } from './labContext'
 import { making, nextStage, type Work } from './labData'
 import { LabIcon } from './LabIcon'
+import { shortName } from '../web'
 import { shortClinic, shortNames } from './labName'
 import { hourOf, orderMessage, ownText } from './labOwnTexts'
 import { DueBadge, StageBadge } from './LabStage'
@@ -70,23 +71,24 @@ function sumText(w: Work, lang: 'ru' | 'ky'): { text: string; tone: string } | n
   return { text: somText(w.priceSom), tone: making(w) || w.priceSom === 0 ? '' : 'is-owed' }
 }
 
-/** Клиника: у нарядов из Tish — знак, что она пришлёт следующий сама. */
+/** Клиника и врач; у нарядов из Tish — знак, что она пришлёт следующий сама. */
 function ClinicName({ work: w }: { work: Work }) {
   const { tr } = useLab()
-  return <><span className="li-cut" title={w.clinic}>{shortClinic(w.clinic)}</span>{!w.own && <span className="lab-tish" title={tr('tishHint')}>{tr('tishBadge')}</span>}</>
+  const whose = [shortClinic(w.clinic), w.doctor && shortName(w.doctor)].filter(Boolean).join(' · ')
+  return <><span className="li-cut" title={[w.clinic, w.doctor].filter(Boolean).join(' · ')}>{whose}</span>{!w.own && <span className="lab-tish" title={tr('tishHint')}>{tr('tishBadge')}</span>}</>
 }
 
 /**
  * Работа строкой: на телефоне и в узкой колонке — три постоянные строки (чьё и состояние · что и сумма · срок и техник), на широком
  * экране — строка таблицы. Нажали — карточка заказа; кнопка следующего шага всегда на одном месте. clinic={false} — список одной
- * клиники: её название в каждой строке лишнее.
+ * клиники: её название в каждой строке лишнее, а врач нужен.
  */
 export function WorkRow({ work: w, clinic = true }: { work: Work; clinic?: boolean }) {
   const { lang } = useLab()
   const sum = sumText(w, lang)
   const what = <><span className="li-cut" title={w.work === w.brief ? undefined : w.work}>{w.brief}</span>{w.rework && <em className="lab-rework">{ownText(lang)('reworked')}</em>}<TalkBadge n={w.unread} lang={lang} /></>
   return (
-    <li className={nextStage(w) || (w.steps && making(w)) ? 'lab-item' : 'lab-item is-closed'}>
+    <li className={['lab-item', !(nextStage(w) || (w.steps && making(w))) && 'is-closed', !clinic && !w.doctor && 'is-oneline'].filter(Boolean).join(' ')}>
       <a className="lab-item-link" href={w.href}>
         <span className="li-top">
           <span className="li-n num">№ {w.number}</span>
@@ -94,7 +96,7 @@ export function WorkRow({ work: w, clinic = true }: { work: Work; clinic?: boole
           <StageBadge lang={lang} stage={w.stage} short />
         </span>
         <span className="li-mid">
-          <span className="li-work">{clinic && what}</span>
+          <span className="li-work">{clinic ? what : w.doctor && <span className="li-cut hint">{shortName(w.doctor)}</span>}</span>
           <span className={sum ? `li-sum num ${sum.tone}` : 'li-sum'}>{sum?.text}</span>
         </span>
         <span className="li-meta">
@@ -113,7 +115,7 @@ export function DayCard({ work: w }: { work: Work }) {
   return (
     <li className={`lab-daycard is-${w.stage}`}>
       <a href={w.href}>
-        <span className="lab-kcard-clinic">{w.clinic}</span>
+        <span className="lab-kcard-clinic">{[w.clinic, w.doctor && shortName(w.doctor)].filter(Boolean).join(' · ')}</span>
         <span>{w.work}</span>
         <span className="lab-daycard-foot"><span className="num">№ {w.number}{w.dueAt && ` · ${hourOf(w.dueAt)}`}</span><span className="lab-daycard-stage">{stageName(lang, w.stage, true)}</span></span>
       </a>

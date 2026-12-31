@@ -40616,9 +40616,15 @@
           "remindedAt" : {
             "type" : "string",
             "format" : "date-time"
+          },
+          "doctors" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
           }
         },
-        "required" : [ "dueSom", "id", "inTish", "name", "open", "phone", "prices" ]
+        "required" : [ "doctors", "dueSom", "id", "inTish", "name", "open", "phone", "prices" ]
       },
       "LabClientViewsTishClinic" : {
         "properties" : {
@@ -52521,6 +52527,9 @@
             "items" : {
               "$ref" : "#/components/schemas/LabClientViewsWork"
             }
+          },
+          "doctor" : {
+            "type" : "string"
           }
         },
         "required" : [ "rework", "work", "works" ]
@@ -52955,6 +52964,9 @@
             "items" : {
               "$ref" : "#/components/schemas/LabMoneyViewsPriceChange"
             }
+          },
+          "doctor" : {
+            "type" : "string"
           }
         },
         "required" : [ "clientId", "createdAt", "id", "number", "paidSom", "rework", "status", "unread", "work", "works" ]
@@ -53095,6 +53107,9 @@
             "type" : "string"
           },
           "priceReason" : {
+            "type" : "string"
+          },
+          "doctor" : {
             "type" : "string"
           }
         }
@@ -63390,6 +63405,9 @@
           "unread" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "doctor" : {
+            "type" : "string"
           }
         },
         "required" : [ "number", "paid", "paidSom", "status", "statusAt", "unread", "work", "works" ]

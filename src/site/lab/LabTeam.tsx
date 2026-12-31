@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
 
 import type { Schemas } from '../../api/client'
 import { phoneFromInput, phoneToInput } from '../../clinic/phone'
@@ -23,7 +23,8 @@ import { LabPeople } from './LabPeople'
 import { techHref } from './labRoute'
 import { ShiftDays } from './LabShift'
 import { clock, shiftText } from './labShiftTexts'
-import { LabCard, LabEmpty, LabPage } from './LabUi'
+import { LabCard, LabEmpty, LabFold, LabPage } from './LabUi'
+import { ownText } from './labOwnTexts'
 import { getJson, patchJson, sendSite, type SiteProblem } from '../web'
 
 type Tech = Schemas['LabTeamViewsTech']
@@ -46,7 +47,7 @@ export function LabTeam() {
   const button = can.setup && <button type="button" className="btn primary" onClick={() => setAdding(true)}><LabIcon name="plus" size={18} />{tt('add')}</button>
   return (
     <LabAboutPage at="team" actions={techs.length > 0 && !adding && button}>
-      {adding && <LabCard title={tt('add')} className="lab-narrow"><TechForm lang={lang} onDone={done} /></LabCard>}
+      {adding && <LabCard title={tt('add')}><TechForm lang={lang} onDone={done} /></LabCard>}
       {techs.length === 0 && !adding && <LabEmpty icon="team" title={tr('teamEmpty')} hint={tt('teamEmpty')}>{button}</LabEmpty>}
       {techs.length > 0 && (
         <LabPeople people={techs.map((t) => ({
@@ -84,20 +85,22 @@ function TechForm({ lang, was, onDone }: { lang: LinkLang; was?: Tech; onDone: (
   }
   return (
     <form className="lab-task-form" onSubmit={(e) => { e.preventDefault(); void save() }}>
-      <label className="field"><span>{tr('name')}</span><input required maxLength={60} autoComplete="off" value={name} onChange={(e) => { setName(e.target.value); setError(null) }} /></label>
-      {digits && <p className="error" role="alert">{tr('nameDigits')}</p>}
-      <div className="field"><span>{tr('role')}</span>
-        <Select aria-label={tr('role')} locale={lang} value={role} onChange={(e) => setRole(e.target.value as Role)}>
-          {roles.map((r) => <option key={r} value={r}>{tr(r)}</option>)}
-        </Select>
-        <span className="hint small">{tr(`role${role}`)}</span>
+      <div className="lab-fields">
+        <label className="field"><span>{tr('name')}</span><input required maxLength={60} autoComplete="off" value={name} onChange={(e) => { setName(e.target.value); setError(null) }} />
+          {digits && <span className="error" role="alert">{tr('nameDigits')}</span>}</label>
+        <div className="field"><span>{tr('role')}</span>
+          <Select aria-label={tr('role')} locale={lang} value={role} onChange={(e) => setRole(e.target.value as Role)}>
+            {roles.map((r) => <option key={r} value={r}>{tr(r)}</option>)}
+          </Select>
+          <span className="hint small">{tr(`role${role}`)}</span>
+        </div>
+        <div className="field"><span>{tr('phone')}</span>
+          <PhoneInput label={tr('phone')} locale={lang} value={phone} onChange={setPhone} />
+          <span className="hint small">{tr(isStaff(role) ? 'staffPhone' : 'phoneHint')}</span>
+        </div>
+        {can.money && <label className="field"><span>{tr('salary')}</span><SomInput value={salary} onChange={setSalary} /><span className="hint small">{tr('salaryHint')}</span></label>}
       </div>
       {isStaff(role) && <label className="lab-urgent"><input type="checkbox" checked={seesMoney} onChange={(e) => setSeesMoney(e.target.checked)} /> <span>{tr('seesMoney')}: <span className="hint">{tr('seesMoneyHint')}</span></span></label>}
-      <div className="field"><span>{tr('phone')}</span>
-        <PhoneInput label={tr('phone')} locale={lang} value={phone} onChange={setPhone} />
-        <span className="hint small">{tr(isStaff(role) ? 'staffPhone' : 'phoneHint')}</span>
-      </div>
-      {can.money && <label className="field"><span>{tr('salary')}</span><SomInput value={salary} onChange={setSalary} /><span className="hint small">{tr('salaryHint')}</span></label>}
       {error && <p className="error" role="alert">{error}</p>}
       <div className="lab-task-actions">
         <button type="submit" className="btn primary" disabled={busy || !name.trim() || (isStaff(role) && !phone.trim())}>{tr('save')}</button>
@@ -107,7 +110,24 @@ function TechForm({ lang, was, onDone }: { lang: LinkLang; was?: Tech; onDone: (
   )
 }
 
-/** Один техник: начислено и выплаты, что делает, что ждёт подтверждения, как успевает. */
+/** Сколько заданий видно сразу: дальше страница техника стала бы простынёй. */
+const SHOWN = 6
+
+function Tasks({ list, row }: { list: LabTask[]; row: (task: LabTask) => ReactNode }) {
+  const { tr } = useLab()
+  const [all, setAll] = useState(false)
+  return (
+    <>
+      <ul className="lab-board">{(all ? list : list.slice(0, SHOWN)).map(row)}</ul>
+      {!all && list.length > SHOWN && <button type="button" className="lab-more" onClick={() => setAll(true)}>{tr('moreN', { n: list.length - SHOWN })}</button>}
+    </>
+  )
+}
+
+/**
+ * Один техник, сверху вниз: сколько начислено и «Выплатить», что ждёт подтверждения, что делает и что сдал. Как успевает, дни на
+ * работе и прошлые выплаты — ниже, свёрнуто: итог виден в заголовке.
+ */
 export function TechPage({ id }: { id: number }) {
   const { lang, tr: at, data: { techs }, today, reload, go, can } = useLab()
   const tr = teamText(lang)
@@ -153,48 +173,51 @@ export function TechPage({ id }: { id: number }) {
   // Управляющий не меняет себя и других, кому открыт кабинет
   const mayEdit = can.setup && (can.owner || !isStaff(t.role))
   const choices = techs.map((x) => ({ id: x.id, name: x.name, courier: x.role === 'COURIER' }))
-  const group = (label: string, tasks: LabTask[]) => tasks.length > 0 && (
-    <LabCard title={label} count={tasks.length}>
-      <ul className="lab-board">
-        {tasks.map((task) => <OwnerTask key={task.id} task={task} lang={lang} title={`№ ${task.number} · ${task.clinicName}`} techs={choices} rates={data.rates} onChanged={() => load().then(reload)} />)}
-      </ul>
-    </LabCard>
-  )
+  const row = (task: LabTask) => <OwnerTask key={task.id} task={task} lang={lang} title={`№ ${task.number} · ${task.clinicName}`} techs={choices} rates={data.rates} onChanged={() => load().then(reload)} />
+  const asked = data.tasks.filter((x) => x.proposed)
+  const making = data.tasks.filter((x) => !x.proposed && x.status !== 'DONE')
+  const done = data.tasks.filter((x) => !x.proposed && x.status === 'DONE')
+  const about = [data.advanceSom > 0 && tr('openAdvance', { som: somText(data.advanceSom) }), t.dueSom === 0 && data.advanceSom === 0 && tr('nothing'), t.salarySom && tr('mySalary', { som: somText(t.salarySom) })].filter(Boolean).join(' · ')
   return (
     <LabPage title={t.name} sub={<>{t.role !== 'TECHNICIAN' && tr(t.role)}{t.role !== 'TECHNICIAN' && t.phone && ' · '}{t.phone && <a href={`tel:+${t.phone}`} className="num">{formatPhone(t.phone)}</a>}</>} back={back}
-      actions={mayEdit && !editing && <button type="button" className="btn" onClick={() => setEditing(true)}><LabIcon name="edit" size={18} />{tr('edit')}</button>}>
-      {editing && <LabCard title={tr('edit')} className="lab-narrow"><TechForm lang={lang} was={t} onDone={(saved) => { setEditing(false); if (saved) void load().then(reload) }} /></LabCard>}
+      actions={<>
+        {t.phone && <a className="btn" href={`tel:+${t.phone}`}><LabIcon name="phone" size={18} />{ownText(lang)('call')}</a>}
+        {mayEdit && !editing && <button type="button" className="btn" onClick={() => setEditing(true)}><LabIcon name="edit" size={18} />{tr('edit')}</button>}
+      </>}>
+      {editing && <LabCard title={tr('edit')}><TechForm lang={lang} was={t} onDone={(saved) => { setEditing(false); if (saved) void load().then(reload) }} /></LabCard>}
       {error && !paying && <p className="error" role="alert">{error}</p>}
-      <div className="lab-cols is-tech">
-        <div className="lab-col">
-          {group(tr('waiting'), data.tasks.filter((x) => x.proposed))}
-          {group(tr('working'), data.tasks.filter((x) => !x.proposed && x.status !== 'DONE'))}
-          {group(tr('done'), data.tasks.filter((x) => !x.proposed && x.status === 'DONE'))}
-          {data.tasks.length === 0 && <LabEmpty icon="mine" title={tr('noOpen')} />}
-        </div>
-        <div className="lab-col">
-          {can.money && <LabCard title={tr('earned')} className="is-pay">
-            <p className="lab-big num">{somText(t.dueSom)}</p>
-            {t.noRate > 0 && <p className="error">{tr('noRate', { n: t.noRate })}</p>}
-            {data.advanceSom > 0 && <p className="hint">{tr('openAdvance', { som: somText(data.advanceSom) })}</p>}
-            {t.dueSom > 0 ? mayEdit && !paying && <button type="button" className="btn primary" disabled={busy} onClick={() => void pay()}>{net > 0 ? tr('pay', { som: somText(net) }) : tr('closeAdvance')}</button>
-              : <p className="hint">{tr('nothing')}</p>}
-            {mayEdit && (paying ? <LabPayout lang={lang} page={data} today={today} busy={busy} error={error} onCancel={() => setPaying(false)}
-              onSave={(draft) => void run(() => sendSite('POST', `/web/l/team/${id}/payouts`, draft)).then((ok) => { if (ok) setPaying(false) })} />
-              : <button type="button" className="btn lab-start-btn" onClick={() => setPaying(true)}><LabIcon name="plus" size={18} />{tr('other')}</button>)}
-          </LabCard>}
-          {t.phone && (
-            <LabCard title={at('account')} className={t.notified ? undefined : 'is-first'}>
-              <p className="hint">{tr(t.notified ? 'notified' : 'notYet')}</p>
-              {invite && <a className="btn primary is-wa" href={invite} target="_blank" rel="noopener noreferrer"><LabIcon name="whatsapp" size={18} />{tr('invite')}</a>}
-            </LabCard>
-          )}
-          <LabStats stats={data.stats} lang={lang} />
-          <ShiftDays days={data.shifts} />
-          <Payouts lang={lang} payouts={data.payouts} onUndo={mayEdit ? (p) => void undo(p) : undefined} />
-          {mayEdit && <button type="button" className="btn lab-quiet" disabled={busy} onClick={() => void remove()}>{tr('remove')}</button>}
-        </div>
-      </div>
+      {t.phone && !t.notified && (
+        <section className="lab-card lab-duebar is-first" aria-label={at('account')}>
+          <div className="lab-duebar-row"><p>{tr('notYet')}</p>{invite && <a className="btn primary is-wa" href={invite} target="_blank" rel="noopener noreferrer"><LabIcon name="whatsapp" size={18} />{tr('invite')}</a>}</div>
+        </section>
+      )}
+      {can.money && (
+        <section className="lab-card lab-duebar" aria-label={tr('earned')}>
+          <div className="lab-duebar-row">
+            <p><span className="hint">{tr('earned')}</span> <strong className="num">{somText(t.dueSom)}</strong>{about && <small className="hint">{about}</small>}</p>
+            {mayEdit && !paying && (
+              <div className="lab-duebar-btns">
+                {t.dueSom > 0 && <button type="button" className="btn primary" disabled={busy} onClick={() => void pay()}>{net > 0 ? tr('pay', { som: somText(net) }) : tr('closeAdvance')}</button>}
+                <button type="button" className="btn" onClick={() => setPaying(true)}><LabIcon name="plus" size={18} />{tr('other')}</button>
+              </div>
+            )}
+          </div>
+          {t.noRate > 0 && <p className="error">{tr('noRate', { n: t.noRate })}</p>}
+          {paying && <LabPayout lang={lang} page={data} today={today} busy={busy} error={error} onCancel={() => setPaying(false)}
+            onSave={(draft) => void run(() => sendSite('POST', `/web/l/team/${id}/payouts`, draft)).then((ok) => { if (ok) setPaying(false) })} />}
+        </section>
+      )}
+      {asked.length > 0 && <LabCard title={tr('waiting')} count={asked.length}><ul className="lab-board">{asked.map(row)}</ul></LabCard>}
+      {making.length > 0 && <LabCard title={tr('working')} count={making.length}><Tasks list={making} row={row} /></LabCard>}
+      {done.length > 0 && <LabFold id="tech-done" title={tr('done')} count={done.length} brief={can.money ? somText(done.reduce((sum, x) => sum + (x.amountSom ?? 0), 0)) : undefined}><Tasks list={done} row={row} /></LabFold>}
+      {data.tasks.length === 0 && !isStaff(t.role) && (
+        <section className="lab-card lab-duebar" aria-label={tr('working')}><div className="lab-duebar-row"><p>{tr('noOpen')}</p><a className="btn" href="#/orders?show=making">{tr('giveFrom')}</a></div></section>
+      )}
+      <LabStats stats={data.stats} lang={lang} fold />
+      <ShiftDays days={data.shifts} />
+      <Payouts lang={lang} payouts={data.payouts} fold onUndo={mayEdit ? (p) => void undo(p) : undefined} />
+      {t.notified && <p className="hint small">{tr('notified')}</p>}
+      {mayEdit && <button type="button" className="btn lab-quiet" disabled={busy} onClick={() => void remove()}>{tr('remove')}</button>}
     </LabPage>
   )
 }

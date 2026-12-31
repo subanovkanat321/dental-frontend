@@ -6,7 +6,7 @@ import { sendSite } from '../web'
 import { useLab } from './labContext'
 import { LabIcon } from './LabIcon'
 import { clock, dayLength, shiftText } from './labShiftTexts'
-import { LabCard } from './LabUi'
+import { LabFold } from './LabUi'
 
 /** Отметка «Я на работе» → «Ухожу»: одно нажатие в день, видит руководитель. Работает в двух лабораториях — по кнопке на каждую. */
 export function LabShift() {
@@ -28,18 +28,20 @@ export function LabShift() {
 
 const SHOWN = 5
 
-/** Дни человека для руководителя — новые сверху. */
+/** Дни человека для руководителя — новые сверху; свёрнуты, последний виден в заголовке. */
 export function ShiftDays({ days }: { days: Schemas['LabTeamViewsShift'][] }) {
   const { lang } = useLab()
   const t = shiftText(lang)
   const [all, setAll] = useState(false)
-  if (days.length === 0) return null
+  const last = days[0]
+  if (!last) return null
+  const hours = (d: Schemas['LabTeamViewsShift']) => `${clock(d.cameAt)}${d.leftAt ? `–${clock(d.leftAt)}` : ''}`
   return (
-    <LabCard title={t('days')}>
+    <LabFold id="tech-days" title={t('days')} brief={`${linkDayText(lang, last.day)} · ${hours(last)}`}>
       <dl className="lab-facts">
-        {(all ? days : days.slice(0, SHOWN)).map((d) => <div key={d.day}><dt>{linkDayText(lang, d.day)}</dt><dd className="num">{clock(d.cameAt)}{d.leftAt && `–${clock(d.leftAt)}`}<small className="hint">{dayLength(lang, d)}</small></dd></div>)}
+        {(all ? days : days.slice(0, SHOWN)).map((d) => <div key={d.day}><dt>{linkDayText(lang, d.day)}</dt><dd className="num">{hours(d)}<small className="hint">{dayLength(lang, d)}</small></dd></div>)}
       </dl>
       {!all && days.length > SHOWN && <button type="button" className="lab-more" onClick={() => setAll(true)}>{t('more', { n: days.length - SHOWN })}</button>}
-    </LabCard>
+    </LabFold>
   )
 }

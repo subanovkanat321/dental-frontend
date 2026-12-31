@@ -12,6 +12,7 @@ import '@fontsource/golos-text/cyrillic-500.css'
 import '@fontsource/golos-text/latin-500.css'
 import '@fontsource/golos-text/cyrillic-600.css'
 import '@fontsource/golos-text/latin-600.css'
+import '@fontsource/golos-text/cyrillic-ext-700.css'
 import '@fontsource/golos-text/cyrillic-700.css'
 import '@fontsource/golos-text/latin-700.css'
 // Стили — до компонентов: их собственные .css (pwa.css, timeinput.css…) должны идти после общих, как раньше

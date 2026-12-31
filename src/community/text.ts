@@ -66,3 +66,14 @@ export function pinTitle(m: { text?: string }): string {
   const line = (m.text ?? '').split('\n').map((s) => s.trim()).find(Boolean) ?? 'Сообщение'
   return line.length > 90 ? `${line.slice(0, 89).trimEnd()}…` : line
 }
+
+/** Реакции в панели под сообщением — как на сервере (CommunityService.REACTIONS). */
+export const REACTIONS = ['👍', '❤️', '🙏', '🔥', '😊']
+
+/**
+ * Похоже на данные пациента: номер телефона (9+ цифр подряд, можно с пробелами и дефисами) — перед отправкой
+ * переспрашиваем. Не запрет: номер клиники или поставщика в «Работе и объявлениях» — нормально.
+ */
+export function looksLikePhone(text: string): boolean {
+  return /(?:\+?\d[\s-]?){9,}/.test(text)
+}

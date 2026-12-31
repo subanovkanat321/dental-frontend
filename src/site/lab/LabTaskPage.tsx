@@ -19,7 +19,7 @@ import { LabWork } from './LabWork'
 
 type One = Schemas['LabTeamViewsMyTask']
 
-/** Одно задание: начать, поставить на паузу, сдать; рядом — вся работа с зубами рисунком, а у этапа — ещё и путь: кто делал до него и кто ждёт. */
+/** Одно задание, сверху вниз: начать, поставить на паузу, сдать; вся работа с зубами рисунком; у этапа — ещё и путь: кто делал до него и кто ждёт; фото и файлы. */
 export function LabTaskPage({ id }: { id: number }) {
   const { lang, tr: at, reload, go } = useLab()
   const tr = teamText(lang)
@@ -68,22 +68,21 @@ export function LabTaskPage({ id }: { id: number }) {
       {!one && !error && <p className="hint">{at('loading')}</p>}
       {error && <p className="error" role="alert">{error}</p>}
       {task && (
-        <div className="lab-cols is-even is-task">
-          <div className="lab-col">
-            <LabCard title={free ? st('freeOne') : tr('yours')} className="is-status">
-              {mine != null && task.operation && <p className="lab-worktitle">{task.work}</p>}
-              <About task={task} />
-              {one.address && <Address address={one.address} />}
-              {task.live ? <Steps task={task} busy={busy} onSend={(what, status) => void send(what, status)} /> : task.status !== 'DONE' && <p role="status">{tr('goneOrder')}</p>}
-              {task.live && task.proposed && <button type="button" className="btn lab-quiet" disabled={busy} onClick={() => void giveBack(tr('withdrawAsk', { name: task.operation ?? '' }), tr('withdraw'))}>{tr('withdraw')}</button>}
-              {task.live && !free && task.step != null && task.status !== 'DONE' && <button type="button" className="btn lab-quiet" disabled={busy} onClick={() => void giveBack(st('giveBackAsk'), st('giveBackOk'))}>{st('giveBack')}</button>}
-            </LabCard>
-            {one.stages.length > 1 && <Path stages={one.stages} />}
-            {task.live && !free && <LabFiles path={`/web/l/tasks/${id}`} />}
-            {task.live && !free && !task.waiting && task.kind !== 'DELIVERY' && <OwnOperation id={id} lang={lang} onDone={onBack} />}
-          </div>
-          {(one.order || one.own) && <div className="lab-col">{one.order && <LabWork page={one.order} lang={lang} mine={mine} />}{one.own && <LabOwnWork lang={lang} job={one.own} mine={mine} />}</div>}
-        </div>
+        <>
+          <LabCard title={free ? st('freeOne') : tr('yours')} className="is-status">
+            {mine != null && task.operation && <p className="lab-worktitle">{task.work}</p>}
+            <About task={task} />
+            {one.address && <Address address={one.address} />}
+            {task.live ? <Steps task={task} busy={busy} onSend={(what, status) => void send(what, status)} /> : task.status !== 'DONE' && <p role="status">{tr('goneOrder')}</p>}
+            {task.live && task.proposed && <button type="button" className="btn lab-quiet" disabled={busy} onClick={() => void giveBack(tr('withdrawAsk', { name: task.operation ?? '' }), tr('withdraw'))}>{tr('withdraw')}</button>}
+            {task.live && !free && task.step != null && task.status !== 'DONE' && <button type="button" className="btn lab-quiet" disabled={busy} onClick={() => void giveBack(st('giveBackAsk'), st('giveBackOk'))}>{st('giveBack')}</button>}
+          </LabCard>
+          {one.order && <LabWork page={one.order} lang={lang} mine={mine} />}
+          {one.own && <LabOwnWork lang={lang} job={one.own} mine={mine} />}
+          {one.stages.length > 1 && <Path stages={one.stages} />}
+          {task.live && !free && <LabFiles path={`/web/l/tasks/${id}`} />}
+          {task.live && !free && !task.waiting && task.kind !== 'DELIVERY' && <OwnOperation id={id} lang={lang} onDone={onBack} />}
+        </>
       )}
     </LabPage>
   )

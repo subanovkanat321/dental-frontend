@@ -12,7 +12,8 @@ import { aboutTabs, isAbout } from './labAbout'
 import { appText } from './labAppTexts'
 import { LabOrb } from './LabAskButton'
 import { LabBell } from './LabBell'
-import { LabClinicPage, LabClinics } from './LabClinics'
+import { LabClinicPage } from './LabClinicPage'
+import { LabClinics } from './LabClinics'
 import { LabCommunity } from './LabCommunity'
 import { communityText } from './labCommunityTexts'
 import { LabContext, useLab, type Act, type LabContextValue, type Toast } from './labContext'
@@ -25,7 +26,7 @@ import { LabIcon } from './LabIcon'
 import { LabInstallNote } from './LabInstall'
 import { LabMoney } from './LabMoney'
 import { LabMore } from './LabMore'
-import { moreText } from './labMoreTexts'
+import { helpText } from './labHelpTexts'
 import { LabMyPage } from './LabMyPage'
 import { LabNav, LabTabs, type NavItem } from './LabNav'
 import { LabNewOrder, OwnOrderPage } from './LabOwnOrder'
@@ -168,7 +169,7 @@ export function LabApp({ lang, onLang, data, offline, load, patch, onLogout }: {
     { page: 'tools', tone: 'prices', label: toolText(lang)('title') },
     ...(lab ? [{ page: 'about', tone: 'page', label: tr('aboutLab'), badge: proposed }] as const : []),
     { page: 'community', tone: 'team', label: communityText(lang)('title'), badge: channels.reduce((n, c) => n + c.unread, 0) },
-    { page: 'help', tone: 'mine', label: moreText(lang)('help'), foot: true },
+    { page: 'help', tone: 'mine', label: helpText(lang)('title'), foot: true },
     { page: 'settings', tone: 'settings', label: tr('settings'), foot: true },
   ]
   // Кто вошёл: у лаборатории — её название, у техника — он сам и где работает
@@ -186,6 +187,8 @@ export function LabApp({ lang, onLang, data, offline, load, patch, onLogout }: {
     return <LabContext.Provider value={value}><Suspense fallback={<Loading className="site-message" />}><LabPagePreview /></Suspense></LabContext.Provider>
   }
   if (lab && page === 'wall') return <LabContext.Provider value={value}><LabWall offline={offline} /></LabContext.Provider>
+  // Другой адрес — другой экран с начала. «Сообщество» — один экран на все темы: недописанное ждёт, список тем не мигает
+  const screen = page === 'community' ? page : `${page}/${route.kind ?? ''}/${route.id ?? ''}/${route.number ?? ''}${route.edit ? '/edit' : route.blank ? '/blank' : route.prices ? '/prices' : ''}`
   // Внутренние страницы раздела — без своего пункта меню
   const at = page === 'reports' ? 'money' : isAbout(page) ? 'about' : page
   return (
@@ -195,7 +198,7 @@ export function LabApp({ lang, onLang, data, offline, load, patch, onLogout }: {
         <main className="lab-main">
           {offline && <p className="lab-offline" role="status">{tr('offline')}</p>}
           {!support && (page === 'home' || page === 'mine' && route.id == null) && <LabInstallNote />}
-          <Screen key={`${page}/${route.kind ?? ''}/${route.id ?? ''}/${route.number ?? ''}${route.edit ? '/edit' : route.blank ? '/blank' : route.prices ? '/prices' : ''}`} route={{ ...route, page }} items={items} name={name} about={about} onLogout={logout} onLang={onLang} />
+          <Screen key={screen} route={{ ...route, page }} items={items} name={name} about={about} onLogout={logout} onLang={onLang} />
         </main>
         <LabTabs items={items} page={at} badge={proposed > 0} />
         {toast && (

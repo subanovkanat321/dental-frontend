@@ -23,8 +23,8 @@ export function LabExpenses({ expenses }: { expenses: Expense[] }) {
   const drop = (x: Expense) => void ask(t('dropAsk', { som: somText(x.som) }), { ok: t('dropOk'), cancel: t('cancel'), danger: true })
     .then((yes) => { if (yes) void act(() => sendSite('DELETE', `/web/l/expenses/${x.id}`)) })
   return (
-    <LabCard title={t('expenses')} className="is-expenses">
-      {adding ? <ExpenseForm onDone={() => setAdding(false)} /> : <button type="button" className="btn lab-start-btn" onClick={() => setAdding(true)}><LabIcon name="plus" size={18} />{t('addExpense')}</button>}
+    <LabCard title={t('expenses')} action={!adding && <button type="button" className="btn small" onClick={() => setAdding(true)}><LabIcon name="plus" size={16} />{t('addExpense')}</button>}>
+      {adding && <ExpenseForm onDone={() => setAdding(false)} />}
       {expenses.length === 0 ? !adding && <p className="hint">{t('noExpenses')}</p> : (
         <ul className="lab-lines">
           {shown.map((x) => (
@@ -50,14 +50,16 @@ function ExpenseForm({ onDone }: { onDone: () => void }) {
   const [note, setNote] = useState('')
   return (
     <form className="lab-task-form" noValidate onSubmit={(e) => { e.preventDefault(); void act(() => sendSite('POST', '/web/l/expenses', { som: Number(som), category, spentOn: on || undefined, note: note.trim() || undefined })).then((ok) => { if (ok) onDone() }) }}>
-      <label className="field"><span>{t('sum')}</span><SomInput autoFocus value={som} onChange={setSom} /></label>
       <div className="field"><span>{t('what')}</span>
         <div className="lab-flags" role="group" aria-label={t('what')}>
           {CATEGORIES.map((c) => <button key={c} type="button" className="btn small lab-chip" aria-pressed={c === category} onClick={() => setCategory(c)}>{t(c)}</button>)}
         </div>
       </div>
-      <div className="field"><span>{t('on')}</span><DateInput weekday locale={lang} aria-label={t('on')} min={addDays(today, -365)} max={today} value={on} onChange={(e) => setOn(e.target.value)} /></div>
-      <label className="field"><span>{t('about')}</span><input value={note} maxLength={100} placeholder={t('aboutPh')} onChange={(e) => setNote(e.target.value)} /></label>
+      <div className="lab-fields">
+        <label className="field"><span>{t('sum')}</span><SomInput autoFocus value={som} onChange={setSom} /></label>
+        <div className="field"><span>{t('on')}</span><DateInput weekday locale={lang} aria-label={t('on')} min={addDays(today, -365)} max={today} value={on} onChange={(e) => setOn(e.target.value)} /></div>
+        <label className="field"><span>{t('about')}</span><input value={note} maxLength={100} placeholder={t('aboutPh')} onChange={(e) => setNote(e.target.value)} /></label>
+      </div>
       <div className="lab-task-actions">
         <button type="submit" className="btn primary" disabled={busy || !Number(som)}>{t('save')}</button>
         <button type="button" className="btn" onClick={onDone}>{t('cancel')}</button>

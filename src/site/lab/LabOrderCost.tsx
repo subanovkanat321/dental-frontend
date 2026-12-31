@@ -3,16 +3,18 @@ import { linkDayText } from '../linkPage'
 import { useLab } from './labContext'
 import { moneyText } from './labMoneyTexts'
 import type { OwnOrder } from './labOwnTexts'
-import { LabCard } from './LabUi'
+import { LabFold } from './LabUi'
 
-/** Сколько останется лаборатории с заказа. Ни материалов, ни ставок ещё нет — считать нечего, карточки нет. */
+/** Сколько останется лаборатории с заказа: итог — в заголовке, расчёт раскрывают. Ни материалов, ни ставок ещё нет — считать нечего, карточки нет. */
 export function LabOrderCost({ order: o }: { order: OwnOrder }) {
   const { lang } = useLab()
   const t = moneyText(lang)
   const c = o.cost
   if (!c || !o.priceSom || (c.materialSom == null && c.techsSom + c.reworkSom === 0)) return null
+  const left = somText(o.priceSom - (c.materialSom ?? 0) - c.techsSom - c.reworkSom)
   return (
-    <LabCard title={t('costTitle')} hint={t('costHint')} className="is-cost">
+    <LabFold id="order-cost" title={t('costTitle')} brief={left}>
+      <p className="hint small">{t('costHint')}</p>
       <dl className="lab-facts">
         <div>
           <dt>{t('materials')}{c.materialSom != null && !c.materialsFull && <small className="hint">{t('partly')}</small>}</dt>
@@ -20,9 +22,9 @@ export function LabOrderCost({ order: o }: { order: OwnOrder }) {
         </div>
         <div><dt>{t('techs')}</dt><dd className="num">{somText(c.techsSom)}</dd></div>
         {c.reworkSom > 0 && <div><dt>{t('again')}</dt><dd className="num">{somText(c.reworkSom)}</dd></div>}
-        <div><dt>{t(c.materialSom == null ? 'restBare' : 'rest')}</dt><dd className="num">{somText(o.priceSom - (c.materialSom ?? 0) - c.techsSom - c.reworkSom)}</dd></div>
+        <div><dt>{t(c.materialSom == null ? 'restBare' : 'rest')}</dt><dd className="num">{left}</dd></div>
       </dl>
-    </LabCard>
+    </LabFold>
   )
 }
 

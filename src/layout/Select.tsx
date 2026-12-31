@@ -99,6 +99,8 @@ export function Select({ value, defaultValue, onChange, children, name, required
   /** Язык подписей самого списка (поиск, «ничего не нашлось») */
   locale?: 'ru' | 'ky'
   'aria-label'?: string
+  /** Ничего не выбрали, а нужно: рамка поля — красная */
+  'aria-invalid'?: boolean
 }) {
   const items = itemsOf(children)
   const [own, setOwn] = useState(() => String(defaultValue ?? items.find((i) => !i.disabled)?.value ?? ''))
@@ -299,7 +301,7 @@ export function Select({ value, defaultValue, onChange, children, name, required
   return (
     <>
       <button ref={button} id={id} type="button" role="combobox" className={`ui-select${className ? ` ${className}` : ''}${placeholder ? ' placeholder' : ''}`}
-        aria-label={aria['aria-label']} aria-haspopup="listbox" aria-expanded={open} aria-controls={open ? listId : undefined}
+        aria-label={aria['aria-label']} aria-invalid={aria['aria-invalid']} aria-haspopup="listbox" aria-expanded={open} aria-controls={open ? listId : undefined}
         aria-activedescendant={open && shown[active] ? `${auto}-${active}` : undefined} disabled={disabled} data-value={current}
         onClick={() => (open ? close() : show())} onKeyDown={onKey}>
         <span className="ui-select-value">{valueLabel != null && !placeholder ? valueLabel : <>{main || '—'}{hint && <span className="hint"> · {hint}</span>}</>}</span>

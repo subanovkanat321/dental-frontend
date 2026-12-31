@@ -15,14 +15,14 @@ import { clinicPricesHref } from './labRoute'
 import { LabSaveBar } from './LabSaveBar'
 import { chainsFor, chainText, MAX_STAGES, priceBody, priceDraft, readyChains, stageDraft, techsCost, type PriceDraft, type Stage, type StageDraft } from './labStages'
 import { stageText, type StageText } from './labStageTexts'
-import { LabCard, LabPage, LabSwitch } from './LabUi'
+import { LabCard, LabFold, LabPage, LabSwitch } from './LabUi'
 import type { Per } from './labUnits'
 
 type Tech = Schemas['LabTeamViewsTech']
 
 const pers = (t: StageText) => (['UNIT', 'WORK', 'JAW'] as const).map((value) => ({ value, label: t(value) }))
 
-/** «Прайс» → работа: цена и за что она, срок, раздел и этапы — кто что делает по очереди (V566 бэкенда). */
+/** «Прайс» → работа, сверху вниз: цена и за что она, срок, раздел; этапы — кто что делает по очереди (V566 бэкенда); расход материалов. */
 export function LabPricePage({ id }: { id: number }) {
   const { lang, data } = useLab()
   const t = stageText(lang)
@@ -87,46 +87,44 @@ function PriceForm({ row }: { row: PriceRow }) {
   return (
     <LabPage title={row.name} back={{ href: '#/prices', label: t('backPrices') }}>
       <form className="lab-prices" noValidate onSubmit={(e) => void save(e)}>
-        <div className="lab-cols is-price">
-          <div className="lab-col">
-            <Stages draft={draft} problem={problem} own={row.id} onChange={(stages) => set({ stages })} />
+        <LabCard title={t('about')} className="is-first">
+          <div className="lab-fields">
+            <label className="field"><span>{t('name')}</span>
+              <input value={draft.name} maxLength={80} aria-invalid={problem?.field === 'name' || undefined} onChange={(e) => set({ name: e.target.value })} />{bad('name')}
+            </label>
+            <div className="field"><label htmlFor={`${sections}-s`}><span>{t('section')}</span></label>
+              <input id={`${sections}-s`} list={sections} value={draft.section} maxLength={40} placeholder={t('sectionHint')} aria-invalid={problem?.field === 'section' || undefined} onChange={(e) => set({ section: e.target.value })} />{bad('section')}
+              <datalist id={sections}>{known.map((s) => <option key={s} value={s} />)}</datalist>
+              {known.some((s) => s !== draft.section) && (
+                <div className="lab-flags">{known.filter((s) => s !== draft.section).slice(0, 6).map((s) => <button key={s} type="button" className="btn small lab-chip" onClick={() => set({ section: s })}>{s}</button>)}</div>
+              )}
+            </div>
           </div>
-          <div className="lab-col">
-            <LabCard title={t('about')} className="is-first">
-              <label className="field"><span>{t('name')}</span>
-                <input value={draft.name} maxLength={80} aria-invalid={problem?.field === 'name' || undefined} onChange={(e) => set({ name: e.target.value })} />{bad('name')}
-              </label>
-              <div className="lab-perprice">
-                <label className="field"><span>{t('price')}</span>
-                  <SomInput value={draft.price} aria-invalid={problem?.field === 'priceSom' || undefined} onChange={(price) => set({ price })} />{bad('priceSom')}
-                </label>
-                <LabSwitch label={t('per')} value={draft.per} options={pers(t)} onChange={(per: Per) => set({ per })} />
-              </div>
-              <label className="field"><span>{money('material')}</span>
-                <SomInput value={draft.material} max={7} aria-invalid={problem?.field === 'materialSom' || undefined} onChange={(material) => set({ material })} />{bad('materialSom')}
-                <span className="hint small">{money('materialHint')}</span>
-              </label>
-              <label className="field"><span>{t('days')}</span>
-                <input value={draft.days} inputMode="numeric" aria-invalid={problem?.field === 'days' || undefined} onChange={(e) => set({ days: e.target.value.replace(/\D/g, '').slice(0, 2) })} />{bad('days')}
-              </label>
-              <div className="field"><label htmlFor={`${sections}-s`}><span>{t('section')}</span></label>
-                <input id={`${sections}-s`} list={sections} value={draft.section} maxLength={40} placeholder={t('sectionHint')} aria-invalid={problem?.field === 'section' || undefined} onChange={(e) => set({ section: e.target.value })} />{bad('section')}
-                <datalist id={sections}>{known.map((s) => <option key={s} value={s} />)}</datalist>
-                {known.some((s) => s !== draft.section) && (
-                  <div className="lab-flags">{known.filter((s) => s !== draft.section).slice(0, 6).map((s) => <button key={s} type="button" className="btn small lab-chip" onClick={() => set({ section: s })}>{s}</button>)}</div>
-                )}
-              </div>
-            </LabCard>
-            {data.own.stockLow != null && <LabPriceNorms norms={draft.norms} per={draft.per} error={problem?.field === 'norms' ? problem.text : undefined} onChange={(norms) => set({ norms })} />}
-            {own.length > 0 && (
-              <LabCard title={money('ownTitle')} count={own.length}>
-                <ul className="lab-lines">{own.map(({ client, som }) => <li key={client.id}><a href={clinicPricesHref(client.id)}><span>{client.name}</span><strong className="num">{somText(som)}</strong></a></li>)}</ul>
-                <button type="button" className="btn lab-start-btn" disabled={busy} onClick={() => void same()}>{money('same')}</button>
-              </LabCard>
-            )}
-            <button type="button" className="btn lab-quiet" disabled={busy} onClick={() => void remove()}>{t('remove')}</button>
+          <div className="lab-perprice">
+            <label className="field"><span>{t('price')}</span>
+              <SomInput value={draft.price} aria-invalid={problem?.field === 'priceSom' || undefined} onChange={(price) => set({ price })} />{bad('priceSom')}
+            </label>
+            <LabSwitch label={t('per')} value={draft.per} options={pers(t)} onChange={(per: Per) => set({ per })} />
           </div>
-        </div>
+          <div className="lab-fields">
+            <label className="field"><span>{t('days')}</span>
+              <input value={draft.days} inputMode="numeric" aria-invalid={problem?.field === 'days' || undefined} onChange={(e) => set({ days: e.target.value.replace(/\D/g, '').slice(0, 2) })} />{bad('days')}
+            </label>
+            <label className="field"><span>{money('material')}</span>
+              <SomInput value={draft.material} max={7} aria-invalid={problem?.field === 'materialSom' || undefined} onChange={(material) => set({ material })} />{bad('materialSom')}
+              <span className="hint small">{money('materialHint')}</span>
+            </label>
+          </div>
+        </LabCard>
+        <Stages draft={draft} problem={problem} own={row.id} onChange={(stages) => set({ stages })} />
+        {data.own.stockLow != null && <LabPriceNorms norms={draft.norms} per={draft.per} error={problem?.field === 'norms' ? problem.text : undefined} onChange={(norms) => set({ norms })} />}
+        {own.length > 0 && (
+          <LabFold id="price-own" title={money('ownTitle')} count={own.length} brief={own.map((x) => x.client.name).slice(0, 2).join(', ')}>
+            <ul className="lab-lines">{own.map(({ client, som }) => <li key={client.id}><a href={clinicPricesHref(client.id)}><span>{client.name}</span><strong className="num">{somText(som)}</strong></a></li>)}</ul>
+            <button type="button" className="btn lab-start-btn" disabled={busy} onClick={() => void same()}>{money('same')}</button>
+          </LabFold>
+        )}
+        <button type="button" className="btn lab-quiet" disabled={busy} onClick={() => void remove()}>{t('remove')}</button>
         {problem && !fields.includes(problem.field) && !problem.field.startsWith('stages[') && <p className="error" role="alert">{problem.text}</p>}
         {changed && <LabSaveBar busy={busy} onUndo={() => { setKept(undefined); setProblem(null) }} />}
       </form>

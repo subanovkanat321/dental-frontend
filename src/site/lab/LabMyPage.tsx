@@ -12,12 +12,13 @@ import { whatsappUrl } from '../../lib/texts'
 import { formatPhone, somText } from '../../lib/time'
 import { sendSite, type SiteProblem } from '../web'
 import { useKept, useLab } from './labContext'
+import { helpHref } from './labHelpTexts'
 import { LabAboutPage } from './LabAboutPage'
 import { LabIcon } from './LabIcon'
 import { pageText } from './labPageTexts'
 import { LabPhotos } from './LabPhotos'
 import { LabSaveBar } from './LabSaveBar'
-import { LabCard, LabEmpty } from './LabUi'
+import { LabCard, LabEmpty, LabFold } from './LabUi'
 import { useMyPage, type MyPage, type PageDraft } from './useMyPage'
 
 const FIELDS = ['name', 'city', 'address', 'hours', 'about', 'instagram'] as const
@@ -92,43 +93,40 @@ export function LabMyPage() {
   return (
     <LabAboutPage at="page" sub={t('pageSub')}>
       <State mine={mine} form={form} prices={prices.length} busy={busy} onPublish={(on) => void publish(on)} />
-      <div className="lab-cols is-even">
-        <div className="lab-col">
-          <LabCard title={t('about')}>
-            {fresh && <p className="hint">{t('prefilled')}</p>}
-            <form className="lab-task-form" onSubmit={(e) => void submit(e)} noValidate>
-              {input('name', 80, { autoComplete: 'organization' })}
-              <div className="field"><span>{t('city')}</span>
-                <Select id="lab-page-city" aria-label={t('city')} locale={lang} value={form.city} onChange={(e) => set({ city: e.target.value, about: form.about === story(form.city) ? story(e.target.value) : form.about })}>
-                  <option value="">{t('noCity')}</option>
-                  {CITIES.map((c) => <option key={c} value={c}>{cityName(c, lang)}</option>)}
-                </Select>
-              </div>
-              {input('address', 200, { autoComplete: 'street-address' })}
-              {input('hours', 80, { placeholder: t('hoursPh') })}
-              <label className="field"><span>{t('story')}</span>
-                <textarea id="lab-page-about" value={form.about} rows={5} maxLength={1000} placeholder={t('storyPh')} aria-invalid={error('about') ? true : undefined} onChange={(e) => set({ about: e.target.value })} />
-                {error('about') && <span className="error" role="alert">{error('about')}</span>}
-              </label>
-              {!form.about.trim() && <button type="button" className="btn small lab-chip lab-start-btn" onClick={() => set({ about: story(form.city) })}>{t('takeStory')}</button>}
-              {input('instagram', 80, { placeholder: t('instagramPh'), autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false })}
-              <p className="hint small">{t('phoneHint', { phone: formatPhone(mine.phone) })}</p>
-              {problem && !problem.errors?.length && <p className="error" role="alert">{problem.detail ?? tr('failed')}</p>}
-              {changed && <LabSaveBar busy={busy} onUndo={fresh ? undefined : () => { setDraft(undefined); setProblem(null) }} />}
-            </form>
-          </LabCard>
-        </div>
-        <div className="lab-col">
-          <LabPhotos photos={mine.photos} onChange={setMine} />
-          <LabCard title={tr('prices')} count={prices.length || undefined} more={{ href: '#/prices', label: t(prices.length ? 'pricesEdit' : 'pricesAdd') }}>
-            {prices.length === 0 ? <p className="hint">{t('pricesNone')}</p> : (
-              <ul className="lab-lines">
-                {prices.slice(0, 5).map((p) => <li key={p.name}><span className="lab-line"><span>{p.name}</span><strong className="num">{p.priceSom == null ? t('byDeal') : somText(p.priceSom)}</strong></span></li>)}
-              </ul>
-            )}
-          </LabCard>
-        </div>
-      </div>
+      <LabCard title={t('about')}>
+        {fresh && <p className="hint">{t('prefilled')}</p>}
+        <form className="lab-task-form" onSubmit={(e) => void submit(e)} noValidate>
+          <div className="lab-fields">
+            {input('name', 80, { autoComplete: 'organization' })}
+            <div className="field"><span>{t('city')}</span>
+              <Select id="lab-page-city" aria-label={t('city')} locale={lang} value={form.city} onChange={(e) => set({ city: e.target.value, about: form.about === story(form.city) ? story(e.target.value) : form.about })}>
+                <option value="">{t('noCity')}</option>
+                {CITIES.map((c) => <option key={c} value={c}>{cityName(c, lang)}</option>)}
+              </Select>
+            </div>
+            {input('address', 200, { autoComplete: 'street-address' })}
+            {input('hours', 80, { placeholder: t('hoursPh') })}
+            {input('instagram', 80, { placeholder: t('instagramPh'), autoCapitalize: 'none', autoCorrect: 'off', spellCheck: false })}
+          </div>
+          <label className="field"><span>{t('story')}</span>
+            <textarea id="lab-page-about" value={form.about} rows={5} maxLength={1000} placeholder={t('storyPh')} aria-invalid={error('about') ? true : undefined} onChange={(e) => set({ about: e.target.value })} />
+            {error('about') && <span className="error" role="alert">{error('about')}</span>}
+          </label>
+          {!form.about.trim() && <button type="button" className="btn small lab-chip lab-start-btn" onClick={() => set({ about: story(form.city) })}>{t('takeStory')}</button>}
+          <p className="hint small">{t('phoneHint', { phone: formatPhone(mine.phone) })}</p>
+          {problem && !problem.errors?.length && <p className="error" role="alert">{problem.detail ?? tr('failed')}</p>}
+          {changed && <LabSaveBar busy={busy} onUndo={fresh ? undefined : () => { setDraft(undefined); setProblem(null) }} />}
+        </form>
+      </LabCard>
+      <LabPhotos photos={mine.photos} onChange={setMine} />
+      <LabFold id="page-prices" title={tr('prices')} count={prices.length || undefined} brief={prices.length === 0 ? t('pricesNone') : prices.slice(0, 2).map((p) => p.name).join(', ')} open={prices.length === 0}>
+        {prices.length === 0 ? <p className="hint">{t('pricesNone')}</p> : (
+          <ul className="lab-lines">
+            {prices.slice(0, 5).map((p) => <li key={p.name}><span className="lab-line"><span>{p.name}</span><strong className="num">{p.priceSom == null ? t('byDeal') : somText(p.priceSom)}</strong></span></li>)}
+          </ul>
+        )}
+        <a className="btn lab-start-btn" href="#/prices">{t(prices.length ? 'pricesEdit' : 'pricesAdd')}</a>
+      </LabFold>
     </LabAboutPage>
   )
 }
@@ -163,7 +161,7 @@ function State({ mine, form, prices, busy, onPublish }: { mine: MyPage; form: Fo
           {open ? <a className="lab-mysite-url" href={url} target="_blank" rel="noopener noreferrer">{url.replace(/^https?:\/\//, '')}</a> : <p className="hint">{t(mine.blocked ? 'blockedHint' : 'closedHint')}</p>}
         </div>
         <div className="lab-task-actions">
-          {mine.blocked ? <a className="btn" href="#/settings">{t('support')}</a> : open ? (
+          {mine.blocked ? <a className="btn" href={helpHref()}>{t('support')}</a> : open ? (
             <>
               <a className="btn primary is-wa" href={whatsappUrl('', t('shareText', { name: labCalled(mine.name ?? ''), url }))} target="_blank" rel="noopener noreferrer"><LabIcon name="whatsapp" size={18} />{t('whatsapp')}</a>
               <button type="button" className="btn" onClick={copy}><LabIcon name="link" size={18} />{t('copy')}</button>

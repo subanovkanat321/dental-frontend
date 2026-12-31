@@ -14,7 +14,7 @@ import { debtorsOf } from './labOwnTexts'
 import { reportText } from './labReportTexts'
 import { ownClinicHref } from './labRoute'
 import { monthText } from './labTeamTexts'
-import { LabCard, LabPage, LabSwitch, LabTile } from './LabUi'
+import { LabCard, LabFold, LabPage, LabSwitch, LabTile } from './LabUi'
 
 type Money = Schemas['LabClientViewsMoneyPage']
 type Month = Schemas['LabClientViewsMoneyMonth']
@@ -28,7 +28,7 @@ const leftOf = (m: Month) => m.gotSom - m.techsSom - m.spentSom
 /** Сколько оплат видно сразу: за год их набегает больше сотни. */
 const SHOWN = 8
 
-/** «Деньги»: кто должен, что получено и сдано по месяцам, сколько выплатить техникам и история оплат. */
+/** «Касса»: сколько должны и кто, расходы, месяцы столбиками; история оплат — свёрнута, в заголовке последняя. */
 export function LabMoney() {
   const { lang, tr, data } = useLab()
   const [all, setAll] = useState(false)
@@ -45,6 +45,7 @@ export function LabMoney() {
   const debtors = debtorsOf(clients)
   const techs = data.techs.reduce((sum, t) => sum + t.dueSom, 0)
   const now = page?.months.at(-1)
+  const last = page?.receipts[0]
   return (
     <LabPage title={tr('money')} actions={<><a className="btn" href="#/reports"><LabIcon name="trend" size={18} />{reportText(lang)('title')}</a></>}>
       <div className="lab-tilerow">
@@ -54,32 +55,24 @@ export function LabMoney() {
         {data.techs.length > 0 && <LabTile href="#/team" icon="team" tone="clinics" value={somText(techs)} label={tr('techsOwed')} />}
       </div>
       {error && !page && <p className="error" role="alert">{tr('noData')}</p>}
-      <div className="lab-cols is-money">
-        <div className="lab-col">
-          {page && <Months months={page.months} />}
-          {now != null && now.tishSom > 0 && <p className="hint small">{tr('tishMoney', { som: somText(now.tishSom) })}</p>}
-          <LabCard title={tr('history')} className="is-history">
-            {!page?.receipts.length ? <p className="hint">{page ? tr('noHistory') : tr('loading')}</p> : (
-              <>
-                <ul className="lab-lines">
-                  {(all ? page.receipts : page.receipts.slice(0, SHOWN)).map((r) => (
-                    <li key={`${r.paidAt}-${r.clientId ?? r.clientName}`}>
-                      {r.clientId == null ? <span className="lab-line"><Receipt receipt={r} /></span> : <a href={ownClinicHref(r.clientId)}><Receipt receipt={r} /></a>}
-                    </li>
-                  ))}
-                </ul>
-                {!all && page.receipts.length > SHOWN && <button type="button" className="btn lab-start-btn" onClick={() => setAll(true)}>{tr('moreN', { n: page.receipts.length - SHOWN })}</button>}
-              </>
-            )}
-          </LabCard>
-        </div>
-        <div className="lab-col">
-          <LabCard title={moneyText(lang)('remindTitle')} count={debtors.length || undefined}>
-            {debtors.length === 0 ? <p className="hint">{tr('noDebts')}</p> : <LabDebtors clients={debtors} />}
-          </LabCard>
-          {page && <LabExpenses expenses={page.expenses} />}
-        </div>
-      </div>
+      <LabCard title={moneyText(lang)('remindTitle')} count={debtors.length || undefined}>
+        {debtors.length === 0 ? <p className="hint">{tr('noDebts')}</p> : <LabDebtors clients={debtors} />}
+      </LabCard>
+      {page && <LabExpenses expenses={page.expenses} />}
+      {page && <Months months={page.months} />}
+      {now != null && now.tishSom > 0 && <p className="hint small">{tr('tishMoney', { som: somText(now.tishSom) })}</p>}
+      {last && (
+        <LabFold id="receipts" title={tr('history')} count={page!.receipts.length} brief={`${linkDayText(lang, dateOf(last.paidAt))} · ${last.clientName} · ${somText(last.som)}`}>
+          <ul className="lab-lines">
+            {(all ? page!.receipts : page!.receipts.slice(0, SHOWN)).map((r) => (
+              <li key={`${r.paidAt}-${r.clientId ?? r.clientName}`}>
+                {r.clientId == null ? <span className="lab-line"><Receipt receipt={r} /></span> : <a href={ownClinicHref(r.clientId)}><Receipt receipt={r} /></a>}
+              </li>
+            ))}
+          </ul>
+          {!all && page!.receipts.length > SHOWN && <button type="button" className="btn small lab-start-btn" onClick={() => setAll(true)}>{tr('moreN', { n: page!.receipts.length - SHOWN })}</button>}
+        </LabFold>
+      )}
     </LabPage>
   )
 }
@@ -133,7 +126,7 @@ function Months({ months }: { months: Month[] }) {
         </div>
       )}
       {!table && (
-        <dl className="lab-facts is-left">
+        <dl className="lab-facts">
           <div><dt>{tr('got')}</dt><dd className="num">{somText(month.gotSom)}</dd></div>
           <div><dt>{tr('paidOut')}</dt><dd className="num">−{somText(month.techsSom)}</dd></div>
           <div><dt>{t('spent')}</dt><dd className="num">−{somText(month.spentSom)}</dd></div>

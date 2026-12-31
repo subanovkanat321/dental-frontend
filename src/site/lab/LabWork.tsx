@@ -24,32 +24,36 @@ export function LabWork({ page, lang, mine }: { page: Schemas['LabLinkViewsPage'
       )}
       {/* Несколько работ в наряде (V339) — списком: у каждой зубы, количество, материал, цвет */}
       <LabCard title={works.length > 1 ? `${tr('works')}: ${works.length}` : `${tr('work')}: ${page.work}`}>
-        {row(tr('patient'), page.patientCode && `${page.patientCode}${page.patientHint ? ` · ${page.patientHint}` : ''}`)}
-        {works.length > 1 ? (
-          <ol className="lab-order-works">
-            {works.map((w, i) => (
-              <li key={i} aria-current={i === mine || undefined}>
-                <strong>{w.work}</strong>
-                <span>{tr('teeth')}: {w.teeth ?? tr('wholeJaw')}</span>
-                {w.quantity != null && <span>{tr('quantity')}: {w.quantity} {tr('pcs')}</span>}
-                {w.material && <span>{tr('material')}: {w.material}</span>}
-                {w.shade && <span>{tr('shade')}: {w.shade}</span>}
-              </li>
+        <div className="lab-jobbody">
+          <div className="lab-jobtext">
+            {row(tr('patient'), page.patientCode && `${page.patientCode}${page.patientHint ? ` · ${page.patientHint}` : ''}`)}
+            {works.length > 1 ? (
+              <ol className="lab-order-works">
+                {works.map((w, i) => (
+                  <li key={i} aria-current={i === mine || undefined}>
+                    <strong>{w.work}</strong>
+                    <span>{tr('teeth')}: {w.teeth ?? tr('wholeJaw')}</span>
+                    {w.quantity != null && <span>{tr('quantity')}: {w.quantity} {tr('pcs')}</span>}
+                    {w.material && <span>{tr('material')}: {w.material}</span>}
+                    {w.shade && <span>{tr('shade')}: {w.shade}</span>}
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <>
+                {row(tr('teeth'), page.teeth ?? tr('wholeJaw'))}
+                {row(tr('quantity'), works[0]?.quantity != null ? `${works[0].quantity} ${tr('pcs')}` : null)}
+                {row(tr('material'), page.material)}
+                {row(tr('shade'), page.shade)}
+              </>
+            )}
+            {row(tr('due'), page.dueOn && dueText(lang, page.dueOn, page.dueAt))}
+            {page.fittings.map((f) => (
+              <p key={f} className="lab-order-row"><span className="hint">{tr('fitting')}:</span> <strong>{dayText(lang, dateOf(f))}, {timeOf(f)}</strong></p>
             ))}
-          </ol>
-        ) : (
-          <>
-            {row(tr('teeth'), page.teeth ?? tr('wholeJaw'))}
-            {row(tr('quantity'), works[0]?.quantity != null ? `${works[0].quantity} ${tr('pcs')}` : null)}
-            {row(tr('material'), page.material)}
-            {row(tr('shade'), page.shade)}
-          </>
-        )}
-        {row(tr('due'), page.dueOn && dueText(lang, page.dueOn, page.dueAt))}
-        {page.fittings.map((f) => (
-          <p key={f} className="lab-order-row"><span className="hint">{tr('fitting')}:</span> <strong>{dayText(lang, dateOf(f))}, {timeOf(f)}</strong></p>
-        ))}
-        <LabTeethViews lang={lang} works={drawn} />
+          </div>
+          <LabTeethViews lang={lang} works={drawn} />
+        </div>
         <p className="hint small">{tr('privacy')}</p>
       </LabCard>
       {page.note && <LabCard title={tr('clinicNote')}><p className="lab-comment">{page.note}</p></LabCard>}

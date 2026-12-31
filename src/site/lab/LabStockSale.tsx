@@ -45,24 +45,26 @@ export function LabStockSale({ items }: { items: StockItem[] }) {
   }
   return (
     <LabPage title={t('sellTitle')} back={{ href: '#/stock', label: t('title') }}>
-      <form className="lab-task-form lab-narrow lab-sale" noValidate onSubmit={(e) => { e.preventDefault(); void save() }}>
+      <form className="lab-task-form lab-sale" noValidate onSubmit={(e) => { e.preventDefault(); void save() }}>
         <LabCard title={t('client')}>
-          {own.clients.length > 0 && (
-            <div className="field">
-              <Select aria-label={t('client')} locale={lang} value={client} onChange={(e) => setClient(e.target.value)}>
-                <option value="">—</option>
-                {own.clients.map((c) => <option key={c.id} value={String(c.id)}>{c.name}</option>)}
-                <option value={NEW}>{t('newClient')}</option>
-              </Select>
-            </div>
-          )}
-          {client === NEW && (
-            <>
-              <label className="field"><span>{t('clientName')}</span><input value={who.name} maxLength={80} onChange={(e) => setWho({ ...who, name: e.target.value })} /></label>
-              <div className="field"><span>{t('phone')}</span><PhoneInput label={t('phone')} locale={lang} value={who.phone} onChange={(phone) => setWho({ ...who, phone })} /></div>
-            </>
-          )}
-          {!own.labName && <label className="field"><span>{t('labName')}</span><input value={who.lab} maxLength={80} onChange={(e) => setWho({ ...who, lab: e.target.value })} /></label>}
+          <div className="lab-fields">
+            {own.clients.length > 0 && (
+              <div className="field">
+                <Select aria-label={t('client')} locale={lang} value={client} onChange={(e) => setClient(e.target.value)}>
+                  <option value="">—</option>
+                  {own.clients.map((c) => <option key={c.id} value={String(c.id)}>{c.name}</option>)}
+                  <option value={NEW}>{t('newClient')}</option>
+                </Select>
+              </div>
+            )}
+            {client === NEW && (
+              <>
+                <label className="field"><span>{t('clientName')}</span><input value={who.name} maxLength={80} onChange={(e) => setWho({ ...who, name: e.target.value })} /></label>
+                <div className="field"><span>{t('phone')}</span><PhoneInput label={t('phone')} locale={lang} value={who.phone} onChange={(phone) => setWho({ ...who, phone })} /></div>
+              </>
+            )}
+            {!own.labName && <label className="field"><span>{t('labName')}</span><input value={who.lab} maxLength={80} onChange={(e) => setWho({ ...who, lab: e.target.value })} /></label>}
+          </div>
         </LabCard>
         <LabCard title={t('what')}>
           <ul className="lab-sale-lines">
@@ -71,15 +73,17 @@ export function LabStockSale({ items }: { items: StockItem[] }) {
               const free = items.filter((i) => i.id === item?.id || !lines.some((o) => o.itemId === String(i.id)))
               return (
                 <li key={at}>
-                  <div className="field"><span>{t('name')}</span>
-                    <Select aria-label={`${t('name')} ${at + 1}`} locale={lang} value={l.itemId} onChange={(e) => set(at, { itemId: e.target.value, som: String(items.find((i) => String(i.id) === e.target.value)?.sellSom ?? '') })}>
-                      <option value="">—</option>
-                      {free.map((i) => <option key={i.id} value={String(i.id)} disabled={i.qty < 1}>{`${i.name} · ${t('left', { n: i.qty })}`}</option>)}
-                    </Select>
-                  </div>
-                  <div className={can.money ? 'lab-stock-pair' : undefined}>
-                    <label className="field"><span>{t('qty')}</span><input inputMode="numeric" autoComplete="off" value={l.qty} aria-invalid={item && Number(l.qty) > item.qty ? true : undefined} onChange={(e) => set(at, { qty: e.target.value.replace(/\D/g, '').slice(0, 2) })} />{item && Number(l.qty) > item.qty && <span className="error" role="alert">{t('left', { n: item.qty })}</span>}</label>
-                    {can.money && <label className="field"><span>{t('each')}</span><SomInput value={l.som} onChange={(som) => set(at, { som })} /></label>}
+                  <div className="lab-fields">
+                    <div className="field"><span>{t('name')}</span>
+                      <Select aria-label={`${t('name')} ${at + 1}`} locale={lang} value={l.itemId} onChange={(e) => set(at, { itemId: e.target.value, som: String(items.find((i) => String(i.id) === e.target.value)?.sellSom ?? '') })}>
+                        <option value="">—</option>
+                        {free.map((i) => <option key={i.id} value={String(i.id)} disabled={i.qty < 1}>{`${i.name} · ${t('left', { n: i.qty })}`}</option>)}
+                      </Select>
+                    </div>
+                    <div className={can.money ? 'lab-stock-pair' : undefined}>
+                      <label className="field"><span>{t('qty')}</span><input inputMode="numeric" autoComplete="off" value={l.qty} aria-invalid={item && Number(l.qty) > item.qty ? true : undefined} onChange={(e) => set(at, { qty: e.target.value.replace(/\D/g, '').slice(0, 2) })} />{item && Number(l.qty) > item.qty && <span className="error" role="alert">{t('left', { n: item.qty })}</span>}</label>
+                      {can.money && <label className="field"><span>{t('each')}</span><SomInput value={l.som} onChange={(som) => set(at, { som })} /></label>}
+                    </div>
                   </div>
                   {lines.length > 1 && <button type="button" className="btn small" onClick={() => setLines(lines.filter((_, i) => i !== at))}><LabIcon name="trash" size={16} />{t('dropLine')}</button>}
                 </li>
@@ -88,7 +92,7 @@ export function LabStockSale({ items }: { items: StockItem[] }) {
           </ul>
           {lines.length < Math.min(items.length, 20) && <button type="button" className="btn lab-start-btn" onClick={() => setLines([...lines, { itemId: '', qty: '1', som: '' }])}><LabIcon name="plus" size={18} />{t('line')}</button>}
           {can.money && total > 0 && <dl className="lab-facts"><div className="is-total"><dt>{t('total')}</dt><dd className="num">{somText(total)}</dd></div></dl>}
-          <button type="submit" className="btn primary" disabled={busy || !ready}>{t('sellBtn')}</button>
+          <button type="submit" className="btn primary lab-start-btn" disabled={busy || !ready}>{t('sellBtn')}</button>
         </LabCard>
       </form>
     </LabPage>

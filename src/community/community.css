@@ -303,6 +303,9 @@ img.community-avatar.logo { background: transparent; box-shadow: none; }
 /* Вопросы по Tish — тёплый «Помощи», не коралловый `now`: он только для «сейчас» (DESIGN.md) */
 .community-emoji.tone-tish { --tone: var(--ico-help); }
 .community-emoji.tone-jobs { --tone: var(--ico-stock); }
+/* Темы лабораторий — тем же порядком цветов; «Врачи и техники» видна и в клинике */
+.community-emoji.tone-lab-news { --tone: var(--ico-schedule); } .community-emoji.tone-lab-general { --tone: var(--ico-patients); }
+.community-emoji.tone-lab-doctors { --tone: var(--ico-clinic); } .community-emoji.tone-lab-jobs { --tone: var(--ico-stock); }
 .community-channel.has-unread .community-channel-last { color: var(--text); font-weight: 600; }
 
 /* «Кто здесь»: кружки инициалов внахлёст и строка с числами */
@@ -423,12 +426,14 @@ img.community-avatar.logo { background: transparent; box-shadow: none; }
 }
 
 /* Реакции под текстом: нажатая — акцентной рамкой; «☺＋» открывает набор из пяти */
-.community-reactions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
-.community-reactions:empty { display: none; }
+.community-foot { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 4px 12px; margin-top: 4px; }
+.community-foot > .community-meta { flex: none; margin: 0 0 1px auto; }
+.community-reactions { display: flex; flex-wrap: wrap; gap: 4px; }
 .community-reactions .chip {
   font: inherit; font-size: 0.85rem; line-height: 1; padding: 3px 8px; border-radius: 999px; cursor: pointer;
-  border: 1px solid var(--line); background: var(--surface); color: var(--text);
+  border: 1px solid var(--separator); background: var(--card); color: var(--text);
 }
-.community-reactions .chip.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
-.community-reactions .chip.add { color: var(--muted); opacity: 0.7; }
+@media (hover: hover) { .community-reactions .chip { min-height: 28px; } }
+.community-reactions .chip.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--card)); }
+.community-reactions .chip.add { color: var(--hint); opacity: 0.7; }
 .community-msg:hover .community-reactions .chip.add, .community-reactions .chip.add:focus-visible { opacity: 1; }

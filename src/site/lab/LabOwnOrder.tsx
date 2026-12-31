@@ -51,7 +51,10 @@ export function LabNewOrder({ query, was }: { query?: URLSearchParams; was?: Own
   )
 }
 
-/** Карточка своего заказа: слева — состояние, кто делает и сама работа; справа — сообщение клинике, деньги и редкие действия. */
+/**
+ * Свой заказ, сверху вниз: состояние и чего не хватает, сообщение клинике, сама работа, кто делает, переписка, деньги, фото.
+ * Одной лентой на всю ширину (владелец, 2026-12-31: «просто сверху вниз, как ленту»).
+ */
 export function OwnOrderPage({ id, edit }: { id: number; edit: boolean }) {
   const { lang, tr, data, works, act, move, busy, today, go, reload, can } = useLab()
   const own = ownText(lang)
@@ -74,55 +77,55 @@ export function OwnOrderPage({ id, edit }: { id: number; edit: boolean }) {
         <a className="btn" href={`tel:+${client.phone}`}><LabIcon name="phone" size={18} />{own('call')}</a>
         <a className="btn" href={`${ownOrderHref(o.id)}/blank`}><LabIcon name="qr" size={18} />{blankText(lang)('blank')}</a>
       </>}>
-      <div className="lab-cols is-even is-order">
-        <div className="lab-col">
-          <LabCard title={own('status')} className="is-status">
-            <Stepper lang={lang} today={today} busy={busy} stage={o.status} dueOn={o.dueOn} dueAt={o.dueAt} onPick={(s) => void move(w, s)} />
-            {(o.status === 'DONE' || o.status === 'SHIPPED' || o.status === 'FITTING_READY') && (returning
-              ? <LabOwnRework lang={lang} busy={busy} money={can.money} onCancel={() => setReturning(false)} onSave={(draft) => void act(() => sendSite('POST', `${path}/rework`, draft)).then((ok) => { if (ok) setReturning(false) })} />
-              : <button type="button" className="btn lab-start-btn" onClick={() => setReturning(true)}><LabIcon name="comeback" size={18} />{own('rework')}</button>)}
-          </LabCard>
-          {(o.status === 'ACCEPTED' || o.status === 'IN_WORK') && <LabMissing number={o.number} works={o.works} dueOn={o.dueOn} extra={o.note} onAsk={(text) => setQuestion({ text })} />}
-          {o.rework && <LabReworks path={path} stamp={`${o.status}/${o.priceSom}`} />}
-          <OrderTeam path={path} lang={lang} units={ownUnits(o.works)} open={o.status !== 'SHIPPED'} stamp={`${o.status}/${w.steps?.done}/${workLine(o)}`} onTeam={() => go('#/team')} />
-          <LabOwnWork lang={lang} job={o} more={[[tr('created'), linkDayText(lang, dateOf(o.createdAt))]]} />
-          <LabFiles path={path} passport={o.status === 'DONE' || o.status === 'SHIPPED'} />
-        </div>
-        <div className="lab-col">
-          <LabCard title={own('message')} className="is-wa">
-            {/* Сам адрес длинный и ничего не говорит: показываем, что он там есть, — в WhatsApp он уйдёт целиком */}
-            <p className="lab-message">{client.url ? message.replace(client.url, tr('pageLink')) : message}</p>
+      <LabCard title={own('status')} className="is-status">
+        <Stepper lang={lang} today={today} busy={busy} stage={o.status} dueOn={o.dueOn} dueAt={o.dueAt} onPick={(s) => void move(w, s)} />
+        {(o.status === 'DONE' || o.status === 'SHIPPED' || o.status === 'FITTING_READY') && (returning
+          ? <LabOwnRework lang={lang} busy={busy} money={can.money} onCancel={() => setReturning(false)} onSave={(draft) => void act(() => sendSite('POST', `${path}/rework`, draft)).then((ok) => { if (ok) setReturning(false) })} />
+          : <button type="button" className="btn lab-start-btn" onClick={() => setReturning(true)}><LabIcon name="comeback" size={18} />{own('rework')}</button>)}
+      </LabCard>
+      {(o.status === 'ACCEPTED' || o.status === 'IN_WORK') && <LabMissing number={o.number} works={o.works} dueOn={o.dueOn} extra={o.note} onAsk={(text) => setQuestion({ text })} />}
+      <LabCard title={own('message')} className="is-wa">
+        <div className="lab-tellrow">
+          {/* Сам адрес длинный и ничего не говорит: показываем, что он там есть, — в WhatsApp он уйдёт целиком */}
+          <p className="lab-message">{client.url ? message.replace(client.url, tr('pageLink')) : message}</p>
+          <div>
             <a className={told ? 'btn' : 'btn primary is-wa'} href={whatsappUrl(client.phone, message)} target="_blank" rel="noopener noreferrer" onClick={() => void move(w, o.status, true)}>
               <LabIcon name="whatsapp" size={18} />{own(told ? 'again' : 'send')}</a>
             <p className="hint small">{o.told && o.toldAt ? own('told', { status: own(o.told as OwnStatus), date: linkDayText(lang, dateOf(o.toldAt)) }) : own('notTold')}</p>
-          </LabCard>
-          <LabCard title={talkText(lang)('title')} className="is-talk">
-            <LabTalk io={siteTalk(`${path}/messages`)} lang={lang} side="lab" draft={question} onRead={() => void reload()}
-              tell={client.url && whatsappUrl(client.phone, talkText(lang)('told', { n: o.number, url: client.url }))} />
-          </LabCard>
-          {can.money && <LabCard title={tr('payment')} className="is-pay">
-            {o.priceSom ? (
-              <>
-                <div className="lab-pay"><span>{tr('total')}<strong className="num">{somText(o.priceSom)}</strong></span><span>{tr('received')}<strong className="num">{somText(o.paidSom)}</strong></span><span>{tr('left')}<strong className={rest(o) > 0 ? 'num is-owed' : 'num'}>{somText(rest(o))}</strong></span></div>
-                <Capsule size="sm" percent={(o.paidSom / o.priceSom) * 100} now={o.paidSom} max={o.priceSom} tone={o.paidSom >= o.priceSom ? 'done' : 'accent'} label={tr('received')} />
-                {paying ? (
-                  <LabOwnPay lang={lang} som={rest(o)} max={rest(o)} busy={busy} onCancel={() => setPaying(false)} onPay={(som) => void act(() => sendSite('POST', `${path}/paid`, { som })).then((ok) => { if (ok) setPaying(false) })} />
-                ) : (
-                  <div className="lab-task-actions">
-                    {!o.paidAt && <button type="button" className="btn primary" disabled={busy} onClick={() => setPaying(true)}>{own('takePay')}</button>}
-                    {o.paidSom > 0 && <button type="button" className="btn" disabled={busy} onClick={() => void ask(own('unpayAsk', { n: o.number }), { ok: own('unpay'), cancel: own('cancel') })
-                      .then((yes) => { if (yes) void act(() => sendSite('DELETE', `${path}/paid`)) })}>{own('unpay')}</button>}
-                  </div>
-                )}
-              </>
-            ) : <><p className="hint">{tr('noPrice')}</p><a className="btn" href={`${ownOrderHref(o.id)}/edit`}>{tr('setPrice')}</a></>}
-            <LabPriceChanges order={o} />
-          </LabCard>}
-          {can.money && <LabOrderCost order={o} />}
-          {!o.paidSom && <button type="button" className="btn lab-quiet" disabled={busy} onClick={() => void ask(own('removeAsk', { n: o.number }), { ok: own('remove'), cancel: own('cancel'), danger: true })
-            .then(async (yes) => { if (yes && await act(() => sendSite('DELETE', path))) go('#/orders', true) })}>{own('remove')}</button>}
+          </div>
         </div>
-      </div>
+      </LabCard>
+      <LabOwnWork lang={lang} job={o} more={[[own('doctorName'), o.doctor], [tr('created'), linkDayText(lang, dateOf(o.createdAt))]]} />
+      {o.rework && <LabReworks path={path} stamp={`${o.status}/${o.priceSom}`} />}
+      <OrderTeam path={path} lang={lang} units={ownUnits(o.works)} open={o.status !== 'SHIPPED'} stamp={`${o.status}/${w.steps?.done}/${workLine(o)}`} onTeam={() => go('#/team')} />
+      <LabCard title={talkText(lang)('title')} className="is-talk">
+        <LabTalk io={siteTalk(`${path}/messages`)} lang={lang} side="lab" draft={question} onRead={() => void reload()}
+          tell={client.url && whatsappUrl(client.phone, talkText(lang)('told', { n: o.number, url: client.url }))} />
+      </LabCard>
+      {can.money && (
+        <LabCard title={tr('payment')} className="is-pay">
+          {o.priceSom ? (
+            <>
+              <div className="lab-pay"><span>{tr('total')}<strong className="num">{somText(o.priceSom)}</strong></span><span>{tr('received')}<strong className="num">{somText(o.paidSom)}</strong></span><span>{tr('left')}<strong className={rest(o) > 0 ? 'num is-owed' : 'num'}>{somText(rest(o))}</strong></span></div>
+              <Capsule size="sm" percent={(o.paidSom / o.priceSom) * 100} now={o.paidSom} max={o.priceSom} tone={o.paidSom >= o.priceSom ? 'done' : 'accent'} label={tr('received')} />
+              {paying ? (
+                <LabOwnPay lang={lang} som={rest(o)} max={rest(o)} busy={busy} onCancel={() => setPaying(false)} onPay={(som) => void act(() => sendSite('POST', `${path}/paid`, { som })).then((ok) => { if (ok) setPaying(false) })} />
+              ) : (
+                <div className="lab-task-actions">
+                  {!o.paidAt && <button type="button" className="btn primary" disabled={busy} onClick={() => setPaying(true)}>{own('takePay')}</button>}
+                  {o.paidSom > 0 && <button type="button" className="btn" disabled={busy} onClick={() => void ask(own('unpayAsk', { n: o.number }), { ok: own('unpay'), cancel: own('cancel') })
+                    .then((yes) => { if (yes) void act(() => sendSite('DELETE', `${path}/paid`)) })}>{own('unpay')}</button>}
+                </div>
+              )}
+            </>
+          ) : <div className="lab-duebar-row"><p className="hint">{tr('noPrice')}</p><a className="btn" href={`${ownOrderHref(o.id)}/edit`}>{tr('setPrice')}</a></div>}
+          <LabPriceChanges order={o} />
+        </LabCard>
+      )}
+      {can.money && <LabOrderCost order={o} />}
+      <LabFiles path={path} passport={o.status === 'DONE' || o.status === 'SHIPPED'} />
+      {!o.paidSom && <button type="button" className="btn lab-quiet" disabled={busy} onClick={() => void ask(own('removeAsk', { n: o.number }), { ok: own('remove'), cancel: own('cancel'), danger: true })
+        .then(async (yes) => { if (yes && await act(() => sendSite('DELETE', path))) go('#/orders', true) })}>{own('remove')}</button>}
     </LabPage>
   )
 }

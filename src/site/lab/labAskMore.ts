@@ -5,7 +5,7 @@ import { appText } from './labAppTexts'
 import type { AskAnswer, AskWorld } from './labAsk'
 import { askText } from './labAskTexts'
 import { making, type Tech, type Work } from './labData'
-import { moreText } from './labMoreTexts'
+import { helpText } from './labHelpTexts'
 import { rest as unpaid, type OwnClient } from './labOwnTexts'
 import { reportText } from './labReportTexts'
 import { ownClinicHref, techHref, type LabPageName } from './labRoute'
@@ -35,7 +35,7 @@ const SECTIONS: readonly [RegExp, LabPageName, (lang: LinkLang) => string][] = [
   [/^(прайс|цен[аыу]|цену|расценк|баа)/, 'prices', (l) => appText(l)('prices')], [/^(склад|материал|остатк|кампа)/, 'stock', (l) => stockText(l)('title')],
   [/^(техник|сотрудник|курьер|зарплат|ставк|кызматкер)/, 'team', (l) => appText(l)('team')], [/^(клиник|клиент)/, 'clinics', (l) => appText(l)('clinics')],
   [/^(сайт|страниц)/, 'page', (l) => appText(l)('myPage')], [/^(настройк|уведомлени|язык|жөндөө)/, 'settings', (l) => appText(l)('settings')], [/^сообществ/, 'community', (l) => communityText(l)('title')],
-  [/^(инструкци|помощь|справк|обучени)/, 'help', (l) => moreText(l)('help')], [/^(заказ|наряд)/, 'orders', (l) => appText(l)('orders')], [/^табло/, 'wall', (l) => appText(l)('wall')],
+  [/^(инструкци|помощь|справк|обучени)/, 'help', (l) => helpText(l)('title')], [/^(заказ|наряд)/, 'orders', (l) => appText(l)('orders')], [/^табло/, 'wall', (l) => appText(l)('wall')],
   [/^(инструмент|калькулятор|печ[ьи]$|куралдар|эсептегич|меш$)/, 'tools', (l) => toolText(l)('title')],
 ]
 /** Как раздел называется на экране. */

@@ -15,7 +15,7 @@ export function LabGroup<T>({ lang, label, list, row, fold = false, tone = '' }:
   const cut = fold && !all && list.length > SHOWN + 1
   return (
     <section className={`lab-card lab-group ${tone}`.trim()} aria-label={label}>
-      <h2>{label} <span className="hint">{list.length}</span></h2>
+      <h2>{label} <span className="lab-count">{list.length}</span></h2>
       <ul>{(cut ? list.slice(0, SHOWN) : list).map(row)}</ul>
       {cut && <button type="button" className="btn lab-start-btn" onClick={() => setAll(true)}>{listText(lang)('more', { n: list.length - SHOWN })}</button>}
     </section>

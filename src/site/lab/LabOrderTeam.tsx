@@ -46,15 +46,27 @@ function useTask({ task, lang, onChanged }: Pick<TaskProps, 'task' | 'lang' | 'o
   }
 }
 
-/** Задание, отданное руками: отметить за техника, поправить ставку, передать другому, снять. */
+/** Задание, отданное руками. «Готово» — сразу в строке, а поправить ставку, передать другому или снять — под «⋯», как у этапов. */
 export function OwnerTask({ title, ...props }: TaskProps & { title: string }) {
   const { task, lang, techs, rates } = props
   const tr = teamText(lang)
+  const details = stageText(lang)('details', { name: title })
   const { editing, setEditing, busy, error, status, save, remove } = useTask(props)
+  const [more, setMore] = useState(false)
+  const done = task.status === 'DONE'
+  const acts = !editing && !task.proposed && !task.paidAt
   const take = () => void (task.proposed ? remove(tr('rejectAsk', { name: task.operation ?? '' }), tr('reject')) : remove(tr('takeAsk', { name: task.techName ?? '' }), tr('take')))
   return (
     <li className="lab-task">
-      <TaskText task={task} lang={lang} title={title} />
+      <div className="lab-task-row">
+        <div className="lab-task-text"><TaskText task={task} lang={lang} title={title} /></div>
+        {acts && (
+          <div className="lab-task-side">
+            {!done && <button type="button" className="btn small" disabled={busy} onClick={() => status('DONE')}><LabIcon name="check" size={17} />{tr('markDone')}</button>}
+            <button type="button" className="lab-iconbtn" aria-expanded={more} aria-label={details} title={details} onClick={() => setMore(!more)}><LabIcon name="more" /></button>
+          </div>
+        )}
+      </div>
       {editing ? <LabTaskForm lang={lang} techs={suited(techs, task)} rates={rates} units={task.units} was={task} busy={busy} onCancel={() => setEditing(false)} onSave={save} /> : task.proposed ? (
         <>
           <span className="hint">{tr('proposedBy')}</span>
@@ -63,11 +75,9 @@ export function OwnerTask({ title, ...props }: TaskProps & { title: string }) {
             <button type="button" className="btn" disabled={busy} onClick={take}>{tr('reject')}</button>
           </div>
         </>
-      ) : !task.paidAt && (
+      ) : acts && more && (
         <div className="lab-task-actions">
-          {task.status === 'DONE'
-            ? <button type="button" className="btn" disabled={busy} onClick={() => status('IN_WORK')}>{tr('reopen')}</button>
-            : <button type="button" className="btn" disabled={busy} onClick={() => status('DONE')}><LabIcon name="check" size={17} />{tr('markDone')}</button>}
+          {done && <button type="button" className="btn" disabled={busy} onClick={() => status('IN_WORK')}>{tr('reopen')}</button>}
           <button type="button" className="btn" disabled={busy} onClick={() => setEditing(true)}>{tr('edit')}</button>
           <button type="button" className="btn" disabled={busy} onClick={take}>{tr('take')}</button>
         </div>
@@ -89,22 +99,23 @@ function StepTask({ n, ...props }: TaskProps & { n: number }) {
   const fitting = t.kind === 'FITTING'
   const name = t.operation ?? t.work
   const time = taskTime(lang, t)
+  const step = !editing && !done && !t.waiting && !t.paidAt
   return (
     <li className={`lab-path-step is-${done ? 'done' : t.waiting ? 'wait' : 'now'}`}>
       <span className="lab-step-dot" role="img" aria-label={done ? tr('DONE') : String(n)}>{done ? <LabIcon name="check" size={16} /> : n}</span>
       <div className="lab-path-body">
-        <div className="lab-path-head">
+        <div className={step ? 'lab-path-head has-do' : 'lab-path-head'}>
           <span className="lab-stage-text"><strong>{name}</strong><small>{fitting ? st('atClinic') : <>{t.techName ?? st('free')}{t.amountSom != null ? <> · <span>{somText(t.amountSom)}</span></> : money && <> · <span>{tr('noSum')}</span></>}</>}
             {time && <> · <span>{time}</span></>}</small></span>
           {!t.waiting && !fitting && !done && <TaskBadge task={t} lang={lang} />}
+          {step && <button type="button" className="btn small lab-path-do" disabled={busy} onClick={() => status('DONE')}><LabIcon name="check" size={17} />{fitting ? st('fitted') : tr('markDone')}</button>}
           {!t.paidAt && <button type="button" className="lab-iconbtn" aria-expanded={more} aria-label={st('details', { name })} title={st('details', { name })} onClick={() => setMore(!more)}><LabIcon name="more" /></button>}
         </div>
-        {editing ? <LabTaskForm lang={lang} techs={suited(techs, t)} rates={rates} units={t.units} was={t} busy={busy} onCancel={() => setEditing(false)} onSave={save} /> : (more || (!done && !t.waiting)) && !t.paidAt && (
+        {editing ? <LabTaskForm lang={lang} techs={suited(techs, t)} rates={rates} units={t.units} was={t} busy={busy} onCancel={() => setEditing(false)} onSave={save} /> : more && !t.paidAt && (
           <div className="lab-task-actions">
-            {!done && !t.waiting && <button type="button" className="btn small" disabled={busy} onClick={() => status('DONE')}><LabIcon name="check" size={17} />{fitting ? st('fitted') : tr('markDone')}</button>}
-            {more && done && <button type="button" className="btn small" disabled={busy} onClick={() => status('IN_WORK')}>{tr('reopen')}</button>}
-            {more && !done && !fitting && <button type="button" className="btn small" disabled={busy} onClick={() => setEditing(true)}>{tr('edit')}</button>}
-            {more && !done && <button type="button" className="btn small" disabled={busy} onClick={() => void remove(st('dropAsk', { name }), st('drop'))}>{st('drop')}</button>}
+            {done && <button type="button" className="btn small" disabled={busy} onClick={() => status('IN_WORK')}>{tr('reopen')}</button>}
+            {!done && !fitting && <button type="button" className="btn small" disabled={busy} onClick={() => setEditing(true)}>{tr('edit')}</button>}
+            {!done && <button type="button" className="btn small" disabled={busy} onClick={() => void remove(st('dropAsk', { name }), st('drop'))}>{st('drop')}</button>}
           </div>
         )}
         {error && <p className="error" role="alert">{error}</p>}

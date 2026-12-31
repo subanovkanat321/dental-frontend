@@ -34,6 +34,8 @@
 /*
  * Основной шрифт — Golos Text: кириллицу и латиницу подключают main.tsx и site/mount.tsx, а кыргызских Ң Ө Ү в тех файлах
  * нет — без этих строк браузер брал их из чужого шрифта, жирнее соседних букв. Скачиваются, только когда такая буква есть на экране.
+ * Веса 700 здесь нет нарочно: сайт (site/mount.tsx) его не грузит, жирное рисует 600. Одна кыргызская строка с 700 забрала бы этот
+ * вес себе, и все обычные буквы жирного текста стали бы чужими. Программе 700 подключает main.tsx.
  */
 @font-face { font-family: 'Golos Text'; font-style: normal; font-display: swap; font-weight: 400;
   src: url('@fontsource/golos-text/files/golos-text-cyrillic-ext-400-normal.woff2') format('woff2');
@@ -43,7 +45,4 @@
   unicode-range: U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F; }
 @font-face { font-family: 'Golos Text'; font-style: normal; font-display: swap; font-weight: 600;
   src: url('@fontsource/golos-text/files/golos-text-cyrillic-ext-600-normal.woff2') format('woff2');
-  unicode-range: U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F; }
-@font-face { font-family: 'Golos Text'; font-style: normal; font-display: swap; font-weight: 700;
-  src: url('@fontsource/golos-text/files/golos-text-cyrillic-ext-700-normal.woff2') format('woff2');
   unicode-range: U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F; }

@@ -2,7 +2,7 @@ import type { LinkLang } from '../linkPage'
 import type { Rights } from './labContext'
 import type { LabIconName } from './LabIcon'
 
-/** Один список советов: по одному в день — на «Сегодня», все сразу — в «Помощи». need — у кого нет права, тот совета не видит. */
+/** «Совет дня» на «Сегодня»: по одному в день. need — у кого нет права, тот совета не видит. */
 type Tip = { id: string; href: string; icon: LabIconName; need?: 'money' | 'setup'; ru: [title: string, text: string]; ky: [title: string, text: string] }
 
 const TIPS: readonly Tip[] = [

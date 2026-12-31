@@ -17438,6 +17438,7 @@ export interface components {
             dueSince?: string;
             /** Format: date-time */
             remindedAt?: string;
+            doctors: string[];
         };
         LabClientViewsTishClinic: {
             code: string;
@@ -22155,6 +22156,7 @@ export interface components {
             dueAt?: string;
             note?: string;
             works: components["schemas"]["LabClientViewsWork"][];
+            doctor?: string;
         };
         LabTeamViewsTaskStatus: {
             status?: string;
@@ -22328,6 +22330,7 @@ export interface components {
             unread: number;
             cost?: components["schemas"]["LabMoneyViewsCost"];
             priceChanges?: components["schemas"]["LabMoneyViewsPriceChange"][];
+            doctor?: string;
         };
         LabMoneyViewsCost: {
             /** Format: int64 */
@@ -22384,6 +22387,7 @@ export interface components {
             works?: components["schemas"]["LabClientViewsWorkDraft"][];
             clinicCode?: string;
             priceReason?: string;
+            doctor?: string;
         };
         LabClientViewsWorkDraft: {
             /** Format: int32 */
@@ -26478,6 +26482,7 @@ export interface components {
             works: components["schemas"]["LabClientViewsWork"][];
             /** Format: int32 */
             unread: number;
+            doctor?: string;
         };
         LabClientViewsClientPage: {
             clientName: string;

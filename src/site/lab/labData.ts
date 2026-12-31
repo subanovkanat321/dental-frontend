@@ -60,7 +60,7 @@ export function allWorks(cabinet: Cabinet, own: Own): Work[] {
   const names = new Map(own.clients.map((c) => [c.id, c.name]))
   const mine = own.orders.filter((o) => names.has(o.clientId)).map((o): Work => ({
     key: `own-${o.id}`, number: o.number, clinicKey: `own-${o.clientId}`, clinic: names.get(o.clientId)!, clinicHref: ownClinicHref(o.clientId), href: ownOrderHref(o.id),
-    work: workLine(o), brief: workBrief(o), dueOn: o.dueOn, dueAt: o.dueAt, stage: o.status, rework: o.rework, makers: o.makers, steps: o.steps, priceSom: o.priceSom, unread: o.unread, own: o,
+    work: workLine(o), brief: workBrief(o), doctor: o.doctor, dueOn: o.dueOn, dueAt: o.dueAt, stage: o.status, rework: o.rework, makers: o.makers, steps: o.steps, priceSom: o.priceSom, unread: o.unread, own: o,
   }))
   const tish = cabinet.clinics.flatMap(({ labId, board }) => board.orders.map((o): Work => ({
     brief: [o.work, o.shade].filter(Boolean).join(' · '),

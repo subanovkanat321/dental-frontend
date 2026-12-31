@@ -1,84 +1,60 @@
-import { useEffect, useState } from 'react'
+import type { ReactNode } from 'react'
 
 import { enterAsPatient } from '../../lib/door'
 import { telegram } from '../../lib/telegram'
-import { whatsappUrl } from '../../lib/texts'
 import { formatPhone } from '../../lib/time'
 import { LangSwitch } from '../LangSwitch'
 import type { LinkLang } from '../linkPage'
-import { getJson, sendSite, type Links } from '../web'
+import { sendSite } from '../web'
 import { useLab } from './labContext'
 import { LabIcon } from './LabIcon'
 import { LabInstallCard } from './LabInstall'
+import { initials } from './labName'
 import { teamText } from './labTeamTexts'
-import { LabCard, LabPage } from './LabUi'
+import { LabPage } from './LabUi'
 
-/** «Настройки» — только то, что лаборатория решает сама: подпись, уведомления, язык и выход. install — пришли за шагами установки: они первыми. */
-export function LabSettings({ install, onLogout, onLang }: { install: boolean; onLogout: () => void; onLang: (lang: LinkLang) => void }) {
+/**
+ * «Я» (владелец, 2026-12-31: «почему нет вкладки «Я», где профиль и т. д.»): кто вошёл и «Выйти», ниже строками — уведомления, язык,
+ * вход пациентом. Название лаборатории правят в «О лаборатории → Сайт». install — пришли за шагами установки: они первыми.
+ */
+export function LabSettings({ name, install, onLogout, onLang }: { name: string; install: boolean; onLogout: () => void; onLang: (lang: LinkLang) => void }) {
   const { lang, tr, data, lab, busy, act, can } = useLab()
-  const { cabinet, own } = data
-  const [support, setSupport] = useState<string | null>(null)
-  useEffect(() => { void getJson<Links>('/web/links').then((r) => setSupport(r.data?.supportWhatsapp ?? null)) }, [])
+  const { cabinet } = data
+  const team = teamText(lang)
+  const role = !lab ? team('TECHNICIAN') : can.owner ? tr('owner') : team(cabinet.role as 'ADMIN' | 'MANAGER')
+  const setup = !cabinet.support && <LabInstallCard />
   return (
     <LabPage title={tr('settings')}>
-      <div className="lab-cols is-even">
-        <div className="lab-col">
-          {install && !cabinet.support && <LabInstallCard />}
-          {lab && can.setup && <LabCard title={tr('profile')}><LabName key={own.labName ?? ''} name={own.labName ?? ''} /></LabCard>}
-          <LabCard title={tr('news')} hint={tr(lab ? 'newsLab' : 'newsTech')}>
-            <div className="lab-setrow">
-              <span className={cabinet.notified ? 'lab-stage is-DONE' : 'lab-stage is-SHIPPED'}>{tr(cabinet.notified ? 'on' : 'off')}</span>
-              {/* Команда Tish в чужом кабинете: сообщения идут в Telegram самой лаборатории — включает их только она */}
-              {!cabinet.support && <button type="button" className={cabinet.notified ? 'btn' : 'btn primary'} disabled={busy} onClick={() => void act(() => sendSite(cabinet.notified ? 'DELETE' : 'POST', '/web/l/notify'))}>{tr(cabinet.notified ? 'turnOff' : 'turnOn')}</button>}
-            </div>
-          </LabCard>
+      {install && setup}
+      <section className="lab-card lab-me" aria-label={tr('account')}>
+        <span className="lab-avatar" aria-hidden="true">{initials(name)}</span>
+        <div className="lab-profile-text">
+          <h2>{name}</h2>
+          <p><span>{role}</span> · <span className="num">{formatPhone(cabinet.labPhone)}</span></p>
+          {lab && can.owner && <p className="hint small">{tr('accountHint')}</p>}
         </div>
-        <div className="lab-col">
-          <LabCard title={tr('account')} hint={lab ? can.owner ? tr('accountHint') : teamText(lang)(cabinet.role as 'ADMIN' | 'MANAGER') : undefined}>
-            <div className="lab-setrow">
-              <strong className="num">{formatPhone(cabinet.labPhone)}</strong>
-              <button type="button" className="btn" onClick={onLogout}><LabIcon name={cabinet.support ? 'back' : 'out'} size={18} />{tr(cabinet.support ? 'asTeamBack' : 'logout')}</button>
-            </div>
-          </LabCard>
-          {telegram() && !cabinet.support && (
-            <LabCard title={tr('doorTitle')} hint={tr('doorHint')}>
-              <button type="button" className="btn lab-start-btn" onClick={enterAsPatient}><LabIcon name="team" size={18} />{tr('doorPatient')}</button>
-            </LabCard>
-          )}
-          {!install && !cabinet.support && <LabInstallCard />}
-          <LabCard title={tr('language')}><LangSwitch lang={lang} onChange={(l) => onLang(l as LinkLang)} /></LabCard>
-          {support && (
-            <LabCard title={tr('support')} hint={tr('supportHint')}>
-              <a className="btn lab-start-btn" href={whatsappUrl(support, tr('supportText'))} target="_blank" rel="noopener noreferrer"><LabIcon name="whatsapp" size={18} />{tr('supportWrite')}</a>
-            </LabCard>
-          )}
-          {!lab && <LabCard title={tr('ownWork')} hint={tr('ownWorkHint')}><a className="btn lab-start-btn" href="#/orders/new"><LabIcon name="plus" size={18} />{tr('add')}</a></LabCard>}
+        <div className="lab-duebar-btns">
+          {lab && can.setup && <a className="btn" href="#/page"><LabIcon name="edit" size={18} />{tr('edit')}</a>}
+          <button type="button" className="btn" onClick={onLogout}><LabIcon name={cabinet.support ? 'back' : 'out'} size={18} />{tr(cabinet.support ? 'asTeamBack' : 'logout')}</button>
         </div>
-      </div>
+      </section>
+      <ul className="lab-card lab-setlist">
+        <Row title={tr('news')} hint={tr(lab ? 'newsLab' : 'newsTech')}>
+          <span className={cabinet.notified ? 'lab-stage is-DONE' : 'lab-stage is-SHIPPED'}>{tr(cabinet.notified ? 'on' : 'off')}</span>
+          {/* Команда Tish в чужом кабинете: сообщения идут в Telegram самой лаборатории — включает их только она */}
+          {!cabinet.support && <button type="button" className={cabinet.notified ? 'btn' : 'btn primary'} disabled={busy} onClick={() => void act(() => sendSite(cabinet.notified ? 'DELETE' : 'POST', '/web/l/notify'))}>{tr(cabinet.notified ? 'turnOff' : 'turnOn')}</button>}
+        </Row>
+        <Row title={tr('language')}><LangSwitch lang={lang} onChange={(l) => onLang(l as LinkLang)} /></Row>
+        {telegram() && !cabinet.support && <Row title={tr('doorTitle')} hint={tr('doorHint')}><button type="button" className="btn" onClick={enterAsPatient}><LabIcon name="team" size={18} />{tr('doorPatient')}</button></Row>}
+        {!lab && <Row title={tr('ownWork')} hint={tr('ownWorkHint')}><a className="btn" href="#/orders/new"><LabIcon name="plus" size={18} />{tr('add')}</a></Row>}
+      </ul>
+      {!install && setup}
       <p className="hint small">{tr('privacy')}</p>
     </LabPage>
   )
 }
 
-function LabName({ name: was }: { name: string }) {
-  const { tr, busy, act } = useLab()
-  const [name, setName] = useState<string | null>(null)
-  if (name == null) {
-    return (
-      <>
-        <div className="lab-setrow"><strong>{was || tr('noName')}</strong><button type="button" className="btn" onClick={() => setName(was)}><LabIcon name="edit" size={18} />{tr('edit')}</button></div>
-        <p className="hint small">{tr('labNameHint')}</p>
-      </>
-    )
-  }
-  return (
-    <form className="lab-task-form" onSubmit={(e) => { e.preventDefault(); void act(() => sendSite('POST', '/web/l/own/name', { name: name.trim() })).then((ok) => { if (ok) setName(null) }) }}>
-      <label className="field"><span>{tr('labName')}</span><input value={name} maxLength={80} autoComplete="organization" onChange={(e) => setName(e.target.value)} /></label>
-      <p className="hint small">{tr('labNameHint')}</p>
-      <div className="lab-task-actions">
-        <button type="submit" className="btn primary" disabled={busy || !name.trim()}>{tr('save')}</button>
-        <button type="button" className="btn" onClick={() => setName(null)}>{tr('cancel')}</button>
-      </div>
-    </form>
-  )
+/** Настройка строкой: что это — слева, переключить — справа; на телефоне кнопка под словами. */
+function Row({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+  return <li><span><strong>{title}</strong>{hint && <small className="hint">{hint}</small>}</span><div>{children}</div></li>
 }

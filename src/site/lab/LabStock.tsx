@@ -13,7 +13,7 @@ import { ownOrderHref, tishOrderHref } from './labRoute'
 import { LabStockSale } from './LabStockSale'
 import { digits, type StockDraft, type StockKind as Kind } from './labStockDraft'
 import { byNeed, isLow, stockText, type Stock, type StockItem, type StockMove } from './labStockTexts'
-import { LabCard, LabEmpty, LabPage } from './LabUi'
+import { LabCard, LabEmpty, LabFold, LabPage } from './LabUi'
 
 const KINDS: { kind: Kind; icon: LabIconName }[] = [{ kind: 'IN', icon: 'plus' }, { kind: 'OUT', icon: 'up' }, { kind: 'COUNT', icon: 'refresh' }]
 const MOVES_SHOWN = 8
@@ -42,9 +42,9 @@ export function LabStock({ selling, draft }: { selling: boolean; draft?: StockDr
   const shown = byNeed(stock.items).filter((i) => !query.trim() || matches(query, i.name))
   return (
     <LabPage title={t('title')} actions={stock.items.length > 0 && <>{open !== 'new' && add}<button type="button" className="btn primary" onClick={() => go('#/stock?sell=1')}><LabIcon name="receipt" size={18} />{t('sellBtn')}</button></>}>
-      {open === 'new' && <LabCard title={t('addTitle')} className="lab-narrow"><ItemForm onDone={() => setOpen(null)} /></LabCard>}
+      {open === 'new' && <LabCard title={t('addTitle')}><ItemForm onDone={() => setOpen(null)} /></LabCard>}
       {stock.items.length === 0 ? open !== 'new' && <LabEmpty icon="box" title={t('empty')} hint={t('emptyHint')}>{add}</LabEmpty> : (
-        <div className="lab-cols is-even">
+        <>
           <LabCard title={t('items')} count={stock.items.length}>
             {stock.items.length >= SEARCH_FROM && <LabSearch lang={lang} value={query} onChange={setQuery} label={t('find')} />}
             {shown.length === 0 && <p className="hint">{t('nothing')}</p>}
@@ -53,7 +53,7 @@ export function LabStock({ selling, draft }: { selling: boolean; draft?: StockDr
             </ul>
           </LabCard>
           <Moves moves={stock.moves} onUndo={(m) => act(() => sendSite('DELETE', `/web/l/stock/moves/${m.id}`))} />
-        </div>
+        </>
       )}
     </LabPage>
   )
@@ -99,10 +99,12 @@ function MoveForm({ item, kind, said, onDone, onCancel }: { item: StockItem; kin
   }
   return (
     <form className="lab-task-form" noValidate onSubmit={(e) => { e.preventDefault(); void save() }}>
-      <label className="field"><span>{t(kind === 'COUNT' ? 'real' : 'qty')}, {item.unit}</span><input autoFocus inputMode="numeric" autoComplete="off" value={qty} onChange={(e) => setQty(digits(e.target.value))} /></label>
-      {kind === 'IN' && can.money && <label className="field"><span>{t('paid')}</span><SomInput value={som} onChange={setSom} /><small className="hint">{t('paidHint')}</small></label>}
-      {kind === 'IN' && <label className="field"><span>{t('lotLabel')}</span><input value={lot} maxLength={40} autoComplete="off" placeholder={t('lotPh')} onChange={(e) => setLot(e.target.value)} /></label>}
-      <label className="field"><span>{t('note')}</span><input value={note} maxLength={100} placeholder={t('notePh')} onChange={(e) => setNote(e.target.value)} /></label>
+      <div className="lab-fields">
+        <label className="field"><span>{t(kind === 'COUNT' ? 'real' : 'qty')}, {item.unit}</span><input autoFocus inputMode="numeric" autoComplete="off" value={qty} onChange={(e) => setQty(digits(e.target.value))} /></label>
+        {kind === 'IN' && can.money && <label className="field"><span>{t('paid')}</span><SomInput value={som} onChange={setSom} /><small className="hint">{t('paidHint')}</small></label>}
+        {kind === 'IN' && <label className="field"><span>{t('lotLabel')}</span><input value={lot} maxLength={40} autoComplete="off" placeholder={t('lotPh')} onChange={(e) => setLot(e.target.value)} /></label>}
+        <label className="field"><span>{t('note')}</span><input value={note} maxLength={100} placeholder={t('notePh')} onChange={(e) => setNote(e.target.value)} /></label>
+      </div>
       <div className="lab-task-actions">
         <button type="submit" className="btn primary" disabled={busy || qty === '' || (kind !== 'COUNT' && !Number(qty))}>{t(kind)}</button>
         <button type="button" className="btn" onClick={onCancel}>{t('cancel')}</button>
@@ -125,13 +127,15 @@ function ItemForm({ was, onDone }: { was?: StockItem; onDone: () => void }) {
   }
   return (
     <form className="lab-task-form" noValidate onSubmit={(e) => { e.preventDefault(); void save() }}>
-      <label className="field"><span>{t('name')}</span><input autoFocus value={name} maxLength={80} placeholder={t('namePh')} onChange={(e) => setName(e.target.value)} /></label>
-      <div className="lab-stock-pair">
-        {!was && <label className="field"><span>{t('have')}</span><input inputMode="numeric" autoComplete="off" value={qty} placeholder="0" onChange={(e) => setQty(digits(e.target.value))} /></label>}
-        <label className="field"><span>{t('unit')}</span><input value={unit} maxLength={10} placeholder={t('unitPh')} onChange={(e) => setUnit(e.target.value)} /></label>
+      <div className="lab-fields">
+        <label className="field"><span>{t('name')}</span><input autoFocus value={name} maxLength={80} placeholder={t('namePh')} onChange={(e) => setName(e.target.value)} /></label>
+        <div className="lab-stock-pair">
+          {!was && <label className="field"><span>{t('have')}</span><input inputMode="numeric" autoComplete="off" value={qty} placeholder="0" onChange={(e) => setQty(digits(e.target.value))} /></label>}
+          <label className="field"><span>{t('unit')}</span><input value={unit} maxLength={10} placeholder={t('unitPh')} onChange={(e) => setUnit(e.target.value)} /></label>
+        </div>
+        <label className="field"><span>{t('min')}</span><input inputMode="numeric" autoComplete="off" value={min} placeholder={t('minPh')} onChange={(e) => setMin(digits(e.target.value))} /></label>
+        {can.money && <label className="field"><span>{t('sell')}</span><SomInput value={sell} onChange={setSell} /><small className="hint">{t('sellHint')}</small></label>}
       </div>
-      <label className="field"><span>{t('min')}</span><input inputMode="numeric" autoComplete="off" value={min} placeholder={t('minPh')} onChange={(e) => setMin(digits(e.target.value))} /></label>
-      {can.money && <label className="field"><span>{t('sell')}</span><SomInput value={sell} onChange={setSell} /><small className="hint">{t('sellHint')}</small></label>}
       <div className="lab-task-actions">
         <button type="submit" className="btn primary" disabled={busy || !name.trim()}>{t('save')}</button>
         <button type="button" className="btn" onClick={onDone}>{t('cancel')}</button>
@@ -140,7 +144,7 @@ function ItemForm({ was, onDone }: { was?: StockItem; onDone: () => void }) {
   )
 }
 
-/** Движения: кто что забрал и когда; ошиблись — отменить. Продажу отменяют в её заказе. */
+/** Движения: кто что забрал и когда; ошиблись — отменить. Продажу отменяют в её заказе. Свёрнуты: в заголовке — последнее. */
 function Moves({ moves, onUndo }: { moves: StockMove[]; onUndo: (m: StockMove) => Promise<boolean> }) {
   const { lang, busy, can } = useLab()
   const t = stockText(lang)
@@ -149,8 +153,9 @@ function Moves({ moves, onUndo }: { moves: StockMove[]; onUndo: (m: StockMove) =
     const text = [t('undoAsk', { what: `${t(m.kind === 'COUNT' ? 'counted' : m.kind)}: ${m.itemName}` }), m.kind === 'IN' && m.som != null && t('undoSpent', { som: somText(m.som) })].filter(Boolean).join(' ')
     if (await ask(text, { ok: t('undo'), cancel: t('no'), danger: true })) await onUndo(m)
   }
+  const last = moves[0]
   return (
-    <LabCard title={t('moves')}>
+    <LabFold id="stock-moves" title={t('moves')} brief={last ? `${linkDayText(lang, dateOf(last.at))} · ${last.itemName} ${last.qty > 0 ? '+' : '−'}${Math.abs(last.qty)}` : t('noMoves')}>
       {moves.length === 0 ? <p className="hint">{t('noMoves')}</p> : (
         <ul className="lab-lines">
           {(all ? moves : moves.slice(0, MOVES_SHOWN)).map((m) => {
@@ -168,6 +173,6 @@ function Moves({ moves, onUndo }: { moves: StockMove[]; onUndo: (m: StockMove) =
         </ul>
       )}
       {!all && moves.length > MOVES_SHOWN && <button type="button" className="lab-more" onClick={() => setAll(true)}>{t('more', { n: moves.length - MOVES_SHOWN })}</button>}
-    </LabCard>
+    </LabFold>
   )
 }

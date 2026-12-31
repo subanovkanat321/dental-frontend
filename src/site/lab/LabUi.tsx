@@ -1,5 +1,6 @@
 import { useContext, useEffect, useId, type ReactNode } from 'react'
 
+import { useFullView } from '../../lib/fullView'
 import { LabBellLink } from './LabBell'
 import { LabContext, useLab } from './labContext'
 import { LabIcon, type LabIconName } from './LabIcon'
@@ -25,17 +26,37 @@ export function LabPage({ title, tab = `${title} — Tish`, sub, back, tabs, act
   )
 }
 
-/** Карточка с заголовком; more — ссылка «Все …» справа. */
-export function LabCard({ title, count, hint, more, className, children }: { title: string; count?: number; hint?: string; more?: { href: string; label: string }; className?: string; children: ReactNode }) {
+/** Карточка с заголовком; справа — ссылка «Все …» (more) или своя кнопка (action). */
+export function LabCard({ title, count, hint, more, action, className, children }: { title: string; count?: number; hint?: string; more?: { href: string; label: string }; action?: ReactNode; className?: string; children: ReactNode }) {
   const id = useId()
   return (
     <section className={className ? `lab-card ${className}` : 'lab-card'} aria-labelledby={id}>
       <div className="lab-card-top">
         <h2 id={id}>{title}{count != null && <span className="lab-count">{count}</span>}</h2>
         {more && <a className="lab-more" href={more.href}>{more.label}<LabIcon name="next" size={16} /></a>}
+        {action}
       </div>
       {hint && <p className="hint small">{hint}</p>}
       {children}
+    </section>
+  )
+}
+
+/**
+ * Второстепенное — свёрнутой карточкой (владелец, 2026-12-31: «просто сверху вниз, как ленту; слишком длинная получается —
+ * добавь скрывашки»): заголовок и итог (brief) видны всегда. Раскрыли или свернули — помним на этом устройстве, по id.
+ */
+export function LabFold({ id, title, count, brief, open = false, className, children }: { id: string; title: string; count?: number; brief?: ReactNode; open?: boolean; className?: string; children: ReactNode }) {
+  const [shown, toggle] = useFullView(`lab.${id}`, () => open)
+  const body = useId()
+  return (
+    <section className={className ? `lab-card lab-foldcard ${className}` : 'lab-card lab-foldcard'} aria-label={title}>
+      <h2>
+        <button type="button" className="lab-foldcard-head" aria-expanded={shown} aria-controls={shown ? body : undefined} onClick={toggle}>
+          <span>{title}</span>{count != null && <span className="lab-count">{count}</span>}{!shown && brief && <span className="lab-foldcard-brief">{brief}</span>}<LabIcon name="next" size={18} />
+        </button>
+      </h2>
+      {shown && <div id={body} className="lab-foldcard-body">{children}</div>}
     </section>
   )
 }
