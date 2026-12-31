@@ -51,7 +51,7 @@ export function LabPhotos({ photos, onChange }: { photos: MyPage['photos']; onCh
   }
   const remove = (id: number) => void ask(t('removePhotoAsk'), { ok: t('removeOk'), cancel: t('cancel') }).then((yes) => yes && send('DELETE', `${PATH}/${id}`))
   return (
-    <LabCard title={t('photos')} count={photos.length || undefined} hint={t('photosHint', { max: MAX })}>
+    <LabCard title={t('photos')} count={photos.length || undefined} hint={t(photos.length > 0 ? 'photosHint' : 'photosNone', { max: MAX })}>
       <ol className="lab-photos">
         {photos.map((p, i) => (
           <li key={p.id}>

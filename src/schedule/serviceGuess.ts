@@ -113,3 +113,13 @@ export function guessServices({ lines, teeth, services, popular, steps, last }: 
   }
   return out.slice(0, MAX)
 }
+
+/**
+ * Почему подсказка появилась и что сделает кнопка. Раньше было «Альтрон: похоже, вы сделали» — владелец (31.12.2026):
+ * «что значит „Альтрон, вы сделали“?».
+ */
+export function whyGuessed(guesses: readonly ServiceGuess[]): string {
+  if (guesses.some((g) => g.from === 'last')) return 'Услуга не выбрана. В прошлый раз была эта — нажмите, чтобы вписать:'
+  const teeth = [...new Set(guesses.flatMap((g) => g.teeth))].sort((a, b) => a - b)
+  return `${teeth.length > 1 ? 'Зубы' : 'Зуб'} ${teeth.join(', ')} ${teeth.length > 1 ? 'отмечены' : 'отмечен'}, а услуга не выбрана. Нажмите нужную, чтобы вписать:`
+}

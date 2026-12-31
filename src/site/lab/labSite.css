@@ -16,11 +16,8 @@
   .lab-site .cs-dur { grid-area: 2 / 1; justify-self: start; }
   .lab-site .cs-price { grid-area: 1 / 2 / span 2; }
 }
-/* Фото нет — в первом экране цены лаборатории, а цен нет — наша модель (tools/lab-model): это рисунок, а не чужая работа */
-.ls-hero-prices { display: block; aspect-ratio: auto; padding: 14px; }
-.lab-site .ls-hero-prices .site-services li, .lab-site .cs-service-groups .site-services li { padding: 0; border: 0 !important; }
-.ls-hero-prices .site-list { width: 100%; max-width: none; }
-.ls-hero-prices .cs-svc { padding: 14px; font-size: 1.05rem; }
+.lab-site .cs-service-groups .site-services li { padding: 0; border: 0 !important; }
+/* Фото нет — в первом экране наша модель (tools/lab-model): это рисунок, а не чужая работа */
 .ls-hero-model { aspect-ratio: auto; overflow: visible; }
 .ls-hero-model img { width: min(100%, 720px); height: auto; object-fit: contain; filter: drop-shadow(0 26px 30px rgb(20 60 58 / .2)); }
 .ls-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }

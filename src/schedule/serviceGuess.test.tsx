@@ -6,7 +6,7 @@ import type { Schemas } from '../api/client'
 import { appointment, me, renderApp } from '../test/fixtures'
 import { server } from '../test/server'
 import { dayGaps, gapsText, nextGap } from './dayWrap'
-import { canalRange, guessServices } from './serviceGuess'
+import { canalRange, guessServices, whyGuessed } from './serviceGuess'
 
 type Service = Schemas['ServiceTypeView']
 
@@ -58,6 +58,13 @@ test('зуб уже в услуге или услуга без зуба — не
   expect(guess([], { last: { serviceName: 'Лечение кариеса' } })).toEqual([])
 })
 
+test('подсказка объясняет себя: какие зубы, чего не хватает и что сделает кнопка', () => {
+  expect(whyGuessed(guess([{ number: 36, state: 'FILLING' }]))).toBe('Зуб 36 отмечен, а услуга не выбрана. Нажмите нужную, чтобы вписать:')
+  expect(whyGuessed(guess([{ number: 24, state: 'FILLING' }, { number: 23, state: 'FILLING' }, { number: 46, state: 'MISSING' }])))
+    .toBe('Зубы 23, 24, 46 отмечены, а услуга не выбрана. Нажмите нужную, чтобы вписать:')
+  expect(whyGuessed(guess([], { last: { serviceName: 'Активация брекетов' } }))).toBe('Услуга не выбрана. В прошлый раз была эта — нажмите, чтобы вписать:')
+})
+
 test('карточка приёма: одно нажатие вписывает услугу с зубом', async () => {
   let visit: Schemas['AppointmentView'] = appointment(10, 1, '09:30', 'Бакыт М.', { status: 'DONE' })
   let sent: unknown = null
@@ -78,6 +85,7 @@ test('карточка приёма: одно нажатие вписывает 
   await userEvent.click((await screen.findAllByRole('button', { name: /Бакыт М\./ }))[0]!)
   const panel = screen.getByRole('complementary', { name: 'Карточка приёма' })
   const hint = await within(panel).findByRole('group', { name: 'Альтрон подсказывает услугу' })
+  expect(hint).toHaveTextContent('Зуб 36 отмечен, а услуга не выбрана')
   const button = within(hint).getByRole('button', { name: 'Вписать: Лечение кариеса, зуб 36' })
   expect(button).toHaveTextContent(/36 · 3.500 сом/)
   await userEvent.click(button)

@@ -40,7 +40,7 @@ export function XrayJournal({ onOpen }: { onOpen: (patientId: number) => void })
       {journal.isPending ? <Loading />
         : journal.error ? <p className="error" role="alert">{journal.error.message}</p>
           : rows.length === 0 ? (
-            <EmptyState title="За этот период снимков в журнале нет">Записать снимок: медкарта пациента → «Снимки и фото» → «Записать в журнал».</EmptyState>
+            <EmptyState title="За этот период снимков в журнале нет">Загрузите рентген в медкарту или отметьте снимок в услугах приёма — запись появится сама.</EmptyState>
           ) : (
             <>
               <p className="hint">{shots} {plural(shots, 'снимок', 'снимка', 'снимков')} · {patients} {plural(patients, 'пациент', 'пациента', 'пациентов')}</p>

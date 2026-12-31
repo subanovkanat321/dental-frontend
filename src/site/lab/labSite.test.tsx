@@ -1,3 +1,6 @@
+/// <reference types="node" />
+import { existsSync } from 'node:fs'
+
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
@@ -6,6 +9,7 @@ import { labInvite } from '../../lib/labInvite'
 import type { LabSiteData } from '../../lib/labSite'
 import { plain } from '../../test/lab'
 import { server } from '../../test/server'
+import { labExamples } from './labExamples'
 import { LabSite } from './LabSite'
 
 /** Открытая страница лаборатории /lab/<код>: её видят клиники и поисковики. Лаборатория вымышлена. */
@@ -60,18 +64,32 @@ test('«Добавить к себе» и «Подключить клинику�
   expect(screen.getByRole('link', { name: 'Подключить клинику' }).getAttribute('href')).toContain('from=lab')
 })
 
-test('Фото нет, но цены есть — первый экран показывает только работы с ценой', async () => {
+test('Своих фото нет — примеры работ из прайса, и названы они примерами; картинки лежат на диске', async () => {
   const price = (name: string, priceSom?: number) => ({ name, days: 3, per: 'UNIT' as const, priceSom })
-  open({ code: 'dent-art', name: 'Дент-Арт Проба', phone: '996700000971', photos: [], prices: [price('Винир'), price('Коронка', 4000), price('Вкладка', 2500), price('Каппа', 1500)] })
-  await screen.findByRole('heading', { level: 1, name: 'Дент-Арт Проба' })
-  expect([...document.querySelectorAll('.cs-hero .cs-svc-name')].map((x) => x.textContent)).toEqual(['Коронка', 'Вкладка', 'Каппа'])
+  const user = open({ code: 'dent-art', name: 'Дент-Арт Проба', phone: '996700000971', photos: [], prices: [price('Винир'), price('Коронка E-max', 4000), price('Вкладка', 2500), price('Каппа', 1500)] })
+  const works = within(await screen.findByRole('region', { name: 'Примеры работ' }))
+  expect(works.getByText('Это 3D-модели, а не фотографии.')).toBeInTheDocument()
+  // Протезов и имплантов в прайсе нет — не показываем
+  expect(works.getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Коронка — открыть', 'Виниры — открыть', 'Капа — открыть'])
+  expect(screen.getByRole('link', { name: 'Примеры работ' })).toHaveAttribute('href', '#foto')
+  expect(document.querySelector('.cs-hero-photo img')).toHaveAttribute('src', '/about/lab-model.webp')
+  await user.click(works.getByRole('button', { name: 'Виниры — открыть' }))
+  expect(await screen.findByRole('dialog')).toHaveTextContent('Виниры')
+  // Прайса ещё нет — все примеры; у каждого есть картинка
+  const all = labExamples([], 'ky')
+  expect(all).toHaveLength(8)
+  for (const { url } of all) expect(existsSync(`public${url}`), url).toBe(true)
+  // Готовый прайс новой лаборатории — тоже все; одна–две работы — раздела нет
+  const starter = ['Коронка металлокерамическая', 'Винир', 'Мостовидный протез (за единицу)', 'Коронка на импланте', 'Съёмный протез полный', 'Бюгельный протез', 'Капа']
+  expect(labExamples(starter.map((name) => ({ name, per: 'UNIT' })), 'ru')).toHaveLength(8)
+  expect(labExamples([{ name: 'Коронка на импланте', per: 'UNIT' }, { name: 'Капа', per: 'WORK' }], 'ru')).toEqual([])
 })
 
 test('Мало данных: ни пустых разделов, ни чужих фото; о себе — только известное; по-кыргызски', async () => {
   open({ code: 'dent-art', name: 'Дент-Арт Проба', phone: '996700000971', prices: [{ name: 'Коронка', days: 1, per: 'UNIT' }], photos: [] }, '?lang=ky')
   expect(await screen.findByRole('heading', { level: 1, name: 'Дент-Арт Проба' })).toBeInTheDocument()
-  expect(screen.queryByRole('region', { name: 'Жумуштардын сүрөттөрү' })).toBeNull()
-  // Ни фото, ни цен — в первом экране наша модель, а не столбик «по договорённости»; подписи у рисунка нет: это не работа лаборатории
+  expect(screen.queryByRole('region', { name: /Жумуштардын (сүрөттөрү|үлгүлөрү)/ })).toBeNull()
+  // Фото нет — в первом экране наша модель; подписи у рисунка нет: это не работа лаборатории
   expect(document.querySelector('.cs-hero .cs-svc-name')).toBeNull()
   expect(document.querySelector('.cs-hero-photo img')).toHaveAttribute('src', '/about/lab-model.webp')
   expect(document.querySelector('.cs-hero-photo img')).toHaveAttribute('alt', '')

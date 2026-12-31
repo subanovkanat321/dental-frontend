@@ -204,6 +204,26 @@ describe('<Atlas />', () => {
     expect(api.dispose).toHaveBeenCalled()
   })
 
+  it('тот же зуб второй раз — выбор снят; «Двигать» включает и выключает перетаскивание', async () => {
+    render(<Atlas initialTooth={46} />)
+    await waitForSlow(() => expect(engine.api).not.toBeNull())
+    const api = engine.api!
+    expect(api.setTooth).toHaveBeenLastCalledWith(46)
+    act(() => engine.cb!.onPickTooth(46))
+    expect(api.setTooth).toHaveBeenLastCalledWith(null)
+    act(() => engine.cb!.onPickTooth(46))
+    expect(api.setTooth).toHaveBeenLastCalledWith(46)
+    expect(api.setMoving).toHaveBeenLastCalledWith(false)
+    const move = screen.getByRole('button', { name: 'Двигать' })
+    fireEvent.click(move)
+    expect(move).toHaveAttribute('aria-pressed', 'true')
+    expect(api.setMoving).toHaveBeenLastCalledWith(true)
+    expect(screen.getByText(/модель двигается/)).toBeInTheDocument()
+    fireEvent.click(move)
+    expect(api.setMoving).toHaveBeenLastCalledWith(false)
+    expect(screen.queryByText(/модель двигается/)).toBeNull()
+  })
+
   it('initialTooth открывает челюсть с выделенным зубом; кыргызский язык', async () => {
     render(<Atlas initialTooth={46} lang="ky" />)
     await waitForSlow(() => expect(engine.api).not.toBeNull())

@@ -5,14 +5,14 @@ import { usePopularServices } from '../clinic/serviceOptions'
 import { serviceEmoji } from '../lib/serviceEmoji'
 import { somText } from '../lib/time'
 import { useAskPlanDone, usePlan } from './planDoneStore'
-import { guessServices } from './serviceGuess'
+import { guessServices, whyGuessed } from './serviceGuess'
 import { useAppointmentAction } from './useAppointmentAction'
 
 type Appointment = Schemas['AppointmentView']
 type Service = Schemas['ServiceTypeView']
 
 /**
- * «Альтрон: похоже, вы сделали» (2026-12-30): зуб на приёме отметили, а услугу не выбрали — подходящие услуги прайса
+ * «Зуб 36 отмечен, а услуга не выбрана» (2026-12-30): зуб на приёме отметили, а услугу не выбрали — подходящие услуги прайса
  * кнопками, одно нажатие вписывает услугу с зубом. Сам ничего не сохраняет. Правила — {@link guessServices}.
  */
 export function ServiceGuess({ appointment: a, services, prices }: { appointment: Appointment; services: Service[]; prices: boolean }) {
@@ -43,7 +43,7 @@ export function ServiceGuess({ appointment: a, services, prices }: { appointment
   if (guesses.length === 0) return null
   return (
     <div className="service-guess" role="group" aria-label="Альтрон подсказывает услугу">
-      <span className="service-guess-title"><b>Альтрон:</b> {guesses.some((g) => g.from === 'last') ? 'как в прошлый раз?' : 'похоже, вы сделали'}</span>
+      <span className="service-guess-title">{whyGuessed(guesses)}</span>
       <div className="service-guess-list">
         {guesses.map(({ service: s, teeth: numbers, qty }) => (
           <button key={s.id} type="button" className="btn service-guess-btn" disabled={action.isPending}

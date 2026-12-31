@@ -16,6 +16,7 @@ import { PhotoLightbox } from '../PhotoLightbox'
 import { Band, SectionHead } from '../SiteBand'
 import { SiteHeader } from '../SiteHeader'
 import { BrandMark, NameText, SectionNav, WaGlyph } from '../SiteNav'
+import { labExamples } from './labExamples'
 import { siteText } from './labSiteTexts'
 // Тот же вид, что у сайта клиники: шрифт заголовков, «стекло», разделы (clinicSite.css); своего у лаборатории немного
 import '@fontsource/golos-text/cyrillic-700.css'
@@ -27,8 +28,6 @@ import './labSite.css'
 const SHOWN = 12
 /** Сколько работ назвать в «О лаборатории»: весь список — в прайсе ниже. */
 const MAKES = 8
-/** Цен столько и больше — первый экран показывает их; меньше — модель: столбик «по договорённости» ничего не говорит. */
-const PRICED = 3
 /** Мозаика фото; больше — «+N» на последнем. */
 const MOSAIC = 8
 
@@ -51,7 +50,7 @@ export function LabSiteHeader({ site, lang, children }: { site: LabSiteData; lan
 
 /**
  * Сайт лаборатории — и открытая страница, и предпросмотр в кабинете (там header — полоска «так увидят клиники»). Раздела без данных
- * нет: ни чужих фото, ни выдуманных цен.
+ * нет, цен не выдумываем. Своих фото нет — примеры работ, и названы они примерами ({@link labExamples}).
  */
 export function LabSiteView({ site, lang, header }: { site: LabSiteData; lang: LinkLang; header: ReactNode }) {
   const t = siteText(lang)
@@ -63,9 +62,9 @@ export function LabSiteView({ site, lang, header }: { site: LabSiteData; lang: L
   useReveal(page, true)
   const { prices, photos } = site
   const makes = labMakes(prices)
-  const priced = prices.filter((p) => p.priceSom != null)
+  const examples = photos.length > 0 ? [] : labExamples(prices, lang)
   const sections = ([
-    [true, 'o-laboratorii', t('about')], [prices.length > 0, 'ceny', t('prices')], [photos.length > 0, 'foto', t('photos')], [true, 'kak', t('how')], [true, 'kontakty', t('contacts')],
+    [true, 'o-laboratorii', t('about')], [prices.length > 0, 'ceny', t('prices')], [photos.length > 0, 'foto', t('photos')], [examples.length > 0, 'foto', t('examples')], [true, 'kak', t('how')], [true, 'kontakty', t('contacts')],
   ] as [boolean, string, string][]).filter(([on]) => on).map(([, id, text]): [string, string] => [id, text])
   const active = useActiveSection(sections.map(([id]) => id), true)
   const waText = t('waText', { name: site.name })
@@ -103,7 +102,6 @@ export function LabSiteView({ site, lang, header }: { site: LabSiteData; lang: L
             <p className="cs-slogan">{t('lead')}</p>
           </div>
           {photos[0] ? <div className="cs-hero-photo cs-glass cs-reveal"><img src={photos[0].url} alt={photos[0].caption ?? t('photoN', { n: 1 })} width={1200} height={900} fetchPriority="high" decoding="async" /></div>
-            : priced.length >= PRICED ? <div className="cs-hero-photo ls-hero-prices cs-glass cs-reveal"><PriceList prices={priced.slice(0, 5)} lang={lang} /></div>
             : <div className="cs-hero-photo ls-hero-model cs-reveal"><img src="/about/lab-model.webp" alt="" width={1200} height={962} fetchPriority="high" decoding="async" /></div>}
           <div className="cs-hero-more cs-reveal">
             <ul className="cs-facts">{facts.map(([value, label]) => <li key={label} className="cs-glass"><b className="num">{value}</b><span>{label}</span></li>)}</ul>
@@ -124,7 +122,8 @@ export function LabSiteView({ site, lang, header }: { site: LabSiteData; lang: L
         </div>
       </Band>
       {prices.length > 0 && <Prices prices={prices} lang={lang} actions={<a className="btn primary cs-pill" href={wa} target="_blank" rel="noopener noreferrer">{t('write')}</a>} />}
-      {photos.length > 0 && <Photos photos={photos} lang={lang} />}
+      {photos.length > 0 && <Photos photos={photos} title={t('photos')} lang={lang} />}
+      {examples.length > 0 && <Photos photos={examples} title={t('examples')} lead={t('examplesLead')} lang={lang} />}
       <Band id="kak" labelledBy="ls-how">
         <SectionHead id="ls-how" title={t('how')} />
         <ol className="cs-first-steps ls-steps">
@@ -205,14 +204,14 @@ function Prices({ prices, lang, actions }: { prices: LabPrice[]; lang: LinkLang;
   )
 }
 
-function Photos({ photos, lang }: { photos: LabSiteData['photos']; lang: LinkLang }) {
+function Photos({ photos, title, lead, lang }: { photos: LabSiteData['photos']; title: string; lead?: string; lang: LinkLang }) {
   const t = siteText(lang)
   const [open, setOpen] = useState<number | null>(null)
   const shown = photos.slice(0, MOSAIC)
   const rest = photos.length - shown.length
   return (
     <Band id="foto" labelledBy="ls-photos">
-      <SectionHead id="ls-photos" title={t('photos')} />
+      <SectionHead id="ls-photos" title={title} lead={lead} />
       <ul className={`cs-gallery n${shown.length}`}>
         {shown.map((p, i) => (
           <li key={p.id}>
