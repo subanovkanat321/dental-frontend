@@ -1,5 +1,9 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 
+import { useSwipeDown } from '../layout/useSwipeDown'
+import { useBack } from '../lib/back'
+import { matches } from '../lib/useMedia'
+
 export interface MenuOption<T extends string | number> {
   id: T
   text: string
@@ -30,6 +34,10 @@ export function AtlasMenu<T extends string | number>({ label, value, options, on
   const list = useRef<HTMLUListElement>(null)
   const listId = useId()
   const current = options.find((o) => o.id === value) ?? options[0]!
+  // Телефон: список — лист снизу (atlas.css, 700px): потянуть вниз или «Назад» — закрыть
+  const sheet = open && matches('(max-width: 700px)')
+  useBack(sheet ? () => setOpen(false) : null)
+  useSwipeDown(list, sheet ? () => setOpen(false) : null)
 
   useEffect(() => {
     if (!open) return

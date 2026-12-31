@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useBack } from '../../lib/back'
 import { useSwipeDown } from '../../layout/useSwipeDown'
+import { useSwipeSide } from '../../layout/useSwipeSide'
 import { MonthGrid } from './MonthGrid'
 import { addMonths, monthTitle } from './monthModel'
 import { useMonthData } from './useMonth'
@@ -9,7 +10,7 @@ import { SheetHead } from '../../layout/SheetHead'
 
 /**
  * Телефон: нажали на дату в «Дне» — снизу лист с месяцем, как вид «Месяц»: в ячейке число записей и
- * полоска загрузки выбранных врачей, нерабочие дни штриховкой. Стрелки — соседний месяц; нажали на
+ * полоска загрузки выбранных врачей, нерабочие дни штриховкой. Стрелки или пальцем вбок — соседний месяц; нажали на
  * день — он открывается в «Дне», лист закрывается. Отдельный переключатель «День | Месяц» не нужен.
  */
 export function MonthSheet({ date, today, doctorIds, onPick, onClose }: {
@@ -25,6 +26,7 @@ export function MonthSheet({ date, today, doctorIds, onPick, onClose }: {
   // Ручка сверху — не только подсказка: потянуть лист вниз закрывает его, как ✕
   const sheet = useRef<HTMLDivElement>(null)
   useSwipeDown(sheet, onClose)
+  useSwipeSide(sheet, (by) => setMonth((m) => addMonths(m, by)))
   // Esc на клавиатуре — тоже закрыть (как календарь DateInput)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }

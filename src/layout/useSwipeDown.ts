@@ -1,5 +1,7 @@
 import { useEffect, useRef, type RefObject } from 'react'
 
+import { holdVerticalSwipes } from '../lib/telegram'
+
 /**
  * Нижний лист на телефоне закрывается свайпом вниз — как в iOS и Android: у листа сверху «ручка»
  * (серая полоска), и её тянут вниз.
@@ -13,8 +15,11 @@ import { useEffect, useRef, type RefObject } from 'react'
  * «назад» в истории уходит как обычно — lib/back.ts). Иначе лист возвращается на место.
  *
  * Только сенсорные события (touch*): мышь их не присылает, на компьютере всё как было.
- * Поля ввода, холст и `data-no-sheet-swipe` жест не начинают. «Уменьшение движения» — без анимаций
- * возврата и ухода, но лист за пальцем едет (это прямое управление, а не анимация) и закрывается.
+ * Холст, ползунок и `data-no-sheet-swipe` жест не начинают; поле ввода — только пока в нём печатают: пустое поле
+ * сверху календаря («ДД.ММ.ГГГГ») и поиск в списке стоят прямо под «ручкой», палец ложился на них, и лист не
+ * закрывался (владелец, 2027-01-01). «Уменьшение движения» — без анимаций возврата и ухода, но лист за пальцем
+ * едет (это прямое управление, а не анимация) и закрывается. В Telegram, пока лист открыт, свайп вниз — листу, а не
+ * окну Mini App (holdVerticalSwipes).
  *
  * @param ref лист (тот элемент, что едет); фон — его родитель, если у того есть свой цвет
  * @param onClose null — лист закрыт или не лист (компьютер): жест выключен
@@ -29,7 +34,16 @@ const FLICK = 0.5
 const FLICK_MIN = 24
 const SETTLE_MS = 180
 
-const SKIP = 'input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]), textarea, select, canvas, [contenteditable=""], [contenteditable=true], [data-no-sheet-swipe]'
+/** Здесь у пальца своё дело всегда */
+const OWN = 'input[type=range], select, canvas, [data-no-sheet-swipe]'
+/** Здесь — пока печатают: палец двигает курсор и выделение */
+const TYPED = 'input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]), textarea, [contenteditable=""], [contenteditable=true]'
+
+function typingIn(target: Element | null): boolean {
+  const field = target?.closest(TYPED)
+  if (!field || field !== document.activeElement) return false
+  return field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement ? field.value !== '' : true
+}
 
 type Gesture = {
   id: number
@@ -98,6 +112,7 @@ export function useSwipeDown(ref: RefObject<HTMLElement | null>, onClose: (() =>
   const latest = useRef(onClose)
   useEffect(() => { latest.current = onClose })
   const enabled = onClose != null
+  useEffect(() => (enabled ? holdVerticalSwipes() : undefined), [enabled])
 
   useEffect(() => {
     const sheet = ref.current
@@ -136,7 +151,7 @@ export function useSwipeDown(ref: RefObject<HTMLElement | null>, onClose: (() =>
       if (e.touches.length !== 1) return
       const t = e.touches[0]!
       const target = e.target instanceof Element ? e.target : null
-      if (target?.closest(SKIP)) return
+      if (target?.closest(OWN) || typingIn(target)) return
       const rect = sheet.getBoundingClientRect()
       const grip = t.clientY - rect.top <= GRIP || !!target?.closest('[data-sheet-grip]')
       g = {

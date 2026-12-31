@@ -79,7 +79,7 @@
   .home-wide { display: none; }
   .home-narrow { display: inline; }
 }
-@media (max-width: 459px) { .home-brand span { display: none; } }
+@media (max-width: 459px) { .home-brand span { display: none; } .home-brand { position: relative; } .home-brand::after { content: ''; position: absolute; inset: 0 -8px; } }
 /* Обычный телефон (360–411px): всё в шапке помещается целиком — «Вход» не обрезан */
 @media (max-width: 411px) { .home-brand img { width: 28px; height: 28px; } .home .home-join, .home .home-login { padding: 0 10px; } .home-lang button { padding: 0 6px; } }
 @media (max-width: 379px) { .home .home-join, .home .home-login { padding: 0 8px; font-size: .8rem; } .home-lang button { padding: 0 5px; font-size: .78rem; } }

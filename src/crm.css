@@ -2540,6 +2540,11 @@ button.status-pill:focus-visible { outline: 2px solid var(--accent); outline-off
 .history-line { margin: 0; }
 /* Номер пациента — кнопка «Связаться ▾» рядом с именем; история — одной строкой («＋ Задача» и др. — в «⋯», 2026-12-11) */
 .appt-who .appt-phone { color: var(--text); text-decoration: none; }
+/* Палец: имя, «Связаться» и «Другие заказы» — строками текста, а нажимать удобно, как кнопку (~40px) */
+@media (max-width: 760px) {
+  .appt-card :is(.appt-who .patient-name, .appt-who .appt-phone, .tech-more) { position: relative; }
+  .appt-card :is(.appt-who .patient-name, .appt-who .appt-phone, .tech-more)::after { content: ''; position: absolute; inset: -9px -4px -6px; }
+}
 .appt-who .appt-phone .action-menu-caret { color: var(--accent); }
 .appt-history-row { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 14px; }
 .appt-card .appt-visit:empty { display: none; }

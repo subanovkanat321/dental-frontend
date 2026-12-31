@@ -46,7 +46,8 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 .lab-main { display: grid; align-content: start; gap: var(--lab-gap); min-width: 0; padding: max(12px, env(safe-area-inset-top)) var(--lab-edge) calc(112px + env(safe-area-inset-bottom)); }
 .lab-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--lab-gap); }
 .lab-head { display: grid; gap: 6px; }
-.lab-back { display: inline-flex; align-items: center; gap: 4px; justify-self: start; min-height: 36px; padding-right: 12px; color: var(--accent-ink) !important; font-weight: 600; }
+.lab-back::after { content: ''; position: absolute; inset: -5px -4px; } /* под палец — 44px, а строка прежняя */
+.lab-back { position: relative; display: inline-flex; align-items: center; gap: 4px; justify-self: start; min-height: 36px; padding-right: 12px; color: var(--accent-ink) !important; font-weight: 600; }
 .lab-head-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; }
 .lab-head-text { display: grid; gap: 4px; min-width: 0; }
 .lab-head-text p { color: var(--hint); }
@@ -99,7 +100,7 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 /* Сводка */
 .lab-hero { display: grid; gap: 12px; padding: 14px 16px; border-radius: 18px; background: linear-gradient(125deg, #0A7A70, #2E63B0 62%, #4F46D8); color: #fff; box-shadow: 0 14px 34px rgba(31, 84, 160, .26); }
 .lab-hero-text { display: grid; gap: 8px; align-content: center; }
-.lab-hero-text > a { display: flex; align-items: center; justify-content: space-between; gap: 14px; font-size: 1.05rem; font-weight: 600; }
+.lab-hero-text > a::after { content: ''; position: absolute; inset: -8px 0; } .lab-hero-text > a { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 14px; font-size: 1.05rem; font-weight: 600; }
 .lab-hero-text > a strong { font: 700 1.9rem/1 var(--display); }
 .lab-hero-text p { display: flex; flex-wrap: wrap; gap: 8px; }
 .lab-hero-text p > * { padding: 3px 11px; border-radius: 999px; background: rgba(255, 255, 255, .18); font-weight: 600; font-size: .87rem; }
@@ -427,6 +428,8 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 .lab-jobnote { display: grid; gap: 2px; padding: 12px 14px; border-radius: 14px; background: var(--s-work-bg); } .lab-jobnote small { color: var(--s-work); font-weight: 600; font-size: .83rem; }
 .lab-worklines { display: grid; gap: 4px; } .lab-worklines li { overflow-wrap: anywhere; } .lab-worklines .hint { font-weight: 400; } .lab-worklines small { display: block; color: var(--hint); font-weight: 400; font-size: .87rem; }
 .lab-savebar { position: sticky; z-index: 20; bottom: calc(88px + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; padding: 8px 8px 8px 16px; border-radius: 22px; background: #fff; box-shadow: var(--lab-float); }
+/* Печатают (lib/visualViewport.ts): меню и «Сохранить» не висят над клавиатурой поверх полей, как в клинике */
+@media (max-width: 999px) { .kb-open :is(.lab-tabbar, .lab-savebar:not(.is-form)) { visibility: hidden; } .kb-open .lab-savebar.is-form { position: static; } }
 .lab-savebar strong { flex: 1 1 160px; } .lab-savebar.is-form { padding: 8px; } .lab-savebar.is-form .btn { flex: 1; } .lab-savebar.is-form .primary { flex-grow: 2; }
 .lab-iconbtn { display: grid; place-items: center; flex: none; width: var(--lab-btn); height: var(--lab-btn); padding: 0; border: 0; border-radius: 12px; background: none; color: var(--hint); cursor: pointer; }
 .lab-iconbtn:disabled { opacity: .3; cursor: default; }
@@ -544,7 +547,7 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 /* Вопрос «Удалить?» (layout/Confirm): его стили живут в crm.css, здесь — только нужное */
 .confirm-backdrop { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; background: rgba(11, 34, 41, .45); }
 .confirm { display: grid; gap: 16px; width: min(440px, calc(100vw - 32px)); padding: 20px; border-radius: 18px; background: #fff; box-shadow: var(--lab-float, 0 10px 30px rgba(11, 34, 41, .14)); } .confirm p { margin: 0; font-size: 1rem; line-height: 1.5; white-space: pre-line; }
-.confirm.sheet { width: 100%; padding: 22px 18px calc(18px + env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; }
+.confirm.sheet { width: 100%; padding: 12px 18px calc(18px + env(safe-area-inset-bottom)); border-radius: 24px 24px 0 0; } .confirm.sheet::before { content: ''; justify-self: center; width: 40px; height: 4px; border-radius: 2px; background: var(--line-strong); }
 .confirm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; } .confirm-actions .btn { min-height: 44px; justify-content: center; border-radius: 999px; font-weight: 600; } .confirm.sheet .confirm-actions { flex-direction: column-reverse; } .confirm .btn.danger { border-color: #B01E1E; background: #B01E1E; color: #fff; }
 
 /* Страницы по ссылке из WhatsApp: тот же вид, только без меню */
@@ -754,8 +757,9 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 /* «Спросите Альтрона»: строка на «Сегодня» и окно — снизу на телефоне, по центру на компьютере */
 .lab-askbtn { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 8px 16px; border: 0; border-radius: var(--lab-r); background: #fff; box-shadow: var(--lab-shadow); color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .lab-askbtn > .lab-ico { flex: none; color: var(--lab-deep); } .lab-askbtn small { display: inline-block; color: var(--hint); font-size: .85rem; }
-.lab-ask-back { position: fixed; z-index: 60; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); align-items: end; justify-items: center; background: rgba(5, 20, 24, .5); }
-.lab-ask { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; width: 100%; max-width: 640px; max-height: 88dvh; border-radius: 24px 24px 0 0; background: #F1F6F6; color: #0F2A30; }
+.lab-ask-back { position: fixed; z-index: 60; inset: 0; top: var(--vv-top, 0px); bottom: auto; height: var(--vv-height, 100dvh); /* видимая часть: клавиатура не прячет поле */ display: grid; grid-template-columns: minmax(0, 1fr); align-items: end; justify-items: center; background: rgba(5, 20, 24, .5); }
+.lab-ask { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; position: relative; width: 100%; max-width: 640px; max-height: 88dvh; max-height: min(88dvh, calc(var(--vv-height, 100dvh) - 16px)); border-radius: 24px 24px 0 0; background: #F1F6F6; color: #0F2A30; }
+.lab-ask::before { content: ''; position: absolute; top: 8px; left: 50%; width: 40px; height: 4px; margin-left: -20px; border-radius: 2px; background: var(--line-strong); } /* «ручка»: лист закрывают свайпом вниз */
 .lab-ask header { display: flex; align-items: center; justify-content: space-between; padding: 12px 12px 4px 20px; } .lab-ask h2 { margin: 0; font: 700 1.15rem/1.2 var(--display); }
 .lab-ask-close { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
 .lab-ask-body { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 12px; min-height: 0; padding: 4px 20px 16px; overflow-y: auto; }
@@ -774,7 +778,7 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 .lab-ask form input:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
 .lab-ask-mic { display: grid; flex: none; place-items: center; width: 48px; height: 48px; border: 0; border-radius: 50%; background: #E3F1F0; color: var(--accent-ink); cursor: pointer; } .lab-ask-mic svg { width: 24px; height: 24px; }
 .lab-ask-mic.is-on { background: var(--s-late); color: #fff; }
-@media (min-width: 700px) { .lab-ask-back { align-items: center; padding: 24px; } .lab-ask { border-radius: 24px; } .lab-ask form { border-radius: 0 0 24px 24px; } }
+@media (min-width: 700px) { .lab-ask-back { align-items: center; padding: 24px; } .lab-ask { border-radius: 24px; } .lab-ask::before { display: none; } .lab-ask form { border-radius: 0 0 24px 24px; } }
 
 /* Альтрон, колокольчик, сообщество, советы */
 .lab-orb { display: grid; flex: none; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: linear-gradient(135deg, #14A697, #2E63B0 60%, #5B4FE0); color: #fff; box-shadow: 0 6px 18px rgba(46, 99, 176, .38); } .lab-orb svg { width: 27px; height: 27px; }

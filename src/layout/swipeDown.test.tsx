@@ -1,11 +1,14 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 
+import { AtlasMenu } from '../atlas/AtlasMenu'
 import { ask } from '../lib/confirm'
 import { MonthSheet } from '../schedule/month/MonthSheet'
+import { PhotoLightbox } from '../site/PhotoLightbox'
 import { ConfirmHost } from './Confirm'
+import { DateInput } from './DateInput'
 import { Select } from './Select'
 import { useSwipeDown } from './useSwipeDown'
 
@@ -100,15 +103,45 @@ describe('useSwipeDown', () => {
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
-  test('вбок, вверх и с поля ввода — не наш жест', () => {
+  test('вбок и вверх — не наш жест', () => {
     const onClose = vi.fn()
     render(<Sheet onClose={onClose} />)
     const item = screen.getByText('Пункт')
     drag(item, { y0: 100, dx: 300, dy: 120 })
     drag(item, { y0: 400, dy: -300 })
-    drag(screen.getByLabelText('Поле'), { y0: 100, dy: 300 })
     expect(onClose).not.toHaveBeenCalled()
     expect(screen.getByTestId('sheet').style.transform).toBe('')
+  })
+
+  test('палец лёг на поле ввода: пустое — закрываем, печатают — это курсор, лист на месте', async () => {
+    const onClose = vi.fn()
+    render(<Sheet onClose={onClose} />)
+    const field = screen.getByLabelText('Поле')
+    drag(field, { y0: 30, dy: 300 })
+    expect(onClose).toHaveBeenCalledTimes(1)
+    await userEvent.type(field, '12')
+    expect(field).toHaveFocus()
+    drag(field, { y0: 30, dy: 300 })
+    expect(onClose).toHaveBeenCalledTimes(1)
+    // Ушли с поля — снова можно тянуть и за него
+    field.blur()
+    drag(field, { y0: 30, dy: 300 })
+    expect(onClose).toHaveBeenCalledTimes(2)
+  })
+
+  test('в Telegram, пока лист открыт, свайп вниз — листу, а не окну приложения', () => {
+    const disableVerticalSwipes = vi.fn()
+    const enableVerticalSwipes = vi.fn()
+    window.Telegram = { WebApp: { initData: 'signed', ready() {}, expand() {}, isVerticalSwipesEnabled: true, disableVerticalSwipes, enableVerticalSwipes } } as unknown as typeof window.Telegram
+    try {
+      const { unmount } = render(<Sheet onClose={() => {}} />)
+      expect(disableVerticalSwipes).toHaveBeenCalledTimes(1)
+      expect(enableVerticalSwipes).not.toHaveBeenCalled()
+      unmount()
+      expect(enableVerticalSwipes).toHaveBeenCalledTimes(1)
+    } finally {
+      delete window.Telegram
+    }
   })
 })
 
@@ -149,5 +182,61 @@ describe('подключено в листах', () => {
     drag(screen.getByRole('alertdialog'), { dy: 300 })
     await waitFor(() => expect(answers).toEqual([false]))
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+  })
+
+  function Due() {
+    const [value, setValue] = useState('2026-11-20')
+    return <><label className="field"><span>Срок</span><DateInput value={value} onChange={(e) => setValue(e.target.value)} /></label><output>{value}</output></>
+  }
+
+  test('календарь: за поле «ДД.ММ.ГГГГ» тоже тянут вниз; сверху — подпись поля и «✕»', async () => {
+    phone()
+    render(<Due />)
+    await userEvent.click(screen.getByRole('button', { name: /Срок/ }))
+    const sheet = screen.getByRole('dialog')
+    expect(within(sheet).getByText('Срок')).toBeInTheDocument()
+    drag(within(sheet).getByRole('textbox'), { y0: 90, dy: 300 })
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(screen.getByRole('status')).toHaveTextContent('2026-11-20')
+    await userEvent.click(screen.getByRole('button', { name: /Срок/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Закрыть' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  test('календарь: месяц листают пальцем — влево следующий, вправо предыдущий', async () => {
+    phone()
+    render(<Due />)
+    await userEvent.click(screen.getByRole('button', { name: /Срок/ }))
+    const day = () => screen.getByRole('button', { name: /^вс, 15|^пт, 15|^вт, 15/ })
+    drag(day(), { x: 300, y0: 200, dx: -120, dy: 10 })
+    expect(screen.getByRole('button', { name: /^Декабрь 2026/ })).toBeInTheDocument()
+    drag(day(), { x: 100, y0: 200, dx: 120, dy: 0 })
+    expect(screen.getByRole('button', { name: /^Ноябрь 2026/ })).toBeInTheDocument()
+    // Чуть вбок, но больше вниз — месяц не листаем
+    drag(day(), { x: 100, y0: 200, dx: 60, dy: 60 })
+    expect(screen.getByRole('button', { name: /^Ноябрь 2026/ })).toBeInTheDocument()
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+  })
+
+  test('список в атласе на телефоне — тоже лист: потянули вниз — закрыт, выбор прежний', async () => {
+    phone()
+    const onChange = vi.fn()
+    render(<AtlasMenu label="Схема" value="a" onChange={onChange} options={[{ id: 'a', text: 'Прикус' }, { id: 'b', text: 'Каналы' }]} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Схема: Прикус' }))
+    drag(screen.getByRole('option', { name: 'Каналы' }), { y0: 100, dy: 300 })
+    await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument())
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
+  test('фото на весь экран: вниз — закрыть, вбок — следующее', async () => {
+    const onClose = vi.fn()
+    const onIndex = vi.fn()
+    render(<PhotoLightbox photos={[{ id: 1, url: '/1.jpg' }, { id: 2, url: '/2.jpg' }]} index={0} onIndex={onIndex} onClose={onClose} lang="ru" />)
+    drag(screen.getByRole('img'), { x: 300, y0: 300, dx: -120, dy: 20 })
+    expect(onIndex).toHaveBeenCalledWith(1)
+    onIndex.mockClear()
+    drag(screen.getByRole('img'), { x: 200, y0: 200, dx: 60, dy: 300 })
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
+    expect(onIndex).not.toHaveBeenCalled()
   })
 })

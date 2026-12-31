@@ -25,6 +25,7 @@ body.site { overflow-x: clip; }
 .site-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
 .site-back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding-right: 12px;
   color: var(--text); font-weight: 600; text-decoration: none; }
+.site-top > .site-back { position: relative; } .site-top > .site-back::after { content: ''; position: absolute; inset: 0 -16px; }
 .site-back span { font-size: 1.5rem; line-height: 1; color: var(--accent); }
 .site-back .site-back-text { font-size: 1rem; line-height: 1.2; }
 .site-top-right { display: inline-flex; align-items: center; gap: 14px; }
@@ -440,7 +441,8 @@ a.site-doctor-link:hover strong { color: var(--link); }
 /* «Нашли неточность…» и «Спросить в WhatsApp» у услуги клиники */
 .report-price { margin: 6px 0 0; }
 .report-price a { color: var(--link); }
-.wa-ask-icon { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; min-height: 32px; margin-left: 4px;
+.wa-ask-icon::after { content: ''; position: absolute; inset: -6px; } /* палец: 44px */
+.wa-ask-icon { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 32px; min-height: 32px; margin-left: 4px;
   border-radius: 999px; text-decoration: none; background: var(--accent-soft); color: var(--accent-ink); vertical-align: middle; }
 .clinic-estimate { display: grid; gap: 6px; }
 .clinic-estimate .wa-ask { justify-self: start; }
@@ -456,7 +458,8 @@ a.site-doctor-link:hover strong { color: var(--link); }
 .web-child-toggle { display: flex; align-items: center; gap: 8px; }
 
 /* Каталог /clinics (2026-12-04, «не кликабельно»): название — ссылка со стрелкой, под адресом — «Сайт клиники →», строка врача — вся ссылка */
-.catalog-site { justify-self: start; align-self: flex-start; font-weight: 600; color: var(--link); }
+.catalog-site::after { content: ''; position: absolute; inset: -9px 0; }
+.catalog-site { position: relative; justify-self: start; align-self: flex-start; font-weight: 600; color: var(--link); }
 a.catalog-doctor { margin: -4px; padding: 4px; border-radius: 12px; }
 a.catalog-doctor:hover { background: var(--accent-soft); }
 a.catalog-doctor:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }

@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom'
 
 import { useBack } from '../lib/back'
 import { useSwipeDown } from './useSwipeDown'
+import { useSwipeSide } from './useSwipeSide'
 
 /** Как у `<input type="date">`: старые обработчики `(e) => e.target.value` работают как были. */
 export type DateChange = { target: { value: string } }
@@ -23,13 +24,13 @@ type Locale = 'ru' | 'ky'
 
 const LOCALE: Record<Locale, string> = { ru: 'ru-RU', ky: 'ky-KG' }
 const TEXT: Record<Locale, { pick: string; today: string; clear: string; prev: string; next: string; prevYear: string; nextYear: string;
-  months: string; years: string; prevYears: string; nextYears: string; typeIn: string; badDate: string }> = {
+  months: string; years: string; prevYears: string; nextYears: string; typeIn: string; badDate: string; close: string }> = {
   ru: { pick: 'Выберите дату', today: 'Сегодня', clear: 'Очистить', prev: 'Предыдущий месяц', next: 'Следующий месяц',
     prevYear: 'Предыдущий год', nextYear: 'Следующий год', months: 'Выбрать месяц и год', years: 'Выбрать год',
-    prevYears: 'Раньше', nextYears: 'Позже', typeIn: 'Или введите дату: ДД.ММ.ГГГГ', badDate: 'Такой даты нет или она вне допустимых' },
+    prevYears: 'Раньше', nextYears: 'Позже', typeIn: 'Или введите дату: ДД.ММ.ГГГГ', badDate: 'Такой даты нет или она вне допустимых', close: 'Закрыть' },
   ky: { pick: 'Күндү тандаңыз', today: 'Бүгүн', clear: 'Тазалоо', prev: 'Мурунку ай', next: 'Кийинки ай',
     prevYear: 'Мурунку жыл', nextYear: 'Кийинки жыл', months: 'Ай жана жылды тандоо', years: 'Жылды тандоо',
-    prevYears: 'Мурда', nextYears: 'Кийин', typeIn: 'Же датаны жазыңыз: КК.АА.ЖЖЖЖ', badDate: 'Мындай дата жок же ага болбойт' },
+    prevYears: 'Мурда', nextYears: 'Кийин', typeIn: 'Же датаны жазыңыз: КК.АА.ЖЖЖЖ', badDate: 'Мындай дата жок же ага болбойт', close: 'Жабуу' },
 }
 /** Лет на одной странице выбора года: 4 ряда по 4. */
 const YEARS = 16
@@ -119,6 +120,7 @@ export function DateInput({ value, onChange, min, max, required, name, disabled,
   const [sheet, setSheet] = useState(false)
   const [mode, setMode] = useState<'days' | 'months' | 'years'>('days')
   const [typed, setTyped] = useState('')
+  const [title, setTitle] = useState('')
   const base = value || (birth ? '1990-01-01' : max && today() > max ? max : min && today() < min ? min : today())
   const [view, setView] = useState({ y: utc(base).getUTCFullYear(), m: utc(base).getUTCMonth() })
   const [focus, setFocus] = useState(base)
@@ -143,6 +145,9 @@ export function DateInput({ value, onChange, min, max, required, name, disabled,
     setFocus(start)
     setMode(birth && !value ? 'years' : 'days')
     setTyped('')
+    // Заголовок листа — подпись <label> вокруг поля («Срок»)
+    const inside = button.current?.textContent ?? ''
+    setTitle((button.current?.labels?.[0]?.textContent ?? '').replace(inside, '').replace(/\s*\*\s*$/, '').trim())
     setSheet(isPhone())
     setOpen(true)
   }
@@ -200,6 +205,8 @@ export function DateInput({ value, onChange, min, max, required, name, disabled,
     const d = new Date(Date.UTC(y, m + by, 1))
     return { y: d.getUTCFullYear(), m: d.getUTCMonth() }
   })
+  // Телефон: месяц листают пальцем — влево следующий, вправо предыдущий
+  useSwipeSide(pop, open && sheet && mode === 'days' ? shiftMonth : null)
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === 'Escape') {
       e.preventDefault()
@@ -237,6 +244,13 @@ export function DateInput({ value, onChange, min, max, required, name, disabled,
     <div ref={pop} id={dialogId} role="dialog" aria-modal={sheet || undefined} aria-label={label ?? t.pick}
       className={`date-pop${sheet ? ' sheet' : ''}`} onKeyDown={onKey}
       style={sheet || !place ? undefined : { left: place.left, top: place.top, bottom: place.bottom }}>
+      {/* Шапка — как у листов Select и TimeInput: за неё тянут вниз, «✕» — закрыть без изменений */}
+      {sheet && (
+        <div className="ui-select-head" data-sheet-grip="">
+          <p className="ui-select-title">{label ?? (title || t.pick)}</p>
+          <button type="button" className="ui-select-close" aria-label={t.close} onClick={() => close(false)}>✕</button>
+        </div>
+      )}
       {/* Дату рождения набирают в самом поле (layout/BirthInput.tsx) — здесь только выбор */}
       {!birth && <div className="date-typed">
         <input inputMode="numeric" autoComplete="off" placeholder="ДД.ММ.ГГГГ" aria-label={t.typeIn} value={typed} maxLength={10}

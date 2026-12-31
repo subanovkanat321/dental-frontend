@@ -2,7 +2,6 @@ import { lazy, Suspense, useEffect, useState, type ChangeEvent } from 'react'
 
 import type { Schemas } from '../../api/client'
 import { ask } from '../../lib/confirm'
-import { useBack } from '../../lib/back'
 import { dateOf } from '../../lib/time'
 import { resizePhoto } from '../../medical/thumb'
 import { linkDayText } from '../linkPage'
@@ -34,7 +33,6 @@ export function LabFiles({ path, passport = false }: { path: string; passport?: 
   const [open, setOpen] = useState<number | null>(null)
   const [scan, setScan] = useState<LabFile | null>(null)
   const [making, setMaking] = useState(false)
-  useBack(open == null ? null : () => setOpen(null))
   useEffect(() => {
     let here = true
     void getJson<Files>(`${path}/files`).then(({ data }) => { if (here && data) setFiles(data) })

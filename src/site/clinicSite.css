@@ -442,7 +442,7 @@ button.cs-svc:focus-visible { outline: 3px solid var(--accent); outline-offset: 
 /* Языки приёма (V282, V299) — одной строкой под должностью, если не только русский */
 .cs-doctor-langs { margin: 0; color: var(--muted, var(--hint)); font-size: 13px; }
 .cs-doctor-kids { font-size: 14px; color: var(--ok-ink); font-weight: 600; }
-.cs-doctor-more summary { cursor: pointer; color: var(--accent-ink); font-weight: 700; font-size: 14px; list-style: none; }
+.cs-doctor-more summary { padding: 11px 0; margin: -11px 0; cursor: pointer; color: var(--accent-ink); font-weight: 700; font-size: 14px; list-style: none; }
 .cs-doctor-more summary::-webkit-details-marker { display: none; }
 .cs-doctor-more summary::after { content: ' +'; }
 .cs-doctor-more[open] summary::after { content: ' −'; }

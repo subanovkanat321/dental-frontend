@@ -431,9 +431,10 @@ img.community-avatar.logo { background: transparent; box-shadow: none; }
 .community-reactions { display: flex; flex-wrap: wrap; gap: 4px; }
 .community-reactions .chip {
   font: inherit; font-size: 0.85rem; line-height: 1; padding: 3px 8px; border-radius: 999px; cursor: pointer;
-  border: 1px solid var(--separator); background: var(--card); color: var(--text);
+  border: 1px solid var(--separator); background: var(--card); color: var(--text); position: relative;
 }
-@media (hover: hover) { .community-reactions .chip { min-height: 28px; } }
+.community-reactions .chip::after { content: ''; position: absolute; inset: -5px -2px; } /* палец: 44px, а чип прежний */
+@media (hover: hover) { .community-reactions .chip { min-height: 28px; } .community-reactions .chip::after { inset: 0; } }
 .community-reactions .chip.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--card)); }
 .community-reactions .chip.add { color: var(--hint); opacity: 0.7; }
 .community-msg:hover .community-reactions .chip.add, .community-reactions .chip.add:focus-visible { opacity: 1; }

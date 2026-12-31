@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 
 import type { Schemas } from '../api/client'
+import { useSwipeDown } from '../layout/useSwipeDown'
 import { useBack } from '../lib/back'
+import { matches } from '../lib/useMedia'
 import { useReviewAsks, useSendReview } from './reviewLinks'
 import { plural } from '../lib/plural'
 import { dayTitle, dateOf, timeOf } from '../lib/time'
@@ -40,6 +42,8 @@ export function ReviewAsksDialog({ doctorName, doctorId, onClose }: { doctorName
   const [sent, setSent] = useState<Candidate[]>([])
   useBack(onClose)
   const box = useRef<HTMLDivElement>(null)
+  const phone = matches('(max-width: 640px)')
+  useSwipeDown(box, phone ? onClose : null)
   useEffect(() => {
     const back = document.activeElement as HTMLElement | null
     box.current?.focus()
@@ -51,7 +55,7 @@ export function ReviewAsksDialog({ doctorName, doctorId, onClose }: { doctorName
 
   return createPortal(
     <div className="ui-select-backdrop confirm-backdrop" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="ask-review-title" className="confirm ask-review-dialog"
+      <div ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="ask-review-title" className={phone ? 'confirm sheet ask-review-dialog' : 'confirm ask-review-dialog'}
         onKeyDown={(e) => {
           if (e.key === 'Escape') {
             e.preventDefault()

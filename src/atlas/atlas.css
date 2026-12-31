@@ -254,6 +254,7 @@
     position: fixed; z-index: 31; left: 0; right: 0; top: auto; bottom: 0; max-height: 70dvh; min-width: 0;
     padding: 8px 10px calc(12px + env(safe-area-inset-bottom, 0px)); border-radius: 18px 18px 0 0;
   }
+  .atlas-menu-list::before { content: ''; display: block; width: 40px; height: 4px; margin: 0 auto; border-radius: 2px; background: var(--a-line); }
   .atlas-menu-title { display: block; padding: 8px 14px 10px; color: var(--a-muted); font-size: .9rem; }
   .atlas-menu-list [role='option'] { min-height: 50px; white-space: normal; }
   .atlas-legend { display: none; }

@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom'
 import { useBack } from '../lib/back'
 import { matches } from '../lib/useMedia'
 import { useSwipeDown } from '../layout/useSwipeDown'
+import { useSwipeSide } from '../layout/useSwipeSide'
 import { addMonths, monthGridDays, monthTitle } from './month/monthModel'
 import { freeText, useDoctorMonth, type CalDay } from './doctorMonth'
 import './doctorCalendar.css'
@@ -50,6 +51,7 @@ export function DoctorCalendar({ doctor, date, today, anchor, onPick, onOnly, on
   const sheet = anchor == null || matches('(max-width: 640px)')
   useBack(onClose)
   useSwipeDown(box, sheet ? onClose : null)
+  useSwipeSide(box, (by) => setMonth((m) => addMonths(m, by)))
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     document.addEventListener('keydown', onKey)

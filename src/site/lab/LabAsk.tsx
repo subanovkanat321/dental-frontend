@@ -1,7 +1,9 @@
 import { useEffect, useEffectEvent, useRef, useState, type MouseEvent } from 'react'
+import { useSwipeDown } from '../../layout/useSwipeDown'
 import { useBack, whenHistorySettled } from '../../lib/back'
 import { speechRecognition } from '../../lib/speech'
 import { useDialog } from '../../lib/useDialog'
+import { matches } from '../../lib/useMedia'
 import { listen, type Listening } from '../../voice/listener'
 import { canSpeakHere, DEVICE_RATE, russianVoice, voicePitch } from '../../voice/speaker'
 import { TalkIcon } from '../../voice/TalkIcon'
@@ -69,6 +71,8 @@ export function LabAsk({ first, onClose }: { /** С этим вопросом и
   const [note, setNote] = useState<string | null>(null)
   useDialog(onClose, root, field)
   useBack(onClose)
+  // Телефон: окно — лист снизу, потянуть вниз — закрыть
+  useSwipeDown(root, matches('(max-width: 699px)') ? onClose : null)
   // Склад кабинет заранее не грузит: берём, когда открыли вопросы; не пришёл — ответим только числом позиций
   const loadStock = () => { void getJson<Stock>('/web/l/stock').then((r) => { if (r.data) setStock(r.data.items) }) }
   useEffect(loadStock, [])
