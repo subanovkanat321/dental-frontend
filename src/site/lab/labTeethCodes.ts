@@ -26,6 +26,17 @@ export const wholeJaws = (text: string): LabJaw[] => (['upper', 'lower'] as cons
 /** Номера зубов из текста «36, 37». */
 export const teethOf = (text: string): number[] => (text.match(/\d+/g) ?? []).map(Number).filter((n) => ORDER.includes(n))
 
+/** Зубы, как их называют вслух: «36», «35-37», «с 13 по 23» — диапазон идёт по дуге, а не по счёту. */
+export function askedTeeth(text: string): number[] {
+  const spread = text.replace(/(\d{2})\s*(?:-|–|—|\.\.|по|до)\s*(\d{2})(?!\d)/g, (whole, a: string, b: string) => {
+    const jaw = [TEETH.upper, TEETH.lower].find((j) => j.includes(Number(a)) && j.includes(Number(b)))
+    if (!jaw) return whole
+    const [from, to] = [jaw.indexOf(Number(a)), jaw.indexOf(Number(b))].sort((x, y) => x - y)
+    return jaw.slice(from, to! + 1).join(', ')
+  })
+  return [...new Set(teethOf(spread))]
+}
+
 /** Что закрасить на схеме: номера и челюсти, названные словом. */
 export function shownTeeth(text: string): number[] {
   const set = new Set([...teethOf(text), ...wholeJaws(text).flatMap((j) => TEETH[j])])

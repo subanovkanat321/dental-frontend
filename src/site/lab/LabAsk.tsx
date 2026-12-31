@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useEffectEvent, useRef, useState, type MouseEvent } from 'react'
 
 import { useBack, whenHistorySettled } from '../../lib/back'
 import { useDialog } from '../../lib/useDialog'
@@ -7,9 +7,16 @@ import { canSpeakHere, DEVICE_RATE, russianVoice, voicePitch } from '../../voice
 import { TalkIcon } from '../../voice/TalkIcon'
 import { speechRecognition } from '../../lib/speech'
 import { stageName } from './labAppTexts'
-import { answer, type AskAnswer } from './labAsk'
+import { answer, type AskAnswer, type AskWorld } from './labAsk'
+import type { Deal } from './labAskDeal'
+import { doText } from './labAskDoTexts'
+import { showTech } from './labAskMine'
+import { headOf } from './labAskOrders'
+import { runDeal } from './labAskRun'
+import { show } from './labAskTalk'
 import { aboutMe, answerTech } from './labAskTech'
 import { askText } from './labAskTexts'
+import { tips } from './labAskTips'
 import { useLab } from './labContext'
 import { LabIcon } from './LabIcon'
 import { LabDebtors } from './LabDebtors'
@@ -20,36 +27,53 @@ import { getJson } from '../web'
 
 const SHOWN = 6
 
-/** Ответ вслух голосом устройства; кыргызского голоса на телефонах нет — там ответ только текстом. */
-function speak(text: string) {
+/** Ответ вслух голосом устройства; кыргызского голоса на телефонах нет — там ответ только текстом. then — договорил. */
+function speak(text: string, then?: () => void) {
   if (!canSpeakHere()) return
   const voice = russianVoice(window.speechSynthesis.getVoices())
   if (voice === null) return
   const said = new SpeechSynthesisUtterance(text.replaceAll('№', 'номер'))
   Object.assign(said, { lang: 'ru-RU', rate: DEVICE_RATE, pitch: voicePitch(voice), ...(voice ? { voice } : {}) })
+  if (then) said.onend = then
   window.speechSynthesis.cancel()
   window.speechSynthesis.speak(said)
 }
 const hush = () => { if (canSpeakHere()) window.speechSynthesis.cancel() }
 
-/** «Альтрон» лаборатории: спросили словами или голосом — ответ и сами заказы под ним. Отвечает по данным кабинета (labAsk). */
+/** Реплика: что сказали и на что это ответ; deal — нажали вариант кнопкой; done — уже сделано, пересчитывать нечего. */
+type Turn = { q: string; prev?: AskAnswer; deal?: Deal; done?: AskAnswer }
+const mineDeal = (d?: Deal) => d?.kind === 'mine' || d?.kind === 'shift'
+
+/**
+ * «Альтрон» лаборатории: спросили — ответил и показал сами заказы; попросили сделать — спросил недостающее по одному и после «да»
+ * сделал. Думает по данным кабинета (labAsk), делает теми же запросами, что и кнопки (labAskRun).
+ */
 export function LabAsk({ first, onClose }: { /** С этим вопросом и открыли */ first?: string; onClose: () => void }) {
-  const { lang, data, works, today, can, go, lab, move, busy } = useLab()
+  const { lang, data, works, today, can, go, lab, act, move, busy } = useLab()
   const t = askText(lang)
+  const d = doText(lang)
   const root = useRef<HTMLDivElement>(null)
   const field = useRef<HTMLInputElement>(null)
+  const body = useRef<HTMLDivElement>(null)
   const ear = useRef<Listening | null>(null)
+  /** Говорят голосом — и отвечаем голосом, и сами слушаем ответ на свой вопрос */
+  const voiced = useRef(false)
   const [stock, setStock] = useState<Stock['items']>([])
+  /** Что догрузили по просьбе ответа (AskAnswer.need); null — не загрузилось */
+  const [extra, setExtra] = useState<Record<string, unknown>>({})
   const [text, setText] = useState('')
   // Храним вопрос, а не ответ: отметили заказ готовым или пришёл склад — ответ пересчитается сам
-  const [asked, setAsked] = useState<{ q: string; prev?: AskAnswer } | null>(first ? { q: first } : null)
-  const [moving, setMoving] = useState(false)
+  const [turn, setTurn] = useState<Turn | null>(first ? { q: first } : null)
+  /** Сказанное раньше в этом же деле */
+  const [past, setPast] = useState<{ q: string; say: string }[]>([])
+  const [running, setRunning] = useState(false)
   const [hearing, setHearing] = useState(false)
   const [note, setNote] = useState<string | null>(null)
   useDialog(onClose, root, field)
   useBack(onClose)
   // Склад кабинет заранее не грузит: берём, когда открыли вопросы; не пришёл — ответим только числом позиций
-  useEffect(() => { void getJson<Stock>('/web/l/stock').then((r) => { if (r.data) setStock(r.data.items) }) }, [])
+  const loadStock = () => { void getJson<Stock>('/web/l/stock').then((r) => { if (r.data) setStock(r.data.items) }) }
+  useEffect(loadStock, [])
   useEffect(() => () => {
     ear.current?.cancel()
     hush()
@@ -59,39 +83,80 @@ export function LabAsk({ first, onClose }: { /** С этим вопросом и
     onClose()
     whenHistorySettled(() => go(href))
   }
-  const reply = (q: string, prev?: AskAnswer): AskAnswer => data.mine && (!lab || aboutMe(q)) ? answerTech(q, { lang, mine: data.mine, today })
-    : answer(q, { lang, works, own: data.own, techs: data.techs, stock, today, money: can.money, stage: (w) => stageName(lang, w.stage) }, prev)
-  const said = asked && reply(asked.q, asked.prev)
-  const tell = (q: string, aloud = false) => {
-    if (!q.trim()) return
-    const prev = said ?? undefined
-    const a = reply(q, prev)
+  const world: AskWorld = { lang, works, own: data.own, techs: data.techs, stock, today, ...can, stage: (w) => stageName(lang, w.stage), extra }
+  const my = data.mine && { lang, mine: data.mine, today }
+  const reply = ({ q, prev, deal, done }: Turn): AskAnswer => {
+    if (done) return done
+    if (deal) return my && mineDeal(deal) ? showTech(deal, my)! : show(deal, world)
+    return my && (!lab || (prev?.deal ? mineDeal(prev.deal) : aboutMe(q))) ? answerTech(q, my, prev) : answer(q, world, prev)
+  }
+  const said = turn && reply(turn)
+  const missing = (said?.need ?? []).filter((path) => !(path in extra)).join(' ')
+  const lost = !missing && Boolean(said?.need)
+  const say = running ? d('doing') : note ?? (lost ? d('failed') : said?.say) ?? t(lab ? 'intro' : 'introTech')
+  useEffect(() => {
+    if (!missing) return
+    let live = true
+    void Promise.all(missing.split(' ').map(async (path) => [path, (await getJson<unknown>(path)).data] as const)).then((got) => { if (live) setExtra((was) => ({ ...was, ...Object.fromEntries(got) })) })
+    return () => { live = false }
+  }, [missing])
+
+  /** Разговор об одном деле виден целиком; сменили тему — начинаем с чистого листа. */
+  const remember = () => setPast((was) => turn && said?.deal ? [...was, { q: turn.q, say: said.say }].slice(-4) : [])
+  const next = (to: Turn) => {
+    remember()
     setNote(null)
-    if (a.go) return leave(a.go)
     setText('')
-    setAsked({ q, prev })
-    if (aloud && lang === 'ru') speak(a.say)
+    setTurn(to)
   }
-  const step = async ({ work, to }: NonNullable<AskAnswer['step']>) => {
-    setMoving(true)
-    await move(work, to)
-    setMoving(false)
+  const carryOut = async (q: string, a: AskAnswer) => {
+    next({ q, prev: a, done: a })
+    setRunning(true)
+    let done: AskAnswer | null
+    if (a.step) {
+      const { work, to } = a.step
+      done = await move(work, to) ? { say: d('stageDone', { status: stageName(lang, to), head: headOf([work], world) }), works: [work], key: work.key } : null
+    } else done = await runDeal(a.deal!, world, data.mine, { act, move })
+    setRunning(false)
+    // Не вышло — «Да» остаётся: поправить и попробовать снова
+    setTurn({ q, prev: a, done: done ?? { ...a, run: undefined, say: d('failed') } })
+    setExtra({})
+    if (a.deal?.kind === 'stock' || a.deal?.kind === 'expense') loadStock()
   }
-  const talk = async () => {
+  const tell = (q: string, aloud = false) => {
+    if (!q.trim() || running) return
+    voiced.current = aloud
+    const prev = said ?? undefined
+    const a = reply({ q, prev })
+    if (a.go) return leave(a.go)
+    if (a.run) return void carryOut(q, a)
+    next({ q, prev })
+  }
+  const talk = async (auto = false) => {
     if (hearing) return ear.current?.stop()
     hush()
-    setNote(null)
+    if (!auto) setNote(null)
     setHearing(true)
     ear.current = listen({ server: false, onInterim: setText })
     const heard = await ear.current.result
     ear.current = null
     setHearing(false)
     if ('text' in heard) return tell(heard.text, true)
-    setNote(t(heard.error === 'denied' ? 'denied' : 'silent'))
+    voiced.current = false
+    if (!auto) setNote(t(heard.error === 'denied' ? 'denied' : 'silent'))
   }
-  const examples = !lab ? [t('askMyToday'), t('askLate'), t('askMyMoney'), t('askMyFree')] : [t('askAll'), t('askToday'), t('askLate'), ...(can.money ? [t('askOwe'), ...(data.own.prices.length ? [t('askPrice')] : [])] : []), ...(data.techs.length ? [t('askFree')] : []), ...(stock.length ? [t('askStock')] : []), t('askOrder')]
-  const list = said?.works ?? []
+  const onSaid = useEffectEvent(() => {
+    body.current?.scrollTo?.({ top: body.current.scrollHeight })
+    if (voiced.current && lang === 'ru') speak(say, said?.deal && !turn?.done ? () => void talk(true) : undefined)
+  })
+  useEffect(() => { if (turn && !missing && !running) onSaid() }, [turn, missing, running])
+
+  const { ask, make } = lab ? tips(world, stock.length > 0) : { ask: [t('askMyToday'), t('askLate'), t('askMyMoney'), t('askMyFree')], make: [] }
+  // В ответе — заказы, какими они были в тот миг; показываем, какие они сейчас
+  const list = (said?.works ?? []).map((w) => works.find((x) => x.key === w.key) ?? w)
   const tasks = said?.tasks ?? []
+  const count = Math.max(list.length, tasks.length)
+  const wait = running || busy
   /** Нажали строку — открывается она сама, окно больше не нужно. */
   const follow = (e: MouseEvent) => {
     const href = (e.target as HTMLElement).closest('a')?.getAttribute('href')
@@ -99,26 +164,41 @@ export function LabAsk({ first, onClose }: { /** С этим вопросом и
     e.preventDefault()
     leave(href)
   }
+  const press = (q: string, to: Omit<Turn, 'q'>) => { voiced.current = false; next({ q, ...to }) }
+  const sayTo = (q: string) => <button key={q} type="button" className="btn" onClick={() => tell(q)}>{q}</button>
   return (
     <div className="lab-ask-back" onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
       <div ref={root} className="lab-ask" role="dialog" aria-modal="true" aria-label={t('title')}>
         <header><h2>{t('title')}</h2><button type="button" className="lab-ask-close" aria-label={t('close')} onClick={onClose}><LabIcon name="close" size={22} /></button></header>
-        <div className="lab-ask-body">
-          {asked && <p className="lab-ask-q">{asked.q}</p>}
-          <p className="lab-ask-a" role="status">{note ?? said?.say ?? t(lab ? 'intro' : 'introTech')}</p>
-          {(!said || said.unknown) && <div className="lab-ask-tips">{examples.map((x) => <button key={x} type="button" className="btn" onClick={() => tell(x)}>{x}</button>)}</div>}
-          {said?.step && <button type="button" className="btn primary lab-ask-more" disabled={moving || busy} onClick={() => void step(said.step!)}><LabIcon name="check" size={18} />{t('mark', { status: stageName(lang, said.step.to) })}</button>}
+        <div className="lab-ask-body" ref={body}>
+          {past.map((p, i) => <div key={i} className="lab-ask-past"><p className="lab-ask-q">{p.q}</p><p>{p.say}</p></div>)}
+          {turn && <p className="lab-ask-q">{turn.q}</p>}
+          <p className="lab-ask-a" role="status">{say}</p>
+          {(!said || said.unknown) && <div className="lab-ask-tips">
+            {make.length > 0 && <><h3>{t('makes')}</h3>{make.map(sayTo)}<h3>{t('asks')}</h3></>}
+            {ask.map(sayTo)}
+          </div>}
+          {!running && said?.ok && (
+            <div className="lab-ask-yes">
+              <button type="button" className="btn primary" disabled={wait} onClick={() => void carryOut(said.ok!, said)}><LabIcon name="check" size={18} />{said.ok}</button>
+              <button type="button" className="btn" disabled={wait} onClick={() => press(d('no'), { done: { say: d('dropped') } })}>{d('no')}</button>
+            </div>
+          )}
+          {!running && said?.choices && said.choices.length > 0 && <div className="lab-ask-picks">{said.choices.map((c) => <button key={c.label} type="button" className="btn" onClick={() => press(c.label, { deal: c.deal })}>{c.label}</button>)}</div>}
+          {said?.step && <button type="button" className="btn primary lab-ask-more" disabled={wait} onClick={() => void carryOut(t('mark', { status: stageName(lang, said.step!.to) }), said)}><LabIcon name="check" size={18} />{t('mark', { status: stageName(lang, said.step.to) })}</button>}
           <div className="lab-ask-found" onClickCapture={follow}>
             {list.length > 0 && <ul className="lab-ask-list">{list.slice(0, SHOWN).map((w) => <WorkRow key={w.key} work={w} />)}</ul>}
             {tasks.length > 0 && <ul className="lab-board">{tasks.slice(0, SHOWN).map((x) => <TaskRow key={x.id} task={x} today={today} />)}</ul>}
             {said?.debtors && said.debtors.length > 0 && <LabDebtors clients={said.debtors} />}
           </div>
-          {(said?.link || said?.go) && <button type="button" className="btn lab-ask-more" onClick={() => leave(said.link?.href ?? said.go!)}>{said.link?.label ?? t('toForm2')}{Math.max(list.length, tasks.length) > SHOWN && ` · ${t('more', { n: Math.max(list.length, tasks.length) - SHOWN })}`}</button>}
+          {said?.link && (said.link.href.startsWith('#') ? <button type="button" className="btn lab-ask-more" onClick={() => leave(said.link!.href)}>{said.link.label}{count > SHOWN && ` · ${t('more', { n: count - SHOWN })}`}</button>
+            : <a className="btn primary lab-ask-more" href={said.link.href} target="_blank" rel="noreferrer">{said.link.label}</a>)}
+          {!running && said?.form && <button type="button" className="lab-ask-form" onClick={() => leave(said.form!)}>{d('form')}</button>}
         </div>
         <form onSubmit={(e) => { e.preventDefault(); tell(text) }}>
-          <input ref={field} value={text} maxLength={200} aria-label={t('field')} placeholder={hearing ? t('listening') : t('field')} onChange={(e) => setText(e.target.value)} enterKeyHint="send" />
+          <input ref={field} value={text} maxLength={300} aria-label={t('field')} placeholder={hearing ? t('listening') : t('field')} onChange={(e) => setText(e.target.value)} enterKeyHint="send" />
           {speechRecognition() && <button type="button" className={hearing ? 'lab-ask-mic is-on' : 'lab-ask-mic'} aria-pressed={hearing} aria-label={hearing ? t('listening') : t('talk')} onClick={() => void talk()}><TalkIcon /></button>}
-          <button type="submit" className="btn primary" disabled={!text.trim() || hearing}>{t('send')}</button>
+          <button type="submit" className="btn primary lab-ask-send" aria-label={t('send')} disabled={!text.trim() || hearing || running}><LabIcon name="up" size={20} /></button>
         </form>
       </div>
     </div>

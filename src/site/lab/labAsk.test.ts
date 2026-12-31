@@ -1,5 +1,6 @@
 import { labClient, labOrder, tishClinic } from '../../test/lab'
-import { answer, askedDay, orderDraftHref, type AskWorld } from './labAsk'
+import { answer, type AskWorld } from './labAsk'
+import { askedDay } from './labAskWords'
 import { allWorks, type LabData, type Tech } from './labData'
 import { stageName } from './labAppTexts'
 
@@ -14,7 +15,7 @@ const own: LabData['own'] = {
 }
 const cabinet = { clinics: [tishClinic(5, 'Клиника Арча', [{ number: 21, status: 'IN_WORK', dueOn: '2026-11-12' }, { number: 24, status: 'SENT' }])] } as unknown as LabData['cabinet']
 const tech = (id: number, name: string, open: number, overdue = 0) => ({ id, name, open, overdue, role: 'TECHNICIAN' }) as Tech
-const world = (over: Partial<AskWorld> = {}): AskWorld => ({ lang: 'ru', works: allWorks(cabinet, own), own, techs: [tech(1, 'Азамат Пробный', 3, 1), tech(2, 'Нурия Пробная', 0)], today, money: true, stage: (w) => stageName('ru', w.stage), ...over })
+const world = (over: Partial<AskWorld> = {}): AskWorld => ({ lang: 'ru', works: allWorks(cabinet, own), own, techs: [tech(1, 'Азамат Пробный', 3, 1), tech(2, 'Нурия Пробная', 0)], today, money: true, setup: true, owner: true, stage: (w) => stageName('ru', w.stage), ...over })
 const say = (q: string, over?: Partial<AskWorld>) => answer(q, world(over)).say.replace(/[\u00a0\u202f]/g, ' ')
 const numbers = (q: string) => answer(q, world()).works?.map((w) => w.number)
 
@@ -42,7 +43,10 @@ test('Где заказ — по номеру: состояние и срок; �
 })
 
 test('Сводка, переделки, примерка, не раздали и вид работы', () => {
-  expect(say('как дела')).toBe('В работе: 5. Сдать сегодня: 1. Просрочено: 1. Новые наряды: 1. Готово, но не отдано: 1.')
+  for (const q of ['Что сегодня по заказам?', 'что по заказам', 'как там с работами', 'сводка', 'какая обстановка', 'как дела'])
+    expect(say(q)).toBe('В работе: 5. Сдать сегодня: 1. Просрочено: 1. Новые наряды: 1. Готово, но не отдано: 1.')
+  expect(say('что по заказам Белого клыка')).toBe('Стоматология «Белый клык». В работе: 1. Сдать сегодня: 0.')
+  expect(say('что по заказам на завтра')).toBe('Сдать завтра: 1.')
   expect(say('есть переделки?')).toBe('Переделок нет.')
   expect(say('что готово к примерке')).toBe('К примерке ничего не готово.')
   expect(say('что не раздали техникам')).toMatch(/^Ещё не раздали техникам: \d\.$/)
@@ -102,16 +106,12 @@ test.each([
 ])('Склад: %s', (q, expected) => expect(say(q, { stock })).toBe(expected))
 
 test.each([
-  ['пришло 10 винтов', '#/stock?item=1&kind=IN&qty=10'],
-  ['взяли 2 диска a3', '#/stock?item=3&kind=OUT&qty=2'],
-  ['запиши на склад 5 абатментов', '#/stock?item=5&kind=IN&qty=5'],
-  ['добавь на склад перчатки', '#/stock'],
-  ['запиши коронку циркониевую 36', '#/orders/new?work=%D0%9A%D0%BE%D1%80%D0%BE%D0%BD%D0%BA%D0%B0+%D1%86%D0%B8%D1%80%D0%BA%D0%BE%D0%BD%D0%B8%D0%B5%D0%B2%D0%B0%D1%8F&teeth=36'],
-])('В склад — только заполнить, сохраняет человек: %s', (q, go) => expect(answer(q, world({ stock })).go).toBe(go))
+  ['пришло 10 винтов', { itemId: 1, move: 'IN', qty: 10 }], ['взяли 2 диска a2', { itemId: 2, move: 'OUT', qty: 2 }], ['запиши на склад 5 абатментов', { itemId: 5, move: 'IN', qty: 5 }],
+])('Склад, дело: %s — спросит и запишет сам', (q, deal) => expect(answer(q, world({ stock }))).toMatchObject({ deal: { kind: 'stock', ...deal }, ok: 'Да, записать' }))
+test('Чего на складе нет — открывает склад: новую позицию заводит человек', () => expect(answer('добавь на склад перчатки', world({ stock })).go).toBe('#/stock'))
 
-const draft = (q: string) => Object.fromEntries(new URLSearchParams(orderDraftHref(q, own, today).split('?')[1]))
-test('Запиши заказ: клиника, работа из прайса, зубы, цвет и срок — в форму; сохраняет человек', () => {
-  expect(answer('Запиши заказ для Улыбки: коронка 36, цвет A2, к пятнице', world()).go).toMatch(/^#\/orders\/new\?/)
+const draft = (q: string) => Object.fromEntries(new URLSearchParams(answer(q, world()).form?.split('?')[1]))
+test('Запиши заказ: клиника, работа из прайса, зубы, цвет и срок понятны из одной фразы — и всё это уже вписано в форме', () => {
   expect(draft('Запиши заказ для Улыбки: коронка циркониевая 36, цвет А3,5, к пятнице')).toEqual({ client: '3', work: 'Коронка циркониевая', teeth: '36', shade: 'A3.5', due: '2026-11-13' })
   // «15 ноября» — срок, а не пятнадцатый зуб; кириллица в цвете — тот же A2
   expect(draft('добавь заказ Белый клык виниры 11 21 а2 к 15 ноября')).toEqual({ client: '4', work: 'Винир E.max', teeth: '11, 21', shade: 'A2', due: '2026-11-15' })
@@ -137,11 +137,10 @@ describe('Как говорят в лаборатории: разговор, р�
     ['кто делает заказ 5', 'Заказ № 5, Стоматология «Белый клык». Техник ещё не назначен.'],
     ['какой цвет у заказа 5', 'Заказ № 5, Стоматология «Белый клык». Коронка, 36, A2 (К-12).'],
     ['заказ 5 оплачен?', 'Заказ № 5, Стоматология «Белый клык». 6 000 сом. Осталось оплатить 6 000 сом.'],
-    ['перенеси заказ 5 на понедельник', 'Заказ № 5, Стоматология «Белый клык». Срок, техника и отмену меняют в самом заказе.'],
+    ['отмени заказ 5', 'Заказ № 5, Стоматология «Белый клык». Работы, цену и отмену меняют в самом заказе. Срок и техника могу поменять сам — скажите какой.'],
     ['сколько работ сдали в этом месяце', 'Сдано за месяц и за любой срок — в «Отчётах».'],
     ['что ждёт отправки', 'Готово, но не отдано: 1.'],
     ['сколько у нас заказов', 'В работе: 5.'],
-    ['запиши расход 3000 на гипс', 'Это в разделе «Касса» — открыть?'],
     ['как добавить техника', '«О лаборатории» → «Персонал» → «Добавить человека»: имя и телефон. Он войдёт на tish.kg/l по своему номеру. Убрать — в его карточке, когда работы сданы и выплачено.'],
     ['какая прибыль', 'В этом месяце получено 42 000 сом.'],
   ])('%s', (q, expected) => expect(say(q, paid)).toBe(expected))
@@ -175,7 +174,8 @@ test('Кыргызча', () => {
   expect(say('Бизге ким карыз?', ky)).toContain('Сизге карыз: 15 000 сом')
   expect(say('Кайсынын мөөнөтү өттү?', ky)).toBe('Мөөнөтү өткөнү: 1.')
   expect(say('Кайсы техник бош?', ky)).toBe('Азыр иши жок: Нурия Пробная.')
-  expect(answer('Заказ жаз: коронка 36, түсү A2, эртеңге', world(ky)).go).toContain('due=2026-11-12')
+  expect(say('Бүгүн заказдар боюнча эмне бар?', ky)).toMatch(/^Иштелүүдө: 5\./)
+  expect(answer('Заказ жаз: коронка циркониевая 36, түсү A2, эртеңге', world(ky)).form).toContain('due=2026-11-12')
 })
 
 test('Не понял — примеры, а не выдумка', () => {
@@ -195,14 +195,13 @@ describe('Дела, а не только ответы', () => {
   ])('%s', (q, expected) => expect(step(q)).toEqual(expected))
 
   test.each([
-    ['Улыбка заплатила 5000', '#/clinics/own/3?pay=5000'], ['получили от Белого клыка 12 тысяч', '#/clinics/own/4?pay=12000'], ['запиши оплату Улыбка 2 500', '#/clinics/own/3?pay=2500'],
-    ['Улыбка внесла 1,5 тысячи', '#/clinics/own/3?pay=1500'],
-  ])('%s — оплата вписана, сохраняет человек', (q, go) => expect(answer(q, world()).go).toBe(go))
+    ['Улыбка заплатила 5000', { clientId: 3, som: 5000 }], ['получили от Белого клыка 12 тысяч', { clientId: 4 }], ['запиши оплату Улыбка 2 500', { clientId: 3, som: 2500 }], ['Улыбка внесла 1,5 тысячи', { clientId: 3, som: 1500 }],
+  ])('%s — оплата: спросит и запишет', (q, deal) => expect(answer(q, world()).deal).toMatchObject({ kind: 'pay', ...deal }))
 
-  test('Вопрос об оплате — не оплата; суммы скрыты — так и говорим', () => {
-    expect(answer('Улыбка не заплатила 5000?', world()).go).toBeUndefined()
-    expect(answer('кто заплатил', world()).go).toBeUndefined()
-    expect(answer('Улыбка заплатила 5000', world({ money: false })).go).toBeUndefined()
+  test('Вопрос об оплате — не оплата; суммы скрыты — не записывает', () => {
+    expect(answer('Улыбка не заплатила 5000?', world()).deal).toBeUndefined()
+    expect(answer('кто заплатил', world()).deal).toBeUndefined()
+    expect(answer('Улыбка заплатила 5000', world({ money: false })).ok).toBeUndefined()
   })
 
   test('«Кто должен» и «напомни Улыбке» — рядом готовое сообщение клинике', () => {

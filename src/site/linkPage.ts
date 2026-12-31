@@ -9,7 +9,7 @@ export type LinkLang = 'ru' | 'ky'
 /** Переводчик по словарю страницы: t('order', { n: 12 }) → «Заказ № 12». */
 export function translator<K extends string>(texts: Record<LinkLang, Record<K, string>>, lang: LinkLang) {
   return (key: K, vars: Record<string, string | number> = {}) =>
-    Object.entries(vars).reduce<string>((text, [k, v]) => text.replace(`{${k}}`, String(v)), texts[lang][key])
+    Object.entries(vars).reduce<string>((text, [k, v]) => text.split(`{${k}}`).join(String(v)), texts[lang][key])
 }
 
 /** «6 декабря» / «6-декабрь» — день (YYYY-MM-DD). */

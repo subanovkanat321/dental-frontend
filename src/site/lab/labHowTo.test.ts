@@ -1,7 +1,8 @@
-import { answer, plain } from './labAsk'
+import { answer } from './labAsk'
+import { plain } from './labAskWords'
 import { helpTech } from './labAskMore'
 
-const world = { lang: 'ru' as const, works: [], own: { orders: [], clients: [], prices: [], money: { dueSom: 0, monthSom: 0 } } as never, techs: [], today: '2026-11-11', money: true, stage: () => '' }
+const world = { lang: 'ru' as const, works: [], own: { orders: [], clients: [], prices: [], money: { dueSom: 0, monthSom: 0 } } as never, techs: [], today: '2026-11-11', money: true, setup: true, owner: true, stage: () => '' }
 const ask = (q: string, over = {}) => { const a = answer(q, { ...world, ...over }); return [a.link?.href, a.say] as const }
 
 test.each([

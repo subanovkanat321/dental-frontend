@@ -1,9 +1,14 @@
 import { addDays, somText } from '../../lib/time'
-import { linkDayText, type LinkLang } from '../linkPage'
-import { askedDay, plain, type AskAnswer } from './labAsk'
+import { linkDayText } from '../linkPage'
+import type { AskAnswer } from './labAsk'
+import { agreed, asks, refused, type Said } from './labAskDeal'
+import { doText } from './labAskDoTexts'
+import { hearTech, moreTech, showTech, type MyWorld } from './labAskMine'
 import { chat, helpTech } from './labAskMore'
+import { again, saidOf } from './labAskTalk'
 import { askText } from './labAskTexts'
 import { calculator } from './labAskTools'
+import { askedDay, plain } from './labAskWords'
 import type { MyTasks } from './labData'
 import { toolText } from './labToolTexts'
 
@@ -13,10 +18,26 @@ type Task = MyTasks['tasks'][number]
 const byNeed = (a: Task, b: Task) => Number(b.urgent) - Number(a.urgent) || (a.dueOn ?? '9999').localeCompare(b.dueOn ?? '9999')
 
 /** «Мои задания», «сколько я заработал» — вопрос техника о себе: в своей лаборатории он тоже может работать руками. */
-export const aboutMe = (q: string) => / (мо[ийяе]|мне|меня|я|мага|мен|менин|мени) /.test(plain(q)) && / (задан|делать|работ|заработ|выплат|кыл|тапшырма|тапты|акы|ставк|расценк|оклад)/.test(plain(q))
+export const aboutMe = (q: string) => {
+  const text = plain(q)
+  return / (?:я (?:пришел|пришла|ушел|ушла)|келдим|кеттим) | (?:начать|начни|закончить|закрыть|закрой|открыть|открой) смену /.test(text)
+    || / (мо[ийяе]|мне|меня|я|мага|мен|менин|мени) /.test(text) && / (задан|делать|работ|заработ|выплат|кыл|тапшырма|тапты|акы|ставк|расценк|оклад)/.test(text)
+}
 
 /** Альтрон техника: что делать, что взять и сколько начислено — по его заданиям. Начать и закончить — кнопкой в строке. */
-export function answerTech(q: string, { lang, mine, today }: { lang: LinkLang; mine: MyTasks; today: string }): AskAnswer {
+export function answerTech(q: string, world: MyWorld, last?: AskAnswer): AskAnswer {
+  const said = saidOf(q, world.lang)
+  const deal = last?.deal
+  if (deal && agreed(said.text)) return last.ok ? { ...last, run: true } : last
+  if (deal && refused(said.text)) return { say: doText(world.lang)('dropped') }
+  const more = deal && !asks(said) ? moreTech(deal, said, world) : undefined
+  if (more) return showTech(more, world)!
+  const now = answerOne(q, said, world)
+  return now.unknown && deal ? again(last, world) : now
+}
+
+function answerOne(q: string, said: Said, world: MyWorld): AskAnswer {
+  const { lang, mine, today } = world
   const t = askText(lang)
   const text = plain(q)
   if (!text.trim()) return { say: t('introTech'), unknown: true }
@@ -24,6 +45,8 @@ export function answerTech(q: string, { lang, mine, today }: { lang: LinkLang; m
   if (talk) return talk.say === t('can') ? { ...talk, say: t('canTech') } : talk.say === t('hello') ? { ...talk, say: t('helloTech') } : talk
   const how = helpTech(text, lang)
   if (how) return how
+  const deal = hearTech(said, world)
+  if (deal) return deal
   // «Открой инструменты», «сколько воды на 150 г гипса»: калькуляторы и печь — и у техника
   const toTools = / (инструмент[а-я]*|калькулятор[а-я]*|куралдар[а-я]*) /.test(text) ? { say: t('inTools'), link: { href: '#/tools', label: toolText(lang)('title') } } : calculator(text, lang)
   if (toTools) return toTools

@@ -2,20 +2,36 @@ import { screen, waitFor, within } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 
 import { addDays, todayIn } from '../../lib/time'
-import { fakeLab, labClient, labOrder, openLab, warmLab } from '../../test/lab'
+import { fakeLab, labClient, labOrder, labPrice, labTech, openLab, warmLab } from '../../test/lab'
 import { server } from '../../test/server'
 
-/** «Спросите Альтрона» на «Сегодня»: ответ по данным кабинета, без запросов к серверу. */
+/** Окно «Альтрона»: ответ — по данным кабинета, дело — после «да» теми же запросами, что и кнопки. */
 beforeAll(warmLab, 60_000)
 beforeEach(() => localStorage.clear())
 afterEach(() => window.history.replaceState(null, '', '/'))
 
+const FIELD = 'Спросите или скажите, что сделать'
 const open = async () => {
-  server.use(http.get('*/web/l/stock', () => HttpResponse.json({ items: [{ id: 1, name: 'Винт M1.6', unit: 'шт', qty: 3, minQty: 4 }], moves: [] })))
-  fakeLab({ own: { clients: [labClient()], orders: [labOrder({ dueOn: addDays(todayIn(), -1) })] } })
+  const sent: { what: string; body: unknown }[] = []
+  const stock = { items: [{ id: 1, name: 'Винт M1.6', unit: 'шт', qty: 3, minQty: 4 }], moves: [] }
+  const taken = (path: string, reply: () => Response) => http.post(path, async ({ request }) => {
+    const text = await request.text()
+    sent.push({ what: new URL(request.url).pathname, body: text ? JSON.parse(text) as unknown : undefined })
+    return reply()
+  })
+  server.use(
+    http.get('*/web/l/stock', () => HttpResponse.json(stock)),
+    taken('*/web/l/expenses', () => new HttpResponse(null, { status: 204 })),
+    taken('*/web/l/stock/:id/moves', () => { stock.items[0]!.qty += 10; return HttpResponse.json({}) }),
+    taken('*/web/l/own/clients/:id/pay', () => HttpResponse.json({ status: 422, detail: 'Не оплачено только 1 000 сом' }, { status: 422, headers: { 'content-type': 'application/problem+json' } })),
+    taken('*/web/l/own/orders/:id/tasks', () => HttpResponse.json({}, { status: 201 })),
+  )
+  fakeLab({ own: { clients: [labClient({ dueSom: 5000 })], prices: [labPrice('Коронка циркониевая', undefined, 3)], orders: [labOrder({ dueOn: addDays(todayIn(), -1) })] }, techs: [labTech()] })
   const { user } = openLab()
   await user.click(await screen.findByRole('button', { name: /Спросите Альтрона/ }))
-  return { user, box: within(await screen.findByRole('dialog', { name: 'Альтрон' })) }
+  const box = within(await screen.findByRole('dialog', { name: 'Альтрон' }))
+  const tell = (q: string) => user.type(box.getByRole('textbox', { name: FIELD }), `${q}{Enter}`)
+  return { user, box, tell, sent }
 }
 
 test('Готовый вопрос — ответ и сам заказ; нажали заказ — открылась его карточка, окна нет', async () => {
@@ -27,26 +43,76 @@ test('Готовый вопрос — ответ и сам заказ; нажа�
   expect(screen.queryByRole('dialog')).toBeNull()
 })
 
-test('«Запиши заказ…» — открывается заполненная форма: сохраняет человек', async () => {
-  const { user, box } = await open()
-  await user.type(box.getByRole('textbox', { name: 'Ваш вопрос' }), 'запиши заказ для Улыбки коронка 36 А2 завтра{Enter}')
+test('Расход по шагам: сколько, на что, «Записать?» — и записал после «Да»', async () => {
+  const { user, box, tell, sent } = await open()
+  await tell('запиши расход')
+  expect(box.getByRole('status')).toHaveTextContent('Сколько потратили?')
+  await tell('3000')
+  await user.click(box.getByRole('button', { name: 'Материалы' }))
+  expect(box.getByRole('status')).toHaveTextContent('Расход 3 000 сом: Материалы, сегодня. Записать?')
+  expect(sent).toEqual([])
+  await user.click(box.getByRole('button', { name: 'Да, записать' }))
+  await waitFor(() => expect(box.getByRole('status')).toHaveTextContent('Записал расход'))
+  expect(sent).toEqual([{ what: '/web/l/expenses', body: { som: 3000, category: 'MATERIALS' } }])
+  expect(box.queryByRole('button', { name: 'Да, записать' })).toBeNull()
+})
+
+test('«Нет» — ничего не записано; «да» словом — то же, что кнопка', async () => {
+  const { user, box, tell, sent } = await open()
+  await tell('запиши расход 500 на такси')
+  await user.click(box.getByRole('button', { name: 'Нет' }))
+  expect(box.getByRole('status')).toHaveTextContent('Хорошо, не записываю.')
+  await tell('да')
+  expect(sent).toEqual([])
+  await tell('запиши расход 500 на такси')
+  await tell('да')
+  await waitFor(() => expect(sent).toHaveLength(1))
+})
+
+test('Сервер не принял — говорит прямо и оставляет «Да», чтобы попробовать снова', async () => {
+  const { box, tell } = await open()
+  await tell('Улыбка заплатила 2000')
+  await tell('да')
+  expect(await screen.findByText('Не оплачено только 1 000 сом')).toBeInTheDocument()
+  expect(box.getByRole('status')).toHaveTextContent('Не получилось')
+  expect(box.getByRole('button', { name: 'Да, записать' })).toBeEnabled()
+})
+
+test('«Отдай заказ 4 Азамату» — сначала смотрит, кто делает, потом спрашивает и отдаёт', async () => {
+  const { box, tell, sent } = await open()
+  await tell('отдай заказ 4 Азамату')
+  await waitFor(() => expect(box.getByRole('status')).toHaveTextContent('Заказ № 4, Улыбка. Делает: Азамат. Отдать?'))
+  await tell('да')
+  await waitFor(() => expect(box.getByRole('status')).toHaveTextContent('Азамат'))
+  await waitFor(() => expect(sent.at(-1)).toMatchObject({ what: '/web/l/own/orders/9/tasks', body: { techId: 7 } }))
+})
+
+test('Новый заказ — можно и формой: всё, что понял, уже вписано', async () => {
+  const { user, box, tell } = await open()
+  await tell('запиши заказ для Улыбки коронка циркониевая 36 А2 завтра')
+  expect(box.getByRole('status')).toHaveTextContent('Улыбка: Коронка циркониевая 36, A2')
+  await user.click(box.getByRole('button', { name: 'Открыть форму' }))
   expect(await screen.findByRole('heading', { level: 1, name: 'Новый заказ' })).toBeInTheDocument()
   expect(screen.getByRole('combobox', { name: 'Что сделать' })).toHaveTextContent('Коронка')
   expect(screen.getByRole('textbox', { name: /Зубы/ })).toHaveValue('36')
 })
 
-test('«Пришло 10 винтов» — открыта позиция склада с числом; обновили страницу — форма второй раз не откроется', async () => {
-  const { user, box } = await open()
+test('«Пришло 10 винтов» — записал приход, и склад в ответах уже новый', async () => {
+  const { user, box, tell, sent } = await open()
   await user.click(await box.findByRole('button', { name: 'Что заканчивается на складе?' }))
   expect(box.getByRole('status')).toHaveTextContent('Пора заказать: Винт M1.6 — 3 шт.')
-  await user.type(box.getByRole('textbox', { name: 'Ваш вопрос' }), 'пришло 10 винтов{Enter}')
-  expect(await screen.findByRole('textbox', { name: 'Сколько, шт' })).toHaveValue('10')
-  await waitFor(() => expect(window.location.hash).toBe('#/stock'))
+  await tell('пришло 10 винтов')
+  await tell('да')
+  await waitFor(() => expect(sent).toEqual([{ what: '/web/l/stock/1/moves', body: { kind: 'IN', qty: 10 } }]))
+  await waitFor(() => expect(box.getByRole('status')).toHaveTextContent('13 шт'))
+  await tell('сколько винтов осталось')
+  await waitFor(() => expect(box.getByRole('status')).toHaveTextContent('На складе: Винт M1.6 — 13 шт.'))
 })
 
-test('Не понял — так и говорит и показывает примеры', async () => {
-  const { user, box } = await open()
-  await user.type(box.getByRole('textbox', { name: 'Ваш вопрос' }), 'расскажи анекдот{Enter}')
+test('Не понял — так и говорит и показывает, что умеет', async () => {
+  const { box, tell } = await open()
+  await tell('расскажи анекдот')
   expect(box.getByRole('status')).toHaveTextContent('Не понял вопрос')
-  expect(box.getByRole('button', { name: 'Что сдать сегодня?' })).toBeInTheDocument()
+  expect(box.getByRole('button', { name: 'Что сегодня по заказам?' })).toBeInTheDocument()
+  expect(box.getByRole('button', { name: 'Перенеси заказ 4 на пятницу' })).toBeInTheDocument()
 })
