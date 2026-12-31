@@ -1,4 +1,4 @@
-import { translator, type LinkLang } from '../linkPage'
+import { tidy, translator, type LinkLang } from '../linkPage'
 
 /** «Спросите Альтрона» в кабинете лаборатории: ответы и подсказки. Счёт — «слово: число», чтобы не склонять. */
 const TEXTS = {
@@ -62,4 +62,4 @@ const TEXTS = {
   },
 } as const
 
-export const askText = (lang: LinkLang) => translator<keyof (typeof TEXTS)['ru']>(TEXTS, lang)
+export const askText = (lang: LinkLang) => tidy(translator<keyof (typeof TEXTS)['ru']>(TEXTS, lang))

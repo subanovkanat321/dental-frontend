@@ -6,7 +6,7 @@ import { useLab } from './labContext'
 import { making, nextStage, type Work } from './labData'
 import { LabIcon } from './LabIcon'
 import { shortName } from '../web'
-import { shortClinic, shortNames } from './labName'
+import { shortClinic, shortNames, soft } from './labName'
 import { hourOf, orderMessage, ownText } from './labOwnTexts'
 import { DueBadge, StageBadge } from './LabStage'
 import { stageText } from './labStageTexts'
@@ -116,7 +116,7 @@ export function DayCard({ work: w }: { work: Work }) {
     <li className={`lab-daycard is-${w.stage}`}>
       <a href={w.href}>
         <span className="lab-kcard-clinic">{[w.clinic, w.doctor && shortName(w.doctor)].filter(Boolean).join(' · ')}</span>
-        <span>{w.work}</span>
+        <span>{soft(w.work)}</span>
         <span className="lab-daycard-foot"><span className="num">№ {w.number}{w.dueAt && ` · ${hourOf(w.dueAt)}`}</span><span className="lab-daycard-stage">{stageName(lang, w.stage, true)}</span></span>
       </a>
     </li>
@@ -131,7 +131,7 @@ export function WorkCard({ work: w, dragged, onDrag }: { work: Work; dragged: bo
       <a href={w.href} draggable={false}>
         <span className="lab-kcard-top"><strong className="num"><LabIcon name="grip" size={16} />№ {w.number}</strong><DueChip work={w} /></span>
         <span className="lab-kcard-clinic"><ClinicName work={w} /></span>
-        <span>{w.work}{w.rework && <em className="lab-rework">{ownText(lang)('reworked')}</em>}<TalkBadge n={w.unread} lang={lang} /></span>
+        <span>{soft(w.work)}{w.rework && <em className="lab-rework">{ownText(lang)('reworked')}</em>}<TalkBadge n={w.unread} lang={lang} /></span>
         {(w.makers || w.steps || w.priceSom != null) && <span className="lab-kcard-meta">{(w.makers || w.steps) && <span><Maker work={w} /></span>}{w.priceSom != null && <span className="num">{somText(w.priceSom)}</span>}</span>}
       </a>
       <NextStep work={w} />

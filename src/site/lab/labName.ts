@@ -30,3 +30,6 @@ export function shortNames(names: string, all: string[]): string {
     return (twin && second ? `${first} ${second[0]}.` : first) + (done ? DONE : '')
   }).join(', ')
 }
+
+/** Длинные слова мастерской — с мягким переносом: на узкой карточке доски «металлокерамическая» рвалось посреди слога. */
+export const soft = (text: string) => text.replace(/(металло|индиви|моделиро)(?=[а-яё]{4})/gi, '$1\u00AD')

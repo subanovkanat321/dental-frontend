@@ -1,4 +1,4 @@
-import { translator, type LinkLang } from '../linkPage'
+import { tidy, translator, type LinkLang } from '../linkPage'
 
 /** Что Альтрон лаборатории говорит о делах: один короткий вопрос, потом «Записать?», потом «Записал» — ru/ky. Имена не склоняем. */
 const TEXTS = {
@@ -53,4 +53,4 @@ const TEXTS = {
 } satisfies Record<LinkLang, Record<string, string>>
 
 export type DoKey = keyof typeof TEXTS.ru
-export const doText = (lang: LinkLang) => translator<DoKey>(TEXTS, lang)
+export const doText = (lang: LinkLang) => tidy(translator<DoKey>(TEXTS, lang))
