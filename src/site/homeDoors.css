@@ -1,0 +1,35 @@
+/* Две двери главной (HomeDoors.tsx): клиникам — бирюзовая, лабораториям — сиреневая. Снимок уходит за нижний край карточки */
+.home .doors { display: grid; gap: 18px; padding-top: 40px; }
+.doors-row { display: grid; gap: 16px; }
+.door { --door: #0A7A71; --door-soft: #E3F4F1; display: grid; gap: 20px; align-content: space-between; min-width: 0; padding: 22px 20px 0; overflow: hidden; border: 1px solid color-mix(in srgb, var(--door) 24%, var(--separator)); border-radius: 26px;
+  background: linear-gradient(180deg, var(--door-soft), var(--card) 62%); }
+.door.is-labs { --door: #5A4BB8; --door-soft: #ECE9FC; }
+:root[data-theme=dark] .door { --door: #55C7BA; --door-soft: #12302F; }
+:root[data-theme=dark] .door.is-labs { --door: #B0A5F5; --door-soft: #231F3F; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme=light]) .door { --door: #55C7BA; --door-soft: #12302F; }
+  :root:not([data-theme=light]) .door.is-labs { --door: #B0A5F5; --door-soft: #231F3F; }
+}
+.door-copy { display: grid; gap: 12px; align-content: start; }
+.door-eyebrow { color: var(--door); font-weight: 700; font-size: .9rem; }
+.home .door h3 { font: 700 1.6rem/1.15 var(--display); letter-spacing: -.02em; }
+.door-lead { max-width: 36em; color: var(--hint); }
+.door-facts { display: grid; gap: 8px; margin: 2px 0 4px; padding: 0; list-style: none; }
+.door-facts li { display: grid; grid-template-columns: 34px minmax(0, 1fr); align-items: center; gap: 12px; font-weight: 500; line-height: 1.35; }
+.door-facts span { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; background: color-mix(in srgb, var(--door) 13%, var(--card)); color: var(--door); }
+.door-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.door-actions .home-btn { min-height: 48px; }
+.door-actions .home-btn-primary { flex: 1 1 200px; }
+.home .is-labs .home-btn-primary { background: linear-gradient(120deg, #5A4BB8, #7A5CF0); }
+.door-links { display: flex; flex-wrap: wrap; gap: 0 20px; }
+.home .door-links a { display: inline-flex; align-items: center; min-height: 44px; color: var(--door); font-weight: 600; text-decoration: none; }
+.home .door-links a:hover { text-decoration: underline; }
+.door-shot { display: block; height: 190px; margin-right: -20px; overflow: hidden; border-radius: 14px 0 0 0; box-shadow: 0 -2px 0 color-mix(in srgb, var(--door) 26%, transparent), 0 20px 50px -20px rgba(15, 42, 48, .4); }
+.door-shot img { display: block; width: 124%; max-width: none; height: auto; }
+@media (min-width: 900px) {
+  .home .doors { padding-top: 72px; }
+  .doors-row { grid-template-columns: 1fr 1fr; gap: 20px; }
+  .door { padding: 30px 32px 0; }
+  .door-shot { height: 240px; margin-right: -32px; }
+  .door-actions .home-btn-primary { flex: 0 1 auto; padding: 0 26px; }
+}

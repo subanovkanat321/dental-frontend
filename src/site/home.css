@@ -1,8 +1,8 @@
 /*
- * Главная tish.kg для пациентов и каталог /clinics (src/site/Home.tsx). Оформление v2 (DESIGN.md → «UI v2» и
- * «Site»): фон --v2-page, белые карточки с радиусом 20 и мягкой тенью, один цвет действия — бирюзовый,
- * заголовок Geologica 700. Всё под классом .home: экран живёт и в сборке CRM (index.html, «/»), и в лёгкой
- * странице сайта (site/clinics.html) — не зависит ни от crm.css, ни от site.css. Тёмная тема — токенами.
+ * Главная tish.kg для пациентов (src/site/Home.tsx): шапка, полоса клиникам и лабораториям, разделы ниже первого экрана и подвал.
+ * Первый экран — поиск, список и карта — homeFind.css, двери клиникам и лабораториям — homeDoors.css, карточки каталога —
+ * places.css. Оформление — DESIGN.md («UI v2», «Site»): фон --v2-page, белые карточки с радиусом 20 и мягкой тенью. Всё под
+ * классом .home: экран живёт в сборке CRM (index.html, «/»), crm.css и site.css ему не нужны. Тёмная тема — токенами.
  */
 .home { overflow-x: clip;
   --home-page: #EEF3F2;
@@ -15,41 +15,14 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme=light]) .home { --home-page: #0A1517; --home-shadow: 0 1px 2px rgba(0, 0, 0, .35); }
 }
-/*
- * Цвет главной (2026-12-03, владелец: «3 цвета» — как у сайтов клиник): весь акцент — токены (--accent…, --link, --page,
- * --home-page), поэтому палитра меняется одним классом на .home: без класса — бирюзовый Tish (по умолчанию с 2026-12-10,
- * владелец: «все по умолчанию бирюзовое / и сайт и прила»; Home.tsx → HOME_COLOR), home-color-blue (по умолчанию
- * с 2026-12-03 по 2026-12-09) и home-color-kids — запасные. Значения — те же, что у
- * .site-color-blue / .site-color-kids сайта клиники (clinicSite.css, там же расчёт контраста WCAG). Фон SiteBg и блок
- * «Подобрать клинику» берут var(--accent…) и перекрашиваются сами. /clinics и остальной сайт — бирюзовые всегда.
- */
-.home.home-color-blue { --accent: #1A73E8; --accent-hover: #1667D1; --accent-text: #FFFFFF; --accent-soft: #E8F1FE; --accent-ink: #1458C4;
-  --link: #1A66CC; --page: #F3F6FA; --home-page: #EEF2F8; }
-:root[data-theme=dark] .home.home-color-blue { --accent: #5B9DF0; --accent-hover: #79B0F5; --accent-text: #061A33; --accent-soft: #142B4A;
-  --accent-ink: #8DBBF7; --link: #6AA6F2; --page: #0C1621; --home-page: #0A131D; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .home.home-color-blue { --accent: #5B9DF0; --accent-hover: #79B0F5;
-  --accent-text: #061A33; --accent-soft: #142B4A; --accent-ink: #8DBBF7; --link: #6AA6F2; --page: #0C1621; --home-page: #0A131D; } }
-/* Синий: холодное пятно фона — мятное, чтобы фон не стал «весь синий» (как у синего сайта клиники) */
-.home.home-color-blue .site-bg .b2 { background: radial-gradient(closest-side, color-mix(in srgb, #5FC4B8 11%, transparent), transparent); }
-.home.home-color-kids { --accent: #C24E35; --accent-hover: #A94430; --accent-text: #FFFFFF; --accent-soft: #FDE9E2; --accent-ink: #9A3520;
-  --link: #B5462E; --page: #FBF6F2; --home-page: #FAF4EF; }
-:root[data-theme=dark] .home.home-color-kids { --accent: #F29A82; --accent-hover: #F6B09D; --accent-text: #3A1208; --accent-soft: #3A2019;
-  --accent-ink: #F6B8A6; --link: #F4A68F; --page: #17110F; --home-page: #140E0C; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .home.home-color-kids { --accent: #F29A82; --accent-hover: #F6B09D;
-  --accent-text: #3A1208; --accent-soft: #3A2019; --accent-ink: #F6B8A6; --link: #F4A68F; --page: #17110F; --home-page: #140E0C; } }
-.home.home-color-kids .site-bg .b2 { background: radial-gradient(closest-side, color-mix(in srgb, #5FC9A8 16%, transparent), transparent); }
-.home.home-color-kids .site-bg .b3 { background: radial-gradient(closest-side, color-mix(in srgb, #F7B58C 20%, transparent), transparent); }
-/* Белый текст на заливке выбранного (язык, город) — токеном: в тёмной теме синего и детского он тёмный */
-.home.home-color-blue .home-lang button[aria-pressed=true], .home.home-color-blue .home-cities button[aria-pressed=true],
-.home.home-color-kids .home-lang button[aria-pressed=true], .home.home-color-kids .home-cities button[aria-pressed=true] { color: var(--accent-text); }
-
 .home *, .home *::before, .home *::after { box-sizing: border-box; }
 .home h1, .home h2, .home h3, .home p { margin: 0; }
 .home a { color: var(--link); text-underline-offset: 3px; }
 .home a:focus-visible, .home button:focus-visible, .home input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-.home-wrap { width: 100%; max-width: 1200px; margin: 0 auto; padding: 0 16px; }
-@media (min-width: 768px) { .home-wrap { padding: 0 32px; } }
+.home { --edge: 16px; }
+@media (min-width: 768px) { .home { --edge: 32px; } }
+.home-wrap { width: 100%; max-width: 1240px; margin: 0 auto; padding: 0 var(--edge); }
 
 /* Кнопки: «таблетки» от 44px; залита только главная */
 .home-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 18px;
@@ -60,7 +33,7 @@
 .home .home-btn-primary { border-color: var(--accent); background: var(--accent); color: var(--accent-text); }
 .home .home-btn-primary:hover { border-color: var(--accent-hover); background: var(--accent-hover); }
 
-/* Шапка: знак слева; справа «Для клиник», «Для лабораторий», язык, «Регистрация клиники» и «Вход» с выбором, кто входит */
+/* Шапка: знак слева; справа Instagram, «Мой кабинет», язык, «Регистрация клиники», «Вход» с выбором, кто входит, и меню */
 .home-top { position: sticky; top: 0; z-index: 5; padding-top: env(safe-area-inset-top);
   background: color-mix(in srgb, var(--home-page) 92%, transparent); border-bottom: 1px solid transparent;
   backdrop-filter: saturate(1.4) blur(10px); -webkit-backdrop-filter: saturate(1.4) blur(10px); }
@@ -72,10 +45,6 @@
   letter-spacing: -.02em; text-decoration: none; }
 .home-brand img { height: 32px; width: 32px; }
 .home-nav { display: flex; align-items: center; gap: 8px; }
-.home-nav-link { padding: 10px 8px; color: var(--text) !important; font-weight: 600; text-decoration: none; }
-.home-nav-link:hover { color: var(--link) !important; }
-/* «Для клиник» — кнопкой, как «Подключить клинику» (владелец, 2026-11-26) */
-.home-btn.home-nav-link { padding: 0 18px; }
 /* Instagram в шапке — круглая кнопка-значок 44px (палец), цвет текста, наведение — ссылка */
 .home-insta { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; flex: none;
   border-radius: 999px; border: 1px solid var(--separator); background: var(--card); color: var(--text) !important; }
@@ -95,13 +64,9 @@
 @media (max-width: 859px) {
   .home-join-wide { display: none; }
   .home-join-narrow { display: inline; }
-  /* «Для клиник» — в строке «Вы стоматология? Всё о Tish…» под шапкой: рядом с регистрацией не помещается */
-  .home .home-btn.home-nav-link { display: none; }
 }
 /* Язык: кнопка невысокая, но нажимается на все 44px — невидимое поле сверху и снизу */
 .home-lang button::after { content: ''; position: absolute; inset: -6px 0; }
-/* «Для лабораторий» рядом с «Для клиник» — где хватает места; уже — строка под шапкой */
-@media (max-width: 1179px) { .home .home-btn.home-nav-labs { display: none; } }
 /* Телефон: всё компактнее, чтобы поместилось в 320px; высота 44px — под палец */
 @media (max-width: 640px) {
   .home-top-row { gap: 8px; }
@@ -159,46 +124,6 @@
 @media (min-width: 860px) { .home-enter-patient { display: none; } }
 @media (prefers-reduced-motion: reduce) { .home-enter-panel { animation: none; } .home-enter-caret { transition: none; } }
 
-/* Первый экран: метка, большой заголовок, поиск; справа — как выглядит выбор времени */
-.home-hero { padding: 28px 0 8px; }
-.home-hero-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; align-items: center; }
-@media (min-width: 960px) {
-  .home-hero { padding: 64px 0 24px; }
-  .home-hero-grid { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 56px; }
-}
-.home-hero-copy { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
-.home-eyebrow { display: inline-flex; align-items: center; gap: 8px; justify-self: start; padding: 6px 12px; border-radius: 999px;
-  background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; font-size: .9rem; }
-.home-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
-.home h1 { font: 700 2.25rem/1.08 var(--display); letter-spacing: -.025em; text-wrap: balance; }
-@media (min-width: 960px) { .home h1 { font-size: 3.6rem; } }
-.home-tagline { max-width: 36em; color: var(--hint); font-size: 1.06rem; }
-@media (min-width: 960px) { .home-tagline { font-size: 1.2rem; } }
-
-.home-search { display: flex; align-items: center; gap: 6px; margin-top: 8px; padding: 6px; border-radius: 999px;
-  background: var(--card); box-shadow: var(--home-shadow); border: 1px solid var(--separator); }
-.home-search:focus-within { border-color: var(--accent); }
-.home-search-field { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; padding-left: 14px; color: var(--faint); }
-.home-search-icon { flex: none; }
-.home-search-field input { flex: 1; min-width: 0; height: 48px; border: 0; outline: 0; background: none; color: var(--text);
-  font: 400 1.05rem var(--ui); -webkit-appearance: none; appearance: none; }
-.home-search-field input:focus-visible { outline: 0; }
-.home-search-field input::placeholder { color: var(--faint); }
-.home-search-field input::-webkit-search-cancel-button { cursor: pointer; }
-.home .home-search-go { min-height: 48px; padding: 0 24px; font-size: 1rem; }
-
-.home-clinic-cta { color: var(--hint); font-size: .98rem; }
-.home-clinic-cta a { font-weight: 600; text-decoration: none; white-space: nowrap; }
-.home-clinic-cta a:hover { text-decoration: underline; }
-
-.home-cities { display: flex; flex-wrap: wrap; gap: 8px; }
-.home-cities button { min-height: 38px; padding: 0 14px; border: 1px solid var(--separator); border-radius: 999px; background: var(--card);
-  color: var(--text); font: 500 .92rem/1 var(--ui); cursor: pointer; }
-.home-cities button .count { color: var(--faint); font-weight: 500; }
-.home-cities button[aria-pressed=true] { border-color: var(--accent-hover); background: var(--accent-hover); color: #fff; }
-.home-cities button[aria-pressed=true] .count { color: inherit; opacity: .8; }
-:root[data-theme=dark] .home-cities button[aria-pressed=true] { color: var(--accent-text); }
-
 /* Картинка выбора времени — только на компьютере */
 .home-preview { position: relative; display: none; justify-self: center; width: 100%; max-width: 400px; }
 @media (min-width: 960px) { .home-preview { display: block; } }
@@ -229,72 +154,27 @@
 .home .home-preview-btn:hover { background: var(--accent-hover); }
 .home-preview-tooth { position: absolute; right: -22px; bottom: -36px; width: 92px; height: auto; transform: rotate(6deg); pointer-events: none; }
 
-.home-inapp { margin-top: 16px; }
-.home-inapp { padding: 12px 16px; border-radius: 16px; background: var(--wait-bg); color: var(--wait-ink); font-size: .92rem; max-width: 1136px; }
-
-/* Список клиник: сетка карточек */
-.home-list, .home-steps { display: grid; gap: 16px; padding-top: 32px; scroll-margin-top: 72px; }
-@media (min-width: 960px) { .home-list, .home-steps { padding-top: 48px; } }
+.home-steps { display: grid; gap: 18px; padding-top: 40px; }
+@media (min-width: 960px) { .home-steps { gap: 28px; padding-top: 72px; } }
 .home h2 { display: flex; align-items: baseline; gap: 10px; font: 700 1.5rem/1.2 var(--display); letter-spacing: -.02em; text-wrap: balance; }
 @media (min-width: 960px) { .home h2 { font-size: 1.9rem; } }
-.home-pick-hint { justify-self: start; padding: 10px 16px; border-radius: 14px; background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
-.home-count { color: var(--hint); font: 600 1.1rem var(--ui); }
-.home-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
-.home-card { display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 20px; border-radius: 20px; background: var(--card);
-  box-shadow: var(--home-shadow); border: 1px solid var(--separator); }
-.home-skeleton { min-height: 196px; background: linear-gradient(90deg, var(--card), var(--sunken), var(--card)); background-size: 200% 100%;
-  animation: home-shimmer 1.4s ease-in-out infinite; }
-@keyframes home-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
-@media (prefers-reduced-motion: reduce) { .home-skeleton { animation: none; } }
-.home-card-head { display: flex; gap: 14px; align-items: flex-start; }
 .home-avatar { flex: none; display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px;
   background: var(--accent-soft); color: var(--accent-ink); font: 700 1.4rem/1 var(--display); }
 .home-avatar.is-logo { padding: 6px; object-fit: contain; background: #fff; box-shadow: inset 0 0 0 1px var(--separator); }
 .home-avatar.small { width: 44px; height: 44px; border-radius: 14px; font-size: 1.15rem; }
-.home-card-title { display: grid; gap: 4px; min-width: 0; }
 .home h3 { font: 600 1.2rem/1.25 var(--display); letter-spacing: -.01em; overflow-wrap: anywhere; }
 .home h3 a { color: var(--text); text-decoration: none; }
 .home h3 a:hover { color: var(--link); }
-.home-address { color: var(--hint); font-size: .94rem; }
-.home-pin { margin-right: 4px; vertical-align: -2px; color: var(--faint); }
-.home-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
-.home-tags li { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 3px 10px 3px 3px; border-radius: 999px;
-  background: var(--sunken); font-size: .86rem; font-weight: 500; }
-.home-tags img, .home-tag-ini { width: 24px; height: 24px; border-radius: 50%; object-fit: cover; }
-.home-tag-ini { display: grid; place-items: center; background: var(--card); color: var(--hint); font-size: .66rem; font-weight: 600; }
-.home-tags .home-tag-more { padding-left: 10px; color: var(--hint); }
-.home-card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: auto; }
-.home-card-actions .home-btn-primary { flex: 1 1 140px; min-height: 48px; }
-.home-card-actions .home-btn:not(.home-btn-primary) { min-height: 48px; }
-.home-card-more { justify-self: start; font-size: .9rem; font-weight: 600; text-decoration: none; }
-.home-card-more:hover { text-decoration: underline; }
-@media (max-width: 999px) { .home-card-more { display: inline-flex; align-items: center; min-height: 44px; margin-block: -8px; } }
-.home-message { display: grid; justify-items: start; gap: 12px; padding: 24px; border-radius: 20px; background: var(--card); color: var(--hint);
-  border: 1px solid var(--separator); }
 
-/* Как записаться: три шага */
-.home-steps ol { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
-@media (min-width: 768px) { .home-steps ol { grid-template-columns: repeat(3, 1fr); } }
-.home-steps li { display: grid; gap: 6px; align-content: start; padding: 20px; border-radius: 20px; background: var(--card); border: 1px solid var(--separator); }
-.home-steps li strong { font: 600 1.1rem/1.3 var(--display); }
-.home-steps li > span:last-child { color: var(--hint); font-size: .95rem; }
-.home-step-n { display: grid; place-items: center; width: 36px; height: 36px; margin-bottom: 6px; border-radius: 12px;
-  background: var(--accent-soft); color: var(--accent-ink); font: 700 1.05rem/1 var(--display); }
-
-/* Полоса для врачей и руководителей клиник: мягкая бирюзовая плашка (без белого текста на цвете — DESIGN.md) */
-.home-band { position: relative; display: grid; gap: 16px; margin-top: 40px; padding: 24px; overflow: hidden; border-radius: 24px;
-  background: var(--accent-soft); color: var(--text); }
-@media (min-width: 960px) {
-  .home-band { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 32px; margin-top: 64px; padding: 36px 44px; }
-}
-.home-band-copy { display: grid; gap: 8px; }
-.home-band-copy p { color: var(--hint); max-width: 40em; }
-.home-band-copy p strong { color: var(--text); font-weight: 600; }
-.home-free { justify-self: start; padding: 4px 12px; border-radius: 999px; background: var(--card); color: var(--accent-ink);
-  font: 700 .85rem/1.3 var(--ui); box-shadow: inset 0 0 0 1.5px var(--accent); }
-.home-band-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.home-band-actions .home-btn { min-height: 48px; }
-.home-band-more { flex-basis: 100%; padding: 6px 2px; font-weight: 600; text-decoration: none; }
+/* Как записаться: три шага; на компьютере рядом — пример записи */
+.home-how { display: grid; gap: 24px; }
+.home-how ol { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.home-how li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 4px 14px; align-content: start; padding: 18px; border: 1px solid var(--separator); border-radius: 20px; background: var(--card); }
+.home-how ol strong { font: 600 1.1rem/1.3 var(--display); }
+.home-how ol li > span:last-child { color: var(--hint); font-size: .95rem; }
+.home-step-n { grid-row: span 2; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 13px; font: 700 1.05rem/1 var(--display); }
+@media (min-width: 640px) and (max-width: 959px) { .home-how ol { grid-template-columns: repeat(3, 1fr); } .home-how li { grid-template-columns: minmax(0, 1fr); } .home-step-n { grid-row: auto; margin-bottom: 6px; } }
+@media (min-width: 960px) { .home-how { grid-template-columns: minmax(0, 1fr) 420px; align-items: center; gap: 72px; padding-block: 24px; } }
 
 /* Подвал */
 .home-footer { margin-top: 48px; padding: 32px 0 calc(32px + env(safe-area-inset-bottom)); border-top: 1px solid var(--separator); }
@@ -326,39 +206,6 @@
   .home-footer nav strong { padding-block: 8px; }
   .home-footer nav a, .home-footer nav button { display: flex; align-items: center; min-height: 44px; }
 }
-@media (max-width: 480px) {
-  .home .home-search-go { padding: 0 16px; }
-  .home-search-field { gap: 8px; padding-left: 10px; }
-}
-@media (min-width: 960px) {
-  .home-band-actions { flex-direction: column; align-items: stretch; min-width: 280px; }
-  .home-band-more { flex-basis: auto; text-align: center; }
-}
-
-/* Главная (2026-12-01): «Свободно сегодня», строка цен под поиском, «Все фильтры» у списка, найденные услуги в карточке */
-/* position: relative — рисуются поверх зуба первого экрана: он свисает ниже .home-hero (позиционированный блок рисуется после
-   обычных) и белой дымкой закрывал «Болит зуб? Свободно сегодня» и список клиник */
-.home-free-today, .home-main .home-list { position: relative; }
-.home-free-today { margin-top: 20px; }
-.home-prices { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 12px; color: var(--hint); font-size: .92rem; }
-.home-prices a { color: var(--link, var(--accent)); font-weight: 600; text-decoration: none; }
-/* Пока /web/prices не ответил — место строки ссылок (на телефоне 3 строки, на компьютере 2): первый экран не прыгает (CLS) */
-.home-prices-wait { min-height: 3rem; }
-.home-prices a:hover { text-decoration: underline; }
-/* Телефон и планшет: цены — одной строкой плиток, её листают пальцем (четыре строки мелких ссылок занимали пол-экрана, и по
-   ним было трудно попасть). Строка доходит до края экрана: видно, что дальше есть ещё */
-@media (max-width: 859px) {
-  .home-prices:not(.home-prices-wait) { flex-wrap: nowrap; gap: 8px; margin-inline: -16px; padding: 2px 16px; overflow-x: auto; scrollbar-width: none; }
-  .home-prices::-webkit-scrollbar { display: none; }
-  .home-prices > * { flex: none; }
-  .home-prices a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border: 1px solid var(--separator); border-radius: 999px; background: var(--card); }
-}
-.home-list-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 16px; }
-.home-all-filters { display: inline-flex; align-items: center; min-height: 44px; color: var(--link, var(--accent)); font-weight: 600; text-decoration: none; }
-.home-all-filters:hover { text-decoration: underline; }
-.home-hits { display: grid; gap: 4px; margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--accent-soft); list-style: none; }
-.home-hits li { display: flex; justify-content: space-between; gap: 12px; font-size: .92rem; }
-.home-hits li .num { flex: none; font-weight: 600; }
 
 /* «Tish в цифрах» (HomeStats): настоящие числа с сервера; маленьких нет — блока нет */
 .home-stats { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
@@ -381,9 +228,6 @@ a.home-stat:focus-visible { outline: 2px solid var(--accent); outline-offset: 2p
   .home-top { transition: none; }
 }
 
-/* «Вы клиника?» под поиском: регистрация и «Что умеет Tish ↓» — к главе для клиник ниже (2026-12-03) */
-.home-clinic-cta .home-clinic-more { margin-left: 8px; color: var(--hint); font-weight: 500; }
-.home-clinic-cta .home-clinic-more:hover { color: var(--link); }
 /* Подвал: строка с годом и юридическими ссылками */
 .home-footer-brand > span:last-child { max-width: 24em; }
 .home-legal { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--separator);
@@ -391,38 +235,15 @@ a.home-stat:focus-visible { outline: 2px solid var(--accent); outline-offset: 2p
 .home-legal a { color: var(--hint); text-decoration: none; }
 .home-legal a:hover { color: var(--link); text-decoration: underline; }
 @media (max-width: 999px) { .home-legal { align-items: center; } .home-legal a { display: inline-flex; align-items: center; min-height: 44px; } }
-/* Липкие кнопки главы для клиник (телефон) не закрывают подвал */
-@media (max-width: 759px) { .home:has(.hc-sticky) .home-footer { padding-bottom: calc(88px + env(safe-area-inset-bottom)); } }
 .home-legal .legal-entity { flex-basis: 100%; color: var(--hint); font-size: .8rem; }
 
-/*
- * Оценка на карточке клиники и «почему здесь» из «Подобрать клинику» (2026-12-11, владелец: «почему клиники дублируются?» —
- * у подборки больше нет своих карточек, её строки — здесь). Без подборки — одна строка: «★ 5,0 по 18 проверенным отзывам ·
- * ✓ Проверена Tish»; из подборки — столбиком с галочками, главная причина полужирная.
- */
-.home-why { display: flex; flex-wrap: wrap; gap: 2px 12px; margin: 0; padding: 0; list-style: none; color: var(--hint); font-size: .92rem; }
-.home-why li.ok { color: var(--status-ok); }
-.home-why.picked { display: grid; gap: 3px; }
-.home-why.picked li { position: relative; padding-left: 20px; }
-.home-why.picked li::before { content: '✓'; content: '✓' / ''; position: absolute; left: 0; color: var(--accent); font-weight: 700; }
-.home-why.picked li.main { color: var(--text); font-weight: 600; }
-.home-why.picked li.ok { padding-left: 0; }
-.home-why.picked li.ok::before { content: none; }
-/* Что подобрано — над списком, рядом «Сбросить»: видно, почему порядок другой, и вернуть обычный — одним нажатием */
-.home-picked { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 10px 10px 16px; border-radius: 16px;
-  background: var(--accent-soft); color: var(--text); }
-.home-picked > p:first-child { flex: 1 1 200px; min-width: 0; }
-.home-picked .home-btn { min-height: 44px; }
-.home-picked-note { flex-basis: 100%; color: var(--hint); font-size: .92rem; }
-#home-list-title:focus { outline: none; }
-#home-list-title:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 8px; }
 /* «Мой кабинет» в шапке — на компьютере; на телефоне его место — «Пациент» в окошке «Вход» */
 .home-insta.home-my { width: auto; padding: 0 14px; gap: 6px; font-weight: 600; text-decoration: none; }
 @media (max-width: 859px) { .home-insta.home-my { display: none; } }
 
 /* Подвал на тёмном фоне (2026-12-11): глубокий бирюзово-чёрный, свои токены внутри подвала — контакты, ссылки и строка
-   ИП читаются светлым по тёмному в светлой и тёмной теме. Акцент — светлее фирменного цвета (синий и детский вариант
-   главной тоже), чтобы значки были видны на тёмном */
+   ИП читаются светлым по тёмному в светлой и тёмной теме. Акцент — светлее фирменного цвета, чтобы
+   значки были видны на тёмном */
 .home .home-footer { --text: #EAF4F3; --hint: rgba(234, 244, 243, .72); --faint: rgba(234, 244, 243, .58);
   --separator: rgba(234, 244, 243, .14); --card: rgba(255, 255, 255, .05); --link: #FFFFFF;
   --footer-accent: color-mix(in srgb, var(--accent) 55%, #FFFFFF);
@@ -439,8 +260,7 @@ a.home-stat:focus-visible { outline: 2px solid var(--accent); outline-offset: 2p
 /* ==========================================================================================================
  * Дизайн /about на главной tish.kg (владелец 2026-12-16: «перенеси на tish.kg»). Только главная (.home-main), не /clinics.
  * Бирюза Tish + индиго-фиолетовый: заголовок и главные кнопки — переливом, большой мягкий зуб на фоне первого экрана
- * (public/about/hero-tooth.svg), полоска прокрутки сверху, плашка со скосом и зубом перед главой «Для клиник».
- * Поиск, список клиник и «Записаться» — на прежних местах.
+ * (public/about/hero-tooth.svg), полоска прокрутки сверху.
  * ========================================================================================================== */
 .home-main {
   --brand-a: #0A8278; --brand-b: #5145E8;
@@ -452,27 +272,12 @@ a.home-stat:focus-visible { outline: 2px solid var(--accent); outline-offset: 2p
   :root:not([data-theme=light]) .home-main { --grad-text: linear-gradient(100deg, #3CD6C4, #8F8BFF 60%, #C29BFF); }
 }
 
-/* Первый экран: светлый серо-лиловый фон, чтобы белый зуб читался; зуб медленно «дышит» */
-.home-main .home-hero { position: relative; isolation: isolate; overflow-x: clip;
-  background: linear-gradient(180deg, #E6E9F1 0%, #EEF0F6 55%, color-mix(in srgb, #EEF0F6 0%, transparent) 100%); }
-.home-hero-tooth { position: absolute; z-index: -1; left: 50%; top: 2%; width: min(980px, 84vw); aspect-ratio: 640 / 560; translate: -50% 0;
-  background: url('/about/hero-tooth.svg') center / contain no-repeat; pointer-events: none;
-  animation: home-tooth 9s ease-in-out infinite alternate; }
-@keyframes home-tooth { from { transform: translateY(0) rotate(-1.5deg); } to { transform: translateY(-18px) rotate(1.5deg); } }
-@media (max-width: 759px) { .home-hero-tooth { top: 16%; width: 125vw; opacity: .8; } .home-main .home-hero { padding-bottom: 28px; } }
-:root[data-theme=dark] .home-main .home-hero { background: none; }
-:root[data-theme=dark] .home-hero-tooth { opacity: .14; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme=light]) .home-main .home-hero { background: none; }
-  :root:not([data-theme=light]) .home-hero-tooth { opacity: .14; }
-}
-
-/* Заголовок, номера шагов, точка — переливом */
+/* Заголовок и номера шагов — переливом */
 .home-main h1 { background: var(--grad-text); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
   color: var(--brand-b); }
-.home-main .home-dot, .home-main .home-step-n { background: var(--grad); color: #fff; }
+.home-main .home-step-n { background: var(--grad); color: #fff; }
 
-/* Главные кнопки («Найти», «Начать бесплатно») — перелив и мягкое свечение */
+/* Главные кнопки («Найти», «Записаться», «Регистрация») — перелив и мягкое свечение */
 .home-main .home-btn-primary { background: var(--grad); border-color: transparent; color: #fff;
   box-shadow: 0 6px 20px color-mix(in srgb, var(--brand-b) 28%, transparent); transition: box-shadow .2s, translate .2s; }
 .home-main .home-btn-primary:hover { border-color: transparent; translate: 0 -1px; box-shadow: 0 10px 28px color-mix(in srgb, var(--brand-b) 38%, transparent); }
@@ -485,42 +290,24 @@ a.home-stat:focus-visible { outline: 2px solid var(--accent); outline-offset: 2p
   @keyframes home-progress { to { scale: 1 1; } }
 }
 
-/* Плашка со скосом и зубом перед «Для клиник» */
-.home-banner-wrap { padding-top: 40px; }
-.home-banner { position: relative; display: block; padding: 26px 150px 26px 32px; background: var(--grad); color: #fff !important;
-  text-decoration: none; clip-path: polygon(0 14%, 100% 0, 100% 86%, 0 100%); border-radius: 6px; }
-.home-banner span { display: block; font: 600 clamp(1.05rem, 2.2vw, 1.45rem)/1.3 var(--display); letter-spacing: -.01em; }
-.home-banner strong { font-weight: 700; color: #DCFFF9; }
-.home-banner img { position: absolute; right: 28px; bottom: -14px; width: 84px; height: auto; rotate: 8deg; }
-.home-banner:hover img { animation: home-tooth .9s cubic-bezier(.3, 1.6, .5, 1); }
-@keyframes home-tooth { 0% { translate: 0 20px; } 100% { translate: 0 0; } }
-@media (max-width: 759px) {
-  .home-banner { padding: 30px 108px 34px 18px; clip-path: polygon(0 10%, 100% 0, 100% 90%, 0 100%); }
-  .home-banner span { font-size: 1rem; }
-  .home-banner img { right: 12px; width: 66px; }
-}
-@media (prefers-reduced-motion: reduce) { .home-hero-tooth, .home-progress, .home-banner img { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .home-progress { animation: none !important; } }
 
-/* Строка «Вы стоматология? Всё о Tish для клиник — подробно →» над первым экраном: тонкая, на всю ширину, переливом бренда */
-.home .home-clinics-strip { display: block; padding: 9px 16px; text-align: center; font-size: .92rem; line-height: 1.35; color: #fff; text-decoration: none;
-  background: linear-gradient(90deg, var(--accent, #1f7a70), #4F46D8); }
-.home .home-clinics-strip b { font-weight: 700; white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(255, 255, 255, .5); }
-.home .home-clinics-strip:hover b, .home .home-clinics-strip:focus-visible b { text-decoration-color: #fff; }
-.home .home-clinics-strip:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
-@media (max-width: 999px) { .home .home-clinics-strip { padding-block: 12px; } }
-@media (max-width: 345px) { .home .home-clinics-strip b { white-space: normal; } }
-/* Вторая строка — лабораториям (2026-12-25): «Зубной техник? Кабинет лаборатории →». Телефон — строки одна под другой с тонкой
-   чертой; ноутбук — в один ряд, перелив второй развёрнут, чтобы на стыке цвет не прыгал */
-.home-strips { display: grid; }
-.home .home-lab-strip { border-top: 1px solid rgba(255, 255, 255, .28); }
-@media (min-width: 1000px) {
-  .home-strips { grid-template-columns: 1fr 1fr; }
-  .home .home-lab-strip { border-top: 0; background: linear-gradient(90deg, #4F46D8, var(--accent, #1f7a70)); }
-}
+/* Полоса над первым экраном: клиникам и лабораториям (2026-12-17, 2026-12-25), пополам. Перелив второй развёрнут, чтобы на стыке
+   цвет не прыгал. Телефон — коротко «Для клиник → | Для лабораторий →» */
+.home-strips { display: grid; grid-template-columns: 1fr 1fr; }
+.home .home-strip { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 6px 12px; color: #fff; font-size: .92rem; line-height: 1.3;
+  text-align: center; text-decoration: none; background: linear-gradient(90deg, #0A7A71, #4F46D8); }
+.home .home-strip.is-labs { background: linear-gradient(90deg, #4F46D8, #0A7A71); }
+.home-strip b { font-weight: 700; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, .5); text-underline-offset: 3px; }
+.home-strip:hover b { text-decoration-color: #fff; }
+.home .home-strip:focus-visible { outline: 2px solid #fff; outline-offset: -4px; }
+.home-strip-short { display: none; }
+@media (max-width: 999px) { .home .home-strip { min-height: 44px; } }
+@media (max-width: 859px) { .home-strip-wide { display: none; } .home .home-strip-short { display: inline; } }
+@media (max-width: 379px) { .home .home-strip { gap: 5px; padding-inline: 6px; font-size: .84rem; } }
 
-/* ── Первый экран в движении (2026-12-18, владелец: «сверху анимации удержат пользователя») ──
-   Строки появляются по очереди (заголовок — только сдвигом: прозрачный заголовок отложил бы LCP), пример записи
-   «собирается», вокруг него парят плашки, под цифрами бежит лента того, что даёт запись через Tish.
+/* ── «Как записаться» в движении (2026-12-18, владелец: «анимации удержат пользователя») ──
+   Вокруг примера записи парят плашки, под шагами бежит лента того, что даёт запись через Tish.
    Всё — transform/opacity на CSS, без библиотек; «Уменьшить движение» — статично. */
 .home-ticker { position: relative; overflow: hidden; margin: 2px 0;
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
@@ -538,27 +325,16 @@ a.home-stat:focus-visible { outline: 2px solid var(--accent); outline-offset: 2p
 .home-floats li:nth-child(3) { bottom: -30px; left: -44px; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .home-hero-copy > * { animation: home-rise .7s calc(var(--n, 0) * 90ms) both cubic-bezier(.2, .8, .2, 1); }
-  .home-hero-copy > :nth-child(1) { --n: 0; } .home-hero-copy > :nth-child(2) { --n: 1; }
-  .home-hero-copy > :nth-child(3) { --n: 2; } .home-hero-copy > :nth-child(4) { --n: 3; } .home-hero-copy > :nth-child(5) { --n: 4; }
-  .home-hero-copy > :nth-child(6) { --n: 5; } .home-hero-copy > :nth-child(7) { --n: 6; } .home-hero-copy > :nth-child(8) { --n: 7; }
-  .home-preview-card { animation: home-assemble .9s .25s both cubic-bezier(.2, .9, .25, 1.1); }
   .home-preview-times .on { animation: home-glow 2.6s 1.4s ease-in-out infinite; }
   .home-floats li { animation: home-pop .6s calc(.9s + var(--i) * .35s) both cubic-bezier(.3, 1.5, .5, 1),
     home-bob 5.5s calc(1.6s + var(--i) * .7s) ease-in-out infinite alternate; }
   .home-ticker-track { animation: home-ticker 38s linear infinite; }
   .home-ticker:hover .home-ticker-track { animation-play-state: paused; }
-  /* Заголовок — переливом, медленно */
-  .home-main .home-hero-copy > h1 { background-size: 200% 100%; animation: home-rise-move .7s .09s both cubic-bezier(.2, .8, .2, 1), home-sheen 9s 1s ease-in-out infinite alternate; }
 }
-@keyframes home-rise { from { opacity: 0; translate: 0 14px; } }
-@keyframes home-rise-move { from { translate: 0 14px; } }
-@keyframes home-assemble { from { opacity: 0; translate: 0 26px; scale: .94; rotate: -1.5deg; } }
 @keyframes home-glow { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 22%, transparent); } }
 @keyframes home-pop { from { opacity: 0; scale: .6; } }
 @keyframes home-bob { from { translate: 0 0; } to { translate: 0 -10px; } }
 @keyframes home-ticker { to { transform: translateX(calc(-50% - 4px)); } }
-@keyframes home-sheen { from { background-position: 0% 0; } to { background-position: 100% 0; } }
 /* Без движения — лента стоит и переносится в несколько строк, дубли скрыты */
 @media (prefers-reduced-motion: reduce) {
   .home-ticker { -webkit-mask-image: none; mask-image: none; }
@@ -590,3 +366,22 @@ a.home-stat:focus-visible { outline: 2px solid var(--accent); outline-offset: 2p
   .home-menu-lang .home-lang button { flex: 1; min-height: 44px; font-size: .95rem; }
   .home-enter-panel.home-menu-panel { grid-template-columns: 1fr; padding: 14px; }
 }
+
+/* Низ для пациента (HomeFaq): частые вопросы и страницы цен */
+.home-know { display: grid; gap: 32px; padding-top: 40px; }
+@media (min-width: 960px) { .home-know { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 56px; align-items: start; padding-top: 72px; } .home-know > :only-child { grid-column: 1 / -1; } }
+.home-know > * { display: grid; gap: 16px; min-width: 0; scroll-margin-top: 84px; }
+.home-faq { display: grid; gap: 8px; }
+.home-faq details { border: 1px solid var(--separator); border-radius: 16px; background: var(--card); }
+.home-faq details[open] { border-color: var(--line-strong); }
+.home-faq summary { position: relative; display: block; padding: 16px 48px 16px 18px; font-weight: 600; cursor: pointer; list-style: none; }
+.home-faq summary::-webkit-details-marker { display: none; }
+.home-faq summary::after { content: ''; position: absolute; right: 20px; top: 50%; width: 9px; height: 9px; margin-top: -6px;
+  border-right: 2px solid var(--hint); border-bottom: 2px solid var(--hint); transform: rotate(45deg); transition: transform .15s ease-out; }
+.home-faq details[open] summary::after { margin-top: -2px; transform: rotate(-135deg); }
+.home-faq summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 16px; }
+.home-faq details p { padding: 0 18px 16px; color: var(--hint); }
+.home-prices { display: flex; flex-wrap: wrap; gap: 8px; }
+.home .home-prices a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--separator); border-radius: 999px; background: var(--card);
+  font-weight: 600; text-decoration: none; }
+.home .home-prices a:hover { border-color: var(--accent); }

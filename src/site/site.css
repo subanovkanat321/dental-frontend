@@ -1,3 +1,4 @@
+@import './places.css';
 /*
  * Страницы сайта (/go, /join, /clinics, /c/<код>): на телефоне один столбец, на ноутбуке — вся ширина (.wide, ниже), «Пульт клиники» из
  * DESIGN.md → «Сайт». Спокойно: светлый фон, белые карточки, один цвет действия — бирюзовый
@@ -77,7 +78,6 @@ body.site { overflow-x: clip; }
 
 .site-section { display: grid; gap: 10px; }
 .site-actions { display: grid; gap: 8px; }
-.site-card { display: grid; gap: 12px; padding: 16px; border-radius: 14px; background: var(--card); border: 1px solid var(--separator); }
 .site-address { color: var(--hint); }
 .site-doctor { display: flex; align-items: center; gap: 12px; }
 .site-doctor img, .site-doctor .initials { flex: none; width: 52px; height: 52px; border-radius: 50%; object-fit: cover; display: grid; place-items: center;
@@ -168,7 +168,6 @@ body.site { overflow-x: clip; }
  */
 .site-cols, .site-col { display: grid; gap: inherit; min-width: 0; }
 .site-col { align-content: start; }
-.site-grid { display: grid; gap: inherit; }
 @media (min-width: 1000px) {
   .site-page.wide { max-width: 1200px; padding: 24px 32px 56px; gap: 28px; }
   .site-page.wide .site-hero { padding: 32px 40px; gap: 28px; }
@@ -190,9 +189,6 @@ body.site { overflow-x: clip; }
   .clinic-doctors { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
   .clinic-doctors h2 { grid-column: 1 / -1; }
   /* /clinics: карточки клиник сеткой, кнопки — внизу карточки */
-  .site-grid { grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); align-items: stretch; }
-  .site-grid .site-card { display: flex; flex-direction: column; }
-  .site-grid .site-card .site-actions { margin-top: auto; }
   /* /go: клиникам — слева, пациентам и контакты — справа */
   .go-cols { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
 }
@@ -297,15 +293,10 @@ body.site { overflow-x: clip; }
 .site-tour-btn small, .about-tour-btn small { color: var(--hint); font-size: .85rem; font-weight: 400; }
 
 /* /clinics: фильтры под поиском и найденные услуги с ценой «от» в карточке */
-.catalog-chips { display: grid; gap: 10px; margin-top: -8px; }
-.site-badges { display: flex; flex-wrap: wrap; gap: 6px; margin: -4px 0 0; }
-.site-badge { padding: 2px 10px; border-radius: 999px; background: var(--sunken); color: var(--hint); font-size: .85rem; font-weight: 600; }
-.site-badge.ok { background: var(--ok-bg); color: var(--ok-ink); }
 .site-badge.promo { background: var(--promo-badge); color: var(--promo-ink); }
 .site-badge.verified { background: var(--accent-soft); color: var(--accent-ink); }
 .site-verified { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0; }
 .site-hero .site-badge.verified { background: var(--card); }
-.site-km { color: var(--accent-ink); }
 /* Акция клиники в каталоге (V283): тёплый цвет — только у акции (DESIGN.md); цена «от» не меняется, это текст */
 .catalog-promo { display: grid; gap: 2px; padding: 8px 12px; border: 1px solid var(--promo-line); border-radius: 12px; background: var(--promo-bg);
   color: var(--promo-ink) !important; text-decoration: none; }
@@ -317,9 +308,6 @@ body.site { overflow-x: clip; }
 .site-hits .hint { font-weight: 400; font-size: .85rem; }
 
 /* Рейтинг и отзывы (V281 бэкенда): средняя — от 3 оценок, отзывы — только с согласия пациента */
-.site-rating { display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap; }
-.site-rating-star { color: #C98A00; }
-.site-rating .hint { font-weight: 400; }
 .site-reviews-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; }
 .site-reviews-head h2 { margin: 0; }
 .site-review-list { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
@@ -468,45 +456,6 @@ a.site-doctor-link:hover strong { color: var(--link); }
 .web-child-toggle { display: flex; align-items: center; gap: 8px; }
 
 /* Каталог /clinics (2026-12-04, «не кликабельно»): название — ссылка со стрелкой, под адресом — «Сайт клиники →», строка врача — вся ссылка */
-/* Имя клиники — начало карточки: крупно и жирно (2026-12-08, владелец: «названия клиник заметнее») */
-.site-page .catalog-name { margin: 0; font: 700 1.3rem/1.25 var(--display); letter-spacing: -.01em; overflow-wrap: anywhere; }
-@media (min-width: 1000px) { .site-page.wide .catalog-name { font-size: 1.4rem; } }
-.catalog-name a { color: var(--text); text-decoration: none; }
-.catalog-name a::after { content: '\203A'; content: '\203A' / ''; margin-left: .3em; color: var(--accent); }
-.catalog-name a:hover { color: var(--link); text-decoration: underline; text-underline-offset: 4px; }
-/* «Другие стоматологии» (2026-12-30): клиники не из Tish — ниже своих, карточка тише: без стрелки и цветной кнопки записи */
-.catalog-others { display: grid; gap: 14px; margin-top: 18px; padding-top: 22px; border-top: 1px solid var(--separator); }
-.catalog-others > .hint { margin: 0; }
-.site-page .other-clinic .catalog-name { font-size: 1.15rem; }
-.other-clinic p { margin: 0; }
-.other-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: auto; }
-.other-actions .btn { flex: 1 1 auto; }
-.other-actions .other-book { flex-basis: 100%; }
-.other-ask { display: grid; gap: 10px; }
-.others-more { justify-self: center; min-width: 220px; }
-.other-yours { justify-self: start; align-self: start; display: inline-flex; align-items: center; min-height: 44px; margin-bottom: -10px; font-size: .92rem; }
-/* «Всё для зубов»: вкладки «Клиники · Магазины · Для врачей» над каталогом */
-.places-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 16px; background: var(--sunken); }
-.places-tabs button { flex: 1 1 auto; min-width: 0; min-height: 46px; padding: 0 8px; border: 0; border-radius: 12px; background: none; color: var(--text); font: inherit; font-weight: 600; line-height: 1.15; cursor: pointer; }
-.places-tabs button[aria-pressed=true] { background: var(--card); color: var(--accent-ink); box-shadow: 0 1px 4px rgb(12 50 60 / .16); }
-.city-places { display: grid; gap: 14px; }
-.site-page .city-places > .catalog-title, .city-places > .hint { margin: 0; }
-.place-card { min-width: 0; }
-.place-card p { margin: 0; overflow-wrap: break-word; }
-.place-card .other-actions .btn { min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
-.place-what { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
-.place-what::first-letter { text-transform: uppercase; }
-.place-hours { display: block; }
-.place-photo { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 14px; }
-.place-more summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; color: var(--accent-ink); }
-.place-more p + p { margin-top: 8px; }
-/* «На карте» — рядом с вкладками, на телефоне под ними; сама карта — map/map.css (своим куском, по нажатию) */
-.catalog-views { display: flex; flex-wrap: wrap; gap: 10px; }
-.catalog-views .places-tabs { flex: 1 1 100%; }
-.map-open { flex: 1 1 auto; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; }
-@media (max-width: 359px) { .places-tabs button { padding: 0 2px; font-size: .86rem; } }
-@media (min-width: 720px) { .catalog-views .places-tabs, .map-open { flex: 0 0 auto; } }
-@media (min-width: 1000px) { .places-tabs { justify-self: start; } .places-tabs button { flex: 0 0 auto; padding: 0 26px; } }
 .catalog-site { justify-self: start; align-self: flex-start; font-weight: 600; color: var(--link); }
 a.catalog-doctor { margin: -4px; padding: 4px; border-radius: 12px; }
 a.catalog-doctor:hover { background: var(--accent-soft); }
@@ -553,12 +502,8 @@ a.catalog-doctor:focus-visible { outline: 2px solid var(--accent); outline-offse
 
 /* /clinics: список клиник — свой раздел с заголовком «Наши клиники · 7»; внутри — тот же шаг, что у страницы */
 .catalog-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: inherit; min-width: 0; }
-.site-page .catalog-title { font: 700 1.5rem/1.2 var(--display); letter-spacing: -.01em; scroll-margin-top: 12px; }
-.catalog-title .catalog-count { color: var(--hint); font-weight: 600; }
 .site-page.wide .catalog-title { font-size: 1.5rem; }
 @media (min-width: 1000px) { .site-page.wide .catalog-title { font-size: 1.8rem; } }
-.site-card { min-width: 0; overflow-wrap: anywhere; }
-.site-card .btn { white-space: normal; text-align: center; }
 .site-doctor span { min-width: 0; }
 
 /* Оглавление ≡ (PageToc): кнопка в шапке, под ней — короткий список разделов; карточка поверх страницы, не шире экрана */

@@ -173,3 +173,22 @@
 .finder-chosen { color: var(--text); font-weight: 600; }
 .finder-relaxed { padding: 10px 14px; border-radius: 14px; background: var(--accent-soft); color: var(--text); font-size: .94rem; }
 .finder-card h3 a::after { content: '\203A'; content: '\203A' / ''; margin-left: .3em; color: var(--accent); }
+
+/*
+ * На главной (bar, 2026-12-31) — только строки кнопок над списком: без стекла и свечения. Телефон — каждая строка листается пальцем и
+ * доходит до края экрана (--edge — отступ страницы); компьютер — переносится, лишнее под «Ещё».
+ */
+.finder.is-bar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 0; }
+.finder-line button { min-height: 36px; padding: 0 13px; background: var(--card); font-size: .93rem; }
+.finder-line .count { color: var(--faint); font-weight: 500; }
+.finder-line button[aria-pressed=true] .count { color: inherit; }
+.finder.is-bar .finder-answer { padding: 10px 14px; font-size: .95rem; }
+.finder .cheapest-brief { color: var(--hint); font-size: .95rem; }
+.finder .cheapest-brief a { color: var(--link); }
+.finder .cheapest-brief b { color: var(--text); font-weight: 600; white-space: nowrap; }
+@media (max-width: 999px) {
+  .finder-line { flex-wrap: nowrap; margin-inline: calc(-1 * var(--edge, 0px)); padding: 2px var(--edge, 0px); overflow-x: auto; scrollbar-width: none; }
+  .finder-line::-webkit-scrollbar { display: none; }
+  .finder-line button { flex: none; min-height: 44px; }
+}
+@media (min-width: 1000px) { .finder .finder-line { gap: 6px; } .finder .finder-line button { min-height: 34px; padding: 0 11px; font-size: .88rem; } .finder-line svg { width: 16px; height: 16px; } }

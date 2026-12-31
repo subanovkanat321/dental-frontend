@@ -39,10 +39,12 @@ const TEXTS = {
  * Карточка клиники, которой ещё нет в Tish: название, адрес, «Записаться», «Написать», «Позвонить». Без оценок и цен: их мы не
  * знаем. «Записаться» — {@link ClinicAsk}: день и час выбирает пациент, клиника подтверждает по ссылке. Одна и та же в списке и на карте.
  */
-export function OtherCard({ lang, clinic: c, km, asking, onAsk }: { lang: Lang; clinic: OtherClinic; km?: number | null; asking: boolean; onAsk: (on: boolean) => void }) {
+export function OtherCard({ lang, clinic: c, km, asking, onAsk, onLit }: {
+  lang: Lang; clinic: OtherClinic; km?: number | null; asking: boolean; onAsk: (on: boolean) => void; onLit?: (on: boolean) => void
+}) {
   const t = TEXTS[lang]
   return (
-    <article className="site-card other-clinic">
+    <article className="site-card other-clinic" onPointerEnter={() => onLit?.(true)} onPointerLeave={() => onLit?.(false)}>
       <h3 className="catalog-name">{c.name}</h3>
       <PlaceAddress address={c.address} city={c.city} route={t.route} away={km == null ? null : t.away(kmText(km))} />
       {asking ? <ClinicAsk lang={lang} clinic={c} onClose={() => onAsk(false)} /> : (
@@ -66,10 +68,11 @@ export function OtherCard({ lang, clinic: c, km, asking, onAsk }: { lang: Lang; 
 /**
  * «Другие стоматологии» в каталоге /clinics (владелец, 2026-12-30: «сначала клиники, которые зарегистрированы, потом
  * остальные»): клиники, которых ещё нет в Tish. Только согласившиеся: ответ клиники отмечает владелец («Платформа → Рассылка клиникам»); нет ни одной — раздела нет.
+ * first — сколько карточек сразу; onLit — карточка под курсором (ключ её метки на карте рядом).
  */
-export function OtherClinics({ lang, rows }: { lang: Lang; rows: OtherRow[] }) {
+export function OtherClinics({ lang, rows, first = PAGE, onLit }: { lang: Lang; rows: OtherRow[]; first?: number; onLit?: (key: string | null) => void }) {
   const t = TEXTS[lang]
-  const [limit, setLimit] = useState(PAGE)
+  const [limit, setLimit] = useState(first)
   const [open, setOpen] = useState<number | null>(null)
   const tish = useTishContacts(t.wrongText)
   if (!rows.length) return null
@@ -79,7 +82,8 @@ export function OtherClinics({ lang, rows }: { lang: Lang; rows: OtherRow[] }) {
       <h2 id="others-title" className="catalog-title">{t.title} <span className="catalog-count num">· {rows.length}</span></h2>
       <p className="hint">{t.hint}</p>
       <div className={open == null ? 'site-grid' : 'site-grid is-asking'}>
-        {rows.slice(0, limit).map(({ c, km }) => <OtherCard key={c.id} lang={lang} clinic={c} km={km} asking={open === c.id} onAsk={(on) => setOpen(on ? c.id : null)} />)}
+        {rows.slice(0, limit).map(({ c, km }) => <OtherCard key={c.id} lang={lang} clinic={c} km={km} asking={open === c.id} onAsk={(on) => setOpen(on ? c.id : null)}
+          onLit={onLit && ((on) => onLit(on ? `o${c.id}` : null))} />)}
       </div>
       {left > 0 && <button type="button" className="btn others-more" onClick={() => setLimit(limit + PAGE)}>{t.more(left)}</button>}
       <p className="hint others-owner"><a href={tish.whatsapp} target="_blank" rel="noopener noreferrer">{t.wrong}</a></p>

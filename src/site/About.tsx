@@ -8,6 +8,7 @@ import { Desktop, Phone } from './aboutFrames'
 import { useAboutScroll } from './aboutScroll'
 import { deskShot, phoneShot, type Shot } from './aboutShots'
 import { ChatScene, HubScene, Marquee, ScrollWords, Stat } from './aboutScenes'
+import { ClinicResults } from './ClinicResults'
 import ClinicSiteShowcase from './ClinicSiteShowcase'
 import { PatientShowcase } from './PatientShowcase'
 import { useTilt } from './motion'
@@ -382,6 +383,7 @@ export function About() {
           </div>
         </section>
 
+        <ClinicResults />
 
         <section id="how" className="about-slide about-statement" aria-labelledby="about-how">
           <div className="about-inner narrow" data-reveal>

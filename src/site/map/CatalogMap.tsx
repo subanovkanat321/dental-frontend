@@ -1,15 +1,15 @@
 import { useState, type ReactNode } from 'react'
 
 import type { GeoPoint } from '../../lib/catalogFilter'
-import { withCity } from '../../lib/clinicSearch'
 import { PlaceCard, TishLab } from '../CityPlaces'
-import { forDoctors, isShop, type LabCard, type Place, type PlacesTab } from '../cityPlacesData'
+import type { PlacesTab } from '../cityPlacesData'
 import { OtherCard } from '../OtherClinics'
-import type { OtherClinic, OtherRow } from '../otherClinicsData'
+import type { OtherClinic } from '../otherClinicsData'
 import { PlaceAddress } from '../placeBits'
 import { RatingBadge } from '../Reviews'
 import type { DirectoryClinic } from '../web'
-import PlacesMap, { type MapSpot } from './PlacesMap'
+import PlacesMap, { type MapSpot, type ShowSpot } from './PlacesMap'
+import { catalogSpots, type CatalogPlaces, type CatalogSpot } from './spots'
 
 type Lang = 'ru' | 'ky' | 'en'
 
@@ -20,41 +20,29 @@ const TEXTS = {
 }
 
 /** Что показать на карте: открытая вкладка каталога — с тем же поиском, городом и фильтрами, что и список. */
-export default function CatalogMap({ lang, tab, clinics, others, labs, places, tabs, ...map }: {
+export default function CatalogMap({ lang, tab, clinics, others, labs, places, tabs, ...map }: CatalogPlaces & {
   lang: Lang
   tab: PlacesTab
-  clinics: { c: DirectoryClinic; book?: string }[]
-  others: OtherRow[]
-  labs: LabCard[]
-  places: Place[]
-  tabs: ReactNode
+  tabs?: ReactNode
   me: GeoPoint | null
   locating: boolean
   denied: boolean
   onLocate: () => void
-  onList: () => void
+  onList?: () => void
+  beside?: boolean
+  lit?: string | null
+  show?: ShowSpot | null
 }) {
-  const spots: MapSpot[] = []
-  const add = (at: { lat?: number | null; lon?: number | null }, spot: Omit<MapSpot, 'lat' | 'lon'>) => {
-    if (at.lat != null && at.lon != null) spots.push({ ...spot, lat: at.lat, lon: at.lon })
-  }
-  if (tab === 'clinics') {
-    for (const { c, book } of clinics) {
-      add(c, { key: c.pageUrl, tone: 'tish', name: c.name || TEXTS[lang].clinic, address: withCity(c.address, c.city) ?? '', card: <TishClinic lang={lang} clinic={c} book={book} /> })
-    }
-    for (const { c } of others) add(c, { key: `o${c.id}`, tone: 'other', name: c.name, address: c.address, card: <Other lang={lang} clinic={c} /> })
-  } else {
-    const doctors = tab === 'doctors'
-    if (doctors) for (const l of labs) add(l, { key: `l${l.code}`, tone: 'lab', name: l.name, address: withCity(l.address, l.city) ?? '', card: <TishLab lang={lang} lab={l} /> })
-    for (const p of places.filter(doctors ? forDoctors : isShop)) {
-      // У магазина несколько точек — на карте каждая, в карточке нажатая первой
-      p.spots.forEach((s, i) => add(s, {
-        key: `p${p.id}-${i}`, tone: doctors ? 'lab' : 'shop', name: p.name, address: s.address,
-        card: <PlaceCard lang={lang} place={{ ...p, spots: [s, ...p.spots.filter((o) => o !== s)] }} doctors={doctors} />,
-      }))
-    }
-  }
+  const spots = catalogSpots(tab, { clinics, others, labs, places }).map((s): MapSpot => ({ ...s, name: s.name || TEXTS[lang].clinic, card: card(lang, s) }))
   return <PlacesMap spots={spots} lang={lang} {...map}>{tabs}</PlacesMap>
+}
+
+/** Карточка места — та же, что в списке. У магазина с несколькими точками нажатая — первой. */
+function card(lang: Lang, { of }: CatalogSpot): ReactNode {
+  if ('clinic' in of) return <TishClinic lang={lang} clinic={of.clinic} book={of.book} />
+  if ('other' in of) return <Other lang={lang} clinic={of.other} />
+  if ('lab' in of) return <TishLab lang={lang} lab={of.lab} />
+  return <PlaceCard lang={lang} place={{ ...of.place, spots: [of.at, ...of.place.spots.filter((o) => o !== of.at)] }} doctors={of.doctors} />
 }
 
 /** Клиника Tish на карте — коротко: оценка, адрес и запись; врачи и цены — на её странице. */

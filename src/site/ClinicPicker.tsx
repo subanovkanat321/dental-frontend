@@ -5,6 +5,7 @@ import { LineIcon, type LineIconName } from '../layout/LineIcon'
 import { cityName } from '../lib/clinicSearch'
 import { CONCERN_EXAMPLES, matchConcern, type ConcernMatch } from '../lib/concern'
 import { useNearMe } from '../lib/nearMe'
+import { useMedia } from '../lib/useMedia'
 import { catalogLink, cityIn, PICK_TEXTS, pickRelaxed, presetAvailable, PRESETS, TOPIC_LABELS, topicLabel as label, type FreeSlot, type PresetKey, type Reason, type Relaxed } from '../lib/pick'
 import { plural } from '../lib/plural'
 import { todayIn } from '../lib/time'
@@ -17,6 +18,12 @@ type Lang = 'ru' | 'ky' | 'en'
 
 /** Сколько чипов услуг видно сразу; остальные — «Ещё». */
 const TOPICS_SHOWN = 6
+
+/** Строки кнопок на главной: у кого болит — первым «Свободно сегодня». Сколько кнопок видно на компьютере сразу. */
+const BAR_PRESETS: readonly PresetKey[] = ['today', 'near', 'rating', 'cheap', 'evening', 'weekend', 'installments', 'kids', 'ky', 'en']
+const BAR_PRESETS_SHOWN = 4
+const BAR_TOPICS = 4
+const BAR_TOPICS_WIDE = 5
 
 /** Сколько клиник в подборке сразу и после «Показать ещё». */
 const ROWS_SHOWN = 4
@@ -35,6 +42,7 @@ const TEXTS = {
     service: 'Услуга', anyService: 'Любая', moreTopics: 'Ещё услуги', lessTopics: 'Свернуть',
     presets: 'Что важнее', reset: 'Сбросить',
     nearAsking: 'Ищем, где вы…', nearHint: 'Где вы, знает только ваш телефон: мы это не сохраняем и никуда не отправляем.',
+    nearOff: 'Не получилось узнать, где вы: разрешите доступ к геопозиции или напишите улицу в поиске.', barMore: 'Ещё',
     nearDenied: 'Геопозиция недоступна — напишите район или улицу:', districtPh: 'Например: Джал, Асанбая, Токтогула',
     results: (n: number) => `Подходит: ${n}`, none: 'Под это пока ничего нет — попробуйте другую кнопку или город.',
     noPrice: 'У клиник ещё нет цены на эту услугу в прайсе — уточните при записи.',
@@ -62,6 +70,7 @@ const TEXTS = {
     service: 'Кызмат', anyService: 'Баары', moreTopics: 'Дагы кызматтар', lessTopics: 'Жыйноо',
     presets: 'Эмнеси маанилүү', reset: 'Тазалоо',
     nearAsking: 'Кайда экениңизди издеп жатабыз…', nearHint: 'Кайда экениңизди телефонуңуз гана билет: сактабайбыз, эч жакка жибербейбиз.',
+    nearOff: 'Кайда экениңизди билүү мүмкүн болгон жок: геолокацияга уруксат бериңиз же издөөгө көчөнү жазыңыз.', barMore: 'Дагы',
     nearDenied: 'Геолокация жеткиликсиз — районуңузду же көчөнү жазыңыз:', districtPh: 'Мисалы: Жал, Асанбай, Токтогул',
     results: (n: number) => `Туура келет: ${n}`, none: 'Азырынча эч нерсе жок — башка баскычты же шаарды тандаңыз.',
     noPrice: 'Клиникалардын прайсында бул кызматтын баасы жок — жазылууда сураңыз.',
@@ -89,6 +98,7 @@ const TEXTS = {
     service: 'Service', anyService: 'Any', moreTopics: 'More services', lessTopics: 'Show less',
     presets: 'What matters most', reset: 'Reset',
     nearAsking: 'Finding your location…', nearHint: 'Only your phone knows where you are: we don’t save it or send it anywhere.',
+    nearOff: 'Couldn’t find your location: allow location access or type a street in the search box.', barMore: 'More',
     nearDenied: 'Location unavailable — type your district or street:', districtPh: 'For example: Dzhal, Asanbay, Toktogula',
     results: (n: number) => `Matches: ${n}`, none: 'Nothing fits yet — try another button or city.',
     noPrice: 'The clinics don’t list a price for this service yet — ask when you book.',
@@ -120,6 +130,8 @@ export type PickState = {
   relaxText: string | null
   /** в городе ничего — подборка из других городов (список страницы показывает их, а не пустой город) */
   otherCities: boolean
+  /** подобрано по словам из поиска страницы — искать эти слова в названиях клиник уже не нужно */
+  heard: boolean
   reset: () => void
 }
 
@@ -133,8 +145,9 @@ type ConcernAnswer = Schemas['ConcernControllerAnswer']
  * «Вечером», «В выходные», «Рассрочка», «Детский врач», языки — и у каждой клиники «почему здесь» (lib/pick.ts). С услугой
  * — «Где дешевле» по серверным ценам страниц /prices. Город общий со списком ниже: его выбирает родитель (useClinicFilter).
  * С host (главная и /clinics) своих карточек нет: подборку показывает список страницы, «Посмотреть клиники» — host.onShow.
+ * С bar (главная, 2026-12-31) — только строки кнопок прямо над списком: поиск, город и «рядом» у страницы свои.
  */
-export function ClinicPicker({ clinics, topics, lang, city, cities, onCity, host }: {
+export function ClinicPicker({ clinics, topics, lang, city, cities, onCity, host, bar }: {
   clinics: DirectoryClinic[]
   topics: PriceTopic[]
   lang: Lang
@@ -142,21 +155,28 @@ export function ClinicPicker({ clinics, topics, lang, city, cities, onCity, host
   cities: { city: string; count: number }[]
   onCity: (city: string) => void
   host?: { onPick: (pick: PickState) => void; onShow: () => void }
+  /** said — слова из поиска страницы, по которым не нашлось ни одной клиники: «ночью болит зуб» подбираем по смыслу; clear — стереть их */
+  bar?: { said: string; clear: () => void; near: ReturnType<typeof useNearMe> }
 }) {
   const t = TEXTS[lang]
   const p = PICK_TEXTS[lang]
   const [preset, setPreset] = useState<PresetKey | null>(null)
-  const [topic, setTopic] = useState<string | null>(null)
+  const [chosenTopic, setTopic] = useState<string | null>(null)
   const [allTopics, setAllTopics] = useState(false)
+  const [allPresets, setAllPresets] = useState(false)
+  const wide = useMedia('(min-width: 1000px)')
+  const roomy = useMedia('(min-width: 1440px)')
   const [text, setText] = useState('')
   const [match, setMatch] = useState<ConcernMatch | null | 'none' | undefined>(undefined)
   const [ai, setAi] = useState(false)
   const [aiState, setAiState] = useState<'idle' | 'asking' | 'failed'>('idle')
+  const [asked, setAsked] = useState<{ said: string; match: ConcernMatch } | null>(null)
   const [district, setDistrict] = useState('')
   const [shown, setShown] = useState(ROWS_SHOWN)
   // Подборку попросили без кнопок («Подобрать» с пустым полем или «Посмотреть клиники») — показать лучшие по оценке
   const [open, setOpen] = useState(false)
-  const near = useNearMe()
+  const ownNear = useNearMe()
+  const near = bar?.near ?? ownNear
   // «Подобрать» и «Посмотреть клиники»: к подборке и фокус на её заголовок (экранная читалка прочтёт «Нашли …»).
   // Скролл — после отрисовки: подборки до нажатия могло не быть
   const resultsRef = useRef<HTMLDivElement>(null)
@@ -204,10 +224,16 @@ export function ClinicPicker({ clinics, topics, lang, city, cities, onCity, host
   }, [])
 
   const inCity = useMemo(() => clinics.filter((c) => !city || c.city === city), [clinics, city])
+  const hasPoints = clinics.some((c) => c.lat != null)
   const available = PRESETS.filter((k) => presetAvailable(k, inCity, free) || preset === k)
   const known = new Set(topics.map((x) => x.slug))
+  // Слова из поиска страницы: правила, а не поняли — ответ ИИ на эти же слова (спросили кнопкой)
+  const said = bar?.said.trim() ?? ''
+  const heard = said ? matchConcern(said) ?? (asked?.said === said ? asked.match : null) : null
+  const heardTopic = heard && (heard.topic === 'detskiy-stomatolog' || known.has(heard.topic)) ? heard.topic : null
+  const topic = chosenTopic ?? heardTopic
   const topicChips = TOPIC_LABELS.map(([slug]) => slug).filter((slug) => known.has(slug) || slug === topic)
-  const visibleTopics = allTopics ? topicChips : topicChips.slice(0, TOPICS_SHOWN)
+  const visibleTopics = allTopics || bar ? [...topicChips] : topicChips.slice(0, TOPICS_SHOWN)
   if (topic && !visibleTopics.includes(topic)) visibleTopics.push(topic)
   const topicLabel = topic ? label(topic, lang) : undefined
   // «Ближе всего», пока телефон не ответил, где вы (и района нет), — просто лучшие, без «ничего не нашли»
@@ -254,15 +280,19 @@ export function ClinicPicker({ clinics, topics, lang, city, cities, onCity, host
     applyMatch(m)
     if (m || preset || topic) reveal()
   }
-  const askAi = async () => {
+  const askAi = async (words = text) => {
     setAiState('asking')
     try {
       // Текст — только в теле запроса (не в адресе) и только по кнопке; сервер его не хранит
       const response = await fetch('/web/concern', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Dental-Web': '1' },
-        body: JSON.stringify({ text: text.slice(0, 300) }) })
+        body: JSON.stringify({ text: words.slice(0, 300) }) })
       const data = response.ok ? (await response.json()) as ConcernAnswer : null
-      if (data?.topic) applyMatch({ topic: data.topic, urgent: data.urgent, kids: data.kids })
-      else setAiState('failed')
+      const answer = data?.topic ? { topic: data.topic, urgent: data.urgent, kids: data.kids } : null
+      if (!answer) setAiState('failed')
+      else if (bar) {
+        setAsked({ said: words, match: answer })
+        setAiState('idle')
+      } else applyMatch(answer)
     } catch {
       setAiState('failed')
     }
@@ -276,8 +306,9 @@ export function ClinicPicker({ clinics, topics, lang, city, cities, onCity, host
     setShown(ROWS_SHOWN)
     setOpen(false)
     near.off()
+    if (heard) bar?.clear()
   }
-  const matched = match && match !== 'none' ? match : null
+  const matched = heard ?? (match && match !== 'none' ? match : null)
   const busy = preset || topic
   const showList = Boolean(busy || matched || open)
   const presetName = preset ? p.presets[preset] : ''
@@ -298,9 +329,10 @@ export function ClinicPicker({ clinics, topics, lang, city, cities, onCity, host
   // Подборка — странице со своим списком: только когда что-то поменялось (ключ); последняя версия — в ref (пишем в эффекте)
   const hostPick: PickState | null = host ? {
     active: Boolean(busy || matched), chosen: chosen || (matched ? label(matched.topic, lang) : ''), relaxText, otherCities: relaxed === 'city', reset,
+    heard: Boolean(heard),
     rows: rows.map(({ c, reasons, free: slot }) => ({ c, reasons, book: bookUrl(c, slot) })),
   } : null
-  const pickKey = hostPick ? JSON.stringify([hostPick.active, hostPick.chosen, relaxText, hostPick.otherCities,
+  const pickKey = hostPick ? JSON.stringify([hostPick.active, hostPick.chosen, relaxText, hostPick.otherCities, hostPick.heard,
     hostPick.rows.map((r) => [r.c.pageUrl, r.book, r.reasons.map((x) => x.text)])]) : ''
   const latestPick = useRef<PickState | null>(null)
   useEffect(() => { latestPick.current = hostPick })
@@ -308,6 +340,103 @@ export function ClinicPicker({ clinics, topics, lang, city, cities, onCity, host
   useEffect(() => {
     if (onPick && latestPick.current) onPick(latestPick.current)
   }, [pickKey, onPick])
+
+  const pickTopic = (slug: string) => {
+    setTopic(topic === slug ? null : slug)
+    setShown(ROWS_SHOWN)
+    // Нажали услугу, понятую по словам из поиска, — убираем и слова, иначе она останется нажатой
+    if (heardTopic === slug) bar?.clear()
+    else if (!bar && topic !== slug) nudge(presetsRef)
+  }
+  const topicButtons = visibleTopics.map((slug) => (
+    <button key={slug} type="button" aria-pressed={topic === slug} onClick={() => pickTopic(slug)}>{label(slug, lang)}</button>
+  ))
+  const presetButton = (k: PresetKey) => {
+    // На главной «Ближе всего» — тот же выключатель, что «Где я» на карте: ближе — выше в любом списке, подборка для этого не нужна
+    const on = bar && k === 'near' ? near.state.status === 'on' : preset === k
+    const press = () => {
+      if (bar && k === 'near') return void near.toggle()
+      if (!bar && !on) nudge(barRef)
+      choose(k)
+    }
+    return (
+      <button key={k} type="button" aria-pressed={on} aria-busy={k === 'near' && near.state.status === 'asking'} onClick={press}>
+        <LineIcon name={PRESET_ICON[k]} size={18} />{k === 'near' && near.state.status === 'asking' ? t.nearAsking : p.presets[k]}
+        {bar && k === 'today' && free.size > 0 && <span className="count num">{free.size}</span>}
+      </button>
+    )
+  }
+  const nearNotes = !bar && preset === 'near' && (
+    <>
+      {near.state.status === 'on' && <p className="finder-fine" role="status">{t.nearHint}</p>}
+      {near.state.status === 'denied' && (
+        <label className="finder-district">
+          <span>{t.nearDenied}</span>
+          <input type="text" value={district} placeholder={t.districtPh} autoComplete="off" onChange={(e) => setDistrict(e.target.value)} />
+        </label>
+      )}
+    </>
+  )
+  const looks = matched && (
+    <div className="finder-answer" role="status">
+      <p><span>{t.looks}</span> <strong>{label(matched.topic, lang)}</strong>{matched.kids && matched.topic !== 'detskiy-stomatolog' ? ` · ${p.presets.kids.toLowerCase()}` : ''}</p>
+      {matched.urgent && available.includes('today') && preset !== 'today' && (
+        <p>{t.urgent} <button type="button" className="finder-link" onClick={() => choose('today')}>{t.showToday} →</button></p>
+      )}
+      <p className="finder-fine">{t.notDiagnosis}</p>
+    </div>
+  )
+  const cheapest = current && spread && (
+    <Cheapest spread={spread} lang={lang} date={todayIn()} brief={Boolean(bar)}
+      what={lang !== 'ru' ? label(current.slug, lang).toLowerCase() : current.genitive}
+      where={city ? cityIn(city, lang) : current.cities.length === 1 ? where : ''}
+      compareUrl={citySpread && current.cities.length > 1 ? `${current.url}/${citySpread.slug}` : current.url} />
+  )
+
+  if (bar) {
+    // Телефон — каждый ряд в одну строку с прокруткой, поэтому кнопки все; компьютер — сначала главные, остальные по «Ещё»
+    const first = roomy ? BAR_TOPICS_WIDE : BAR_TOPICS
+    const topicRow = wide && !allTopics ? topicButtons.slice(0, first) : topicButtons
+    if (topic && wide && !allTopics) {
+      const at = visibleTopics.indexOf(topic)
+      if (at >= first) topicRow.splice(first - 1, 1, topicButtons[at]!)
+    }
+    const presets = BAR_PRESETS.filter((k) => available.includes(k) || (k === 'near' && hasPoints))
+    const presetRow = wide && !allPresets ? presets.filter((k, i) => i < BAR_PRESETS_SHOWN || k === preset) : presets
+    const more = (open: boolean, left: number, name: string, toggle: () => void) => left > 0 && wide && (
+      <button type="button" className="finder-more" aria-expanded={open} aria-label={`${name}: ${open ? t.lessTopics : t.barMore}`} onClick={toggle}>
+        {open ? t.lessTopics : `${t.barMore} · ${left}`}
+      </button>
+    )
+    return (
+      <div className="finder is-bar">
+        {topicChips.length > 0 && (
+          <div className="finder-line finder-chips" role="group" aria-label={t.service}>
+            {topicRow}
+            {more(allTopics, topicChips.length - (allTopics ? 0 : topicRow.length), t.service, () => setAllTopics(!allTopics))}
+          </div>
+        )}
+        {presets.length > 0 && (
+          <div className="finder-line finder-presets" role="group" aria-label={t.presets}>
+            {presetRow.map(presetButton)}
+            {more(allPresets, presets.length - (allPresets ? 0 : presetRow.length), t.presets, () => setAllPresets(!allPresets))}
+          </div>
+        )}
+        {near.state.status === 'on' && <p className="finder-fine" role="status">{t.nearHint}</p>}
+        {near.state.status === 'denied' && <p className="finder-fine" role="status">{t.nearOff}</p>}
+        {looks}
+        {said && !heard && ai && (
+          <div className="finder-answer" role="status">
+            {aiState === 'failed' ? <p>{t.aiFailed}</p> : (
+              <p><button type="button" className="finder-link" disabled={aiState === 'asking'} onClick={() => void askAi(said)}>
+                ✨ {aiState === 'asking' ? t.aiAsking : t.askAi}</button> <span className="finder-fine">{t.aiNote} {t.notDiagnosis}</span></p>
+            )}
+          </div>
+        )}
+        {cheapest}
+      </div>
+    )
+  }
 
   return (
     <section className="finder" aria-labelledby="finder-title">
@@ -344,15 +473,7 @@ export function ClinicPicker({ clinics, topics, lang, city, cities, onCity, host
               <button key={ex} type="button" onClick={() => { setText(ex); const m = matchConcern(ex); applyMatch(m); if (m) reveal() }}>{ex}</button>
             ))}
           </div>
-          {matched && (
-            <div className="finder-answer" role="status">
-              <p><span>{t.looks}</span> <strong>{label(matched.topic, lang)}</strong>{matched.kids && matched.topic !== 'detskiy-stomatolog' ? ` · ${p.presets.kids.toLowerCase()}` : ''}</p>
-              {matched.urgent && available.includes('today') && (
-                <p>{t.urgent} <button type="button" className="finder-link" onClick={() => choose('today')}>{t.showToday} →</button></p>
-              )}
-              <p className="finder-fine">{t.notDiagnosis}</p>
-            </div>
-          )}
+          {looks}
           {match === 'none' && (
             <div className="finder-answer" role="status">
               <p>{aiState === 'failed' ? t.aiFailed : t.unknown}</p>
@@ -369,11 +490,7 @@ export function ClinicPicker({ clinics, topics, lang, city, cities, onCity, host
             <span className="finder-label" id="finder-service">{t.service}</span>
             <div className="finder-chips" role="group" aria-labelledby="finder-service">
               <button type="button" aria-pressed={!topic} onClick={() => setTopic(null)}>{t.anyService}</button>
-              {visibleTopics.map((slug) => (
-                <button key={slug} type="button" aria-pressed={topic === slug} onClick={() => { setTopic(topic === slug ? null : slug); setShown(ROWS_SHOWN); if (topic !== slug) nudge(presetsRef) }}>
-                  {label(slug, lang)}
-                </button>
-              ))}
+              {topicButtons}
               {topicChips.length > TOPICS_SHOWN && (
                 <button type="button" className="finder-more" aria-expanded={allTopics} onClick={() => setAllTopics(!allTopics)}>
                   {allTopics ? t.lessTopics : `${t.moreTopics} · ${topicChips.length - TOPICS_SHOWN}`}
@@ -386,21 +503,11 @@ export function ClinicPicker({ clinics, topics, lang, city, cities, onCity, host
         <div className="finder-row" ref={presetsRef}>
           <span className="finder-label" id="finder-presets">{t.presets}</span>
           <div className="finder-presets" role="group" aria-labelledby="finder-presets">
-            {available.map((k) => (
-              <button key={k} type="button" aria-pressed={preset === k} aria-busy={k === 'near' && near.state.status === 'asking'} onClick={() => { if (preset !== k) nudge(barRef); choose(k) }}>
-                <LineIcon name={PRESET_ICON[k]} size={18} />{k === 'near' && near.state.status === 'asking' ? t.nearAsking : p.presets[k]}
-              </button>
-            ))}
+            {available.map(presetButton)}
             {busy && <button type="button" className="finder-reset" onClick={reset}>{t.reset}</button>}
           </div>
         </div>
-        {preset === 'near' && near.state.status === 'on' && <p className="finder-fine" role="status">{t.nearHint}</p>}
-        {preset === 'near' && near.state.status === 'denied' && (
-          <label className="finder-district">
-            <span>{t.nearDenied}</span>
-            <input type="text" value={district} placeholder={t.districtPh} autoComplete="off" onChange={(e) => setDistrict(e.target.value)} />
-          </label>
-        )}
+        {nearNotes}
 
         {/* Ответ сразу под кнопками: число меняется с каждым нажатием, кнопка ведёт к карточкам (телефон: прилипает снизу) */}
         <div className="finder-bar" ref={barRef}>
@@ -443,12 +550,7 @@ export function ClinicPicker({ clinics, topics, lang, city, cities, onCity, host
           </div>
         )}
 
-        {current && spread && (
-          <Cheapest spread={spread} lang={lang} date={todayIn()}
-            what={lang !== 'ru' ? label(current.slug, lang).toLowerCase() : current.genitive}
-            where={city ? cityIn(city, lang) : current.cities.length === 1 ? where : ''}
-            compareUrl={citySpread && current.cities.length > 1 ? `${current.url}/${citySpread.slug}` : current.url} />
-        )}
+        {cheapest}
       </div>
     </section>
   )

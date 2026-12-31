@@ -45,7 +45,7 @@ const TEXTS = {
  * сравнения «ниже всего / обычно (медиана) / выше всего» по клиникам. Числа считает сервер (PricePages.Spread — тот же,
  * что таблица /prices); фронт только показывает. Под ним — откуда цены и «окончательная цена — после осмотра».
  */
-export function Cheapest({ spread, what, where, date, lang, compareUrl, headless }: {
+export function Cheapest({ spread, what, where, date, lang, compareUrl, headless, brief }: {
   spread: PriceSpread
   /** «лечение кариеса и пломбу» */
   what: string
@@ -58,11 +58,21 @@ export function Cheapest({ spread, what, where, date, lang, compareUrl, headless
   compareUrl?: string
   /** без заголовка «Где дешевле» (он уже есть рядом) */
   headless?: boolean
+  /** одной строкой: где дешевле и ссылка на таблицу цен */
+  brief?: boolean
 }) {
   const t = TEXTS[lang]
   const s = spread
   // Где на полосе медиана: от минимума (0%) до максимума (100%)
   const at = s.maxSom > s.minSom ? Math.round(((s.medianSom - s.minSom) / (s.maxSom - s.minSom)) * 100) : 50
+  if (brief) {
+    return (
+      <p className="cheapest-brief">
+        {t.lead(what, where)} <a href={fromTish(s.cheapestUrl)}><strong>{s.cheapestName}</strong></a>, <b className="num">{t.from(s.minSom)}</b>
+        {compareUrl && <> · <a href={compareUrl}>{t.compare(s.count)}</a></>}
+      </p>
+    )
+  }
   return (
     <section className="cheapest" aria-label={t.title}>
       {!headless && <p className="finder-kicker">{t.title}</p>}
