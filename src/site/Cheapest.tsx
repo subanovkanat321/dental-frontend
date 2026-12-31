@@ -1,5 +1,6 @@
 import type { Schemas } from '../api/client'
 import { reviewDate } from './reviewText'
+import { fromTish } from './web'
 import './picker.css'
 
 export type PriceSpread = Schemas['PricePagesSpread']
@@ -66,7 +67,7 @@ export function Cheapest({ spread, what, where, date, lang, compareUrl, headless
     <section className="cheapest" aria-label={t.title}>
       {!headless && <p className="finder-kicker">{t.title}</p>}
       <p className="cheapest-lead">
-        {t.lead(what, where)} <a href={s.cheapestUrl}><strong>{s.cheapestName}</strong></a>, <b className="num">{t.from(s.minSom)}</b>
+        {t.lead(what, where)} <a href={fromTish(s.cheapestUrl)}><strong>{s.cheapestName}</strong></a>, <b className="num">{t.from(s.minSom)}</b>
       </p>
       {s.count > 1 && (
         <div className="cheapest-range">

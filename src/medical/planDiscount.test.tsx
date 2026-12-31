@@ -8,6 +8,7 @@ import { server } from '../test/server'
 import { PlanPage } from '../site/PlanPage'
 import { defaultDue, fromStep, priceOf, typePrice, fromList, setDiscount } from './stepDiscount'
 import { stepMenuItem } from '../test/planStep'
+import { withSheet } from '../test/planSheet'
 
 type Step = Schemas['TreatmentStepView']
 type Plan = Schemas['PlanOffersPatientPlan']
@@ -176,16 +177,19 @@ test('правка старого этапа: цена ниже нынешнег
 
 test('страница плана пациента: зачёркнутая цена, «Скидка» и «Итого со скидкой» — ru и ky', async () => {
   window.location.hash = '#' + 'b'.repeat(43)
-  const plan: Plan = {
+  const plan: Plan = withSheet({
     id: 5, clinicName: 'Улыбка', totalSom: 8550, discountSom: 950,
     stages: [{ stage: 1, totalSom: 8550, discountSom: 950, items: [{ tooth: 16, title: 'Пломба', priceSom: 4500, discountSom: 450 },
       { tooth: 26, title: 'Пломба', priceSom: 5000, discountSom: 500 }] }],
-  }
+  })
   server.use(http.get('*/web/plan/:token', () => HttpResponse.json(plan)))
   render(<PlanPage />)
   expect(await screen.findByText('Итого со скидкой:', { exact: false })).toHaveTextContent(/Итого со скидкой: 8\s550 сом/)
   expect(screen.getByText('Скидка:', { exact: false })).toHaveTextContent(/Скидка: −950 сом/)
-  expect(screen.getAllByRole('listitem')[0]).toHaveTextContent(/4\s500 сом\s*4\s050 сом/)
+  // У процедуры — цена со скидкой, прежняя зачёркнута
+  const row = screen.getByText('16', { selector: '.ps-tooth' }).closest('li')!
+  expect(row).toHaveTextContent(/4\s050 сом4\s500 сом/)
+  expect(row.querySelector('s')).toHaveTextContent(/4\s500 сом/)
   await userEvent.click(screen.getByRole('button', { name: 'Кыргызча' }))
   expect(screen.getByText('Арзандатуу менен жалпы:', { exact: false })).toHaveTextContent(/8\s550 сом/)
   window.location.hash = ''

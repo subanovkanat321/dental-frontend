@@ -20,7 +20,19 @@ export const CHANNEL_LABELS: Record<Channel, string> = {
   DOCTOR: '👩‍⚕️ По ссылке врача',
   WA_CHAT: '💬 Чат WhatsApp',
   AI: '✨ ChatGPT и Claude',
+  TISH: '🦷 Сайт tish.kg',
 }
+
+const ORIGINS: Partial<Record<Channel, string>> = {
+  TISH: 'с tish.kg', INSTAGRAM: 'из Instagram', TWOGIS: 'из 2ГИС', GMAPS: 'из Google Карт', WHATSAPP: 'из WhatsApp-статуса', REELS: 'из рилса',
+  QR: 'по QR', DOCTOR: 'по ссылке врача', WIDGET: 'с вашего сайта', SECOND_OPINION: 'из запроса города', REFERRAL: 'от друга', AI: 'из ChatGPT или Claude',
+}
+
+/**
+ * Откуда пациент нашёл клинику — словами для заявки и карточки приёма: «с tish.kg», «из Instagram» (владелец, 2026-12-31:
+ * «нужно откуда пришёл»). Бот, приложение и страница клиники сами по себе ничего не говорят — null, как раньше.
+ */
+export const originText = (channel?: Channel | null): string | null => (channel && ORIGINS[channel]) ?? null
 
 /**
  * Ссылки записи с меткой канала: `/c/<код>?from=<метка>`. Метки — те же, что понимает сервер

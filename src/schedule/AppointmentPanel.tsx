@@ -27,6 +27,7 @@ import { WaitlistBox } from '../patients/WaitlistTab'
 import { FreedHere } from './FreeWindows'
 import { agoText } from '../lib/texts'
 import { bookedByText } from '../lib/relations'
+import { originText } from '../lib/channels'
 import { useClose } from '../lib/useClose'
 import { useBigByDefault } from '../lib/fullView'
 import { useNowMinutes } from './gridScale'
@@ -375,9 +376,10 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
   // заметку и зубы заполняют во время приёма, а следующий шаг — взять оплату (2026-11-30, «просто»)
   const payFirst = doctorView && kind === 'pay'
   const nextVisitDay = () => addDays(date > todayIn() ? date : todayIn(), 7)
-  const sourceHint = a.bookedBy ? bookedByText(a.bookedBy) : a.source === 'PATIENT' ? 'Запись через бота'
+  const origin = originText(a.channel)
+  const sourceHint = a.bookedBy ? bookedByText(a.bookedBy) : a.source === 'PATIENT' ? `Запись через бота${origin ? ` · ${origin}` : ''}`
     : a.source === 'WEB' && a.viaWhatsApp ? (a.status === 'REQUESTED' ? '💬 Заявка из WhatsApp, номер подтверждён — подтвердите, пациенту придёт «Вы записаны» в WhatsApp' : '💬 Записался через WhatsApp клиники')
-    : a.source === 'WEB' ? (a.status === 'REQUESTED' ? '🌐 Заявка с сайта, без Telegram — подтвердите звонком' : '🌐 С сайта, без Telegram — бот не напомнит')
+    : a.source === 'WEB' ? (a.status === 'REQUESTED' ? `🌐 Заявка ${origin ?? 'с сайта'}, без Telegram — подтвердите звонком` : `🌐 Запись ${origin ?? 'с сайта'}, без Telegram — бот не напомнит`)
       // «Кто записал» (V360 бэкенда): сотрудник, который нажал «Записать»; у старых записей автора нет
       : a.createdBy ? `Записал(а): ${a.createdBy}`
         : null

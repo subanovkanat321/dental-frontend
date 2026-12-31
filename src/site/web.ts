@@ -234,7 +234,48 @@ export function withPromo(url: string | null | undefined, promo: string | null):
  */
 export function channelSlug(): string | null {
   const slug = (new URLSearchParams(window.location.search).get('from') ?? '').toLowerCase()
-  return /^[a-z0-9]{1,16}$/.test(slug) ? slug : null
+  const known = /^[a-z0-9]{1,16}$/.test(slug)
+  // Внутри сайта клиники (страница врача, услуги, «ближайшее время») метки в адресе уже нет — помним её до закрытия вкладки,
+  // иначе пришедший из Instagram или с tish.kg записывался бы просто «с сайта»
+  const key = `tish.from.${clinicCode() ?? ''}`
+  try {
+    if (known) sessionStorage.setItem(key, slug)
+    else return sessionStorage.getItem(key)
+  } catch {
+    // приватный режим — метка живёт только в адресе
+  }
+  return known ? slug : null
+}
+
+/** Метка «пришли с tish.kg» (BookingChannel.TISH бэкенда): главная, каталог, цены, статьи. */
+const TISH = 'tish'
+
+/**
+ * Ссылка каталога на страницу клиники или в её бота — с меткой: клиника увидит в заявке «с tish.kg» (владелец, 2026-12-31:
+ * «откуда пришёл — добавить от tish.kg»). Свой сайт клиники и другие адреса — как есть.
+ */
+export function fromTish<T extends string | null | undefined>(url: T): T {
+  if (!url) return url
+  if (url.startsWith('https://t.me/')) return withChannel(url, TISH) as T
+  const [, path, query = '', hash = ''] = /^((?:https?:\/\/[^/?#]+)?\/c\/[^?#]+)(\?[^#]*)?(#.*)?$/.exec(url) ?? []
+  if (!path || /[?&]from=/.test(query)) return url
+  return `${path}${query ? `${query}&` : '?'}from=${TISH}${hash}` as T
+}
+
+/** Каталог клиник Tish: все ссылки записи — уже с меткой «с tish.kg». null — не загрузился. */
+export async function loadClinics(): Promise<DirectoryClinic[] | null> {
+  const { data } = await getJson<DirectoryClinic[]>('/web/clinics')
+  if (!Array.isArray(data)) return null
+  return data.map((c) => ({
+    ...c, pageUrl: fromTish(c.pageUrl), bookingUrl: fromTish(c.bookingUrl), telegramUrl: fromTish(c.telegramUrl),
+    doctors: c.doctors.map((d) => ({ ...d, pageUrl: fromTish(d.pageUrl) })),
+  }))
+}
+
+/** «Свободно сегодня» по всем клиникам города (GET /web/free-today): ссылки — с меткой «с tish.kg», как в каталоге. */
+export async function loadFreeToday(city: string): Promise<Schemas['FreeTodayWindow'][]> {
+  const { data } = await getJson<Schemas['FreeTodayWindow'][]>(city ? `/web/free-today?city=${encodeURIComponent(city)}` : '/web/free-today')
+  return Array.isArray(data) ? data.map((w) => ({ ...w, pageUrl: fromTish(w.pageUrl), bookingUrl: fromTish(w.bookingUrl) })) : []
 }
 
 /**

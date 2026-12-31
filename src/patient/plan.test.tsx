@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
@@ -6,19 +6,20 @@ import type { Schemas } from '../api/client'
 import { PlanPage } from '../site/PlanPage'
 import { renderApp } from '../test/fixtures'
 import { server } from '../test/server'
+import { stageCard, withSheet } from '../test/planSheet'
 
 type Me = Schemas['BookingViewsMe']
 type Plan = Schemas['PlanOffersPatientPlan']
 
 /** Вымышленный план: два этапа, без имени пациента (как отдаёт страница по ссылке). */
-const PLAN: Plan = {
+const PLAN: Plan = withSheet({
   id: 5, clinicName: 'Стоматология «Тест»', doctorName: 'Айгерим Садыкова', sentAt: '2026-11-03T05:00:00Z', validUntil: '2026-12-03',
   duration: '2 месяца', totalSom: 25500, phones: ['996555000111'],
   stages: [
     { stage: 1, totalSom: 10500, items: [{ tooth: 36, title: 'Лечение каналов', priceSom: 8000 }, { title: 'Профчистка', priceSom: 2500 }] },
     { stage: 2, totalSom: 15000, items: [{ tooth: 36, title: 'Коронка', priceSom: 15000 }] },
   ],
-}
+})
 
 const TOKEN = 'A'.repeat(43)
 
@@ -57,8 +58,8 @@ test('Mini App: кнопка бота «Открыть план» — этапы
   expect(await screen.findByRole('heading', { name: 'План лечения' })).toBeInTheDocument()
   // Подсвечено «Ещё» — там «Лечение» с планами и зубами, а не «Главная» (находка обхода 2026-12-20)
   expect(screen.getByRole('link', { name: 'Ещё' })).toHaveAttribute('aria-current', 'page')
-  expect(screen.getByRole('region', { name: 'Этап 1' })).toHaveTextContent(/Зуб 36 · Лечение каналов.*8\s000 сом/)
-  expect(screen.getByRole('region', { name: 'Этап 1' })).toHaveTextContent(/Итого за этап: 10\s500 сом/)
+  expect(screen.getByRole('region', { name: 'Лечение по этапам' })).toContainElement(stageCard('Этап 1'))
+  expect(stageCard('Этап 1')).toHaveTextContent(/Этап 110\s500 сом.*Лечение каналов\s*36.*8\s000 сом.*Профчистка.*2\s500 сом/)
   expect(screen.getByText(/Всего:/)).toHaveTextContent(/25\s500 сом/)
   expect(screen.getByText('Цены действительны до 03.12.2026')).toBeInTheDocument()
   expect(screen.getByText('Срок лечения: ориентировочно 2 месяца')).toBeInTheDocument()
@@ -67,7 +68,10 @@ test('Mini App: кнопка бота «Открыть план» — этапы
   expect(await screen.findByRole('status')).toHaveTextContent('Вы согласились с планом 04.11.2026')
   expect(calls).toEqual(['agree'])
   expect(screen.queryByRole('button', { name: 'Согласен с планом' })).not.toBeInTheDocument()
-  await userEvent.click(screen.getByRole('button', { name: 'Записаться на 1-й этап' }))
+  // «Следующий шаг»: с чего начать — и живая кнопка записи
+  const next = screen.getByRole('region', { name: 'Следующий шаг' })
+  expect(next).toHaveTextContent('Запишитесь на этап 1')
+  await userEvent.click(within(next).getByRole('button', { name: 'Записаться' }))
   expect(await screen.findByRole('heading', { name: 'Запись к стоматологу' })).toBeInTheDocument()
 })
 
@@ -83,7 +87,8 @@ test('Mini App на кыргызском: план ждёт решения — �
   await userEvent.click(await screen.findByRole('link', { name: 'Башкы бет' }))
   await userEvent.click(await screen.findByRole('button', { name: /Дарылоо планы/ }))
   expect(await screen.findByRole('heading', { name: 'Дарылоо планы' })).toBeInTheDocument()
-  expect(screen.getByRole('region', { name: '2-этап' })).toHaveTextContent('36-тиш · Коронка')
+  expect(stageCard('2-этап')).toHaveTextContent(/Коронка\s*36/)
+  expect(screen.getByRole('region', { name: 'Кийинки кадам' })).toHaveTextContent('1-этапка жазылыңыз')
   expect(screen.getByText('Баалар 03.12.2026 чейин жарактуу')).toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: 'Суроом бар — мага чалыңыз' }))
   expect(await screen.findByRole('status')).toHaveTextContent('Клиника план боюнча сизге чалат.')
@@ -101,8 +106,8 @@ test('страница по ссылке из WhatsApp: план по секре
   )
   render(<PlanPage />)
   expect(await screen.findByRole('heading', { name: 'План лечения' })).toBeInTheDocument()
-  // Записи с этой страницы нет — только согласие, вопрос и звонок
-  expect(screen.queryByRole('button', { name: 'Записаться на 1-й этап' })).not.toBeInTheDocument()
+  // Онлайн-записи у клиники нет — только согласие, вопрос и звонок
+  expect(within(screen.getByRole('region', { name: 'Следующий шаг' })).queryByRole('link')).not.toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: 'Согласен с планом' }))
   expect(await screen.findByRole('status')).toHaveTextContent('Вы согласились с планом')
   expect(agreed).toBe(true)

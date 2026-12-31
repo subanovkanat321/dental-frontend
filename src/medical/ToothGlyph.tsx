@@ -198,7 +198,7 @@ function CanalLabels({ lines, upper, at }: { lines: readonly CanalLine[]; upper:
   )
 }
 
-export const ToothGlyph = memo(function ToothGlyph({ number, state: base = 'HEALTHY', surfaces, endo: baseEndo, canals: named, labels = false, className, work, planned = false, crop = false }: {
+export const ToothGlyph = memo(function ToothGlyph({ number, state: base = 'HEALTHY', surfaces, endo: baseEndo, canals: named, labels = false, className, work, crop = false }: {
   number: number
   state?: ToothState
   surfaces?: readonly Surface[]
@@ -211,8 +211,6 @@ export const ToothGlyph = memo(function ToothGlyph({ number, state: base = 'HEAL
   className?: string
   /** Работа по плану (planKinds): зуб рисуем «каким станет» — несделанное цветом плана, сделанное обычным цветом и ✓ */
   work?: ToothWork | null
-  /** Зуб в плане — бирюзовый контур (лист плана) */
-  planned?: boolean
   /** Только коронка — значок в подписях */
   crop?: boolean
 }) {
@@ -255,8 +253,6 @@ export const ToothGlyph = memo(function ToothGlyph({ number, state: base = 'HEAL
       <defs>
         {(marked || canals || lines) && <clipPath id={`t${uid}`}><path d={outline + FAR} /></clipPath>}
         {(marked || crownOnly) && <clipPath id={`k${uid}`}><path d={crown} /></clipPath>}
-        {/* Контур плана — только снаружи зуба */}
-        {planned && <clipPath id={`o${uid}`}><path clipRule="evenodd" d={`M-20 -20H60V92H-20Z${outline}`} /></clipPath>}
         {caries && (
           <radialGradient id={`c${uid}`}>
             <stop offset="0" stopColor="#4a2a12" /><stop offset=".5" stopColor="#6f4319" stopOpacity=".95" /><stop offset="1" stopColor="#a3713c" stopOpacity="0" />
@@ -270,12 +266,6 @@ export const ToothGlyph = memo(function ToothGlyph({ number, state: base = 'HEAL
       </defs>
       {/* Зеркало и масштаб — вокруг середины рисунка (молочные мельче) */}
       <g transform={`translate(${W / 2} ${H / 2}) scale(${sx} ${scale}) translate(${-W / 2} ${-H / 2})`}>
-        {planned && (
-          <g className="tg-glow" data-part="glow">
-            <g clipPath={crownOnly ? url('k') : undefined}><g clipPath={url('o')}>{[9, 6, 2.6].map((w) => <path key={w} d={outline} strokeWidth={w} />)}</g></g>
-            {implant && [6, 2.6].map((w) => <path key={w} d={implant.body} strokeWidth={w} />)}
-          </g>
-        )}
         {implant && (
           <g data-part="implant"><path className="tg-screw" d={implant.body} fill={url('m')} /><path className="tg-thread" d={implant.threads} /></g>
         )}

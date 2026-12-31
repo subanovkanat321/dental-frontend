@@ -20,4 +20,4 @@ export function promoDetails(p: CatalogPromo, lang: 'ru' | 'ky' | 'en'): string 
  * кириллицу) — иначе страница клиники без кода: пациент назовёт его при записи.
  */
 export const promoPageUrl = (pageUrl: string, p: CatalogPromo) =>
-  /^[A-Za-z0-9]{3,20}$/.test(p.code) ? `${pageUrl}?promo=${p.code}` : pageUrl
+  /^[A-Za-z0-9]{3,20}$/.test(p.code) ? `${pageUrl}${pageUrl.includes('?') ? '&' : '?'}promo=${p.code}` : pageUrl

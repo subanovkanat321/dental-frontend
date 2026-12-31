@@ -145,7 +145,7 @@ function fontsReady(): Promise<unknown> {
 
 /** Что рисует SVG: цвета, обводка, пунктир, прозрачность — из CSS (классы, data-state, переменные) прямо в style детали. */
 const SVG_PROPS = ['fill', 'fill-opacity', 'stroke', 'stroke-width', 'stroke-dasharray', 'stroke-opacity', 'stroke-linejoin',
-  'stroke-linecap', 'opacity', 'mix-blend-mode', 'vector-effect', 'display', 'visibility', 'color'] as const
+  'stroke-linecap', 'stop-color', 'opacity', 'mix-blend-mode', 'vector-effect', 'display', 'visibility', 'color'] as const
 
 function inlineSvgStyles(root: HTMLElement) {
   root.querySelectorAll<SVGElement>('svg, svg *').forEach((el) => {

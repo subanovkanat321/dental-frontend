@@ -5,7 +5,7 @@ import { LineIcon } from '../layout/LineIcon'
 import { withCity } from '../lib/clinicSearch'
 import { nearestPerClinic } from '../lib/freeToday'
 import { addDays, dateOf, timeOf, todayIn } from '../lib/time'
-import { getJson, shortName } from './web'
+import { fromTish, loadFreeToday, shortName } from './web'
 import { ToothacheTips } from '../lib/ToothacheTips'
 import './freeToday.css'
 
@@ -38,8 +38,7 @@ export function FreeToday({ lang, city }: { lang: 'ru' | 'ky' | 'en'; city: stri
   const [windows, setWindows] = useState<FreeWindow[]>([])
   useEffect(() => {
     let cancelled = false
-    void getJson<FreeWindow[]>(city ? `/web/free-today?city=${encodeURIComponent(city)}` : '/web/free-today')
-      .then(({ data }) => { if (!cancelled) setWindows(nearestPerClinic(data ?? [])) })
+    void loadFreeToday(city).then((all) => { if (!cancelled) setWindows(nearestPerClinic(all)) })
     return () => { cancelled = true }
   }, [city])
   if (!windows.length) return null
@@ -58,7 +57,7 @@ export function FreeToday({ lang, city }: { lang: 'ru' | 'ky' | 'en'; city: stri
         {windows.map((w) => (
           <li key={w.bookingUrl} className="free-slot">
             <p className="free-slot-when"><span>{dayWord(w.startAt)}</span> <strong className="num">{timeOf(w.startAt)}</strong></p>
-            <p className="free-slot-clinic"><a href={`/c/${encodeURIComponent(w.clinicCode)}`}>{w.clinicName}</a></p>
+            <p className="free-slot-clinic"><a href={fromTish(`/c/${encodeURIComponent(w.clinicCode)}`)}>{w.clinicName}</a></p>
             <p className="free-slot-meta has-icon"><LineIcon name="user" size={16} />{shortName(w.doctorName)}</p>
             <p className="free-slot-meta">{w.serviceName} · <span className="num">{w.durationMinutes} {t.min}</span>
               {w.priceSom != null && <> · <span className="num">{t.from(new Intl.NumberFormat('ru-RU').format(w.priceSom))}</span></>}</p>

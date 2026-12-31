@@ -8,6 +8,7 @@ import { findSub, me, renderApp, medTab, openMedicalTab } from '../test/fixtures
 import { server } from '../test/server'
 import { PlanPage } from '../site/PlanPage'
 import { stepMenuItem } from '../test/planStep'
+import { stageCard, withSheet } from '../test/planSheet'
 
 type Step = Schemas['TreatmentStepView']
 type Plan = Schemas['PlanOffersPatientPlan']
@@ -150,7 +151,7 @@ test('правка этапа: срочность меняется кнопко�
 
 test('страница плана пациента: группы по срочности с суммой с сервера — ru и ky; без срочности — по этапам', async () => {
   window.location.hash = '#' + 'c'.repeat(43)
-  const plan: Plan = {
+  const plan: Plan = withSheet({
     id: 5, clinicName: 'Улыбка', totalSom: 25000, discountSom: 1000,
     stages: [
       { stage: 1, totalSom: 15000, items: [{ tooth: 46, title: 'Удаление', priceSom: 2000, priority: 'URGENT' },
@@ -158,20 +159,21 @@ test('страница плана пациента: группы по срочн
       { stage: 2, totalSom: 9000, discountSom: 1000, items: [{ tooth: 36, title: 'Лечение пульпита', priceSom: 10000, discountSom: 1000, priority: 'URGENT' }] },
     ],
     priorities: [{ priority: 'URGENT', totalSom: 11000, discountSom: 1000 }, { priority: 'DESIRED', totalSom: 4000 }, { priority: 'LATER', totalSom: 9000 }],
-  }
+  })
   server.use(http.get('*/web/plan/:token', () => HttpResponse.json(plan)))
   render(<PlanPage />)
-  const urgent = await screen.findByRole('region', { name: 'Срочно' })
-  expect(within(urgent).getByRole('heading')).toHaveTextContent(/^Срочно11\s000 сом/)
+  expect(await screen.findByRole('region', { name: 'Что важнее сделать' })).toBeInTheDocument()
+  const urgent = stageCard('Срочно')
+  expect(urgent).toHaveTextContent(/^Срочно11\s000 сом/)
   expect(within(urgent).getAllByRole('listitem').map((x) => x.textContent)).toEqual([
-    expect.stringMatching(/^Зуб 46 · Удаление · этап 1/), expect.stringMatching(/^Зуб 36 · Лечение пульпита .*этап 2/)])
+    expect.stringMatching(/^Удаление 46 · этап 1/), expect.stringMatching(/^Лечение пульпита 36 · этап 2/)])
   expect(urgent).toHaveTextContent('Это лучше не откладывать.')
-  expect(screen.getByRole('region', { name: 'Можно позже' })).toHaveTextContent('Отбеливание')
+  expect(stageCard('Можно позже')).toHaveTextContent('Отбеливание')
   expect(screen.queryByRole('heading', { name: 'Этап 1' })).not.toBeInTheDocument()
   await userEvent.click(screen.getByRole('button', { name: 'Кыргызча' }))
-  expect(screen.getByRole('region', { name: 'Шашылыш' })).toHaveTextContent('2-этап')
-  expect(screen.getByRole('region', { name: 'Жакында жасоо керек' })).toBeInTheDocument()
-  expect(screen.getByRole('region', { name: 'Кийинчерээк' })).toBeInTheDocument()
+  expect(stageCard('Шашылыш')).toHaveTextContent('2-этап')
+  expect(stageCard('Жакында жасоо керек')).toHaveTextContent('Пломба')
+  expect(stageCard('Кийинчерээк')).toHaveTextContent('Отбеливание')
   window.location.hash = ''
 })
 

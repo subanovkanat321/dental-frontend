@@ -7,6 +7,7 @@ import { resetTeethViewForTest } from '../medical/teethView'
 import { PlanPage } from '../site/PlanPage'
 import { renderApp } from '../test/fixtures'
 import { server } from '../test/server'
+import { markedRows, withSheet } from '../test/planSheet'
 
 type Me = Schemas['BookingViewsMe']
 type Smile = Schemas['MySmileView']
@@ -16,7 +17,7 @@ type Plan = Schemas['PlanOffersPatientPlan']
  * «Дуга» в плане пациента и в «Моих зубах» (2026-12-03): зубы сверху, как у врача, только просмотр. Вымышленный план:
  * 36 — каналы (этап 1) и коронка (этап 2), 46 — имплант (этап 2), профчистка без зуба.
  */
-const PLAN: Plan = {
+const PLAN: Plan = withSheet({
   id: 5, clinicName: 'Стоматология «Тест»', doctorName: 'Айгерим Тестова', sentAt: '2026-11-03T05:00:00Z', validUntil: '2026-12-03',
   totalSom: 55500, phones: ['996555000111'],
   stages: [
@@ -30,7 +31,7 @@ const PLAN: Plan = {
       { number: 46, state: 'MISSING', surfaces: [], stages: [2] },
     ],
   },
-}
+})
 
 const TOKEN = 'C'.repeat(43)
 
@@ -115,13 +116,12 @@ test('/plan: нажал зуб на дуге — карточка: процед�
   expect(rows[1]).toHaveTextContent('Коронка · этап 2')
   expect(rows[1]).toHaveTextContent(/15\s000 сом\s*13\s500 сом/)
   expect(card).not.toHaveTextContent('Профчистка')
-  expect([...document.querySelectorAll('.plan-view li.selected')].map((li) => li.textContent))
-    .toEqual([expect.stringContaining('Лечение каналов'), expect.stringContaining('Коронка')])
+  expect(markedRows()).toEqual([expect.stringContaining('Лечение каналов'), expect.stringContaining('Коронка')])
   // Без кнопок правки — только просмотр
   expect(within(card).getAllByRole('button')).toHaveLength(1)
   await userEvent.click(within(card).getByRole('button', { name: 'Закрыть' }))
   expect(screen.queryByRole('region', { name: 'Зуб 36' })).not.toBeInTheDocument()
-  expect(document.querySelectorAll('.plan-view li.selected')).toHaveLength(0)
+  expect(markedRows()).toEqual([])
 })
 
 test('/plan кыргызча: подписи дуги, зуб и карточка; «Катарлар» — ряды, выбор помнится отдельно от врачебного', async () => {
@@ -153,14 +153,14 @@ test('/plan кыргызча: подписи дуги, зуб и карточк�
 })
 
 test('/plan ребёнку: сменный прикус на дуге, один этап — без цифры, зуб нарисован по лечению', async () => {
-  openPlan({
+  openPlan(withSheet({
     ...PLAN,
     stages: [{ stage: 1, totalSom: 3000, items: [{ tooth: 85, title: 'Лечение кариеса', priceSom: 3000 }, { tooth: 54, title: 'Герметизация', priceSom: 1500 }] }],
     chart: { dentition: 'MIXED', permanent: [11, 21], teeth: [
       { number: 85, state: 'CARIES', surfaces: [], stages: [1] },
       { number: 54, state: 'HEALTHY', surfaces: [], stages: [1] },
     ] },
-  })
+  }))
   const chart = await screen.findByRole('region', { name: 'Зубы в плане' })
   // Зубы плана сверху и снизу — обе челюсти
   expect(within(chart).getByRole('button', { name: 'Обе' })).toHaveAttribute('aria-pressed', 'true')

@@ -6,6 +6,7 @@ import type { Schemas } from '../../api/client'
 import { renderApp } from '../../test/fixtures'
 import { server } from '../../test/server'
 import { mouthsOf } from './mouths'
+import { withSheet } from '../../test/planSheet'
 
 // В jsdom нет WebGL — включаем вручную; сама 3D-сцена — заглушка: проверяем кнопку и шаги «Как это было»
 const gl = vi.hoisted(() => ({ on: false }))
@@ -59,11 +60,11 @@ const smile: Smile = {
   ],
 }
 
-const plan: Plan = {
+const plan: Plan = withSheet({
   id: 7, clinicName: 'Стоматология «Тест»', sentAt: '2026-10-05T06:00:00Z', totalSom: 9000,
   stages: [{ stage: 1, totalSom: 9000, items: [{ tooth: 46, title: 'Лечение каналов', priceSom: 9000 }] }],
   chart: { dentition: 'PERMANENT', teeth: [{ number: 46, state: 'CARIES', surfaces: [], stages: [1] }] },
-}
+})
 
 test('mouthsOf: свои зубы первыми, история новыми первыми, план — к своим', () => {
   const mouths = mouthsOf(smile, [plan])
@@ -202,14 +203,14 @@ test('«Все зубы в 3D»: челюсть цветом по записям
 
 test('протез на всю дугу (All-on-4) в «Моих зубах»: строка под рисунком, в карточке зуба — «опора протеза», на Дуге — полоса и понтики', async () => {
   fakeTelegram()
-  const allOn: Plan = {
+  const allOn: Plan = withSheet({
     id: 8, clinicName: 'Стоматология «Тест»', sentAt: '2026-12-12T06:00:00Z', totalSom: 0,
     stages: [{ stage: 1, totalSom: 0, items: [{ tooth: 42, title: 'Установка импланта', priceSom: 0 }, { tooth: 32, title: 'Установка импланта', priceSom: 0 }] }],
     chart: {
       dentition: 'PERMANENT', teeth: [42, 32].map((number) => ({ number, state: 'IMPLANT' as const, surfaces: [], stages: [1] })),
       prostheses: [{ kind: 'FIXED_PERMANENT', bar: true, teeth: [45, 44, 43, 42, 41, 31, 32, 33, 34, 35], supports: [45, 42, 32, 35], pontics: [44, 43, 41, 31, 33, 34] }],
     },
-  }
+  })
   server.use(
     http.get('*/api/patient/me', () => HttpResponse.json(me)),
     http.get('*/api/patient/smile', () => HttpResponse.json({ reminders: false, checkups: [], clinics: [] } satisfies Smile)),

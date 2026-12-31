@@ -56,9 +56,6 @@
 .tooth-glyph.real[data-state=MISSING] { filter: none; }
 .tooth-glyph.real[data-state=MISSING] image { opacity: .3; }
 .tg-ghost { fill: none; stroke: #9db5b2; stroke-width: 1.2; stroke-dasharray: 2 1.9; }
-/* Зуб в плане: контур снаружи */
-.tg-glow path { fill: none; stroke: #12a396; opacity: .16; }
-.tg-glow path:last-child { opacity: 1; }
 :root[data-theme=dark] .tooth-glyph.real:not([data-state=MISSING]) { filter: drop-shadow(0 .6px 1px rgb(0 0 0 / .5)) brightness(.94); }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) .tooth-glyph.real:not([data-state=MISSING]) { filter: drop-shadow(0 .6px 1px rgb(0 0 0 / .5)) brightness(.94); }
@@ -147,3 +144,32 @@
 .plan-work-icon.done path { stroke: #FFFFFF; stroke-width: 1.8; }
 .plan-work-icon .thick { stroke-width: 2.2; }
 .plan-work-title { font-weight: 600; color: var(--text); }
+
+/*
+ * План глазами пациента (лист, страница по ссылке, приложение): у каждой работы свой цвет — тот же, что в PDF с сервера
+ * (PlanWork.kind); набор проверен на дальтонизм и на белый текст поверх. Цвет никогда не один: рядом значок, слово и номер зуба.
+ * У врача в медкарте план остаётся красным, как в бумажной карте.
+ */
+.by-kind {
+  --kind-filling: #B45309; --kind-endo: #A21CAF; --kind-crown: #2563EB; --kind-bridge: #2563EB; --kind-implant: #15803D; --kind-extraction: #DC2626;
+  --kind-other: #5A6670;
+}
+.by-kind [data-kind=FILLING] { --k: var(--kind-filling); }
+.by-kind [data-kind=ENDO] { --k: var(--kind-endo); }
+.by-kind :is([data-kind=CROWN], [data-kind=BRIDGE]) { --k: var(--kind-crown); }
+.by-kind [data-kind=IMPLANT] { --k: var(--kind-implant); }
+.by-kind [data-kind=EXTRACTION] { --k: var(--kind-extraction); }
+.by-kind [data-kind=OTHER] { --k: var(--kind-other); }
+.by-kind .plan-work-icon:not(.done) * { stroke: var(--k); }
+.by-kind .plan-work-icon .solid { fill: var(--k); stroke: none; }
+.by-kind .plan-work-icon .soft { fill: color-mix(in srgb, var(--k) 25%, transparent); }
+.by-kind .tooth-glyph.real[data-plan~=filling] :is(.tg-filling, .tg-surf) { fill: #f0922e; }
+.by-kind .tooth-glyph.real[data-plan~=filling] .tg-surf-ring { fill: none; stroke: #f0922e; }
+.by-kind .tooth-glyph.real[data-plan~=crown] .tg-crown-tint { fill: #8fb4f8; }
+.by-kind .tooth-glyph[data-plan~=endo] :is(.tg-endo path:not(.halo), .tg-canals .tg-cl) { stroke: var(--kind-endo); }
+.by-kind .tooth-glyph.real[data-plan~=implant] :is(.tg-screw, .tg-thread) { stroke: var(--kind-implant); }
+.by-kind .tooth-glyph[data-plan~=implant] linearGradient stop { stop-color: #bde2c9; }
+.by-kind .tooth-glyph[data-plan~=implant] linearGradient stop:nth-child(2) { stop-color: #e9f7ee; }
+.by-kind .tooth-glyph[data-plan~=implant] linearGradient stop:last-child { stop-color: #7cc597; }
+.by-kind .tg-plan-extract:not(.halo) { stroke: var(--kind-extraction); }
+.by-kind .tg-plan-other { stroke: var(--kind-other); }

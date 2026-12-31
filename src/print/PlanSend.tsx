@@ -12,8 +12,10 @@ import { addDays, todayIn } from '../lib/time'
 import { useDebounced } from '../lib/useDebounced'
 import { OfferDoc, OfferVariants } from './OfferDoc'
 import { canPrint } from './paper'
-import { PlanPaper, PlanPrint } from './PlanPaper'
-import { planImage, planPrioritized, VIEW_PDF, type PlanView } from './planImage'
+import { usePlanSheet } from '../plan/usePlanSheet'
+import { planVersion, sheetQuery, usePlanOptions } from './planOptions'
+import { PlanPaper, PlanPrint, PlanSheetTools } from './PlanPaper'
+import { planImage } from './planImage'
 import { PaperSheet } from './PrintSheet'
 import { canCopyImage, canShareFile, save, usePdf, useSheetPng } from './sheetFiles'
 import './planSend.css'
@@ -31,7 +33,7 @@ const WHERE_TEXT: Record<Channel, string> = { TELEGRAM: 'Telegram', WHATSAPP: 'W
 const HOW_WORD: Record<PlanHow, string> = { link: 'ссылкой', image: 'картинкой', pdf: 'PDF' }
 const HOWS: { how: PlanHow; icon: string; name: string; hint: string }[] = [
   { how: 'link', icon: '🔗', name: 'Ссылкой с кнопками «Согласен» / «Есть вопрос»', hint: 'Пациент откроет план с ценами и согласится одной кнопкой — вам придёт уведомление' },
-  { how: 'image', icon: '🖼', name: 'Картинкой (лист)', hint: 'Лист A4, как на печати: рисунок зубов, этапы, цены' },
+  { how: 'image', icon: '🖼', name: 'Картинкой (лист)', hint: 'Лист, как на печати: цели, зубы, этапы, цены и ответы на вопросы' },
   { how: 'pdf', icon: '📄', name: 'PDF-файлом', hint: 'Тот же лист файлом — удобно сохранить и распечатать' },
 ]
 
@@ -40,7 +42,7 @@ const HOWS: { how: PlanHow; icon: string; name: string; hint: string }[] = [
  * какая как отправляет»). Сверху «Куда» — Telegram (пациент пишет боту) или WhatsApp (есть телефон), выбрано лучшее из
  * доступного. Ниже «Как»: 1) ссылкой с кнопками «Согласен» / «Есть вопрос» (по умолчанию, POST …/plan/offers), 2) картинкой
  * листа (рисует браузер, в бот — POST …/plan/send-image), 3) PDF (собирает сервер: POST …/plan/pdf, в бот — …/plan/pdf/send).
- * Вид листа, «С ценами» и примечание — только для картинки и PDF. Одна главная кнопка, и её подпись говорит, что
+ * Вид листа, язык, «С ценами» и примечание — только для картинки и PDF. Одна главная кнопка, и её подпись говорит, что
  * случится: «Отправить в Telegram ссылкой», «Отправить в WhatsApp PDF». Ниже — «🖨 Распечатать», «⬇ Скачать PDF»,
  * «Скопировать текст». После отправки — одна строка итога.
  *
@@ -74,29 +76,16 @@ export function PlanSendSheet({ patient, steps, variants, onClose }: {
   const [validUntil, setValidUntil] = useState(addDays(today, 30))
   const [duration, setDuration] = useState('')
 
-  // Лист (картинка и PDF): вид, цены, примечание
-  const prioritized = planPrioritized(steps, variants)
-  const [view, setView] = useState<PlanView>(prioritized ? 'priority' : 'stages')
-  const [withPrices, setWithPrices] = useState(true)
-  const [note, setNote] = useState('')
-  const typed = useDebounced(note.trim(), 600)
-  const options = { view: VIEW_PDF[view], prices: withPrices, note: typed || undefined }
-  const files = planImage(patientId, options)
-  const sheetKey = JSON.stringify(options)
-  // Рисунок зубов и долг на листе — дождаться их, иначе картинка выйдет без них
-  const teeth = useQuery({
-    queryKey: ['teeth', patientId],
-    queryFn: () => unwrap(api.GET('/api/patients/{patientId}/teeth', { params: { path: { patientId } } })),
-    retry: false, enabled: how === 'image',
-  })
-  const debts = useQuery({
-    queryKey: ['debts', 'patient', patientId],
-    queryFn: () => unwrap(api.GET('/api/appointments/debts', { params: { query: { patientId } } })),
-    retry: false, enabled: how === 'image',
-  })
-  const sheetData = !teeth.isPending && !debts.isPending
+  // Лист (картинка и PDF): вид, язык, цены, примечание
+  const [options, setOptions] = usePlanOptions(steps, variants)
+  const typed = useDebounced(options.note.trim(), 600)
+  const pdfOptions = { ...sheetQuery(options), details: options.details, note: typed || undefined }
+  const files = planImage(patientId, pdfOptions)
+  const sheetKey = JSON.stringify(pdfOptions)
+  // Лист картинкой: дождаться его данных, иначе картинка выйдет пустой
+  const data = usePlanSheet(patientId, planVersion(steps, variants), sheetQuery(options), how === 'image')
   const sheet = useRef<HTMLElement>(null)
-  const png = useSheetPng(() => sheet.current, files.fileName, how === 'image' && sheetData ? sheetKey : null)
+  const png = useSheetPng(() => sheet.current, files.fileName, how === 'image' && data.ready ? sheetKey : null)
   // Картинка не вышла (iPhone) — PDF первым
   const imageFailed = how === 'image' && png.failed
   const way: PlanHow = imageFailed ? 'pdf' : how
@@ -231,7 +220,7 @@ export function PlanSendSheet({ patient, steps, variants, onClose }: {
   }
 
   if (printing) {
-    return <PlanPrint patient={patient} steps={steps} variants={variants} initial={{ view, withPrices, note }} onClose={() => setPrinting(false)} />
+    return <PlanPrint patient={patient} steps={steps} variants={variants} initial={options} onClose={() => setPrinting(false)} />
   }
 
   const error = failure ? Object.values(failure.fieldErrors)[0] ?? failure.message : null
@@ -303,16 +292,7 @@ export function PlanSendSheet({ patient, steps, variants, onClose }: {
 
           {way !== 'link' && (
             <div className="plan-send-sheet" role="group" aria-label="Лист">
-              <div className="segments" role="group" aria-label="Вид плана">
-                <button type="button" aria-pressed={view === 'stages'} onClick={() => setView('stages')}>По этапам</button>
-                <button type="button" aria-pressed={view === 'teeth'} onClick={() => setView('teeth')}>По зубам</button>
-                {prioritized && <button type="button" aria-pressed={view === 'priority'} onClick={() => setView('priority')}>По срочности</button>}
-              </div>
-              {steps.some((s) => s.priceSom != null) && (
-                <label className="check"><input type="checkbox" checked={withPrices} onChange={(e) => setWithPrices(e.target.checked)} /> С ценами</label>
-              )}
-              <textarea aria-label="Примечание на листе" rows={2} maxLength={1000} placeholder="Примечание — будет под планом"
-                value={note} onChange={(e) => setNote(e.target.value)} />
+              <PlanSheetTools options={options} onChange={setOptions} steps={steps} variants={variants} money hint="Примечание — будет под планом" />
             </div>
           )}
 
@@ -354,8 +334,8 @@ export function PlanSendSheet({ patient, steps, variants, onClose }: {
       {/* Лист для картинки — за краем экрана, прямо в body: внутри окна (анимация, прокрутка) он рисовался бы криво */}
       {how === 'image' && !done && createPortal(
         <div className="sheet-capture" aria-hidden="true">
-          <PaperSheet format="a4" sheetRef={sheet}>
-            <PlanPaper patient={patient} steps={steps} variants={variants} view={view} withPrices={withPrices} note={typed} />
+          <PaperSheet format="a4" sheetRef={sheet} ky={options.lang === 'ky'}>
+            <PlanPaper patient={patient} steps={steps} variants={variants} data={data} options={{ ...options, note: typed }} />
           </PaperSheet>
         </div>,
         document.body,

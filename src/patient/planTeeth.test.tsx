@@ -6,6 +6,7 @@ import type { Schemas } from '../api/client'
 import { PlanPage } from '../site/PlanPage'
 import { renderApp } from '../test/fixtures'
 import { server } from '../test/server'
+import { markedRows, withSheet } from '../test/planSheet'
 
 vi.mock('../atlas/webgl', () => ({ hasWebGL: () => true }))
 // Сам 3D-холст в jsdom не нужен — проверяем только, что рассказ открылся
@@ -18,7 +19,7 @@ type Plan = Schemas['PlanOffersPatientPlan']
  * Зубы плана рисунком у пациента: страница /plan по ссылке и экран плана в Mini App. Вымышленный план: 36 — кариес МО,
  * каналы (этап 1) и коронка (этап 2), 46 — нет зуба, имплант (этап 2), профчистка без зуба.
  */
-const PLAN: Plan = {
+const PLAN: Plan = withSheet({
   id: 5, clinicName: 'Стоматология «Тест»', doctorName: 'Айгерим Садыкова', sentAt: '2026-11-03T05:00:00Z', validUntil: '2026-12-03',
   totalSom: 55500, phones: ['996555000111'],
   stages: [
@@ -32,7 +33,7 @@ const PLAN: Plan = {
       { number: 46, state: 'MISSING', surfaces: [], stages: [2] },
     ],
   },
-}
+})
 
 const TOKEN = 'B'.repeat(43)
 
@@ -64,11 +65,16 @@ test('страница /plan: обе челюсти, зубы плана в ра
 
   await userEvent.click(t36)
   expect(t36).toHaveAttribute('aria-pressed', 'true')
-  const selected = document.querySelectorAll('.plan-view li.selected')
-  expect([...selected].map((li) => li.textContent)).toEqual([expect.stringContaining('Лечение каналов'), expect.stringContaining('Коронка')])
+  expect(markedRows()).toEqual([expect.stringContaining('Лечение каналов'), expect.stringContaining('Коронка')])
   // Ещё раз — снять подсветку
   await userEvent.click(t36)
-  expect(document.querySelectorAll('.plan-view li.selected')).toHaveLength(0)
+  expect(markedRows()).toEqual([])
+  // Номер зуба в строке процедуры — тоже кнопка: тот же зуб на рисунке
+  await userEvent.click(screen.getByRole('button', { name: 'Зуб 46' }))
+  expect(within(chart).getByRole('button', { name: /^46 · / })).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.getByRole('region', { name: 'Зуб 46' })).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Зуб 46' }))
+  expect(screen.queryByRole('region', { name: 'Зуб 46' })).not.toBeInTheDocument()
 
   // Кыргызча — подписи и легенда тоже
   await userEvent.click(screen.getByRole('button', { name: 'Кыргызча' }))
@@ -105,11 +111,11 @@ test('план без зубов (только чистка) — без рису
   expect(screen.queryByRole('region', { name: 'Зубы в плане' })).not.toBeInTheDocument()
   first.unmount()
 
-  const child: Plan = {
+  const child: Plan = withSheet({
     ...PLAN,
     stages: [{ stage: 1, totalSom: 3000, items: [{ tooth: 85, title: 'Лечение кариеса', priceSom: 3000 }] }],
     chart: { dentition: 'MIXED', permanent: [11, 21], teeth: [{ number: 85, state: 'CARIES', surfaces: [], stages: [1] }] },
-  }
+  })
   server.use(http.get(`*/web/plan/${TOKEN}`, () => HttpResponse.json(child)))
   render(<PlanPage />)
   const chart = await screen.findByRole('region', { name: 'Зубы в плане' })
@@ -143,7 +149,7 @@ test('Mini App «Открыть план»: рисунок зубов плана
   const chart = await screen.findByRole('region', { name: 'Пландагы тиштер' })
   const t46 = within(chart).getByRole('button', { name: '46 · тиш жок · дарылоо планында · 2-этап' })
   await userEvent.click(t46)
-  expect([...document.querySelectorAll('.plan-view li.selected')].map((li) => li.textContent)).toEqual([expect.stringContaining('Имплант')])
+  expect(markedRows()).toEqual([expect.stringContaining('Имплант')])
 })
 
 test('/plan: у импланта кнопка «Этапы на моём зубе — в 3D» выбирает зуб и открывает его рассказ', async () => {

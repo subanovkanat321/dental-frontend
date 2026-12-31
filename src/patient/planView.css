@@ -1,11 +1,13 @@
 /*
- * План лечения для пациента (PlanView): приложение и страница по ссылке /plan. Сверху — чей план и на сколько, дальше зубы
- * рисунком и этапы карточками (на компьютере рядом), внизу — итог и «Согласен»: пока план не согласован, они всегда на виду.
+ * План лечения для пациента (PlanView): приложение и страница по ссылке /plan. Сверху — чей план и на сколько, дальше цели, врач,
+ * зубы рисунком и этапы карточками (на компьютере рядом), внизу — итог и «Согласен»: пока план не согласован, они всегда на виду.
+ * Блоки листа (`.ps-*`) — общие с печатью, plan/planSheet.css; здесь — их вид на экране.
  */
 .plan-view { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px;
-  --plan-card: 0 0 0 1px var(--separator), 0 1px 2px rgba(11, 34, 41, .04), 0 4px 16px rgba(11, 34, 41, .06); }
+  --plan-card: 0 0 0 1px var(--separator), 0 1px 2px rgba(11, 34, 41, .04), 0 4px 16px rgba(11, 34, 41, .06);
+  --ps-line: var(--separator); --ps-dim: var(--hint); --ps-brand: var(--accent); --ps-pale: var(--accent-soft); --ps-ok: var(--ok-ink, #11683A); --ps-no: var(--bad-ink, #A11F1F); }
 .plan-view :is(h1, h2, h3, p) { margin: 0; }
-.plan-view ul { list-style: none; margin: 0; padding: 0; display: grid; }
+.plan-view :is(ul, ol) { list-style: none; margin: 0; padding: 0; display: grid; }
 .plan-view-head { display: grid; gap: 4px; justify-items: start; }
 .plan-view .plan-view-head h1 { width: fit-content; max-width: 100%; font: 700 1.75rem/1.2 var(--display); overflow-wrap: anywhere;
   background: var(--v3-grad, linear-gradient(120deg, #0C8379, #4F46D8)); -webkit-background-clip: text; background-clip: text; color: transparent; }
@@ -14,33 +16,82 @@
 .plan-view-facts svg { flex: none; color: var(--accent-ink); }
 .plan-view-line > svg { flex: none; }
 
-.plan-view-body, .plan-view-side, .plan-view-steps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; min-width: 0; }
+.plan-view-body, .plan-view-side, .plan-view-steps, .plan-view-more { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; min-width: 0; }
 .plan-view-side:empty { display: none; }
 
-/* Этап или группа срочности — карточкой: процедура слева, цена справа, итог этапа под чертой */
+/* Карточки: платежи, файлы, памятки */
 .plan-view-stage { display: grid; grid-template-columns: minmax(0, 1fr); padding: 16px 18px; border-radius: 20px; background: var(--card); box-shadow: var(--plan-card); }
 .plan-view-stage h2 { font: 700 1.12rem/1.3 var(--display); }
 .plan-view-stage li { display: flex; justify-content: space-between; gap: 14px; padding: 11px 0; border-bottom: 1px solid var(--separator); line-height: 1.4; }
 .plan-view-stage li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
 .plan-view-stage li:last-child { border-bottom: 0; }
 .plan-view-stage ul:last-child > li:last-child { padding-bottom: 0; }
-.plan-view-stage li.selected { margin: 0 -10px; padding: 11px 10px; border-radius: 14px; background: var(--accent-soft); border-bottom-color: transparent; }
-/* «Как это делают — в 3D» — своей строкой под процедурой, а не хвостом названия */
-.plan-view :is(.plan-view-stage, .plan-view-tooth) li .link { display: flex; align-items: center; gap: 6px; min-height: 36px; }
 .plan-view-stage h3 { margin-top: 12px; }
 .plan-view-stage h3 + .plan-view-memos { margin-top: 6px; }
+.plan-view-stage > .hint { margin-top: 8px; }
 /* «Ваше лечение» — той же карточкой и на странице по ссылке, где нет стилей приложения */
 .plan-view .care-progress { display: grid; gap: 10px; padding: 16px 18px; border: 0; border-radius: 20px; background: var(--card); box-shadow: var(--plan-card); }
-.plan-view-sub { padding-top: 12px; border-top: 1px solid var(--separator); text-align: right; }
-.plan-view-stage > .hint { margin-top: 8px; }
-/* Срочность (V267): группа — заголовок с цветной полоской и суммой справа */
-.plan-view-prio h2 { display: flex; justify-content: space-between; gap: 12px; padding: 8px 12px; border-radius: 12px;
-  background: var(--prio-bg); color: var(--prio-ink); box-shadow: inset 3px 0 0 var(--prio-ink); }
-.plan-view-prio.prio-urgent { --prio-bg: var(--bad-bg, #FFDCDC); --prio-ink: var(--bad-ink, #A11F1F); }
-.plan-view-prio.prio-desired { --prio-bg: var(--wait-bg, #FFEAC0); --prio-ink: var(--wait-ink, #7A4600); }
-.plan-view-prio.prio-later { --prio-bg: var(--ok-bg, #D3F0DE); --prio-ink: var(--ok-ink, #11683A); }
 
-.plan-view-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 10px; }
+/* Блоки листа на экране: карточками, как остальное */
+.plan-view-summary { color: var(--accent-ink); font-weight: 700; }
+.plan-view :is(.ps-goals, .ps-words) { display: grid; gap: 8px; padding: 16px 18px; border-radius: 20px; }
+.plan-view :is(.ps-goals, .ps-words, .ps-faq, .plan-view-groups) > h2 { font: 700 1.12rem/1.3 var(--display); }
+.plan-view .ps-goals ul { grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 6px 14px; line-height: 1.4; }
+.plan-view .ps-words ul { grid-template-columns: minmax(0, 1fr); gap: 6px; font-size: .95rem; line-height: 1.45; }
+.plan-view .ps-doctors { display: grid; gap: 12px; padding: 16px 18px; border-radius: 20px; background: var(--card); box-shadow: var(--plan-card); }
+.plan-view .ps-doctor { gap: 12px; }
+.plan-view .ps-doctor .doctor-avatar { width: 52px; height: 52px; }
+.plan-view .ps-doctor > div { gap: 2px; line-height: 1.35; }
+.plan-view .ps-rating { color: var(--text); }
+
+.plan-view-groups, .plan-view .ps-groups { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.plan-view .ps-group { padding: 16px 18px; border-radius: 20px; background: var(--card); box-shadow: var(--plan-card); }
+.plan-view .ps-group::before { content: none; }
+.plan-view .ps-group-head { grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px 10px; }
+.plan-view .ps-groups[data-single] .ps-group-head { grid-template-columns: minmax(0, 1fr) auto; }
+.plan-view .ps-mark { position: static; min-width: 28px; height: 28px; padding: 0 6px; border-radius: 14px; background: var(--accent); color: var(--accent-text); font-size: .92rem; }
+.plan-view .ps-mark:empty { display: none; }
+.plan-view .ps-mark:empty + h3 { grid-column: 1 / 3; }
+.plan-view .ps-group-head h3 { font: 700 1.05rem/1.3 var(--display); }
+.plan-view .ps-som { font-size: 1.05rem; }
+.plan-view .ps-facts { display: flex; flex-wrap: wrap; gap: 6px; font-size: .86rem; line-height: 1.3; }
+.plan-view .ps-facts span { padding: 4px 10px; border-radius: 999px; background: var(--sunken); color: var(--text); }
+.plan-view .ps-facts span + span::before { content: none; }
+.plan-view .ps-group > ul { margin-top: 6px; }
+.plan-view .ps-row { gap: 2px 12px; padding: 12px 0 12px 16px; border-top: 1px solid var(--separator); line-height: 1.4; }
+.plan-view .ps-row:last-child { padding-bottom: 0; }
+.plan-view .ps-row:first-child { border-top: 0; }
+.plan-view .ps-row::before { left: 0; top: 1.15rem; width: 8px; height: 8px; }
+.plan-view .ps-name { overflow-wrap: anywhere; }
+.plan-view .ps-price { grid-row: 1; line-height: 1.35; }
+.plan-view .ps-why { grid-column: 1 / -1; line-height: 1.4; }
+.plan-view .ps-row > .link { grid-column: 1 / -1; justify-self: start; display: flex; align-items: center; gap: 6px; min-height: 40px; }
+.plan-view-urgent { margin-top: 8px !important; color: var(--ps-no); font-weight: 600; font-size: .92rem; }
+/* Номер зуба — кнопка: рисунок и карточка зуба. Сама плашка небольшая, нажимается вся строка по высоте */
+.plan-view button.ps-tooth { position: relative; min-width: 34px; min-height: 28px; margin: 1px 0; border: 0; border-radius: 9px; font: 700 .88rem/1 var(--ui, inherit); cursor: pointer; }
+.plan-view button.ps-tooth::after { content: ''; position: absolute; inset: -8px -2px; }
+.plan-view button.ps-tooth:is(:focus-visible, [aria-pressed=true]) { outline: 2px solid var(--k); outline-offset: 2px; }
+/* Значки работ в тёмной теме светлее: линия тонкая */
+:root[data-theme=dark] .plan-view .plan-work-icon { filter: brightness(1.45); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme]) .plan-view .plan-work-icon { filter: brightness(1.45); } }
+
+/* «Частые вопросы» — по нажатию, как памятки этапов */
+.plan-view .ps-faq { display: grid; gap: 8px; }
+.plan-view .ps-faq details { border-radius: 16px; background: var(--card); box-shadow: var(--plan-card); }
+.plan-view :is(.ps-faq, .plan-view-memos) summary { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 6px 16px; box-sizing: border-box; font-weight: 600; line-height: 1.35; cursor: pointer; list-style: none; }
+.plan-view :is(.ps-faq, .plan-view-memos) summary::-webkit-details-marker { display: none; }
+.plan-view :is(.ps-faq, .plan-view-memos) summary::after { content: ''; flex: none; width: 8px; height: 8px; margin: -4px 2px 0 auto; border: solid var(--hint); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.plan-view :is(.ps-faq, .plan-view-memos) details[open] summary::after { margin-top: 4px; transform: rotate(-135deg); }
+.plan-view .ps-faq details > :not(summary) { padding: 0 16px 14px; font-size: .95rem; line-height: 1.5; }
+.plan-view .ps-rules { gap: 6px; padding: 0 16px 14px; font-size: .95rem; line-height: 1.4; }
+
+/* «Следующий шаг» */
+.plan-view .ps-next { flex-wrap: wrap; gap: 12px 16px; padding: 18px; border-radius: 20px; color: var(--accent-text); }
+.plan-view .ps-next > div { flex: 1 1 220px; display: grid; gap: 3px; }
+.plan-view .ps-next-title { font: 700 1.15rem/1.3 var(--display); }
+.plan-view .ps-next .btn { flex: 1 1 170px; border-color: transparent; background: var(--card); color: var(--accent-ink); text-decoration: none; }
+
+.plan-view-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 10px; }
 .plan-view .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .plan-view .btn > svg { flex: none; }
 .plan-view-actions .btn { padding-inline: 14px; }
@@ -56,9 +107,10 @@
 .plan-view-discount p:last-child { flex: 1 0 100%; }
 .plan-view-discount p:last-child { color: var(--text); font-weight: 600; }
 
-/* Компьютер: зубы слева и не уезжают, этапы справа */
+/* Компьютер: цели, врач, зубы и вопросы слева, этапы справа */
 @media (min-width: 1100px) {
-  .plan-view-body.has-teeth { grid-template-columns: minmax(340px, 5fr) minmax(0, 6fr); gap: 18px; align-items: start; }
+  .plan-view-body.has-teeth { grid-template-columns: minmax(340px, 5fr) minmax(0, 6fr); grid-template-rows: auto 1fr; gap: 18px; align-items: start; }
+  .plan-view-body.has-teeth > .plan-view-steps { grid-column: 2; grid-row: 1 / span 2; }
   .plan-view .plan-view-head h1 { font-size: 2.1rem; }
   .plan-view-foot { padding: 16px 22px; }
   .plan-view-foot > .btn { flex: 0 1 auto; min-width: 280px; max-width: 60%; }
@@ -112,6 +164,13 @@
 .plan-view-variants button[aria-selected=true] { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 1px var(--accent); }
 .plan-view-chosen { font-weight: 600; }
 .plan-view-variants button .hint { display: block; }
+/* Телефон: варианты — строками, слева название, справа цена: три карточки в две колонки оставляли пустое место */
+@media (max-width: 599px) {
+  .plan-view-variants { grid-template-columns: 1fr; }
+  .plan-view-variants button { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 12px; }
+  .plan-view-variants button :is(.hint, .plan-view-advice) { justify-self: start; grid-column: 1; }
+}
+.plan-view-advice { margin-top: 4px; padding: 2px 9px; border-radius: 999px; background: var(--accent); color: var(--accent-text); font-size: .8rem; font-weight: 700; }
 
 /* «Дуга» у пациента (PatientArch): рамка как у рядов, шапка «Зубы в плане» + «Дуга / Ряды», карточка зуба под рисунком */
 .plan-view-teeth-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
@@ -131,11 +190,7 @@
 /* Памятки пациенту по этапам (PlanMemos бэкенда): свёрнутые «Памятка: …» под этапом */
 .plan-view-memos { display: grid; gap: 8px; margin-top: 12px; }
 .plan-view-memo { border-radius: 14px; background: var(--sunken); }
-.plan-view-memo summary { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 6px 14px; box-sizing: border-box; font-weight: 600; line-height: 1.35; cursor: pointer; list-style: none; }
-.plan-view-memo summary::-webkit-details-marker { display: none; }
 .plan-view-memo summary > svg { flex: none; color: var(--accent-ink); }
-.plan-view-memo summary::after { content: ''; flex: none; width: 8px; height: 8px; margin: -4px 2px 0 auto; border: solid var(--hint); border-width: 0 2px 2px 0; transform: rotate(45deg); }
-.plan-view-memo[open] summary::after { margin-top: 4px; transform: rotate(-135deg); }
 .plan-view-memo p { padding: 0 14px 14px; line-height: 1.5; }
 /* PDF планировщика к этапам (V389): значок, этап и название, «Открыть PDF» справа */
 .plan-view-files li { align-items: center; justify-content: flex-start; }

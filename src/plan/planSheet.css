@@ -1,0 +1,165 @@
+/*
+ * Лист «План лечения», понятный пациенту (SheetBlocks): `.ps` — бумага, `.plan-view` — экран пациента. Блоки одни и те же, цвета
+ * берут из переменных --ps-*; цвет работы (--k) — toothGlyph.css. Кегль, просветы, ширину рисунка и колонки бумаге подбирает
+ * onePage.ts, чтобы план по возможности поместился на один лист A4.
+ */
+.ps {
+  --ps-line: #d6dee2; --ps-dim: #55616b; --ps-brand: #0f8577; --ps-pale: #ecf6f4; --ps-ok: #15803d; --ps-no: #dc2626;
+  color: #1b242b; font-size: var(--ps-text, 10pt); line-height: 1.28;
+}
+.ps.ps > * + * { margin-top: var(--ps-gap, 9pt); }
+.ps :is(h1, h2, h3, h4, p, ul, ol) { margin: 0; }
+.ps :is(ul, ol) { padding: 0; list-style: none; }
+.ps-dim { color: var(--ps-dim); font-size: .88em; }
+.ps-tick, .ps-cross { width: .82em; height: .82em; flex: none; vertical-align: -.06em; fill: none; stroke: var(--ps-ok); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ps-cross { stroke: var(--ps-no); }
+/* Номер зуба — плашкой цвета работы */
+.ps-tooth {
+  display: inline-block; min-width: 1.75em; padding: 0 .36em; border-radius: .5em; background: var(--k, var(--ps-dim)); color: #fff;
+  font-size: .82em; font-weight: 700; line-height: 1.55; text-align: center; font-variant-numeric: tabular-nums;
+}
+
+/* Шапка листа: пациент слева, врач справа */
+.ps-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.02fr); gap: 0 16pt; align-items: start; }
+.ps-top:not(:has(.ps-doctors)) { grid-template-columns: minmax(0, 1fr); }
+.print-sheet .ps h1 { font-size: 19pt; line-height: 1.15; letter-spacing: -.01em; }
+.ps-patient { font-size: 11pt; font-weight: 700; }
+.ps .ps-patient { margin-top: 3pt; }
+.ps-top .ps-dim { font-size: 8.5pt; }
+.ps-summary { color: var(--ps-brand); font-size: 9.5pt; font-weight: 700; }
+.ps-doctor { display: flex; align-items: center; gap: 7pt; }
+.ps .ps-doctor { margin-top: 3pt; }
+.ps-doctor .doctor-avatar { width: 34pt; height: 34pt; flex: none; border-radius: 50%; overflow: hidden; object-fit: cover; }
+.ps-doctor ~ .ps-doctor .doctor-avatar, .ps-doctor:has(~ .ps-doctor) .doctor-avatar { width: 25pt; height: 25pt; }
+/* Нет фото — рисунок врача крупно в кружке, как в CRM (у пациента crm.css нет) */
+.ps-doctor .doctor-avatar.art { --accent-soft: #e3f1ef; background: #e3f1ef; }
+.ps-doctor .doctor-avatar .doctor-art { display: block; width: 100%; height: 100%; transform: scale(1.45); transform-origin: 50% 48%; }
+.ps-doctor > div { display: grid; min-width: 0; line-height: 1.25; }
+.ps-rating { color: #1b242b; font-weight: 700; white-space: nowrap; }
+
+/* «Над чем работаем» и объяснение врача */
+.ps-goals, .ps-explain { padding: 7pt 10pt; border-radius: 8pt; background: var(--ps-pale); }
+.ps-goals ul { display: grid; grid-template-columns: 1fr 1fr; gap: 1pt 14pt; }
+.ps-goals li { display: flex; align-items: baseline; gap: .5em; }
+.ps-goals li:only-child { grid-column: 1 / -1; }
+.ps-explain { font-size: .92em; white-space: pre-line; }
+.ps.ps > .ps-goals + .ps-explain { margin-top: 0; padding-top: 0; border-radius: 0 0 8pt 8pt; }
+.ps-goals:has(+ .ps-explain) { border-radius: 8pt 8pt 0 0; }
+
+/* Рисунок зубов и что с какими зубами делаем */
+.ps-teeth { display: grid; grid-template-columns: var(--ps-chart, 62%) minmax(0, 1fr); gap: 0 14pt; align-items: center; }
+.ps-legend { display: grid; gap: 2.5pt; }
+.ps-legend li { display: flex; flex-wrap: wrap; align-items: center; gap: 2pt 3pt; font-size: .92em; }
+.ps-legend b { margin-right: 3pt; }
+.ps-legend .plan-work-icon { width: 11pt; height: 11pt; margin-right: 2pt; }
+.ps .plan-chart { margin: 0; }
+.ps .ps-teeth-side > * + * { margin-top: 6pt; }
+/* Что уже есть во рту: коронка, пломба, нет зуба */
+.ps-states { display: flex; flex-wrap: wrap; gap: 1pt 9pt; }
+.ps-states span { display: inline-flex; align-items: center; gap: 3pt; }
+.ps-states .tooth-glyph.crop.mini { width: 13pt; }
+.ps-change { display: inline-grid; justify-items: center; gap: 1pt; margin-right: 10pt; font-size: .88em; }
+.ps-change .plan-tooth-pics { width: 104pt; }
+
+/* Этапы: номер, что сделаем и зачем, цена справа */
+.ps h2 { font-size: 1.16em; line-height: 1.25; }
+.ps :is(h3, h4) { font-size: 1em; line-height: 1.3; }
+.ps-stages > h2 { margin-bottom: 4pt; break-after: avoid; }
+.ps-group { position: relative; padding: 0 0 .75em 20pt; break-inside: avoid; }
+.ps-group:last-child { padding-bottom: 0; }
+.ps-groups[data-single] > .ps-group { padding-left: 0; }
+.ps-mark {
+  position: absolute; left: 0; display: grid; place-items: center; min-width: 14pt; height: 14pt; padding: 0 2pt; box-sizing: border-box; border-radius: 7pt;
+  background: var(--ps-brand); color: #fff; font-size: .9em; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums;
+}
+.ps-group::before { content: ''; position: absolute; left: 6.6pt; top: 16pt; bottom: 2pt; width: .8pt; background: var(--ps-line); }
+.ps-group:last-child::before, .ps-groups[data-single] .ps-group::before { content: none; }
+.ps-group[data-priority=URGENT] > .ps-group-head .ps-mark { background: var(--ps-no); }
+.ps-group[data-by=DONE] > .ps-group-head .ps-mark, .ps-group[data-done] > .ps-group-head .ps-mark, .ps-group[data-priority=LATER] > .ps-group-head .ps-mark { background: #7b8791; }
+.ps-group-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 8pt; align-items: baseline; }
+.ps-som { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ps-facts { grid-column: 1 / -1; color: var(--ps-dim); font-size: .88em; }
+.ps-facts span + span::before { content: ' · '; }
+.ps-row {
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 8pt; padding: .28em 0 0 10pt; break-inside: avoid; line-height: 1.3;
+}
+.ps-row::before { content: ''; position: absolute; left: 1pt; top: .8em; width: 5pt; height: 5pt; border-radius: 50%; background: var(--k, var(--ps-dim)); }
+.ps-price { grid-row: 1 / span 2; grid-column: 2; text-align: right; line-height: 1.25; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ps-price > * { display: block; }
+.ps-why { grid-column: 1; color: var(--ps-dim); font-size: .88em; line-height: 1.25; }
+.ps-row[data-done] > .ps-name { color: var(--ps-dim); }
+.ps-done { white-space: nowrap; }
+
+/* Варианты рядом */
+.ps-variant-list { display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); gap: 8pt; align-items: start; margin-top: 4pt; }
+.ps-variant { padding: 7pt 8pt; border: 1px solid var(--ps-line); border-radius: 8pt; break-inside: avoid; }
+.ps-variant[data-recommended] { border: 1.5px solid var(--ps-brand); }
+.ps-variant-som { font-size: 1.25em; font-weight: 700; }
+.ps-variant-som s { margin-left: .5em; font-weight: 400; font-size: .7em; }
+.ps-advice { min-height: 1.6em; }
+.ps-advice span { display: inline-block; padding: .05em .6em; border-radius: 1em; background: var(--ps-brand); color: #fff; font-size: .85em; font-weight: 700; }
+.ps-variant .ps-group { padding-left: 0; padding-bottom: .5em; }
+.ps-variant .ps-group::before { content: none; }
+.ps-variant .ps-mark { position: static; display: none; }
+.ps-words { padding: 6pt 10pt; border-radius: 8pt; background: var(--ps-pale); }
+.ps-words ul { display: grid; grid-template-columns: 1fr 1fr; gap: 2pt 14pt; font-size: .92em; }
+
+/* Деньги */
+.ps-money { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 0 14pt; align-items: center; padding: 5pt 10pt; border: 1px solid var(--ps-line); border-radius: 8pt; break-inside: avoid; }
+.ps-bars { display: flex; gap: 2pt; }
+.ps-bars li { flex: var(--part, 1) 1 0; min-width: 11%; }
+.ps-bars i { display: block; height: 6pt; margin: 2pt 0 1pt; border-radius: 3pt; background: var(--ps-brand); }
+.ps-bars li:nth-child(2) i { opacity: .86; }
+.ps-bars li:nth-child(3) i { opacity: .74; }
+.ps-bars li:nth-child(n+4) i { opacity: .62; }
+.ps-bars li[data-done] i { background: #9aa5ad; opacity: 1; }
+.ps-bars span { display: block; white-space: nowrap; font-size: .82em; }
+.ps-money-total { text-align: right; }
+.ps-total b { margin-left: .25em; font-size: 1.5em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* Вопросы и «можно / нельзя» */
+.ps-help { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16pt; align-items: start; break-inside: avoid; }
+.ps-help > :only-child { grid-column: 1 / -1; }
+.ps-faq > div { margin-top: 2pt; break-inside: avoid; font-size: .92em; line-height: 1.28; }
+.ps-faq > div > p { color: var(--ps-dim); }
+.ps-care section + section { margin-top: 4pt; }
+.ps-care ul { font-size: .92em; }
+.ps-rules li { display: flex; align-items: baseline; gap: .5em; }
+
+/* «Следующий шаг» */
+.ps-next { display: flex; align-items: center; justify-content: space-between; gap: 12pt; padding: 6pt 12pt; border-radius: 9pt; background: var(--ps-brand); color: #fff; break-inside: avoid; }
+.ps-next-label { opacity: .82; font-size: .88em; }
+.ps-next-title { font-size: 1.18em; font-weight: 700; }
+.ps-next-phone small { margin-left: .6em; opacity: .85; font-size: .88em; }
+.ps-qr { flex: none; width: 46pt; height: 46pt; padding: 2pt; border-radius: 5pt; background: #fff; box-sizing: border-box; }
+.ps-qr svg { display: block; width: 100%; height: 100%; }
+
+/* Подписи */
+.ps-signs { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6pt 18pt; font-size: .92em; break-inside: avoid; }
+.ps.ps > * + .ps-signs { margin-top: calc(var(--ps-gap, 9pt) + 4pt); }
+.ps-signs i { display: inline-block; width: 78pt; margin: 0 .3em; border-bottom: .8pt solid #1b242b; }
+
+/* Что подбирает onePage.ts, когда план большой */
+.ps[data-cols="2"] .ps-stages > .ps-groups:not([data-single]) { columns: 2; column-gap: 16pt; }
+.ps[data-change=off] .ps-change { display: none; }
+.ps[data-faq="2"] .ps-faq > div:nth-of-type(n+3), .ps[data-faq="3"] .ps-faq > div:nth-of-type(n+4) { display: none; }
+.ps[data-care="1"] .ps-care > section:nth-child(n+2), .ps[data-care="2"] .ps-care > section:nth-child(n+3) { display: none; }
+
+/* Лист плана: шапка клиники тоньше, подвал ближе, «Подробно по зубам» — со второй страницы */
+.print-sheet:has(> .ps) .doc-head { margin-bottom: 8pt; padding-bottom: 5pt; border-bottom: 1px solid #d6dee2; font-size: 8.5pt; line-height: 1.3; }
+.print-sheet:has(> .ps) .doc-head b { font-size: 12.5pt; }
+.print-sheet:has(> .ps) .doc-foot { margin-top: 8pt; padding-top: 0; border-top: 0; font-size: 7.5pt; }
+.print-sheet > .plan-tooth-cards { break-before: page; }
+
+/* Примерка (onePage.ts): лист в размере бумаги, на каком бы экране его ни открыли */
+.print-sheet.measuring { width: 182mm; max-width: none; min-height: 0; padding: 0; }
+.print-sheet.measuring > .plan-tooth-cards { display: none; }
+.print-sheet.is-waiting { min-height: 120mm; }
+
+/* Телефон: на экране — одной колонкой и крупнее (печатается и отправляется всё равно лист A4) */
+@media screen and (max-width: 600px) {
+  :is(.print-root, .doc-preview-paper) .print-sheet:not(.measuring) > .ps { font-size: 14px; }
+  :is(.print-root, .doc-preview-paper) .print-sheet:not(.measuring) :is(.ps-top, .ps-teeth, .ps-money, .ps-help, .ps-goals ul, .ps-words ul, .ps-variant-list) { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  :is(.print-root, .doc-preview-paper) .print-sheet:not(.measuring) .ps[data-cols="2"] .ps-stages > .ps-groups { columns: auto; }
+  :is(.print-root, .doc-preview-paper) .print-sheet:not(.measuring) .ps-money-total { text-align: left; }
+}

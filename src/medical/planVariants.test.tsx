@@ -8,6 +8,7 @@ import { choose } from '../test/select'
 import { server } from '../test/server'
 import { PlanPage } from '../site/PlanPage'
 import { stepMenuItem } from '../test/planStep'
+import { withSheet } from '../test/planSheet'
 
 type Step = Schemas['TreatmentStepView']
 type Variants = Schemas['PlanVariantsVariants']
@@ -30,6 +31,7 @@ function backend() {
   let second: Step[] = []
   let variants = false
   let chosen = false
+  let advised = 0
   let nextId = 10
   const sent: Record<string, unknown>[] = []
   const total = (steps: Step[]) => steps.reduce((sum, s) => sum + (s.priceSom ?? 0), 0)
@@ -37,9 +39,9 @@ function backend() {
     ? {
         switchable: true,
         variants: [
-          { id: 101, number: 1, label: 'Вариант 1', current: !chosen, totalSom: total(plan), steps: plan },
+          { id: 101, number: 1, label: 'Вариант 1', current: !chosen, recommended: advised === 101, totalSom: total(plan), steps: plan },
           { id: 102, number: 2, name: 'Эконом', label: 'Вариант 2 — Эконом', current: chosen, chosenAt: chosen ? '2026-11-23T05:00:00Z' : undefined,
-            chosenVia: chosen ? 'STAFF' : undefined, totalSom: total(second), steps: second },
+            chosenVia: chosen ? 'STAFF' : undefined, recommended: advised === 102, totalSom: total(second), steps: second },
         ],
       }
     : { switchable: true, variants: [] })
@@ -57,6 +59,13 @@ function backend() {
     http.get('*/api/service-types', () => HttpResponse.json(SERVICES)),
     http.get('*/api/patients/2/plan', () => HttpResponse.json(plan)),
     http.get('*/api/patients/2/plan/variants', () => HttpResponse.json(view())),
+    // «Рекомендую» — одна на план
+    http.put('*/api/patients/2/plan/variants/:id/recommended', async ({ params, request }) => {
+      const { on } = (await request.json()) as Schemas['PlanVariantsRecommend']
+      advised = on ? Number(params.id) : 0
+      sent.push({ recommend: Number(params.id), on })
+      return HttpResponse.json(view())
+    }),
     http.get('*/api/patients/2/plan/installments', () => HttpResponse.json({ totalSom: 0, paidSom: 0, installments: [] } as unknown as Schemas['PlanInstallmentsSchedule'])),
     http.post('*/api/patients/2/plan', async ({ request }) => {
       const body = (await request.json()) as Schemas['ChartControllerStep']
@@ -195,10 +204,27 @@ test('варианты: «⧉ Ещё вариант» → вкладки с ит
   expect(await screen.findByRole('button', { name: '🧾 Смета' })).toBeInTheDocument()
 })
 
+test('врач отмечает «Рекомендую пациенту» — звёздочка у вкладки и в сравнении; ещё раз — снимает; пациент выбрал — отметки уже нет', async () => {
+  const sent = backend()
+  await openPlan()
+  await userEvent.click(screen.getByRole('button', { name: /Ещё вариант \(дешевле или дороже\)/ }))
+  const tabs = await screen.findByRole('tablist', { name: 'Варианты плана' })
+  await userEvent.click(screen.getByRole('button', { name: '☆ Рекомендую пациенту' }))
+  expect(sent).toContainEqual({ recommend: 102, on: true })
+  expect(await within(tabs).findByRole('tab', { name: /Вариант 2 — Эконом.*⭐ рекомендую/ })).toBeInTheDocument()
+  expect(screen.getByLabelText('Сравнение вариантов')).toHaveTextContent('Вариант 2 — Эконом ⭐')
+  await userEvent.click(screen.getByRole('button', { name: '⭐ Рекомендую — убрать' }))
+  expect(sent).toContainEqual({ recommend: 102, on: false })
+  expect(await screen.findByRole('button', { name: '☆ Рекомендую пациенту' })).toHaveAttribute('aria-pressed', 'false')
+  await userEvent.click(screen.getByRole('button', { name: '✅ Пациент выбрал этот вариант' }))
+  expect(await screen.findByText(/выбран пациентом/)).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /Рекомендую/ })).not.toBeInTheDocument()
+})
+
 test('страница плана по ссылке: варианты вкладками с итогом, «Выбрать этот вариант» уходит с номером варианта', async () => {
   window.location.hash = '#' + 'a'.repeat(43)
   let agreed = ''
-  const plan: Plan = {
+  const plan: Plan = withSheet({
     id: 5, clinicName: 'Улыбка', totalSom: 63000, stages: [{ stage: 1, totalSom: 63000, items: [{ tooth: 36, title: 'Имплант', priceSom: 60000 }] }],
     variants: [
       { id: 101, number: 1, totalSom: 63000, stages: [{ stage: 1, totalSom: 60000, items: [{ tooth: 36, title: 'Имплант', priceSom: 60000 }] },
@@ -206,7 +232,7 @@ test('страница плана по ссылке: варианты вклад
       { id: 102, number: 2, name: 'Эконом', totalSom: 33000, stages: [{ stage: 1, totalSom: 33000, items: [{ tooth: 36, title: 'Мост', priceSom: 30000 },
         { title: 'Профчистка', priceSom: 3000 }] }] },
     ],
-  }
+  })
   server.use(
     http.get('*/web/plan/:token', () => HttpResponse.json(plan)),
     http.post('*/web/plan/:token/agree', ({ request }) => {

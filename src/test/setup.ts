@@ -34,7 +34,11 @@ afterEach(() => {
   // написаны под «Ряды» — начинают с них, тесты дуги включают её сами (toothArch.test.tsx)
   resetTeethViewForTest('rows')
   // Открытые главы «О клинике» (clinic/aboutChapters) — в sessionStorage: следующий тест начинает с одного «Основного»
-  try { sessionStorage.removeItem('crm.aboutChapters') } catch { /* нет хранилища */ }
+  // …там же метка «откуда пришли» на сайте клиники (site/web.channelSlug)
+  try {
+    sessionStorage.removeItem('crm.aboutChapters')
+    for (const key of Object.keys(sessionStorage)) if (key.startsWith('tish.from.')) sessionStorage.removeItem(key)
+  } catch { /* нет хранилища */ }
   // Приложение пациента держит экран в адресе (#/visits, patient/app/useScreens) — следующий тест начинает с первого экрана
   if ((window.history.state as { pa?: number } | null)?.pa != null) window.history.replaceState(null, '', window.location.pathname + window.location.search)
 })

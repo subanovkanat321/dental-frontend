@@ -17,6 +17,8 @@ import { hasWebGL } from '../atlas/webgl'
 import { planKind } from '../medical/planKinds'
 import { planStory } from '../medical/bigToothText'
 import { WhyTreat } from '../medical/WhyTreat'
+import { headingOf, type PlanSheet, type SheetGroup } from '../plan/sheet'
+import { CareRules, SheetDoctors, SheetFaq, SheetGoals, SheetGroups, SheetNext, SheetWords } from '../plan/SheetBlocks'
 import { PlanItemStory } from './PlanItemStory'
 import './planView.css'
 
@@ -31,22 +33,26 @@ const day = (date: string) => date.split('-').reverse().join('.')
 /** Момент UTC → «04.11.2026» по Бишкеку. */
 const dayOf = (instant: string) => day(dateOf(instant))
 
+/** Зуб, который открыли из списка процедур: `k` растёт с каждым нажатием, `story` — сразу рассказ по шагам в 3D. */
+type Jump = { n: number; k: number; story: boolean }
+
 /**
- * План лечения глазами пациента (V140): этапы, процедуры и цены, итоги, срок и «цены действительны
- * до», кнопки «Согласен» / «Есть вопрос» / «Записаться на 1-й этап». Врач отметил срочность этапов (V267) — процедуры
- * группами «Срочно / Желательно / Можно позже» с суммой группы (с сервера), у процедуры — «этап 2», если этапов несколько. Один и тот же вид в Mini App
- * (PatientApp) и на странице по ссылке из WhatsApp (site/PlanPage) — запросы делает тот, кто вставил.
+ * План лечения глазами пациента (V140) — тот же понятный лист, что печатает клиника (бэкенд PlanSheet, 2026-12-31), но живой:
+ * цели, кто лечит, этапы с «что это и зачем», временем и ценой, «можно / нельзя», частые вопросы и «Следующий шаг» с кнопкой записи.
+ * Номер зуба — кнопка: зуб на рисунке, а под ним — что с ним сделаем, в том числе в 3D. Внизу всегда на виду итог и «Согласен»;
+ * «Есть вопрос» — клиника перезвонит. Один и тот же вид в Mini App (PatientApp) и на странице по ссылке из WhatsApp
+ * (site/PlanPage) — запросы делает тот, кто вставил.
  *
- * @param onBook нет — кнопки записи нет (на странице по ссылке записываются в боте или по телефону)
+ * @param onBook нет — записаться можно по ссылке клиники (страница плана), если клиника принимает онлайн-запись
  * @param onBookNext лечение идёт (прогресс с сервера) — «Записаться на следующий шаг» с услугой и врачом этапа вместо
- *        «на 1-й этап»; нет — прогресс без кнопки
+ *        «Следующего шага» листа; нет — прогресс без кнопки
  * @param fileUrl PDF планировщика к этапу (V389) обычной ссылкой — на странице по ссылке (секрет плана в адресе файла)
  * @param onFile PDF к этапу через вход Mini App (подпись Telegram в заголовке) — когда ссылкой не открыть
  */
 export function PlanView({ plan, t, lang = 'ru', onAgree, onAsk, onBook, onBookNext, busy = false, error, fileUrl, onFile }: {
   plan: Plan
   t: T
-  /** Язык «Зачем это нужно» у зуба (тексты — medical/whyText, ru/ky) */
+  /** Язык листа и «Зачем это нужно» у зуба (тексты — medical/whyText, ru/ky) */
   lang?: Lang
   /** variantId — выбранный вариант, если врач прислал несколько (V254) */
   onAgree: (variantId?: number) => void
@@ -58,24 +64,27 @@ export function PlanView({ plan, t, lang = 'ru', onAgree, onAsk, onBook, onBookN
   fileUrl?: (fileId: number) => string
   onFile?: (file: PlanFile) => Promise<void>
 }) {
+  const sheet = plan.sheet[lang]
+  const { labels } = sheet
   const variants = plan.variants ?? []
   const choosing = variants.length > 1 && !plan.agreedAt
+  const advised = sheet.variants?.find((v) => v.recommended)?.id
   const [vid, setVid] = useState<number | null>(null)
-  const variant = choosing ? variants.find((v) => v.id === vid) ?? variants[0] : null
+  // Сначала открыт вариант, который рекомендует врач; не отметил — первый
+  const variant = choosing ? variants.find((v) => v.id === (vid ?? advised)) ?? variants[0] : null
   const stages = (variant ? variant.stages : plan.stages) ?? []
+  const groups = (variant ? sheet.variants?.find((v) => v.id === variant.id)?.groups : null) ?? sheet.groups
   const total = variant ? variant.totalSom : plan.totalSom
   // Скидка этапов (V257): итог — к оплате; цена до скидки — итог + скидка
   const discount = (variant ? variant.discountSom : plan.discountSom) ?? 0
   const chart = variant ? variant.chart : plan.chart
-  // Срочность (V267): сервер прислал суммы групп — процедуры группами «Срочно · 12 000 сом»; нет — по этапам, как раньше
-  const priorities = variant ? variant.priorities : plan.priorities
   const agreed = Boolean(plan.agreedAt)
   const [tooth, setTooth] = useState<number | null>(null)
-  // Имплант в списке → «Этапы на зубе — в 3D»: зуб выбран, рассказ по шагам открыт сразу
-  // k растёт при каждом нажатии: повторное нажатие открывает рассказ заново, даже если зуб уже выбран
-  const [auto3d, setAuto3d] = useState<{ n: number; k: number } | null>(null)
-  const showTooth3d = (n: number) => { setTooth(n); setAuto3d((a) => ({ n, k: (a?.k ?? 0) + 1 })) }
-  // Кнопка «Этапы на моём зубе» — только если у зуба есть рассказ по шагам и устройство умеет 3D; иначе — общий ролик
+  const [jump, setJump] = useState<Jump | null>(null)
+  const show = (n: number, story = false) => { setTooth(n); setJump((j) => ({ n, story, k: (j?.k ?? 0) + 1 })) }
+  const pick = (n: number) => { setJump(null); setTooth((cur) => (cur === n ? null : n)) }
+  const drawn = (n: number) => Boolean(chart?.teeth?.some((x) => x.number === n))
+  // «Этапы на моём зубе» — только если у зуба есть рассказ по шагам и устройство умеет 3D; иначе — общий ролик
   const toothHas3d = (n: number) => {
     if (!chart || !hasWebGL()) return false
     const kinds = stages.flatMap((st) => (st.items ?? []).filter((i) => i.tooth === n)).map((i) => planKind({ title: i.title, canals: i.canals }))
@@ -83,15 +92,20 @@ export function PlanView({ plan, t, lang = 'ru', onAgree, onAsk, onBook, onBookN
     const now = chart.teeth?.find((x) => x.number === n)
     return planStory({ state: now?.state ?? null, surfaces: now?.surfaces ?? null, endo: now?.endo ?? null }, kinds).steps.length > 0
   }
-  // Лечение уже идёт — запись на следующий шаг в карточке прогресса, а не «на 1-й этап»
+  // Лечение уже идёт — запись на следующий шаг в карточке прогресса
   const nextInProgress = Boolean(onBookNext && showsProgress(plan) && plan.progress?.next)
+  const bookUrl = sheet.next?.bookUrl
+  const byStage = groups.some((g) => g.kind === 'STAGE')
+  const memosOf = (g: SheetGroup) => (g.kind === 'STAGE' ? stages.find((st) => st.stage === g.number)?.memos : null)
+  const heading = headingOf(groups, labels)
   const label = (n: number, name?: string | null) => `${t('planVariant', { n })}${name ? ` — ${name}` : ''}`
   return (
-    <div className="plan-view">
+    <div className="plan-view by-kind">
       <header className="plan-view-head">
         <h1>{t('planTitle')}</h1>
         {plan.forName && <p className="hint">{t('planFor', { name: plan.forName })}</p>}
-        <p className="hint">{[plan.clinicName, plan.doctorName ? t('planDoctor', { name: plan.doctorName }) : null].filter(Boolean).join(' · ')}</p>
+        <p className="hint">{plan.clinicName}</p>
+        {sheet.summary && <p className="plan-view-summary">{sheet.summary}</p>}
         {(plan.duration || plan.validUntil) && (
           <ul className="plan-view-facts">
             {plan.duration && <li><LineIcon name="clock" size={18} /><span>{t('planDuration', { d: plan.duration })}</span></li>}
@@ -108,14 +122,19 @@ export function PlanView({ plan, t, lang = 'ru', onAgree, onAsk, onBook, onBookN
                 <span>{label(v.number, v.name)}</span>
                 <b className="num">{somText(v.totalSom)}</b>
                 {v.discountSom ? <span className="hint small nowrap">{t('planDiscount')} −{somText(v.discountSom)}</span> : null}
+                {v.id === advised && <span className="plan-view-advice">{labels.advice}</span>}
               </button>
             ))}
           </div>
+          <SheetWords sheet={sheet} />
         </>
       )}
       {plan.chosenNumber != null && <p className="tone-ok plan-view-chosen plan-view-line"><LineIcon name="check" size={18} />{t('planChosen', { v: label(plan.chosenNumber, plan.chosenName) })}</p>}
       <div className={chart?.teeth?.length ? 'plan-view-body has-teeth' : 'plan-view-body'}>
         <div className="plan-view-side">
+          <PlanProgress plan={plan} t={t} onBook={onBookNext} busy={busy} />
+          <SheetGoals sheet={sheet} />
+          <SheetDoctors sheet={sheet} />
           {/* «Что это за лечение» (V390): объяснение простыми словами — врач проверил и сохранил его с «показать пациенту» */}
           {plan.explanation && (
             <section className="plan-view-explain" aria-label={t('planExplain')}>
@@ -123,21 +142,45 @@ export function PlanView({ plan, t, lang = 'ru', onAgree, onAsk, onBook, onBookN
               <p>{plan.explanation}</p>
             </section>
           )}
-          <PlanProgress plan={plan} t={t} onBook={onBookNext} busy={busy} />
-          {chart && <PlanTeeth key={variant?.id ?? 0} chart={chart} stages={stages} t={t} lang={lang} selected={tooth} onSelect={(n) => { setAuto3d(null); setTooth((cur) => (cur === n ? null : n)) }} auto3d={auto3d} />}
+          {chart && <PlanTeeth key={variant?.id ?? 0} chart={chart} stages={stages} t={t} lang={lang} selected={tooth} onSelect={pick} jump={jump} />}
         </div>
         <div className="plan-view-steps">
-          {priorities?.length ? <PriorityGroups stages={stages} groups={priorities} t={t} tooth={tooth} lang={lang} onTooth={showTooth3d} canTooth={toothHas3d} />
-            : <Stages stages={stages} t={t} tooth={tooth} lang={lang} onTooth={showTooth3d} canTooth={toothHas3d} />}
+          <section className="plan-view-groups" aria-label={heading}>
+            <h2>{heading}</h2>
+            <SheetGroups sheet={sheet} groups={groups} live={{
+              noPrice: t('planPriceLater'),
+              tooth: (n) => drawn(n) && (
+                <button type="button" className="ps-tooth" aria-pressed={tooth === n} aria-label={t('planTooth', { n })} onClick={() => (tooth === n ? pick(n) : show(n))}>{n}</button>
+              ),
+              row: (row) => <PlanItemStory title={row.title} lang={lang} tooth={row.teeth[0]} onTooth={row.teeth[0] && toothHas3d(row.teeth[0]) ? (n) => show(n, true) : undefined} />,
+              group: (g) => (
+                <>
+                  {g.priority === 'URGENT' && <p className="plan-view-urgent">{t('planUrgentHint')}</p>}
+                  <StageNotes care={g.care} memos={memosOf(g)} labels={labels} t={t} />
+                </>
+              ),
+            }} />
+          </section>
           {/* Группы срочности — не по этапам: памятки этапов отдельным блоком */}
-          {priorities?.length ? <MemosByStage stages={stages} t={t} /> : null}
-          {stages.some((st) => st.memos?.length) && <><p className="hint small">{t('planMemoNote')}</p><ShopsLink t={t} lang={lang} small /></>}
+          {!byStage && <MemosByStage stages={stages} labels={labels} t={t} />}
+          {(groups.some((g) => g.care?.length) || stages.some((st) => st.memos?.length)) && (
+            <><p className="hint small">{t('planMemoNote')}</p><ShopsLink t={t} lang={lang} small /></>
+          )}
           {plan.installments?.length ? <Installments list={plan.installments} t={t} /> : null}
           {plan.files?.length && (fileUrl || onFile) ? <PlanFiles files={plan.files} t={t} many={stages.length > 1} fileUrl={fileUrl} onFile={onFile} /> : null}
+          {!nextInProgress && (
+            <SheetNext sheet={sheet}>
+              {onBook ? <button type="button" className="btn" onClick={onBook}><LineIcon name="calendar" size={18} />{labels.book}</button>
+                : bookUrl && <a className="btn" href={bookUrl}><LineIcon name="calendar" size={18} />{labels.book}</a>}
+            </SheetNext>
+          )}
+        </div>
+        {/* На компьютере — слева, под зубами: справа этапы бывают длинными */}
+        <div className="plan-view-more">
+          <SheetFaq sheet={sheet} folded />
           <p className="hint small">{t('planNote')}</p>
           {!agreed && plan.questionAt && <p className="hint plan-view-line" role="status"><LineIcon name="check" size={18} />{t('planAsked')}</p>}
           <div className="plan-view-actions">
-            {!agreed && onBook && !nextInProgress && <button type="button" className="btn" onClick={onBook}><LineIcon name="calendar" size={18} />{t('planBook')}</button>}
             {!agreed && !plan.questionAt && <button type="button" className="btn" disabled={busy} onClick={onAsk}><LineIcon name="chat" size={18} />{t('planAsk')}</button>}
             <ContactLinks className={null} phones={plan.phones} whatsapp={plan.whatsappPhone} texts={{ call: t('call'), whatsapp: t('writeWhatsapp') }} />
           </div>
@@ -160,7 +203,6 @@ export function PlanView({ plan, t, lang = 'ru', onAgree, onAsk, onBook, onBookN
             {variant ? `${t('planChoose')}: ${label(variant.number, variant.name)}` : t('planAgree')}
           </button>
         )}
-        {agreed && onBook && !nextInProgress && <button type="button" className="btn primary" onClick={onBook}><LineIcon name="calendar" size={18} />{t('planBook')}</button>}
       </div>
     </div>
   )
@@ -169,14 +211,21 @@ export function PlanView({ plan, t, lang = 'ru', onAgree, onAsk, onBook, onBookN
 type Memo = NonNullable<NonNullable<Plan['stages']>[number]['memos']>[number]
 
 /**
- * Памятки этапа (бэкенд PlanMemos): что ждать, уход после операции, питание, протез, контроль — коды с сервера, тексты
- * ru/ky здесь. Свёрнуты: пациент открывает, когда нужно; общие, не медицинский совет.
+ * Под этапом: что можно и чего нельзя после этих работ (лист плана) и памятки о том, о чём лист молчит — консультация,
+ * приживление, протез, контроль (бэкенд PlanMemos: коды с сервера, тексты ru/ky здесь). Свёрнуты: пациент открывает, когда
+ * нужно; общие, не медицинский совет.
  */
-function StageMemos({ memos, t }: { memos?: Memo[] | null; t: T }) {
-  if (!memos?.length) return null
+function StageNotes({ care, memos, labels, t }: { care?: SheetGroup['care']; memos?: Memo[] | null; labels: PlanSheet['labels']; t: T }) {
+  if (!care?.length && !memos?.length) return null
   return (
     <div className="plan-view-memos">
-      {memos.map((m) => (
+      {care?.map((c) => (
+        <details key={c.title} className="plan-view-memo">
+          <summary><LineIcon name="note" size={18} />{c.title}</summary>
+          <CareRules care={c} labels={labels} />
+        </details>
+      ))}
+      {memos?.map((m) => (
         <details key={m} className="plan-view-memo">
           <summary><LineIcon name="note" size={18} />{t('planMemo')}: {t(`planMemo${m}`)}</summary>
           <p>{t(`planMemo${m}Text`)}</p>
@@ -187,7 +236,7 @@ function StageMemos({ memos, t }: { memos?: Memo[] | null; t: T }) {
 }
 
 /** Памятки всех этапов одним блоком — когда процедуры показаны группами срочности, а не этапами. */
-function MemosByStage({ stages, t }: { stages: NonNullable<Plan['stages']>; t: T }) {
+function MemosByStage({ stages, labels, t }: { stages: NonNullable<Plan['stages']>; labels: PlanSheet['labels']; t: T }) {
   const withMemos = stages.filter((st) => st.memos?.length)
   if (withMemos.length === 0) return null
   const many = stages.length > 1
@@ -197,7 +246,7 @@ function MemosByStage({ stages, t }: { stages: NonNullable<Plan['stages']>; t: T
       {withMemos.map((st) => (
         <div key={st.stage}>
           {many && <h3 className="hint small">{t('planStage', { n: st.stage })}</h3>}
-          <StageMemos memos={st.memos} t={t} />
+          <StageNotes memos={st.memos} labels={labels} t={t} />
         </div>
       ))}
     </section>
@@ -262,65 +311,6 @@ function Installments({ list, t }: { list: Installment[]; t: T }) {
   )
 }
 
-/** Этапы плана (или выбранного варианта): процедуры, цены, итог за этап; зуб с рисунка — подсвечен. */
-function Stages({ stages, t, tooth, lang, onTooth, canTooth }: { stages: NonNullable<Plan['stages']>; t: T; tooth: number | null; lang: Lang; onTooth?: (n: number) => void; canTooth?: (n: number) => boolean }) {
-  const many = stages.length > 1
-  return (
-    <>
-      {stages.map((st) => (
-        <section key={st.stage} className="plan-view-stage" aria-label={many ? t('planStage', { n: st.stage }) : t('planWhat')}>
-          <h2>{many ? t('planStage', { n: st.stage }) : t('planWhat')}</h2>
-          <ul>
-            {(st.items ?? []).map((item, i) => (
-              <li key={i} className={item.tooth != null && item.tooth === tooth ? 'selected' : undefined}>
-                <span>{item.tooth ? <b>{t('planTooth', { n: item.tooth })} · </b> : null}{item.title}<Canals item={item} t={t} /><PlanItemStory title={item.title} lang={lang} tooth={item.tooth} onTooth={canTooth?.(item.tooth ?? 0) ? onTooth : undefined} /></span>
-                <Price item={item} t={t} />
-              </li>
-            ))}
-          </ul>
-          {many && st.totalSom > 0 && (
-            <p className="plan-view-sub">{t('planStageTotal')}: <b className="num">{somText(st.totalSom)}</b>
-              {st.discountSom ? <span className="hint"> <span className="nowrap">({t('planDiscount').toLowerCase()} −{somText(st.discountSom)})</span></span> : null}</p>
-          )}
-          <StageMemos memos={st.memos} t={t} />
-        </section>
-      ))}
-    </>
-  )
-}
-
-type Group = NonNullable<Plan['priorities']>[number]
-
-/** Процедуры группами по срочности: заголовок с суммой группы, у срочных — «лучше не откладывать»; пустых групп сервер не шлёт. */
-function PriorityGroups({ stages, groups, t, tooth, lang, onTooth, canTooth }: { stages: NonNullable<Plan['stages']>; groups: Group[]; t: T; tooth: number | null; lang: Lang; onTooth?: (n: number) => void; canTooth?: (n: number) => boolean }) {
-  const many = stages.length > 1
-  const items = stages.flatMap((st) => (st.items ?? []).map((item) => ({ ...item, stage: st.stage })))
-  return (
-    <>
-      {groups.map((g) => {
-        const p = g.priority ?? 'DESIRED'
-        const title = t(`planPriority${p}`)
-        const mine = items.filter((x) => (x.priority ?? 'DESIRED') === p)
-        return (
-          <section key={p} className={`plan-view-stage plan-view-prio prio-${p.toLowerCase()}`} aria-label={title}>
-            <h2><span>{title}</span>{g.totalSom > 0 && <span className="num nowrap">{somText(g.totalSom)}</span>}</h2>
-            {p === 'URGENT' && <p className="hint small">{t('planUrgentHint')}</p>}
-            <ul>
-              {mine.map((item, i) => (
-                <li key={i} className={item.tooth != null && item.tooth === tooth ? 'selected' : undefined}>
-                  <span>{item.tooth ? <b>{t('planTooth', { n: item.tooth })} · </b> : null}{item.title}<Canals item={item} t={t} />{many && <span className="hint small nowrap"> · {t('planChartStages', { n: item.stage })}</span>}<PlanItemStory title={item.title} lang={lang} tooth={item.tooth} onTooth={canTooth?.(item.tooth ?? 0) ? onTooth : undefined} /></span>
-                  <Price item={item} t={t} />
-                </li>
-              ))}
-            </ul>
-            {g.discountSom ? <p className="plan-view-sub hint small">{t('planDiscount')} −{somText(g.discountSom)}</p> : null}
-          </section>
-        )
-      })}
-    </>
-  )
-}
-
 type Item = NonNullable<NonNullable<Plan['stages']>[number]['items']>[number]
 
 /** «· 3 канала» / «· 3 канал» у лечения каналов (V335 бэкенда): сколько каналов в зубе по плану. */
@@ -350,8 +340,8 @@ type Chart = NonNullable<Plan['chart']>
  * остальные зубы здоровые. Нажал на зуб плана — под рисунком карточка: что по нему в плане (этап, процедура, цена), и его
  * строки подсвечены в списке. Сменный прикус: какие постоянные уже стоят вместо молочных — chart.permanent.
  */
-function PlanTeeth({ chart, stages, t, lang, selected, onSelect, auto3d }: {
-  chart: Chart; stages: NonNullable<Plan['stages']>; t: T; lang: Lang; selected: number | null; onSelect: (n: number) => void; auto3d: { n: number; k: number } | null
+function PlanTeeth({ chart, stages, t, lang, selected, onSelect, jump }: {
+  chart: Chart; stages: NonNullable<Plan['stages']>; t: T; lang: Lang; selected: number | null; onSelect: (n: number) => void; jump: Jump | null
 }) {
   const [view] = usePatientTeethView()
   const teeth = chart.teeth ?? []
@@ -402,7 +392,7 @@ function PlanTeeth({ chart, stages, t, lang, selected, onSelect, auto3d }: {
           }} />
       )}
       <PatientProstheses list={chart.prostheses} t={t} />
-      {selected != null && planned.has(selected) ? <ToothSteps key={selected} n={selected} autoK={auto3d?.n === selected ? auto3d.k : 0} now={teeth.find((x) => x.number === selected)} stages={stages} t={t} lang={lang} onClose={() => onSelect(selected)} />
+      {selected != null && planned.has(selected) ? <ToothSteps key={selected} n={selected} jump={jump?.n === selected ? jump : null} now={teeth.find((x) => x.number === selected)} stages={stages} t={t} lang={lang} onClose={() => onSelect(selected)} />
         : <p className="hint small">{view === 'arch' ? t('planArchTap') : t('planChartHint')}</p>}
     </div>
   )
@@ -413,17 +403,19 @@ function PlanTeeth({ chart, stages, t, lang, selected, onSelect, auto3d }: {
  * «3D: как будем лечить» (2026-12-17): зуб сейчас → по шагам каким станет (пломба, каналы, коронка, имплант) — нужен WebGL и
  * понятное лечение (у «другого» шагов нет — кнопки нет).
  */
-function ToothSteps({ n, now, stages, t, lang, onClose, autoK }: {
-  autoK: number; n: number; now?: NonNullable<Chart['teeth']>[number]; stages: NonNullable<Plan['stages']>; t: T; lang: Lang; onClose: () => void
+function ToothSteps({ n, now, stages, t, lang, onClose, jump }: {
+  jump: Jump | null; n: number; now?: NonNullable<Chart['teeth']>[number]; stages: NonNullable<Plan['stages']>; t: T; lang: Lang; onClose: () => void
 }) {
   const many = stages.length > 1
   const items = stages.flatMap((st) => (st.items ?? []).filter((i) => i.tooth === n).map((i) => ({ ...i, stage: st.stage })))
-  // Новое нажатие «Этапы на моём зубе» (autoK вырос) открывает рассказ заново; своё «Скрыть» — до следующего нажатия
+  // Новое нажатие «Этапы на моём зубе» (k вырос) открывает рассказ заново; своё «Скрыть» — до следующего нажатия
+  const k = jump?.k ?? 0
   const [manual, setManual] = useState<{ k: number; open: boolean } | null>(null)
-  const open3d = manual && manual.k === autoK ? manual.open : autoK > 0
-  const setOpen3d = (fn: (o: boolean) => boolean) => setManual({ k: autoK, open: fn(open3d) })
+  const open3d = manual && manual.k === k ? manual.open : Boolean(jump?.story)
+  const setOpen3d = (fn: (o: boolean) => boolean) => setManual({ k, open: fn(open3d) })
   const card = useRef<HTMLElement>(null)
-  useEffect(() => { if (autoK > 0) card.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }) }, [autoK])
+  // Открыли из списка процедур — рисунок и карточка зуба могут быть за краем экрана
+  useEffect(() => { if (k > 0) card.current?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' }) }, [k])
   const kinds = items.map((i) => planKind({ title: i.title, canals: i.canals }))
   const story = planStory({ state: now?.state ?? null, surfaces: now?.surfaces ?? null, endo: now?.endo ?? null }, kinds)
   const can3d = story.steps.length > 0 && hasWebGL()

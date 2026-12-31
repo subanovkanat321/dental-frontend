@@ -5,11 +5,12 @@ import { http, HttpResponse } from 'msw'
 import type { Schemas } from '../api/client'
 import { PlanPage } from '../site/PlanPage'
 import { server } from '../test/server'
+import { withSheet } from '../test/planSheet'
 
 type Plan = Schemas['PlanOffersPatientPlan']
 
 /** График платежей в плане пациента (V349 бэкенда): даты, суммы, «оплачено» с сервера; ru и ky. План вымышленный. */
-const PLAN: Plan = {
+const PLAN: Plan = withSheet({
   id: 7, clinicName: 'Стоматология «Тест»', sentAt: '2026-12-01T05:00:00Z', validUntil: '2027-01-01', totalSom: 300000, phones: [],
   stages: [{ stage: 1, totalSom: 300000, items: [{ title: 'День операции: 4 импланта', priceSom: 300000 }] }],
   installments: [
@@ -17,7 +18,7 @@ const PLAN: Plan = {
     { number: 2, dueOn: '2027-01-01', amountSom: 100000, paid: false, paidSom: 40000, overdue: false },
     { number: 3, dueOn: '2027-02-01', amountSom: 100000, paid: false, paidSom: 0, overdue: false },
   ],
-}
+})
 
 const TOKEN = 'B'.repeat(43)
 

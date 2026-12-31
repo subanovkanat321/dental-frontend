@@ -10,7 +10,7 @@ import { PLAN_STORY_TEXT, toothName, type StoryStep } from '../medical/bigToothT
 import { canalCount, canalCountKy } from '../medical/canals'
 import { totalsOf } from '../medical/stepDiscount'
 import { TOOTH_STATES } from '../medical/toothStates'
-import { ToothGlyph } from '../medical/ToothGlyph'
+import { ToothChange } from '../medical/ToothChange'
 import { alikeCards, storyOf, type CardGroup } from './planCards'
 
 type Step = Schemas['TreatmentStepView']
@@ -72,9 +72,6 @@ function ToothCard({ group, prices, many, lang }: { group: CardGroup; prices: bo
   const tooth = teeth[0] ?? null
   const n = teeth.length
   const story = tooth != null ? storyOf(now, items) : null
-  // На карте зуб не отмечен, а рассказ начинается с «Сейчас кариес» / «зуба нет» (по услуге плана) — рисунок «сейчас»
-  // такой же, иначе слева здоровый зуб и разница видна только по пломбе (владелец, 2026-12-18)
-  const state = now?.state ?? (story?.steps[0] === 'caries' ? 'CARIES' : story?.steps[0] === 'socket' ? 'MISSING' : 'HEALTHY')
   const total = totalsOf(items).pay
   // Рассказ сам начинается с «Сейчас …» (кариес, зуба нет) — строку «Сейчас:» не повторяем
   const saysNow = story?.steps[0] === 'caries' || story?.steps[0] === 'socket'
@@ -84,18 +81,7 @@ function ToothCard({ group, prices, many, lang }: { group: CardGroup; prices: bo
     <article className="plan-tooth-card">
       {tooth != null && story && (
         <div className="plan-tooth-pic">
-          <div className="plan-tooth-pics" aria-hidden="true">
-            <figure className={state === 'MISSING' ? 'missing' : undefined}>
-              <ToothGlyph number={tooth} state={state} surfaces={now?.surfaces} endo={now?.endo} />
-              <figcaption>{x.before}</figcaption>
-            </figure>
-            <span className="plan-tooth-arrow">→</span>
-            <figure>
-              <ToothGlyph number={tooth} state={story.look.state ?? undefined} surfaces={story.look.surfaces ?? undefined}
-                endo={story.look.endo} />
-              <figcaption>{x.after}</figcaption>
-            </figure>
-          </div>
+          <ToothChange tooth={tooth} now={now} story={story} texts={[x.before, x.after]} />
           {n > 1 && (
             <>
               <p className="plan-tooth-numbers" aria-hidden="true">

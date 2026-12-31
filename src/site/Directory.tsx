@@ -28,7 +28,7 @@ import { TelegramPerks } from './TelegramPerks'
 import { HelpFab } from './HelpFab'
 import { tidyRole } from './tidyRole'
 import type { PriceTopic } from './Prices'
-import { getJson, inAppBrowser, initials, tgLink, useSiteLang, type DirectoryClinic } from './web'
+import { getJson, inAppBrowser, initials, loadClinics, tgLink, useSiteLang, type DirectoryClinic } from './web'
 import { LineIcon } from '../layout/LineIcon'
 import { Loading } from '../layout/Loading'
 // Заголовки подборки и карточек — 700 (picker.css); раньше шрифт приходил вместе с сайтом клиники
@@ -146,7 +146,7 @@ export function Directory() {
   // Страницы цен (/prices): ссылка под поиском по услуге и список внизу — для пациентов и поисковиков
   const [topics, setTopics] = useState<PriceTopic[]>([])
   useEffect(() => {
-    void getJson<DirectoryClinic[]>('/web/clinics').then(({ data }) => setClinics(data ?? 'error'))
+    void loadClinics().then((all) => setClinics(all ?? 'error'))
     void getJson<PriceTopic[]>('/web/prices').then(({ data }) => setTopics(data ?? []))
   }, [])
   useEffect(() => {

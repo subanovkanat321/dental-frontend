@@ -3,6 +3,7 @@ import { http, HttpResponse } from 'msw'
 import type { Schemas } from '../api/client'
 import { askTelegram } from '../lib/telegramBridge'
 import { addDays, slotInstant, todayIn } from '../lib/time'
+import { withSheet } from './planSheet'
 import { server } from './server'
 
 /** Вымышленный пациент приложения: карточки в двух клиниках и дочь, которую он записывает. */
@@ -40,7 +41,7 @@ export const patientSmile = (): PatientSmile => ({
     canBook: true, current: true }],
 })
 
-export const patientPlan = (extra: Partial<Schemas['PlanOffersPatientPlan']> = {}): Schemas['PlanOffersPatientPlan'] => ({
+export const patientPlan = (extra: Partial<Schemas['PlanOffersPatientPlan']> = {}): Schemas['PlanOffersPatientPlan'] => withSheet({
   id: 7, clinicName: 'Стоматология «Тест»', doctorName: 'Айгерим Садыкова', sentAt: '2026-11-10T06:00:00Z', totalSom: 18500,
   stages: [{ stage: 1, totalSom: 6500, items: [{ tooth: 16, title: 'Лечение кариеса', priceSom: 6500 }] },
     { stage: 2, totalSom: 12000, items: [{ tooth: 36, title: 'Коронка', priceSom: 12000 }] }], ...extra,

@@ -19,7 +19,7 @@ import { useReveal, useScrolled } from './homeMotion'
 import { UI as LEGAL_UI } from './legal/labels'
 import type { PriceTopic } from './Prices'
 import { langHref, langParam } from './priceLang'
-import { getJson, homeLangOf, homePath, inAppBrowser, initials, tgLink, useSiteLang, type DirectoryClinic, type Links, type SiteLang } from './web'
+import { getJson, homeLangOf, homePath, inAppBrowser, initials, loadClinics, tgLink, useSiteLang, type DirectoryClinic, type Links, type SiteLang } from './web'
 import './home.css'
 import { SiteBg } from './SiteBg'
 import { TelegramPerks } from './TelegramPerks'
@@ -168,7 +168,7 @@ export function Home({ signedIn }: { signedIn?: () => void } = {}) {
   const t = TEXTS[lang]
   const [clinics, setClinics] = useState<DirectoryClinic[] | null | 'error'>(null)
   useEffect(() => {
-    void getJson<DirectoryClinic[]>('/web/clinics').then(({ data }) => setClinics(data ?? 'error'))
+    void loadClinics().then((all) => setClinics(all ?? 'error'))
   }, [])
   // Связь — из «Сведений о платформе»; пусто или нет ответа — адреса Tish по умолчанию (lib/brand.ts)
   const [links, setLinks] = useState<Links>({})

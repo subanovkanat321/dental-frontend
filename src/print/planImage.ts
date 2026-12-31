@@ -31,8 +31,8 @@ export function planImage(patientId: number, options: PlanPdfOptions = {}): Shee
 /** Вид листа плана: по этапам, по зубам, по срочности. */
 export type PlanView = 'stages' | 'teeth' | 'priority'
 
-/** Что на листе плана: вид, цены, примечание — общие для печати, картинки и PDF. */
-export type PlanSheetOptions = { view: PlanView; withPrices: boolean; note: string }
+/** Что на листе плана: вид, цены, примечание, язык и «Подробно по зубам» второй страницей — общие для печати, картинки и PDF. */
+export type PlanSheetOptions = { view: PlanView; withPrices: boolean; note: string; lang: 'ru' | 'ky'; details: boolean }
 
 /** Вид листа → вид PDF на сервере. */
 export const VIEW_PDF = { stages: 'STAGES', teeth: 'TEETH', priority: 'PRIORITY' } as const

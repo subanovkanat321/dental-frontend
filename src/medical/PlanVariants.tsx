@@ -13,7 +13,8 @@ type Variant = Schemas['PlanVariantsVariantView']
 
 /**
  * Варианты плана (V254) над этапами: вкладки «Вариант 1 · 63 000 сом», «Вариант 2 — Эконом · 33 000 сом» (на телефоне —
- * сегменты, на компьютере ниже ещё сравнение столбцами), действия с выбранным: название, копия, удалить, «Пациент выбрал».
+ * сегменты, на компьютере ниже ещё сравнение столбцами), действия с выбранным: «Рекомендую» (отметку видит пациент — на
+ * листе и по ссылке), название, копия, удалить, «Пациент выбрал».
  * Пациент выбрал — остальные свёрнуты в «Другие варианты». Права и итоги — на сервере; здесь только показ.
  *
  * @param selected открытый вариант (его этапы ниже); null — основной
@@ -57,7 +58,11 @@ export function PlanVariantBar({ patientId, data, selected, onSelect, readOnly }
     mutationFn: (variantId) => unwrap(api.POST('/api/patients/{patientId}/plan/variants/{variantId}/choose', { params: { path: { patientId, variantId } } })),
     onSuccess: (fresh) => { saved(fresh); onSelect(null) },
   })
-  const error = copy.error ?? rename.error ?? remove.error ?? choose.error
+  const recommend = useMutation<Variants, ApiError, boolean>({
+    mutationFn: (on) => unwrap(api.PUT('/api/patients/{patientId}/plan/variants/{variantId}/recommended', { params: { path }, body: { on } })),
+    onSuccess: saved,
+  })
+  const error = copy.error ?? rename.error ?? remove.error ?? choose.error ?? recommend.error
   const canChoose = !readOnly && selected.id != null && !selected.chosenAt && (selected.current || data.switchable)
   // Выбрал — вкладки только у выбранного и открытого; остальные — в «Другие варианты»
   const tabs = chosen ? variants.filter((v) => v.chosenAt || v.id === selected.id) : variants
@@ -71,6 +76,7 @@ export function PlanVariantBar({ patientId, data, selected, onSelect, readOnly }
             <span>{v.label}</span>
             {v.totalSom != null && <span className="num plan-variant-total">{somText(v.totalSom)}</span>}
             {v.chosenAt && <span className="chip small s-ok">✅ выбран</span>}
+            {v.recommended && !chosen && <span className="chip small">⭐ рекомендую</span>}
           </button>
         ))}
         {!readOnly && variants.length < MAX_VARIANTS && (
@@ -88,6 +94,11 @@ export function PlanVariantBar({ patientId, data, selected, onSelect, readOnly }
           )}
           {!selected.current && !data.switchable && !selected.chosenAt && (
             <span className="hint small">Лечение по выбранному варианту уже началось — переключиться нельзя.</span>
+          )}
+          {!chosen && selected.id != null && (
+            <button type="button" className="btn" aria-pressed={Boolean(selected.recommended)} disabled={recommend.isPending}
+              title="Пациент увидит у этого варианта «Рекомендует врач» — на листе плана и по ссылке"
+              onClick={() => recommend.mutate(!selected.recommended)}>{selected.recommended ? '⭐ Рекомендую — убрать' : '☆ Рекомендую пациенту'}</button>
           )}
           <button type="button" className="btn" onClick={() => { setName(selected.name ?? ''); setRenaming(!renaming) }}>✏️ Название</button>
           <button type="button" className="btn ghost" disabled={remove.isPending}
@@ -131,7 +142,7 @@ function VariantCompare({ variants, selected, onSelect }: { variants: Variant[];
         const open = (v.steps ?? []).filter((s) => !s.doneAt)
         return (
           <section key={v.id ?? 0} className={v.id === selected.id ? 'plan-compare-col active' : 'plan-compare-col'} aria-label={v.label}>
-            <button type="button" className="row-link" onClick={() => onSelect(v.id ?? null)}>{v.label}</button>
+            <button type="button" className="row-link" onClick={() => onSelect(v.id ?? null)}>{v.label}{v.recommended ? ' ⭐' : ''}</button>
             <ul>
               {open.map((s) => (
                 <li key={s.id}><span>{s.tooth ? <b className="num">{s.tooth} · </b> : null}{s.title}</span>

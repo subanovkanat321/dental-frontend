@@ -1,4 +1,5 @@
 import type { Schemas } from '../api/client'
+import { originText } from '../lib/channels'
 import { plural } from '../lib/plural'
 import { canEditDoctor } from '../lib/roles'
 import { dateOf, shortDay, timeOf, todayIn, addDays } from '../lib/time'
@@ -24,9 +25,11 @@ function dayText(startAt: string): string {
   return day === today ? 'сегодня' : day === addDays(today, 1) ? 'завтра' : shortDay(day)
 }
 
-/** Откуда заявка: из бота клиники, из чата WhatsApp (номер подтверждён) или с сайта (без Telegram — подтверждать звонком). */
+/** Откуда заявка: из бота клиники, из чата WhatsApp (номер подтверждён) или с сайта (без Telegram — подтверждать звонком); с меткой ссылки — «с tish.kg», «из Instagram». */
 function sourceText(a: Appointment): string | null {
-  return a.source === 'WEB' ? (a.viaWhatsApp ? '💬 из WhatsApp' : '🌐 с сайта') : a.source === 'PATIENT' ? '📲 из бота' : null
+  const origin = originText(a.channel)
+  if (a.source === 'WEB') return a.viaWhatsApp ? '💬 из WhatsApp' : `🌐 ${origin ?? 'с сайта'}`
+  return a.source === 'PATIENT' ? `📲 из бота${origin ? ` · ${origin}` : ''}` : null
 }
 
 /**

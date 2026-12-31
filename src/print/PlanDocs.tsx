@@ -5,9 +5,11 @@ import { api, unwrap, type Schemas } from '../api/client'
 import { useMe } from '../api/me'
 import { contactPhone } from '../lib/guardian'
 import { isAssistant } from '../lib/roles'
+import { usePlanSheet } from '../plan/usePlanSheet'
 import { canPrint } from './paper'
 import { DocActions } from './SendToPatient'
 import { PlanOffer } from './PlanOffer'
+import { planVersion, sheetQuery, usePlanOptions } from './planOptions'
 import { PlanPaper, PlanPrint } from './PlanPaper'
 import { planImage } from './planImage'
 
@@ -57,12 +59,18 @@ function PlainPlanDocs({ patient, steps, variants, sendable }: { patient: Patien
     enabled: steps.length > 0,
     retry: false,
   })
+  // Лист — тоже заранее: «📷 Отправить листом» рисует то, что уже на экране
+  const [options] = usePlanOptions(steps, variants)
+  const data = usePlanSheet(patientId, planVersion(steps, variants), sheetQuery(options), steps.length > 0)
   if (!steps.length) return null
   return (
     <>
       <DocActions label="план лечения" phone={contactPhone(patient)} message={message.data}
         send={sendable ? () => unwrap(api.POST('/api/patients/{patientId}/plan/send', { params: { path: { patientId } } })) : undefined}
-        paper={{ render: () => <PlanPaper patient={patient} steps={steps} variants={variants} />, image: planImage(patientId) }}
+        paper={{
+          render: () => <PlanPaper patient={patient} steps={steps} variants={variants} data={data} options={options} />,
+          image: data.ready ? planImage(patientId, { view: sheetQuery(options).view }) : undefined,
+        }}
         onPrint={() => setPrinting(true)} />
       {printing && <PlanPrint patient={patient} steps={steps} variants={variants} onClose={() => setPrinting(false)} />}
     </>

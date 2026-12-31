@@ -6,6 +6,7 @@ import type { Schemas } from '../../api/client'
 import { addDays, slotInstant, todayIn } from '../../lib/time'
 import { renderApp } from '../../test/fixtures'
 import { server } from '../../test/server'
+import { withSheet } from '../../test/planSheet'
 
 /** Главная: прогресс плана, профосмотр ребёнка в «Семье», «Для вас» — тема после лечения и «Мои зубы», таймер. Всё вымышленное. */
 type Me = Schemas['BookingViewsMe']
@@ -30,11 +31,11 @@ const smile: Smile = {
       teeth: [{ number: 36, state: 'TREATING' }] }] }],
 }
 
-const plan: Plan = {
+const plan: Plan = withSheet({
   id: 5, clinicName: 'Стоматология «Тест»', sentAt: '2026-11-03T05:00:00Z', totalSom: 21000, agreedAt: '2026-11-04T05:00:00Z',
   stages: [{ stage: 1, totalSom: 6000, items: [{ tooth: 36, title: 'Лечение каналов', priceSom: 6000 }] }, { stage: 2, totalSom: 15000, items: [{ tooth: 36, title: 'Коронка', priceSom: 15000 }] }],
   progress: { done: 1, total: 2, stagesDone: 1, stagesTotal: 2, leftSom: 15000, clinicId: 1, next: { stage: 2, tooth: 36, title: 'Коронка' } },
-}
+})
 
 function fakeTelegram(openLink = vi.fn()) {
   window.Telegram = { WebApp: { initData: 'query_id=1&user=%7B%22id%22%3A222%7D&hash=abc', ready() {}, expand() {}, openLink } }

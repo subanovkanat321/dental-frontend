@@ -120,3 +120,17 @@
 .arch-thread { fill: none; stroke: var(--tooth-metal-line); stroke-width: .32; stroke-linecap: round; }
 .arch-glyph[data-plan~=implant] .arch-screw { fill: color-mix(in srgb, var(--tooth-work) 28%, var(--tooth-enamel)); stroke: var(--tooth-work); stroke-width: .42; }
 .arch-glyph[data-plan~=implant] .arch-thread { stroke: var(--tooth-work); stroke-width: .38; }
+
+/* План глазами пациента: у каждой работы свой цвет, как в строках плана (toothGlyph.css, .by-kind); номер этапа — цветом этапа */
+.by-kind .arch-glyph[data-plan~=filling] :is(.arch-filling, .arch-surf) { fill: #f0922e; opacity: .95; }
+.by-kind .arch-glyph[data-plan~=crown] .arch-crown-tint { fill: #8fb4f8; opacity: .62; }
+.by-kind .arch-glyph[data-plan~=crown] .arch-crown-line { stroke: var(--kind-crown); }
+.by-kind .arch-glyph[data-plan~=endo] .arch-endo circle { fill: var(--kind-endo); }
+.by-kind .arch-glyph[data-plan~=implant] .arch-screw { fill: #a3dbb6; stroke: var(--kind-implant); }
+.by-kind .arch-glyph[data-plan~=implant] .arch-thread { stroke: var(--kind-implant); }
+.by-kind .arch-plan-extract { stroke: var(--kind-extraction); }
+.by-kind .arch-plan-other { stroke: var(--kind-other); }
+.by-kind .arch-tooth.planned:not(.picked) .arch-num { fill: var(--text); }
+.by-kind .arch-count-badge circle { fill: var(--accent); }
+.by-kind .arch-count-badge text { fill: var(--accent-text); }
+.plan-view.by-kind .plan-arch-dot { background: var(--accent); color: var(--accent-text); }

@@ -3612,6 +3612,51 @@
         }
       }
     },
+    "/api/patients/{patientId}/plan/variants/{variantId}/recommended" : {
+      "put" : {
+        "tags" : [ "plan-variant-controller" ],
+        "operationId" : "recommend",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "variantId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PlanVariantsRecommend"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlanVariantsVariants"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/{patientId}/plan/status" : {
       "get" : {
         "tags" : [ "plan-state-controller" ],
@@ -33380,6 +33425,56 @@
         }
       }
     },
+    "/api/patients/{patientId}/plan/sheet" : {
+      "get" : {
+        "tags" : [ "plan-sheet-controller" ],
+        "operationId" : "sheet",
+        "parameters" : [ {
+          "name" : "patientId",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        }, {
+          "name" : "view",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "enum" : [ "STAGES", "TEETH", "PRIORITY" ]
+          }
+        }, {
+          "name" : "prices",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "boolean",
+            "default" : true
+          }
+        }, {
+          "name" : "lang",
+          "in" : "query",
+          "required" : false,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlanSheet"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/patients/{patientId}/plan/next" : {
       "get" : {
         "tags" : [ "chart-controller" ],
@@ -40874,6 +40969,10 @@
           "viaWhatsApp" : {
             "type" : "boolean"
           },
+          "channel" : {
+            "type" : "string",
+            "enum" : [ "BOT", "MINI_APP", "SITE", "INSTAGRAM", "TWOGIS", "GMAPS", "WHATSAPP", "REELS", "QR", "REFERRAL", "RECALL", "SECOND_OPINION", "WIDGET", "DOCTOR", "WA_CHAT", "AI", "TISH" ]
+          },
           "createdBy" : {
             "type" : "string"
           },
@@ -44974,6 +45073,9 @@
           "discountSom" : {
             "type" : "integer",
             "format" : "int32"
+          },
+          "recommended" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "current", "number" ]
@@ -44991,6 +45093,14 @@
           }
         },
         "required" : [ "switchable" ]
+      },
+      "PlanVariantsRecommend" : {
+        "properties" : {
+          "on" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "on" ]
       },
       "PlanStateControllerMarkRequest" : {
         "properties" : {
@@ -50999,9 +51109,12 @@
           },
           "explanation" : {
             "type" : "string"
+          },
+          "sheet" : {
+            "$ref" : "#/components/schemas/PlanSheetsBoth"
           }
         },
-        "required" : [ "id", "totalSom" ]
+        "required" : [ "id", "sheet", "totalSom" ]
       },
       "PlanOffersProgress" : {
         "properties" : {
@@ -51194,6 +51307,360 @@
           }
         },
         "required" : [ "number" ]
+      },
+      "PlanSheet" : {
+        "properties" : {
+          "lang" : {
+            "type" : "string",
+            "enum" : [ "RU", "KY" ]
+          },
+          "goals" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "explanation" : {
+            "type" : "string"
+          },
+          "doctors" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PlanSheetDoctor"
+            }
+          },
+          "summary" : {
+            "type" : "string"
+          },
+          "groups" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PlanSheetGroup"
+            }
+          },
+          "variants" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PlanSheetVariant"
+            }
+          },
+          "words" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PlanSheetWord"
+            }
+          },
+          "money" : {
+            "$ref" : "#/components/schemas/PlanSheetMoney"
+          },
+          "faq" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PlanSheetFaq"
+            }
+          },
+          "care" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PlanSheetCare"
+            }
+          },
+          "next" : {
+            "$ref" : "#/components/schemas/PlanSheetNext"
+          },
+          "labels" : {
+            "type" : "object",
+            "additionalProperties" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "care", "doctors", "faq", "goals", "groups", "labels", "lang", "summary" ]
+      },
+      "PlanSheetCare" : {
+        "properties" : {
+          "title" : {
+            "type" : "string"
+          },
+          "can" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "cannot" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "can", "cannot", "title" ]
+      },
+      "PlanSheetDoctor" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "specialty" : {
+            "type" : "string"
+          },
+          "photoUrl" : {
+            "type" : "string"
+          },
+          "artGender" : {
+            "type" : "string"
+          },
+          "experience" : {
+            "type" : "string"
+          },
+          "rating" : {
+            "type" : "number"
+          },
+          "ratings" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "role" : {
+            "type" : "string"
+          },
+          "about" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "id", "name", "role" ]
+      },
+      "PlanSheetFaq" : {
+        "properties" : {
+          "question" : {
+            "type" : "string"
+          },
+          "answer" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "answer", "question" ]
+      },
+      "PlanSheetGroup" : {
+        "properties" : {
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "STAGE", "TOOTH", "PRIORITY", "DONE" ]
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "priority" : {
+            "type" : "string",
+            "enum" : [ "URGENT", "DESIRED", "LATER" ]
+          },
+          "time" : {
+            "type" : "string"
+          },
+          "visits" : {
+            "type" : "string"
+          },
+          "due" : {
+            "type" : "string"
+          },
+          "healing" : {
+            "type" : "string"
+          },
+          "doctors" : {
+            "type" : "string"
+          },
+          "rows" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PlanSheetRow"
+            }
+          },
+          "totalSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "done" : {
+            "type" : "boolean"
+          },
+          "care" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PlanSheetCare"
+            }
+          }
+        },
+        "required" : [ "done", "kind", "rows", "title" ]
+      },
+      "PlanSheetMoney" : {
+        "properties" : {
+          "totalSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "fullSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "leftSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "debtSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "schedule" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "leftSom", "totalSom" ]
+      },
+      "PlanSheetNext" : {
+        "properties" : {
+          "stage" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "invite" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "facts" : {
+            "type" : "string"
+          },
+          "phone" : {
+            "type" : "string"
+          },
+          "whatsapp" : {
+            "type" : "string"
+          },
+          "bookUrl" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "invite", "stage" ]
+      },
+      "PlanSheetRow" : {
+        "properties" : {
+          "work" : {
+            "type" : "string",
+            "enum" : [ "EXAM", "XRAY", "HYGIENE", "PREVENT", "GUM", "FILLING", "RESTORATION", "ENDO", "TREATMENT", "EXTRACTION", "WISDOM", "SURGERY", "BONE", "IMPLANT", "HEALING", "ABUTMENT", "CORE", "CROWN", "IMPLANT_CROWN", "VENEER", "BRIDGE", "DENTURE", "ORTHO", "RETAINER", "WHITENING", "GUARD", "CHECKUP", "ANESTHESIA", "OTHER" ]
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "teeth" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "count" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "canals" : {
+            "type" : "string"
+          },
+          "why" : {
+            "type" : "string"
+          },
+          "eachSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "fullSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "totalSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "priority" : {
+            "type" : "string",
+            "enum" : [ "URGENT", "DESIRED", "LATER" ]
+          },
+          "stage" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "doneOn" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        },
+        "required" : [ "count", "priority", "teeth", "title", "work" ]
+      },
+      "PlanSheetVariant" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "number" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "recommended" : {
+            "type" : "boolean"
+          },
+          "groups" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/PlanSheetGroup"
+            }
+          },
+          "totalSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "fullSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "groups", "label", "number", "recommended" ]
+      },
+      "PlanSheetWord" : {
+        "properties" : {
+          "work" : {
+            "type" : "string",
+            "enum" : [ "EXAM", "XRAY", "HYGIENE", "PREVENT", "GUM", "FILLING", "RESTORATION", "ENDO", "TREATMENT", "EXTRACTION", "WISDOM", "SURGERY", "BONE", "IMPLANT", "HEALING", "ABUTMENT", "CORE", "CROWN", "IMPLANT_CROWN", "VENEER", "BRIDGE", "DENTURE", "ORTHO", "RETAINER", "WHITENING", "GUARD", "CHECKUP", "ANESTHESIA", "OTHER" ]
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "text" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "name", "text", "work" ]
+      },
+      "PlanSheetsBoth" : {
+        "properties" : {
+          "ru" : {
+            "$ref" : "#/components/schemas/PlanSheet"
+          },
+          "ky" : {
+            "$ref" : "#/components/schemas/PlanSheet"
+          }
+        },
+        "required" : [ "ky", "ru" ]
       },
       "PlanStepFilesPatientFile" : {
         "properties" : {
@@ -55686,6 +56153,12 @@
             "type" : "boolean"
           },
           "note" : {
+            "type" : "string"
+          },
+          "details" : {
+            "type" : "boolean"
+          },
+          "lang" : {
             "type" : "string"
           }
         }
@@ -64229,7 +64702,7 @@
         "properties" : {
           "channel" : {
             "type" : "string",
-            "enum" : [ "BOT", "MINI_APP", "SITE", "INSTAGRAM", "TWOGIS", "GMAPS", "WHATSAPP", "REELS", "QR", "REFERRAL", "RECALL", "SECOND_OPINION", "WIDGET", "DOCTOR", "WA_CHAT", "AI" ]
+            "enum" : [ "BOT", "MINI_APP", "SITE", "INSTAGRAM", "TWOGIS", "GMAPS", "WHATSAPP", "REELS", "QR", "REFERRAL", "RECALL", "SECOND_OPINION", "WIDGET", "DOCTOR", "WA_CHAT", "AI", "TISH" ]
           },
           "newPatients" : {
             "type" : "integer",
@@ -74404,7 +74877,7 @@
         "properties" : {
           "channel" : {
             "type" : "string",
-            "enum" : [ "BOT", "MINI_APP", "SITE", "INSTAGRAM", "TWOGIS", "GMAPS", "WHATSAPP", "REELS", "QR", "REFERRAL", "RECALL", "SECOND_OPINION", "WIDGET", "DOCTOR", "WA_CHAT", "AI" ]
+            "enum" : [ "BOT", "MINI_APP", "SITE", "INSTAGRAM", "TWOGIS", "GMAPS", "WHATSAPP", "REELS", "QR", "REFERRAL", "RECALL", "SECOND_OPINION", "WIDGET", "DOCTOR", "WA_CHAT", "AI", "TISH" ]
           },
           "newPatients" : {
             "type" : "integer",

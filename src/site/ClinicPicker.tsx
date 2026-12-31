@@ -9,9 +9,8 @@ import { catalogLink, cityIn, PICK_TEXTS, pickRelaxed, presetAvailable, PRESETS,
 import { plural } from '../lib/plural'
 import { todayIn } from '../lib/time'
 import { Cheapest } from './Cheapest'
-import type { FreeWindow } from './FreeToday'
 import type { PriceTopic } from './Prices'
-import { getJson, type DirectoryClinic } from './web'
+import { getJson, loadFreeToday, type DirectoryClinic } from './web'
 import './picker.css'
 
 type Lang = 'ru' | 'ky' | 'en'
@@ -188,10 +187,10 @@ export function ClinicPicker({ clinics, topics, lang, city, cities, onCity, host
   const [free, setFree] = useState<Map<string, FreeSlot>>(new Map())
   useEffect(() => {
     let cancelled = false
-    void getJson<FreeWindow[]>(city ? `/web/free-today?city=${encodeURIComponent(city)}` : '/web/free-today').then(({ data }) => {
+    void loadFreeToday(city).then((windows) => {
       if (cancelled) return
       const map = new Map<string, FreeSlot>()
-      for (const w of Array.isArray(data) ? data : []) {
+      for (const w of windows) {
         const old = map.get(w.pageUrl)
         if (!old || w.startAt < old.startAt) map.set(w.pageUrl, { startAt: w.startAt, bookingUrl: w.bookingUrl })
       }

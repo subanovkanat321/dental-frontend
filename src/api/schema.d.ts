@@ -1220,6 +1220,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{patientId}/plan/variants/{variantId}/recommended": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["recommend"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{patientId}/plan/status": {
         parameters: {
             query?: never;
@@ -13524,6 +13540,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/patients/{patientId}/plan/sheet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["sheet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/patients/{patientId}/plan/next": {
         parameters: {
             query?: never;
@@ -17549,6 +17581,8 @@ export interface components {
             whatsapp?: components["schemas"]["MessengerMarksWhatsAppMark"];
             commentByPatient?: boolean;
             viaWhatsApp?: boolean;
+            /** @enum {string} */
+            channel?: "BOT" | "MINI_APP" | "SITE" | "INSTAGRAM" | "TWOGIS" | "GMAPS" | "WHATSAPP" | "REELS" | "QR" | "REFERRAL" | "RECALL" | "SECOND_OPINION" | "WIDGET" | "DOCTOR" | "WA_CHAT" | "AI" | "TISH";
             createdBy?: string;
             /** Format: int32 */
             refundedSom?: number;
@@ -19176,10 +19210,14 @@ export interface components {
             steps?: components["schemas"]["TreatmentStepView"][];
             /** Format: int32 */
             discountSom?: number;
+            recommended?: boolean;
         };
         PlanVariantsVariants: {
             variants?: components["schemas"]["PlanVariantsVariantView"][];
             switchable: boolean;
+        };
+        PlanVariantsRecommend: {
+            on: boolean;
         };
         PlanStateControllerMarkRequest: {
             /** @enum {string} */
@@ -21576,6 +21614,7 @@ export interface components {
             installments?: components["schemas"]["PlanInstallmentsPatientInstallment"][];
             files?: components["schemas"]["PlanStepFilesPatientFile"][];
             explanation?: string;
+            sheet: components["schemas"]["PlanSheetsBoth"];
         };
         PlanOffersProgress: {
             /** Format: int32 */
@@ -21640,6 +21679,132 @@ export interface components {
             stages?: number[];
             /** @enum {string} */
             endo?: "NONE" | "PULP_REMOVED" | "CANALS_FILLED";
+        };
+        PlanSheet: {
+            /** @enum {string} */
+            lang: "RU" | "KY";
+            goals: string[];
+            explanation?: string;
+            doctors: components["schemas"]["PlanSheetDoctor"][];
+            summary: string;
+            groups: components["schemas"]["PlanSheetGroup"][];
+            variants?: components["schemas"]["PlanSheetVariant"][];
+            words?: components["schemas"]["PlanSheetWord"][];
+            money?: components["schemas"]["PlanSheetMoney"];
+            faq: components["schemas"]["PlanSheetFaq"][];
+            care: components["schemas"]["PlanSheetCare"][];
+            next?: components["schemas"]["PlanSheetNext"];
+            labels: {
+                [key: string]: string;
+            };
+        };
+        PlanSheetCare: {
+            title: string;
+            can: string[];
+            cannot: string[];
+        };
+        PlanSheetDoctor: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            specialty?: string;
+            photoUrl?: string;
+            artGender?: string;
+            experience?: string;
+            rating?: number;
+            /** Format: int64 */
+            ratings?: number;
+            role: string;
+            about?: string;
+        };
+        PlanSheetFaq: {
+            question: string;
+            answer: string;
+        };
+        PlanSheetGroup: {
+            /** @enum {string} */
+            kind: "STAGE" | "TOOTH" | "PRIORITY" | "DONE";
+            /** Format: int32 */
+            number?: number;
+            title: string;
+            /** @enum {string} */
+            priority?: "URGENT" | "DESIRED" | "LATER";
+            time?: string;
+            visits?: string;
+            due?: string;
+            healing?: string;
+            doctors?: string;
+            rows: components["schemas"]["PlanSheetRow"][];
+            /** Format: int32 */
+            totalSom?: number;
+            done: boolean;
+            care?: components["schemas"]["PlanSheetCare"][];
+        };
+        PlanSheetMoney: {
+            /** Format: int32 */
+            totalSom: number;
+            /** Format: int32 */
+            fullSom?: number;
+            /** Format: int32 */
+            leftSom: number;
+            /** Format: int32 */
+            debtSom?: number;
+            schedule?: string;
+        };
+        PlanSheetNext: {
+            /** Format: int32 */
+            stage: number;
+            invite: string;
+            title?: string;
+            facts?: string;
+            phone?: string;
+            whatsapp?: string;
+            bookUrl?: string;
+        };
+        PlanSheetRow: {
+            /** @enum {string} */
+            work: "EXAM" | "XRAY" | "HYGIENE" | "PREVENT" | "GUM" | "FILLING" | "RESTORATION" | "ENDO" | "TREATMENT" | "EXTRACTION" | "WISDOM" | "SURGERY" | "BONE" | "IMPLANT" | "HEALING" | "ABUTMENT" | "CORE" | "CROWN" | "IMPLANT_CROWN" | "VENEER" | "BRIDGE" | "DENTURE" | "ORTHO" | "RETAINER" | "WHITENING" | "GUARD" | "CHECKUP" | "ANESTHESIA" | "OTHER";
+            title: string;
+            teeth: number[];
+            /** Format: int32 */
+            count: number;
+            canals?: string;
+            why?: string;
+            /** Format: int32 */
+            eachSom?: number;
+            /** Format: int32 */
+            fullSom?: number;
+            /** Format: int32 */
+            totalSom?: number;
+            /** @enum {string} */
+            priority: "URGENT" | "DESIRED" | "LATER";
+            /** Format: int32 */
+            stage?: number;
+            /** Format: date */
+            doneOn?: string;
+        };
+        PlanSheetVariant: {
+            /** Format: int64 */
+            id?: number;
+            /** Format: int32 */
+            number: number;
+            label: string;
+            recommended: boolean;
+            groups: components["schemas"]["PlanSheetGroup"][];
+            /** Format: int32 */
+            totalSom?: number;
+            /** Format: int32 */
+            fullSom?: number;
+        };
+        PlanSheetWord: {
+            /** @enum {string} */
+            work: "EXAM" | "XRAY" | "HYGIENE" | "PREVENT" | "GUM" | "FILLING" | "RESTORATION" | "ENDO" | "TREATMENT" | "EXTRACTION" | "WISDOM" | "SURGERY" | "BONE" | "IMPLANT" | "HEALING" | "ABUTMENT" | "CORE" | "CROWN" | "IMPLANT_CROWN" | "VENEER" | "BRIDGE" | "DENTURE" | "ORTHO" | "RETAINER" | "WHITENING" | "GUARD" | "CHECKUP" | "ANESTHESIA" | "OTHER";
+            name: string;
+            text: string;
+        };
+        PlanSheetsBoth: {
+            ru: components["schemas"]["PlanSheet"];
+            ky: components["schemas"]["PlanSheet"];
         };
         PlanStepFilesPatientFile: {
             /** Format: int64 */
@@ -23455,6 +23620,8 @@ export interface components {
             view?: "STAGES" | "TEETH" | "PRIORITY";
             prices?: boolean;
             note?: string;
+            details?: boolean;
+            lang?: string;
         };
         PlanOffersSendRequest: {
             /** @enum {string} */
@@ -26772,7 +26939,7 @@ export interface components {
         };
         ClinicCaseNumbersChannel: {
             /** @enum {string} */
-            channel: "BOT" | "MINI_APP" | "SITE" | "INSTAGRAM" | "TWOGIS" | "GMAPS" | "WHATSAPP" | "REELS" | "QR" | "REFERRAL" | "RECALL" | "SECOND_OPINION" | "WIDGET" | "DOCTOR" | "WA_CHAT" | "AI";
+            channel: "BOT" | "MINI_APP" | "SITE" | "INSTAGRAM" | "TWOGIS" | "GMAPS" | "WHATSAPP" | "REELS" | "QR" | "REFERRAL" | "RECALL" | "SECOND_OPINION" | "WIDGET" | "DOCTOR" | "WA_CHAT" | "AI" | "TISH";
             /** Format: int32 */
             newPatients: number;
             /** Format: int32 */
@@ -30838,7 +31005,7 @@ export interface components {
         };
         TishReportControllerChannelRow: {
             /** @enum {string} */
-            channel: "BOT" | "MINI_APP" | "SITE" | "INSTAGRAM" | "TWOGIS" | "GMAPS" | "WHATSAPP" | "REELS" | "QR" | "REFERRAL" | "RECALL" | "SECOND_OPINION" | "WIDGET" | "DOCTOR" | "WA_CHAT" | "AI";
+            channel: "BOT" | "MINI_APP" | "SITE" | "INSTAGRAM" | "TWOGIS" | "GMAPS" | "WHATSAPP" | "REELS" | "QR" | "REFERRAL" | "RECALL" | "SECOND_OPINION" | "WIDGET" | "DOCTOR" | "WA_CHAT" | "AI" | "TISH";
             /** Format: int32 */
             newPatients: number;
             /** Format: int32 */
@@ -33855,6 +34022,33 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanVariantsVariants"];
+                };
+            };
+        };
+    };
+    recommend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: number;
+                variantId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanVariantsRecommend"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -57456,6 +57650,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VisitTeethView"][];
+                };
+            };
+        };
+    };
+    sheet: {
+        parameters: {
+            query?: {
+                view?: "STAGES" | "TEETH" | "PRIORITY";
+                prices?: boolean;
+                lang?: string;
+            };
+            header?: never;
+            path: {
+                patientId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlanSheet"];
                 };
             };
         };

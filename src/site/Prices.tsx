@@ -9,7 +9,7 @@ import { SignupPill, SiteHeader } from './SiteHeader'
 import { TishHero } from './TishHero'
 import { pricePath } from './pricePath'
 import { inlineStages } from './stageText'
-import { getJson, SITE_HOME } from './web'
+import { fromTish, getJson, SITE_HOME } from './web'
 import { EstimateDetails, PriceFootnote, UnitNote } from './PriceHonesty'
 import { PriceChecklist } from '../lib/PriceChecklist'
 import { ReportPrice } from './ReportPrice'
@@ -209,13 +209,14 @@ export function FullPriceBox({ full, lang = 'ru' }: { full: NonNullable<PricePag
 export function PriceRow({ clinic: c, showCity, lang = 'ru' }: { clinic: PriceClinic; showCity: boolean; lang?: PriceLang }) {
   const t = PRICE_TEXTS[lang]
   // Запись на своём сайте клиники (V439) — туда, в новой вкладке
-  const book = c.bookingUrl ?? c.telegramUrl ?? c.ownBookingUrl ?? `${c.pageUrl}#book`
+  const page = fromTish(c.pageUrl)
+  const book = fromTish(c.bookingUrl ?? c.telegramUrl) ?? c.ownBookingUrl ?? `${page}#book`
   const external = book.startsWith('https://t.me') || book === c.ownBookingUrl
   const where = [showCity ? c.city : null, c.address].filter(Boolean).join(', ')
   return (
     <li className="site-card price-row">
       <div className="price-row-main">
-        <h2><a href={c.pageUrl}>{c.name}</a></h2>
+        <h2><a href={page}>{c.name}</a></h2>
         <RatingBadge rating={c.rating} lang={lang} />
         {c.verified && <p className="site-badges"><VerifiedBadge lang={lang} className="site-badge verified" /></p>}
         {where && <p className="hint small">📍 {where}</p>}
@@ -227,7 +228,7 @@ export function PriceRow({ clinic: c, showCity, lang = 'ru' }: { clinic: PriceCl
       <div className="price-row-side">
         <p className="price-from"><b className="num">{t.from(c.priceSom)}</b></p>
         <a className="btn primary" href={book} {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}>{t.book}</a>
-        <a className="btn ghost small" href={c.pageUrl}>{t.more}</a>
+        <a className="btn ghost small" href={page}>{t.more}</a>
       </div>
     </li>
   )

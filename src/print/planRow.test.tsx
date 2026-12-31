@@ -3,21 +3,13 @@ import { act, render, screen, within } from '@testing-library/react'
 import type { PlanTooth } from '../medical/PlanFormula'
 import { toothWork } from '../medical/planKinds'
 import { setTeethStatusForTest, toothArt } from '../medical/toothSprites'
-import { TOOTH_STATES } from '../medical/toothStates'
+import { translator } from '../patient/i18n'
 import { PlanPanoChart } from './PlanPanoChart'
 
-type Step = { tooth: number; title: string; doneAt?: string; stage?: number }
+type Step = { tooth: number; title: string; doneAt?: string }
 
-const TEXTS = { title: 'Зубная формула', planned: 'в плане лечения', plannedLabel: 'в плане', state: (s: keyof typeof TOOTH_STATES) => TOOTH_STATES[s][0] }
-
-function chart(teeth: PlanTooth[], steps: Step[], dentition: 'PERMANENT' | 'PRIMARY' = 'PERMANENT') {
-  const open = steps.filter((s) => !s.doneAt)
-  const staged = new Set(steps.map((s) => s.stage)).size > 1
-  return render(
-    <PlanPanoChart dentition={dentition} teeth={teeth} planned={new Set(open.map((s) => s.tooth))} texts={TEXTS} work={toothWork(steps)}
-      stages={new Map(staged ? open.map((s) => [s.tooth, s.stage!]) : [])} />,
-  )
-}
+const chart = (teeth: PlanTooth[], steps: Step[], dentition: 'PERMANENT' | 'PRIMARY' = 'PERMANENT') =>
+  render(<PlanPanoChart dentition={dentition} teeth={teeth} work={toothWork(steps)} t={translator('ru')} />)
 
 /** Место зуба в ряду: середина коронки и единица рисунка в % ширины — из стиля. */
 function placeOf(jaw: HTMLElement, n: number) {
@@ -60,24 +52,22 @@ test('зубы стоят вплотную и не налезают друг н�
   expect(Math.abs(wide(rows[0]!) - wide(rows[1]!))).toBeLessThan(2)
 })
 
-test('зуб плана — с контуром и номером этапа; этап один — ни кружков, ни подписи «номер этапа»', () => {
-  const steps = [{ tooth: 16, title: 'Лечение каналов', stage: 1 }, { tooth: 46, title: 'Имплант', stage: 2 }]
-  const { unmount } = chart([{ number: 16, state: 'CARIES' }, { number: 46, state: 'MISSING' }, { number: 24, state: 'FILLING' }] as PlanTooth[], steps)
-  const t16 = screen.getByLabelText('16 · Кариес · в плане')
-  expect(t16.querySelector('[data-part=glow]')).not.toBeNull()
-  expect(t16.querySelector('.pano-stage')).toHaveTextContent('1')
-  expect(screen.getByLabelText('46 · Удалён · в плане').querySelector('.pano-stage')).toHaveTextContent('2')
-  expect(screen.getByLabelText('26').querySelector('[data-part=glow]')).toBeNull()
-  expect(screen.getByText('номер этапа')).toBeInTheDocument()
-  // Что на карте сейчас и что будет — разными строками: красная пломба — план, бирюзовая — уже стоит
-  expect(screen.getByText('Сейчас:').parentElement).toHaveTextContent('Пломба')
-  expect(screen.getByText('По плану:').parentElement).toHaveTextContent('Каналы')
-  unmount()
-  chart([], [{ tooth: 16, title: 'Пломба', stage: 1 }])
-  expect(screen.queryByText('номер этапа')).not.toBeInTheDocument()
-  expect(document.querySelector('.pano-canvas .pano-stage')).toBeNull()
-  // На карте ничего не отмечено — подпись одна, делить не на что
-  expect(screen.queryByText('По плану:')).not.toBeInTheDocument()
+test('номер зуба плана — плашкой цвета работы, двух работ — пополам; без плана и у сделанного — просто номер', () => {
+  chart([{ number: 16, state: 'CARIES' }, { number: 46, state: 'MISSING' }, { number: 24, state: 'FILLING' }] as PlanTooth[], [
+    { tooth: 16, title: 'Лечение каналов' }, { tooth: 16, title: 'Коронка' }, { tooth: 46, title: 'Имплант' }, { tooth: 36, title: 'Пломба', doneAt: '2026-11-01' },
+  ])
+  const place = (n: number) => screen.getByLabelText(new RegExp(`^${n}( |$)`))
+  const plate = (n: number) => place(n).querySelector<HTMLElement>('.pano-num')!.style.background
+  // Диктору — и что с зубом сейчас, и что сделаем
+  expect(place(16)).toHaveAccessibleName('16 · кариес · Каналы · Коронка')
+  expect(place(46)).toHaveAccessibleName('46 · нет зуба · Имплант')
+  expect(plate(16)).toMatch(/--kind-endo.*--kind-crown/)
+  expect(plate(46)).toBe('var(--kind-implant)')
+  expect(place(16)).toHaveClass('planned')
+  for (const n of [24, 26, 36]) {
+    expect(plate(n)).toBe('')
+    expect(place(n)).not.toHaveClass('planned')
+  }
 })
 
 test('зуб рисуем «каким станет»: каналы, коронка, имплант, удаление, сделанное — с галочкой', () => {

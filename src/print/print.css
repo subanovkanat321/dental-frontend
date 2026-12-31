@@ -404,6 +404,9 @@ html .doc-preview > .segments.segments > button { white-space: nowrap; }
 .print-sheet .pc-date { margin-top: 8px; }
 
 @media print {
+  /* Фон CRM на полях листа не нужен: с «Печатать фон» он выходил серым */
+  html:has(> body.printing), body.printing { background: #fff !important; }
+
   body.printing > *:not(.print-root) {
     display: none !important;
   }
@@ -527,28 +530,19 @@ html .doc-preview > .segments.segments > button { white-space: nowrap; }
 .print-sheet .extract-visit h3 { margin: 0 0 4px; font-size: 1em; }
 .print-sheet .extract-visit p { margin: 2px 0; }
 
-/* План лечения: сводка и карточки «Что сделаем с каждым зубом» (по образцу отчётов Diagnocat) */
-.print-sheet .plan-summary {
-  margin: 2px 0 10px;
-  font-family: 'Tish Display', 'Golos Text', sans-serif;
-  font-size: 1.15em;
-  font-weight: 600;
-}
-
-.print-sheet .plan-tooth-cards { margin: 14px 0 6px; }
-.print-sheet .plan-tooth-cards h2,
-.print-sheet .plan-table-title { margin: 14px 0 8px; font-size: 1.1em; }
+/* План лечения: карточки «Что сделаем с каждым зубом» (по образцу отчётов Diagnocat) — отдельным листом, по две в ряд */
+.print-sheet .plan-tooth-cards { columns: 2; column-gap: 8pt; font-size: 8.5pt; line-height: 1.3; }
+.print-sheet .plan-tooth-cards h2 { column-span: all; margin: 0 0 7pt; font-size: 1.7em; }
 
 .print-sheet .plan-tooth-card {
   display: grid;
-  grid-template-columns: 132px minmax(0, 1fr);
-  gap: 14px;
+  grid-template-columns: 78pt minmax(0, 1fr);
+  gap: 9pt;
   align-items: start;
-  margin-bottom: 8px;
-  padding: 10px 12px;
-  border: 1px solid #c9c9c9;
-  border-left: 4px solid #b3261e;
-  border-radius: 8px;
+  margin-bottom: 7pt;
+  padding: 7pt 9pt;
+  border: 1px solid #d6dee2;
+  border-radius: 8pt;
   break-inside: avoid;
   page-break-inside: avoid;
 }
@@ -579,7 +573,7 @@ html .doc-preview > .segments.segments > button { white-space: nowrap; }
   line-height: 1;
 }
 .print-sheet .plan-tooth-numbers span { padding: 2px 4px; border: 1px solid #c9c9c9; border-radius: 4px; color: #555; }
-.print-sheet .plan-tooth-numbers .on { border-color: #b3261e; color: #b3261e; font-weight: 600; }
+.print-sheet .plan-tooth-numbers .on { border-color: #0f8577; color: #0f8577; font-weight: 600; }
 .print-sheet .plan-tooth-pictured { margin: 4px 0 0; text-align: center; font-size: 0.7em; color: #777; }
 
 .print-sheet .plan-tooth-body h3 { margin: 0 0 2px; font-size: 1em; }
@@ -592,7 +586,7 @@ html .doc-preview > .segments.segments > button { white-space: nowrap; }
 .print-sheet .plan-tooth-items li {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
+  gap: 0 12px;
   padding-top: 3px;
 }
 /* Длинная цена («4 000 сом × 5 = 20 000 сом») на узком экране — своей строкой справа, а не за край */
@@ -601,6 +595,6 @@ html .doc-preview > .segments.segments > button { white-space: nowrap; }
 .print-sheet .plan-tooth-items small { color: #555; }
 .print-sheet .plan-tooth-total { margin: 3px 0 0; text-align: right; font-weight: 600; }
 
-@media (max-width: 520px) {
-  .print-sheet .plan-tooth-card { grid-template-columns: 96px minmax(0, 1fr); gap: 10px; }
+@media screen and (max-width: 600px) {
+  :is(.print-root, .doc-preview-paper) .plan-tooth-cards { columns: auto; }
 }

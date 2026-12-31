@@ -7,6 +7,7 @@ import { planStory } from '../medical/bigToothText'
 import { resetTeethViewForTest } from '../medical/teethView'
 import { PlanPage } from '../site/PlanPage'
 import { server } from '../test/server'
+import { withSheet } from '../test/planSheet'
 
 // В jsdom нет WebGL — включаем вручную; сама 3D-сцена — заглушка: проверяем кнопку, шаги и подписи
 const gl = vi.hoisted(() => ({ on: true }))
@@ -20,7 +21,7 @@ vi.mock('../tooth3d/ToothViewer', () => ({
 type Plan = Schemas['PlanOffersPatientPlan']
 
 /** Вымышленный план: 36 — кариес, каналы и коронка; 46 — нет зуба, имплант; 11 — только чистка (шагов нет). */
-const PLAN: Plan = {
+const PLAN: Plan = withSheet({
   id: 5, clinicName: 'Стоматология «Тест»', doctorName: 'Айгерим Тестова', sentAt: '2026-11-03T05:00:00Z', validUntil: '2026-12-03',
   totalSom: 56000, phones: ['996555000111'],
   stages: [
@@ -35,7 +36,7 @@ const PLAN: Plan = {
     { number: 46, state: 'MISSING', surfaces: [], stages: [2] },
     { number: 11, state: 'HEALTHY', surfaces: [], stages: [2] },
   ] },
-}
+})
 const TOKEN = 'D'.repeat(43)
 
 beforeEach(() => { gl.on = true; resetTeethViewForTest(null) })

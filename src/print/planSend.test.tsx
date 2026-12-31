@@ -5,6 +5,7 @@ import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 import type { Schemas } from '../api/client'
+import { sheetRoute } from '../test/planSheet'
 import { server } from '../test/server'
 import { PlanSendSheet } from './PlanSend'
 
@@ -42,6 +43,7 @@ function backend() {
   const pdfBytes = () => new HttpResponse(new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d]), { headers: { 'Content-Type': 'application/pdf' } })
   server.use(
     http.get('*/api/patients/7/teeth', () => HttpResponse.json([])),
+    sheetRoute(() => STEPS),
     http.get('*/api/appointments/debts', () => HttpResponse.json([])),
     http.get('*/api/patients/7/plan/message', () => HttpResponse.json({ text: 'План лечения: этап 1 — каналы', telegram: true })),
     http.post('*/api/patients/7/plan/offers', async ({ request }) => {
@@ -138,17 +140,20 @@ test('«картинкой» в Telegram — лист рисуется зара�
   expect(calls).toEqual([{ url: 'send-image', body: 'image/png' }])
 })
 
-test('«PDF» в Telegram — сервер отправляет сам (…/plan/pdf/send) с видом, ценами и примечанием', async () => {
+test('«PDF» в Telegram — сервер отправляет сам (…/plan/pdf/send) с видом, ценами, языком, «подробно по зубам» и примечанием', async () => {
   const calls = backend()
   const { dialog } = open()
   await userEvent.click(how(dialog, 'PDF-файлом'))
   await userEvent.click(within(dialog).getByRole('button', { name: 'По зубам' }))
   await userEvent.click(within(dialog).getByRole('checkbox', { name: 'С ценами' }))
   await userEvent.type(within(dialog).getByRole('textbox', { name: 'Примечание на листе' }), 'Контроль через месяц')
-  await waitFor(() => expect(calls.at(-1)).toEqual({ url: 'pdf', body: { view: 'TEETH', prices: false, note: 'Контроль через месяц' } }), { timeout: 3000 })
+  await userEvent.click(within(dialog).getByRole('checkbox', { name: 'Подробно по зубам — ещё лист' }))
+  await userEvent.click(within(dialog).getByRole('button', { name: 'Кыргызча' }))
+  const body = { view: 'TEETH', prices: false, note: 'Контроль через месяц', details: true, lang: 'ky' }
+  await waitFor(() => expect(calls.at(-1)).toEqual({ url: 'pdf', body }), { timeout: 3000 })
   await userEvent.click(within(dialog).getByRole('button', { name: 'Отправить в Telegram PDF' }))
   expect(await within(dialog).findByRole('status')).toHaveTextContent('пациенту пришёл PDF')
-  expect(calls.at(-1)).toEqual({ url: 'pdf/send', body: { view: 'TEETH', prices: false, note: 'Контроль через месяц' } })
+  expect(calls.at(-1)).toEqual({ url: 'pdf/send', body })
 })
 
 test('iPhone: картинка не вышла — сразу PDF; он загружен заранее, «Поделиться» с первого нажатия', async () => {

@@ -9,10 +9,11 @@ import '../../src/print/print.css'
 import type { Dentition } from '../../src/medical/dentition'
 import type { PlanTooth } from '../../src/medical/PlanFormula'
 import { toothWork } from '../../src/medical/planKinds'
-import { TOOTH_STATES } from '../../src/medical/toothStates'
+import { translator } from '../../src/patient/i18n'
+import '../../src/plan/planSheet.css'
 import { PlanPanoChart } from '../../src/print/PlanPanoChart'
 
-type Step = { tooth: number; title: string; doneAt?: string; stage?: number }
+type Step = { tooth: number; title: string; doneAt?: string }
 type Case = { dentition: Dentition; teeth: PlanTooth[]; steps: Step[] }
 const t = (number: number, state: PlanTooth['state'], more: Partial<PlanTooth> = {}) => ({ number, state, ...more }) as PlanTooth
 
@@ -21,8 +22,8 @@ const CASES: Record<string, Case> = {
     dentition: 'PERMANENT',
     teeth: [t(16, 'CARIES'), t(26, 'CARIES'), t(36, 'CARIES'), t(46, 'MISSING'), t(24, 'FILLING', { surfaces: ['O'] }), t(18, 'MISSING'), t(11, 'CARIES')],
     steps: [
-      { tooth: 16, title: 'Лечение каналов', stage: 1 }, { tooth: 16, title: 'Коронка циркониевая', stage: 2 }, { tooth: 26, title: 'Пломба', stage: 1 },
-      { tooth: 46, title: 'Имплант', stage: 2 }, { tooth: 38, title: 'Удаление зуба', stage: 1 }, { tooth: 11, title: 'Пломба', stage: 1 }, { tooth: 36, title: 'Пломба', doneAt: '2026-12-01' },
+      { tooth: 16, title: 'Лечение каналов' }, { tooth: 16, title: 'Коронка циркониевая' }, { tooth: 26, title: 'Пломба' },
+      { tooth: 46, title: 'Имплант' }, { tooth: 38, title: 'Удаление зуба' }, { tooth: 11, title: 'Пломба' }, { tooth: 36, title: 'Пломба', doneAt: '2026-12-01' },
     ],
   },
   states: {
@@ -38,22 +39,12 @@ const CASES: Record<string, Case> = {
   primary: { dentition: 'PRIMARY', teeth: [t(55, 'CARIES')], steps: [{ tooth: 55, title: 'Пломба' }] },
 }
 
-const TEXTS = {
-  title: 'Зубная формула', planned: 'в плане лечения', plannedLabel: 'в плане',
-  state: (s: keyof typeof TOOTH_STATES) => TOOTH_STATES[s][0], endo: () => '',
-}
 const only = new URLSearchParams(location.search).get('only')
 
 createRoot(document.getElementById('root')!).render(
-  <main className="print-sheet" style={{ padding: 16, display: 'grid', gap: 20, background: '#fff', maxWidth: 'none', width: 'auto', margin: 0 }}>
-    {Object.entries(CASES).filter(([k]) => !only || only.split(',').includes(k)).map(([k, c]) => {
-      const open = c.steps.filter((s) => !s.doneAt)
-      return (
-        <div key={k} id={k}>
-          <PlanPanoChart dentition={c.dentition} teeth={c.teeth} planned={new Set(open.map((s) => s.tooth))} texts={TEXTS} work={c.steps.length ? toothWork(c.steps) : undefined}
-            stages={new Map(open.filter((s) => s.stage).reverse().map((s) => [s.tooth, s.stage!]))} />
-        </div>
-      )
-    })}
+  <main className="print-sheet by-kind" style={{ padding: 16, display: 'grid', gap: 20, background: '#fff', maxWidth: 'none', width: 'auto', margin: 0 }}>
+    {Object.entries(CASES).filter(([k]) => !only || only.split(',').includes(k)).map(([k, c]) => (
+      <div key={k} id={k}><PlanPanoChart dentition={c.dentition} teeth={c.teeth} work={toothWork(c.steps)} t={translator('ru')} /></div>
+    ))}
   </main>,
 )

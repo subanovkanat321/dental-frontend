@@ -1,12 +1,9 @@
 /* Формула плана для пациента: светлый фон, настоящие зубы одним рядом. Без костей и пазух — читалось как череп */
 .plan-pano .pano-canvas {
-  position: relative; width: 100%; container-type: inline-size; border-radius: 2.4cqw; overflow: hidden;
-  background: #f6faf9; box-shadow: inset 0 0 0 1px #dbe7e5;
+  position: relative; width: 100%; container-type: inline-size; overflow: hidden;
 }
 .plan-pano .pano-row { position: absolute; inset: 0; pointer-events: none; }
 .plan-pano .pano-tooth { position: absolute; display: block; }
-/* Контур зуба плана — поверх соседей */
-.plan-pano .planned .pano-tooth { z-index: 1; }
 /* Зубы стоят вплотную: своя тень и толщина линий «в точках экрана» здесь не нужны — рисунок одинаков на листе и на телефоне */
 .plan-pano .pano-tooth .tooth-glyph { display: block; width: 100%; max-width: none; filter: none; }
 .plan-pano .pano-tooth .tooth-glyph * { vector-effect: none; }
@@ -14,13 +11,7 @@
   position: absolute; z-index: 2; transform: translate(-50%, -50%); font-size: var(--pano-num); font-weight: 600; line-height: 1; color: #4a5f5e;
   white-space: nowrap; font-variant-numeric: tabular-nums;
 }
-.plan-pano .planned .pano-num { padding: .5cqw .42cqw; border-radius: 1.2cqw; background: #0f8577; color: #fff; font-weight: 700; }
-.plan-pano .pano-stage {
-  position: absolute; z-index: 2; transform: translate(-50%, -50%); width: 2.3cqw; height: 2.3cqw; border-radius: 50%; display: grid; place-items: center;
-  background: #f3b73c; color: #3d2900; font-size: 1.6cqw; font-weight: 700; font-style: normal; line-height: 1;
-}
-/* Тот же кружок в легенде */
-.plan-pano .pano-stage.key { position: static; transform: none; display: inline-grid; width: 14px; height: 14px; font-size: 10px; }
-.plan-pano .tooth-legend-item .tooth-glyph.crop.mini { width: 20px; }
+/* Номер зуба плана — плашкой цвета работы (фон — в PlanPanoChart) */
+.plan-pano .planned .pano-num { padding: .5cqw .42cqw; border-radius: 1.2cqw; color: #fff; font-weight: 700; }
 .plan-pano { break-inside: avoid; }
 .plan-pano .pano-canvas, .plan-pano svg { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
