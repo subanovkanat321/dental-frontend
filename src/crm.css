@@ -408,8 +408,9 @@ span.visit-note { display: block; font-size: .88rem; color: var(--hint); }
 .plan-add input, .upload input:not([type=file]) { font: inherit; padding: 7px 10px; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--card); color: var(--text); min-width: 0; }
 .notes { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
 .notes p { margin: 2px 0 0; white-space: pre-wrap; }
-.files { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
-.files li { display: grid; gap: 2px; font-size: .85rem; }
+.files { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(46%, 210px), 1fr)); gap: 12px; }
+.files li { position: relative; display: grid; align-content: start; gap: 2px; font-size: .85rem; }
+.files li:only-child { grid-column: 1 / -1; width: min(100%, 280px); }
 .file { padding: 0; border: 0; border-radius: 10px; overflow: hidden; aspect-ratio: 4 / 3; background: var(--accent-soft); cursor: zoom-in; display: grid; place-items: center; }
 .file.file-pdf { cursor: pointer; background: var(--bad-bg); }
 .file-pdf-icon { padding: 6px 10px; border-radius: var(--r-sm); background: var(--card); color: var(--bad-ink); font-weight: 700; letter-spacing: .04em; box-shadow: var(--shadow); }
@@ -417,7 +418,9 @@ span.visit-note { display: block; font-size: .88rem; color: var(--hint); }
 /* Подпись снимка и «⋯» (удалить) справа — подальше от «📤 Отправить пациенту» под ними (UX-проход 2026-12-11) */
 .file-head { display: flex; align-items: center; justify-content: space-between; gap: 4px; min-width: 0; }
 .file-name { min-width: 0; overflow-wrap: anywhere; }
-.file-head .file-more { flex: none; min-width: 40px; margin-block: -12px; margin-right: -8px; padding: 0 8px; font-size: 1.1rem; line-height: 1; } /* палец — 44px, строка — как текст */
+/* «⋯» — в углу самой картинки: в строке подписи кнопка под палец закрывала дату и врача */
+.file-head > .action-menu-wrap { position: absolute; top: 6px; right: 6px; }
+.file-head .file-more { min-width: 40px; padding: 0 8px; font-size: 1.1rem; line-height: 1; }
 .thumb-wait { font-size: 2rem; opacity: .4; }
 /* «📤 Отправить пациенту» у снимка (V270): ссылки под подписью, окно — выбор, текст для WhatsApp или крупный QR */
 .file-send { display: flex; flex-wrap: wrap; gap: 2px 10px; align-items: baseline; }
@@ -439,7 +442,10 @@ span.visit-note { display: block; font-size: .88rem; color: var(--hint); }
 .files-pick-item.on .files-pick-check { background: var(--accent); }
 .danger-link { color: var(--destructive); justify-self: start; font-size: .85rem; }
 .upload { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.upload .segments { min-width: 260px; }
+.upload .segments { flex: 1 1 100%; min-width: 0; max-width: 480px; }
+@media (min-width: 360px) { html .upload .segments.segments > button { flex: 1 1 auto; white-space: nowrap; } }
+@media (max-width: 479px) { .upload .segments button { font-size: .85rem; } }
+.upload > input:not([type=file]) { flex: 1 1 220px; }
 /* «Снимки и фото»: телефон — «Камера», «Галерея», «Файл» в одну строку ровными кнопками; компьютер — одна кнопка */
 .upload-pick { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 /* Телефон (layout/PhotoPick, 2026-12-09): «📷 Снять» по размеру, «🖼 Из галереи / файлов» — остаток строки */

@@ -187,7 +187,7 @@ function ChannelChat({ channel, drafts, channels, onDiscuss, onBack, pinnedOpen 
           <div className="community-empty">
             <span className="community-empty-emoji" aria-hidden="true">{channel.emoji}</span>
             <p><strong>Здесь пока тихо</strong></p>
-            <p className="hint">Напишите первым — коллеги из других клиник увидят.</p>
+            <p className="hint">{readOnly ? 'Новости и обновления появятся здесь.' : 'Напишите первым — коллеги из других клиник увидят.'}</p>
             {!readOnly && !me?.banned && (
               <div className="community-starters" aria-label="Начать с">
                 {(STARTERS[channel.slug] ?? STARTERS.general!).map((x) => (
