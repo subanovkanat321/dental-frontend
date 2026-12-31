@@ -26177,6 +26177,17 @@
       "post" : {
         "tags" : [ "assist-controller" ],
         "operationId" : "voice_1",
+        "parameters" : [ {
+          "name" : "topic",
+          "in" : "query",
+          "description" : "О чём говорят: VISIT — врач на приёме называет зубы, работы и лекарства",
+          "required" : false,
+          "schema" : {
+            "type" : "string",
+            "default" : "TALK",
+            "enum" : [ "TALK", "VISIT" ]
+          }
+        } ],
         "requestBody" : {
           "content" : {
             "application/json" : {
@@ -26707,6 +26718,117 @@
                   "items" : {
                     "$ref" : "#/components/schemas/VisitToothView"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/appointments/{id}/talk" : {
+      "post" : {
+        "tags" : [ "visit-talk-controller" ],
+        "operationId" : "say_6",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VisitTalkControllerTalkSay"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VisitTalkControllerTalk"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/appointments/{id}/talk/save" : {
+      "post" : {
+        "tags" : [ "visit-talk-controller" ],
+        "operationId" : "save_12",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VisitTalkControllerTalkSave"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VisitTalkControllerTalkSaved"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/appointments/{id}/talk/press" : {
+      "post" : {
+        "tags" : [ "visit-talk-controller" ],
+        "operationId" : "press_1",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/VisitTalkControllerTalkPress"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/VisitTalkControllerTalk"
                 }
               }
             }
@@ -60215,6 +60337,11 @@
             },
             "maxItems" : 5,
             "minItems" : 0
+          },
+          "appointmentId" : {
+            "type" : "integer",
+            "format" : "int64",
+            "description" : "Спрашивают из карточки приёма: «он», «ему» — пациент этого приёма"
           }
         },
         "required" : [ "text" ]
@@ -60594,6 +60721,308 @@
           "endo" : {
             "type" : "string",
             "enum" : [ "NONE", "PULP_REMOVED", "CANALS_FILLED" ]
+          }
+        }
+      },
+      "VisitTalkControllerTalkSay" : {
+        "properties" : {
+          "state" : {
+            "type" : "string"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "variants" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        }
+      },
+      "VisitTalkControllerTalk" : {
+        "properties" : {
+          "state" : {
+            "type" : "string"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "question" : {
+            "type" : "string"
+          },
+          "voice" : {
+            "type" : "string"
+          },
+          "about" : {
+            "type" : "string",
+            "enum" : [ "TOOTH", "WHAT", "SERVICE", "SAVE" ]
+          },
+          "options" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VisitTalkControllerTalkOption"
+            }
+          },
+          "signal" : {
+            "type" : "string",
+            "enum" : [ "NONE", "SAVE", "SAVE_AND_END", "CANCEL", "END", "PASS", "FINISH" ]
+          },
+          "teeth" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VisitTalkControllerTalkTooth"
+            }
+          },
+          "services" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VisitTalkControllerTalkService"
+            }
+          },
+          "prescriptions" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VisitTalkControllerTalkRx"
+            }
+          },
+          "plan" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VisitTalkControllerTalkPlan"
+            }
+          },
+          "next" : {
+            "$ref" : "#/components/schemas/VisitTalkControllerTalkNext"
+          },
+          "note" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VisitTalkControllerTalkNoteLine"
+            }
+          },
+          "missing" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "warnings" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          }
+        },
+        "required" : [ "missing", "note", "options", "plan", "prescriptions", "services", "signal", "state", "teeth", "text", "voice", "warnings" ]
+      },
+      "VisitTalkControllerTalkChoice" : {
+        "properties" : {
+          "id" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "priceSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "id", "name" ]
+      },
+      "VisitTalkControllerTalkNext" : {
+        "properties" : {
+          "key" : {
+            "type" : "string"
+          },
+          "inDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "day" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "why" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "day", "inDays", "key" ]
+      },
+      "VisitTalkControllerTalkNoteLine" : {
+        "properties" : {
+          "title" : {
+            "type" : "string"
+          },
+          "text" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "text", "title" ]
+      },
+      "VisitTalkControllerTalkOption" : {
+        "properties" : {
+          "label" : {
+            "type" : "string"
+          },
+          "value" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "label", "value" ]
+      },
+      "VisitTalkControllerTalkPlan" : {
+        "properties" : {
+          "key" : {
+            "type" : "string"
+          },
+          "tooth" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "title" : {
+            "type" : "string"
+          },
+          "priceSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "key", "title" ]
+      },
+      "VisitTalkControllerTalkRx" : {
+        "properties" : {
+          "key" : {
+            "type" : "string"
+          },
+          "drug" : {
+            "type" : "string"
+          },
+          "dose" : {
+            "type" : "string"
+          },
+          "how" : {
+            "type" : "string"
+          },
+          "days" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "warning" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "drug", "key" ]
+      },
+      "VisitTalkControllerTalkService" : {
+        "properties" : {
+          "key" : {
+            "type" : "string"
+          },
+          "serviceId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "teeth" : {
+            "type" : "array",
+            "items" : {
+              "type" : "integer",
+              "format" : "int32"
+            }
+          },
+          "qty" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "priceSom" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "had" : {
+            "type" : "boolean"
+          },
+          "options" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/VisitTalkControllerTalkChoice"
+            }
+          }
+        },
+        "required" : [ "had", "key", "name", "options", "qty", "teeth" ]
+      },
+      "VisitTalkControllerTalkTooth" : {
+        "properties" : {
+          "key" : {
+            "type" : "string"
+          },
+          "tooth" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "state" : {
+            "type" : "string",
+            "enum" : [ "HEALTHY", "CARIES", "TREATING", "FILLING", "CROWN", "IMPLANT", "MISSING" ]
+          },
+          "surfaces" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string",
+              "enum" : [ "M", "O", "D", "B", "L" ]
+            }
+          },
+          "endo" : {
+            "type" : "string",
+            "enum" : [ "NONE", "PULP_REMOVED", "CANALS_FILLED" ]
+          },
+          "note" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "key", "state", "surfaces", "tooth" ]
+      },
+      "VisitTalkControllerTalkSave" : {
+        "properties" : {
+          "state" : {
+            "type" : "string"
+          }
+        }
+      },
+      "VisitTalkControllerTalkSaved" : {
+        "properties" : {
+          "state" : {
+            "type" : "string"
+          },
+          "notices" : {
+            "type" : "array",
+            "items" : {
+              "type" : "string"
+            }
+          },
+          "next" : {
+            "$ref" : "#/components/schemas/VisitTalkControllerTalkNext"
+          }
+        },
+        "required" : [ "notices", "state" ]
+      },
+      "VisitTalkControllerTalkPress" : {
+        "properties" : {
+          "state" : {
+            "type" : "string"
+          },
+          "op" : {
+            "type" : "string",
+            "enum" : [ "DROP", "PICK", "ANSWER", "CLEAR" ]
+          },
+          "key" : {
+            "type" : "string"
+          },
+          "value" : {
+            "type" : "string"
           }
         }
       },

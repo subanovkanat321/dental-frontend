@@ -1,5 +1,5 @@
 import type { Recognition, RecognitionResult } from '../lib/speech'
-import { alternatives, CONTINUE_WAIT_MS, HEARD_VARIANTS, MAX_CONTINUES, phraseVariants, unfinished } from './heard'
+import { alternatives, CONTINUE_WAIT_MS, HEARD_VARIANTS, MAX_CONTINUES, phraseVariants, unfinished, unfinishedVisit } from './heard'
 import { listen, MAX_LISTEN_MS } from './listener'
 import { stripWakeWord } from './speechText'
 
@@ -43,6 +43,25 @@ test.each([
   ['   ', false],
 ])('оборвана ли фраза «%s» — %s', (text, expected) => {
   expect(unfinished(text)).toBe(expected)
+})
+
+// Приём: врач называет зуб, думает и продолжает — «Что с 36?» посреди фразы перебивало бы его
+test.each([
+  ['36', true],
+  ['зуб 36', true],
+  ['тридцать шестой зуб, 36-й', false],
+  ['36 и 37', true],
+  ['36 анестезия плюс', true],
+  ['сделал пломбу и ещё', true],
+  ['36 анестезия, пломба', false],
+  ['36 удалил', false],
+  ['осмотр', false],
+  ['записать', false],
+  ['да', false],
+  ['99', false],
+  ['', false],
+])('приём, «%s» — ещё говорит: %s', (text, expected) => {
+  expect(unfinishedVisit(text)).toBe(expected)
 })
 
 test('обращение по имени — во всех вариантах, как его пишет распознавание; фамилии и похожие слова не трогаем', () => {

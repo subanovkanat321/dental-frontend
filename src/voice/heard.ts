@@ -51,6 +51,24 @@ export function unfinished(text: string): boolean {
   return words.every((w) => STARTERS.has(w) || FILLER.test(w))
 }
 
+// Врач говорит дальше: «пломба плюс…», «ещё…»
+const VISIT_LINKS = new Set(['плюс', 'также', 'еще'])
+const TOOTH = /^[1-8][1-8]$/
+// «36-й», «зуб 36», «36 и 37» — слова вокруг номера, сами по себе ничего не значат
+const AROUND_TOOTH = /^(?:зуб\p{L}{0,3}|номер|и|й|я|м|го|ом|ой)$/u
+
+/**
+ * То же на приёме (карточка приёма): «36…» — только номер зуба, работа ещё впереди; «анестезия плюс…». Переспрашивать
+ * «Что с 36?» посреди фразы врача — перебивать его.
+ */
+export function unfinishedVisit(text: string): boolean {
+  if (unfinished(text)) return true
+  const words = stripWakeWord(text.trim()).toLowerCase().replace(/ё/g, 'е').split(/[^\p{L}\p{N}]+/u).filter(Boolean)
+  if (words.length === 0) return false
+  if (VISIT_LINKS.has(words[words.length - 1]!)) return true
+  return words.some((w) => TOOTH.test(w)) && words.every((w) => TOOTH.test(w) || AROUND_TOOTH.test(w))
+}
+
 /** Варианты одной части фразы от браузера: без пустых и повторов, главный — первым. */
 export function alternatives(result: RecognitionResult): string[] {
   const out: string[] = []

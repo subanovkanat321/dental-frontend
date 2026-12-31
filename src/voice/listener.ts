@@ -1,7 +1,7 @@
 import { ApiError, upload, type Schemas } from '../api/client'
 import { speechRecognition, type Recognition } from '../lib/speech'
-import { canRecord, recordingFileName, recordingMimeType, SPEECH_AUDIO, watchSpeechEnd } from '../lib/voiceRecording'
-import { alternatives, CONTINUE_WAIT_MS, HEARD_VARIANTS, MAX_CONTINUES, phraseVariants, unfinished } from './heard'
+import { canRecord, END_SILENCE_MS, recordingFileName, recordingMimeType, SPEECH_AUDIO, VISIT_SILENCE_MS, watchSpeechEnd } from '../lib/voiceRecording'
+import { alternatives, CONTINUE_WAIT_MS, HEARD_VARIANTS, MAX_CONTINUES, phraseVariants, unfinished as cutOff } from './heard'
 
 /**
  * Одна реплика человека для «Альтрона»: слушаем, пока говорит, замолчал — возвращаем текст. Распознаёт сервер
@@ -32,6 +32,10 @@ export type ListenOptions = {
   onInterim?: (text: string) => void
   /** Громкость 0…1 (только запись для сервера) — кружок «дышит» голосом */
   onLevel?: (level: number) => void
+  /** О чём говорят: на приёме сервер ждёт слова врача (зубы, работы, лекарства), а пауза посреди фразы может быть длиннее */
+  topic?: 'VISIT'
+  /** Фраза оборвана — дослушать (только распознавание браузера) */
+  unfinished?: (text: string) => boolean
 }
 
 /** Может ли это устройство слушать: запись для сервера или распознавание браузера. */
@@ -54,11 +58,13 @@ export function listen(options: ListenOptions): Listening {
 }
 
 /** Запись с микрофона → сервер. Тишина после речи останавливает запись сама (lib/voiceRecording). */
-function record({ onLevel }: ListenOptions): Listening {
+function record({ onLevel, topic }: ListenOptions): Listening {
   let recorder: MediaRecorder | null = null
   let unwatch: (() => void) | null = null
   let cancelled = false
   let stopRequested = false
+  // Полная тишина: распознавать нечего, а на тишине распознавание ещё и выдумывает слова
+  let silence = false
   let timer: number | undefined
   const stop = () => {
     stopRequested = true
@@ -83,7 +89,10 @@ function record({ onLevel }: ListenOptions): Listening {
     r.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data) }
     const stopped = new Promise<void>((resolve) => { r.onstop = () => resolve() })
     r.start()
-    unwatch = watchSpeechEnd(stream, stop, onLevel)
+    unwatch = watchSpeechEnd(stream, (why) => {
+      silence = why === 'silence'
+      stop()
+    }, onLevel, topic ? VISIT_SILENCE_MS : END_SILENCE_MS)
     timer = window.setTimeout(stop, MAX_LISTEN_MS)
     // «Стоп» успели нажать, пока браузер спрашивал доступ к микрофону
     if (stopRequested) stop()
@@ -92,13 +101,13 @@ function record({ onLevel }: ListenOptions): Listening {
     unwatch()
     release()
     onLevel?.(0)
-    if (cancelled) return { error: 'silent' }
+    if (cancelled || silence) return { error: 'silent' }
     const blob = new Blob(chunks, { type: (r.mimeType || type || 'audio/webm').split(';')[0] })
     if (blob.size === 0) return { error: 'silent' }
     try {
       const form = new FormData()
       form.append('file', blob, recordingFileName(blob.type))
-      const heard = await upload<Schemas['AssistControllerHeard']>('/api/assist/voice', form)
+      const heard = await upload<Schemas['AssistControllerHeard']>(`/api/assist/voice${topic ? `?topic=${topic}` : ''}`, form)
       return heard.text.trim() ? { text: heard.text.trim() } : { error: 'silent' }
     } catch (e) {
       // 422 — не расслышали (тишина, шум): это не сбой
@@ -120,7 +129,7 @@ function record({ onLevel }: ListenOptions): Listening {
  * если фраза при этом явно оборвана («запиши Асанова на…»), слушаем дальше и склеиваем (voice/heard.ts). У каждой части
  * берём не один вариант, а несколько — выбирает сервер.
  */
-function recognize({ onInterim }: ListenOptions): Listening {
+function recognize({ onInterim, unfinished = cutOff }: ListenOptions): Listening {
   const Speech = speechRecognition()
   if (!Speech) return { result: Promise.resolve({ error: 'failed' }), stop() {}, cancel() {} }
   let listener: Recognition | null = null

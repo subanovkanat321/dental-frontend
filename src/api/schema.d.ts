@@ -10260,6 +10260,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/appointments/{id}/talk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["say_6"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/appointments/{id}/talk/save": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["save_12"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/appointments/{id}/talk/press": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["press_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/appointments/{id}/supplies": {
         parameters: {
             query?: never;
@@ -25262,6 +25310,11 @@ export interface components {
             fresh?: boolean;
             /** @description Голос: другие варианты той же фразы от распознавания речи — сервер выберет понятный (имена клиники) */
             variants?: string[];
+            /**
+             * Format: int64
+             * @description Спрашивают из карточки приёма: «он», «ему» — пациент этого приёма
+             */
+            appointmentId?: number;
         };
         AppointmentRequestsCreate: {
             /** Format: int64 */
@@ -25399,6 +25452,109 @@ export interface components {
             surfaces?: string[];
             /** @enum {string} */
             endo?: "NONE" | "PULP_REMOVED" | "CANALS_FILLED";
+        };
+        VisitTalkControllerTalkSay: {
+            state?: string;
+            text?: string;
+            variants?: string[];
+        };
+        VisitTalkControllerTalk: {
+            state: string;
+            text: string;
+            question?: string;
+            voice: string;
+            /** @enum {string} */
+            about?: "TOOTH" | "WHAT" | "SERVICE" | "SAVE";
+            options: components["schemas"]["VisitTalkControllerTalkOption"][];
+            /** @enum {string} */
+            signal: "NONE" | "SAVE" | "SAVE_AND_END" | "CANCEL" | "END" | "PASS" | "FINISH";
+            teeth: components["schemas"]["VisitTalkControllerTalkTooth"][];
+            services: components["schemas"]["VisitTalkControllerTalkService"][];
+            prescriptions: components["schemas"]["VisitTalkControllerTalkRx"][];
+            plan: components["schemas"]["VisitTalkControllerTalkPlan"][];
+            next?: components["schemas"]["VisitTalkControllerTalkNext"];
+            note: components["schemas"]["VisitTalkControllerTalkNoteLine"][];
+            missing: string[];
+            warnings: string[];
+        };
+        VisitTalkControllerTalkChoice: {
+            /** Format: int64 */
+            id: number;
+            name: string;
+            /** Format: int32 */
+            priceSom?: number;
+        };
+        VisitTalkControllerTalkNext: {
+            key: string;
+            /** Format: int32 */
+            inDays: number;
+            /** Format: date */
+            day: string;
+            why?: string;
+        };
+        VisitTalkControllerTalkNoteLine: {
+            title: string;
+            text: string;
+        };
+        VisitTalkControllerTalkOption: {
+            label: string;
+            value: string;
+        };
+        VisitTalkControllerTalkPlan: {
+            key: string;
+            /** Format: int32 */
+            tooth?: number;
+            title: string;
+            /** Format: int32 */
+            priceSom?: number;
+        };
+        VisitTalkControllerTalkRx: {
+            key: string;
+            drug: string;
+            dose?: string;
+            how?: string;
+            /** Format: int32 */
+            days?: number;
+            warning?: string;
+        };
+        VisitTalkControllerTalkService: {
+            key: string;
+            /** Format: int64 */
+            serviceId?: number;
+            name: string;
+            teeth: number[];
+            /** Format: int32 */
+            qty: number;
+            /** Format: int32 */
+            priceSom?: number;
+            had: boolean;
+            options: components["schemas"]["VisitTalkControllerTalkChoice"][];
+        };
+        VisitTalkControllerTalkTooth: {
+            key: string;
+            /** Format: int32 */
+            tooth: number;
+            /** @enum {string} */
+            state: "HEALTHY" | "CARIES" | "TREATING" | "FILLING" | "CROWN" | "IMPLANT" | "MISSING";
+            surfaces: ("M" | "O" | "D" | "B" | "L")[];
+            /** @enum {string} */
+            endo?: "NONE" | "PULP_REMOVED" | "CANALS_FILLED";
+            note?: string;
+        };
+        VisitTalkControllerTalkSave: {
+            state?: string;
+        };
+        VisitTalkControllerTalkSaved: {
+            state: string;
+            notices: string[];
+            next?: components["schemas"]["VisitTalkControllerTalkNext"];
+        };
+        VisitTalkControllerTalkPress: {
+            state?: string;
+            /** @enum {string} */
+            op?: "DROP" | "PICK" | "ANSWER" | "CLEAR";
+            key?: string;
+            value?: string;
         };
         ServiceSuppliesShort: {
             /** Format: int64 */
@@ -52101,7 +52257,10 @@ export interface operations {
     };
     voice_1: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description О чём говорят: VISIT — врач на приёме называет зубы, работы и лекарства */
+                topic?: "TALK" | "VISIT";
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -52492,6 +52651,84 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VisitToothView"][];
+                };
+            };
+        };
+    };
+    say_6: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisitTalkControllerTalkSay"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisitTalkControllerTalk"];
+                };
+            };
+        };
+    };
+    save_12: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisitTalkControllerTalkSave"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisitTalkControllerTalkSaved"];
+                };
+            };
+        };
+    };
+    press_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisitTalkControllerTalkPress"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisitTalkControllerTalk"];
                 };
             };
         };
