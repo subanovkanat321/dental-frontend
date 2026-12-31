@@ -5,11 +5,11 @@ import { LineIcon, type LineIconName } from '../layout/LineIcon'
 import { cityName } from '../lib/clinicSearch'
 import { CONCERN_EXAMPLES, matchConcern, type ConcernMatch } from '../lib/concern'
 import { useNearMe } from '../lib/nearMe'
-import { useMedia } from '../lib/useMedia'
 import { catalogLink, cityIn, PICK_TEXTS, pickRelaxed, presetAvailable, PRESETS, TOPIC_LABELS, topicLabel as label, type FreeSlot, type PresetKey, type Reason, type Relaxed } from '../lib/pick'
 import { plural } from '../lib/plural'
 import { todayIn } from '../lib/time'
 import { Cheapest } from './Cheapest'
+import { FitLine } from './FitLine'
 import type { PriceTopic } from './Prices'
 import { getJson, loadFreeToday, type DirectoryClinic } from './web'
 import './picker.css'
@@ -19,11 +19,8 @@ type Lang = 'ru' | 'ky' | 'en'
 /** Сколько чипов услуг видно сразу; остальные — «Ещё». */
 const TOPICS_SHOWN = 6
 
-/** Строки кнопок на главной: у кого болит — первым «Свободно сегодня». Сколько кнопок видно на компьютере сразу. */
+/** Строка кнопок на главной: у кого болит — первым «Свободно сегодня». */
 const BAR_PRESETS: readonly PresetKey[] = ['today', 'near', 'rating', 'cheap', 'evening', 'weekend', 'installments', 'kids', 'ky', 'en']
-const BAR_PRESETS_SHOWN = 4
-const BAR_TOPICS = 4
-const BAR_TOPICS_WIDE = 5
 
 /** Сколько клиник в подборке сразу и после «Показать ещё». */
 const ROWS_SHOWN = 4
@@ -36,7 +33,7 @@ const TEXTS = {
     city: 'Город', allCities: 'Все города',
     concern: 'Опишите, что беспокоит', concernPh: 'Например: болит зуб ночью', concernGo: 'Подобрать',
     looks: 'Похоже, вам нужно:', notDiagnosis: 'Это не диагноз — точно скажет врач на осмотре.',
-    urgent: 'Если болит сильно — посмотрите, где свободно сегодня.', showToday: 'Свободно сегодня',
+    urgent: 'Если болит сильно — посмотрите, где свободно сегодня.', urgentBrief: 'Болит сильно?', showToday: 'Свободно сегодня',
     unknown: 'Не поняли — выберите услугу ниже или начните с консультации.', askAi: 'Спросить ИИ',
     aiAsking: 'Думаем…', aiNote: 'Текст не сохраняем.', aiFailed: 'ИИ сейчас не ответил — выберите услугу ниже.',
     service: 'Услуга', anyService: 'Любая', moreTopics: 'Ещё услуги', lessTopics: 'Свернуть',
@@ -64,7 +61,7 @@ const TEXTS = {
     city: 'Шаар', allCities: 'Бардык шаарлар',
     concern: 'Эмне тынчсыздандырат — жазыңыз', concernPh: 'Мисалы: түнү тиш ооруйт', concernGo: 'Тандоо',
     looks: 'Сизге керек болушу мүмкүн:', notDiagnosis: 'Бул диагноз эмес — так врач кароодо айтат.',
-    urgent: 'Катуу ооруса — бүгүн кайда бош экенин караңыз.', showToday: 'Бүгүн бош',
+    urgent: 'Катуу ооруса — бүгүн кайда бош экенин караңыз.', urgentBrief: 'Катуу ооруп жатабы?', showToday: 'Бүгүн бош',
     unknown: 'Түшүнгөн жокпуз — төмөндөн кызматты тандаңыз же консультациядан баштаңыз.', askAi: 'ИИден суроо',
     aiAsking: 'Ойлонуп жатабыз…', aiNote: 'Текстти сактабайбыз.', aiFailed: 'ИИ азыр жооп берген жок — төмөндөн кызматты тандаңыз.',
     service: 'Кызмат', anyService: 'Баары', moreTopics: 'Дагы кызматтар', lessTopics: 'Жыйноо',
@@ -92,7 +89,7 @@ const TEXTS = {
     city: 'City', allCities: 'All cities',
     concern: 'Describe what bothers you', concernPh: 'For example: toothache at night', concernGo: 'Find',
     looks: 'Looks like you need:', notDiagnosis: 'This is not a diagnosis — the dentist will tell you for sure at the check-up.',
-    urgent: 'If it hurts a lot, see where there’s a free time today.', showToday: 'Free today',
+    urgent: 'If it hurts a lot, see where there’s a free time today.', urgentBrief: 'Hurts a lot?', showToday: 'Free today',
     unknown: 'We didn’t get that — choose a service below or start with a consultation.', askAi: 'Ask AI',
     aiAsking: 'Thinking…', aiNote: 'We don’t save the text.', aiFailed: 'AI didn’t answer just now — choose a service below.',
     service: 'Service', anyService: 'Any', moreTopics: 'More services', lessTopics: 'Show less',
@@ -163,9 +160,6 @@ export function ClinicPicker({ clinics, topics, lang, city, cities, onCity, host
   const [preset, setPreset] = useState<PresetKey | null>(null)
   const [chosenTopic, setTopic] = useState<string | null>(null)
   const [allTopics, setAllTopics] = useState(false)
-  const [allPresets, setAllPresets] = useState(false)
-  const wide = useMedia('(min-width: 1000px)')
-  const roomy = useMedia('(min-width: 1440px)')
   const [text, setText] = useState('')
   const [match, setMatch] = useState<ConcernMatch | null | 'none' | undefined>(undefined)
   const [ai, setAi] = useState(false)
@@ -362,7 +356,7 @@ export function ClinicPicker({ clinics, topics, lang, city, cities, onCity, host
     return (
       <button key={k} type="button" aria-pressed={on} aria-busy={k === 'near' && near.state.status === 'asking'} onClick={press}>
         <LineIcon name={PRESET_ICON[k]} size={18} />{k === 'near' && near.state.status === 'asking' ? t.nearAsking : p.presets[k]}
-        {bar && k === 'today' && free.size > 0 && <span className="count num">{free.size}</span>}
+        {bar && k === 'today' && free.size > 0 && <>{' '}<span className="count num">{free.size}</span></>}
       </button>
     )
   }
@@ -379,11 +373,12 @@ export function ClinicPicker({ clinics, topics, lang, city, cities, onCity, host
   )
   const looks = matched && (
     <div className="finder-answer" role="status">
-      <p><span>{t.looks}</span> <strong>{label(matched.topic, lang)}</strong>{matched.kids && matched.topic !== 'detskiy-stomatolog' ? ` · ${p.presets.kids.toLowerCase()}` : ''}</p>
+      <p><span>{t.looks}</span> <strong>{label(matched.topic, lang)}</strong>{matched.kids && matched.topic !== 'detskiy-stomatolog' ? ` · ${p.presets.kids.toLowerCase()}` : ''}
+        {bar && <> <span className="finder-fine">{t.notDiagnosis}</span></>}</p>
       {matched.urgent && available.includes('today') && preset !== 'today' && (
-        <p>{t.urgent} <button type="button" className="finder-link" onClick={() => choose('today')}>{t.showToday} →</button></p>
+        <p>{bar ? t.urgentBrief : t.urgent} <button type="button" className="finder-link" onClick={() => choose('today')}>{t.showToday} →</button></p>
       )}
-      <p className="finder-fine">{t.notDiagnosis}</p>
+      {!bar && <p className="finder-fine">{t.notDiagnosis}</p>}
     </div>
   )
   const cheapest = current && spread && (
@@ -394,33 +389,16 @@ export function ClinicPicker({ clinics, topics, lang, city, cities, onCity, host
   )
 
   if (bar) {
-    // Телефон — каждый ряд в одну строку с прокруткой, поэтому кнопки все; компьютер — сначала главные, остальные по «Ещё»
-    const first = roomy ? BAR_TOPICS_WIDE : BAR_TOPICS
-    const topicRow = wide && !allTopics ? topicButtons.slice(0, first) : topicButtons
-    if (topic && wide && !allTopics) {
-      const at = visibleTopics.indexOf(topic)
-      if (at >= first) topicRow.splice(first - 1, 1, topicButtons[at]!)
-    }
     const presets = BAR_PRESETS.filter((k) => available.includes(k) || (k === 'near' && hasPoints))
-    const presetRow = wide && !allPresets ? presets.filter((k, i) => i < BAR_PRESETS_SHOWN || k === preset) : presets
-    const more = (open: boolean, left: number, name: string, toggle: () => void) => left > 0 && wide && (
-      <button type="button" className="finder-more" aria-expanded={open} aria-label={`${name}: ${open ? t.lessTopics : t.barMore}`} onClick={toggle}>
-        {open ? t.lessTopics : `${t.barMore} · ${left}`}
-      </button>
-    )
     return (
       <div className="finder is-bar">
         {topicChips.length > 0 && (
-          <div className="finder-line finder-chips" role="group" aria-label={t.service}>
-            {topicRow}
-            {more(allTopics, topicChips.length - (allTopics ? 0 : topicRow.length), t.service, () => setAllTopics(!allTopics))}
-          </div>
+          <FitLine name={t.service} className="finder-chips" more={t.barMore} less={t.lessTopics} chosen={topic ? visibleTopics.indexOf(topic) : -1}
+            buttons={visibleTopics.map((slug, i) => ({ label: label(slug, lang), button: topicButtons[i] }))} />
         )}
         {presets.length > 0 && (
-          <div className="finder-line finder-presets" role="group" aria-label={t.presets}>
-            {presetRow.map(presetButton)}
-            {more(allPresets, presets.length - (allPresets ? 0 : presetRow.length), t.presets, () => setAllPresets(!allPresets))}
-          </div>
+          <FitLine name={t.presets} className="finder-presets" more={t.barMore} less={t.lessTopics} chosen={preset ? presets.indexOf(preset) : -1}
+            buttons={presets.map((k) => ({ label: `${p.presets[k]}${k === 'today' ? free.size : ''}${k === 'near' ? near.state.status : ''}`, button: presetButton(k) }))} />
         )}
         {near.state.status === 'on' && <p className="finder-fine" role="status">{t.nearHint}</p>}
         {near.state.status === 'denied' && <p className="finder-fine" role="status">{t.nearOff}</p>}

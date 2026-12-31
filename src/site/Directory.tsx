@@ -1,42 +1,40 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { ClinicFilters } from '../lib/ClinicFilters'
-import { SEARCH_FROM, useClinicFilter, withCity } from '../lib/clinicSearch'
+import { SEARCH_FROM, withCity } from '../lib/clinicSearch'
 import { languagesText, speaksMore } from '../lib/doctorLanguages'
-import { amenityFlags, CATALOG_FLAGS, catalogRows, doctorLanguages, hasFlag, kmText, LANG_LABELS, ONE_IS_ENOUGH, PRICE_CHIPS, useCatalogFlags, type CatalogEntry, type CatalogFlag } from '../lib/catalogFilter'
+import { CATALOG_FLAGS, hasFlag, kmText, LANG_LABELS, ONE_IS_ENOUGH, PRICE_CHIPS, useCatalogFlags, type CatalogFlag } from '../lib/catalogFilter'
 import { promoDetails, promoPageUrl } from '../lib/catalogPromo'
 import { LOGO } from '../lib/logo'
-import { useNearMe } from '../lib/nearMe'
 import { VERIFIED_TEXTS } from '../lib/verified'
 import { VerifiedBadge } from '../lib/VerifiedBadge'
-import { priceTopicFor, searchClinic } from '../lib/serviceSearch'
+import { priceTopicFor } from '../lib/serviceSearch'
+import { catalogEntry } from './catalogEntry'
 import { CityPlaces } from './CityPlaces'
 import { forDoctors, isShop, mapFromUrl, mapToUrl, tabFromUrl, tabToUrl, useCityPlaces, type PlacesTab } from './cityPlacesData'
-import { ClinicPicker, type PickState } from './ClinicPicker'
-import type { Reason } from '../lib/pick'
+import { ClinicPicker } from './ClinicPicker'
 import { FreeToday } from './FreeToday'
 import { OtherClinics } from './OtherClinics'
-import { otherRows, useOtherClinics } from './otherClinicsData'
 import { UI as LEGAL_UI } from './legal/labels'
 import { InAppHint } from './InAppHint'
 import { LangSwitch } from './LangSwitch'
 import { PageToc } from './PageToc'
 import { RatingBadge } from './Reviews'
+import { SideMap } from './SideMap'
 import { SignupPill, SiteHeader } from './SiteHeader'
 import { OFFER_I18N } from '../lib/brand'
 import { TelegramPerks } from './TelegramPerks'
 import { HelpFab } from './HelpFab'
+import { anyOnMap } from './map/spots'
 import { tidyRole } from './tidyRole'
 import type { PriceTopic } from './Prices'
+import { useCatalog } from './useCatalog'
 import { getJson, inAppBrowser, initials, loadClinics, tgLink, useSiteLang, type DirectoryClinic } from './web'
 import { LineIcon } from '../layout/LineIcon'
 import { Loading } from '../layout/Loading'
 // Заголовки подборки и карточек — 700 (picker.css); раньше шрифт приходил вместе с сайтом клиники
 import '@fontsource/golos-text/cyrillic-700.css'
 import '@fontsource/golos-text/latin-700.css'
-
-// Карта (Leaflet и файл городов) — своим куском, только когда её открыли
-const CatalogMap = lazy(() => import('./map/CatalogMap'))
 
 const TEXTS = {
   ru: {
@@ -96,15 +94,6 @@ const TEXTS = {
 
 const som = (n: number) => new Intl.NumberFormat('ru-RU').format(n)
 
-const base = (c: DirectoryClinic) => [c.name, c.address, c.city, ...c.doctors.map((d) => d.fullName)]
-
-/** Клиника каталога — для фильтров и порядка (lib/catalogFilter, общий с Mini App). */
-const entryOf = (c: DirectoryClinic): CatalogEntry => ({
-  base: base(c), services: c.services, openNow: c.openNow, weekends: c.weekends, kids: c.kids, kidsClinic: c.audience === 'KIDS', languages: doctorLanguages(c.doctors),
-  promo: Boolean(c.promos?.length), verified: c.verified, installments: c.installments, allOn: c.allOn, ...amenityFlags(c.amenities),
-  point: c.lat != null && c.lon != null ? { lat: c.lat, lon: c.lon } : null,
-})
-
 /**
  * Фильтры каталога в адресе (?q=удаление&max=3000&open=1&weekend=1&kids=1) — ссылкой можно поделиться. Только
  * фильтры: ни имени, ни телефона здесь нет и не будет.
@@ -140,7 +129,6 @@ export function Directory() {
   const city = useCityPlaces()
   const [tab, setTab] = useState(tabFromUrl)
   const [onMap, setOnMap] = useState(mapFromUrl)
-  const allOthers = useOtherClinics()
   const [initial] = useState(fromUrl)
   const { flags, toggle, max, setMax, reset } = useCatalogFlags(initial)
   // Страницы цен (/prices): ссылка под поиском по услуге и список внизу — для пациентов и поисковиков
@@ -157,37 +145,11 @@ export function Directory() {
   const list = Array.isArray(clinics) ? clinics : []
   // Поиск по услуге полезен и при двух клиниках; без прайсов — как раньше, с шести клиник
   const withServices = list.some((c) => c.services?.length)
-  const filter = useClinicFilter(list, base, {
-    searchFrom: withServices ? 2 : SEARCH_FROM, initialQuery: initial.q,
-    matches: (c, q) => searchClinic(base(c), c.services, q).match,
-  })
+  // Поиск, подборка, расстояние и «Другие стоматологии» — те же, что на главной (useCatalog)
+  const { filter, query, near, picked, setPick, found, others, everyOther, byService } = useCatalog(list, { searchFrom: withServices ? 2 : SEARCH_FROM, initialQuery: initial.q, flags, max })
   useEffect(() => {
     toUrl(filter.query, max, flags)
   }, [filter.query, max, flags])
-  const query = filter.showSearch ? filter.query : ''
-  // Нашлась услуга — фильтр цены и сортировка: с услугой первыми, дешевле выше, без цены — после
-  // «📍 Рядом со мной» (V285): где пациент — только в памяти страницы, расстояние и порядок считаем здесь
-  const near = useNearMe()
-  const { rows: catalog, byService } = catalogRows(filter.shown, entryOf, query, flags, max, near.point)
-  // «Подобрать клинику» не рисует своих карточек (2026-12-11, владелец: «почему клиники дублируются?»): выбрали кнопку, услугу
-  // или описали, что беспокоит, — этот же список в порядке подборки, у карточек «почему здесь». Поиск, чипы и «до N сом»
-  // сужают и его. В городе ничего — подборка из других городов (как она сама и пишет), поиск и чипы — к ним
-  const [pick, setPick] = useState<PickState | null>(null)
-  const picked = pick?.active ? pick : null
-  const found: { c: DirectoryClinic; hits: typeof catalog[number]['hits']; km: number | null; reasons?: Reason[]; book?: string }[] = (() => {
-    if (!picked) return catalog
-    const source = picked.otherCities
-      ? catalogRows(picked.rows.map((r) => r.c).filter((c) => !query.trim() || searchClinic(base(c), c.services, query).match), entryOf, query, flags, max, near.point).rows
-      : catalog
-    const byUrl = new Map(source.map((r) => [r.c.pageUrl, r]))
-    return picked.rows.flatMap(({ c, reasons, book }) => {
-      const row = byUrl.get(c.pageUrl)
-      // Оценку карточка и так показывает (RatingBadge) — в «почему здесь» она только главной причиной («Лучшая оценка»)
-      return row ? [{ c: row.c, hits: row.hits, km: row.km, reasons: reasons.filter((r) => r.main || !r.text.startsWith('★')), book }] : []
-    })
-  })()
-  // Клиники не из Tish — ниже своих. Включили фильтр, цену или подборку — про них мы этого не знаем и не показываем
-  const others = !picked && flags.size === 0 && !max ? otherRows(allOthers, query, filter.city, near.point) : []
   const listRef = useRef<HTMLElement>(null)
   const titleRef = useRef<HTMLHeadingElement>(null)
   /** «Посмотреть клиники (N)» и «Подобрать» — плавно к списку и фокус на «Наши клиники · N» (читалка прочтёт число). */
@@ -200,7 +162,7 @@ export function Directory() {
   // подобные — от двух клиник; «Кыргызча» (V282) и «Акции» (V283) — когда есть хоть у одной
   const labels: Partial<Record<CatalogFlag, string>> = { open: t.openNow, weekend: t.weekends, kids: t.kids, ky: t.kyrgyz, ...LANG_LABELS, promo: t.promos,
     verified: VERIFIED_TEXTS[lang].filter, installments: t.installments, anesthesia: t.anesthesia, ct: t.ct, kidsZone: t.kidsZone, kidsClinic: t.kidsClinics, allOn: t.allOn }
-  const entries = list.map(entryOf)
+  const entries = list.map(catalogEntry)
   const flagChips = CATALOG_FLAGS.filter((f) => labels[f])
     .filter((f) => flags.has(f) || ((ONE_IS_ENOUGH.has(f) || list.length > 1) && entries.some((e) => hasFlag(e, f))))
     .map((f) => [f, labels[f]!] as [CatalogFlag, string])
@@ -215,7 +177,7 @@ export function Directory() {
     filter.setCity('')
     reset()
     near.off()
-    pick?.reset()
+    picked?.reset()
   }
   const withPoints = entries.some((e) => e.point)
   const tabs: [PlacesTab, string][] = [['clinics', t.tabClinics]]
@@ -228,7 +190,7 @@ export function Directory() {
       {tabs.map(([key, label]) => <button key={key} type="button" aria-pressed={shownTab === key} onClick={() => { setTab(key); tabToUrl(key) }}>{label}</button>)}
     </div>
   )
-  const hasMap = withPoints || [...allOthers, ...city.labs, ...city.places.flatMap((p) => p.spots)].some((p) => p.lat != null)
+  const hasMap = anyOnMap(list, everyOther, city.labs, city.places)
   const mapOpen = onMap && hasMap
   const showMap = (on: boolean) => { setOnMap(on); mapToUrl(on) }
   return (
@@ -257,10 +219,9 @@ export function Directory() {
       </div>
       <InAppHint text={t.inAppTop} link="" />
       {mapOpen ? (
-        <Suspense fallback={<Loading className="site-message" text={t.loading} />}>
-          <CatalogMap lang={lang} tab={shownTab} clinics={found} others={others} labs={city.labs} places={city.places} tabs={tabButtons} me={near.point}
-            locating={near.state.status === 'asking'} denied={near.state.status === 'denied'} onLocate={() => void near.toggle()} onList={() => showMap(false)} />
-        </Suspense>
+        <SideMap lang={lang} tab={shownTab} clinics={found} others={others} labs={city.labs} places={city.places} tabs={tabButtons} me={near.point}
+          locating={near.state.status === 'asking'} denied={near.state.status === 'denied'} onLocate={() => void near.toggle()} onList={() => showMap(false)}
+          wait={<Loading className="site-message" text={t.loading} />} />
       ) : (tabButtons || hasMap) && (
         <div className="catalog-views">
           {tabButtons}

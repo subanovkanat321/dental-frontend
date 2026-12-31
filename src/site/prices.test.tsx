@@ -57,10 +57,10 @@ test('страница цен: заголовок, клиника с ценой 
   expect(asked).toBe('?city=osh')
   await waitFor(() => expect(document.title).toBe('Удаление зуба в Оше — цены в 1 клинике | Tish'))
   const row = within(screen.getByRole('list', { name: 'Клиники и цены' })).getAllByRole('listitem')[0]!
-  expect(within(row).getByRole('link', { name: 'Дент Ош Тест' })).toHaveAttribute('href', '/c/osh1')
+  expect(within(row).getByRole('link', { name: 'Дент Ош Тест' })).toHaveAttribute('href', '/c/osh1?from=tish')
   expect(row).toHaveTextContent(/от 1\s200 сом/)
   expect(row).toHaveTextContent('4,8')
-  expect(within(row).getByRole('link', { name: 'Записаться' })).toHaveAttribute('href', '/c/osh1#book')
+  expect(within(row).getByRole('link', { name: 'Записаться' })).toHaveAttribute('href', '/c/osh1?from=tish#book')
   expect(screen.getByRole('link', { name: 'Ош · 1' })).toHaveAttribute('aria-current', 'page')
   expect(screen.getByRole('link', { name: 'Все города' })).toHaveAttribute('href', '/prices/udalenie-zuba')
   expect(screen.getByText('Сколько стоит удаление зуба в Оше?')).toBeInTheDocument()

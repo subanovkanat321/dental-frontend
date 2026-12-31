@@ -117,7 +117,7 @@ function DoorCard({ d, name, shot, about, signup, login, extra = [] }: {
   d: Door; name: 'clinics' | 'labs'; shot: string; about: string; signup: string; login: string; extra?: [href: string, text: string][]
 }) {
   return (
-    <article id={`for-${name}`} className={`door is-${name}`} aria-labelledby={`door-${name}`}>
+    <div id={`for-${name}`} className={`door is-${name}`} role="group" aria-labelledby={`door-${name}`}>
       <div className="door-copy">
         <p className="door-eyebrow">{d.eyebrow}</p>
         <h3 id={`door-${name}`}>{d.title}</h3>
@@ -135,6 +135,6 @@ function DoorCard({ d, name, shot, about, signup, login, extra = [] }: {
         </p>
       </div>
       <a className="door-shot" href={about} tabIndex={-1} aria-hidden="true"><Img shot={deskShot(shot, d.shot)} /></a>
-    </article>
+    </div>
   )
 }

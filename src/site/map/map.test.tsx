@@ -60,7 +60,7 @@ test('клиники на карте: нажали метку — карточк
   expect(window.location.search).toBe('?view=map')
   await press('Улыбка')
   const tish = within(map).getByRole('region', { name: 'Улыбка' })
-  expect(within(tish).getByRole('link', { name: 'Записаться' })).toHaveAttribute('href', '/c/ulybka#book')
+  expect(within(tish).getByRole('link', { name: 'Записаться' })).toHaveAttribute('href', '/c/ulybka?from=tish#book')
   expect(within(map).queryByRole('button', { name: 'Без Точки' })).not.toBeInTheDocument()
   // Клиника не из Tish — та же запись, что в списке
   await press('Зуб Даю')

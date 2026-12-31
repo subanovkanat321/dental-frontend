@@ -163,7 +163,7 @@ test('каталог: рядом с «Записаться в Telegram» — «�
     { name: 'Дент', pageUrl: '/c/dent', doctors: [] },
   ] satisfies DirectoryClinic[])))
   render(<Directory />)
-  expect(await screen.findByRole('link', { name: /Без Telegram — записаться на сайте/ })).toHaveAttribute('href', '/c/abc123#book')
+  expect(await screen.findByRole('link', { name: /Без Telegram — записаться на сайте/ })).toHaveAttribute('href', '/c/abc123?from=tish#book')
   expect(screen.getAllByRole('link', { name: /записаться на сайте/ })).toHaveLength(1)
 })
 

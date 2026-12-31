@@ -47,7 +47,7 @@ test('страница цен ?lang=ky: подписи по-кыргызски, 
   expect(screen.getByText(/1\s200 сомдон 1\s800 сомго чейин/)).toBeInTheDocument()
   expect(screen.getByRole('region', { name: 'Кайда арзан' })).toHaveTextContent('Ошто тиш жулдуруу эң арзан баасы — Дент Ош Тест')
   const row = within(screen.getByRole('list', { name: 'Клиникалар жана баалар' })).getAllByRole('listitem')[0]!
-  expect(within(row).getByRole('link', { name: 'Жазылуу' })).toHaveAttribute('href', '/c/osh1#book')
+  expect(within(row).getByRole('link', { name: 'Жазылуу' })).toHaveAttribute('href', '/c/osh1?from=tish#book')
   expect(row).toHaveTextContent(/1\s200 сомдон/)
   expect(screen.getByRole('link', { name: 'Бардык шаарлар' })).toHaveAttribute('href', '/prices/udalenie-zuba?lang=ky')
   expect(screen.getByRole('link', { name: 'Тиштерди кесипкөй тазалоо' })).toHaveAttribute('href', '/prices/chistka-zubov?lang=ky')
@@ -99,7 +99,7 @@ test('статья ?lang=ky: текст с сервера, подписи по-�
   expect(asked).toBe('?lang=ky')
   await waitFor(() => expect(document.title).toBe('Пломба түшүп калды — эмне кылуу керек | Tish'))
   const clinics = screen.getByRole('region', { name: /Tishтеги клиникалар: кариести дарылоо жана пломба — 2\s500 сомдон/ })
-  expect(within(clinics).getByRole('link', { name: 'Жазылуу' })).toHaveAttribute('href', '/c/pl1#book')
+  expect(within(clinics).getByRole('link', { name: 'Жазылуу' })).toHaveAttribute('href', '/c/pl1?from=tish#book')
   expect(within(clinics).getByRole('link', { name: /Бардык баалар: Кариести дарылоо жана пломба/ })).toHaveAttribute('href',
     '/prices/lechenie-kariesa?lang=ky')
   expect(screen.getByRole('link', { name: /Бишкекте имплант канча турат/ })).toHaveAttribute('href', '/articles/skolko-stoit-implant?lang=ky')

@@ -305,6 +305,7 @@ a.home-stat:focus-visible { outline: 2px solid var(--accent); outline-offset: 2p
 @media (max-width: 999px) { .home .home-strip { min-height: 44px; } }
 @media (max-width: 859px) { .home-strip-wide { display: none; } .home .home-strip-short { display: inline; } }
 @media (max-width: 379px) { .home .home-strip { gap: 5px; padding-inline: 6px; font-size: .84rem; } }
+@media (max-width: 345px) { .home-strip > [aria-hidden] { display: none; } }
 
 /* ── «Как записаться» в движении (2026-12-18, владелец: «анимации удержат пользователя») ──
    Вокруг примера записи парят плашки, под шагами бежит лента того, что даёт запись через Tish.

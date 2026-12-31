@@ -106,77 +106,75 @@ export function HomeFind({ t, lang, topics }: { t: HomeTexts; lang: SiteLang; to
   const map = (side: boolean) => (
     <SideMap lang={lang} tab={shown} {...places} tabs={side ? undefined : tabButtons} me={near.point}
       locating={near.state.status === 'asking'} denied={near.state.status === 'denied'} onLocate={() => void near.toggle()} onList={side ? undefined : () => showMap(false)}
-      beside={side} lit={side ? lit : null} show={show} failed={t.mapFailed} wait={<div className="home-map-wait" role="status" aria-label={t.loading} />} />
+      beside={side} lit={side ? lit : null} show={show} wait={<div className="home-map-wait" role="status" aria-label={t.loading} />} />
   )
 
   const more = found.length - limit
   return (
-    <section className="home-hero home-find" aria-labelledby="home-title">
-      <div className="home-hero-tooth" aria-hidden="true" />
-      <div className={hasMap || clinics === null ? 'home-wrap home-split' : 'home-wrap'}>
-        <div className="home-side">
-          <div className="home-intro">
-            <h1 id="home-title">{t.title}</h1>
-            <p className="home-tagline">{t.tagline}</p>
-            <form className="home-search" role="search" onSubmit={find}>
-              <label className="home-search-field">
-                <LineIcon name="search" className="home-search-icon" />
-                <input type="search" placeholder={t.search} aria-label={t.search} value={filter.query} enterKeyHint="search" onChange={(e) => filter.setQuery(e.target.value)} />
-              </label>
-              <button type="submit" className="home-btn home-btn-primary home-search-go">{t.find}</button>
-            </form>
-            {inApp && <p className="home-inapp">{t.inApp}</p>}
-            {hasMap && !beside && <MapPreview spots={spots} label={t.openMap} count={t.places(spots.length)} onOpen={() => showMap(true)} />}
-          </div>
-
-          <section className="home-list places" ref={results} aria-labelledby="home-list-title" aria-busy={clinics === null}>
-            <div className="home-list-head">
-              <h2 id="home-list-title" ref={title} tabIndex={-1} className={tabButtons ? 'sr-only' : undefined}>
-                {t.list}{' '}{list.length > 0 && <span className="home-count num">{found.length + others.length}</span>}
-              </h2>
-              {tabButtons}
-              {shown === 'clinics' && cities}
-              {shown === 'clinics' && others.length > 0 && found.length > NEAR_OTHERS && <a className="home-jump" href="#others-title">{t.others} <span className="num">· {others.length}</span> ↓</a>}
+    <>
+      <section className="home-hero home-find" aria-labelledby="home-title">
+        <div className="home-hero-tooth" aria-hidden="true" />
+        <div className={hasMap || clinics === null ? 'home-wrap home-split' : 'home-wrap'}>
+          <div className="home-side">
+            <div className="home-intro">
+              <h1 id="home-title">{t.title}</h1>
+              <p className="home-tagline">{t.tagline}</p>
+              <form className="home-search" role="search" onSubmit={find}>
+                <label className="home-search-field">
+                  <LineIcon name="search" className="home-search-icon" />
+                  <input type="search" placeholder={t.search} aria-label={t.search} value={filter.query} enterKeyHint="search" onChange={(e) => filter.setQuery(e.target.value)} />
+                </label>
+                <button type="submit" className="home-btn home-btn-primary home-search-go">{t.find}</button>
+              </form>
+              {inApp && <p className="home-inapp">{t.inApp}</p>}
+              {hasMap && !beside && <MapPreview spots={spots} label={t.openMap} count={t.places(spots.length)} onOpen={() => showMap(true)} />}
             </div>
-            {shown !== 'clinics' ? <CityPlaces key={shown} lang={lang} tab={shown} labs={city.labs} places={city.places} /> : (
-              <>
-                {list.length > 1 && (
-                  <ClinicPicker clinics={list} topics={topics} lang={lang} city={filter.city} cities={filter.cities} onCity={filter.setCity}
-                    host={{ onPick: setPick, onShow: toList }} bar={{ said: silent ? filter.query : '', clear: () => filter.setQuery(''), near }} />
-                )}
-                {picked && (
-                  <div className="home-picked" role="status">
-                    <p>{t.picked}{picked.chosen && <>: <strong>{picked.chosen}</strong></>}</p>
-                    <button type="button" className="home-btn" onClick={picked.reset}>{t.reset}</button>
-                    {picked.relaxText && <p className="home-picked-note">{picked.relaxText}</p>}
-                  </div>
-                )}
-                {clinics === 'error' ? <p className="home-message">{t.error}</p> : clinics === null ? (
-                  <div className="home-cards" role="status" aria-label={t.loading}>
-                    {[0, 1, 2].map((i) => <div key={i} className="home-card home-skeleton" aria-hidden="true" />)}
-                  </div>
-                ) : clinics.length === 0 && others.length === 0 ? <p className="home-message">{t.empty}</p> : found.length === 0 ? (
-                  <div className="home-message">
-                    <p>{others.length > 0 ? t.nothingTish : t.nothing}</p>
-                    <button type="button" className="home-btn" onClick={reset}>{t.showAll}</button>
-                  </div>
-                ) : (
-                  <div className="home-cards">
-                    {found.slice(0, limit).map((row) => (
-                      <HomeClinicCard key={row.c.pageUrl} row={row} t={t} lang={lang} inApp={inApp} onLit={(on) => setLit(on ? row.c.pageUrl : null)}
-                        onMap={row.c.lat != null ? () => openOnMap(row.c.pageUrl) : undefined} />
-                    ))}
-                  </div>
-                )}
-                {more > 0 && <button type="button" className="home-btn home-more" onClick={() => setLimit(limit + CLINICS)}>{t.moreClinics(Math.min(CLINICS, more))}</button>}
-                <OtherClinics lang={lang} rows={others} first={OTHERS} onLit={setLit} />
-              </>
-            )}
-          </section>
+
+            <section className="home-list places" ref={results} aria-labelledby="home-list-title" aria-busy={clinics === null}>
+              <div className="home-list-head">
+                <h2 id="home-list-title" ref={title} tabIndex={-1} className={tabButtons ? 'sr-only' : undefined}>
+                  {t.list}{' '}{list.length > 0 && <span className="home-count num">{found.length + others.length}</span>}
+                </h2>
+                {tabButtons}
+                {shown === 'clinics' && cities}
+                {shown === 'clinics' && others.length > 0 && found.length > NEAR_OTHERS && <a className="home-jump" href="#others-title">{t.others} <span className="num">· {others.length}</span> ↓</a>}
+              </div>
+              {shown !== 'clinics' ? <CityPlaces key={shown} lang={lang} tab={shown} labs={city.labs} places={city.places} /> : (
+                <>
+                  {list.length > 1 && (
+                    <ClinicPicker clinics={list} topics={topics} lang={lang} city={filter.city} cities={filter.cities} onCity={filter.setCity}
+                      host={{ onPick: setPick, onShow: toList }} bar={{ said: silent ? filter.query : '', clear: () => filter.setQuery(''), near }} />
+                  )}
+                  {/* Что выбрано, видно по нажатой кнопке прямо над списком; словами — только если точного совпадения нет */}
+                  {picked?.relaxText && <p className="home-picked" role="status">{picked.relaxText}</p>}
+                  {clinics === 'error' ? <p className="home-message">{t.error}</p> : clinics === null ? (
+                    <div className="home-cards" role="status" aria-label={t.loading}>
+                      {[0, 1, 2].map((i) => <div key={i} className="home-card home-skeleton" aria-hidden="true" />)}
+                    </div>
+                  ) : clinics.length === 0 && others.length === 0 ? <p className="home-message">{t.empty}</p> : found.length === 0 ? (
+                    <div className="home-message">
+                      <p>{others.length > 0 ? t.nothingTish : t.nothing}</p>
+                      <button type="button" className="home-btn" onClick={reset}>{t.showAll}</button>
+                    </div>
+                  ) : (
+                    <div className="home-cards">
+                      {found.slice(0, limit).map((row) => (
+                        <HomeClinicCard key={row.c.pageUrl} row={row} t={t} lang={lang} inApp={inApp} onLit={(on) => setLit(on ? row.c.pageUrl : null)}
+                          onMap={row.c.lat != null ? () => openOnMap(row.c.pageUrl) : undefined} />
+                      ))}
+                    </div>
+                  )}
+                  {more > 0 && <button type="button" className="home-btn home-more" onClick={() => setLimit(limit + CLINICS)}>{t.moreClinics(Math.min(CLINICS, more))}</button>}
+                  <OtherClinics lang={lang} rows={others} first={OTHERS} onLit={setLit} />
+                </>
+              )}
+            </section>
+          </div>
+          {beside && (hasMap || clinics === null) && <div className="home-map">{map(true)}</div>}
         </div>
-        {beside && (hasMap || clinics === null) && <div className="home-map">{map(true)}</div>}
-      </div>
-      {!beside && onMap && hasMap && map(false)}
-    </section>
+      </section>
+      {/* Вне первого экрана: у него свой слой (isolation), и шапка легла бы поверх карты */}
+      {!beside && onMap && hasMap && <div className="home-map-full">{map(false)}</div>}
+    </>
   )
 }

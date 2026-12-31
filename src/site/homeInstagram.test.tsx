@@ -37,9 +37,9 @@ describe('главная tish.kg: кнопки регистрации', () => {
   })
   afterEach(() => vi.restoreAllMocks())
 
-  /** Все ссылки на регистрацию клиники на главной (шапка, глава «Для клиник», последний призыв, подвал). */
+  /** Все ссылки на регистрацию клиники на главной (шапка, карточка «Программа для стоматологии», подвал). */
   async function signupLinks() {
-    await screen.findByRole('region', { name: 'Программа для стоматологии, которая работает за вас' })
+    await screen.findByRole('group', { name: 'Программа для стоматологии' })
     const links = [...document.querySelectorAll<HTMLAnchorElement>('a[href^="/start"]')]
     expect(links.length).toBeGreaterThanOrEqual(3)
     return links.map((a) => a.getAttribute('href'))

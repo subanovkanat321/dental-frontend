@@ -16,8 +16,9 @@ const svc = (name: string, priceSom: number, topics: string[]) => ({ name, price
 const CLINICS: DirectoryClinic[] = [
   { name: 'Ак-Тиш', pageUrl: '/c/aktish', city: 'Бишкек', address: 'ул. Киевская 95', doctors: [], rating: { average: 5, count: 4 },
     services: [svc('Лечение кариеса', 2500, ['lechenie-kariesa']), svc('Консультация', 500, ['konsultaciya-stomatologa'])], kids: true, evenings: true, bookingUrl: '/c/aktish#book' },
-  { name: 'Улыбка', pageUrl: '/c/smile', city: 'Бишкек', address: 'мкр. Джал 12', doctors: [], rating: { average: 4.8, count: 80 },
-    services: [svc('Пломба', 3200, ['lechenie-kariesa']), svc('Канал', 6000, ['lechenie-kanalov'])], installments: true, bookingUrl: '/c/smile#book' },
+  // Ссылки — как их отдаёт loadClinics: с меткой «с tish.kg»
+  { name: 'Улыбка', pageUrl: '/c/smile?from=tish', city: 'Бишкек', address: 'мкр. Джал 12', doctors: [], rating: { average: 4.8, count: 80 },
+    services: [svc('Пломба', 3200, ['lechenie-kariesa']), svc('Канал', 6000, ['lechenie-kanalov'])], installments: true, bookingUrl: '/c/smile?from=tish#book' },
   { name: 'Ош Дент', pageUrl: '/c/osh', city: 'Ош', address: 'ул. Ленина 1', doctors: [], services: [svc('Пломба', 1500, ['lechenie-kariesa'])] },
 ]
 
@@ -108,7 +109,7 @@ test('«Опишите, что беспокоит»: без ИИ понимае�
   await user.click(await within(answer).findByRole('button', { name: /Свободно сегодня/ }))
   const card = screen.getAllByRole('listitem').find((li) => li.classList.contains('finder-card'))!
   expect(card).toHaveTextContent(/Сегодня свободно в \d\d:\d\d/)
-  expect(within(card).getByRole('link', { name: 'Записаться' })).toHaveAttribute('href', '/c/smile?at=1#book')
+  expect(within(card).getByRole('link', { name: 'Записаться' })).toHaveAttribute('href', '/c/smile?at=1&from=tish#book')
 })
 
 test('не поняли — ИИ только по кнопке и только если сервер разрешил; текст — в теле запроса', async () => {
@@ -174,7 +175,7 @@ describe('«ничего не происходит» (2026-12-04): ответ с
     await user.click(screen.getByRole('button', { name: 'Подобрать' }))
     expect(screen.queryByText(/Не поняли/)).not.toBeInTheDocument()
     expect(pickCards()).toHaveLength(2)
-    expect(within(pickCards()[0]!).getByRole('link', { name: 'Записаться' })).toHaveAttribute('href', '/c/smile#book')
+    expect(within(pickCards()[0]!).getByRole('link', { name: 'Записаться' })).toHaveAttribute('href', '/c/smile?from=tish#book')
   })
 
   test('точно ничего не подходит — ближайшее и какое условие ослабили', async () => {

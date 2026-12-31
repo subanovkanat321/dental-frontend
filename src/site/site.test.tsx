@@ -104,6 +104,13 @@ test('страница клиники с ?from= (ссылка канала): м�
     .toHaveAttribute('href', 'https://t.me/tish_bot?start=c_abc123-ZUBY10_2gis')
   unmount()
 
+  // Перешли внутри сайта клиники (адрес уже без метки) — откуда пришёл, помним до закрытия вкладки
+  window.history.replaceState(null, '', '/c/abc123')
+  const inside = render(<ClinicSite />)
+  expect(await screen.findByRole('link', { name: /Записаться онлайн в Telegram/ })).toHaveAttribute('href', 'https://t.me/tish_bot?start=c_abc123_2gis')
+  inside.unmount()
+
+  sessionStorage.clear()
   window.history.replaceState(null, '', '/c/abc123?from=%3Cscript%3E')
   render(<ClinicSite />)
   expect(await screen.findByRole('link', { name: /Записаться онлайн в Telegram/ })).toHaveAttribute('href', 'https://t.me/tish_bot?start=c_abc123')
@@ -349,7 +356,7 @@ test('каталог в Instagram: у клиники — «📲 открыть T
     { name: 'Улыбка', pageUrl: '/c/u', telegramUrl: 'https://t.me/tish_bot?start=c_u', doctors: [] } satisfies DirectoryClinic,
   ])))
   render(<Directory />)
-  expect(await screen.findByRole('link', { name: /открыть Telegram/ })).toHaveAttribute('href', 'tg://resolve?domain=tish_bot&start=c_u')
+  expect(await screen.findByRole('link', { name: /открыть Telegram/ })).toHaveAttribute('href', 'tg://resolve?domain=tish_bot&start=c_u_tish')
   expect(screen.getByText(/Открыть в браузере/)).toBeInTheDocument()
   vi.restoreAllMocks()
 })

@@ -32,15 +32,16 @@
 /* Карта рядом: видна целиком с первого экрана, при прокрутке — под шапкой */
 .home-map { position: sticky; top: 76px; height: calc(100vh - 148px); min-height: 420px; }
 .home-map-wait { height: 100%; border-radius: 24px; background: linear-gradient(90deg, var(--card), var(--sunken), var(--card)); background-size: 200% 100%; animation: home-shimmer 1.4s ease-in-out infinite; }
-@media (max-width: 999px) { .home-map-wait { position: fixed; inset: 0; z-index: 40; border-radius: 0; } }
-.home .map-failed { padding: 20px; border: 1px solid var(--separator); border-radius: 20px; background: var(--card); color: var(--hint); }
+/* Телефон и планшет: карта — поверх всей страницы, шапка под ней */
+.home-map-full .home-map-wait, .home-map-full .places-map { position: fixed; inset: 0; z-index: 60; height: auto; min-height: 0; border: 0; border-radius: 0; }
+.home-map-full .map-failed { position: fixed; inset: auto 12px 12px; z-index: 60; box-shadow: 0 12px 32px rgb(15 42 48 / .28); }
 
 .home-search { display: flex; align-items: center; gap: 6px; margin-top: 4px; padding: 6px; border: 1px solid var(--separator); border-radius: 999px; background: var(--card); box-shadow: var(--home-shadow); }
-.home-search:focus-within { border-color: var(--accent); }
+.home-search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent), var(--home-shadow); }
 .home-search-field { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; padding-left: 14px; color: var(--faint); }
 .home-search-icon { flex: none; }
 .home-search-field input { flex: 1; min-width: 0; height: 46px; border: 0; outline: 0; background: none; color: var(--text); font: 400 1.05rem var(--ui); -webkit-appearance: none; appearance: none; text-overflow: ellipsis; }
-.home-search-field input:focus-visible { outline: 0; }
+.home .home-search-field input:focus-visible { outline: 0; }
 .home-search-field input::placeholder { color: var(--faint); text-overflow: ellipsis; }
 .home-search-field input::-webkit-search-cancel-button { cursor: pointer; }
 .home .home-search-go { min-height: 46px; padding: 0 24px; font-size: 1rem; }
@@ -67,10 +68,8 @@
 :root[data-theme=dark] .home-cities button[aria-pressed=true] { color: var(--accent-text); }
 @media (max-width: 999px) { .home-cities button { min-height: 44px; } }
 @media (min-width: 1000px) { .home .places-tabs button { min-height: 38px; padding: 0 16px; } }
-/* Что подобрано — над списком, рядом «Сбросить»: видно, почему порядок другой, и вернуть обычный — одним нажатием */
-.home-picked { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 8px 8px 16px; border-radius: 16px; background: var(--accent-soft); color: var(--text); }
-.home-picked > p:first-child { flex: 1 1 200px; min-width: 0; }
-.home-picked-note { flex-basis: 100%; color: var(--hint); font-size: .92rem; }
+/* Точного совпадения нет — чем подборка отличается от просьбы */
+.home-picked { padding: 10px 16px; border-radius: 14px; background: var(--accent-soft); color: var(--text); font-size: .95rem; }
 .home-message { display: grid; justify-items: start; gap: 12px; padding: 20px; border: 1px solid var(--separator); border-radius: 20px; background: var(--card); color: var(--hint); }
 .home-more { justify-self: center; min-width: min(100%, 320px); }
 

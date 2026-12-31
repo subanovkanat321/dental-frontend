@@ -35,7 +35,7 @@ test('статья: текст, чек-лист, «≈ полная цена», 
   expect(screen.getByText('✅ Что уточнить, когда сравниваете цены')).toBeInTheDocument()
   expect(screen.getByRole('region', { name: 'Сколько стоит всё лечение' })).toHaveTextContent(/≈ от 65\s000 сом/)
   const clinics = screen.getByRole('region', { name: /Клиники Tish: имплантация зубов/ })
-  expect(within(clinics).getByRole('link', { name: 'Записаться' })).toHaveAttribute('href', '/c/impl1#book')
+  expect(within(clinics).getByRole('link', { name: 'Записаться' })).toHaveAttribute('href', '/c/impl1?from=tish#book')
   expect(within(clinics).getByRole('link', { name: /Все цены: Имплантация зубов/ })).toHaveAttribute('href', '/prices/implantaciya')
   expect(screen.getByText('Больно ли ставить имплант?')).toBeInTheDocument()
   expect(screen.getByRole('link', { name: /Выпала пломба — что делать/ })).toHaveAttribute('href', '/articles/vypala-plomba')

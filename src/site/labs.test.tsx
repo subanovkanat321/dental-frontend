@@ -58,14 +58,16 @@ test('снимки страницы лежат в public/about, у каждог�
   }
 })
 
-test('с главной на /labs: шапка, строка над первым экраном, глава и подвал', async () => {
+test('с главной на /labs: полоса сверху, меню «три полоски», карточка «Кабинет лаборатории» и подвал', async () => {
+  const user = userEvent.setup()
   render(<Home />)
-  const nav = within(await screen.findByRole('navigation', { name: 'Главное меню' }))
-  expect(nav.getByRole('link', { name: 'Для лабораторий' })).toHaveAttribute('href', '/labs')
-  expect(screen.getByRole('link', { name: /Зубной техник.*Tish для лабораторий/ })).toHaveAttribute('href', '/labs')
-  const chapter = within(screen.getByRole('region', { name: /Кабинет лаборатории/ }))
-  expect(chapter.getByRole('link', { name: 'Регистрация лаборатории' })).toHaveAttribute('href', '/l?new=1')
-  expect(chapter.getByRole('link', { name: /Что умеет кабинет/ })).toHaveAttribute('href', '/labs')
+  expect(await screen.findByRole('link', { name: /Зубной техник.*Tish для лабораторий/ })).toHaveAttribute('href', '/labs')
+  await user.click(screen.getByRole('button', { name: /^Меню:/ }))
+  expect(within(screen.getByRole('navigation', { name: /^Меню:/ })).getByRole('link', { name: 'Кабинет лаборатории' })).toHaveAttribute('href', '/labs')
+  const door = within(screen.getByRole('group', { name: 'Кабинет лаборатории' }))
+  expect(door.getByRole('link', { name: 'Регистрация лаборатории' })).toHaveAttribute('href', '/l?new=1')
+  expect(door.getByRole('link', { name: 'Вход: Кабинет лаборатории' })).toHaveAttribute('href', '/l')
+  expect(door.getByRole('link', { name: /Что умеет кабинет/ })).toHaveAttribute('href', '/labs')
   const footer = within(screen.getByRole('navigation', { name: 'Лабораториям' }))
   expect(footer.getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/labs', '/l', '/l?new=1'])
 })
