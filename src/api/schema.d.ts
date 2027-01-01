@@ -25461,6 +25461,7 @@ export interface components {
         VisitTalkControllerTalk: {
             state: string;
             text: string;
+            tip?: string;
             question?: string;
             voice: string;
             /** @enum {string} */

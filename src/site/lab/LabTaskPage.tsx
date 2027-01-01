@@ -8,6 +8,7 @@ import { getJson, sendSite } from '../web'
 import { useLab } from './labContext'
 import { LabFiles } from './LabFiles'
 import { LabIcon } from './LabIcon'
+import { ownText } from './labOwnTexts'
 import { LabOwnWork } from './LabOwnWork'
 import { DueBadge } from './LabStage'
 import { stageText, taskTime } from './labStageTexts'
@@ -78,7 +79,7 @@ export function LabTaskPage({ id }: { id: number }) {
             {task.live && !free && task.step != null && task.status !== 'DONE' && <button type="button" className="btn lab-quiet" disabled={busy} onClick={() => void giveBack(st('giveBackAsk'), st('giveBackOk'))}>{st('giveBack')}</button>}
           </LabCard>
           {one.order && <LabWork page={one.order} lang={lang} mine={mine} />}
-          {one.own && <LabOwnWork lang={lang} job={one.own} mine={mine} />}
+          {one.own && <LabOwnWork lang={lang} job={one.own} mine={mine} more={[[ownText(lang)('doctor'), one.own.doctor]]} />}
           {one.stages.length > 1 && <Path stages={one.stages} />}
           {task.live && !free && <LabFiles path={`/web/l/tasks/${id}`} />}
           {task.live && !free && !task.waiting && task.kind !== 'DELIVERY' && <OwnOperation id={id} lang={lang} onDone={onBack} />}

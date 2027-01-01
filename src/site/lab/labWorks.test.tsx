@@ -115,13 +115,14 @@ test('Технику — все работы, час и комментарий, 
   const task = labTask({ id: 31, labId: undefined, clinicName: 'Улыбка', number: 4, work: 'Коронка, 36, 46, A2; Винир, 11, A1', operation: undefined, dueOn: '2026-11-11', dueAt: '15:00:00' })
   fakeLab({ cabinet: { technician: true, team: false }, own: { labName: undefined }, mine: { name: 'Азамат', tasks: [task] } })
   server.use(http.get('*/web/l/tasks/31', () => HttpResponse.json({
-    task, stages: [], own: { work: 'Коронка', teeth: '36, 46', shade: 'A2', dueOn: '2026-11-11', dueAt: '15:00:00', note: 'Край прозрачнее', rework: false,
+    task, stages: [], own: { work: 'Коронка', teeth: '36, 46', shade: 'A2', doctor: 'Врач Пробный', dueOn: '2026-11-11', dueAt: '15:00:00', note: 'Край прозрачнее', rework: false,
       works: [{ work: 'Коронка', teeth: '36, 46', shade: 'A2', units: 2 }, { work: 'Капа', units: 2 }] },
   } satisfies Schemas['LabTeamViewsMyTask'])))
   const { user } = openLab('#/mine')
   await user.click(await screen.findByRole('link', { name: /Коронка, 36, 46, A2; Винир, 11, A1.*Сегодня, 15:00/ }))
   const works = within(await screen.findByRole('region', { name: 'Работы: 2' }))
   expect(works.getByText('Край прозрачнее')).toBeInTheDocument()
+  expect(works.getByText('Врач Пробный')).toBeInTheDocument()
   expect(works.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['КоронкаЗубы: 36, 46Цвет: A2', 'КапаКоличество: 2'])
   expect(works.queryByRole('listitem', { current: true })).toBeNull()
 })

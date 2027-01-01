@@ -3,12 +3,13 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { api, ApiError, unwrap, type Schemas } from '../../api/client'
 import { talkAnswer, type ChatButton } from '../../account/assistTalk'
-import { shortDayTitle } from '../../lib/time'
+import { todayIn } from '../../lib/time'
 import { unfinished, unfinishedVisit } from '../../voice/heard'
 import { command } from '../../voice/spoken'
 import { useTalk, type TalkAnswer } from '../../voice/useTalk'
 import { refreshAppointmentData } from '../useAppointmentAction'
 import { flushVisitDrafts } from '../visitDrafts'
+import { visitHour, visitWhen } from './savedText'
 
 type Appointment = Schemas['AppointmentView']
 export type Talk = Schemas['VisitTalkControllerTalk']
@@ -58,6 +59,8 @@ export function useVisitTalk(a: Appointment, { done, onFinish, onNext }: {
 }) {
   const client = useQueryClient()
   const [talk, setTalk] = useState<Talk | null>(null)
+  // До этой фразы списка не было: он и есть пересказ
+  const [first, setFirst] = useState(true)
   const [asked, setAsked] = useState('')
   const [aside, setAside] = useState<TalkAnswer | null>(null)
   const [saved, setSaved] = useState<Saved | null>(null)
@@ -72,6 +75,7 @@ export function useVisitTalk(a: Appointment, { done, onFinish, onNext }: {
   const path = { params: { path: { id: a.id } } }
 
   const put = (t: Talk | null) => {
+    setFirst(!hasList(now.current.talk))
     now.current.talk = t
     if (t) now.current.state = t.state
     setTalk(t)
@@ -103,7 +107,8 @@ export function useVisitTalk(a: Appointment, { done, onFinish, onNext }: {
     const r = await unwrap(api.POST('/api/appointments/{id}/talk/save', { ...path, body: { state: now.current.state } }))
     now.current.state = r.state
     put(null)
-    const s: Saved = { list, notices: r.notices, next: r.next }
+    // Приём был давно, и названный день уже прошёл — записывать не на что
+    const s: Saved = { list, notices: r.notices, next: r.next && r.next.day >= todayIn() ? r.next : undefined }
     setSaved(s)
     refresh()
     return s
@@ -115,11 +120,11 @@ export function useVisitTalk(a: Appointment, { done, onFinish, onNext }: {
     const heard = [SAID_SAVED, ...s.notices].join(' ')
     if (end || !s.next || !onNext) return { text: heard, say: heard, end }
     // Следующий визит назвали — предложим записать сразу: «да» продолжит обычный помощник (время, свободно ли)
-    const day = s.next.day
+    const next = s.next
     return putAside({
-      text: `Следующий визит — ${shortDayTitle(day)}. Записать пациента?`,
+      text: `Следующий визит — ${visitWhen(next)}. Записать пациента?`,
       say: `${heard} Записать пациента на следующий визит?`,
-      yes: () => helper(`запиши его на ${spokenDay(day)}`),
+      yes: () => helper(`запиши его на ${spokenDay(next.day)}${visitHour(next)}`),
       no: calm,
     })!
   }
@@ -254,6 +259,8 @@ export function useVisitTalk(a: Appointment, { done, onFinish, onNext }: {
 
   return {
     talk, asked, aside, saved, error,
+    /** Ответ словами. Первый список на экране без пересказа — только подсказка; дальше — что добавилось */
+    reply: aside?.text ?? (hasList(talk) && first ? talk?.tip : talk?.text) ?? '',
     /** Думает: сервер разбирает фразу или нажатие */
     waiting: busy || heard.state === 'thinking',
     state: heard.state, interim: heard.interim, note: heard.note, supported: heard.supported && !voice.isPending, voiceReady: !voice.isPending,

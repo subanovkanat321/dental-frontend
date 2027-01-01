@@ -68,7 +68,7 @@ export const HELP_SCREENS: Record<string, string> = {
   'raspisanie/povtornyy-vizit-prodolzhenie': 'p:schedule' + VISIT,
   'raspisanie/materialy-i-zametka-o': 'p:schedule' + VISIT,
   'raspisanie/zuby': 'p:schedule — откройте приём → «Зубы и медкарта»',
-  'raspisanie/nadiktovat-priem-v-medkartu': 'p:schedule — откройте приём → «Заметка о приёме»',
+  'raspisanie/nadiktovat-priem-v-medkartu': 'p:schedule — откройте приём → «Сказать Альтрону»',
   'raspisanie/shablony-priema': 's:settings/visits/visit-templates|p:schedule',
   'raspisanie/diagnoz-mkb': 'p:schedule — откройте приём → «Диагноз»',
   'raspisanie/kartochka-vracha': 'p:schedule' + VISIT,

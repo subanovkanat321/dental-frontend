@@ -75,25 +75,25 @@ export function ProposalReview({ appointment: a, initial, onSaved, onCancel }: {
   const setSection = (k: Exclude<keyof Sections, 'diagnosisCodes'>, v: string) => setReview((x) => ({ ...x, sections: { ...x.sections, [k]: v } }))
 
   return (
-    <section className="dictation" aria-label="Проверьте шаблон">
+    <section className="visit-review" aria-label="Проверьте шаблон">
       <h3>{r.source}</h3>
       <p className="hint small">Поправьте и снимите лишнее. Ничего не сохранится без «Сохранить».</p>
       {/* Услуги шаблона — добавятся в приём (которых там ещё нет); снимите лишние */}
       {r.services.map((x, i) => (
-        <label key={x.id} className="check dictation-service">
+        <label key={x.id} className="check visit-review-service">
           <input type="checkbox" checked={x.on}
             onChange={(e) => setReview({ ...r, services: r.services.map((y, j) => (j === i ? { ...y, on: e.target.checked } : y)) })} />
           <span>Услуга приёма: <b>{x.name}</b>{x.teeth.length ? <span className="hint"> · {x.teeth.join(', ')}{x.teeth.length > 1 ? ` · × ${x.teeth.length}` : ''}</span> : null}</span>
         </label>
       ))}
       {r.teeth.length > 0 && (
-        <fieldset className="dictation-group">
+        <fieldset className="visit-review-group">
           <legend>Карта зубов</legend>
           {r.teeth.map((t, i) => (
-            <div key={i} className="dictation-row">
+            <div key={i} className="visit-review-row">
               <label className="check"><input type="checkbox" checked={t.on} aria-label={`Зуб ${t.tooth}: применить`}
                 onChange={(e) => setTooth(i, { on: e.target.checked })} /></label>
-              <input className="num dictation-tooth" aria-label="Номер зуба" inputMode="numeric" maxLength={2} value={t.tooth}
+              <input className="num visit-review-tooth" aria-label="Номер зуба" inputMode="numeric" maxLength={2} value={t.tooth}
                 disabled={!t.on} onChange={(e) => setTooth(i, { tooth: e.target.value.replace(/\D/g, '') })} />
               <Select aria-label={`Состояние зуба ${t.tooth}`} value={t.state} disabled={!t.on}
                 onChange={(e) => setTooth(i, { state: e.target.value as ToothState })}>
@@ -117,13 +117,13 @@ export function ProposalReview({ appointment: a, initial, onSaved, onCancel }: {
         </fieldset>
       )}
       {r.plan.length > 0 && (
-        <fieldset className="dictation-group">
+        <fieldset className="visit-review-group">
           <legend>План лечения</legend>
           {r.plan.map((s, i) => (
-            <div key={i} className="dictation-row">
+            <div key={i} className="visit-review-row">
               <label className="check"><input type="checkbox" checked={s.on} aria-label={`В план: ${s.title}`}
                 onChange={(e) => setStepRow(i, { on: e.target.checked })} /></label>
-              <input className="num dictation-tooth" aria-label="Зуб в плане" inputMode="numeric" maxLength={2} value={s.tooth}
+              <input className="num visit-review-tooth" aria-label="Зуб в плане" inputMode="numeric" maxLength={2} value={s.tooth}
                 placeholder="—" disabled={!s.on} onChange={(e) => setStepRow(i, { tooth: e.target.value.replace(/\D/g, '') })} />
               <input aria-label="Шаг плана" maxLength={200} value={s.title} disabled={!s.on}
                 onChange={(e) => setStepRow(i, { title: e.target.value })} />
@@ -132,7 +132,7 @@ export function ProposalReview({ appointment: a, initial, onSaved, onCancel }: {
         </fieldset>
       )}
       {r.sections ? (
-        <fieldset className="dictation-group note-sections-review">
+        <fieldset className="visit-review-group note-sections-review">
           <legend>Заметка о приёме</legend>
           {/* Только разделы с текстом: пустые не занимают место (добавить — в самой заметке) */}
           {[...SECTIONS.map(([k]) => k), 'other' as const].filter((k) => (r.sections?.[k] ?? '').trim() || (initial.sections?.[k] ?? '').trim()).map((k) => (

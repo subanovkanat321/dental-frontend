@@ -36,7 +36,7 @@ export function OwnBlank({ id }: { id: number }) {
     facts: [w.teeth && `${own('teeth')}: ${w.teeth}`, w.shade && `${own('shade')}: ${w.shade}`, (w.units ?? 1) > 1 && `${own('qty')}: ${w.units}`].filter((x): x is string => Boolean(x)),
   }))
   return <Blank sheet={{ title: own('order', { n: o.number }), number: o.number, href: ownOrderHref(o.id), path: `/web/l/own/orders/${o.id}`, clinic: data.own.clients.find((c) => c.id === o.clientId)?.name ?? tr('clinic'),
-    patient: o.mark, taken: dateOf(o.createdAt), dueOn: o.dueOn, dueAt: o.dueAt, works, note: o.note }} />
+    doctor: o.doctor, patient: o.mark, taken: dateOf(o.createdAt), dueOn: o.dueOn, dueAt: o.dueAt, works, note: o.note }} />
 }
 
 /** Бланк наряда клиники Tish: пациент — кодом наряда, как и везде у лаборатории. */

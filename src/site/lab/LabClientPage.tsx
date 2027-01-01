@@ -10,7 +10,7 @@ import { keepLabInvite } from '../../lib/labInvite'
 import { labPath } from '../../lib/labSite'
 import { whatsappUrl } from '../../lib/texts'
 import { dateOf, formatPhone, somText, todayIn } from '../../lib/time'
-import { getJson, useSiteLang } from '../web'
+import { getJson, shortName, useSiteLang } from '../web'
 import { appText, shortDay } from './labAppTexts'
 import { dueFirst } from './labData'
 import { LabIcon } from './LabIcon'
@@ -82,6 +82,7 @@ export function LabClientPage({ token }: { token: string }) {
   }
   const row = (o: Order) => (
     <LinkRow key={o.number} lang={lang} number={o.number} work={works(o)} stage={o.status} below={chat(o)}>
+      {o.doctor && <span title={o.doctor}>{shortName(o.doctor)}</span>}
       {o.status === 'DONE' || o.status === 'SHIPPED' ? <span>{shortDay(lang, dateOf(o.statusAt))}</span> : <DueBadge lang={lang} today={today} dueOn={o.dueOn} dueAt={o.dueAt} />}
       {paid(o)}
     </LinkRow>

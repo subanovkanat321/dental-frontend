@@ -3,9 +3,10 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 
 import { api, unwrap, type Schemas } from '../../api/client'
 import { ageYears } from '../../lib/age'
+import { LineIcon } from '../../layout/LineIcon'
 import { openHelpChat } from '../../lib/helpChat'
-import { shortDayTitle } from '../../lib/time'
 import { useUnsaved } from '../../lib/unsaved'
+import { matches } from '../../lib/useMedia'
 import { useWakeLock } from '../../lib/wakeLock'
 import { Orb } from '../../voice/Orb'
 import { VOICE_NAME, VOICE_NAME_TO } from '../../voice/persona'
@@ -15,7 +16,7 @@ import type { TalkState } from '../../voice/useTalk'
 import { setTalking } from '../../voice/wake'
 import { visitExample } from './example'
 import { useTalkDraft, useVisitTalkOnScreen } from './open'
-import { savedText } from './savedText'
+import { savedText, visitWhen } from './savedText'
 import { TalkList } from './TalkList'
 import { hasList, NOT_ABOUT_VISIT, useVisitTalk } from './useVisitTalk'
 import './visitTalk.css'
@@ -49,8 +50,8 @@ export function VisitTalk({ appointment: a, prices, onFinish, onNext }: {
   prices: boolean
   /** «Приём закончен» — отметить «Состоялся» (как кнопка карточки); нет — отмечать нечего */
   onFinish?: () => void
-  /** Записать на следующий визит обычной формой, на этот день; нет — записывать отсюда нельзя */
-  onNext?: (day: string) => void
+  /** Записать на следующий визит обычной формой, на этот день и время; нет — записывать отсюда нельзя */
+  onNext?: (day: string, at?: string) => void
 }) {
   // Тот же запрос и кэш, что у заметки: права у них одни
   const note = useQuery({
@@ -63,7 +64,7 @@ export function VisitTalk({ appointment: a, prices, onFinish, onNext }: {
 }
 
 function Block({ appointment: a, prices, onFinish, onNext, fresh }: {
-  appointment: Appointment; prices: boolean; onFinish?: () => void; onNext?: (day: string) => void
+  appointment: Appointment; prices: boolean; onFinish?: () => void; onNext?: (day: string, at?: string) => void
   /** В карточке ещё пусто — блок крупный; дальше — одной строкой */
   fresh: boolean
 }) {
@@ -80,6 +81,8 @@ function Block({ appointment: a, prices, onFinish, onNext, fresh }: {
   useTalkDraft(a.id, full && list ? { what: savedText(list), store: talk.store } : null)
   // Назвали имя при открытой карточке — говорят об этом приёме
   const canTalk = talk.supported
+  // Что слышит это устройство, сервер ещё не ответил: кнопка уже на месте (карточка не прыгает), но ждёт
+  const waitsVoice = !talk.voiceReady
   useVisitTalkOnScreen(canTalk && !talking ? talk.start : null)
   useWakeLock(talking)
   // Пока идёт разговор, имя не ждём (voice/WakeIndicator)
@@ -87,17 +90,21 @@ function Block({ appointment: a, prices, onFinish, onNext, fresh }: {
     setTalking(talking)
     return () => setTalking(false)
   }, [talking])
-  // Начали говорить — блок к верху экрана: на телефоне список под ним виден целиком
+  // Начали говорить или пришёл ответ, а начало блока ушло за край, — блок к верху экрана: вопрос и «Записать» видны сразу
   useEffect(() => {
-    if (talking) root.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' })
-  }, [talking])
+    const block = root.current
+    if (!block) return
+    // Сверху карточки прилипает её шапка: сколько она занимает, знает отступ прокрутки (visitTalk.css)
+    const hidden = block.getBoundingClientRect().top < (parseFloat(getComputedStyle(block).scrollMarginTop) || 0) - 14
+    if (talking || ((list || aside || saved) && hidden)) block.scrollIntoView?.({ block: 'start', behavior: 'smooth' })
+  }, [talking, list, aside, saved])
 
   const service = a.services?.[0]
   const example = visitExample(service?.name ?? a.serviceName, service?.teeth, ageYears(a.patient.birthDate))
   const level = () => (state === 'speaking' ? appSpeaker().level() : state === 'listening' ? talk.level() : null)
   const beat = () => appSpeaker().words() + talk.interim.length
   // Микрофона нет или его не дали — поле сразу на виду
-  const field = (typing || !canTalk || (!talking && talk.note != null)) && talk.voiceReady && <TextField busy={waiting} onSend={talk.say} placeholder={active ? 'Добавить или исправить…' : example} focus={typing} />
+  const field = (typing || (!canTalk && !waitsVoice) || (!talking && talk.note != null)) && <TextField busy={waiting} onSend={talk.say} placeholder={active ? 'Добавить или исправить…' : example} focus={typing} />
 
   if (!active) {
     return (
@@ -108,12 +115,12 @@ function Block({ appointment: a, prices, onFinish, onNext, fresh }: {
             <p className="hint">Например: <q>{example}</q></p>
           </div>
         )}
-        {canTalk && (
-          <button type="button" className="btn primary talk-main" title={fresh ? undefined : 'Дополнить карточку голосом'} onClick={talk.start}>
+        {(canTalk || waitsVoice) && (
+          <button type="button" className="btn primary talk-main" title={fresh ? undefined : 'Дополнить карточку голосом'} disabled={waitsVoice} onClick={talk.start}>
             <TalkIcon />Сказать {VOICE_NAME_TO}</button>
         )}
         {talk.note && <p className="hint small" role="status">{talk.note}</p>}
-        {field || (canTalk && <button type="button" className="link small talk-type" onClick={() => setTyping(true)}>написать текстом</button>)}
+        {field || <button type="button" className="link small talk-type" onClick={() => setTyping(true)}>написать текстом</button>}
       </section>
     )
   }
@@ -121,9 +128,8 @@ function Block({ appointment: a, prices, onFinish, onNext, fresh }: {
   // Вопрос и ответы на него — сверху: это то, что от врача нужно сейчас
   const question = aside ? null : list?.question
   const answers = !aside && list ? list.options : []
-  const reply = aside?.text ?? (list?.text || null)
-  const press = (get: (() => Promise<unknown>) | undefined, label: string) => get && (
-    <button key={label} type="button" className="btn" disabled={waiting} onClick={() => talk.answer(get as Parameters<typeof talk.answer>[0], label)}>{label}</button>
+  const press = (get: (() => Promise<unknown>) | undefined, label: string, main = false) => get && (
+    <button key={label} type="button" className={main ? 'btn primary' : 'btn'} disabled={waiting} onClick={() => talk.answer(get as Parameters<typeof talk.answer>[0], label)}>{label}</button>
   )
   return (
     <section ref={root} className="visit-talk is-active" data-state={state} aria-label={VOICE_NAME}>
@@ -146,15 +152,15 @@ function Block({ appointment: a, prices, onFinish, onNext, fresh }: {
           <p><b>✓ Записано в карточку:</b> {savedText(saved.list)}</p>
           {saved.notices.map((n) => <p key={n} className="tone-wait small">{n}</p>)}
           {saved.next && !aside && onNext && (
-            <button type="button" className="btn" onClick={() => onNext(saved.next!.day)}>Записать на {shortDayTitle(saved.next.day)}</button>
+            <button type="button" className="btn" onClick={() => onNext(saved.next!.day, saved.next!.at)}>Записать на {visitWhen(saved.next)}</button>
           )}
         </div>
       )}
-      {reply && <p className="talk-reply">{reply}</p>}
+      {talk.reply && <p className="talk-reply">{talk.reply}</p>}
       {question && list?.about !== 'SAVE' && <p className="talk-question">{question}</p>}
       <div className="talk-actions">
         {aside && <>
-          {press(aside.yes, 'Да')}
+          {press(aside.yes, 'Да', !full)}
           {aside.choices?.map((c) => press(c.pick, c.label))}
           {press(aside.no, 'Нет')}
           {aside.text === NOT_ABOUT_VISIT && <button type="button" className="btn" onClick={() => { talk.stop(); openHelpChat() }}>Открыть Tish AI</button>}
@@ -163,13 +169,15 @@ function Block({ appointment: a, prices, onFinish, onNext, fresh }: {
           <button key={o.value} type="button" className="btn talk-option" disabled={waiting} onClick={() => talk.change('ANSWER', undefined, o.value, o.label)}>{o.label}</button>
         ))}
         {full && <button type="button" className="btn primary talk-save" disabled={waiting} onClick={talk.save}>Записать</button>}
-        {!talking && canTalk && <button type="button" className={full ? 'btn' : 'btn primary'} disabled={waiting} onClick={talk.start}>
+        {!talking && canTalk && <button type="button" className={full || aside?.yes ? 'btn' : 'btn primary'} disabled={waiting} onClick={talk.start}>
           <TalkIcon />{full ? 'Добавить' : 'Сказать ещё'}</button>}
         {full && <button type="button" className="link small talk-clear" disabled={waiting} onClick={() => talk.change('CLEAR', undefined, undefined, 'Начать заново')}>начать заново</button>}
+        {!field && !(talking && full) && <button type="button" className="link small" onClick={() => setTyping(true)}>написать текстом</button>}
         {!full && !talking && <button type="button" className="link small" onClick={talk.reset}>закрыть</button>}
       </div>
+      {/* Поле — над списком: список растёт вниз, а оно остаётся под рукой */}
+      {field}
       {full && list && <TalkList talk={list} prices={prices} disabled={waiting} onChange={talk.change} />}
-      {field || (canTalk && <button type="button" className="link small talk-type" onClick={() => setTyping(true)}>написать текстом</button>)}
     </section>
   )
 }
@@ -177,21 +185,24 @@ function Block({ appointment: a, prices, onFinish, onNext, fresh }: {
 /** Поле «написать»: Enter отправляет, строка растёт с текстом. */
 function TextField({ busy, placeholder, focus, onSend }: { busy: boolean; placeholder: string; focus: boolean; onSend: (text: string) => void }) {
   const [text, setText] = useState('')
+  const area = useRef<HTMLTextAreaElement>(null)
   const send = (e?: FormEvent) => {
     e?.preventDefault()
     const t = text.trim()
     if (!t || busy) return
     setText('')
+    // Телефон: клавиатура закрыла бы половину списка
+    if (matches('(pointer: coarse)')) area.current?.blur()
     onSend(t)
   }
   return (
     <form className="talk-field" onSubmit={send}>
-      <textarea aria-label={`Написать ${VOICE_NAME_TO}`} rows={2} maxLength={2000} placeholder={placeholder} value={text} autoFocus={focus}
+      <textarea ref={area} aria-label={`Написать ${VOICE_NAME_TO}`} rows={2} maxLength={2000} placeholder={placeholder} value={text} autoFocus={focus}
         enterKeyHint="send" onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) send(e)
         }} />
-      <button type="submit" className="btn" disabled={busy || !text.trim()}>Отправить</button>
+      <button type="submit" className="btn talk-send" aria-label="Отправить" title="Отправить" disabled={busy || !text.trim()}><LineIcon name="send" /></button>
     </form>
   )
 }

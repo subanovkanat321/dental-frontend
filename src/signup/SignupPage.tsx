@@ -391,7 +391,7 @@ export function SignupPage({ onDone = () => openApp(), userAgent }: { onDone?: (
             {/* Текст — одним span: .check — flex, и голый текст со ссылками рассыпался столбиками (2026-12-11) */}
             <span>Согласен(на) с <a href="/terms" target="_blank" rel="noopener">условиями Tish</a> и с тем, что мои имя и телефон
             используются для работы аккаунта клиники (<a href="/privacy" target="_blank" rel="noopener">политика конфиденциальности</a>)</span></label>
-          <p className="hint small">ИИ-помощники Tish сразу включены: отчёты пациенту, диктовка, ответы в боте. Имя и телефон пациента в ИИ не уходят. Выключить — «Настройки → ИИ в клинике».</p>
+          <p className="hint small">ИИ-помощники Tish сразу включены: отчёты пациенту, посты «до / после», ответы в боте. Имя и телефон пациента в ИИ не уходят. Выключить — «Настройки → ИИ в клинике».</p>
           {err('consent')}
           {taken && <p className="error" role="alert">{e.message}. <a href="/login">Войти в Tish</a></p>}
           {!taken && other && <p className="error" role="alert">{other}{leadProblem && <>{' '}

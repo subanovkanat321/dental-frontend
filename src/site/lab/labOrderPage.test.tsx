@@ -211,7 +211,7 @@ test('Клиника по ссылке: сколько к оплате, что �
   server.use(http.get(`*/web/l/client/${LAB_TOKEN}`, () => HttpResponse.json({
     clientName: 'Улыбка', labName: 'Проба-Лаб', labPhone: '996700000971', dueSom: 6000,
     orders: [
-      { number: 4, work: 'Коронка', teeth: '36', priceSom: 6000, paidSom: 0, paid: false, unread: 0, status: 'DONE', statusAt: '2026-11-10T06:00:00Z', works: [{ work: 'Коронка', teeth: '36' }] },
+      { number: 4, work: 'Коронка', teeth: '36', doctor: 'Пробный Азамат Тестович', priceSom: 6000, paidSom: 0, paid: false, unread: 0, status: 'DONE', statusAt: '2026-11-10T06:00:00Z', works: [{ work: 'Коронка', teeth: '36' }] },
       { number: 5, work: 'Мост', mark: 'К-7', dueOn: '2026-11-12', dueAt: '15:00:00', priceSom: 26000, paidSom: 0, paid: false, unread: 0, status: 'IN_WORK', statusAt: '2026-11-10T06:00:00Z',
         works: [{ work: 'Мост', teeth: '35, 36, 37', shade: 'A2', units: 3, unitSom: 7000 }, { work: 'Винир', teeth: '11', units: 1, unitSom: 5000 }] },
       { number: 3, work: 'Винир', priceSom: 5000, paidSom: 5000, paid: true, unread: 0, status: 'SHIPPED', statusAt: '2026-11-08T06:00:00Z', works: [{ work: 'Винир' }] },
@@ -220,7 +220,7 @@ test('Клиника по ссылке: сколько к оплате, что �
   openLab(`#c.${LAB_TOKEN}`)
   expect(await screen.findByText('Лаборатория «Проба-Лаб» · «Улыбка»')).toBeInTheDocument()
   expect(screen.getByRole('region', { name: 'К оплате' })).toHaveTextContent(/6\s000 сом/)
-  expect(screen.getByRole('region', { name: 'Готово — можно забрать' })).toHaveTextContent(/Коронка, 36.*6\s000 сом · не оплачено/)
+  expect(screen.getByRole('region', { name: 'Готово — можно забрать' })).toHaveTextContent(/Коронка, 36.*Пробный Азамат.*6\s000 сом · не оплачено/)
   // За то, что ещё делают, денег пока не просим
   const working = screen.getByRole('region', { name: 'В работе' })
   expect(working).toHaveTextContent(/Завтра, 15:00.*26\s000 сом(?! · не)/)

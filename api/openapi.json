@@ -60748,6 +60748,9 @@
           "text" : {
             "type" : "string"
           },
+          "tip" : {
+            "type" : "string"
+          },
           "question" : {
             "type" : "string"
           },

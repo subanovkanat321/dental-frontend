@@ -10,7 +10,7 @@ import { LabIncoming } from './LabIncoming'
 
 type Incoming = Schemas['LabClientViewsIncoming']
 
-const order: Schemas['LabClientViewsClientOrder'] = { number: 4, work: 'Коронка', paidSom: 0, paid: false, unread: 0, priceSom: 6000, status: 'DONE', statusAt: '2026-11-10T05:00:00Z', mark: 'К-12', works: [{ work: 'Коронка', teeth: '36' }] }
+const order: Schemas['LabClientViewsClientOrder'] = { number: 4, work: 'Коронка', paidSom: 0, paid: false, unread: 0, priceSom: 6000, status: 'DONE', statusAt: '2026-11-10T05:00:00Z', mark: 'К-12', doctor: 'Врач Пробный', works: [{ work: 'Коронка', teeth: '36' }] }
 const incoming = (more: Partial<Incoming> = {}): Incoming => ({ id: 7, labName: 'Дент-Арт Проба', clientName: 'Улыбка', joined: false, at: '2026-11-10T05:00:00Z', orders: [order], ...more })
 
 test('Лаборатория записала заказ: «Да, наша» — и заказы видны с состоянием', async () => {
@@ -31,7 +31,7 @@ test('Лаборатория записала заказ: «Да, наша» —
   await user.click(screen.getByRole('button', { name: 'Да, наша' }))
   expect(await screen.findByRole('heading', { name: /Записала лаборатория 1/ })).toBeInTheDocument()
   expect(screen.getByText('Готово')).toBeInTheDocument()
-  expect(screen.getByText(/Коронка, 36/)).toHaveTextContent(/6.000 сом/)
+  expect(screen.getByText(/Коронка, 36/)).toHaveTextContent(/Врач Пробный · 6.000 сом/)
   await waitFor(() => expect(screen.queryByRole('button', { name: 'Не наша' })).toBeNull())
   expect(sent).toEqual([{ ours: true }])
 })

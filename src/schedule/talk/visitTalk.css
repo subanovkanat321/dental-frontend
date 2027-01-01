@@ -2,10 +2,15 @@
    читает их числами (voice/Orb.tsx). Блок подкрашен ими же — его видно сразу, но он тише главной кнопки карточки. */
 .visit-talk {
   --orb-a: #1DB5A6; --orb-b: #5B52E0;
-  display: grid; gap: 10px; margin: 10px 0; padding: 12px 14px; scroll-margin-top: 12px;
+  display: grid; gap: 10px; margin: 10px 0; padding: 12px 14px; scroll-margin-top: 14px;
   border-radius: var(--v2-r-row, var(--r-md));
   background: var(--accent-soft);
   background: linear-gradient(120deg, color-mix(in srgb, var(--orb-a) 13%, var(--card)), color-mix(in srgb, var(--orb-b) 11%, var(--card)));
+}
+/* Сам по себе, сразу под статусом карточки: те же край и отступы, что у соседних групп, но со своим цветом */
+.ui-v2 .appt-card > .visit-talk.visit-talk.visit-talk {
+  gap: 10px; margin: 0; padding: 14px 16px; border-radius: var(--v2-r-card);
+  background: linear-gradient(120deg, color-mix(in srgb, var(--orb-a) 15%, var(--card)), color-mix(in srgb, var(--orb-b) 13%, var(--card)));
 }
 :root[data-accent=blue] .visit-talk { --orb-a: #3D8BF2; }
 :root[data-theme=dark] .visit-talk { --orb-a: #3CC6B9; --orb-b: #8C82FF; }
@@ -58,7 +63,8 @@
 .talk-row { display: flex; align-items: flex-start; gap: 8px; }
 .talk-row-text { flex: 1; min-width: 0; padding: 7px 0; overflow-wrap: anywhere; }
 .talk-tooth { display: inline-block; min-width: 1.6em; }
-.talk-service { display: grid; gap: 2px; }
+.talk-service { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; }
+.talk-service .ui-select { flex: 1 1 240px; max-width: 460px; }
 .talk-service.is-open { border-radius: var(--r-md); outline: 2px solid var(--wait-ink); outline-offset: 2px; }
 .talk-warning { display: block; color: var(--bad-ink); font-weight: 600; }
 .talk-missing { padding: 6px 0; }
@@ -69,7 +75,7 @@
 /* Набрать текстом */
 .talk-field { display: flex; align-items: flex-end; gap: 8px; width: 100%; }
 .talk-field textarea { flex: 1; min-width: 0; padding: 9px 12px; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--card); color: var(--text); font: inherit; font-size: 16px; resize: vertical; }
-.talk-field .btn { min-height: 44px; }
+.btn.talk-send { flex: none; justify-content: center; width: 48px; min-height: 48px; padding: 0; }
 
 @media (min-width: 761px) {
   .visit-talk.is-fresh:not(.is-active) { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 16px; }
@@ -79,7 +85,8 @@
   .visit-talk.is-fresh:not(.is-active) .talk-field { grid-column: 1 / -1; margin-top: 8px; }
 }
 @media (max-width: 760px) {
-  .visit-talk { padding: 14px; }
+  /* Шапка карточки прилипает к верху экрана */
+  .visit-talk { padding: 14px; scroll-margin-top: 90px; }
   .talk-group { grid-template-columns: minmax(0, 1fr); }
   .talk-group h4 { padding-top: 6px; }
   .talk-row-text { padding: 4px 0 7px; }

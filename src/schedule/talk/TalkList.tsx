@@ -2,8 +2,9 @@ import type { ReactNode } from 'react'
 
 import { Select } from '../../layout/Select'
 import { surfacesText, TOOTH_ENDO, TOOTH_STATES } from '../../medical/toothStates'
-import { shortDayTitle, somText } from '../../lib/time'
+import { somText } from '../../lib/time'
 import { prescriptionLine } from '../prescriptions'
+import { visitWhen } from './savedText'
 import type { Talk, TalkOp } from './useVisitTalk'
 
 type Tooth = Talk['teeth'][number]
@@ -64,13 +65,16 @@ export function TalkList({ talk: t, prices, disabled, onChange }: {
         <Group title={t.services.length > 1 ? 'Услуги' : 'Услуга'}>
           {t.services.map((s) => {
             const teeth = s.teeth.join(', ')
+            const choose = s.options.length > 1 || s.serviceId == null
             const sum = prices ? serviceSum(s) : null
             const extra = [teeth, s.qty > 1 ? `× ${s.qty}` : null, sum != null ? somText(sum) : null, s.had ? 'уже в приёме' : null].filter(Boolean).join(' · ')
             return (
               <Row key={s.key} label={s.name} disabled={disabled} onDrop={drop(s.key, s.name)}>
-                {s.options.length > 1 || s.serviceId == null ? (
+                {choose ? (
                   <div className={s.serviceId == null ? 'talk-service is-open' : 'talk-service'}>
                     <Select aria-label={`Услуга: ${s.name}${teeth ? `, ${teeth}` : ''}`} value={s.serviceId ?? ''} disabled={disabled}
+                      // Цена — рядом со строкой: в узком поле телефона её бы обрезало
+                      valueLabel={s.serviceId == null ? undefined : s.options.find((o) => o.id === s.serviceId)?.name ?? s.name}
                       onChange={(e) => onChange('PICK', s.key, e.target.value, 'Другая услуга')}>
                       {s.serviceId == null && <option value="">{s.name}: выберите услугу…</option>}
                       {s.options.map((o) => <option key={o.id} value={o.id}>{o.name}{prices && o.priceSom != null ? ` · ${somText(o.priceSom)}` : ''}</option>)}
@@ -116,7 +120,7 @@ export function TalkList({ talk: t, prices, disabled, onChange }: {
       {t.next && (
         <Group title="Следующий визит">
           <Row label="следующий визит" disabled={disabled} onDrop={drop(t.next.key, 'следующий визит')}>
-            <b>{shortDayTitle(t.next.day)}</b>{t.next.why && <span className="hint"> · {t.next.why}</span>}
+            <b>{visitWhen(t.next)}</b>{t.next.why && <span className="hint"> · {t.next.why}</span>}
           </Row>
         </Group>
       )}

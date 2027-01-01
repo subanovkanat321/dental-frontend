@@ -38,7 +38,7 @@ test('Бланк своего заказа: всё, что нужно техни
   const print = vi.fn()
   vi.stubGlobal('print', print)
   const tasks = [labStep(0, 'Каркас', { status: 'DONE', doneAt: '2026-11-11T05:00:00Z' }), labStep(1, 'Керамика', { techName: 'Бакыт' }), labStep(0, 'Модель', { id: 200, line: 1, techName: undefined })]
-  fakeLab({ own: { clients: [labClient()], orders: [order()] }, team: { tasks } })
+  fakeLab({ own: { clients: [labClient()], orders: [order({ doctor: 'Врач Пробный' })] }, team: { tasks } })
   const { user } = openLab('#/orders/own/9')
   await user.click(await screen.findByRole('link', { name: 'Бланк' }))
   const sheet = within(await screen.findByRole('article', { name: 'Заказ № 4' }))
@@ -48,7 +48,7 @@ test('Бланк своего заказа: всё, что нужно техни
   await waitFor(() => expect(sheet.getByRole('row', { name: /Каркас/ })).toHaveTextContent(/Азамат\s*11\.11/))
   expect(sheet.getByRole('row', { name: /Керамика/ })).toHaveTextContent('Бакыт')
   const text = plain(screen.getByRole('article').textContent!)
-  for (const part of ['Проба-Лаб', 'Улыбка', 'К-12', 'Среда, 18 ноября', '15:00', 'Коронка', 'Зубы: 36, 46', 'Цвет: A2', 'Количество: 2', 'Винир', 'Зубы: 11', 'Край прозрачнее', 'Модель']) expect(text).toContain(part)
+  for (const part of ['Проба-Лаб', 'Улыбка', 'Врач Пробный', 'К-12', 'Среда, 18 ноября', '15:00', 'Коронка', 'Зубы: 36, 46', 'Цвет: A2', 'Количество: 2', 'Винир', 'Зубы: 11', 'Край прозрачнее', 'Модель']) expect(text).toContain(part)
   expect(text).not.toMatch(/сом|6 ?000|20 ?000/)
   expect(sheet.getByRole('img', { name: /^Схема зубов/ })).toBeInTheDocument()
 

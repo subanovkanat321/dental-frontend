@@ -10,12 +10,12 @@ import { waitForSlow } from '../test/wait'
 type Setting = Schemas['VisitReportControllerAiSetting']
 type Change = Schemas['VisitReportControllerAiChange']
 
-/** Три согласия клиники на сервере — каждое меняется только своим адресом. */
-function backend(reports: Setting, dictation: Setting, who: Schemas['BookingViewsMe'] = me,
+/** Согласия клиники на сервере — каждое меняется только своим адресом. */
+function backend(reports: Setting, who: Schemas['BookingViewsMe'] = me,
   usage: Schemas['AiUsageStoreCounter'] = { month: '2026-11', used: 120, limit: 600 }, post: Setting = { available: reports.available, on: false },
   bot: Setting = { available: reports.available, on: false }) {
   const puts: [string, Change][] = []
-  const state = { 'visit-report-ai': reports, 'dictation-ai': dictation, 'post-ai': post, 'bot-ai': bot, 'bot-nudge': { available: reports.available, on: false } }
+  const state = { 'visit-report-ai': reports, 'post-ai': post, 'bot-ai': bot, 'bot-nudge': { available: reports.available, on: false } }
   server.use(
     http.get('*/api/patient/me', () => HttpResponse.json(who)),
     http.get('*/api/clinic/ai-usage', () => HttpResponse.json(usage)),
@@ -36,36 +36,36 @@ function backend(reports: Setting, dictation: Setting, who: Schemas['BookingView
 
 afterEach(() => { window.location.hash = '' })
 
-test('«ИИ в клинике»: диктовка включается отдельно от отчётов, с подписью, что уходит в ИИ', async () => {
-  const puts = backend({ available: true, on: true }, { available: true, on: false })
+test('«ИИ в клинике»: каждое согласие — отдельно, с подписью, что уходит в ИИ; диктовки среди них нет', async () => {
+  const puts = backend({ available: true, on: true })
   renderApp()
   openItem('ai')
-  const dictation = await screen.findByRole('region', { name: 'ИИ разбирает голосовую диктовку' })
-  const reports = screen.getByRole('region', { name: 'ИИ пишет отчёты пациенту' })
-  expect(dictation).toHaveTextContent('В ИИ уходит текст диктовки — без имени и телефона пациента')
+  const reports = await screen.findByRole('region', { name: 'ИИ пишет отчёты пациенту' })
   // Доверие руководителя (Dr. Mazin п.2): одной строкой, что ИИ не видит имён и телефонов
   expect(screen.getByText(/ИИ не видит имён и телефонов пациентов/)).toBeInTheDocument()
   // Тот же переключатель — и ИИ-черновики приглашений «Позвать снова»
   expect(reports).toHaveTextContent('приглашений «Позвать снова»')
   const reportBox = within(reports).getByRole('checkbox')
   await waitForSlow(() => expect(reportBox).toBeChecked())
-  const box = within(dictation).getByRole('checkbox')
-  expect(box).not.toBeChecked()
+  // «Альтрон» в карточке приёма разбирает речь врача без ИИ — включать нечего
+  expect(screen.queryByText(/диктовк/i)).not.toBeInTheDocument()
 
-  await userEvent.click(box)
-  await waitForSlow(() => expect(box).toBeChecked())
-  expect(puts).toEqual([['dictation-ai', { on: true }]])
+  const post = within(screen.getByRole('region', { name: 'ИИ для постов «до / после»' })).getByRole('checkbox')
+  expect(post).not.toBeChecked()
+  await userEvent.click(post)
+  await waitForSlow(() => expect(post).toBeChecked())
+  expect(puts).toEqual([['post-ai', { on: true }]])
   // Отчёты не тронуты
   expect(reportBox).toBeChecked()
 
   await userEvent.click(reportBox)
   await waitForSlow(() => expect(reportBox).not.toBeChecked())
-  expect(box).toBeChecked()
-  expect(puts).toEqual([['dictation-ai', { on: true }], ['visit-report-ai', { on: false }]])
+  expect(post).toBeChecked()
+  expect(puts).toEqual([['post-ai', { on: true }], ['visit-report-ai', { on: false }]])
 })
 
 test('«ИИ для постов «до / после»» — отдельный переключатель: подпись про фото, остальные не трогает', async () => {
-  const puts = backend({ available: true, on: true }, { available: true, on: false })
+  const puts = backend({ available: true, on: true })
   renderApp()
   openItem('ai')
   const post = await screen.findByRole('region', { name: 'ИИ для постов «до / после»' })
@@ -77,20 +77,20 @@ test('«ИИ для постов «до / после»» — отдельный 
   await userEvent.click(box)
   await waitForSlow(() => expect(box).toBeChecked())
   expect(puts).toEqual([['post-ai', { on: true }]])
-  expect(within(screen.getByRole('region', { name: 'ИИ разбирает голосовую диктовку' })).getByRole('checkbox')).not.toBeChecked()
+  expect(within(screen.getByRole('region', { name: 'ИИ пишет отчёты пациенту' })).getByRole('checkbox')).toBeChecked()
 })
 
 test('ИИ на сервере не подключён — переключатели не нажать', async () => {
-  backend({ available: false, on: false }, { available: false, on: false })
+  backend({ available: false, on: false })
   renderApp()
   openItem('ai')
-  const dictation = await screen.findByRole('region', { name: 'ИИ разбирает голосовую диктовку' })
-  await waitForSlow(() => expect(dictation).toHaveTextContent('ИИ на сервере не подключён'))
-  expect(within(dictation).getByRole('checkbox')).toBeDisabled()
+  const reports = await screen.findByRole('region', { name: 'ИИ пишет отчёты пациенту' })
+  await waitForSlow(() => expect(reports).toHaveTextContent('ИИ на сервере не подключён'))
+  expect(within(reports).getByRole('checkbox')).toBeDisabled()
 })
 
 test('пункт «ИИ в клинике» — только у администратора', async () => {
-  backend({ available: true, on: false }, { available: true, on: false }, { ...me, admin: false })
+  backend({ available: true, on: false }, { ...me, admin: false })
   renderApp()
   openItem('')
   const tabs = await findSubs('Настройки')
@@ -100,7 +100,7 @@ test('пункт «ИИ в клинике» — только у админист
 })
 
 test('лимит ИИ клинике пока не показываем: счётчика «N из M» нет', async () => {
-  backend({ available: true, on: true }, { available: true, on: false })
+  backend({ available: true, on: true })
   renderApp()
   openItem('ai')
   await screen.findByRole('region', { name: 'ИИ пишет отчёты пациенту' })
@@ -109,7 +109,7 @@ test('лимит ИИ клинике пока не показываем: счё�
 })
 
 test('«ИИ отвечает пациентам в боте»: предупреждение, без общего согласия не нажать, выключили общий — выключился и бот', async () => {
-  const puts = backend({ available: true, on: false }, { available: true, on: false })
+  const puts = backend({ available: true, on: false })
   renderApp()
   openItem('ai')
   const bot = await screen.findByRole('region', { name: 'ИИ отвечает пациентам в боте' })
@@ -131,7 +131,7 @@ test('«ИИ отвечает пациентам в боте»: предупре
 })
 
 test('«Проверить бота»: пример вопроса — ответ ИИ; второй вопрос уходит с прошлой репликой; «Начать заново» очищает', async () => {
-  backend({ available: true, on: true }, { available: true, on: false })
+  backend({ available: true, on: true })
   const bodies: Schemas['QuestionControllerTrial'][] = []
   server.use(http.post('*/api/bot-ai/try', async ({ request }) => {
     const body = await request.json() as Schemas['QuestionControllerTrial']
@@ -160,7 +160,7 @@ test('«Проверить бота»: пример вопроса — отве�
 })
 
 test('«Бот напоминает замолчавшим»: без ответов в боте не нажать; включили бот — включается отдельно', async () => {
-  const puts = backend({ available: true, on: true }, { available: true, on: false })
+  const puts = backend({ available: true, on: true })
   renderApp()
   openItem('ai')
   const nudge = await screen.findByRole('region', { name: 'Бот напоминает замолчавшим' })

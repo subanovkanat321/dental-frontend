@@ -75,7 +75,7 @@ function Row({ from, order: o }: { from: Incoming; order: Order }) {
         </span>
         <span className={o.status === 'DONE' || o.status === 'FITTING_READY' ? 'lab-badge s-ready' : 'lab-badge s-sent'}>{LAB_MARK[o.status] ?? o.status}</span>
       </div>
-      <p className="lab-in-work">{works(o)}{o.priceSom != null && <> · <span className="num nowrap">{somText(o.priceSom)}</span></>}</p>
+      <p className="lab-in-work">{works(o)}{o.doctor && ` · ${o.doctor}`}{o.priceSom != null && <> · <span className="num nowrap">{somText(o.priceSom)}</span></>}</p>
       <div className="lab-card-actions">
         <button type="button" className="btn small" aria-expanded={talking} aria-label={`${talking ? 'Свернуть переписку' : 'Написать лаборатории'}: № ${o.number}`} onClick={() => setTalking(!talking)}>
           {talking ? 'Свернуть' : 'Написать'}{!talking && <TalkBadge n={o.unread} lang="ru" />}</button>

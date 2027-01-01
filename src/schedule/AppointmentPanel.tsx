@@ -95,7 +95,7 @@ type Status = NonNullable<Schemas['AppointmentRequestsChangeStatus']['status']>
  * «🟢 Пришёл ▾» (все статусы одним списком; с 2026-11-20 — под пациентом, по просьбе владельца) и рядом главное
  * действие состояния (mainAction.ts) → блок момента: до прихода — ответ пациента, после — оплата → услуга
  * и комментарий («О записи» свёрнуто после визита); после приёма под оплатой — «Отправить пациенту» (SendBundle) →
- * «Приём» для врача по приоритету: продолжение лечения → заметка и диктовка → «Зубы» → «План лечения» →
+ * «Приём» для врача по приоритету: «Альтрон» → продолжение лечения → заметка → «Зубы» → «План лечения» →
  * «Материалы» → «Лаборатория» (заказы приёма с ценой) → «Снимки» (раскрывашками).
  *
  * Только главное (2026-12-11, владелец о карточке на телефоне: «каша… лишние кнопки (задачи) не нужны, оставь только
@@ -167,7 +167,7 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
   const [selling, setSelling] = useState(false)
   // «⋯ → Повторить запись»: курс или ортодонтия — серия записей вперёд (RepeatSeries)
   const [repeating, setRepeating] = useState(false)
-  // Этап приёма: заметка, материалы и диктовка — когда приём начинается (за 15 минут), пациент пришёл или приём прошёл;
+  // Этап приёма: «Альтрон», заметка и материалы — когда приём начинается (за 15 минут), пациент пришёл или приём прошёл;
   // утром карточка дневного приёма короткая: напомнить, перенести, связаться (подсказку «Показать сейчас» убрали 2026-12-11)
   const nowMinutes = useNowMinutes()
   const inChair = date < todayIn() || (date === todayIn() && nowMinutes >= minutesOf(a.startAt) - 15)
@@ -303,10 +303,11 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
   })
   const back = (updated: Appointment) => action.mutate({ kind: 'undo', body: { version: updated.version, previousStatus: undo!.previous } },
     { onSuccess: () => setUndo(null) })
-  // То же время, что у этого приёма, — если оно ещё не прошло; иначе форма откроется без времени (сетка свободного)
-  const bookAgain = (day: string) => {
+  // Названное время или то же, что у этого приёма, — если оно ещё не прошло; иначе форма откроется без времени (сетка свободного)
+  const bookAgain = (day: string, at?: string) => {
     if (!a.patient) return
-    const minutes = minutesOf(a.startAt)
+    const said = /^(\d{1,2}):(\d{2})$/.exec(at ?? '')
+    const minutes = said ? Number(said[1]) * 60 + Number(said[2]) : minutesOf(a.startAt)
     const past = Date.parse(slotInstant(day, minutes)) < Date.now()
     onBook?.({ doctorId: a.doctorId, date: day, minutes: past ? null : minutes, duration: length }, a.patient)
   }
@@ -544,11 +545,16 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
       canOrder={canOrderLab} quiet={!visitTools} ordering={ordering} onOrdered={() => setOrdering(false)} />
   )
   const teethReadOnly = lockedForMe(a, me) || !(seesAllMoney(me) || (a.doctorId != null && a.doctorId === me.doctorId))
-  // «Альтрон» — первым в «Приёме» (2026-12-31): врач говорит, что сделал, — услуги, зубы, заметка и назначения встают сами
+  // «Альтрон» (2026-12-31): врач говорит, что сделал, — услуги, зубы, заметка и назначения встают сами. Поэтому он выше их всех,
+  // сразу под статусом; место одно и до «Пришёл», и после — начатый разговор не обрывается. Ждём оплату — она первая, он в
+  // «Приёме»; руководителю на чужом приёме — внутри свёрнутой строки
   const altron = canEdit && visitTools && clinical && !desk && a.patient.id != null && (
     <VisitTalk key={a.id} appointment={a} prices={!isAssistant(me)} onNext={canBook ? bookAgain : undefined}
       onFinish={a.status === 'SCHEDULED' && started ? () => { if (confirmLeave()) void setStatus('DONE') } : undefined} />
   )
+  const managerFold = Boolean(me.admin) && !ownVisit
+  const talkTop = altron && !managerFold && !payFirst
+  const altronInside = talkTop ? null : altron
   const stepSection = stepMode && (
     <VisitSteps appointment={a} prices={!isAssistant(me)} phone={phone}
       canFinish={a.status === 'SCHEDULED' && started} finishing={action.isPending} onFinish={() => void finishVisit()}
@@ -578,7 +584,7 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
   const teethRow = canEdit && visitTools && clinical && a.patient.id != null
   const visitBlocks = (
     <>
-          {altron}
+          {altronInside}
           {clinical && <ContinueTreatment appointment={a} open={visitTools && a.status === 'SCHEDULED'} onMedical={teethRow ? medical : undefined} />}
           {/* Строки «Зубы и медкарта» ещё нет (приём не начался: завтра, утром) — медкарта всё равно одной строкой, иначе
               «Приём» у руководителя раскрывался пустым (2026-12-15, владелец: «медкарта не открывается») */}
@@ -611,13 +617,12 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
   )
   // Руководитель на чужом приёме (не врач и не его ассистент) — клиническое одной строкой «Приём ›», раскрыть — нажатием
   // (2026-12-11, владелец): ему важнее статус и оплата, заметку и зубы ведёт врач. Сам врач приёма видит всё как было
-  const managerFold = Boolean(me.admin) && !ownVisit
   const visitSection = managerFold ? (
     (clinical || (canEdit && (visitTools || a.status === 'NO_SHOW'))) && a.status !== 'CANCELLED'
       ? <Fold title="Приём" sub={doctor?.fullName ? `заметка, зубы, план — ведёт ${shortName(doctor.fullName)}` : undefined}>
-          <div className="appt-visit appt-visit-folded">{stepSection ? <>{altron}{stepSection}</> : visitBlocks}</div></Fold>
+          <div className="appt-visit appt-visit-folded">{stepSection ? <>{altronInside}{stepSection}</> : visitBlocks}</div></Fold>
       : null
-  ) : stepSection ? <section className="appt-visit appt-steps" aria-label="Приём">{altron}{stepSection}</section> : (
+  ) : stepSection ? <section className="appt-visit appt-steps" aria-label="Приём">{altronInside}{stepSection}</section> : (
     <>
       {/* «Приём» — работа врача, по приоритету: Альтрон, продолжение лечения, услуги, заметка, зубы, план
           лечения, снимки, материалы, лаборатория. Раскрывашками со счётчиками */}
@@ -864,6 +869,7 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
       )}
       {a.reviewComment && <blockquote className="review-comment"><span className="hint">Пациент написал:</span><br />{a.reviewComment}</blockquote>}
 
+      {talkTop && altron}
       {!doctorView && whatSection}
       {doctorView && !payFirst && visitSection}
       {workBlock}
