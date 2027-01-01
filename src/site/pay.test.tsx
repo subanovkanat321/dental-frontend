@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 
@@ -114,6 +114,27 @@ describe('телефон: оплатить без сканирования св�
     await userEvent.click(screen.getByRole('button', { name: 'Скопировать сумму' }))
     expect(writeText).toHaveBeenLastCalledWith('5000')
     expect(await screen.findAllByText('Скопировано')).not.toHaveLength(0)
+  })
+
+  test('вернулся на страницу — сумма и «Оплачено» свежие; связи нет — остаётся что было', async () => {
+    asPhone()
+    window.history.replaceState(null, '', `/pay/${TOKEN}`)
+    let answer: () => Response = () => HttpResponse.json(duePage())
+    server.use(http.get(`*/web/pay/${TOKEN}`, () => answer()))
+    render(<PayPage />)
+    expect(await screen.findByRole('heading', { name: /5\s000 сом/ })).toBeInTheDocument()
+    const back = () => act(() => { document.dispatchEvent(new Event('visibilitychange')) })
+    // Врач поправил услугу, пока пациент был в приложении банка
+    answer = () => HttpResponse.json(duePage({ amountSom: 8000 }))
+    back()
+    expect(await screen.findByRole('heading', { name: /8\s000 сом/ })).toBeInTheDocument()
+    answer = () => HttpResponse.error()
+    back()
+    await new Promise((r) => { setTimeout(r, 50) })
+    expect(screen.getByRole('heading', { name: /8\s000 сом/ })).toBeInTheDocument()
+    answer = () => HttpResponse.json(duePage({ paid: true }))
+    back()
+    expect(await screen.findByRole('heading', { name: /Оплачено/ })).toBeInTheDocument()
   })
 
   test('«Я оплатил(а)» — клиника проверит; кнопки больше нет', async () => {

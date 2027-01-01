@@ -47,6 +47,21 @@ export function PayPage() {
     })
   }, [token])
   useEffect(load, [load])
+  // Вернулись на страницу (заплатили в приложении банка или врач поправил услугу) — сумма и «Оплачено» свежие. Связи нет —
+  // остаётся то, что было: реквизиты нужны и без интернета
+  useEffect(() => {
+    if (!token) return
+    const back = () => {
+      if (document.visibilityState !== 'visible') return
+      void getJson<Page>(`/web/pay/${token}`).then(({ data }) => {
+        if (!data) return
+        setPage(data)
+        setState('ok')
+      })
+    }
+    document.addEventListener('visibilitychange', back)
+    return () => document.removeEventListener('visibilitychange', back)
+  }, [token])
 
   return (
     <main className={`site-page review-page pay-page${phone ? ' pay-phone' : ''}`}>

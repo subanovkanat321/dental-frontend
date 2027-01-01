@@ -113,7 +113,13 @@ const APPOINTMENT_DATA = ['appointments', 'slots', 'counts', 'to-pay', 'debts', 
   // «Что дальше» при отмене (2026-12-07): задача «Перезвонить» и строка листа ожидания
   'tasks', 'waitlist',
   // «Гарантии на работы»: приём отметили «Состоялся», вернули или поменяли его услуги — сервер сверил гарантии (warranty/api.ts)
-  'warranty']
+  'warranty',
+  // Деньги и документы этого приёма. Версия приёма от оплаты и правки услуг не растёт (они лежат отдельно), поэтому
+  // ключ с ней ничего не обновит — только этот список (2027-01-01: QR показывал прежнюю сумму)
+  'payments', 'refunds', 'receipt', 'receipt-view', 'document-pack', 'patient-timeline', 'installments',
+  'month-report', 'clinic-profit',
+  // Материалы: «Обычно уходит» — по услугам приёма, списанное само — по «Состоялся»
+  'appointment-supplies', 'appointment-supplies-suggested']
 
 export function refreshAppointmentData(client: QueryClient, extra: string[] = []): void {
   for (const key of [...APPOINTMENT_DATA, ...extra]) void client.invalidateQueries({ queryKey: [key] })
