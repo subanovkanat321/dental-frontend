@@ -94,8 +94,11 @@ for (const width of opt.width.split(',').map(Number)) {
     colorScheme: opt.dark ? 'dark' : 'light', storageState: opt.state,
   })
   await context.addInitScript(({ ky, dark }) => {
-    if (ky) localStorage.setItem('clinic.lang', 'ky')
-    if (dark) localStorage.setItem('dental.theme', 'dark')
+    // На пустой странице (about:blank) хранилища нет: без try её отказ попадал в «ошибки» каждого экрана с --ky и --dark
+    try {
+      if (ky) localStorage.setItem('clinic.lang', 'ky')
+      if (dark) localStorage.setItem('dental.theme', 'dark')
+    } catch { /* пустая страница перед переходом */ }
   }, { ky: opt.ky, dark: opt.dark })
   const page = await context.newPage()
   const errors = []
