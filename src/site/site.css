@@ -54,6 +54,12 @@ body.site { overflow-x: clip; }
   .site-top:has(.site-toc) .site-back { padding-right: 4px; }
 }
 @media (max-width: 379px) { .site-page .site-top:has(.site-toc) .lang-switch.compact button { padding: 4px 7px; } }
+/* Самый узкий телефон (320px): «Регистрация», язык и ≡ вылезали за экран на 8px — страница ездила вбок. Поля и промежутки ещё уже */
+@media (max-width: 339px) {
+  .site-page .site-top:has(.site-toc), .site-page .site-top:has(.site-toc) .site-top-right { gap: 6px; }
+  .site-page .site-top:has(.site-toc) .site-signup { padding: 0 8px; }
+  .site-page .site-top:has(.site-toc) .lang-switch.compact button { padding: 4px 5px; }
+}
 /* Совсем узкий телефон (до 380px): рядом с «Для клиник» и «Регистрация» «Назад» — одной стрелкой ‹ */
 @media (max-width: 379px) { .site-top:has(.site-signup) .site-back-text { display: none; } .site-about { white-space: nowrap; } }
 .site-brand { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--text); font: 600 1rem var(--display); text-decoration: none; }

@@ -20,6 +20,7 @@ import { formatPhone, shortDate, todayIn } from '../lib/time'
 import { useClose } from '../lib/useClose'
 import { useMedia } from '../lib/useMedia'
 import { CatalogConsent, CatalogLine } from './CatalogConsent'
+import { OpenMapLine } from './OpenMapLine'
 import { LeadStatus, OutreachTable } from './OutreachTable'
 import { catalogMessage, GROUPS, groupOf, instagramProfile, instagramUrl, inviteLink, inviteState, LINK_PLACEHOLDER, messageFor, nextLead, PLACEHOLDER, REACHES, reaches, remindDue, templateMessage, type Channel, type Group, type OutreachLead, type Reach } from './outreach'
 import { SubHelp } from '../layout/PageHead'
@@ -166,6 +167,7 @@ export function OutreachTab({ header, onPanel }: { header?: ReactNode; onPanel?:
           </div>
           <IgLink />
           <CatalogLine />
+          <OpenMapLine />
           {exportError && <p className="error" role="alert">Файл не скачался: {exportError}</p>}
           {uploading && <ListUpload onClose={() => setUploading(false)} />}
           {adding && <OneClinic onClose={() => setAdding(false)} />}

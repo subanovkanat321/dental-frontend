@@ -2723,6 +2723,12 @@ button.status-pill:focus-visible { outline: 2px solid var(--accent); outline-off
 .outreach-lead.active { box-shadow: inset 0 0 0 2px var(--accent); background: var(--card); }
 .outreach-catalog { margin-bottom: 14px; padding: 12px 16px; border-radius: var(--r-md); background: var(--card); }
 .outreach-catalog .hint { margin: 4px 0 0; }
+/* Слой «с открытой карты»: список мест свёрнут — его открывают, чтобы убрать закрывшуюся клинику */
+.open-map-places { margin-top: 8px; }
+.open-map-places summary { cursor: pointer; min-height: 32px; color: var(--hint); }
+.open-map-places ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 2px; max-height: 320px; overflow-y: auto; }
+.open-map-places li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 0; border-top: 1px solid var(--separator); }
+.open-map-places li.is-hidden strong { text-decoration: line-through; color: var(--faint); }
 .outreach-consent { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .outreach-consent .error { flex: 1 0 100%; margin: 0; }
 .outreach-text { margin: 0; padding: 10px 12px; border-radius: var(--r-md); background: var(--accent-soft); white-space: pre-wrap; }

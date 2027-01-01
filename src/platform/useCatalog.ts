@@ -22,3 +22,30 @@ export function useAgreeToCatalog(id: number) {
     },
   })
 }
+
+type OpenMap = Schemas['OtherClinicsOpenMap']
+
+const OPEN_MAP = ['platform-open-map']
+
+/** Слой «с открытой карты» (OpenStreetMap) в каталоге tish.kg: включён ли и какие места в нём (сервер, OpenMapClinics). */
+export function useOpenMap() {
+  return useQuery({ queryKey: OPEN_MAP, queryFn: () => unwrap(api.GET('/api/platform/outreach/open-map')) })
+}
+
+/** Включить слой или выключить: выключенный наружу не выходит вовсе. */
+export function useTurnOpenMap() {
+  const client = useQueryClient()
+  return useMutation<OpenMap, ApiError, boolean>({
+    mutationFn: (on) => unwrap(api.PUT('/api/platform/outreach/open-map', { body: { on } })),
+    onSuccess: (state) => client.setQueryData(OPEN_MAP, state),
+  })
+}
+
+/** «Убрать» место с сайта (закрылось, попросили) и «Вернуть». */
+export function useHideOpenPlace() {
+  const client = useQueryClient()
+  return useMutation<OpenMap, ApiError, { id: string; hidden: boolean }>({
+    mutationFn: ({ id, hidden }) => unwrap(api.PUT('/api/platform/outreach/open-map/{id}', { params: { path: { id } }, body: { hidden } })),
+    onSuccess: (state) => client.setQueryData(OPEN_MAP, state),
+  })
+}

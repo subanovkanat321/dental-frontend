@@ -36,8 +36,8 @@ const CLINICS: DirectoryClinic[] = [
   { name: 'Улыбка Демо', pageUrl: '/c/demo', city: 'Бишкек', address: 'мкр. Демо 5', doctors: [], services: [] },
 ]
 const OTHERS: Schemas['OtherClinicsOtherClinic'][] = [
-  { id: 1, name: 'Тест-Берег', address: 'ул. Вымышленная, 1', city: 'Бишкек', phone: '996555000701', whatsapp: '996555000701', lat: 42.88, lon: 74.61 },
-  { id: 2, name: 'Тест-Гора', address: 'ул. Вымышленная, 2', city: 'Бишкек', phone: '996555000702' },
+  { id: 1, name: 'Тест-Берег', address: 'ул. Вымышленная, 1', city: 'Бишкек', phone: '996555000701', whatsapp: '996555000701', lat: 42.88, lon: 74.61, open: false },
+  { id: 2, name: 'Тест-Гора', address: 'ул. Вымышленная, 2', city: 'Бишкек', phone: '996555000702', open: false },
 ]
 const PLACES: Schemas['CityPlacesPlaces'] = {
   labs: [{ code: 'proba', name: 'Дент-Проба', city: 'Бишкек', address: 'ул. Тестовая, 9', works: 3, lat: 42.86, lon: 74.6 }],

@@ -15,7 +15,7 @@ const TISH = (name: string): DirectoryClinic => ({
   services: [{ name: 'Чистка', priceSom: 2000, group: 'HYGIENE', topics: [] }],
 })
 const OTHER = (n: number, over: Partial<Other> = {}): Other => ({
-  id: n, name: `Тест-Берег ${n}`, address: `ул. Вымышленная, ${n}`, city: 'Бишкек', phone: `99655500${1000 + n}`, whatsapp: `99655500${1000 + n}`, ...over,
+  id: n, name: `Тест-Берег ${n}`, address: `ул. Вымышленная, ${n}`, city: 'Бишкек', phone: `99655500${1000 + n}`, whatsapp: `99655500${1000 + n}`, open: false, ...over,
 })
 
 function catalog(others: Other[]) {
@@ -48,6 +48,46 @@ test('сначала клиники Tish, ниже — остальные; бе�
   // «Это ваша клиника?» — регистрация, где её название уже в поиске
   expect(decoded(within(others).getAllByRole('link', { name: 'Это ваша клиника?' })[0]!)).toBe('/start?from=catalog&find=Тест-Берег 1')
   expect(decoded(within(others).getByRole('link', { name: 'Исправить или убрать карточку' }))).toContain('убрать карточку')
+})
+
+test('место с открытой карты: название, адрес и маршрут — без записи и телефона; под списком подпись © OpenStreetMap', async () => {
+  catalog([
+    OTHER(1),
+    OTHER(-202, { name: 'Тест-Карта', address: 'улица Вымышленная, 7', phone: undefined, whatsapp: undefined, lat: 42.87, lon: 74.6, open: true }),
+    OTHER(-303, { name: 'Тест-Без-Адреса', address: '', city: 'Ош', phone: undefined, whatsapp: undefined, lat: 40.51, lon: 72.8, open: true }),
+  ])
+  const others = await section()
+  expect(others).toHaveTextContent('Другие стоматологии · 3')
+  const [agreed, mapped, bare] = within(others).getAllByRole('article')
+  // У согласившейся — запись и контакты, пометки нет
+  expect(within(agreed!).getByRole('button', { name: 'Записаться: Тест-Берег 1' })).toBeInTheDocument()
+  expect(agreed).not.toHaveTextContent('С открытой карты')
+  expect(mapped).toHaveTextContent('Тест-Карта')
+  expect(mapped).toHaveTextContent('Бишкек, улица Вымышленная, 7')
+  expect(mapped).toHaveTextContent('С открытой карты')
+  expect(within(mapped!).getByRole('link', { name: 'Маршрут' })).toBeInTheDocument()
+  expect(within(mapped!).queryByRole('button')).toBeNull()
+  expect(within(mapped!).queryByRole('link', { name: /WhatsApp|Позвонить|Instagram/ })).toBeNull()
+  // Клиника нашла себя — регистрация с её названием
+  expect(decoded(within(mapped!).getByRole('link', { name: 'Это ваша клиника?' }))).toBe('/start?from=catalog&find=Тест-Карта')
+  // Адреса на карте нет — остаётся город, маршрут строить не по чему
+  expect(bare).toHaveTextContent('Ош')
+  expect(within(bare!).queryByRole('link', { name: 'Маршрут' })).toBeNull()
+  expect(within(others).getByRole('link', { name: '© OpenStreetMap' })).toHaveAttribute('href', 'https://www.openstreetmap.org/copyright')
+})
+
+test('одни места с открытой карты: подсказки про запись нет — записаться в них нельзя', async () => {
+  catalog([OTHER(-202, { name: 'Тест-Карта', phone: undefined, whatsapp: undefined, open: true })])
+  const others = await section()
+  expect(others).not.toHaveTextContent('клиника подтвердит запись')
+  expect(others).toHaveTextContent('известны только название и адрес')
+})
+
+test('никто не с открытой карты — подписи OpenStreetMap под списком нет', async () => {
+  catalog([OTHER(1)])
+  const others = await section()
+  expect(others).toHaveTextContent('клиника подтвердит запись')
+  expect(within(others).queryByRole('link', { name: '© OpenStreetMap' })).toBeNull()
 })
 
 /** Что ушло на сервер при записи. */

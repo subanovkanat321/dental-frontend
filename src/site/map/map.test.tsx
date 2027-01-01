@@ -18,8 +18,8 @@ const CLINIC: DirectoryClinic = {
   name: 'Улыбка', address: 'ул. Тестовая, 1', city: 'Бишкек', pageUrl: '/c/ulybka', doctors: [], services: [], bookingUrl: '/c/ulybka#book', lat: 42.87, lon: 74.59,
 }
 const OTHERS: Schemas['OtherClinicsOtherClinic'][] = [
-  { id: 1, name: 'Зуб Даю', address: 'ул. Тестовая, 5', city: 'Бишкек', phone: '996555000701', whatsapp: '996555000701', lat: 42.89, lon: 74.63 },
-  { id: 2, name: 'Без Точки', address: 'за углом', city: 'Бишкек', phone: '996555000702' },
+  { id: 1, name: 'Зуб Даю', address: 'ул. Тестовая, 5', city: 'Бишкек', phone: '996555000701', whatsapp: '996555000701', lat: 42.89, lon: 74.63, open: false },
+  { id: 2, name: 'Без Точки', address: 'за углом', city: 'Бишкек', phone: '996555000702', open: false },
 ]
 const PLACES: Schemas['CityPlacesPlaces'] = {
   labs: [{ code: 'proba', name: 'Дент-Проба', city: 'Бишкек', address: 'ул. Тестовая, 9', works: 3, lat: 42.86, lon: 74.6 }],

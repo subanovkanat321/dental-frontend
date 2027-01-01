@@ -667,6 +667,58 @@ test('каталог: спросили клинику готовым сообщ�
   expect(sent).toEqual([['2', { agreed: true }], ['2', { agreed: false }]])
 })
 
+test('клиники с открытой карты: слой выключен, владелец включает его и убирает закрывшееся место', async () => {
+  type OpenMap = Schemas['OtherClinicsOpenMap']
+  const sent: unknown[] = []
+  let state: OpenMap = {
+    on: false, shown: 0,
+    places: [
+      { id: 'n101', name: 'Тест-Карта', city: 'Бишкек', address: 'ул. Вымышленная, 7', hidden: false, known: false },
+      { id: 'w202', name: 'Тест-Без-Адреса', city: 'Ош', address: '', hidden: false, known: false },
+      { id: 'n303', name: 'Тест-Уже-В-Каталоге', city: 'Бишкек', address: 'ул. Вымышленная, 9', hidden: false, known: true },
+    ],
+  }
+  const shown = (s: OpenMap) => (s.on ? s.places.filter((p) => !p.hidden && !p.known).length : 0)
+  server.use(
+    http.get('*/api/platform/outreach/open-map', () => HttpResponse.json(state)),
+    http.put('*/api/platform/outreach/open-map', async ({ request }) => {
+      const body = await request.json() as { on: boolean }
+      sent.push(body)
+      state = { ...state, on: body.on }
+      state = { ...state, shown: shown(state) }
+      return HttpResponse.json(state)
+    }),
+    http.put('*/api/platform/outreach/open-map/:id', async ({ request, params }) => {
+      const body = await request.json() as { hidden: boolean }
+      sent.push([params.id, body])
+      state = { ...state, places: state.places.map((p) => (p.id === params.id ? { ...p, hidden: body.hidden } : p)) }
+      state = { ...state, shown: shown(state) }
+      return HttpResponse.json(state)
+    }))
+  const user = await openTab()
+  const layer = await screen.findByRole('region', { name: 'Клиники с открытой карты' })
+  const turn = within(layer).getByRole('switch', { name: 'Показывать клиники с открытой карты' })
+  expect(turn).not.toBeChecked()
+  expect(layer).toHaveTextContent('без телефона и записи')
+  expect(layer).toHaveTextContent('© OpenStreetMap')
+
+  await user.click(turn)
+  expect(await within(layer).findByText(/Показывать клиники с открытой карты: 2 места/)).toBeInTheDocument()
+  expect(turn).toBeChecked()
+
+  // Клиника, которая уже есть в каталоге, второй карточкой не идёт — и убирать её незачем
+  await user.click(within(layer).getByText('Места на карте: 2'))
+  expect(within(layer).queryByText('Тест-Уже-В-Каталоге')).toBeNull()
+  expect(layer).toHaveTextContent('Ещё 1 не показываем')
+  expect(within(layer).getByText('Ош')).toBeInTheDocument()
+  await user.click(within(layer).getByRole('button', { name: 'Убрать: Тест-Карта' }))
+  expect(await within(layer).findByRole('button', { name: 'Вернуть: Тест-Карта' })).toBeInTheDocument()
+  expect(layer).toHaveTextContent('Показывать клиники с открытой карты: 1 место')
+  await user.click(within(layer).getByRole('button', { name: 'Вернуть: Тест-Карта' }))
+  expect(await within(layer).findByRole('button', { name: 'Убрать: Тест-Карта' })).toBeInTheDocument()
+  expect(sent).toEqual([{ on: true }, ['n101', { hidden: true }], ['n101', { hidden: false }]])
+})
+
 test('каталог: согласилась, а адреса нет — сказано, что его надо вписать', async () => {
   leads = leads.map((l) => (l.id === 2 ? { ...l, address: undefined, catalogAgreedAt: '2026-11-11T06:00:00Z' } : l))
   server.use(http.get('*/api/platform/outreach/catalog', () => HttpResponse.json({ ...CATALOG, noAddress: 1 })))

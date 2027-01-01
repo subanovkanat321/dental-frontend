@@ -6,7 +6,7 @@ import { useAgreeToCatalog, useCatalogState } from './useCatalog'
 /**
  * Каталог tish.kg/clinics над списком клиник: сколько согласившихся видно и что делать дальше. Переключателя «показать всех»
  * нет нарочно (владелец, 2026-12-30: «Только согласившиеся»): список собран из 2ГИС, публиковать его целиком их лицензия
- * запрещает.
+ * запрещает. Места с открытой карты OpenStreetMap — другой источник и отдельный выключатель ниже ({@link OpenMapLine}).
  */
 export function CatalogLine() {
   const { data } = useCatalogState()

@@ -788,6 +788,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/platform/outreach/open-map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["openMap"];
+        put: operations["turnOpenMap"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/platform/outreach/open-map/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["hideOpenPlace"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/platform/labs/{code}/blocked": {
         parameters: {
             query?: never;
@@ -18583,6 +18615,26 @@ export interface components {
             instagramVideoText?: string;
             signupUrl: string;
         };
+        OtherClinicsControllerTurn: {
+            on: boolean;
+        };
+        OtherClinicsOpenMap: {
+            on: boolean;
+            /** Format: int32 */
+            shown: number;
+            places: components["schemas"]["OtherClinicsOpenPlace"][];
+        };
+        OtherClinicsOpenPlace: {
+            id: string;
+            name: string;
+            city: string;
+            address: string;
+            hidden: boolean;
+            known: boolean;
+        };
+        OtherClinicsControllerHide: {
+            hidden: boolean;
+        };
         LabPlatformViewsBlocked: {
             blocked: boolean;
         };
@@ -26864,6 +26916,7 @@ export interface components {
             lat?: number;
             /** Format: double */
             lon?: number;
+            open: boolean;
         };
         ClinicLinksChoice: {
             /** Format: int64 */
@@ -33309,6 +33362,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ClinicOutreachTemplate"];
+                };
+            };
+        };
+    };
+    openMap: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OtherClinicsOpenMap"];
+                };
+            };
+        };
+    };
+    turnOpenMap: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OtherClinicsControllerTurn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OtherClinicsOpenMap"];
+                };
+            };
+        };
+    };
+    hideOpenPlace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OtherClinicsControllerHide"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OtherClinicsOpenMap"];
                 };
             };
         };

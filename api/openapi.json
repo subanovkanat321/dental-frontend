@@ -2306,6 +2306,86 @@
         }
       }
     },
+    "/api/platform/outreach/open-map" : {
+      "get" : {
+        "tags" : [ "other-clinics-controller" ],
+        "operationId" : "openMap",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OtherClinicsOpenMap"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put" : {
+        "tags" : [ "other-clinics-controller" ],
+        "operationId" : "turnOpenMap",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OtherClinicsControllerTurn"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OtherClinicsOpenMap"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/platform/outreach/open-map/{id}" : {
+      "put" : {
+        "tags" : [ "other-clinics-controller" ],
+        "operationId" : "hideOpenPlace",
+        "parameters" : [ {
+          "name" : "id",
+          "in" : "path",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/OtherClinicsControllerHide"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OtherClinicsOpenMap"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/platform/labs/{code}/blocked" : {
       "put" : {
         "tags" : [ "lab-platform-controller" ],
@@ -43460,6 +43540,63 @@
         },
         "required" : [ "custom", "remindAfterDays", "signupUrl" ]
       },
+      "OtherClinicsControllerTurn" : {
+        "properties" : {
+          "on" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "on" ]
+      },
+      "OtherClinicsOpenMap" : {
+        "properties" : {
+          "on" : {
+            "type" : "boolean"
+          },
+          "shown" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "places" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/OtherClinicsOpenPlace"
+            }
+          }
+        },
+        "required" : [ "on", "places", "shown" ]
+      },
+      "OtherClinicsOpenPlace" : {
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "city" : {
+            "type" : "string"
+          },
+          "address" : {
+            "type" : "string"
+          },
+          "hidden" : {
+            "type" : "boolean"
+          },
+          "known" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "address", "city", "hidden", "id", "known", "name" ]
+      },
+      "OtherClinicsControllerHide" : {
+        "properties" : {
+          "hidden" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "hidden" ]
+      },
       "LabPlatformViewsBlocked" : {
         "properties" : {
           "blocked" : {
@@ -64428,9 +64565,12 @@
           "lon" : {
             "type" : "number",
             "format" : "double"
+          },
+          "open" : {
+            "type" : "boolean"
           }
         },
-        "required" : [ "address", "id", "name" ]
+        "required" : [ "address", "id", "name", "open" ]
       },
       "ClinicLinksChoice" : {
         "properties" : {

@@ -37,6 +37,12 @@
 .other-actions .other-book { flex-basis: 100%; }
 .other-ask { display: grid; gap: 10px; }
 .others-more { justify-self: center; min-width: 220px; }
+/* «С открытой карты»: место без телефона и записи — тихая пометка в одной строке с «Это ваша клиника?»; подпись источника — под списком */
+/* Не помещаются в строку (самый узкий телефон) — пометка встаёт над ссылкой целиком (wrap-reverse), слова не рвутся */
+.other-foot { display: flex; flex-wrap: wrap-reverse; align-items: center; justify-content: space-between; gap: 0 12px; margin-top: auto; margin-bottom: -10px; }
+.other-foot .other-yours { margin-bottom: 0; white-space: nowrap; }
+.other-open { font-size: .88rem; white-space: nowrap; }
+.others-osm { margin: 12px 0 0; }
 .other-yours { justify-self: start; align-self: start; display: inline-flex; align-items: center; min-height: 44px; margin-bottom: -10px; font-size: .92rem; }
 /* «Всё для зубов»: вкладки «Клиники · Магазины · Для врачей» над каталогом */
 .places-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 16px; background: var(--sunken); }
