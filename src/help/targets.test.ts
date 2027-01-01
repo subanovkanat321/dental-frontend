@@ -20,8 +20,8 @@ type Me = Schemas['BookingViewsMe']
 
 const ROLES: Me[] = [
   me,
-  // «Импланты» есть только у клиник, где их ставят (me.implants)
-  { ...me, admin: false, owner: false, doctorId: 1, implants: true },
+  // «Импланты» и «Ортодонтия» есть только у клиник, где их ведут (me.implants, me.ortho)
+  { ...me, admin: false, owner: false, doctorId: 1, implants: true, ortho: true },
   { ...me, admin: false, reception: true, doctorId: undefined },
   { ...me, admin: false, doctorId: undefined, assistantOf: [1] },
   { ...me, platform: true, owner: true },
