@@ -48,6 +48,7 @@ import { RepeatSeries } from './RepeatSeries'
 import { useWaitlist } from '../api/settings'
 import { PayReportNote } from './PayReportNote'
 import { PaymentBox } from './PaymentBox'
+import type { PaidNote } from './PaidNotice'
 import { seesDebts, seesPatientDebts, usePatientDebts } from '../lib/debt'
 import { mainActionKind, type MainKind } from './mainAction'
 import { shortName } from '../lab/text'
@@ -388,6 +389,10 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
   // пока форма открыта, нижней кнопки нет — её «Сохранить» и есть «Принять оплату»
   const payKey = [a.id, a.version, a.paidSom, a.chargeSom, a.debtSom, a.dueOn, a.depositStatus, a.payReportSom].join('-')
   const [payOpen, setPayOpen] = useState<{ at: string; view: 'edit' | 'extra' | 'bill'; transfer?: boolean } | null>(null)
+  // «Оплата принята»: что только что приняли. Блок оплаты после ответа сервера пересоздаётся (ключ — деньги приёма), поэтому
+  // помнит карточка; сумма приёма с тех пор изменилась или открыт другой приём — подтверждение уже не про это
+  const [paidNote, setPaidNote] = useState<PaidNote | null>(null)
+  const justPaid = paidNote && paidNote.id === a.id && paidNote.paidSom === (a.paidSom ?? 0) ? paidNote : undefined
   const openNow = payOpen?.at === payKey ? payOpen.view : undefined
   const payMain = kind === 'pay' || kind === 'extra'
   // Врачу на приёме после «Приём состоялся», пока оплата не отмечена, — оплата сразу под статусом, клиническое ниже:
@@ -518,7 +523,8 @@ export function AppointmentPanel({ appointment: a, me, onClose, onOpenPatient, o
           {a.status === 'DONE' && seesMoney && (
             <div ref={payRef} className="appt-pay appt-pay-anchor">
               <PaymentBox key={`${payKey}-${openNow ?? ''}`} appointment={a} me={me} open={openNow}
-                viaTransfer={payOpen?.at === payKey && payOpen.transfer === true} quiet={!payMain || a.payReportSom != null} />
+                viaTransfer={payOpen?.at === payKey && payOpen.transfer === true} quiet={!payMain || a.payReportSom != null}
+                fresh={openNow == null ? justPaid : undefined} onPaid={setPaidNote} />
               {/* Товары (шаг 9Б): продажа щётки или ирригатора — отдельно от оплаты приёма; ассистент оплату не принимает.
                   Проданное — строками здесь; продать — «⋯ → Продать товар», форма — здесь же */}
               {!isAssistant(me) && <GoodsBox appointment={a} addLink={false} adding={selling} onAdding={setSelling} readOnly={mustSendToCashier(me)} />}

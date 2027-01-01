@@ -36,6 +36,7 @@ import { prefillDraft, sameDraft, useBirthdayOffer } from '../patients/birthdayG
 import { biggestCandidate, useReferralOffers, type Candidate } from '../refer/referral'
 import { NoStackNote, ReferralNote } from '../refer/ReferralNote'
 import { PayQrButton } from './PayQr'
+import { PaidNotice, type PaidNote } from './PaidNotice'
 import { useFollowing } from '../lib/useFollowing'
 import { useClinicBank } from '../lib/bank'
 
@@ -79,9 +80,13 @@ type View = PayView
  *   «разными способами»); «Снять отметку оплаты» — отдельной кнопкой.
  * После ответа сервера карточка пересоздаёт блок (ключ — версия приёма), он открывается в нужном виде.
  */
-export function PaymentBox({ appointment: a, me, open, mainOutside = false, quiet = false, viaTransfer = false, onView }: {
+export function PaymentBox({ appointment: a, me, open, mainOutside = false, quiet = false, viaTransfer = false, onView, fresh, onPaid }: {
   appointment: Appointment
   me: Me
+  /** Только что приняли оплату или доплату — вместо строки «✅ Оплачено …» крупное «Оплата принята» */
+  fresh?: PaidNote
+  /** Приняли деньги — что показать в «Оплата принята»; открыли форму (изменить, вернуть) — null: подтверждение больше не к месту */
+  onPaid?: (note: PaidNote | null) => void
   /** Открыть сразу форму: нажали «Принять оплату» / «Принять доплату» в нижней панели телефона */
   open?: 'edit' | 'extra' | 'bill'
   /** Главная кнопка («Принять оплату», «Принять доплату») — в нижней панели телефона: здесь её нет, блок — сводка */
@@ -98,7 +103,7 @@ export function PaymentBox({ appointment: a, me, open, mainOutside = false, quie
   const [view, setViewState] = useState<View>(open ?? initialPayView(a, me))
   // «Пересчитать» (услуги изменились после оплаты): форма «Изменить оплату» с новой суммой услуг
   const [prefill, setPrefill] = useState<number | undefined>()
-  const setView = (v: View) => { setViewState(v); onView?.(v); if (v !== 'edit') setPrefill(undefined) }
+  const setView = (v: View) => { setViewState(v); onView?.(v); if (v !== 'edit') setPrefill(undefined); if (v !== 'show') onPaid?.(null) }
   // «✅ Оплатил — отметить» в окне «QR на оплату»: та же форма оплаты (или доплаты), сразу со способом «Перевод»
   const [viaQr, setViaQr] = useState(viaTransfer)
   const qrMethod: Method | undefined = viaQr ? 'TRANSFER' : undefined
@@ -115,6 +120,9 @@ export function PaymentBox({ appointment: a, me, open, mainOutside = false, quie
     enabled: a.paidSom != null,
   })
   const back = () => setView(a.paidSom != null ? 'show' : a.chargeSom != null ? 'billed' : 'unpaid')
+  // Сохранили, а деньги приёма те же (сменили только способ оплаты или тот же счёт) — блок не пересоздаётся (ключ — суммы
+  // приёма), и форма оставалась открытой с «Оплата ещё не сохранена»: закрываем сами, по свежему приёму из ответа
+  const saved = (updated: Appointment) => { setViewState(initialPayView(updated, me)); setPrefill(undefined) }
   // Этот приём уже оплачен с аванса — при «Изменить» эти деньги снова доступны (сервер сотрёт прежние платежи)
   const spentHere = (history.data ?? []).filter((e) => e.method === 'ADVANCE').reduce((sum, e) => sum + e.amountSom, 0)
 
@@ -129,7 +137,7 @@ export function PaymentBox({ appointment: a, me, open, mainOutside = false, quie
     )
   }
   if (view === 'unpaid') return <Unpaid a={a} onPay={mainOutside ? undefined : () => setView('edit')} primary={!quiet} qr={qr()} />
-  if (view === 'extra') return <div className="payment"><ExtraForm a={a} me={me} initialMethod={qrMethod} reportedSom={reported} onCancel={back} /></div>
+  if (view === 'extra') return <div className="payment"><ExtraForm a={a} me={me} initialMethod={qrMethod} reportedSom={reported} onPaid={onPaid} onCancel={back} /></div>
   if (view === 'rest') return <div className="payment"><RestForm a={a} onCancel={back} /></div>
   if (view === 'refund') return <div className="payment"><RefundForm a={a} refundable={refundableOf(history.data ?? [], a)} onCancel={back} /></div>
   if (view === 'edit' || view === 'bill') {
@@ -141,7 +149,8 @@ export function PaymentBox({ appointment: a, me, open, mainOutside = false, quie
         {/* Регистратура со счётом с кассы открывает сразу форму — QR на сумму счёта здесь же, над ней */}
         {view === 'edit' && !viaQr && a.paidSom == null && a.chargeSom != null && <div className="pay-qr-row">{qr()}</div>}
         <PayForm a={a} me={me} billOnly={view === 'bill'} parts={needParts ? history.data ?? [] : []} spentHere={spentHere}
-          prefillCost={view === 'edit' ? prefill : undefined} initialMethod={qrMethod} reportedSom={view === 'edit' ? reported : undefined} onCancel={back} />
+          prefillCost={view === 'edit' ? prefill : undefined} initialMethod={qrMethod} reportedSom={view === 'edit' ? reported : undefined}
+          onPaid={onPaid} onSaved={saved} onCancel={back} />
       </div>
     )
   }
@@ -176,21 +185,26 @@ export function PaymentBox({ appointment: a, me, open, mainOutside = false, quie
   const refunded = (a.refundedSom ?? 0) > 0
   const changed = refunded ? null : servicesChanged(a)
   const refundable = refundableOf(list, a)
+  const editPay = !installments && !refunded && !cashierOnly
   return (
     <div className="payment">
-      <p className="payment-done">
-        <span>{refunded && a.paidSom === 0 && !a.chargeSom ? '↩ Деньги возвращены'
+      {/* Только что приняли: крупно — сколько, чем и что осталось; обычная строка вернётся, когда карточку откроют снова */}
+      {fresh && <PaidNotice note={fresh} a={a} me={me}>
+        {editPay && <EditButton label="Изменить оплату" onClick={() => setView('edit')} />}
+      </PaidNotice>}
+      {(!fresh || a.promoCode) && <p className="payment-done">
+        {!fresh && <span>{refunded && a.paidSom === 0 && !a.chargeSom ? '↩ Деньги возвращены'
           : a.paidSom === 0 && !a.chargeSom ? (a.freeReason === 'PREPAID' ? '✅ Оплачено заранее'
             : a.discount?.reason === 'GIFT' ? '🎁 Оплачено сертификатом клиники' : '🎁 Бесплатно')
           : allInDebt ? `Всё в долг · ${somText(a.chargeSom ?? 0)}`
           : fullyPaid ? `✅ Оплачено ${somText(a.paidSom ?? 0)}${split || !a.paymentMethod ? '' : ` · ${methodName(a.paymentMethod)}`}`
           : a.chargeSom != null && !(a.discount && (a.paidSom ?? 0) >= a.chargeSom) ? `${somText(a.paidSom ?? 0)} из ${somText(a.chargeSom)}`
-          : split ? somText(a.paidSom ?? 0) : `${somText(a.paidSom ?? 0)} · ${methodName(a.paymentMethod)}`}</span>
-        {a.promoCode && <span className="hint payment-promo"> · {`🎟 ${a.promoCode}`}</span>}
-        {!installments && !refunded && !cashierOnly && <EditButton label="Изменить оплату" onClick={() => setView('edit')} />}
-      </p>
+          : split ? somText(a.paidSom ?? 0) : `${somText(a.paidSom ?? 0)} · ${methodName(a.paymentMethod)}`}</span>}
+        {a.promoCode && <span className="hint payment-promo">{fresh ? '' : ' · '}{`🎟 ${a.promoCode}`}</span>}
+        {!fresh && editPay && <EditButton label="Изменить оплату" onClick={() => setView('edit')} />}
+      </p>}
       {a.paidSom === 0 && !allInDebt && a.freeComment && <p className="hint small payment-note">{a.freeComment}</p>}
-      {shown.length === 1 && shown[0]!.via && <p className="hint small payment-via">{shown[0]!.via === 'MKASSA' ? 'Через MKassa' : 'Банк сообщил об оплате сам'}</p>}
+      {!fresh && shown.length === 1 && shown[0]!.via && <p className="hint small payment-via">{shown[0]!.via === 'MKASSA' ? 'Через MKassa' : 'Банк сообщил об оплате сам'}</p>}
       {a.discount && (
         <p className="payment-discount" aria-label="Скидка">
           🏷 {discountText(a.discount)} · {reasonText(a.discount.reason)}{a.discount.comment ? ` — ${a.discount.comment}` : ''}
@@ -206,7 +220,8 @@ export function PaymentBox({ appointment: a, me, open, mainOutside = false, quie
         </p>
       )}
       {installments && <p className="hint small">Есть доплаты — сумму меняют доплатой; ошиблись в платеже — напишите в техподдержку.</p>}
-      {debt ? <p className={`tone-${debt.tone} payment-debt`}>{debt.text}</p>
+      {/* Долг и «Оплачено полностью» уже сказаны в «Оплата принята» */}
+      {fresh ? null : debt ? <p className={`tone-${debt.tone} payment-debt`}>{debt.text}</p>
         // «Бесплатно» и «Оплачено заранее» (стоимость 0) — уже сказано строкой выше, второе «Оплачено полностью» путало
         : (a.chargeSom ?? 0) > 0 && !fullyPaid ? <p className="tone-ok">✅ Оплачено полностью</p> : null}
       {shown.length > 1 && (
@@ -457,10 +472,14 @@ const SPLIT_LABEL: Record<Method, string> = { CASH: 'Наличными, сом'
  * 3) чем заплатил: наличные, перевод, карта или «разными способами» — сумма по каждому.
  * Одна сумма вводится один раз: «всё сразу» — оплачено = стоимость; части считаются от «заплатил».
  */
-function PayForm({ a, me, billOnly, parts: initialParts, spentHere = 0, prefillCost, initialMethod, reportedSom, onCancel }: {
+function PayForm({ a, me, billOnly, parts: initialParts, spentHere = 0, prefillCost, initialMethod, reportedSom, onPaid, onSaved, onCancel }: {
   a: Appointment
   me: Me
   billOnly: boolean
+  /** Приняли новую оплату — что показать в «Оплата принята» (при «Изменить» оплату подтверждения нет) */
+  onPaid?: (note: PaidNote) => void
+  /** Сервер сохранил оплату или счёт — закрыть форму (свежий приём — из ответа) */
+  onSaved: (updated: Appointment) => void
   /** Способ по умолчанию: после «QR на оплату» — «Перевод» */
   initialMethod?: Method
   /** Пациент сообщил, что перевёл столько: меньше стоимости — форма сразу «Часть, остальное потом» с этой суммой */
@@ -620,13 +639,24 @@ function PayForm({ a, me, billOnly, parts: initialParts, spentHere = 0, prefillC
     } : {}
     // Счёт с кассы, а пришло меньше — остаток долгом (стоимость = сумма счёта)
     const charge = discount ? undefined : !whole || (a.chargeSom != null && amount < a.chargeSom) ? costNum : undefined
-    action.mutate({
+    const sent = action.mutateAsync({
       kind: 'payment',
       // Всё в долг — денег не было: способ не отправляем (сервер его и не спросит)
       body: nothingNow ? { amountSom: 0, chargeSom: discount ? undefined : costNum, dueOn: due || undefined, ...withDiscount }
         : { amountSom: amount, method, chargeSom: charge, dueOn: !whole && due ? due : undefined, parts, ...withDiscount,
           otherDebtsSom: othersNow || undefined, via },
     })
+    // «Оплата принята» — только когда деньги приняли впервые: не «Изменить», не «всё в долг» и не счёт, закрытый скидкой.
+    // Сколько легло на приём — из ответа сервера; ошибку покажет сама форма (action.error)
+    const firstPay = a.paidSom == null && !nothingNow
+    sent.then((updated) => {
+      const here = updated.paidSom ?? 0
+      if (firstPay && here + othersNow > 0) {
+        onPaid?.({ id: updated.id, paidSom: here, amountSom: here + othersNow, othersSom: othersNow, via,
+          parts: parts ?? [{ method, amountSom: here + othersNow }] })
+      }
+      onSaved(updated)
+    }, () => undefined)
   }
   const unmark = async () => {
     if (!await ask(`Снять отметку оплаты ${somText(a.paidSom ?? 0)}? Сумма пропадёт из «Кассы» и отчёта.`)) return
@@ -639,7 +669,7 @@ function PayForm({ a, me, billOnly, parts: initialParts, spentHere = 0, prefillC
       return
     }
     // На кассу — цена без скидки: скидку даёт тот, кто принимает оплату
-    action.mutate({ kind: 'bill', body: { chargeSom: priceNum } })
+    action.mutate({ kind: 'bill', body: { chargeSom: priceNum } }, { onSuccess: onSaved })
   }
 
   const error = problem || fieldError(action.error)
@@ -823,8 +853,8 @@ function TagDiscountNote({ offer, fits, canGive, max, discount, onApply }: {
  * раскладывается: этот приём, дальше старые (подсказка «2 000 — этот приём · 3 000 — приём 12 нояб»). Долги — только те,
  * что сервер отдал сотруднику (врачу — свои), их он и может принять.
  */
-function ExtraForm({ a, me, initialMethod, reportedSom, onCancel }: {
-  a: Appointment; me: Me; initialMethod?: Method; reportedSom?: number; onCancel: () => void
+function ExtraForm({ a, me, initialMethod, reportedSom, onPaid, onCancel }: {
+  a: Appointment; me: Me; initialMethod?: Method; reportedSom?: number; onPaid?: (note: PaidNote) => void; onCancel: () => void
 }) {
   const action = useAppointmentAction(a)
   const { advance } = useAdvanceFor(a, me, 0)
@@ -852,8 +882,16 @@ function ExtraForm({ a, me, initialMethod, reportedSom, onCancel }: {
         setProblem(otherSom > 0 ? `Больше всего долга: ${somText(total)}` : `Больше долга: осталось ${somText(a.debtSom)}`)
         return
       }
-      if (spreads && a.patient) action.mutate({ kind: 'payDebts', patientId: a.patient.id, body: { amountSom: sum, method } })
-      else action.mutate({ kind: 'extra', body: { amountSom: sum ?? undefined, method, via } })
+      const before = a.paidSom ?? 0
+      const sent = spreads && a.patient ? action.mutateAsync({ kind: 'payDebts', patientId: a.patient.id, body: { amountSom: sum, method } })
+        : action.mutateAsync({ kind: 'extra', body: { amountSom: sum ?? undefined, method, via } })
+      // «Оплата принята»: на этот приём легло столько, на сколько выросла его оплата (ответ сервера); остальное — другим визитам
+      sent.then((updated) => {
+        const here = Math.max((updated.paidSom ?? 0) - before, 0)
+        const all = spreads ? Math.max(sum, here) : here
+        if (all > 0) onPaid?.({ id: updated.id, paidSom: updated.paidSom ?? 0, amountSom: all, othersSom: all - here,
+          via: spreads ? undefined : via, parts: [{ method, amountSom: all }] })
+      }, () => undefined)
     }}>
       <label className="field"><span>Доплата (долг {somText(a.debtSom)})</span>
         <input type="number" min={1} inputMode="numeric" aria-label="Доплата, сом" autoFocus

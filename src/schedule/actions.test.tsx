@@ -76,7 +76,8 @@ test('приём состоялся — оплата: сумма из цены �
 
   await userEvent.click(within(form).getByRole('button', { name: 'Карта (терминал)' }))
   await userEvent.click(within(form).getByRole('button', { name: /^Сохранить оплату/ }))
-  expect(await within(panel).findByText(/^2\s500 сом/)).toHaveTextContent('карта')
+  // Сразу после оплаты — крупное «Оплата принята»: сумма и способ (2027-01-01), а не строка «2 500 сом · карта»
+  expect(await within(panel).findByRole('status', { name: 'Оплата принята' })).toHaveTextContent(/2\s500 сом\s*Карта/)
   expect(sent).toEqual([{ path: 'payment', body: { amountSom: 2500, method: 'CARD' } }])
 })
 
