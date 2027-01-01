@@ -2,9 +2,11 @@ import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 import { HELP_SCREENS } from '../search/helpScreens'
+import { SECTIONS as PATIENT_SECTIONS } from '../patient/app/nav'
+import { APP_TEXTS } from '../patient/app/texts'
 import { menuMap } from '../search/menuMap'
 import { SYNONYMS } from '../search/synonyms'
-import { CHAPTERS } from '../site/guide/content'
+import { CHAPTERS, sectionId } from '../site/guide/content'
 import { guideMarkdown } from '../site/guide/markdown'
 import { howToPages } from '../site/lab/labHowTo'
 import { LAB_PAGES, type LabPageName } from '../site/lab/labRoute'
@@ -20,6 +22,9 @@ import { LAB_PAGES, type LabPageName } from '../site/lab/labRoute'
  * 2. поиск: слова «по смыслу» (`search/synonyms.ts`) — как это назовёт регистратура или врач своими словами;
  * 3. Альтрон и Tish AI: строка в базе знаний бэкенда (`support/knowledge-base.md`) и свежий `support/guide.md`
  *    (`npm run guide:export`) — эти проверки идут, когда рядом лежит бэкенд (`../dental` или TISH_BACKEND).
+ *
+ * То же — для разделов приложения пациента (`patient/app/nav.ts`): сотрудники спрашивают помощника, что видит пациент, — и для
+ * страниц кабинета лаборатории (ответы «где это» у её Альтрона).
  *
  * Надписи и кнопки ВНУТРИ экранов тест не видит — их по диффу показывает `node tools/feature-check/check.mjs`
  * (скилл `feature-done`). «Платформа» — экраны команды Tish, руководство клиник о них не пишет.
@@ -82,4 +87,28 @@ test('кабинет лаборатории: про каждую страниц�
   const known = howToPages()
   expect(LAB_PAGES.filter((p) => !known.has(p)), 'Страница кабинета без ответа «как / где»: добавьте его в src/site/lab/labHowTo.ts (ru и ky)')
     .toEqual(Object.keys(LAB_NO_HOW_TO))
+})
+
+/** Раздел руководства о приложении пациента (якорь старый: на него ведут поиск и подсказки) и начало заголовка раздела базы знаний. */
+const PATIENT_GUIDE = 'pacient-kalendar'
+const PATIENT_KB = '## Приложение пациента'
+/** Разделы приложения пациента — как в его меню (по-русски). */
+const PATIENT_TITLES = PATIENT_SECTIONS.map((s) => APP_TEXTS.ru[s.label] ?? s.label)
+
+test('приложение пациента: каждый раздел его меню назван в руководстве', () => {
+  const section = CHAPTERS.flatMap((c) => c.sections).find((s) => sectionId(s) === PATIENT_GUIDE)
+  expect(section, `В руководстве нет раздела «${PATIENT_GUIDE}» — о приложении пациента`).toBeDefined()
+  const text = flat([section!.title, section!.text ?? '', ...section!.steps, section!.tip ?? ''].join('\n'))
+  expect(PATIENT_TITLES.filter((title) => !named(text, title)), `Этих разделов приложения пациента нет в руководстве: допишите шаг в раздел «${PATIENT_GUIDE}» `
+    + 'src/site/guide/content.ts (название раздела — в «ёлочках»)').toEqual([])
+})
+
+test.skipIf(!HAS_BACKEND)('приложение пациента: каждый раздел его меню назван в базе знаний бэкенда', () => {
+  const kb = readFileSync(resolve(BACKEND, 'knowledge-base.md'), 'utf8')
+  const from = kb.indexOf(PATIENT_KB)
+  expect(from, `В базе знаний нет раздела «${PATIENT_KB}…»`).toBeGreaterThanOrEqual(0)
+  const until = kb.indexOf('\n## ', from + 1)
+  const text = flat(kb.slice(from, until < 0 ? undefined : until))
+  expect(PATIENT_TITLES.filter((title) => !named(text, title)), `Об этих разделах приложения пациента Альтрон и Tish AI не знают: допишите пункт в раздел «${PATIENT_KB}…» `
+    + 'dental/src/main/resources/support/knowledge-base.md (название раздела — в «ёлочках») и вопрос в kb-eval.tsv').toEqual([])
 })

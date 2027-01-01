@@ -6,10 +6,13 @@
 //   Альтрон     — база знаний бэкенда support/knowledge-base.md и support/guide.md (руководство + карта меню).
 //
 // Экраны меню сверяет сторож src/help/known.test.ts: новый пункт меню без руководства, слов поиска или строки в базе
-// знаний не проходит тесты. Этот скрипт смотрит то, чего сторож не видит, — что изменилось ВНУТРИ экранов:
+// знаний не проходит тесты (то же — разделы приложения пациента и страницы кабинета лаборатории). Этот скрипт смотрит
+// то, чего сторож не видит, — что изменилось ВНУТРИ экранов:
 //   1) запускает сторожей (экраны меню, слова поиска, разделы руководства, свежесть guide.md);
 //   2) новые надписи экранов (кнопки, заголовки, поля), которых нет ни в руководстве, ни в базе знаний;
-//   3) надписи, которых в коде больше нет, а руководство, подсказки или база знаний их ещё называют;
+//   3) надписи, которых на экранах больше нет, а руководство, подсказки или база знаний их ещё называют. Не считаются:
+//      смена одного значка («💬 Написать» → «Написать»), название, оставшееся в бэкенде (кнопка бота, письмо, журнал
+//      действий — отдельный список «посмотреть»), и прежнее имя со словом «раньше» или «до 2026-12-30 —»;
 //   4) новые разделы руководства без слов поиска;
 //   5) новые пункты базы знаний без проверочного вопроса (kb-eval.tsv);
 //   6) бэкенд, справочно: новые адреса API, миграции, новости, правки понимания речи без новых фраз.
@@ -17,10 +20,10 @@
 // Запуск из корня фронта: node tools/feature-check/check.mjs [--base origin/main] [--base-back origin/main]
 //   [--backend ../dental] [--no-tests]. Сравнивает с веткой main: считаются и закоммиченные, и ещё не закоммиченные правки.
 // Код возврата 1 — сторожи красные или есть устаревшие названия; списки «посмотреть глазами» код не меняют.
+// Дерево и изменения читаются одним вызовом git на репозиторий — секунды и на отрезке в тысячи файлов.
 // В вывод идут только надписи интерфейса и пути файлов — данных пациентов здесь нет и быть не может.
 import { execFileSync, spawnSync } from 'node:child_process'
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -46,6 +49,8 @@ const NOT_SCREENS = [/^src\/site\/guide\//, /^src\/search\//, /^src\/tips\//, /^
   /^src\/platform\//, /^src\/api\//, /\.test\.tsx?$/, /\.d\.ts$/]
 const SCREEN_PATHS = ['src', ':(exclude)src/site/guide', ':(exclude)src/search', ':(exclude)src/tips', ':(exclude)src/test',
   ':(exclude)src/help', ':(exclude)*.test.ts', ':(exclude)*.test.tsx']
+
+const CYRILLIC = /[А-Яа-яЁё]/
 
 // ---------- git
 
@@ -78,40 +83,43 @@ function changedFiles(repo, base) {
   return out
 }
 
-/** Добавленные и убранные строки файла к базе (новый файл — весь добавлен). */
-function diffLines(repo, base, path) {
-  const added = []
-  const removed = []
-  const diff = tryGit(repo, 'diff', '-U0', '--no-renames', base, '--', path) ?? ''
-  for (const line of diff.split('\n')) {
-    if (line.startsWith('+') && !line.startsWith('+++')) added.push(line.slice(1))
-    else if (line.startsWith('-') && !line.startsWith('---')) removed.push(line.slice(1))
+/** Добавленные и убранные строки к базе одним вызовом git: путь → { added, removed } (новый файл — весь добавлен). */
+function diffAll(repo, base, pathspec, untracked) {
+  const out = new Map()
+  const of = (path) => out.get(path) ?? out.set(path, { added: [], removed: [] }).get(path)
+  let current = null
+  let inHunk = false
+  for (const line of (tryGit(repo, 'diff', '-U0', '--no-renames', base, '--', ...pathspec) ?? '').split('\n')) {
+    if (line.startsWith('diff --git ')) {
+      current = null
+      inHunk = false
+    } else if (!inHunk && (line.startsWith('--- ') || line.startsWith('+++ '))) {
+      // «--- a/путь» и «+++ b/путь»; у нового или удалённого файла одна из сторон — /dev/null
+      if (!line.endsWith(' /dev/null')) current = of(line.slice(6).replace(/\t$/, ''))
+    } else if (line.startsWith('@@')) {
+      inHunk = true
+    } else if (inHunk && current && line.startsWith('+')) {
+      current.added.push(line.slice(1))
+    } else if (inHunk && current && line.startsWith('-')) {
+      current.removed.push(line.slice(1))
+    }
   }
-  if (!diff && existsSync(join(repo, path))) added.push(...readFileSync(join(repo, path), 'utf8').split('\n'))
-  return { added, removed }
+  for (const path of untracked) if (existsSync(join(repo, path))) of(path).added.push(...readFileSync(join(repo, path), 'utf8').split('\n'))
+  return out
 }
+
+const untrackedOf = (repo) => (tryGit(repo, 'ls-files', '--others', '--exclude-standard') ?? '').split('\n').filter(Boolean)
 
 const showAt = (repo, base, path) => tryGit(repo, 'show', `${base}:${path}`) ?? ''
 
-/** Какие из строк встречаются в дереве: rev — в коммите, без rev — в рабочей копии (с новыми файлами). */
-function present(repo, rev, labels, paths) {
-  const found = new Set()
-  if (!labels.length) return found
-  const file = join(mkdtempSync(join(tmpdir(), 'feature-check-')), 'patterns.txt')
-  writeFileSync(file, labels.join('\n'))
+/** Все строки дерева с кириллицей одним вызовом git: rev — в коммите, без rev — в рабочей копии (с новыми файлами). */
+function linesIn(repo, rev, paths) {
   const where = rev ? [rev, '--', ...paths] : ['--untracked', '--', ...paths]
-  const out = tryGit(repo, 'grep', '-F', '-o', '-h', '--no-color', '-f', file, ...where) ?? ''
-  for (const line of out.split('\n')) if (line) found.add(line)
-  // Надпись внутри другой (-o печатает самую длинную) — доспрашиваем по одной
-  for (const label of labels) {
-    if (!found.has(label) && tryGit(repo, 'grep', '-F', '-q', '-e', label, ...where) !== null) found.add(label)
-  }
-  return found
+  return (tryGit(repo, 'grep', '-h', '-I', '--no-color', '-e', '', ...where) ?? '').split('\n').filter((line) => CYRILLIC.test(line))
 }
 
 // ---------- надписи
 
-const CYRILLIC = /[А-Яа-яЁё]/
 const NOISE = /^(Не получилось|Не удалось|Ошибка|Что-то пошло|Попробуйте)/
 
 /** Строка кода без комментариев (в них тоже кириллица). */
@@ -130,22 +138,41 @@ function isLabel(text) {
   return letter !== null && letter[0] === letter[0].toUpperCase() && letter[0] !== letter[0].toLowerCase()
 }
 
-/** Надписи интерфейса в строке TSX/TS: строковые значения и текст между тегами. */
+/**
+ * Надписи интерфейса в строке TSX/TS: строковые значения и текст между тегами и вставками. У строки со вставкой
+ * (`Запись через бота${…}`, «Следующая веха: {…}») надпись — её начало до вставки.
+ */
 function labelsOf(line) {
   const s = code(line)
   if (!CYRILLIC.test(s) || /className="error"|role="alert"|throw new|Error\(/.test(s)) return []
   const found = []
-  for (const m of s.matchAll(/(['"`])((?:(?!\1)[^\\\n])*)\1/g)) found.push(m[2])
-  for (const m of s.matchAll(/>([^<>{}]*)</g)) found.push(m[1])
+  for (const m of s.matchAll(/(['"`])((?:(?!\1)[^\\\n])*)\1/g)) found.push(m[2].includes('${') ? m[2].slice(0, m[2].indexOf('${')) : m[2])
+  for (const m of s.matchAll(/(?:^|[>}])([^<>{}]*)(?=[<{])/g)) if (!/['"`=;[\]]/.test(m[1])) found.push(m[1])
   if (!/[<>{}'"`=;()]/.test(s)) found.push(s)
-  return found.map((t) => t.replace(/[:…]+$/, '').trim()).filter(isLabel)
+  return found.map((t) => t.replace(/[\s:…(·—–-]+$/, '').trim()).filter(isLabel)
 }
 
 const flat = (text) => text.toLowerCase().replace(/ё/g, 'е').replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
-/** То же, но ёлочки и стрелки остаются: по ним видно, что слово стоит как название */
-const flatNames = (text) => text.toLowerCase().replace(/ё/g, 'е').replace(/[^\p{L}\p{N}«»→+]+/gu, ' ').replace(/« /g, '«').replace(/ »/g, '»').trim()
+/** То же, но ёлочки, стрелки и заглавные остаются: по ним видно, что слово стоит как название */
+const flatNames = (text) => text.replace(/ё/g, 'е').replace(/Ё/g, 'Е').replace(/[^\p{L}\p{N}«»→+]+/gu, ' ').replace(/« /g, '«').replace(/ »/g, '»').trim()
 const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-const named = (text, title) => new RegExp(`(?:«|→ )${escape(flat(title))}(?:»| →)`).test(text)
+/** Слова, после которых название — прежнее: «раньше «Техподдержка»», «до 2026-12-30 — «Второе мнение»» */
+const FORMER = /(?:раньше|прежде|бывш\p{L}*|больше нет|убрал\p{L}*|убран\p{L}*|переименова\p{L}*|до \d{4} \d\d \d\d)(?:[^«»]*«[^«»]*»)*[^«»]*$/u
+/**
+ * Название стоит в тексте как действующее: в ёлочках или в пути со стрелкой, и хотя бы раз — не как прежнее имя
+ * («раньше «…»» и перечень за ним). Прежнее имя в базе знаний полезно: так спрашивают те, кто привык к старому.
+ */
+function named(text, title) {
+  const name = escape(flat(title))
+  for (const m of text.matchAll(new RegExp(`(«|→ )(${name})(»| →)`, 'giu'))) {
+    // В пути со стрелкой название пишут с заглавной: «→ проверьте → «Отправить»» — действие, а не название
+    if (m[1] !== '«' && m[3] !== '»' && m[2][0] !== m[2][0].toUpperCase()) continue
+    if (!FORMER.test(text.slice(Math.max(0, m.index - 160), m.index).toLowerCase())) return true
+  }
+  return false
+}
+/** Надпись без значка и знаков по краям: «💬 Написать в WhatsApp» → «Написать в WhatsApp», «Гарантии ›» → «Гарантии» */
+const core = (label) => label.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N})]+$/gu, '')
 
 // ---------- база знаний
 
@@ -209,16 +236,22 @@ if (RUN_TESTS) {
   say('\n1. Сторожи не запускались (--no-tests): npx vitest run src/help/known.test.ts src/help/targets.test.ts src/search/appSearch.test.tsx')
 }
 
-// 2–3. Надписи экранов
-const screens = [...front].filter(([path, status]) => status !== 'D' && /^src\/.*\.tsx?$/.test(path) && !NOT_SCREENS.some((re) => re.test(path)))
-const gone = [...front].filter(([path]) => /^src\/.*\.tsx?$/.test(path) && !NOT_SCREENS.some((re) => re.test(path)))
+// 2–3. Надписи экранов: что добавили и что убрали к базе, и какие надписи были и есть во всём дереве
+const isScreen = (path) => /^src\/.*\.tsx?$/.test(path) && !NOT_SCREENS.some((re) => re.test(path))
+const labelSet = (lines) => {
+  const out = new Set()
+  for (const line of lines) for (const label of labelsOf(line)) out.add(label)
+  return out
+}
 const addedAt = new Map()
 const removedLabels = new Set()
-for (const [path] of gone) {
-  const { added, removed } = diffLines(FRONT, BASE, path)
-  if (screens.some(([p]) => p === path)) for (const line of added) for (const label of labelsOf(line)) if (!addedAt.has(label)) addedAt.set(label, path)
+for (const [path, { added, removed }] of diffAll(FRONT, BASE, ['src'], untrackedOf(FRONT).filter(isScreen))) {
+  if (!isScreen(path)) continue
+  for (const line of added) for (const label of labelsOf(line)) if (!addedAt.has(label)) addedAt.set(label, path)
   for (const line of removed) for (const label of labelsOf(line)) removedLabels.add(label)
 }
+const labelsBefore = labelSet(linesIn(FRONT, BASE, SCREEN_PATHS))
+const labelsNow = labelSet(linesIn(FRONT, null, SCREEN_PATHS))
 // Руководство, поиск и карта меню — как их видит приложение (тот же способ, что у scripts/export-guide.mjs)
 const server = await createServer({ root: FRONT, server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'error' })
 const { CHAPTERS, sectionId } = await server.ssrLoadModule('/src/site/guide/content.ts')
@@ -231,8 +264,7 @@ const kbText = HAS_BACK ? readFileSync(join(BACK, KB), 'utf8') : ''
 const guideFlat = flat(guideText)
 const kbFlat = flat(kbText)
 
-const wasBefore = present(FRONT, BASE, [...addedAt.keys()], ['src', ':(exclude)*.test.ts', ':(exclude)*.test.tsx'])
-const fresh = [...addedAt].filter(([label]) => !wasBefore.has(label))
+const fresh = [...addedAt].filter(([label]) => !labelsBefore.has(label))
 const unknown = []
 const halfKnown = []
 for (const [label, path] of fresh) {
@@ -247,30 +279,34 @@ say(`\n2. Новых надписей на экранах: ${fresh.length}.`)
 list('Нет ни в руководстве, ни в базе знаний — про главное допишите (кнопка, заголовок, поле), служебное пропустите', 'надписи, о которых никто не знает', unknown, toLook)
 list('Знает только одно из двух', 'надписи, которые знает только руководство или только база знаний', halfKnown, toLook, 25)
 
-const stillInCode = present(FRONT, null, [...removedLabels], SCREEN_PATHS)
-const inBackend = HAS_BACK ? present(BACK, null, [...removedLabels].filter((l) => !stillInCode.has(l)), ['src/main', ':(exclude)src/main/resources/support']) : new Set()
+const goneLabels = [...removedLabels].filter((label) => label.length >= 4 && !labelsNow.has(label))
+/** Названия на экранах без значков и знаков: «💬 Написать в WhatsApp» стала «Написать в WhatsApp» — название то же */
+const namesNow = new Set([...labelsNow].map(flat))
 const tipsText = existsSync(join(FRONT, 'src/tips/catalog.ts')) ? readFileSync(join(FRONT, 'src/tips/catalog.ts'), 'utf8') : ''
 const helpScreensText = existsSync(join(FRONT, 'src/search/helpScreens.ts')) ? readFileSync(join(FRONT, 'src/search/helpScreens.ts'), 'utf8') : ''
 const knowers = [['руководство', flatNames(guideText)], ['подсказки «Совет дня»', flatNames(tipsText)], ['поиск (helpScreens)', flatNames(helpScreensText)],
   ['база знаний', flatNames(kbText)]]
 const stale = []
 const staleMaybe = []
-for (const label of removedLabels) {
-  if (label.length < 4 || stillInCode.has(label)) continue
+const told = new Set()
+for (const label of goneLabels) {
   const where = knowers.filter(([, text]) => named(text, label)).map(([name]) => name)
-  if (!where.length) continue
-  if (inBackend.has(label)) {
-    // Так же называет бэкенд (журнал действий, кнопка бота): либо переименовать и там, либо это его надпись — решает человек
-    const files = (tryGit(BACK, 'grep', '-F', '-l', '-e', label, '--', 'src/main', ':(exclude)src/main/resources/support') ?? '').split('\n').filter(Boolean)
+  if (!where.length || namesNow.has(flat(label)) || told.has(flat(label))) continue
+  told.add(flat(label))
+  // То же название в бэкенде (кнопка бота, письмо, журнал действий): либо переименовать и там, либо это его надпись — решает человек
+  const files = HAS_BACK
+    ? (tryGit(BACK, 'grep', '-F', '-l', '-e', core(label) || label, '--', 'src/main', ':(exclude)src/main/resources/support') ?? '').split('\n').filter(Boolean)
+    : []
+  if (files.length) {
     staleMaybe.push(`«${label}» — на экранах её больше нет; называют: ${where.join(', ')}; в бэкенде: ${files.map((f) => f.split('/').pop()).slice(0, 3).join(', ')}`)
   } else {
-    stale.push(`«${label}» — в коде её больше нет, а называют: ${where.join(', ')}`)
+    stale.push(`«${label}» — на экранах её больше нет, а называют: ${where.join(', ')}`)
   }
 }
-say(`\n3. Надписей убрано или переименовано: ${[...removedLabels].filter((l) => !stillInCode.has(l)).length}.`)
-list('УСТАРЕВШИЕ названия — поправьте там, где их ещё называют', 'устаревшие названия', stale, problems)
-list('Возможно, устаревшие: с экранов ушли, но так же называет бэкенд — переименуйте и там или оставьте, если это надпись бота',
-  'названия, которые остались в бэкенде', staleMaybe, toLook)
+say(`\n3. Надписей убрано или переименовано: ${goneLabels.length}.`)
+list('УСТАРЕВШИЕ названия — поправьте там, где их ещё называют (прежнее имя можно оставить со словом «раньше»)', 'устаревшие названия', stale, problems)
+list('С экранов ушли, но так же называет бэкенд (бот, письмо, журнал действий) — обычно всё верно; проверьте, если переименовывали',
+  'названия, которые остались только в бэкенде', staleMaybe, toLook)
 
 // 4. Новые разделы руководства без слов поиска
 const titlesBefore = new Set([...showAt(FRONT, BASE, GUIDE).matchAll(/title:\s*(['"`])((?:\\.|(?!\1)[^\\])*)\1/g)].map((m) => m[2].replace(/\\(.)/g, '$1')))
