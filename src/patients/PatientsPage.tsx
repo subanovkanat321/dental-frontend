@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState } from 'react'
 
 import { api, unwrap, type Schemas } from '../api/client'
 import { MedicalRecord } from '../medical/MedicalRecord'
+import { OrthoRegister } from '../medical/OrthoRegister'
 import type { MedicalPlace } from '../medical/place'
 import { NewPatientPanel } from './PatientForm'
 import { PatientPanel } from './PatientPanel'
@@ -96,7 +97,7 @@ export function PatientsPage({ me, onBook, onBookLead, initialPatient, initialQu
   // лечение» и «Группы»), вопросы —
   // в меню слева (на телефоне — лист из заголовка), адрес #/patients/<подраздел>
   const { sub, subTitle } = useSection('patients', me)
-  const tab = sub as 'all' | 'booked' | 'waitlist' | 'birthdays' | 'recall' | 'comeback' | 'nobot' | 'xray' | 'implants' | 'questions' | 'tasks' | 'ratings'
+  const tab = sub as 'all' | 'booked' | 'waitlist' | 'birthdays' | 'recall' | 'comeback' | 'nobot' | 'xray' | 'implants' | 'ortho' | 'questions' | 'tasks' | 'ratings'
   const close = useCallback(() => setSelected(null), [])
   // Вопрос пациента справа (вкладка «Вопросы»); открыли карточку пациента — вопрос закрываем, и наоборот
   const [question, setQuestion] = useState<number | null>(initialQuestion ?? null)
@@ -233,6 +234,8 @@ export function PatientsPage({ me, onBook, onBookLead, initialPatient, initialQu
         {tab === 'nobot' && <NoBotTab onOpen={setSelected} />}
         {tab === 'xray' && <XrayJournal onOpen={setSelected} />}
         {tab === 'implants' && <ImplantRegister picked={selected == null ? implant : null} onPick={(pick) => { setSelected(null); setImplant(pick) }} />}
+        {/* «Ортодонтия»: нажали пациента — его карточка справа, оттуда — в медкарту к брекетам */}
+        {tab === 'ortho' && <OrthoRegister picked={typeof selected === 'number' ? selected : null} onOpen={setSelected} />}
         {tab === 'comeback' && <ComebackTab me={me} onOpen={setSelected} onBook={onBook} canEditServices={canEditServices(me)} />}
         {/* Сводка и дела на сегодня — над списком, пока не ищут (при поиске наверху — результаты) */}
         {tab === 'all' && !dupsOnly && !familiesOnly && !text && <PatientsToday me={me} all={counts.data?.all} doctorId={doctorId} />}

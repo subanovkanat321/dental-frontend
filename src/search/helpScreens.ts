@@ -119,6 +119,7 @@ export const HELP_SCREENS: Record<string, string> = {
   'pacienty/pisat-botu-slovami': '',
   'pacienty/zhurnal-rentgena': 's:patients/xray',
   'pacienty/uchet-implantov': 's:patients/implants|p:patients' + TEETH,
+  'pacienty/ortodontiya-spisok': 's:patients/ortho',
   'pacienty/pozvat-snova': 's:patients/comeback|s:patients/recall',
   'pacienty/profosmotr-u-assistenta': 's:patients/recall|s:patients/comeback/recall',
 

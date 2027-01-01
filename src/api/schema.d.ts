@@ -14692,6 +14692,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/ortho/patients": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["patients"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/opening-debts": {
         parameters: {
             query?: never;
@@ -29359,6 +29375,7 @@ export interface components {
             phoneHidden?: boolean;
             implants?: boolean;
             branches?: components["schemas"]["ClinicLinksChoice"][];
+            ortho?: boolean;
         };
         RelativesWard: {
             /** Format: int64 */
@@ -29662,6 +29679,56 @@ export interface components {
             label: string;
             /** @enum {string} */
             shape: "ROUND" | "RECT";
+        };
+        OrthoRegisterRegistry: {
+            patients: components["schemas"]["OrthoRegisterRow"][];
+        };
+        OrthoRegisterRow: {
+            /** Format: int64 */
+            patientId: number;
+            patientName: string;
+            /** Format: date */
+            birthDate?: string;
+            /** @enum {string} */
+            kind: "BRACES" | "ALIGNERS" | "RETENTION";
+            /** Format: date */
+            startedOn?: string;
+            /** Format: int32 */
+            monthsIn?: number;
+            /** Format: int32 */
+            plannedMonths?: number;
+            /** Format: int32 */
+            trays?: number;
+            /** Format: int32 */
+            tray?: number;
+            /** Format: date */
+            trayChangedOn?: string;
+            /** Format: int32 */
+            percent?: number;
+            /** Format: date */
+            checkedOn?: string;
+            wires: components["schemas"]["OrthoRegisterWire"][];
+            /** Format: date */
+            removedOn?: string;
+            /** Format: date */
+            checkOn?: string;
+            /** Format: date-time */
+            nextVisitAt?: string;
+            /** Format: date */
+            lastVisitOn?: string;
+            /** @enum {string} */
+            late?: "TRAY" | "WIRE" | "VISIT" | "CHECK" | "LOST";
+            /** Format: int32 */
+            lateDays?: number;
+        };
+        OrthoRegisterWire: {
+            /** @enum {string} */
+            jaw: "UPPER" | "LOWER";
+            label: string;
+            /** @enum {string} */
+            material?: "NITI" | "CU_NITI" | "SS" | "TMA";
+            /** Format: date */
+            placedOn: string;
         };
         OpeningDebtsView: {
             /** Format: int64 */
@@ -59438,6 +59505,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrthoItemsWireSize"][];
+                };
+            };
+        };
+    };
+    patients: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrthoRegisterRegistry"];
                 };
             };
         };

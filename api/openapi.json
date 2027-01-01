@@ -35500,6 +35500,24 @@
         }
       }
     },
+    "/api/ortho/patients" : {
+      "get" : {
+        "tags" : [ "ortho-controller" ],
+        "operationId" : "patients",
+        "responses" : {
+          "200" : {
+            "description" : "OK",
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OrthoRegisterRegistry"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/opening-debts" : {
       "get" : {
         "tags" : [ "opening-debt-controller" ],
@@ -70894,6 +70912,9 @@
             "items" : {
               "$ref" : "#/components/schemas/ClinicLinksChoice"
             }
+          },
+          "ortho" : {
+            "type" : "boolean"
           }
         },
         "required" : [ "admin", "bookingEnabled", "canChangeClinic", "daysAhead", "doctor", "hasCard", "hasReception", "maxRelatives", "owner", "platform", "platformPasswordShort", "reception", "waiting" ]
@@ -71673,6 +71694,119 @@
           }
         },
         "required" : [ "label", "shape", "size" ]
+      },
+      "OrthoRegisterRegistry" : {
+        "properties" : {
+          "patients" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/OrthoRegisterRow"
+            }
+          }
+        },
+        "required" : [ "patients" ]
+      },
+      "OrthoRegisterRow" : {
+        "properties" : {
+          "patientId" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "patientName" : {
+            "type" : "string"
+          },
+          "birthDate" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "kind" : {
+            "type" : "string",
+            "enum" : [ "BRACES", "ALIGNERS", "RETENTION" ]
+          },
+          "startedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "monthsIn" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "plannedMonths" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "trays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "tray" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "trayChangedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "percent" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "checkedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "wires" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/OrthoRegisterWire"
+            }
+          },
+          "removedOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "checkOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "nextVisitAt" : {
+            "type" : "string",
+            "format" : "date-time"
+          },
+          "lastVisitOn" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "late" : {
+            "type" : "string",
+            "enum" : [ "TRAY", "WIRE", "VISIT", "CHECK", "LOST" ]
+          },
+          "lateDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "kind", "patientId", "patientName", "wires" ]
+      },
+      "OrthoRegisterWire" : {
+        "properties" : {
+          "jaw" : {
+            "type" : "string",
+            "enum" : [ "UPPER", "LOWER" ]
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "material" : {
+            "type" : "string",
+            "enum" : [ "NITI", "CU_NITI", "SS", "TMA" ]
+          },
+          "placedOn" : {
+            "type" : "string",
+            "format" : "date"
+          }
+        },
+        "required" : [ "jaw", "label", "placedOn" ]
       },
       "OpeningDebtsView" : {
         "properties" : {
