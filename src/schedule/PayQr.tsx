@@ -10,7 +10,7 @@ import { haptic, openLink } from '../lib/telegram'
 import { whatsappUrl } from '../lib/texts'
 import { somText } from '../lib/time'
 import { useClinicBank } from '../lib/bank'
-import { hasPayQrAmount, useBankQr } from './payQrModel'
+import { hasPayQrAmount, payQrDue, useBankQr } from './payQrModel'
 import { refreshAppointmentData } from './useAppointmentAction'
 
 type Appointment = Schemas['AppointmentView']
@@ -40,18 +40,34 @@ export function PayQrButton({ a, onPaid, primary = false }: { a: Appointment; on
   )
 }
 
-/** Окно с QR: крупно сумма и код — экран поворачивают к пациенту; ниже — «Оплатил — отметить» и «Отправить ссылку». */
+/**
+ * Окно с QR: крупно сумма и код — экран поворачивают к пациенту; ниже — «Оплатил — отметить» и «Отправить ссылку».
+ *
+ * QR никогда не берём из памяти (владелец 2027-01-01: «8 тыс за услугу, а QR 4 тыс показывает»): услугу поменяли, а
+ * версия приёма от этого не растёт — и полминуты показывался прежний QR. Теперь ключ — сумма к оплате, и ответ живёт,
+ * только пока окно открыто: сумма та, которую сервер насчитал сейчас.
+ */
 export function PayQrSheet({ a, onClose, onPaid }: { a: Appointment; onClose: () => void; onPaid: () => void }) {
+  const client = useQueryClient()
+  const due = payQrDue(a)
   const view = useQuery<View, ApiError>({
-    queryKey: ['pay-qr', a.id, a.version],
+    queryKey: ['pay-qr', a.id, due],
     queryFn: () => unwrap(api.GET('/api/appointments/{id}/pay-qr', { params: { path: { id: a.id } } })),
     retry: false,
+    staleTime: 0,
+    gcTime: 0,
   })
+  // Сервер насчитал не то, что видно в карточке, — приём поменяли с другого устройства: карточку перечитываем
+  const amount = view.data?.amountSom
+  useEffect(() => {
+    if (amount != null && amount !== due) refreshAppointmentData(client, ['appointment'])
+  }, [amount, due, client])
   return (
     <Sheet label="QR на оплату" title="QR на оплату" onClose={onClose}>
       {view.isPending && <Loading />}
       {view.error && <p className="error" role="alert">{view.error.message}</p>}
-      {view.data && <PayQrBody a={a} view={view.data} onPaid={onPaid} />}
+      {/* Сумма сменилась при открытом окне — готовый текст ссылки с прежней суммой уходит вместе с ней */}
+      {view.data && <PayQrBody key={view.data.amountSom} a={a} view={view.data} onPaid={onPaid} />}
     </Sheet>
   )
 }
@@ -108,7 +124,7 @@ function BankStatus({ a, paymentId, onPaid }: { a: Appointment; paymentId: numbe
   useEffect(() => {
     if (state !== 'PAID') return
     haptic('success')
-    refreshAppointmentData(client, ['payments', 'appointment'])
+    refreshAppointmentData(client, ['appointment'])
   }, [state, client])
   if (state === 'PAID') {
     return <p className="pay-bank-state ok" role="status">✅ Оплата пришла — уже в карточке и кассе</p>

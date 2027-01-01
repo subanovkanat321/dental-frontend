@@ -233,6 +233,19 @@ test('на кассе: врач меняет сумму счёта', async () =>
   expect(sent).toEqual([{ path: 'bill', body: { chargeSom: 4500 } }])
 })
 
+test('счёт на кассе не сошёлся с услугами — «По услугам 8 000 сом — Пересчитать» одним нажатием', async () => {
+  const sent = backend(appointment(10, 1, '10:00', 'Бакыт М.', { status: 'DONE', chargeSom: 4000, servicesTotalSom: 8000, version: 1 }),
+    (_, b) => ({ chargeSom: b.chargeSom as number }), { who: { ...me, admin: false, hasReception: true } })
+  renderApp()
+  const panel = await card()
+  expect(await within(panel).findByText(/К оплате на кассе: 4\s000 сом/)).toBeInTheDocument()
+  expect(within(panel).getByText(/По услугам 8\s000 сом/)).toBeInTheDocument()
+  await userEvent.click(within(panel).getByRole('button', { name: 'Пересчитать' }))
+  expect(await within(panel).findByText(/К оплате на кассе: 8\s000 сом/)).toBeInTheDocument()
+  expect(within(panel).queryByRole('button', { name: 'Пересчитать' })).not.toBeInTheDocument()
+  expect(sent).toEqual([{ path: 'bill', body: { chargeSom: 8000 } }])
+})
+
 test('«Оплату принимает только регистратор»: врач пишет сумму и передаёт на кассу, оплаты у него нет', async () => {
   const doctor = { ...me, admin: false, hasReception: true, clinic: { ...me.clinic!, cashierOnly: true } }
   const sent = backend(appointment(10, 1, '10:00', 'Бакыт М.', { status: 'DONE', version: 1 }),
