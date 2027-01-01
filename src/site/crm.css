@@ -1,7 +1,9 @@
 /* Лендинг /crm (Crm.tsx), стиль /about (tish-look в site.css): первый экран с кадрами программы, цифры, карточки, 3D, вопросы. */
 .tish-look.crm-page > h2 { margin-top: 40px; margin-bottom: 14px; font-size: 1.45rem; }
 .crm-page .site-ctas { flex-wrap: wrap; }
-.crm-faq summary { cursor: pointer; font-weight: 600; }
+/* Вопрос раскрывается нажатием по всей карточке, а не только по строке текста: отступы карточки (tish-look details, 14×18)
+   отданы самому summary — на телефоне зона нажатия была 22px, стала 50 (2027-01-02). Вид не меняется. */
+.crm-faq summary { cursor: pointer; font-weight: 600; margin: -14px -18px; padding: 14px 18px; }
 .crm-faq details p { margin-top: 8px; color: var(--hint); }
 .crm-page > .hint { margin-top: 24px; }
 
