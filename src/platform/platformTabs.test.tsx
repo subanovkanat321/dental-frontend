@@ -23,6 +23,8 @@ function backend(who: Schemas['BookingViewsMe'] = owner) {
     http.get('*/web/config', () => HttpResponse.json({ botUsername: 'tish_test_bot' })),
     http.get('*/api/platform/clinics', () => HttpResponse.json([clinic(1, 'Улыбка'), clinic(2, 'Жемчуг')])),
     http.get('*/api/platform/agreements/statuses', () => HttpResponse.json({})),
+    // Слой «с открытой карты» — объект со списком мест, а не пустой массив «всего прочего»
+    http.get('*/api/platform/outreach/open-map', () => HttpResponse.json({ on: false, shown: 0, places: [] } satisfies Schemas['OtherClinicsOpenMap'])),
     http.get('*/api/platform/broadcasts', () => HttpResponse.json([
       { id: 1, text: 'В субботу плановые работы', sentAt: '2026-11-10T06:00:00Z', clinics: 12, recipients: 11, delivered: 8 },
     ])),
