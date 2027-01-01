@@ -25491,6 +25491,7 @@ export interface components {
             inDays: number;
             /** Format: date */
             day: string;
+            at?: string;
             why?: string;
         };
         VisitTalkControllerTalkNoteLine: {

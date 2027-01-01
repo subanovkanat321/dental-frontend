@@ -228,6 +228,33 @@ test('назвали следующий визит — после записи �
   expect(await screen.findByRole('button', { name: 'Записать на ср, 18 нояб' })).toBeInTheDocument()
 })
 
+test('следующий визит с днём и часом: в списке — день, час и зачем; «Да» — помощник записывает на этот день и час', async () => {
+  const next = { key: 'fact:2', inDays: 7, day: '2026-11-18', at: '10:00', why: 'снять швы' }
+  const sent = backend([{ ...filling, next }], {
+    saved: () => HttpResponse.json({ state: 'saved', notices: [], next }),
+    chat: () => ({ handled: true, text: 'Свободно в 10:00. Записать?', rows: [], keepButtons: false, template: false }),
+  })
+  await openVisit()
+  await type('36 пломба, снять швы в среду в 10')
+  expect(await list()).toHaveTextContent('ср, 18 нояб в 10:00 · снять швы')
+  await userEvent.click(screen.getByRole('button', { name: 'Записать' }))
+  expect(await screen.findByText('Следующий визит — ср, 18 нояб в 10:00. Записать пациента?')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: 'Да' }))
+  expect(await screen.findByText('Свободно в 10:00. Записать?')).toBeInTheDocument()
+  expect(sent.at(-1)).toEqual(['chat', { text: 'запиши его на 18 ноября в 10:00', appointmentId: 10 }])
+})
+
+test('следующий визит «утром»: кнопка после «Нет» — с днём и временем суток', async () => {
+  const next = { key: 'fact:2', inDays: 7, day: '2026-11-18', at: 'утром' }
+  backend([{ ...filling, next }], { saved: () => HttpResponse.json({ state: 'saved', notices: [], next }) })
+  await openVisit()
+  await type('36 пломба, придёт в среду утром')
+  await list()
+  await userEvent.click(screen.getByRole('button', { name: 'Записать' }))
+  await userEvent.click(await screen.findByRole('button', { name: 'Нет' }))
+  expect(await screen.findByRole('button', { name: 'Записать на ср, 18 нояб утром' })).toBeInTheDocument()
+})
+
 test('вопрос о пациенте — обычному помощнику, об этом приёме; не понял — честно говорит', async () => {
   const pass = talk({ state: 'x', signal: 'PASS' })
   const sent = backend([pass, pass], {
