@@ -110,7 +110,7 @@ export function PaperSheet({ format, sheetRef, bare = false, ky = false, childre
   return (
     <article ref={sheetRef} className={format === 'receipt' ? 'print-sheet narrow' : 'print-sheet'}>
       <header className={clinic?.logoUrl ? 'doc-head with-logo' : 'doc-head'}>
-        {/* Логотип клиники (V368) — «Настройки → О клинике → Логотип» */}
+        {/* Логотип клиники (V368) — «Клиника → О клинике → Логотип» */}
         {clinic?.logoUrl && <img className="doc-logo" src={clinic.logoUrl} alt="" />}
         <div>
           {name && <b>{name}</b>}

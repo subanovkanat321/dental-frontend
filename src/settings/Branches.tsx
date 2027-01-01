@@ -137,7 +137,7 @@ function OpenBranch({ doctor }: { doctor: boolean }) {
   if (open.isSuccess && !shown) {
     return (
       <div className="my-clinics-offer" role="status">
-        <p><strong>Филиал «{open.data.clinicName}» открыт.</strong> Вы в нём руководитель. Дальше — перейдите в него и пригласите врачей и регистратуру: «Настройки → Персонал».</p>
+        <p><strong>Филиал «{open.data.clinicName}» открыт.</strong> Вы в нём руководитель. Дальше — перейдите в него и пригласите врачей и регистратуру: «Клиника → Персонал».</p>
         <div className="actions">
           <button type="button" className="btn primary" disabled={go.isPending} onClick={() => go.mutate(open.data.clinicId)}>Перейти в филиал</button>
         </div>

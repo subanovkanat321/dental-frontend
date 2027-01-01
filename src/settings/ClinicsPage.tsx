@@ -34,7 +34,7 @@ export function ClinicsPage({ me, onBack }: { me: Me; onBack: () => void }) {
           <ClinicList places={clinics.data.clinics} />
           {me.admin && <Branches doctor={me.doctorId != null} />}
           {clinics.data.clinics.length > 1 && clinics.data.clinics.some((c) => c.doctor) && <Agenda places={clinics.data.clinics} />}
-          {clinics.data.canJoin && <JoinClinic single={clinics.data.clinics.length <= 1} />}
+          {clinics.data.canJoin && <JoinClinic single={clinics.data.clinics.length <= 1} doctor={clinics.data.clinics.some((c) => c.doctor)} />}
         </div>
       )}
     </section>
@@ -148,7 +148,7 @@ function AgendaRow({ item: i, tone }: { item: Item; tone: number }) {
  * «Подключить клинику»: вставить ссылку-приглашение → кто и кем приглашает → «Подключить» (это и есть согласие человека).
  * Пришёл со страницы приглашения («Уже работаете в Tish?») — ссылка подставлена и проверена сама.
  */
-function JoinClinic({ single }: { single: boolean }) {
+function JoinClinic({ single, doctor }: { single: boolean; doctor: boolean }) {
   const client = useQueryClient()
   const [link, setLink] = useState('')
   const preview = useMutation<Schemas['DoctorSeatControllerPreviewView'], ApiError, string>({
@@ -172,7 +172,8 @@ function JoinClinic({ single }: { single: boolean }) {
     <div className="card-block">
       <h2>Подключить клинику</h2>
       <p className="hint">{single ? 'Работаете ещё в одной клинике на Tish? ' : ''}Попросите её руководителя прислать ссылку-приглашение
-        («Настройки → Персонал») и вставьте её сюда. В Telegram проще: откройте ссылку — бот спросит «Подключить клинику?».</p>
+        («Клиника → Персонал»). Откройте её и нажмите «Подключить эту к своему входу» — или вставьте ссылку сюда. В Telegram бот сам
+        предложит «✅ Подключить клинику».{doctor ? ' Ваши фото и профиль врача придут в новую клинику сами.' : ''}</p>
       {join.isSuccess && <p className="tone-ok" role="status">Клиника «{join.data.clinicName}» подключена — перейти в неё можно выше.</p>}
       {preview.data ? (
         <div className="my-clinics-offer">
@@ -186,7 +187,7 @@ function JoinClinic({ single }: { single: boolean }) {
       ) : (
         <form className="my-clinics-join" onSubmit={(e) => { e.preventDefault(); if (link.trim()) preview.mutate(link.trim()) }}>
           <label className="field"><span>Ссылка-приглашение</span>
-            <input type="text" placeholder="https://t.me/…?start=staff_…" value={link} onChange={(e) => setLink(e.target.value)} autoComplete="off" /></label>
+            <input type="text" placeholder="https://tish.kg/invite#join_…" value={link} onChange={(e) => setLink(e.target.value)} autoComplete="off" /></label>
           <button type="submit" className="btn" disabled={!link.trim() || preview.isPending}>Проверить</button>
         </form>
       )}

@@ -55,7 +55,7 @@ export function ChairSelect({ doctorId, startAt, duration, appointmentId, value,
           </option>
         ))}
       </Select>
-      {chairs.isSuccess && own == null && <span className="hint small">У врача нет своего кресла — выбрали свободное. Закрепите кресло за врачом («Настройки → Кресла») — будет подставляться само.</span>}
+      {chairs.isSuccess && own == null && <span className="hint small">У врача нет своего кресла — выбрали свободное. Закрепите кресло за врачом («Клиника → Кресла») — будет подставляться само.</span>}
     </label>
   )
 }

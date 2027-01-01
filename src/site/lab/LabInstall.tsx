@@ -4,7 +4,7 @@ import { LabIcon } from './LabIcon'
 import { LabCard, LabNote } from './LabUi'
 import { useInstall } from './useInstall'
 
-/** «Настройки»: поставить кабинет на экран телефона или компьютера. Уже стоит или браузер не умеет — карточки нет. */
+/** «Я» (раньше «Настройки»): поставить кабинет на экран телефона или компьютера. Уже стоит или браузер не умеет — карточки нет. */
 export function LabInstallCard() {
   const { tr } = useLab()
   const { way } = useInstall()

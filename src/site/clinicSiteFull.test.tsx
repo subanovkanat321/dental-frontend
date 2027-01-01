@@ -75,7 +75,7 @@ test('страница клиники как сайт: слоган, плитк�
 
 test('филиалы: этот отмечен, другой — ссылкой на свою страницу; филиалов нет — блока нет', async () => {
   server.use(
-    http.get('*/web/clinic', () => HttpResponse.json({ ...page, bookingUrl: undefined, branches: [{ id: 2, code: 'dzhal1', name: 'Улыбка — Джал', address: 'Токомбаева 1' }] } satisfies ClinicPage)),
+    http.get('*/web/clinic', () => HttpResponse.json({ ...page, bookingUrl: undefined, branches: [{ id: 2, code: 'dzhal1', name: 'Улыбка — Джал', address: 'Токомбаева 1', city: 'Ош' }] } satisfies ClinicPage)),
     http.get('*/web/prices/clinic/*', () => HttpResponse.json([])),
   )
   window.history.replaceState(null, '', '/c/abc123')
@@ -83,6 +83,8 @@ test('филиалы: этот отмечен, другой — ссылкой �
   const branches = await screen.findByRole('navigation', { name: 'Наши филиалы' })
   expect(within(branches).getAllByRole('listitem')[0]).toHaveAttribute('aria-current', 'page')
   expect(within(branches).getByRole('link', { name: /Улыбка — Джал/ })).toHaveAttribute('href', '/c/dzhal1')
+  // Филиалы бывают в разных городах — город стоит перед адресом
+  expect(within(branches).getByRole('link', { name: /Улыбка — Джал/ })).toHaveTextContent('Ош, Токомбаева 1')
 })
 
 test('каталог: чипы «Наркоз/седация», «КТ на месте», «Детская зона» — если отмечено хоть у одной клиники; фильтруют', async () => {

@@ -7,7 +7,7 @@ import { me, renderApp } from '../test/fixtures'
 import { server } from '../test/server'
 import { choose } from '../test/select'
 
-/** Общее кресло (V185) в «Настройки → Персонал». Врачи и клиника — вымышленные. */
+/** Общее кресло (V185) в «Клиника → Персонал». Врачи и клиника — вымышленные. */
 beforeEach(() => {
   window.location.hash = '/settings/doctors'
   server.use(http.get('*/web/config', () => HttpResponse.json({ botUsername: 'tish_test_bot' })))

@@ -128,7 +128,7 @@ function PageStatus({ me, self, page, pageError, loading, photo, specialty }: {
   else if (settingUp) {
     items.push({ ok: false, text: 'Клиника пока не видна пациентам: страница откроется, но записаться онлайн нельзя.',
       action: me.admin ? { label: '«О клинике» → «Показать пациентам»', onClick: () => openSettings('about') } : undefined })
-    if (!me.admin) items.push({ ok: false, text: 'Включает руководитель: «Настройки» → «О клинике» → «Показать пациентам».' })
+    if (!me.admin) items.push({ ok: false, text: 'Включает руководитель: «Клиника» → «О клинике» → «Показать пациентам».' })
   }
   else items.push({ ok: false, text: 'Онлайн-запись сейчас выключена — пациенты увидят страницу и телефон клиники.' })
   items.push(photo ? { ok: true, text: 'Фото есть' }

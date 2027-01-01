@@ -306,7 +306,7 @@ export function ClinicSite() {
                   <span className="cs-go" aria-hidden="true">›</span>
                 </button>
                 <div className="cs-form-body">
-                  <SiteBranches name={name} address={d.address} branches={d.branches} label={t.branches} />
+                  <SiteBranches name={name} address={d.address} city={d.city} branches={d.branches} label={t.branches} />
                   <Suspense fallback={<Loading className="site-message" text={t.loading} />}>
                     <WebBooking code={code} lang={lang} embedded doctor={pick.doctor} pickKey={pick.n} />
                   </Suspense>
@@ -319,7 +319,7 @@ export function ClinicSite() {
             <div className="cs-hero-facts">
               {open && <p className={`cs-open ${isOpen ? 'is-open' : 'is-closed'}`}><span className="cs-open-dot" aria-hidden="true" />{open}</p>}
               {d.address && <p className="cs-hero-address cs-place"><LineIcon name="pin" size={16} />{d.address}</p>}
-              {!webBooking && <SiteBranches name={name} address={d.address} branches={d.branches} label={t.branches} />}
+              {!webBooking && <SiteBranches name={name} address={d.address} city={d.city} branches={d.branches} label={t.branches} />}
               <KidsFromNote d={d} lang={lang} />
             </div>
             {slot && <NearestSlot slot={slot} t={t} />}

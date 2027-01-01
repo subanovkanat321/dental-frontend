@@ -4,6 +4,7 @@ import { api, unwrap, type ApiError } from '../../api/client'
 import { EmptyState } from '../../layout/EmptyState'
 import { LineIcon } from '../../layout/LineIcon'
 import { Loading } from '../../layout/Loading'
+import { withCity } from '../../lib/clinicSearch'
 import { languagesText, speaksMore } from '../../lib/doctorLanguages'
 import { formatPhone, waLink } from '../../lib/phone'
 import { haptic, openLink } from '../../lib/telegram'
@@ -111,7 +112,7 @@ export function ClinicContactCard({ ctx, book = false, route = true }: { ctx: Ct
   return (
     <PaCard title={name || t('paAboutClinic')} label={t('paAboutClinic')} icon="clinics" tone="clinics" className="pa-clinic"
       more={c?.code && <button type="button" className="link" onClick={() => ctx.go({ name: 'clinic' })}>{t('homeDetails')}</button>}>
-      {c?.address && <p className="pa-address"><LineIcon name="pin" size={18} />{c.address}</p>}
+      {(c?.address || c?.city) && <p className="pa-address"><LineIcon name="pin" size={18} />{withCity(c.address, c.city)}</p>}
       <Contacts t={t} phones={c?.phones} whatsapp={c?.whatsappPhone} map={route ? c?.mapUrl : null} other={me.clinicContact} />
       {book && <div className="pa-actions"><button type="button" className="btn primary small" onClick={() => ctx.go({ name: 'book' })}>{t('paBook')}</button></div>}
     </PaCard>
@@ -137,8 +138,9 @@ export function BranchPicker({ ctx }: { ctx: Ctx }) {
   const open = useInClinic(ctx)
   const others = me.branches ?? []
   if (others.length === 0) return null
-  const here = { id: undefined, name: clinicName(ctx), address: me.clinic?.address }
-  const all = [{ ...here, current: true }, ...others.map((b) => ({ id: b.id, name: b.name ?? '', address: b.address, current: false }))]
+  // Город — впереди адреса, если в адресе его нет: филиалы бывают в разных городах
+  const here = { id: undefined, name: clinicName(ctx), address: withCity(me.clinic?.address, me.clinic?.city) }
+  const all = [{ ...here, current: true }, ...others.map((b) => ({ id: b.id, name: b.name ?? '', address: withCity(b.address, b.city), current: false }))]
     .sort((a, b) => a.name.localeCompare(b.name, 'ru'))
   return (
     <fieldset className="pa-branches" disabled={open.isPending}>
@@ -163,7 +165,7 @@ export function Clinic({ ctx }: { ctx: Ctx }) {
     <PaPage title={t('clinicTitle')} className="pa-clinic-page" actions={<ClinicSwitch ctx={ctx} />}>
       <ClinicAbout code={c?.code} lang={lang} t={t} onDoctor={(doctorId) => ctx.go({ name: 'book', doctorId })}>
         <section className="pa-card pa-clinic" aria-label={t('paWhere')}>
-          {c?.address && <p className="pa-address"><LineIcon name="pin" size={18} />{c.address}</p>}
+          {(c?.address || c?.city) && <p className="pa-address"><LineIcon name="pin" size={18} />{withCity(c.address, c.city)}</p>}
           <Contacts t={t} phones={c?.phones} whatsapp={c?.whatsappPhone} map={c?.mapUrl} other={me.clinicContact} />
           <div className="pa-actions">
             <button type="button" className="btn primary" onClick={() => ctx.go({ name: 'book' })}><LineIcon name="calendar" size={18} />{t('paBook')}</button>

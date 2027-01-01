@@ -54,7 +54,7 @@ test('у клиники есть филиал — запись начинает�
   const own = patientMe({ patientLogin: true }).clinic!
   patientServer({ me: () => patientMe({ patientLogin: true, ...(chosen === 2
     ? { clinic: { ...own, name: 'Улыбка — Джал', brandName: 'Улыбка — Джал', address: 'Токомбаева 1' }, branches: [{ id: 1, name: 'Стоматология «Тест»', code: 'aaa' }] }
-    : { branches: [{ id: 2, name: 'Улыбка — Джал', code: 'bbb', address: 'Токомбаева 1' }] }) }) })
+    : { branches: [{ id: 2, name: 'Улыбка — Джал', code: 'bbb', address: 'Токомбаева 1', city: 'Ош' }] }) }) })
   server.use(
     http.get('*/api/patient/free-days', () => HttpResponse.json([])),
     http.put('*/api/patient/clinic', async ({ request }) => {
@@ -66,6 +66,8 @@ test('у клиники есть филиал — запись начинает�
   renderApp()
   const branches = await screen.findByRole('group', { name: 'В какой филиал записаться?' })
   expect(within(branches).getByRole('radio', { name: /Стоматология «Тест»/ })).toBeChecked()
+  // Филиалы бывают в разных городах — город стоит перед адресом
+  expect(within(branches).getByRole('radio', { name: /Улыбка — Джал/ })).toHaveAccessibleName(expect.stringContaining('Ош, Токомбаева 1'))
   await userEvent.click(within(branches).getByRole('radio', { name: /Улыбка — Джал/ }))
   await waitFor(() => expect(screen.getByRole('radio', { name: /Улыбка — Джал/ })).toBeChecked())
   expect(chosen).toBe(2)

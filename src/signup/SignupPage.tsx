@@ -385,7 +385,7 @@ export function SignupPage({ onDone = () => openApp(), userAgent }: { onDone?: (
             <input name="fullName" maxLength={100} autoComplete="off" placeholder="Айгерим Садыкова" /></label>
           {err('fullName')}
           <label className="field"><span>Ваш телефон</span><PhoneInput label="Ваш телефон" value={phone} onChange={setPhone} /></label>
-          {!lead && <p className="hint small">Этот номер увидят и пациенты на странице клиники — поменять можно в «Настройки → О клинике».</p>}
+          {!lead && <p className="hint small">Этот номер увидят и пациенты на странице клиники — поменять можно в «Клиника → О клинике».</p>}
           {err('phone')}
           <label className="check"><input type="checkbox" name="consent" />
             {/* Текст — одним span: .check — flex, и голый текст со ссылками рассыпался столбиками (2026-12-11) */}
