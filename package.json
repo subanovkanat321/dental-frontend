@@ -16,6 +16,7 @@
     "test:watch": "vitest",
     "test:tz": "node scripts/test-tz.mjs",
     "guide:export": "node scripts/export-guide.mjs",
+    "feature:check": "node tools/feature-check/check.mjs",
     "api:sync": "node scripts/sync-api.mjs",
     "api:types": "openapi-typescript api/openapi.json -o src/api/schema.d.ts",
     "css:shared": "node scripts/crm-shared.mjs"

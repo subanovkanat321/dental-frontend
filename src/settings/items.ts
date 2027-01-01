@@ -133,7 +133,7 @@ export const SETTINGS_GROUPS: [string, SettingsItem[]][] = [
     // «Интеграции» (2026-12-12, владелец прислал образец: «подключено N из M» и список): что Tish умеет связать — Telegram,
     // WhatsApp, Instagram, календарь, сайт, карты. Первая вкладка — список со статусами (IntegrationsPage), остальные —
     // прежние экраны с прежними правами и ключами. Telegram и календарь — личные, их экраны в блоке «Я» (список ведёт туда).
-    tabbed('integrations', 'Интеграции', 'Telegram, WhatsApp, банк, Instagram, календарь', [
+    tabbed('integrations', 'Интеграции', 'Telegram, Instagram, календарь, карты', [
       tab('overview', 'Все интеграции', all, 'Все'),
       // WhatsApp через Tish (официальный Cloud API, V256): подключает и меняет руководитель
       tab('whatsapp', 'WhatsApp', admin),

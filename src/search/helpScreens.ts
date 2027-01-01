@@ -185,6 +185,7 @@ export const HELP_SCREENS: Record<string, string> = {
   'klinika/sertifikaty': 's:clinic/about/awards',
   'klinika/ssylka-na-zapis': 's:clinic/about/links',
   'klinika/instagram-direct': 's:settings/integrations/instagram',
+  'klinika/zapis-iz-kart': 's:settings/integrations/maps',
 
   'nastroiki/import': 's:settings/account/data',
   'nastroiki/dogovor-s-pacientom-shablon': 's:settings/documents/contract',

@@ -177,6 +177,9 @@ const SELF: readonly [RegExp, string][] = [
 ]
 export const asHow = (text: string) => { const found = SELF.find(([re]) => re.test(text)); return found && ` как${text.replace(found[0], found[1])}` }
 
+/** Страницы кабинета, про которые есть ответ «как / где» (сторож `src/help/known.test.ts`: новая страница без ответа не пройдёт). */
+export const howToPages = (): ReadonlySet<LabPageName> => new Set([...HOW, ...TECH_HOW].map((h) => h.page))
+
 /** Номер заказа во фразе — спрашивают о самом заказе: «где заказ 12» отвечает не справка. */
 const ABOUT_ORDER = / (?:№|заказ[а-яөүң]*|наряд[а-яөүң]*) ?\d/
 

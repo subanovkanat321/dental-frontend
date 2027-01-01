@@ -12,6 +12,11 @@
 Экран новый или переделан — скилл `screen-polish` (проверка касанием и на всех размерах, `tools/screen-check`);
 функция готова — скилл `feature-done` (руководство, поиск, сайт, политика).
 
+**О каждом новом, переименованном или убранном должны знать руководство, поиск и Альтрон** (владелец, 2027-01-01). До коммита
+в main и перед выпуском — `npm run feature:check` (`tools/feature-check`; бэкенд рядом, в `../dental`). Сторож
+`src/help/known.test.ts` не пропустит экран меню, которого нет в руководстве (`src/site/guide/content.ts`), в словах поиска
+(`src/search/synonyms.ts`) или в базе знаний бэкенда; `guide.md` для Альтрона (руководство + карта меню) пишет `npm run guide:export`.
+
 **В начале сессии прочитать `docs/CURRENT.md` в репозитории бэкенда `dental`** — где остановились, что на паузе,
 решения владельца; в конце сессии — обновить его там же.
 
@@ -21,6 +26,8 @@
   вход сам, через `/dev/init-data`; README, «Вход на ноутбуке»), `npm test`, `npm run lint`,
   `npm run typecheck`, `npm run build`.
 - `npm run api:sync` — контракт из `../dental/docs/api/openapi.json` → `api/openapi.json` и `src/api/schema.d.ts`.
+- `npm run guide:export` — руководство и карта меню → `../dental/src/main/resources/support/guide.md` (читает Альтрон);
+  `npm run feature:check` — знают ли о новом руководство, поиск и Альтрон (сторожи + проверка по изменениям к `origin/main`).
 
 ## Правила
 

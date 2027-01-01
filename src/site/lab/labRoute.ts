@@ -19,14 +19,15 @@ export type LabRoute = {
   query: URLSearchParams
 }
 
-const PAGES: readonly LabPageName[] = ['home', 'orders', 'clinics', 'about', 'team', 'money', 'reports', 'stock', 'tools', 'wall', 'prices', 'page', 'mine', 'earned', 'settings', 'community', 'bell', 'help', 'more']
+/** Все страницы кабинета (сторож `src/help/known.test.ts`: про каждую «Альтрон» лаборатории отвечает, где она). */
+export const LAB_PAGES: readonly LabPageName[] = ['home', 'orders', 'clinics', 'about', 'team', 'money', 'reports', 'stock', 'tools', 'wall', 'prices', 'page', 'mine', 'earned', 'settings', 'community', 'bell', 'help', 'more']
 
 const num = (s: string | undefined) => s && /^\d{1,15}$/.test(s) ? Number(s) : undefined
 
 export function labRoute(hash: string): LabRoute {
   const [path = '', search = ''] = hash.replace(/^#\/?/, '').split('?', 2)
   const [head, a, b, c, d] = path.split('/')
-  const page = PAGES.find((p) => p === head) ?? 'home'
+  const page = LAB_PAGES.find((p) => p === head) ?? 'home'
   const query = new URLSearchParams(search)
   if (a === 'new' || a === 'preview') return { page, kind: a, query }
   if (a === 'own') return num(b) == null ? { page, query } : { page, kind: 'own', id: num(b), edit: c === 'edit', blank: c === 'blank', prices: c === 'prices', query }
