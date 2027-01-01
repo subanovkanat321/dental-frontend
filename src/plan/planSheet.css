@@ -150,6 +150,10 @@
 .print-sheet:has(> .ps) .doc-head b { font-size: 12.5pt; }
 .print-sheet:has(> .ps) .doc-foot { margin-top: 8pt; padding-top: 0; border-top: 0; font-size: 7.5pt; }
 .print-sheet > .plan-tooth-cards { break-before: page; }
+/* На экране бумага одна, и второй лист шёл вплотную под подписями — черта и отступ показывают, где он начнётся при печати */
+@media screen {
+  .print-sheet > .plan-tooth-cards { margin-top: 20pt; padding-top: 16pt; border-top: 1px dashed #b9c6cc; }
+}
 
 /* Примерка (onePage.ts): лист в размере бумаги, на каком бы экране его ни открыли */
 .print-sheet.measuring { width: 182mm; max-width: none; min-height: 0; padding: 0; }

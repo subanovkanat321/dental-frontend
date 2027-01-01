@@ -39,9 +39,18 @@
 .print-tools:empty { display: none; }
 .print-toolbar .segments button { white-space: nowrap; }
 
+/* «Примечание на листе» — обычное поле приложения (было голое поле браузера: тёмная рамка, острые углы) */
 .print-toolbar textarea {
   flex-basis: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  resize: vertical;
 }
+.print-toolbar textarea:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
 
 .print-sheet {
   max-width: 210mm;
@@ -591,6 +600,8 @@ html .doc-preview > .segments.segments > button { white-space: nowrap; }
 }
 /* Длинная цена («4 000 сом × 5 = 20 000 сом») на узком экране — своей строкой справа, а не за край */
 .print-sheet .plan-tooth-items li { flex-wrap: wrap; }
+/* Название сжимается и переносится само — короткая цена («5 000 сом») остаётся в его строке, а не падает ниже */
+.print-sheet .plan-tooth-items li > span { flex: 1 1 8em; min-width: 0; }
 .print-sheet .plan-tooth-items b { margin-left: auto; white-space: nowrap; }
 .print-sheet .plan-tooth-items small { color: #555; }
 .print-sheet .plan-tooth-total { margin: 3px 0 0; text-align: right; font-weight: 600; }

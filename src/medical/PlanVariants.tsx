@@ -74,7 +74,9 @@ export function PlanVariantBar({ patientId, data, selected, onSelect, readOnly }
         {tabs.map((v) => (
           <button key={v.id ?? 0} type="button" role="tab" aria-selected={v.id === selected.id} onClick={() => onSelect(v.id ?? null)}>
             <span>{v.label}</span>
-            {v.totalSom != null && <span className="num plan-variant-total">{somText(v.totalSom)}</span>}
+            {/* Пока варианты сравнивают, сумма на вкладке — та же, что в карточке сравнения и у пациента: сколько осталось.
+                Часть уже сделали — иначе рядом стояли бы «21 000» на вкладке и «Итого: 15 000» под ней */}
+            {v.totalSom != null && <span className="num plan-variant-total">{somText(chosen ? v.totalSom : v.leftSom ?? v.totalSom)}</span>}
             {v.chosenAt && <span className="chip small s-ok">✅ выбран</span>}
             {v.recommended && !chosen && <span className="chip small">⭐ рекомендую</span>}
           </button>

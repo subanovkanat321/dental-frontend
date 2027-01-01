@@ -26,8 +26,8 @@ const SERVICES: Schemas['ServiceTypeView'][] = [
   { id: 6, name: 'Консультация', durationMinutes: 30, active: true, priceSom: 500 },
 ]
 
-function backend() {
-  let plan: Step[] = [{ id: 1, tooth: 36, title: 'Имплант', priceSom: 60000, stage: 1 }]
+function backend(initial: Step[] = [{ id: 1, tooth: 36, title: 'Имплант', priceSom: 60000, stage: 1 }]) {
+  let plan: Step[] = initial
   let second: Step[] = []
   let variants = false
   let chosen = false
@@ -35,13 +35,14 @@ function backend() {
   let nextId = 10
   const sent: Record<string, unknown>[] = []
   const total = (steps: Step[]) => steps.reduce((sum, s) => sum + (s.priceSom ?? 0), 0)
+  const left = (steps: Step[]) => total(steps.filter((s) => !s.doneAt))
   const view = (): Variants => (variants
     ? {
         switchable: true,
         variants: [
-          { id: 101, number: 1, label: 'Вариант 1', current: !chosen, recommended: advised === 101, totalSom: total(plan), steps: plan },
+          { id: 101, number: 1, label: 'Вариант 1', current: !chosen, recommended: advised === 101, totalSom: total(plan), leftSom: left(plan), steps: plan },
           { id: 102, number: 2, name: 'Эконом', label: 'Вариант 2 — Эконом', current: chosen, chosenAt: chosen ? '2026-11-23T05:00:00Z' : undefined,
-            chosenVia: chosen ? 'STAFF' : undefined, recommended: advised === 102, totalSom: total(second), steps: second },
+            chosenVia: chosen ? 'STAFF' : undefined, recommended: advised === 102, totalSom: total(second), leftSom: left(second), steps: second },
         ],
       }
     : { switchable: true, variants: [] })
@@ -99,7 +100,8 @@ function backend() {
     http.post('*/api/patients/2/plan/variants', async ({ request }) => {
       sent.push({ variant: await request.json() })
       variants = true
-      second = plan.map((s) => ({ ...s, id: s.id + 500 }))
+      // Копия — только несделанное, как на сервере
+      second = plan.filter((s) => !s.doneAt).map((s) => ({ ...s, id: s.id + 500 }))
       return HttpResponse.json(view())
     }),
     http.post('*/api/patients/2/plan/variants/:id/choose', ({ params }) => {
@@ -202,6 +204,21 @@ test('варианты: «⧉ Ещё вариант» → вкладки с ит
   expect(screen.getByText('Другие варианты (1)')).toBeInTheDocument()
   // «Смета» (скидка и график платежей) — после выбора: выбранный вариант стал основным
   expect(await screen.findByRole('button', { name: '🧾 Смета' })).toBeInTheDocument()
+})
+
+test('часть плана уже сделана: на вкладке варианта — сколько осталось, как в сравнении и у пациента', async () => {
+  // Пломбу за 4 000 уже поставили: осталось 60 000 у обоих вариантов — вкладки не должны говорить «64 000 против 60 000»
+  backend([
+    { id: 1, tooth: 36, title: 'Имплант', priceSom: 60000, stage: 1 },
+    { id: 2, tooth: 47, title: 'Пломба композит', priceSom: 4000, stage: 1, doneAt: '2026-11-10T05:00:00Z' },
+  ])
+  await openPlan()
+  await userEvent.click(screen.getByRole('button', { name: /Ещё вариант \(дешевле или дороже\)/ }))
+  const tabs = await screen.findByRole('tablist', { name: 'Варианты плана' })
+  expect(within(tabs).getByRole('tab', { name: /Вариант 1.*60\s000 сом/ })).toBeInTheDocument()
+  expect(within(tabs).getByRole('tab', { name: /Вариант 2 — Эконом.*60\s000 сом/ })).toBeInTheDocument()
+  expect(within(tabs).queryByRole('tab', { name: /64\s000/ })).not.toBeInTheDocument()
+  expect(within(screen.getByRole('region', { name: 'Вариант 1' })).getByText(/Итого:/)).toHaveTextContent(/60\s000 сом/)
 })
 
 test('врач отмечает «Рекомендую пациенту» — звёздочка у вкладки и в сравнении; ещё раз — снимает; пациент выбрал — отметки уже нет', async () => {
