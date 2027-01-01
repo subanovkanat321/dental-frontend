@@ -7,14 +7,18 @@ import { PhoneInput } from '../clinic/PhoneInput'
 import { phoneFromInput } from '../clinic/phone'
 import { SiteHeader } from './SiteHeader'
 import { TishHero } from './TishHero'
-import { FREE_LINE, HELP_OFFER, LAB_PAGE, OFFER, signupLink } from '../lib/brand'
+import { FREE_LINE, HELP_OFFER, LAB_PAGE, MOVE_NOT, MOVE_TERM, MOVE_WHAT, OFFER, signupLink } from '../lib/brand'
 import { LOGO_BIG } from '../lib/logo'
 import { refFromUrl } from '../lib/referral'
 import { getJson, inAppBrowser, type Links, type ReferralInvite } from './web'
 import { waLink } from '../lib/phone'
+import { MOVE_TEMPLATE_PATH } from '../lib/texts'
 
 /** Галочка в заявке «Помогите подключить» — этим же текстом уходит в message заявки (его видно в «Платформа → Клиники»). */
 const MOVE_PATIENTS = 'Перенести пациентов из Excel или другой программы'
+
+/** Пришли по кнопке «Перенести пациентов» (/join?move=1#form, блок «Переезд» на /about) — галочка переноса уже стоит. */
+const moveAsked = () => new URLSearchParams(window.location.search).has('move')
 
 /** Что входит в бесплатный Tish — всё; WhatsApp честно: за сообщения платит клиника Meta, не Tish. */
 const FREE_INCLUDED = [
@@ -41,8 +45,9 @@ const FEATURES: [string, string, string][] = [
 /**
  * Страница для клиник (/join): что умеет приложение и «Регистрация клиники» — сама на /start (с 2026-11-16; метка from=join).
  * Вторая кнопка — «Помогите подключить» (2026-12-11): к короткой заявке #form — клиника, имя, телефон, город и галочка
- * «перенести пациентов из Excel или другой программы» (уходит текстом в message). Владельцу платформы приходит уведомление.
- * С 2026-11-25 Tish бесплатный для всех: вместо «Сколько стоит» — блок «Бесплатно» (что входит — всё), цен и сроков нет. Форма заявки — вторичный путь «Хочу, чтобы помогли подключить»: её разбирает
+ * «перенести пациентов из Excel или другой программы» (уходит текстом в message; по ссылке /join?move=1#form уже стоит, под ней —
+ * что и за сколько перенесём). Владельцу платформы приходит уведомление.
+ * С 2026-11-25 Tish бесплатный для всех: вместо «Сколько стоит» — блок «Бесплатно» (что входит — всё), цен и сроков нет. Форма заявки — вторичный путь «Помогите подключить»: её разбирает
  * владелец платформы в «Платформа → Клиники». Поле-ловушка website — от ботов: человек его не видит.
  * <p>
  * По ссылке-приглашению другой клиники (/join?ref=<код>, «Клиника приводит клинику») — сверху «Вас пригласила клиника
@@ -66,7 +71,7 @@ export function Join() {
     if (code) void getJson<ReferralInvite>(`/web/referral?code=${code}`).then(({ data }) => setInvite(data ? { code, data } : null))
   }, [])
   const startHref = invite ? `/start?ref=${invite.code}` : signupLink('join')
-  const [move, setMove] = useState(false)
+  const [move, setMove] = useState(moveAsked)
   useEffect(() => {
     document.title = 'Tish — запись пациентов для стоматологии'
     if (inAppBrowser()) void getJson<Links>('/web/links').then(({ data }) => setLinks(data ?? {}))
@@ -104,7 +109,14 @@ export function Join() {
     return (
       <main className="site-page">
         <SiteHeader signup={false} />
-        <div className="site-message"><h1>Заявка отправлена</h1><p>Мы свяжемся с вами в ближайшее время, чтобы подключить клинику.</p></div>
+        <div className="site-message"><h1>Заявка отправлена</h1><p>Мы свяжемся с вами в ближайшее время, чтобы подключить клинику.</p>
+          {/* Просили перенос — что приготовить, пока ждут звонка: таблица как есть или наш шаблон (открытая ссылка, без входа) */}
+          {move && <>
+            <p>Пока ждёте — приготовьте таблицу пациентов из Excel или выгрузку из прежней программы: пришлёте её нам, и перенесём
+              за день. Удобнее сразу заполнить наш шаблон — в нём листы для всего, что переносим.</p>
+            <p><a className="btn" href={MOVE_TEMPLATE_PATH} download="tish-perenos.xlsx">Скачать шаблон Excel</a></p>
+          </>}
+        </div>
       </main>
     )
   }
@@ -155,7 +167,7 @@ export function Join() {
             <p><strong>Быстрее — самим, за минуту.</strong> Найдите свою клинику, адрес и контакты подставятся сами.</p>
             <a className="btn primary join-self-btn" href={startHref}>{OFFER} →</a>
           </div>
-          <p className="hint">Не хотите сами? Оставьте номер — позвоним, подключим и перенесём пациентов. Бесплатно.</p>
+          <p className="hint">Не хотите сами? Оставьте номер — позвоним, подключим, перенесём ваших пациентов и запустим за день. Бесплатно.</p>
           {inAppBrowser() && (
             <p className="tone-wait">Открыли из Instagram? Если клавиатура закрывается — нажмите ⋮ вверху → «Открыть в браузере»
               {links.supportWhatsapp && <> или <a href={waLink(links.supportWhatsapp, 'Здравствуйте! Хотим подключить клинику к Tish.')}>напишите нам в WhatsApp</a></>}.</p>
@@ -183,6 +195,8 @@ export function Join() {
             {err('city')}
             {/* Короткая форма (2026-12-11): остальное спросим по телефону. Перенос — галочкой, а не комментарием */}
             <label className="check"><input type="checkbox" checked={move} onChange={(e) => setMove(e.target.checked)} /> {MOVE_PATIENTS}</label>
+            {/* Что именно перенесём и за сколько — там, где клиника на это соглашается (2027-01-02) */}
+            {move && <p className="hint">Перенесём за день: {MOVE_WHAT}. {MOVE_TERM} {MOVE_NOT}</p>}
             <input className="trap" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />
             <label className="check"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} /> Согласен(на), чтобы мои имя и телефон использовали, чтобы связаться со мной по заявке</label>
             {err('consent')}

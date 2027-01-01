@@ -112,7 +112,7 @@ export function Crm() {
         <img src={LOGO_TOOTH} alt="" width={65} height={92} loading="lazy" />
         <div>
           <h2>Клиника готова за 5 минут</h2>
-          <p>Зарегистрируйтесь сами или оставьте номер — подключим и перенесём пациентов из Excel бесплатно.</p>
+          <p>Зарегистрируйтесь сами или оставьте номер — перенесём ваших пациентов из Excel или другой программы и запустим за день. Бесплатно.</p>
         </div>
         <p className="site-ctas"><a className="btn primary" href="/start">{OFFER}</a><a className="btn" href={HELP_FORM}>{HELP_OFFER}</a></p>
       </section>

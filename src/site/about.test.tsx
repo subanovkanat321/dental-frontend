@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import { existsSync } from 'node:fs'
 
 import { About } from './About'
-import { FREE_LINE } from '../lib/brand'
+import { FREE_LINE, MOVE_PROMISE } from '../lib/brand'
 
 test('сайт-визитка /about: герой, части ролика, заявка и контакты — кликабельные ссылки', () => {
   render(<About />)
@@ -62,6 +62,32 @@ test('сайт-визитка /about: герой, части ролика, за�
   expect(contacts.getByRole('link', { name: /Телефон 0558 162 998/ })).toHaveAttribute('href', 'tel:+996558162998')
   // Внешние ссылки — в новой вкладке и без доступа к нашей странице
   expect(wa).toHaveAttribute('rel', 'noopener noreferrer')
+})
+
+test('«Переезд»: обещание отдельным экраном — что перенесём, заявка с отмеченным переносом, срок и «не переносим»', () => {
+  render(<About />)
+  const move = within(screen.getByRole('region', { name: MOVE_PROMISE }))
+  expect(move.getByRole('heading', { level: 2, name: 'Перенесём ваших пациентов и запустим за день' })).toBeInTheDocument()
+  // Ровно то, что умеет шаблон переезда (WorkbookSheet бэкенда), — и ничего сверх
+  expect(within(move.getByRole('list', { name: 'Что перенесём' })).getAllByRole('listitem').map((li) => li.lastChild?.textContent))
+    .toEqual(['Пациенты', 'Услуги и цены', 'Сотрудники', 'Склад', 'Будущие записи', 'Долги'])
+  // Главное действие — заявка «Помогите подключить» с уже отмеченным переносом; второе — сразу написать, с готовым текстом
+  expect(move.getByRole('link', { name: 'Перенести пациентов' })).toHaveAttribute('href', '/join?move=1#form')
+  const wa = move.getByRole('link', { name: /Написать нам в WhatsApp/ })
+  expect(wa.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/996558162998\?text=/)
+  expect(decodeURIComponent(new URL(wa.getAttribute('href')!).search)).toContain('Хотим перенести пациентов в Tish')
+  // Срок и честная оговорка — рядом с обещанием
+  expect(move.getByText('День считаем с момента, когда получили таблицу. Историю лечения и снимки не переносим.')).toBeInTheDocument()
+  // Видно с первого экрана: плашка под кнопками ведёт к этому экрану; в бегущей строке и в точках справа — тоже
+  expect(screen.getByRole('link', { name: /Перенесём базу за день/ })).toHaveAttribute('href', '#move')
+  expect(within(screen.getByLabelText('Что есть в Tish')).getAllByText(/Перенос из Excel за день/)[0]).toBeInTheDocument()
+  expect(within(screen.getByRole('navigation', { name: 'Слайды' })).getByRole('link', { name: 'Переезд' })).toHaveAttribute('href', '#move')
+  // В «Частых вопросах» — тот же срок и то же «не переносим»; лишнего («ничего не потеряется») не обещаем
+  const answer = within(screen.getByRole('region', { name: 'Частые вопросы' })).getByText(/^Перенесём за день: пациентов, прайс, сотрудников/)
+  expect(answer).toHaveTextContent('склад, будущие записи и долги. День считаем с момента, когда получили таблицу. Историю лечения и снимки не переносим.')
+  expect(document.body.textContent).not.toMatch(/ничего не потеряется/)
+  // О переносе — один раз крупно, а не мелкой строкой в «Для кого» и «Как начать»
+  expect(within(screen.getByRole('region', { name: 'Как начать за 5 минут' })).getByText('Не хотите сами? Оставьте номер — позвоним и подключим.')).toBeInTheDocument()
 })
 
 test('сайт-визитка: ролика нет — первый экран из кадров приложения, остальные картинки грузятся лениво', () => {

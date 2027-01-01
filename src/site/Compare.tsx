@@ -45,7 +45,7 @@ export function Compare() {
         <img src={LOGO_TOOTH} alt="" width={65} height={92} loading="lazy" />
         <div>
           <h2>Попробуйте на своей клинике</h2>
-          <p>Зарегистрируйтесь сами за 5 минут или оставьте номер — поможем подключить и перенести пациентов из Excel.</p>
+          <p>Зарегистрируйтесь сами за 5 минут или оставьте номер — перенесём ваших пациентов из Excel и запустим за день.</p>
         </div>
         <p className="site-ctas"><a className="btn primary" href="/start">{OFFER}</a><a className="btn" href={HELP_FORM}>{HELP_OFFER}</a></p>
       </section>

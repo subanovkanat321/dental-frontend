@@ -6,7 +6,8 @@ import { getJson, type Links } from './web'
 /**
  * Связь с Tish — из «Сведений о платформе» (GET /web/links), как на главной: поменяли номер в «Платформе» — он и на
  * страницах-рассказах (до 2026-12-14 номера были вшиты в /about). Пусто или сервер не ответил — адреса по умолчанию (lib/brand.ts).
- * waText — готовое первое сообщение в WhatsApp.
+ * waText — готовое первое сообщение в WhatsApp; whatsappWith — ссылка на тот же номер с другим первым сообщением
+ * (блок «Переезд» на /about: «хочу перенести пациентов» вместо общего «хочу узнать»).
  */
 export function useTishContacts(waText: string) {
   const [links, setLinks] = useState<Links>({})
@@ -21,6 +22,7 @@ export function useTishContacts(waText: string) {
     telegram,
     telegramName: tgHandle(telegram) ?? '@veratti_16',
     whatsapp: tishWhatsapp(waText, wa),
+    whatsappWith: (text: string) => tishWhatsapp(text, wa),
     whatsappNumber: localPhone(wa),
     phone: `tel:+${phone}`,
     phoneNumber: localPhone(phone),

@@ -1,6 +1,9 @@
 import { Fragment, lazy, Suspense, type CSSProperties, type ReactNode } from 'react'
 
-import { FREE_LINE, HELP_FORM, HELP_OFFER, legalLine, OFFER, signupLink, TISH_INSTAGRAM_NAME, LAB_PAGE } from '../lib/brand'
+import {
+  FREE_LINE, HELP_FORM, HELP_OFFER, legalLine, MOVE_FORM, MOVE_NOT, MOVE_OFFER, MOVE_TERM, MOVE_WHAT, OFFER, signupLink,
+  TISH_INSTAGRAM_NAME, LAB_PAGE,
+} from '../lib/brand'
 import { DEMO_PATH } from '../lib/demo'
 import { LOGO, LOGO_TOOTH } from '../lib/logo'
 import { useDemoState } from './web'
@@ -153,9 +156,20 @@ const PARTS: Part[] = [
 const MARQUEE: string[][] = [
   ['📅 Самозапись 24/7', '🔔 Напоминания накануне', '🤖 ИИ-помощник в Telegram', '🗣 Русский и кыргызский', '🦷 Карта зубов',
     '📋 План лечения по этапам', '🎤 Заметка голосом', '🧊 3D-атлас для пациента'],
-  ['💳 Касса и долги', '📦 Склад материалов', '👩‍⚕️ Зарплата врачей', '🌐 Сайт клиники', '⏳ Лист ожидания', '↩ Позвать снова',
-    '🔒 Права сотрудников', '📜 Журнал действий'],
+  ['📥 Перенос из Excel за день', '💳 Касса и долги', '📦 Склад материалов', '👩‍⚕️ Зарплата врачей', '🌐 Сайт клиники', '⏳ Лист ожидания',
+    '↩ Позвать снова', '🔒 Права сотрудников', '📜 Журнал действий'],
 ]
+
+/**
+ * «Переезд»: что переносим — листы «Шаблона Tish (всё)» (WorkbookSheet бэкенда), по порядку. Другого не обещаем:
+ * история лечения и снимки не переносятся (MOVE_NOT).
+ */
+const MOVE_ITEMS: readonly [string, string][] = [
+  ['👥', 'Пациенты'], ['💰', 'Услуги и цены'], ['👩‍⚕️', 'Сотрудники'], ['📦', 'Склад'], ['📅', 'Будущие записи'], ['🧾', 'Долги'],
+]
+
+/** Первое сообщение в WhatsApp из блока «Переезд»: сразу видно, зачем пишут. */
+const MOVE_WA = 'Здравствуйте! Хотим перенести пациентов в Tish'
 
 /** «Как начать за 5 минут» — те же шаги, что на /start. */
 const HOW: [string, string][] = [
@@ -180,13 +194,14 @@ const FAQ: [string, ReactNode][] = [
   ['А если ИИ не работает?', <>Tish работает и без него: бот отвечает пациентам на частые вопросы — адрес, часы, цены, как записаться —
     по шаблонам из данных вашей клиники, а сообщения после приёма и приглашения вернуться собираются по готовым шаблонам.</>],
   ['Нужно что-то устанавливать?', <>Нет — работает в браузере. По желанию можно поставить значок на экран телефона, как приложение.</>],
-  ['У нас уже есть база в Excel или другой программе', <>Перенесём пациентов и записи — ничего не потеряется. Напишите нам или
-    загрузите таблицу сами в приложении.</>],
+  // Точный список вместо «ничего не потеряется» (2027-01-02): история лечения и снимки не переносятся — честно
+  ['У нас уже есть база в Excel или другой программе', <>Перенесём за день: {MOVE_WHAT}. {MOVE_TERM} {MOVE_NOT} Пришлите
+    таблицу нам или загрузите её сами в приложении.</>],
 ]
 
 /** Номера-«слайды» для точек справа: герой, идея, части, для кого, контакты. */
 const NAV: [string, string][] = [['start', 'Tish'], ['idea', 'Главное'], ...PARTS.map((p): [string, string] => [p.id, p.nav]),
-  ['channels', 'Каналы'], ['scale', 'Для кого'], ['how', 'Как начать'], ['faq', 'Вопросы'], ['contacts', 'Контакты']]
+  ['channels', 'Каналы'], ['scale', 'Для кого'], ['move', 'Переезд'], ['how', 'Как начать'], ['faq', 'Вопросы'], ['contacts', 'Контакты']]
 
 function VisualView({ v }: { v: Visual }) {
   switch (v.kind) {
@@ -288,7 +303,11 @@ export function About() {
                   <span aria-hidden="true">💬</span> Написать нам в WhatsApp</a>
               </div>
               <p className="about-note">Tish бесплатный — без оплаты и пробного срока, клиника готова за 5 минут, с телефона или компьютера</p>
-              <a className="about-btn about-tour-btn" href="/tour"><span className="tour-ico" aria-hidden="true">▶</span><span className="tour-txt">Тур по Tish — 2 минуты<small>9 шагов со скриншотами</small></span></a>
+              {/* Две плашки под кнопками: посмотреть программу и перенести базу (обещание видно с первого экрана, 2027-01-02) */}
+              <div className="hero-more">
+                <a className="about-btn about-tour-btn" href="/tour"><span className="tour-ico" aria-hidden="true">▶</span><span className="tour-txt">Тур по Tish — 2 минуты<small>9 шагов со скриншотами</small></span></a>
+                <a className="about-btn about-tour-btn" href="#move"><span className="tour-ico" aria-hidden="true">📥</span><span className="tour-txt">Перенесём базу за день<small>из Excel или другой программы</small></span></a>
+              </div>
             </div>
             <HeroShots />
           </div>
@@ -379,11 +398,32 @@ export function About() {
               <div className="about-card"><span className="ico" aria-hidden="true">🧑‍⚕️</span><strong>Частный врач</strong><span>одно кресло — запись, медкарта и касса в телефоне</span></div>
               <div className="about-card"><span className="ico" aria-hidden="true">🏥</span><strong>Большая клиника</strong><span>десятки сотрудников — у каждого свои права</span></div>
             </div>
-            <p className="about-lead">Работаете в другой программе или в Excel — <strong>перенесём пациентов и записи</strong>. Не хватает чего-то — <strong>скажите, сделаем</strong>.</p>
+            <p className="about-lead">Не хватает чего-то — <strong>скажите, сделаем</strong>.</p>
           </div>
         </section>
 
         <ClinicResults />
+
+        {/* «Переезд» (владелец, 2027-01-02): обещание отдельным экраном — раньше о переносе было мелкой строкой в четырёх местах.
+            Одно главное действие — заявка с уже отмеченным переносом; вторая кнопка — сразу написать. */}
+        <section id="move" className="about-slide about-statement about-move" aria-labelledby="about-move">
+          <div className="about-inner narrow" data-reveal>
+            <p className="about-eyebrow pill">Уже есть база пациентов?</p>
+            <h2 id="about-move">Перенесём ваших пациентов и <span className="about-hl">запустим за день</span></h2>
+            <p className="about-lead"><strong>Пришлите таблицу Excel или выгрузку из прежней программы</strong> — остальное сделаем мы.</p>
+            <ul className="about-move-list" aria-label="Что перенесём">
+              {MOVE_ITEMS.map(([ico, name], i) => (
+                <li key={name} style={{ '--i': i } as CSSProperties}><span aria-hidden="true">{ico}</span>{name}</li>
+              ))}
+            </ul>
+            <div className="about-ctas center">
+              <a className="about-btn primary" href={MOVE_FORM}>{MOVE_OFFER}</a>
+              <a className="about-btn" href={ABOUT_CONTACTS.whatsappWith(MOVE_WA)} target="_blank" rel="noopener noreferrer">
+                <span aria-hidden="true">💬</span> Написать нам в WhatsApp</a>
+            </div>
+            <p className="about-note">{MOVE_TERM} {MOVE_NOT}</p>
+          </div>
+        </section>
 
         <section id="how" className="about-slide about-statement" aria-labelledby="about-how">
           <div className="about-inner narrow" data-reveal>
@@ -398,7 +438,7 @@ export function About() {
               <a className="about-btn primary" href={START}>{OFFER}</a>
               <a className="about-btn" href={HELP_FORM}>{HELP_OFFER}</a>
             </div>
-            <p className="about-note">Не хотите сами? Оставьте номер — позвоним, подключим и перенесём пациентов из Excel или другой программы.</p>
+            <p className="about-note">Не хотите сами? Оставьте номер — позвоним и подключим.</p>
           </div>
         </section>
 
@@ -416,7 +456,7 @@ export function About() {
           <div className="about-inner narrow" data-reveal>
             <h2 id="about-final">Меньше рутины — <span className="about-hl">больше пациентов и спокойствия</span></h2>
             <p className="about-lead">{FREE_LINE} Клиника создаётся за пару минут,
-              а с переносом данных и настройкой поможем — просто напишите.</p>
+              а вашу базу пациентов перенесём за день — просто напишите.</p>
             <div className="about-ctas center">
               <a className="about-btn primary big with-logo" href={START}>
                 <img src={LOGO_TOOTH} alt="" width={26} height={37} />{OFFER}</a>

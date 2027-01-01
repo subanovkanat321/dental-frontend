@@ -234,6 +234,8 @@ html:has(.about), html:has(.about) body { background: #FFFFFF; }
   border: 1.5px solid var(--accent); background: var(--accent-soft); color: var(--accent-ink) !important; font-weight: 700; text-align: left; }
 .about-tour-btn .tour-ico { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%;
   background: var(--accent); color: var(--accent-text); font-size: .85rem; }
+/* Две плашки под кнопками первого экрана («Тур» и «Переезд»): в ряд, на узком экране — друг под другом */
+.hero-more { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 12px; }
 .about-tour-btn .tour-txt { display: grid; gap: 2px; }
 .about-tour-btn small { color: var(--hint); font-size: .85rem; font-weight: 400; }
 .about-footer .legal-entity { font-size: .8rem; opacity: .8; }
@@ -605,6 +607,18 @@ html:has(.about), html:has(.about) body { background: #FFFFFF; }
 .about-day time { font-weight: 800; font-size: 1.05rem; padding-top: 1px; }
 .about-day li > span { padding-left: 22px; }
 @media (min-width: 860px) { .about-pains { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* «Переезд» (2027-01-02): мягкий фон, как у тонированных частей, — экран-обещание отличается от соседних белых;
+   что перенесём — плашками в ряд; появляются по одной, когда экран докрутили */
+.about-statement.about-move { background: linear-gradient(180deg, var(--about-soft), color-mix(in srgb, var(--accent) 5%, var(--about-soft))); }
+.about-move-list { list-style: none; margin: 28px 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.about-move-list li { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 6px 14px; border-radius: 999px;
+  background: var(--card); border: 1px solid var(--separator); font-weight: 600; font-size: .95rem; }
+.about-move-list li > span { font-size: 1.1rem; }
+@media (min-width: 700px) { .about-move-list li { min-height: 44px; padding: 8px 16px; font-size: 1rem; } }
+.about-anim .about-move-list li { opacity: 0; transform: translateY(10px) scale(.92);
+  transition: opacity .45s ease-out, transform .5s cubic-bezier(.2, .8, .2, 1.3); transition-delay: calc(var(--i) * .08s + .2s); }
+.about-anim .is-in .about-move-list li { opacity: 1; transform: none; }
 
 /* Планшет: пальцем попадают по кнопкам шапки; самый узкий телефон — большая кнопка со знаком не шире экрана */
 @media (max-width: 999px) { .about-btn.small { min-height: 44px; } }

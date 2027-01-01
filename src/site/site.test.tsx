@@ -217,6 +217,59 @@ test('заявка клиники: ошибки полей с сервера, п
     message: 'Перенести пациентов из Excel или другой программы' })
 })
 
+test('/join?move=1#form (кнопка «Перенести пациентов» с /about): перенос уже отмечен, под галочкой — что и за сколько; после заявки — шаблон', async () => {
+  const bodies: Record<string, unknown>[] = []
+  server.use(http.post('*/web/clinic-applications', async ({ request }) => {
+    bodies.push(await request.json() as Record<string, unknown>)
+    return new HttpResponse(null, { status: 201 })
+  }))
+  window.history.replaceState(null, '', '/join?move=1#form')
+  // jsdom не умеет прокручивать: подставляем свою прокрутку и смотрим, к чему страница подъехала
+  const scrolled: string[] = []
+  const original = Element.prototype.scrollIntoView
+  Element.prototype.scrollIntoView = function (this: Element) { scrolled.push(this.id) }
+  const user = userEvent.setup()
+  render(<Join />)
+  const form = screen.getByRole('form', { name: 'Заявка клиники' })
+  const box = within(form).getByRole('checkbox', { name: 'Перенести пациентов из Excel или другой программы' })
+  expect(box).toBeChecked()
+  // Страница сама подъезжает к заявке — как и по /join#form
+  await waitFor(() => expect(scrolled).toEqual(['form']))
+  Element.prototype.scrollIntoView = original
+  const hint = 'Перенесём за день: пациентов, прайс, сотрудников, склад, будущие записи и долги. День считаем с момента, когда получили таблицу. '
+    + 'Историю лечения и снимки не переносим.'
+  expect(within(form).getByText(hint)).toBeInTheDocument()
+  // Сняли галочку — пояснение ушло; вернули — снова на месте
+  await user.click(box)
+  expect(within(form).queryByText(hint)).not.toBeInTheDocument()
+  await user.click(box)
+  expect(screen.getByText(/перенесём ваших пациентов и запустим за день\. Бесплатно\./)).toBeInTheDocument()
+  await user.type(within(form).getByRole('textbox', { name: 'Клиника' }), 'Стоматология «Улыбка»')
+  await user.type(within(form).getByRole('textbox', { name: 'Телефон или WhatsApp' }), '555 000 111')
+  await user.click(within(form).getByRole('checkbox', { name: /Согласен/ }))
+  await user.click(within(form).getByRole('button', { name: 'Оставить заявку' }))
+  expect(await screen.findByRole('heading', { name: 'Заявка отправлена' })).toBeInTheDocument()
+  expect(bodies[0]).toMatchObject({ clinicName: 'Стоматология «Улыбка»', message: 'Перенести пациентов из Excel или другой программы' })
+  // Что приготовить, пока ждут звонка: таблица как есть или пустой шаблон (открытая ссылка)
+  expect(screen.getByText(/приготовьте таблицу пациентов из Excel или выгрузку из прежней программы/)).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Скачать шаблон Excel' })).toHaveAttribute('href', '/web/import/tish-perenos.xlsx')
+})
+
+test('/join без ?move: перенос не отмечен, пояснения и шаблона после заявки нет', async () => {
+  server.use(http.post('*/web/clinic-applications', () => new HttpResponse(null, { status: 201 })))
+  const user = userEvent.setup()
+  render(<Join />)
+  const form = screen.getByRole('form', { name: 'Заявка клиники' })
+  expect(within(form).getByRole('checkbox', { name: 'Перенести пациентов из Excel или другой программы' })).not.toBeChecked()
+  expect(within(form).queryByText(/^Перенесём за день:/)).not.toBeInTheDocument()
+  await user.type(within(form).getByRole('textbox', { name: 'Клиника' }), 'Стоматология «Улыбка»')
+  await user.type(within(form).getByRole('textbox', { name: 'Телефон или WhatsApp' }), '555 000 111')
+  await user.click(within(form).getByRole('checkbox', { name: /Согласен/ }))
+  await user.click(within(form).getByRole('button', { name: 'Оставить заявку' }))
+  expect(await screen.findByRole('heading', { name: 'Заявка отправлена' })).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'Скачать шаблон Excel' })).not.toBeInTheDocument()
+})
+
 test('/go: сначала клиникам (оффер → /start, тур, как это работает, WhatsApp, Telegram, вход), пациентам — мелкой ссылкой внизу', async () => {
   server.use(
     http.get('*/web/links', () => HttpResponse.json({
