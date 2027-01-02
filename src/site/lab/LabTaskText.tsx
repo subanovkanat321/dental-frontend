@@ -5,6 +5,7 @@ import { shortDay } from './labAppTexts'
 import { useMoney } from './labContext'
 import { stageText, taskTime } from './labStageTexts'
 import { teamText } from './labTeamTexts'
+import { LabDots } from './LabUi'
 
 export type LabTask = Schemas['LabTeamViewsTask']
 
@@ -39,12 +40,12 @@ export function TaskText({ task, lang, title }: { task: LabTask; lang: LinkLang;
         </span>
       )}
       <span className="lab-board-work">{task.operation ? `${task.operation} · ${task.work}` : task.work}</span>
-      <span className="hint">
-        {[task.proposed ? tr('unitsN', { n: task.units }) : task.amountSom == null ? money && task.kind !== 'DELIVERY' && tr('noSum') : task.units > 1 ? `${task.units} × ${somNumber(task.rateSom!)} = ${somText(task.amountSom)}` : somText(task.amountSom),
-          task.dueOn && tr('dueBy', { date: shortDay(lang, task.dueOn) })].filter(Boolean).join(' · ')}
-        {late && <span className="error"> · {tr('late')}</span>}
-        {time && ` · ${time}`}
-      </span>
+      <LabDots className="hint" parts={[
+        task.proposed ? tr('unitsN', { n: task.units }) : task.amountSom == null ? money && task.kind !== 'DELIVERY' && tr('noSum') : task.units > 1 ? `${task.units} × ${somNumber(task.rateSom!)} = ${somText(task.amountSom)}` : somText(task.amountSom),
+        task.dueOn && tr('dueBy', { date: shortDay(lang, task.dueOn) }),
+        late && <span className="error">{tr('late')}</span>,
+        time,
+      ]} />
       {task.waiting && task.waitsFor && <span className="lab-waits">{stageText(lang)('waitsFor', { name: task.waitsFor })}</span>}
     </>
   )

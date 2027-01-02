@@ -43,6 +43,16 @@ export function LabCard({ title, count, hint, more, action, className, children 
 }
 
 /**
+ * Перечень через «·», который переносится кусками: точка стоит слева у каждого куска, кроме первого, а у куска, с которого началась
+ * новая строка, она уходит за левый край и обрезается (labApp.css, .lab-dots) — строка не кончается и не начинается точкой.
+ */
+export function LabDots({ as: Tag = 'span', className, parts }: { as?: 'span' | 'small'; className?: string; parts: ReactNode[] }) {
+  const shown = parts.filter((p) => p != null && p !== false && p !== '')
+  if (shown.length === 0) return null
+  return <Tag className={className ? `lab-dots ${className}` : 'lab-dots'}>{shown.map((p, i) => <span key={i}>{i > 0 && <i> · </i>}{p}</span>)}</Tag>
+}
+
+/**
  * Второстепенное — свёрнутой карточкой (владелец, 2026-12-31: «просто сверху вниз, как ленту; слишком длинная получается —
  * добавь скрывашки»): заголовок и итог (brief) видны всегда. Раскрыли или свернули — помним на этом устройстве, по id.
  * must — раскрыта, даже если её свернули: внутри новая строка или ошибка.
@@ -56,7 +66,7 @@ export function LabFold({ id, title, count, brief, open = false, must = false, c
       <h2>
         <button type="button" className="lab-foldcard-head" aria-expanded={shown} aria-controls={shown ? body : undefined} onClick={toggle}>
           {/* Пробелы — для читалки: «Выплаты 1 5 000 сом», а не «Выплаты15 000 сом» */}
-          <span>{title}</span>{' '}{count != null && <span className="lab-count">{count}</span>}{' '}{!shown && brief && <span className="lab-foldcard-brief">{brief}</span>}<LabIcon name="next" size={18} />
+          <span>{title}</span>{' '}{count != null && <span className="lab-count">{count}</span>}{' '}{!shown && brief && <span className="lab-foldcard-brief" title={typeof brief === 'string' ? brief : undefined}>{brief}</span>}<LabIcon name="next" size={18} />
         </button>
       </h2>
       {shown && <div id={body} className="lab-foldcard-body">{children}</div>}

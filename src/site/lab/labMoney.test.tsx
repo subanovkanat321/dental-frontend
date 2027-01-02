@@ -73,6 +73,8 @@ test('Расходы: записать, увидеть в итоге месяц�
     http.delete('*/web/l/expenses/1', () => { lab.money = { ...lab.money, months: [month], expenses: [] }; return new HttpResponse(null, { status: 204 }) }),
   )
   const { user } = openLab('#/money')
+  // Расходов за месяц ещё нет — «0 сом», без минуса: «−0 сом» читается как ошибка
+  expect(plain(await screen.findByRole('region', { name: 'По месяцам' }))).toMatch(/Техникам−1 000 сом.*Расходы0 сом/)
   await user.click(await screen.findByRole('button', { name: 'Записать расход' }))
   expect(screen.getByRole('button', { name: 'Записать' })).toBeDisabled()
   await user.type(screen.getByRole('textbox', { name: 'Сумма, сом' }), '1500')

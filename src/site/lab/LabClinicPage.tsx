@@ -107,7 +107,7 @@ function Due({ client: c, pay }: { client: OwnClient; pay?: number }) {
   return (
     <section className="lab-card lab-duebar" aria-label={tr('payment')}>
       <div className="lab-duebar-row">
-        <p>{c.dueSom > 0 ? <><span className="hint">{tr('tileOwed')}</span> <strong className="num is-owed">{somText(c.dueSom)}</strong></> : <strong>{tr('noDebt')}</strong>}{since && <small className="hint">{since}</small>}</p>
+        <p>{c.dueSom > 0 ? <><span className="hint">{tr('tileOwed')}</span> <strong className="num is-owed">{somText(c.dueSom)}</strong></> : <strong>{tr('noDebtHead')}</strong>}{since && <small className="hint">{since}</small>}</p>
         {!paying && (all > 0 || c.dueSom > 0) && (
           <div className="lab-duebar-btns">
             <button type="button" className={c.dueSom > 0 ? 'btn primary' : 'btn'} disabled={busy} onClick={() => setPaying(true)}>{own('takePay')}</button>

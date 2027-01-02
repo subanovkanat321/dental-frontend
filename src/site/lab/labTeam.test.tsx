@@ -151,7 +151,8 @@ test('Выплата: отправляем увиденную сумму; изм
   )
   const { user } = openLab('#/team')
   const row = await screen.findByRole('link', { name: /Азамат/ })
-  expect(row).toHaveTextContent(/90% в срок1\s200 сомк выплате$/)
+  // Доля — про сданное: рядом с «просрочено: 1» голое «90% в срок» читалось как противоречие
+  expect(row).toHaveTextContent(/сдано в срок: 90%1\s200 сомк выплате$/)
   await user.click(row)
   await user.click(await screen.findByRole('button', { name: /^Выплатить 1\s200 сом$/ }))
   await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Выплатить' }))

@@ -54,7 +54,7 @@ export function LabTeam() {
         <LabPeople people={techs.map((t) => ({
           key: String(t.id), href: techHref(t.id), name: t.name,
           badge: <>{t.role !== 'TECHNICIAN' && <span className="lab-stage is-SHIPPED">{tt(t.role)}</span>}{t.proposed > 0 && <span className="lab-stage is-IN_WORK">{tr('waitN', { n: t.proposed })}</span>}</>,
-          about: <>{t.hereSince && <span className="is-done">{shiftText(lang)('at', { t: clock(t.hereSince) })}</span>}{(t.open > 0 || !isStaff(t.role)) && <span>{t.open > 0 ? tr('load', { n: t.open }) : tr('free')}</span>}{t.overdue > 0 && <b className="is-late">{tr('lateN', { n: t.overdue })}</b>}{t.done > 0 && <span title={tt('inTime', { n: t.inTime, all: t.done })}>{Math.round((t.inTime / t.done) * 100)}% {tr('onTime')}</span>}</>,
+          about: <>{t.hereSince && <span className="is-done">{shiftText(lang)('at', { t: clock(t.hereSince) })}</span>}{(t.open > 0 || !isStaff(t.role)) && <span>{t.open > 0 ? tr('load', { n: t.open }) : tr('free')}</span>}{t.overdue > 0 && <b className="is-late">{tr('lateN', { n: t.overdue })}</b>}{t.done > 0 && <span title={tt('inTime', { n: t.inTime, all: t.done })}>{tr('onTimeOf', { n: Math.round((t.inTime / t.done) * 100) })}</span>}</>,
           sum: t.dueSom > 0 ? { som: somText(t.dueSom), label: tr('payable') } : undefined,
         }))} />
       )}

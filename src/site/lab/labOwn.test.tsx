@@ -287,6 +287,8 @@ test('Своя клиника: контакты меняются, ссылку �
   )
   const { user } = openLab('#/clinics/own/3')
   expect(await screen.findByText('Заказов этой клиники ещё нет.')).toBeInTheDocument()
+  // Долга нет — заголовком блока, с заглавной буквы
+  expect(within(screen.getByRole('region', { name: 'Оплата' })).getByText('Долга нет')).toBeInTheDocument()
   // «Новый заказ» отсюда — сразу с этой клиникой
   for (const a of within(screen.getByRole('main')).getAllByRole('link', { name: 'Новый заказ' })) expect(a).toHaveAttribute('href', '#/orders/new?client=3')
   // Страница и контакты нужны редко — свёрнуты

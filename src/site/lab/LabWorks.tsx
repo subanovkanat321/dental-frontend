@@ -23,8 +23,9 @@ export function NextStep({ work: w }: { work: Work }) {
   const next = nextStage(w)
   if (!next) return w.steps && making(w) ? <StepsDone steps={w.steps} /> : null
   const own = ownText(lang)
-  // Примерка прошла — работа идёт дальше по этапам: писать клинике не о чем
-  if (next === 'IN_WORK') return <button type="button" className="btn small lab-next" aria-label={`№ ${w.number}: ${stageText(lang)('fitted')}`} onClick={() => void move(w, next)}><LabIcon name="check" size={17} />{stageText(lang)('fitted')}</button>
+  // Примерка прошла — работа идёт дальше по этапам: писать клинике не о чем. В строке — короткое слово: «Примерка прошла» в кнопку
+  // шириной 130px не помещалась и ломалась на две строки; полное название — в подсказке и для чтения с экрана
+  if (next === 'IN_WORK') return <button type="button" className="btn small lab-next" aria-label={`№ ${w.number}: ${stageText(lang)('fitted')}`} title={stageText(lang)('fitted')} onClick={() => void move(w, next)}><LabIcon name="check" size={17} />{stageText(lang)('fittedShort')}</button>
   const text = next === 'ACCEPTED' ? tr('accept') : stageName(lang, next, true)
   const o = w.own
   const client = o && data.own.clients.find((c) => c.id === o.clientId)

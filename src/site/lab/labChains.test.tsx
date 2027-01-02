@@ -15,6 +15,7 @@ type OrderTasks = Schemas['LabTeamViewsOrderTasks']
 const techs = [labTech({ id: 7, name: 'Азамат' }), labTech({ id: 8, name: 'Бакыт', phone: '996700000983' })]
 const choices = [{ id: 7, name: 'Азамат', courier: false }, { id: 8, name: 'Бакыт', courier: false }]
 const agree = async (user: ReturnType<typeof openLab>['user'], name: string) => user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name }))
+const who = () => within(screen.getByRole('region', { name: 'Кто делает' }))
 
 test('Прайс → работа: готовая цепочка, ставка и техник, раздел; сохранили — в прайсе видно число этапов', async () => {
   const crown = labPrice('Коронка циркониевая', 9000, 5)
@@ -97,6 +98,40 @@ test('Заказ: путь работы — кто делает сейчас и 
   await user.click(within(screen.getByRole('group', { name: 'Состояние' })).getByRole('button', { name: /Готово$/ }))
   await agree(user, 'Отметить готовыми')
   await waitForSlow(() => expect(sent).toEqual([{ status: 'DONE' }, 'finish']))
+})
+
+test('Путь работы: начатый этап — «в работе 40 мин» строкой, без второй плашки; не начатый — плашка «Новое»', async () => {
+  const going = labStep(0, 'Каркас', { techName: 'Бакыт', techId: 8, status: 'IN_WORK', startedAt: '2026-11-11T05:20:00Z', spentMin: 40, running: true })
+  const fresh = labStep(1, 'Покраска', { techName: 'Азамат', techId: 7, line: 1 })
+  fakeLab({ own: { clients: [labClient()], orders: [labOrder({ status: 'IN_WORK', steps: { done: 0, total: 2, now: [{ name: 'Каркас', tech: 'Бакыт', working: true }] } })] }, techs, team: { tasks: [going, fresh], techs: choices } })
+  openLab('#/orders/own/9')
+  const who = within(await screen.findByRole('region', { name: 'Кто делает' }))
+  const [first, second] = who.getAllByRole('listitem')
+  // Всё строкой через «·»: кто, сколько, сколько уже в работе
+  expect(plain(first!.textContent!)).toContain('Бакыт · 500 сом · в работе 40 мин')
+  expect(within(first!).queryByText('В работе')).toBeNull()
+  expect(within(second!).getByText('Новое')).toBeInTheDocument()
+})
+
+test('«Техники всё сдали — отметьте статус»: пока клинике не сказали «Готово»; сказали — подсказки нет', async () => {
+  const done = [labStep(0, 'Каркас', { techName: 'Бакыт', techId: 8, status: 'DONE' }), labStep(1, 'Керамика', { techName: 'Азамат', techId: 7, status: 'DONE' })]
+  const lab = fakeLab({ own: { clients: [labClient()], orders: [labOrder({ status: 'IN_WORK', steps: { done: 2, total: 2, now: [], ready: 'DONE' } })] }, techs, team: { tasks: done, techs: choices } })
+  const first = openLab('#/orders/own/9')
+  expect(await screen.findByText(/^Техники всё сдали/)).toBeInTheDocument()
+  first.view.unmount()
+  lab.own = { ...lab.own, orders: [{ ...lab.own.orders[0]!, status: 'DONE' }] }
+  openLab('#/orders/own/9')
+  await screen.findByRole('region', { name: 'Кто делает' })
+  await waitFor(() => expect(who().getAllByRole('listitem')).toHaveLength(2))
+  expect(screen.queryByText(/^Техники всё сдали/)).toBeNull()
+})
+
+test('Примерка прошла: в строке списка — короткое «Примерили» (в 130 пикселей длинное не входит), полное — в подсказке', async () => {
+  fakeLab({ own: { clients: [labClient()], orders: [labOrder({ status: 'FITTING_READY', steps: { done: 1, total: 3, now: [{ name: 'Примерка', working: false }], ready: 'FITTING' } })] }, techs })
+  openLab('#/orders')
+  const button = await screen.findByRole('button', { name: '№ 4: Примерка прошла' })
+  expect(button).toHaveTextContent(/^Примерили$/)
+  expect(button).toHaveAttribute('title', 'Примерка прошла')
 })
 
 test('Наряд без этапов: разложить по работе прайса, подходящая уже выбрана', async () => {

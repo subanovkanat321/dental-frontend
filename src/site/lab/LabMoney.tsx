@@ -82,6 +82,9 @@ function Receipt({ receipt: r }: { receipt: Schemas['LabClientViewsReceipt'] }) 
   return <><span>{r.clientName}<small className="hint">{linkDayText(lang, dateOf(r.paidAt))} · {tr('forOrders', { list: r.orders.join(', ') })}</small></span><strong className="num">+{somText(r.som)}</strong></>
 }
 
+/** Ушло из кассы: «−1 400 сом», а у нуля минуса нет — «−0 сом» читается как ошибка. */
+const minus = (som: number) => som === 0 ? somText(0) : `−${somText(som)}`
+
 /** Двенадцать месяцев столбиками: одна величина за раз — деньги разного смысла на одном графике не сравнить. Все числа — таблицей. */
 function Months({ months }: { months: Month[] }) {
   const { lang, tr } = useLab()
@@ -128,8 +131,8 @@ function Months({ months }: { months: Month[] }) {
       {!table && (
         <dl className="lab-facts">
           <div><dt>{tr('got')}</dt><dd className="num">{somText(month.gotSom)}</dd></div>
-          <div><dt>{tr('paidOut')}</dt><dd className="num">−{somText(month.techsSom)}</dd></div>
-          <div><dt>{t('spent')}</dt><dd className="num">−{somText(month.spentSom)}</dd></div>
+          <div><dt>{tr('paidOut')}</dt><dd className="num">{minus(month.techsSom)}</dd></div>
+          <div><dt>{t('spent')}</dt><dd className="num">{minus(month.spentSom)}</dd></div>
           <div className="is-total"><dt>{t('monthLeft')}<small className="hint">{t('monthLeftHint')}</small></dt><dd className="num">{somText(leftOf(month)).replace('-', '−')}</dd></div>
         </dl>
       )}

@@ -97,7 +97,7 @@ export function OwnOrderPage({ id, edit }: { id: number; edit: boolean }) {
       </LabCard>
       <LabOwnWork lang={lang} job={o} more={[[own('doctorName'), o.doctor], [tr('created'), linkDayText(lang, dateOf(o.createdAt))]]} />
       {o.rework && <LabReworks path={path} stamp={`${o.status}/${o.priceSom}`} />}
-      <OrderTeam path={path} lang={lang} units={ownUnits(o.works)} open={o.status !== 'SHIPPED'} stamp={`${o.status}/${w.steps?.done}/${workLine(o)}`} onTeam={() => go('#/team')} />
+      <OrderTeam path={path} lang={lang} units={ownUnits(o.works)} open={o.status !== 'SHIPPED'} marked={o.status === 'DONE'} stamp={`${o.status}/${w.steps?.done}/${workLine(o)}`} onTeam={() => go('#/team')} />
       <LabCard title={talkText(lang)('title')} className="is-talk">
         <LabTalk io={siteTalk(`${path}/messages`)} lang={lang} side="lab" draft={question} onRead={() => void reload()}
           tell={client.url && whatsappUrl(client.phone, talkText(lang)('told', { n: o.number, url: client.url }))} />

@@ -12,7 +12,7 @@ import { stageText, taskTime } from './labStageTexts'
 import { LabTaskForm, type TaskDraft } from './LabTaskForm'
 import { TaskBadge, TaskText, type LabTask } from './LabTaskText'
 import { teamError, teamText } from './labTeamTexts'
-import { LabCard } from './LabUi'
+import { LabCard, LabDots } from './LabUi'
 
 type Result = { status: number; problem: SiteProblem | null }
 type Choice = Pick<Schemas['LabTeamViewsChoice'], 'id' | 'name' | 'courier'>
@@ -105,9 +105,9 @@ function StepTask({ n, ...props }: TaskProps & { n: number }) {
       <span className="lab-step-dot" role="img" aria-label={done ? tr('DONE') : String(n)}>{done ? <LabIcon name="check" size={16} /> : n}</span>
       <div className="lab-path-body">
         <div className={step ? 'lab-path-head has-do' : 'lab-path-head'}>
-          <span className="lab-stage-text"><strong>{name}</strong><small>{fitting ? st('atClinic') : <>{t.techName ?? st('free')}{t.amountSom != null ? <> · <span>{somText(t.amountSom)}</span></> : money && <> · <span>{tr('noSum')}</span></>}</>}
-            {time && <> · <span>{time}</span></>}</small></span>
-          {!t.waiting && !fitting && !done && <TaskBadge task={t} lang={lang} />}
+          <span className="lab-stage-text"><strong>{name}</strong><LabDots as="small" parts={fitting ? [st('atClinic'), time] : [t.techName ?? st('free'), t.amountSom != null ? somText(t.amountSom) : money && tr('noSum'), time]} /></span>
+          {/* Начали — «в работе 3 ч» или «пауза · 40 мин» уже написано строкой: плашка повторяла бы то же */}
+          {!t.waiting && !fitting && !done && !time && <TaskBadge task={t} lang={lang} />}
           {step && <button type="button" className="btn small lab-path-do" disabled={busy} onClick={() => status('DONE')}><LabIcon name="check" size={17} />{fitting ? st('fitted') : tr('markDone')}</button>}
           {!t.paidAt && <button type="button" className="lab-iconbtn" aria-expanded={more} aria-label={st('details', { name })} title={st('details', { name })} onClick={() => setMore(!more)}><LabIcon name="more" /></button>}
         </div>
@@ -145,7 +145,7 @@ function LayOut({ line, works, lang, busy, onStart }: { line: OrderTasks['unstag
  * «Кто делает» в заказе: этапы работы по порядку — у кого она сейчас и кто ждёт, и задания, отданные руками. stamp — сменилось
  * состояние заказа: этапы могли открыться или закрыться сами, перечитываем.
  */
-export function OrderTeam({ path, lang, units, open, stamp, onTeam }: { path: string; lang: LinkLang; units: number; open: boolean; stamp?: string; onTeam: () => void }) {
+export function OrderTeam({ path, lang, units, open, marked = false, stamp, onTeam }: { path: string; lang: LinkLang; units: number; open: boolean; /** Клинике уже сказали «Готово»: напоминать про статус незачем */ marked?: boolean; stamp?: string; onTeam: () => void }) {
   const tr = teamText(lang)
   const st = stageText(lang)
   const [data, setData] = useState<OrderTasks | null>(null)
@@ -188,7 +188,7 @@ export function OrderTeam({ path, lang, units, open, stamp, onTeam }: { path: st
           <ul className="lab-board">{byHand.map((t) => <OwnerTask key={t.id} {...task} task={t} title={t.techName ?? st('free')} />)}</ul>
         </>
       )}
-      {open && data.tasks.length > 0 && data.tasks.every((t) => t.status === 'DONE') && <p className="lab-ok">{tr('allDone')}</p>}
+      {open && !marked && data.tasks.length > 0 && data.tasks.every((t) => t.status === 'DONE') && <p className="lab-ok">{tr('allDone')}</p>}
       {open && adding === 'stages' && data.unstaged.map((line) => <LayOut key={line.line} line={line} works={data.works} lang={lang} busy={busy} onStart={(priceId) => void send('stages', { line: line.line, priceId })} />)}
       {open && (adding === 'give' || adding === 'courier') && <LabTaskForm key={adding} delivery={adding === 'courier'} lang={lang} techs={adding === 'courier' ? couriers : makers} rates={data.rates} units={units} busy={busy} onSave={(d) => void send('tasks', d)} onCancel={() => setAdding(null)} />}
       {open && adding !== 'give' && adding !== 'courier' && (

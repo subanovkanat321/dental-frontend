@@ -447,7 +447,10 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 /* Этапы работы — ссылкой: на телефоне своей строкой под ценой, на компьютере столбцом */
 .lab-price-stages { order: 1; grid-column: 1 / -1; display: inline-flex; align-items: center; justify-self: start; gap: 7px; min-height: var(--lab-chip); padding: 3px 13px 3px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-ink) !important; font-weight: 600; font-size: .87rem; }
 .lab-price-stages.is-none { background: #F4F8F7; color: var(--hint) !important; } .lab-price-stages.is-new { min-height: 0; padding: 0; background: none; color: var(--hint) !important; }
-.lab-price-stages small { font-size: inherit; font-weight: 500; opacity: .85; white-space: nowrap; } .lab-path .lab-stage-text small span { white-space: nowrap; } .lab-price-row > .error { order: 2; }
+.lab-price-stages small { font-size: inherit; font-weight: 500; opacity: .85; white-space: nowrap; } .lab-price-row > .error { order: 2; }
+/* Перечень через «·» (LabDots): точка — в левом поле куска; у куска в начале строки поле уходит за край и обрезается */
+.lab-dots { display: flex; flex-wrap: wrap; overflow: hidden; } .lab-dots > span { position: relative; min-width: 0; margin: 0 .9em 0 -.9em; padding-left: .9em; }
+.lab-dots > span > i { position: absolute; left: 0; width: .9em; font-style: normal; text-align: center; white-space: pre; }
 @media (hover: hover) { a.lab-price-stages:hover { background: color-mix(in srgb, var(--accent) 20%, #fff); } }
 .lab-price-row > .error { grid-column: 1 / -1; margin: 0; }
 .lab-price-name { grid-column: 1 / -1; font-weight: 600; }
@@ -613,7 +616,8 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
   .lab-navtip { position: fixed; z-index: 60; transform: translateY(-50%); padding: 6px 12px; border-radius: 10px; background: #14292D; color: #fff; font: 600 .87rem/1.3 var(--font, inherit); white-space: nowrap; pointer-events: none; }
   .lab-nav { display: flex; align-items: center; gap: 11px; min-height: 40px; padding: 0 11px 0 7px; border-radius: 12px; font-weight: 600; } .lab-nav-name { flex: 1; min-width: 0; } .lab-nav:hover { background: #F1F6F5; } .lab-nav[aria-current] { background: var(--lab-grad); color: #fff; box-shadow: 0 6px 16px rgba(12, 131, 121, .24); } .lab-nav[aria-current] .lab-nav-ico { background: rgba(255, 255, 255, .2); }
   .lab-person { grid-template-columns: auto minmax(0, 1fr) 150px auto; gap: 14px; padding: 8px 16px; } .lab-person > .lab-ico { grid-column: 4; } .lab-person-sum { grid-column: 3; } .lab-person-text { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 16px; }
-  .lab-main { padding: 20px var(--lab-edge) 48px; } .lab-tabbar { display: none; } .lab-toast { bottom: 24px; } .lab-savebar { bottom: 16px; }
+  /* Снизу — запас под круглую кнопку Альтрона: последнюю строку можно прокрутить выше неё */
+  .lab-main { padding: 20px var(--lab-edge) 100px; } .lab-tabbar { display: none; } .lab-toast { bottom: 24px; } .lab-savebar { bottom: 16px; }
   .lab-only-pc { display: inline-flex !important; } p.lab-only-pc { display: block !important; }
 
   .lab-savebar.is-form { position: static; justify-self: end; padding: 0; background: none; box-shadow: none; } .lab-savebar.is-form .btn { flex: none; min-width: 150px; }
@@ -749,10 +753,12 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 .lab-wall-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; min-height: 0; } .lab-wall section { min-width: 0; }
 .lab-app.lab-wall h2 { display: flex; align-items: center; gap: 10px; height: 44px; margin-bottom: 12px; font-size: 1.6rem; } .lab-wall h2 span { padding: 0 12px; border-radius: 999px; background: rgba(255, 255, 255, .14); } .lab-wall h2 small { margin-left: auto; color: #B9CBD0; font: 600 1rem var(--ui); }
 .lab-wall .is-late h2 span { background: #D63A3A; } .lab-wall .is-today h2 span { background: #0E8A80; } .lab-wall section > p { color: #B9CBD0; font-size: 1.2rem; }
-.lab-wall li { display: grid; align-content: center; gap: 2px; height: 114px; margin-bottom: 10px; padding: 8px 16px; border-left: 5px solid #5A6F87; border-radius: 14px; background: #19343C; } .lab-wall .is-late li { border-color: #FF6B6B; } .lab-wall .is-today li { border-color: #2CC4B5; }
+.lab-wall li { display: grid; align-content: center; gap: 2px; height: 134px; margin-bottom: 10px; padding: 8px 16px; border-left: 5px solid #5A6F87; border-radius: 14px; background: #19343C; } .lab-wall .is-late li { border-color: #FF6B6B; } .lab-wall .is-today li { border-color: #2CC4B5; }
 .lab-wall li p { overflow: hidden; color: #D5E2E5; font-size: 1.15rem; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
+/* Что сделать — до двух строк: зубы и цвет стоят в конце, обрезать их нельзя */
+.lab-wall li p:nth-child(2) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
 .lab-wall li p:first-child { display: flex; gap: 10px; color: #fff; font-size: 1.35rem; } .lab-wall li p:first-child span { flex: 1; overflow: hidden; text-overflow: ellipsis; } .lab-wall li p:first-child strong { color: #FFD08A; } .lab-wall li em { margin-right: 10px; color: #8FE0D6; font-style: normal; font-weight: 600; }
-@media (max-width: 899px) { .lab-app.lab-wall { height: auto; padding: 14px 16px; } .lab-wall header { flex-wrap: wrap; } .lab-app.lab-wall h1 { flex: 1 0 100%; font-size: 1.5rem; } .lab-wall header { gap: 10px; } .lab-wall header > strong { flex: 1; font-size: 2.2rem; } .lab-wall header .btn { padding-inline: 14px; } .lab-wall li { height: auto; min-height: 96px; } .lab-wall li p:not(:first-child) { white-space: normal; } .lab-wall-cols { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 899px) { .lab-app.lab-wall { height: auto; padding: 14px 16px; } .lab-wall header { flex-wrap: wrap; } .lab-app.lab-wall h1 { flex: 1 0 100%; font-size: 1.5rem; } .lab-wall header { gap: 10px; } .lab-wall header > strong { flex: 1; font-size: 2.2rem; } .lab-wall header .btn { padding-inline: 14px; } .lab-wall li { height: auto; min-height: 96px; } .lab-wall li p:not(:first-child) { display: block; white-space: normal; } .lab-wall-cols { grid-template-columns: minmax(0, 1fr); align-content: start; } }
 
 /* «Спросите Альтрона»: строка на «Сегодня» и окно — снизу на телефоне, по центру на компьютере */
 .lab-askbtn { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 8px 16px; border: 0; border-radius: var(--lab-r); background: #fff; box-shadow: var(--lab-shadow); color: inherit; font: inherit; text-align: left; cursor: pointer; }

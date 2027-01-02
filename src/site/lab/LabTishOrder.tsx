@@ -30,6 +30,6 @@ export function TishOrderPage({ labId, number }: { labId: number; number: number
     <LabOrderScreen page={page} order={order} lang={lang} back={back} clinicHref={tishClinicHref(labId)} blankHref={`${tishOrderHref(labId, number)}/blank`} onSaved={(status) => void saved(status)} onRead={() => void reload()} steps={steps}
       missing={(ask) => <LabMissing number={number} works={page.works ?? []} dueOn={page.dueOn} extra={page.note} onAsk={ask} />}
       reworks={<LabReworks path={path} stamp={page.status} />}
-      team={<OrderTeam path={path} lang={lang} units={unitsOf(page)} open={page.state === 'OPEN'} stamp={`${page.status}/${steps?.done}`} onTeam={() => go('#/team')} />} files={<LabFiles path={path} passport={page.state === 'FITTED' || page.state === 'OPEN' && (page.status === 'DONE' || page.status === 'SHIPPED')} />} />
+      team={<OrderTeam path={path} lang={lang} units={unitsOf(page)} open={page.state === 'OPEN'} marked={page.status === 'DONE' || page.status === 'SHIPPED'} stamp={`${page.status}/${steps?.done}`} onTeam={() => go('#/team')} />} files={<LabFiles path={path} passport={page.state === 'FITTED' || page.state === 'OPEN' && (page.status === 'DONE' || page.status === 'SHIPPED')} />} />
   )
 }

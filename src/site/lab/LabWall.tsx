@@ -17,7 +17,7 @@ const TEXTS = {
 
 const COLUMNS = ['late', 'today', 'tomorrow'] as const
 /** Высота карточки с отступом и всего, что над ними, — столько же в labApp.css (.lab-wall). */
-const CARD = 124
+const CARD = 144
 const AROUND = 170
 const TURN_MS = 12_000
 
