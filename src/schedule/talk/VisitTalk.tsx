@@ -11,6 +11,7 @@ import { useWakeLock } from '../../lib/wakeLock'
 import { Orb } from '../../voice/Orb'
 import { VOICE_NAME, VOICE_NAME_TO } from '../../voice/persona'
 import { appSpeaker } from '../../voice/speaker'
+import { StopIcon } from '../../voice/StopIcon'
 import { TalkIcon } from '../../voice/TalkIcon'
 import type { TalkState } from '../../voice/useTalk'
 import { setTalking } from '../../voice/wake'
@@ -28,7 +29,7 @@ const ORB_LABEL: Record<TalkState, string> = {
   off: 'Продолжить разговор',
   listening: 'Я договорил',
   thinking: `${VOICE_NAME} думает`,
-  speaking: 'Перебить ответ',
+  speaking: 'Остановить ответ',
 }
 
 /**
@@ -137,6 +138,7 @@ function Block({ appointment: a, prices, onFinish, onNext, fresh }: {
         {canTalk && (
           <button type="button" className="talk-orb" aria-label={ORB_LABEL[state]} disabled={state === 'thinking'} onClick={talking ? talk.tap : talk.start}>
             {talking ? <Orb state={state === 'off' ? 'idle' : state} level={level} beat={beat} /> : <TalkIcon />}
+            {state === 'speaking' && <StopIcon />}
           </button>
         )}
         <div className="talk-now" aria-live="polite">

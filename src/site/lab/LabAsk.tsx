@@ -6,6 +6,7 @@ import { useDialog } from '../../lib/useDialog'
 import { matches } from '../../lib/useMedia'
 import { listen, type Listening } from '../../voice/listener'
 import { canSpeakHere, DEVICE_RATE, russianVoice, voicePitch } from '../../voice/speaker'
+import { StopIcon } from '../../voice/StopIcon'
 import { TalkIcon } from '../../voice/TalkIcon'
 import { stageName } from './labAppTexts'
 import { answer, type AskAnswer, type AskWorld } from './labAsk'
@@ -27,14 +28,20 @@ import { WorkRow } from './LabWorks'
 import type { Stock } from './labStockTexts'
 import { getJson } from '../web'
 
-/** Ответ вслух голосом устройства; кыргызского голоса на телефонах нет — там ответ только текстом. then — договорил. */
-function speak(text: string, then?: () => void) {
+/**
+ * Ответ вслух голосом устройства; кыргызского голоса на телефонах нет — там ответ только текстом.
+ *
+ * @param on start — зазвучал; end — замолчал: true — договорил сам, false — оборвали
+ */
+function speak(text: string, on: { start: () => void; end: (finished: boolean) => void }) {
   if (!canSpeakHere()) return
   const voice = russianVoice(window.speechSynthesis.getVoices())
   if (voice === null) return
   const said = new SpeechSynthesisUtterance(text.replaceAll('№', 'номер'))
   Object.assign(said, { lang: 'ru-RU', rate: DEVICE_RATE, pitch: voicePitch(voice), ...(voice ? { voice } : {}) })
-  if (then) said.onend = then
+  said.onstart = on.start
+  said.onend = () => on.end(true)
+  said.onerror = () => on.end(false)
   window.speechSynthesis.cancel()
   window.speechSynthesis.speak(said)
 }
@@ -68,6 +75,10 @@ export function LabAsk({ first, onClose }: { /** С этим вопросом и
   const [past, setPast] = useState<{ q: string; say: string }[]>([])
   const [running, setRunning] = useState(false)
   const [hearing, setHearing] = useState(false)
+  /** Ответ сейчас звучит — на месте микрофона кнопка «остановить» (владелец, 2027-01-02: «чтобы он дальше не читал») */
+  const [speaking, setSpeaking] = useState(false)
+  // Номер реплики, которая звучит: оборвали или начали новую — её «договорил» уже не в счёт
+  const speech = useRef(0)
   const [note, setNote] = useState<string | null>(null)
   useDialog(onClose, root, field)
   useBack(onClose)
@@ -80,6 +91,29 @@ export function LabAsk({ first, onClose }: { /** С этим вопросом и
     ear.current?.cancel()
     hush()
   }, [])
+  /** Замолчать: договаривать и слушать ответ на свой вопрос уже не нужно. */
+  const quiet = () => {
+    speech.current++
+    setSpeaking(false)
+    hush()
+  }
+  const aloud = (text: string, then?: () => void) => {
+    const id = ++speech.current
+    speak(text, {
+      start: () => { if (speech.current === id) setSpeaking(true) },
+      end: (finished) => {
+        if (speech.current !== id) return
+        setSpeaking(false)
+        if (finished) then?.()
+      },
+    })
+  }
+  // Не каждый браузер сообщает, что голос замолчал: кнопка «остановить» не должна остаться навсегда
+  useEffect(() => {
+    if (!speaking) return
+    const timer = window.setInterval(() => { if (!window.speechSynthesis.speaking) setSpeaking(false) }, 700)
+    return () => window.clearInterval(timer)
+  }, [speaking])
 
   const leave = (href: string) => {
     onClose()
@@ -126,9 +160,11 @@ export function LabAsk({ first, onClose }: { /** С этим вопросом и
     setExtra({})
     if (a.deal?.kind === 'stock' || a.deal?.kind === 'expense') loadStock()
   }
-  const tell = (q: string, aloud = false) => {
+  const tell = (q: string, byVoice = false) => {
     if (!q.trim() || running) return
-    voiced.current = aloud
+    // Новый вопрос — прежний ответ дочитывать незачем
+    quiet()
+    voiced.current = byVoice
     const prev = said ?? undefined
     const a = reply({ q, prev })
     if (a.close) return onClose()
@@ -138,7 +174,7 @@ export function LabAsk({ first, onClose }: { /** С этим вопросом и
   }
   const talk = async (auto = false) => {
     if (hearing) return ear.current?.stop()
-    hush()
+    quiet()
     if (!auto) setNote(null)
     setHearing(true)
     ear.current = listen({ server: false, onInterim: setText })
@@ -153,7 +189,7 @@ export function LabAsk({ first, onClose }: { /** С этим вопросом и
     // Вопрос — сверху, под ним ответ: длинный список не уводит слова ответа за край
     const asked = body.current?.querySelector<HTMLElement>(':scope > .lab-ask-q')
     if (asked) body.current!.scrollTo?.({ top: asked.offsetTop - body.current!.offsetTop - 8 })
-    if (voiced.current && lang === 'ru') speak(say, said?.deal && !turn?.done ? () => void talk(true) : undefined)
+    if (voiced.current && lang === 'ru') aloud(say, said?.deal && !turn?.done ? () => void talk(true) : undefined)
   })
   useEffect(() => { if (turn && !missing && !running) onSaid() }, [turn, missing, running])
 
@@ -170,7 +206,7 @@ export function LabAsk({ first, onClose }: { /** С этим вопросом и
     e.preventDefault()
     leave(href)
   }
-  const press = (q: string, to: Omit<Turn, 'q'>) => { voiced.current = false; next({ q, ...to }) }
+  const press = (q: string, to: Omit<Turn, 'q'>) => { quiet(); voiced.current = false; next({ q, ...to }) }
   const sayTo = (q: string) => <button key={q} type="button" className="btn" onClick={() => tell(q)}>{q}</button>
   return (
     <div className="lab-ask-back" onClick={(e) => { if (e.target === e.currentTarget) onClose() }}>
@@ -203,7 +239,9 @@ export function LabAsk({ first, onClose }: { /** С этим вопросом и
         </div>
         <form onSubmit={(e) => { e.preventDefault(); tell(text) }}>
           <input ref={field} value={text} maxLength={300} aria-label={t('field')} placeholder={hearing ? t('listening') : t('hint')} onChange={(e) => setText(e.target.value)} enterKeyHint="send" />
-          {speechRecognition() && <button type="button" className={hearing ? 'lab-ask-mic is-on' : 'lab-ask-mic'} aria-pressed={hearing} aria-label={hearing ? t('listening') : t('talk')} onClick={() => void talk()}><TalkIcon /></button>}
+          {/* Пока ответ звучит, на месте микрофона — «остановить»: одно нажатие, и тишина; микрофон сам не включаем */}
+          {speaking ? <button type="button" className="lab-ask-mic is-speaking" aria-label={t('hush')} onClick={quiet}><StopIcon /></button>
+            : speechRecognition() && <button type="button" className={hearing ? 'lab-ask-mic is-on' : 'lab-ask-mic'} aria-pressed={hearing} aria-label={hearing ? t('listening') : t('talk')} onClick={() => void talk()}><TalkIcon /></button>}
           <button type="submit" className="btn primary lab-ask-send" aria-label={t('send')} disabled={!text.trim() || hearing || running}><LabIcon name="up" size={20} /></button>
         </form>
       </div>

@@ -228,6 +228,26 @@ describe('голос сервера по кускам', () => {
     expect(cut).toBe(0)
   })
 
+  test('что уже прозвучало: куски от первого до нынешнего; до звука, после «стоп» и в новой реплике — неизвестно', async () => {
+    speech()
+    const speaker = talking()
+    expect(speaker.said()).toBeNull()
+    const done = speaker.speak(ANSWER)
+    // Запрос ушёл, звука ещё нет — «уши» считают, что прозвучать могло всё
+    expect(speaker.said()).toBeNull()
+    await waitForSlow(() => expect(played).toEqual([ONE]))
+    expect(speaker.said()).toBe(ONE)
+    await waitForSlow(() => expect(decoded).toBe(2))
+    soundEnds()
+    await microtasks()
+    expect(speaker.said()).toBe(`${ONE} ${TWO}`)
+    // Запрос третьего куска уже ушёл — дожидаемся его, чтобы он не попал в следующий тест
+    await waitForSlow(() => expect(sent).toEqual([ONE, TWO, THREE]))
+    speaker.stop()
+    expect(speaker.said()).toBeNull()
+    expect(await done).toBe(true)
+  })
+
   test('громкость для шара: пока отвечает сервер — число, в тишине между кусками — 0, а не null', async () => {
     let arrive = () => {}
     const late = new Promise<void>((resolve) => { arrive = resolve })

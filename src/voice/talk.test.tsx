@@ -9,7 +9,25 @@ import { waitForSlow } from '../test/wait'
 import { resetAppSpeaker } from './speaker'
 import { resetEars } from './ears'
 import { COMMAND_REPLY, CONFIRM_SHORT, NOT_CLEAR, NOT_CONFIRMED, NOT_HEARD, READY_PHRASES, resetPhrases } from './spoken'
+import { resetStopEars } from './stopEars'
 import { CONFIRM_QUESTION, FILLER_AFTER_MS, NOTE_DENIED, NOTE_FAILED, NOTE_PENDING, NOTE_SILENT } from './useTalk'
+import { setWakeEnabled } from './wake'
+
+/** Распознаватель на устройстве (voice/stopEars.ts): что он «слышит» поверх ответа, решает тест. */
+const deviceEars = vi.hoisted(() => ({ made: [] as Array<{ partial: (text: string) => void; removed: boolean }> }))
+vi.mock('./wake', async (original) => {
+  class DeviceRecognizer {
+    listeners = new Map<string, (message: unknown) => void>()
+    removed = false
+    constructor() { deviceEars.made.push(this) }
+    on(event: string, listener: (message: unknown) => void) { this.listeners.set(event, listener) }
+    setWords() {}
+    acceptWaveform() {}
+    remove() { this.removed = true }
+    partial(text: string) { this.listeners.get('partialresult')?.({ event: 'partialresult', result: { partial: text } }) }
+  }
+  return { ...(await original<typeof import('./wake')>()), loadModel: () => Promise.resolve({ KaldiRecognizer: DeviceRecognizer }) }
+})
 
 type Answered = Schemas['AssistChatAnswered']
 type Voice = Schemas['AssistControllerVoice']
@@ -748,19 +766,135 @@ test('ответ можно перебить голосом: «стоп, а кт
   // Ответ звучит, микрофон слушает поверх него; экран подсказывает, что можно перебить
   await waitForSlow(() => expect(sounding?.said).toMatch(/^Завтра, Терапевтова Айжан/))
   await waitForSlow(() => expect(overhears).toHaveLength(1))
-  expect(within(stage()).getByText('Чтобы перебить, скажите «стоп» или сразу новый вопрос')).toBeInTheDocument()
+  expect(within(stage()).getByText('Чтобы остановить, скажите «стоп» или «хорошо» — или сразу новый вопрос')).toBeInTheDocument()
+  expect(within(stage()).getByRole('button', { name: 'Остановить ответ' })).toBeInTheDocument()
   // Микрофон слышит и сам ответ — это не человек
-  overhears[0]!.hear('завтра терапевтова айжан девять ноль ноль лечение кариеса')
+  overhears[0]!.hear('завтра терапевтова айжан')
   expect(cut).toBe(0)
   // Человек перебил
-  overhears[0]!.hear('завтра терапевтова айжан девять ноль ноль лечение кариеса стоп а кто')
+  overhears[0]!.hear('завтра терапевтова айжан стоп а кто')
   await waitForSlow(() => expect(cut).toBe(1))
   await waitForSlow(() => expect(within(stage()).getByRole('button', { name: 'Я договорил — ответить' })).toBeInTheDocument())
   expect(within(stage()).getByText('«стоп а кто»')).toBeInTheDocument()
-  overhears[0]!.hear('завтра терапевтова айжан девять ноль ноль лечение кариеса стоп а кто должен клинике', true)
+  overhears[0]!.hear('завтра терапевтова айжан стоп а кто должен клинике', true)
   // Слово, которым перебили, в вопрос не попало; непрочитанный остаток ответа забыт
   await waitForSlow(() => expect(asked).toEqual(['что у меня завтра', 'а кто должен клинике']))
   await waitForSlow(() => expect(within(stage()).getByText('Должников нет.')).toBeInTheDocument())
+})
+
+/** Спросили про завтра — звучит длинный ответ, микрофон слушает поверх него. */
+async function askAboutTomorrow() {
+  const asked: string[] = []
+  const voiced: string[] = []
+  server.use(
+    http.post('*/api/assist/chat', async ({ request }) => {
+      const text = (await request.json() as { text: string }).text
+      asked.push(text)
+      return HttpResponse.json(plain(text === 'что у меня завтра' ? LONG_DAY : 'Должников нет.') satisfies Answered)
+    }),
+    http.post('*/api/assist/speak', async ({ request }) => {
+      const text = (await request.json() as { text: string }).text
+      voiced.push(text)
+      return HttpResponse.arrayBuffer(new TextEncoder().encode(text).buffer as ArrayBuffer, { headers: { 'Content-Type': 'audio/mpeg' } })
+    }),
+  )
+  phrases = ['что у меня завтра']
+  const { user, panel } = await openChat()
+  await user.click(await within(panel).findByRole('button', { name: 'Альтрон' }))
+  await waitForSlow(() => expect(sounding?.said).toMatch(/^Завтра, Терапевтова Айжан/))
+  return { user, panel, asked, voiced }
+}
+
+// Владелец, 2027-01-02: «сделай так, чтобы Альтрона можно было остановить, чтобы он дальше не читал: хорошо, стоп, дальше»
+test('«хорошо» поверх ответа — «Альтрон» замолкает и слушает дальше: ничего не спрашивает и не прощается', async () => {
+  desktopChrome()
+  const { asked } = await askAboutTomorrow()
+  await waitForSlow(() => expect(overhears).toHaveLength(1))
+  // Слушать дальше будет уже обычным порядком — следующий вопрос задают в тишине
+  phrases = ['кто должен клинике']
+  overhears[0]!.hear('завтра терапевтова айжан хорошо')
+  await waitForSlow(() => expect(cut).toBe(1))
+  await waitForSlow(() => expect(within(stage()).getByRole('button', { name: 'Я договорил — ответить' })).toBeInTheDocument())
+  overhears[0]!.hear('завтра терапевтова айжан хорошо', true)
+  await waitForSlow(() => expect(asked).toEqual(['что у меня завтра', 'кто должен клинике']))
+  await waitForSlow(() => expect(within(stage()).getByText('Должников нет.')).toBeInTheDocument())
+})
+
+test('«спасибо» поверх ответа — замолкает, отвечает «Пожалуйста» и заканчивает разговор', async () => {
+  desktopChrome()
+  const { panel, asked, voiced } = await askAboutTomorrow()
+  await waitForSlow(() => expect(overhears).toHaveLength(1))
+  overhears[0]!.hear('завтра терапевтова айжан спасибо', true)
+  await waitForSlow(() => expect(cut).toBe(1))
+  // Попрощались — экран разговора закрыт, как после «стоп»
+  await closed(panel)
+  expect(voiced).toContain('Пожалуйста.')
+  expect(asked).toEqual(['что у меня завтра'])
+})
+
+test('«дальше» посреди порции — сразу следующая порция, без нового вопроса помощнику', async () => {
+  desktopChrome()
+  const { asked } = await askAboutTomorrow()
+  await waitForSlow(() => expect(overhears).toHaveLength(1))
+  // До своего «Читать дальше?» он ещё не дошёл — «дальше» сказал человек
+  overhears[0]!.hear('завтра терапевтова айжан дальше', true)
+  await waitForSlow(() => expect(cut).toBe(1))
+  await waitForSlow(() => expect(sounding?.said).toMatch(/^10:30, Лечение пульпита/))
+  expect(asked).toEqual(['что у меня завтра'])
+})
+
+test('нажатие на шар, пока «Альтрон» говорит, — замолкает и слушает', async () => {
+  desktopChrome()
+  const { user, asked } = await askAboutTomorrow()
+  phrases = ['кто должен клинике']
+  await user.click(within(stage()).getByRole('button', { name: 'Остановить ответ' }))
+  await waitForSlow(() => expect(cut).toBe(1))
+  await waitForSlow(() => expect(asked).toEqual(['что у меня завтра', 'кто должен клинике']))
+})
+
+/** Телефон, на котором включили «Звать голосом»: новый вопрос поверх ответа не расслышать, но слово остановки — можно. */
+class PhoneAudioContext extends HeldAudioContext {
+  sampleRate = 48_000
+  close() { return Promise.resolve() }
+  createMediaStreamSource() { return { connect() {}, disconnect() {} } }
+  createScriptProcessor() { return { connect() {}, disconnect() {}, onaudioprocess: null } }
+}
+
+function phoneWithWake() {
+  desktopChrome()
+  deviceEars.made.length = 0
+  resetStopEars()
+  vi.stubGlobal('AudioContext', PhoneAudioContext)
+  vi.stubGlobal('Worker', class {})
+  vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1')
+  setWakeEnabled(true)
+}
+afterEach(() => setWakeEnabled(false))
+
+test('телефон с «Звать голосом»: слово остановки ловит само устройство — «Альтрон» замолкает и слушает', async () => {
+  phoneWithWake()
+  const { asked } = await askAboutTomorrow()
+  await waitForSlow(() => expect(deviceEars.made).toHaveLength(1))
+  expect(within(stage()).getByText('Чтобы остановить, скажите «хорошо» или «понятно» — или нажмите на шар')).toBeInTheDocument()
+  // Обычные «уши» на телефоне не включаются
+  expect(overhears).toHaveLength(0)
+  // Остаток его собственного голоса — не человек
+  deviceEars.made[0]!.partial('завтра терапевтова айжан')
+  expect(cut).toBe(0)
+  phrases = ['кто должен клинике']
+  deviceEars.made[0]!.partial('завтра терапевтова айжан понятно')
+  await waitForSlow(() => expect(cut).toBe(1))
+  expect(deviceEars.made[0]!.removed).toBe(true)
+  await waitForSlow(() => expect(asked).toEqual(['что у меня завтра', 'кто должен клинике']))
+})
+
+test('телефон без «Звать голосом»: остановить — нажатием на шар, микрофон поверх ответа не открываем', async () => {
+  phoneWithWake()
+  setWakeEnabled(false)
+  await askAboutTomorrow()
+  expect(within(stage()).getByText('Чтобы остановить, нажмите на шар')).toBeInTheDocument()
+  expect(deviceEars.made).toHaveLength(0)
+  expect(overhears).toHaveLength(0)
 })
 
 test('согласие, сказанное поверх ответа, запись не подтверждает: «Альтрон» переспросит и выслушает в тишине', async () => {

@@ -29,16 +29,37 @@ describe('чьи слова: человека или самого «Альтро
     expect(overheard('лечение кариеса погромче', ANSWER).control).toBe(true)
   })
 
-  test('«спасибо», «понятно», «ясно» говорят и не «Альтрону»: одно такое слово — за два (тише), а не «стоп»', () => {
-    // Пациент у стойки благодарит регистратора; слушатель поддакивает — ответ не обрываем
-    expect(overheard('лечение кариеса спасибо', ANSWER)).toEqual({ foreign: 2, control: false, from: 2 })
-    expect(overheard('лечение кариеса ага понятно', ANSWER)).toEqual({ foreign: 2, control: false, from: 3 })
-    expect(overheard('лечение кариеса ясно', ANSWER).control).toBe(false)
-    // С продолжением — уже перебили: «понял, спасибо», «спасибо большое»
-    expect(overheard('лечение кариеса понял спасибо', ANSWER).foreign).toBe(4)
-    expect(overheard('лечение кариеса спасибо большое', ANSWER).foreign).toBe(3)
-    // …а со словом, которым перебивают, — сразу
-    expect(overheard('лечение кариеса спасибо хватит', ANSWER).control).toBe(true)
+  test('«хорошо», «понятно», «спасибо», «всё» — тоже «хватит читать»: одного слова достаточно', () => {
+    // Владелец, 2027-01-02: «сделай так, чтобы Альтрона можно было остановить: хорошо, стоп, дальше и т. д.»
+    expect(overheard('лечение кариеса спасибо', ANSWER)).toEqual({ foreign: 1, control: true, from: 2 })
+    // «Ага» — связка: речь человека начинается со слова, которое что-то значит
+    expect(overheard('лечение кариеса ага понятно', ANSWER)).toEqual({ foreign: 1, control: true, from: 3 })
+    for (const word of ['хорошо', 'ладно', 'окей', 'ок', 'ясно', 'понял', 'все', 'достаточно', 'пропусти', 'далее']) {
+      expect(overheard(`лечение кариеса ${word}`, ANSWER).control, word).toBe(true)
+    }
+    // С продолжением — реплика целиком: «понял, спасибо», «хорошо, а кто первый»
+    expect(overheard('лечение кариеса понял спасибо', ANSWER)).toEqual({ foreign: 2, control: true, from: 2 })
+  })
+
+  test('«не надо», «не читай» — два слова, смысл тот же; реплика начинается с «не»', () => {
+    // «Не» есть и в самом ответе («не подтвердил») — фраза человека всё равно начинается с него
+    const o = overheard('лечение кариеса не надо', ANSWER)
+    expect(o).toEqual({ foreign: 1, control: true, from: 2 })
+    expect(wordsFrom('лечение кариеса не надо', o.from)).toBe('не надо')
+    expect(overheard('консультация не читай дальше', spokenWords('Консультация в 9:30.'))).toEqual({ foreign: 3, control: true, from: 1 })
+    // Само «надо» — обычное слово
+    expect(overheard('лечение кариеса надо', ANSWER)).toEqual({ foreign: 1, control: false, from: 2 })
+  })
+
+  test('слово остановки — начало слова из ответа: это он сам, распознавание пишет слово по частям', () => {
+    const debts = spokenWords('Два пациента должны всего 7 500 сом. Стойка свободна, окно в 15:00.')
+    expect(overheard('два пациента должны все', debts)).toEqual({ foreign: 0, control: false, from: -1 })
+    expect(overheard('стой', debts).control).toBe(false)
+    expect(overheard('ок', debts).control).toBe(false)
+    // …а другое слово остановки поверх того же ответа — человек
+    expect(overheard('два пациента должны хорошо', debts).control).toBe(true)
+    // Обычное короткое слово началом чужого слова не считаем: «как записать» — вопрос, хотя в ответе есть «какой»
+    expect(overheard('как записать пациента', spokenWords('Какой врач нужен?')).foreign).toBe(3)
   })
 
   test('слово из самого ответа перебивающим не считаем: «Читать дальше?» — это он сам', () => {

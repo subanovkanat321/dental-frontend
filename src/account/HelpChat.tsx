@@ -391,7 +391,7 @@ export function HelpChatPanel({ me, ticketId, voice, onClose, onOpenLink }: {
       </div>
       {stage && (
         <AltronStage me={me} state={talk.state} heard={talk.interim} asked={talk.asked} answer={talk.answer} note={talk.note}
-          interruptible={talk.interruptible}
+          stopBy={talk.stopBy}
           level={orbLevel} beat={orbBeat} chips={chips.data ?? []}
           onTap={talking ? talk.tap : () => talk.start()}
           onChoose={(action, label) => talk.press(action, label)}

@@ -13,8 +13,9 @@ import { useWakeLock } from '../lib/wakeLock'
 import { useRequestCount } from '../patients/requestCount'
 import { Orb } from '../voice/Orb'
 import { VOICE_NAME } from '../voice/persona'
+import { StopIcon } from '../voice/StopIcon'
 import { TalkIcon } from '../voice/TalkIcon'
-import type { TalkAnswer, TalkState } from '../voice/useTalk'
+import type { StopBy, TalkAnswer, TalkState } from '../voice/useTalk'
 import { dayTodos } from './dayTodos'
 import './altron.css'
 
@@ -27,14 +28,23 @@ const HINT: Record<TalkState, string> = {
   off: 'Например: «Кто следующий?» или «Запиши Бакыта на завтра в 15:00»',
   listening: 'Говорите — замолчите, и я отвечу',
   thinking: 'Секунду',
-  // Чем перебить ответ — рядом с «Закончить»: та подсказка видна и тогда, когда на этой строке стоит вопрос
+  // Чем остановить ответ — отдельной строкой ниже (HOW): она видна и тогда, когда на этой строке стоит вопрос
   speaking: '',
+}
+/**
+ * Чем остановить ответ, который звучит (владелец, 2027-01-02: «чтобы Альтрона можно было остановить… хорошо, стоп, дальше»).
+ * На устройстве (word) называем слова, которые маленький распознаватель ловит надёжнее короткого «стоп».
+ */
+const HOW: Record<StopBy, string> = {
+  speech: 'Чтобы остановить, скажите «стоп» или «хорошо» — или сразу новый вопрос',
+  word: 'Чтобы остановить, скажите «хорошо» или «понятно» — или нажмите на шар',
+  tap: 'Чтобы остановить, нажмите на шар',
 }
 const ORB_LABEL: Record<TalkState, string> = {
   off: 'Начать разговор',
   listening: 'Я договорил — ответить',
   thinking: `${VOICE_NAME} думает`,
-  speaking: 'Перебить ответ',
+  speaking: 'Остановить ответ',
 }
 
 const DATE = new Intl.DateTimeFormat('ru-RU', { timeZone: ZONE, weekday: 'long', day: 'numeric', month: 'long' })
@@ -53,12 +63,12 @@ export const STAGE_CHIPS = 5
  * Сцена тёмная в обеих темах (как 3D-карта зубов): это отдельный режим, а не раздел. Пациент — только инициалы, как в
  * карточке дня: экран видно из кресла. Свой вид, не копия: цвета Tish, обычные подписи без моноширинного шрифта.
  */
-export function AltronStage({ me, state, heard, asked, answer, note, interruptible = false, level, beat, chips, onTap, onChoose, onQuick, onOpen, onStop, onClose,
+export function AltronStage({ me, state, heard, asked, answer, note, stopBy = 'tap', level, beat, chips, onTap, onChoose, onQuick, onOpen, onStop, onClose,
   now = new Date() }: {
   me?: Me
   state: TalkState
-  /** Ответ, который звучит, можно перебить голосом (компьютер); иначе — нажатием на шар */
-  interruptible?: boolean
+  /** Чем остановить ответ, который звучит: голосом, словом остановки или только нажатием на шар */
+  stopBy?: StopBy
   /** Что слышно прямо сейчас (распознавание браузера) */
   heard: string
   /** Последний вопрос */
@@ -69,7 +79,7 @@ export function AltronStage({ me, state, heard, asked, answer, note, interruptib
   level: () => number | null
   beat: () => number
   chips: QuickChip[]
-  /** Нажали на шар: начать, «я договорил» или перебить */
+  /** Нажали на шар: начать, «я договорил» или остановить ответ */
   onTap: () => void
   /** Кнопка карточки — вместо слова */
   onChoose: (action: () => Promise<TalkAnswer>, label: string) => void
@@ -128,16 +138,13 @@ export function AltronStage({ me, state, heard, asked, answer, note, interruptib
           <button type="button" className="altron-orb" aria-label={ORB_LABEL[state]} disabled={state === 'thinking'} onClick={onTap}>
             <Orb state={state === 'off' ? 'idle' : state} level={level} beat={beat} />
             {state === 'off' && <TalkIcon />}
+            {state === 'speaking' && <StopIcon />}
           </button>
           <h2 className="altron-title" role="status">{TITLE[state]}</h2>
           <p className="altron-heard">{line}</p>
-          {/* Как перебить ответ — сразу под вопросом: под длинным ответом подсказку не видно. Место держим весь разговор,
+          {/* Как остановить ответ — сразу под вопросом: под длинным ответом подсказку не видно. Место держим весь разговор,
               чтобы ответ не прыгал, когда «Альтрон» замолкает */}
-          {talking && (
-            <p className="altron-how">
-              {state !== 'speaking' ? '' : interruptible ? 'Чтобы перебить, скажите «стоп» или сразу новый вопрос' : 'Чтобы перебить, нажмите на шар'}
-            </p>
-          )}
+          {talking && <p className="altron-how">{state === 'speaking' ? HOW[stopBy] : ''}</p>}
           {note && <p className="altron-note" role="status">{note}</p>}
           {answer && (
             <section className="altron-answer" aria-label="Ответ">

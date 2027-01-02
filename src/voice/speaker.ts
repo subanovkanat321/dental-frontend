@@ -62,6 +62,12 @@ export type Speaker = {
    * слушать поверх такого ответа нельзя (voice/ears.ts).
    */
   byDevice: () => boolean
+  /**
+   * Что из реплики уже начало звучать голосом сервера: её куски от первого до нынешнего. До остальных слов он ещё не
+   * дошёл — эхом в микрофоне они быть не могут: «дальше» посреди ответа сказал человек, хотя ответ и кончается вопросом
+   * «Читать дальше?» (voice/ears.ts). null — сервер сейчас не говорит или ещё не начал.
+   */
+  said: () => string | null
 }
 
 /** Громкость ответа по просьбе человека: середина — как есть. Выше единицы звук идёт через ограничитель. */
@@ -169,6 +175,8 @@ export function createSpeaker(): Speaker {
   let request: AbortController | null = null
   // Идёт ли ответ голосом сервера: с первого звука до конца последнего куска, включая тишину между кусками
   let serverSpeaking = false
+  // Куски этой реплики, которые уже начали звучать, одной строкой
+  let saidSoFar: string | null = null
   // Сколько реплик подряд сервер не смог озвучить (до конца): считаем для устройств без своего голоса
   let serverFails = 0
   // До какого времени сервер не спрашиваем (после отказов подряд)
@@ -239,6 +247,7 @@ export function createSpeaker(): Speaker {
       source = null
     }
     serverSpeaking = false
+    saidSoFar = null
     if (deviceSpeaking && canSpeakHere()) window.speechSynthesis.cancel()
     deviceSpeaking = false
     finish?.()
@@ -374,6 +383,7 @@ export function createSpeaker(): Speaker {
       for (let i = 0; ; i++) {
         const ended = play(ctx, sound)
         serverSpeaking = true
+        saidSoFar = chunks.slice(0, i + 1).join(' ')
         // Следующий кусок просим, только когда заиграл этот. Отказ не бросаем, а запоминаем (null): узнаем о нём, когда
         // этот кусок отзвучит
         const after = chunks[i + 1]
@@ -554,6 +564,7 @@ export function createSpeaker(): Speaker {
       return true
     },
     byDevice: () => deviceSpeaking,
+    said: () => saidSoFar,
     level() {
       // Говорит не сервер (голос устройства, тишина) или мерить нечем — шар движется сам
       if (!serverSpeaking || !meter) return null

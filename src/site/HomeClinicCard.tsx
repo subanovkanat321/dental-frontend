@@ -5,7 +5,7 @@ import { kmText } from '../lib/catalogFilter'
 import { cityName, withCity } from '../lib/clinicSearch'
 import { PICK_TEXTS, ratingLine, type Reason } from '../lib/pick'
 import type { HomeTexts } from './homeTexts'
-import type { FoundClinic } from './useCatalog'
+import { bookLink, type FoundClinic } from './useCatalog'
 import { initials, tgLink, type SiteLang } from './web'
 
 /** Сколько врачей показать именами на карточке; остальные — «ещё N». */
@@ -21,7 +21,7 @@ const som = (n: number) => new Intl.NumberFormat('ru-RU').format(n)
 export function HomeClinicCard({ row, t, lang, inApp, onMap, onLit }: {
   row: FoundClinic; t: HomeTexts; lang: SiteLang; inApp: boolean; onMap?: () => void; onLit: (on: boolean) => void
 }) {
-  const { c, hits, km, reasons, book } = row
+  const { c, hits, km, reasons } = row
   const name = c.name || t.clinic
   const address = withCity(c.address, c.city ? cityName(c.city, lang) : c.city)
   const shown = c.doctors.slice(0, DOCTOR_TAGS)
@@ -75,7 +75,7 @@ export function HomeClinicCard({ row, t, lang, inApp, onMap, onLit }: {
         <a className="home-card-more" href={c.pageUrl}>{t.more} →</a>
       </div>
       <div className="home-card-actions">
-        <a className="home-btn home-btn-primary" href={book ?? c.bookingUrl ?? c.ownBookingUrl ?? c.pageUrl}>{t.book}</a>
+        <a className="home-btn home-btn-primary" href={bookLink(row)}>{t.book}</a>
         {telegram && <a className="home-btn" href={telegram} target={telegram.startsWith('tg:') ? undefined : '_blank'} rel="noopener noreferrer">{t.telegram}</a>}
       </div>
     </article>

@@ -200,6 +200,65 @@ test('компьютер: карта рядом со списком без на�
   expect(window.location.search).toBe('')
 })
 
+// Владелец, 2027-01-02: «кнопка записаться вроде не стало на сайте основной, рядом с картой где-то сделай»
+const intro = () => within(screen.getByRole('search').parentElement!)
+const HINT = 'Выберите клинику и нажмите «Записаться»'
+
+test('компьютер: «Записаться» прямо на карте — к списку с подсказкой, куда нажать; открыли место — у его карточки своя кнопка', async () => {
+  desktop()
+  const user = userEvent.setup()
+  render(<Home />)
+  await opened()
+  const map = await screen.findByRole('region', { name: 'Карта' })
+  // Карта рядом — второй такой же кнопки под поиском нет
+  expect(intro().queryByRole('button', { name: 'Записаться' })).not.toBeInTheDocument()
+  expect(screen.queryByText(HINT)).not.toBeInTheDocument()
+  await user.click(within(map).getByRole('button', { name: 'Записаться' }))
+  expect(within(list()).getByRole('status')).toHaveTextContent(HINT)
+  expect(within(list()).getByRole('heading', { level: 2, name: /^Клиники/ })).toHaveFocus()
+  expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts.at(-1)).toBe(list())
+  // Выбрали клинику на карте — записываются кнопкой её карточки, общая не мешает
+  const card = within(list()).getByRole('heading', { level: 3, name: 'Дент Пример' }).closest('article')!
+  await user.click(within(card).getByRole('button', { name: 'На карте' }))
+  const place = await within(map).findByRole('region', { name: 'Дент Пример' })
+  expect(within(place).getByRole('link', { name: 'Записаться' })).toHaveAttribute('href', '/c/primer?from=tish#book')
+  expect(within(map).queryByRole('button', { name: 'Записаться' })).not.toBeInTheDocument()
+})
+
+test('телефон: «Записаться» под картинкой карты и на самой карте — карта закрывается, список с подсказкой на экране', async () => {
+  const user = userEvent.setup()
+  render(<Home />)
+  await opened()
+  await user.click(intro().getByRole('button', { name: 'Записаться' }))
+  expect(within(list()).getByRole('status')).toHaveTextContent(HINT)
+  expect(within(list()).getByRole('heading', { level: 2, name: /^Клиники/ })).toHaveFocus()
+  await user.click(screen.getByRole('button', { name: /Открыть карту/ }))
+  const map = await screen.findByRole('region', { name: 'Карта' })
+  vi.mocked(Element.prototype.scrollIntoView).mockClear()
+  ;(document.activeElement as HTMLElement).blur()
+  await user.click(within(map).getByRole('button', { name: 'Записаться' }))
+  await waitFor(() => expect(screen.queryByRole('region', { name: 'Карта' })).not.toBeInTheDocument())
+  expect(window.location.search).toBe('')
+  await waitFor(() => expect(within(list()).getByRole('heading', { level: 2, name: /^Клиники/ })).toHaveFocus())
+  expect(vi.mocked(Element.prototype.scrollIntoView).mock.contexts.at(-1)).toBe(list())
+})
+
+test('«Записаться» у карты: нашлась одна клиника — это сразу ссылка на её запись; магазины и «Для врачей» — без кнопки', async () => {
+  const user = userEvent.setup()
+  render(<Home />)
+  await opened()
+  await user.type(screen.getByRole('searchbox'), 'примеров')
+  await waitFor(() => expect(cardNames()).toEqual(['Дент Пример']))
+  expect(intro().getByRole('link', { name: 'Записаться' })).toHaveAttribute('href', '/c/primer?from=tish#book')
+  expect(intro().queryByRole('button', { name: 'Записаться' })).not.toBeInTheDocument()
+  // Подсказка «выберите клинику» одной клинике не нужна
+  expect(screen.queryByText(HINT)).not.toBeInTheDocument()
+  await user.clear(screen.getByRole('searchbox'))
+  await user.click(await screen.findByRole('button', { name: /^Магазины/ }))
+  expect(intro().queryByRole('button', { name: 'Записаться' })).not.toBeInTheDocument()
+  expect(intro().queryByRole('link', { name: 'Записаться' })).not.toBeInTheDocument()
+})
+
 test('вкладки: магазины и «Для врачей» — с числом мест, вкладка остаётся в адресе', async () => {
   const user = userEvent.setup()
   render(<Home />)

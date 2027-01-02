@@ -32,6 +32,7 @@ export default function CatalogMap({ lang, tab, clinics, others, labs, places, t
   beside?: boolean
   lit?: string | null
   show?: ShowSpot | null
+  cta?: ReactNode
 }) {
   const spots = catalogSpots(tab, { clinics, others, labs, places }).map((s): MapSpot => ({ ...s, name: s.name || TEXTS[lang].clinic, card: card(lang, s) }))
   return <PlacesMap spots={spots} lang={lang} {...map}>{tabs}</PlacesMap>

@@ -13,6 +13,9 @@ import type { DirectoryClinic } from './web'
 /** Строка списка: клиника, найденные услуги, расстояние; из подборки — «почему здесь» и ссылка на запись с временем. */
 export type FoundClinic = { c: DirectoryClinic; hits: CatalogService[]; km: number | null; reasons?: Reason[]; book?: string }
 
+/** Куда ведёт «Записаться» у клиники: время из подборки, запись в Tish, своя запись клиники; нет ничего — её страница. */
+export const bookLink = ({ c, book }: FoundClinic) => book ?? c.bookingUrl ?? c.ownBookingUrl ?? c.pageUrl
+
 const NO_FLAGS: Set<CatalogFlag> = new Set()
 
 /**

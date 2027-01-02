@@ -233,7 +233,7 @@ export function HelpMenuItems({ me, onChat, onPick }: { me: Me; onChat: () => vo
       )}
       {me.doctor && wakeReady && (
         <Item icon={ME_ICON.talk} tone="talk" title={wakeOn ? `Не слушать «${VOICE_NAME}»` : `Звать голосом: «${VOICE_NAME}»`}
-          hint={wakeOn ? 'Микрофон ждёт имя — выключить' : 'Пока Tish открыт. Звук не уходит с устройства'}
+          hint={wakeOn ? 'Микрофон ждёт имя — выключить' : 'И останавливать ответ словом. Пока Tish открыт; звук не уходит с устройства'}
           onClick={() => { appSpeaker().unlock(); setWakeEnabled(!wakeOn); onPick() }} />
       )}
       {/* Тот же тур, что при первом входе: 4–6 подсказок по главным местам */}

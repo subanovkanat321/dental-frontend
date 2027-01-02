@@ -55,6 +55,12 @@ function listenOver(spoken = ANSWER) {
   return { ears, onDuck, onBarge, onInterim, result: () => heard }
 }
 
+function listenOverSaid(spoken: string, said: () => string | null) {
+  const onBarge = vi.fn()
+  const ears = overhear({ spoken, said, onDuck: vi.fn(), onBarge })
+  return { ears, onBarge }
+}
+
 /** Дать браузеру открыть микрофон и начать распознавание. */
 const opened = () => vi.advanceTimersByTimeAsync(0)
 
@@ -165,20 +171,52 @@ describe('слушаем, пока «Альтрон» говорит', () => {
     expect(result()).toEqual({ text: 'стоп' })
   })
 
-  test('«спасибо» рядом (пациент — регистратору) ответ не обрывает: тише на пару секунд — и дальше в полный голос', async () => {
-    const { ears, onDuck, onBarge, result } = listenOver()
+  test('«хорошо», «спасибо», «понятно» — как «стоп»: ответ обрывается с одного слова', async () => {
+    for (const word of ['хорошо', 'спасибо', 'понятно', 'ладно']) {
+      const { onBarge, onDuck, result, ears } = listenOver()
+      await opened()
+      session().hear(`завтра терапевтова айжан ${word}`)
+      expect(onBarge, word).toHaveBeenCalledTimes(1)
+      expect(onDuck).not.toHaveBeenCalled()
+      await vi.advanceTimersByTimeAsync(AFTER_INTERIM_MS)
+      expect(result()).toEqual({ text: word })
+      await ears.closed
+    }
+  })
+
+  test('«не надо» поверх ответа — тоже остановка, реплика — оба слова', async () => {
+    const { onBarge, result } = listenOver()
     await opened()
-    session().hear('завтра терапевтова айжан спасибо')
-    expect(onDuck.mock.calls).toEqual([[true]])
-    expect(onBarge).not.toHaveBeenCalled()
-    await vi.advanceTimersByTimeAsync(FOREIGN_WINDOW_MS)
-    expect(onDuck.mock.calls).toEqual([[true], [false]])
-    expect(ears.barged()).toBe(false)
-    // «Понял, спасибо» — это уже человек «Альтрону»: замолкает, реплика — вся фраза
-    session().hear('завтра терапевтова айжан спасибо лечение кариеса понял спасибо')
+    session().hear('завтра терапевтова айжан не надо')
     expect(onBarge).toHaveBeenCalledTimes(1)
     await vi.advanceTimersByTimeAsync(AFTER_INTERIM_MS)
-    expect(result()).toEqual({ text: 'понял спасибо' })
+    expect(result()).toEqual({ text: 'не надо' })
+  })
+
+  test('«дальше» посреди ответа — человек: до своего «Читать дальше?» «Альтрон» ещё не дошёл', async () => {
+    const answer = 'Завтра, Терапевтова Айжан. 9:00, Лечение кариеса, П. А., подтвердил. И ещё 7. Читать дальше?'
+    let said: string | null = 'Завтра, Терапевтова Айжан.'
+    const onBarge = vi.fn()
+    const ears = overhear({ spoken: answer, said: () => said, onDuck: vi.fn(), onBarge })
+    let heard: unknown = 'ещё слушает'
+    void ears.result.then((h) => { heard = h })
+    await opened()
+    session().hear('завтра терапевтова айжан дальше')
+    expect(onBarge).toHaveBeenCalledTimes(1)
+    await vi.advanceTimersByTimeAsync(AFTER_INTERIM_MS)
+    expect(heard).toEqual({ text: 'дальше' })
+    await ears.closed
+
+    // Зазвучал последний кусок с вопросом — теперь «дальше» из микрофона может быть и его собственным
+    said = answer
+    const own = listenOverSaid(answer, () => said)
+    await opened()
+    session().hear('и еще 7 читать дальше')
+    expect(own.onBarge).not.toHaveBeenCalled()
+    // Что уже прозвучало, неизвестно — считаем, что весь ответ
+    said = null
+    session().hear('и еще 7 читать дальше дальше')
+    expect(own.onBarge).not.toHaveBeenCalled()
   })
 
   test('фраза оборвана на полуслове — ждём продолжения', async () => {

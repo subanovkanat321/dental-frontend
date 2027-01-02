@@ -12,12 +12,13 @@ import type { Heard } from './listener'
  * Как это устроено. Микрофон берём с подавлением эха — браузер вычитает из него звук, который играет сам, — и отдаём
  * эту дорожку распознаванию браузера. Что всё же распозналось из собственного ответа, отсеивает сравнение со словами
  * ответа (voice/echo.ts). Дальше — по числу слов человека: два — «Альтрон» говорит тише («слышу вас»), три или одно
- * слово, которым перебивают, — замолкает.
+ * слово, которым ответ останавливают («стоп», «хорошо», «понятно», «дальше», «спасибо», «не надо»), — замолкает.
  * <p>
  * Только на компьютере, в Chrome и Edge, и только когда отвечает голос сервера. Причины: на телефоне включённый
- * микрофон меняет звук ответа (и проверить это здесь негде) — там ответ перебивают нажатием на шар; старый браузер не
- * умеет распознавать дорожку с подавлением эха, а без него в распознавание уходил бы сам ответ; голос устройства
- * звучит мимо браузера, и вычесть его нечем.
+ * микрофон меняет звук ответа (и проверить это здесь негде); старый браузер не умеет распознавать дорожку с
+ * подавлением эха, а без него в распознавание уходил бы сам ответ; голос устройства звучит мимо браузера, и вычесть
+ * его нечем. На остальных устройствах ответ останавливают нажатием на шар, а кто включил «Звать голосом» — ещё и словом:
+ * его ловит распознавание на самом устройстве (voice/stopEars.ts).
  */
 
 /** Сколько слов человека нужно, чтобы «Альтрон» замолчал (слова, которым перебивают, хватает одного)… */
@@ -63,6 +64,12 @@ export type Ears = {
 export type EarsOptions = {
   /** Что произносит «Альтрон» — эти слова в услышанном человеку не приписываем */
   spoken: string
+  /**
+   * Что из этого уже начало звучать (voice/speaker: said); null — неизвестно, тогда считаем, что всё. До остальных слов
+   * он ещё не дошёл, и эхом они быть не могут: «дальше» посреди ответа сказал человек, хотя ответ и кончается вопросом
+   * «Читать дальше?»
+   */
+  said?: () => string | null
   /** Человек заговорил поверх ответа — говорить тише (true); показалось — вернуть громкость */
   onDuck: (on: boolean) => void
   /** Человек перебил — замолчать */
@@ -87,7 +94,9 @@ export function canOverhear(browserListens: boolean, serverSpeaks: boolean): boo
 }
 
 export function overhear(options: EarsOptions): Ears {
-  const spoken = spokenWords(options.spoken)
+  const whole = spokenWords(options.spoken)
+  let saidText: string | null = null
+  let saidWords = whole
   // echo — слушаем поверх ответа; human — человек перебил, дослушиваем его; closed — закончили
   let phase: 'echo' | 'human' | 'closed' = 'echo'
   let stream: MediaStream | null = null
@@ -116,6 +125,16 @@ export function overhear(options: EarsOptions): Ears {
   const closed = new Promise<void>((resolve) => { release = resolve })
   const all = () => [before, current].filter(Boolean).join(' ')
   const isClosed = () => phase === 'closed'
+  /** Слова, которые «Альтрон» к этому времени мог произнести: уже зазвучавшая часть ответа; отзвучал — весь ответ. */
+  const spoken = () => {
+    const now = ended ? null : options.said?.() ?? null
+    if (now === null) return whole
+    if (now !== saidText) {
+      saidText = now
+      saidWords = spokenWords(now)
+    }
+    return saidWords
+  }
 
   const close = (heard: Heard | null) => {
     if (phase === 'closed') return
@@ -181,7 +200,7 @@ export function overhear(options: EarsOptions): Ears {
       hush()
       return
     }
-    const heard = overheard(all(), spoken, since)
+    const heard = overheard(all(), spoken(), since)
     if (heard.foreign === 0) return
     // Ответ уже отзвучал: любое новое слово — человек продолжает говорить
     if (heard.control || heard.foreign >= BARGE_WORDS || (ended && heard.foreign > atEnd)) {
@@ -301,7 +320,7 @@ export function overhear(options: EarsOptions): Ears {
       ended = true
       window.clearTimeout(doubt)
       doubt = undefined
-      atEnd = overheard(all(), spoken, since).foreign
+      atEnd = overheard(all(), whole, since).foreign
       // Человек не говорил — слушать поверх больше нечего
       if (atEnd === 0) {
         close(null)

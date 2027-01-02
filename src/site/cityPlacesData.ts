@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import type { Schemas } from '../api/client'
+import { whenHistorySettled } from '../lib/back'
 import { getJson } from './web'
 
 export type Place = Schemas['CityPlacesPlace']
@@ -31,10 +32,16 @@ export function tabFromUrl(): PlacesTab {
 export const mapFromUrl = () => new URLSearchParams(window.location.search).get('view') === 'map'
 
 export function mapToUrl(on: boolean) {
-  const url = new URL(window.location.href)
-  if (on) url.searchParams.set('view', 'map')
-  else url.searchParams.delete('view')
-  if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url)
+  const write = () => {
+    const url = new URL(window.location.href)
+    if (on) url.searchParams.set('view', 'map')
+    else url.searchParams.delete('view')
+    if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url)
+  }
+  // Карта на телефоне, закрываясь, убирает свой шаг «назад» из истории (lib/back) — адрес правим после этого: иначе `?view=map`
+  // вернулся бы вместе с прежней записью, и обновление страницы снова открыло бы карту
+  if (on) write()
+  else whenHistorySettled(write)
 }
 
 export function tabToUrl(tab: PlacesTab) {

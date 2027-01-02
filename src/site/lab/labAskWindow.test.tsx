@@ -170,3 +170,62 @@ test('Отчёт не загрузился — говорит прямо, а н�
   await tell('какая прибыль за этот месяц')
   await waitFor(() => expect(box.getByRole('status')).toHaveTextContent('Не загрузилось. Проверьте связь и спросите ещё раз.'))
 })
+
+// Владелец, 2027-01-02: «сделай так, чтобы Альтрона можно было остановить, чтобы он дальше не читал»
+test('Спросили голосом — отвечает вслух; пока читает, на месте микрофона «Остановить ответ»: нажали — замолчал', async () => {
+  const synth = {
+    speaking: false,
+    cancelled: 0,
+    said: [] as string[],
+    getVoices: () => [{ lang: 'ru-RU', localService: true, default: true, name: 'Тестовый голос' }],
+    speak(u: { text: string; onstart: (() => void) | null }) {
+      synth.said.push(u.text)
+      synth.speaking = true
+      window.setTimeout(() => u.onstart?.(), 0)
+    },
+    cancel() {
+      if (synth.speaking) synth.cancelled++
+      synth.speaking = false
+    },
+  }
+  class Utterance {
+    onstart: (() => void) | null = null
+    onend: (() => void) | null = null
+    onerror: (() => void) | null = null
+    constructor(readonly text: string) {}
+  }
+  /** Распознавание браузера: включили — «услышало» вопрос и выключилось. */
+  class Speech {
+    onresult: ((e: { resultIndex: number; results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null = null
+    onerror: ((e: { error: string }) => void) | null = null
+    onend: (() => void) | null = null
+    start() {
+      window.setTimeout(() => {
+        this.onresult?.({ resultIndex: 0, results: [{ isFinal: true, 0: { transcript: 'что просрочено' } }] })
+        this.onend?.()
+      }, 0)
+    }
+    stop() {}
+    abort() {}
+  }
+  vi.stubGlobal('speechSynthesis', synth)
+  vi.stubGlobal('SpeechSynthesisUtterance', Utterance)
+  vi.stubGlobal('webkitSpeechRecognition', Speech)
+  try {
+    const { user, box } = await open()
+    await user.click(box.getByRole('button', { name: 'Сказать голосом' }))
+    await waitFor(() => expect(box.getByRole('status')).toHaveTextContent('Просрочено: 1.'))
+    await waitFor(() => expect(synth.said).toHaveLength(1))
+    // Зазвучал — микрофон сменился кнопкой остановки
+    const hush = await box.findByRole('button', { name: 'Остановить ответ' })
+    expect(box.queryByRole('button', { name: 'Сказать голосом' })).toBeNull()
+    await user.click(hush)
+    expect(synth.cancelled).toBe(1)
+    // Тишина — и микрофон сам не включается: снова кнопка «Сказать голосом»
+    expect(await box.findByRole('button', { name: 'Сказать голосом' })).toBeInTheDocument()
+    expect(box.queryByRole('button', { name: 'Остановить ответ' })).toBeNull()
+    expect(box.getByRole('status')).toHaveTextContent('Просрочено: 1.')
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})

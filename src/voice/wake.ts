@@ -82,9 +82,15 @@ type Model = Awaited<ReturnType<typeof import('vosk-browser').createModel>>
 
 let model: Promise<Model> | null = null
 
-/** Модель большая — грузим один раз за открытие приложения; не загрузилась — в следующий раз попробуем снова. */
-function loadModel(): Promise<Model> {
-  model ??= import('vosk-browser').then((vosk) => vosk.createModel(new URL(WAKE_MODEL_URL, location.origin).href, -1)).catch((e: unknown) => {
+/**
+ * Модель большая — грузим один раз за открытие приложения; не загрузилась — в следующий раз попробуем снова. Ей же
+ * ловим слово, которым ответ останавливают (voice/stopEars.ts).
+ * <p>
+ * Уровень журнала −2 — только ошибки: на −1 распознаватель пишет в консоль каждое слово словаря, которого не знает,
+ * а в словаре остановки — слова ответа, среди них фамилии пациентов.
+ */
+export function loadModel(): Promise<Model> {
+  model ??= import('vosk-browser').then((vosk) => vosk.createModel(new URL(WAKE_MODEL_URL, location.origin).href, -2)).catch((e: unknown) => {
     model = null
     throw e
   })

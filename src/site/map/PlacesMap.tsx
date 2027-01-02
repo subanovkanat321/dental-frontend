@@ -42,7 +42,7 @@ const el = (cls: string, html: string) => L.divIcon({ className: cls, html, icon
  * beside — карта рядом со списком (компьютер, главная и /clinics): занимает место, которое ей дали, колесо мыши листает страницу,
  * пока на карту не нажали. lit — место под курсором в списке, show — «На карте» у карточки: открыть это место.
  */
-export default function PlacesMap({ spots, lang, me, locating, denied, onLocate, onList, beside = false, lit = null, show = null, children }: {
+export default function PlacesMap({ spots, lang, me, locating, denied, onLocate, onList, beside = false, lit = null, show = null, cta, children }: {
   spots: MapSpot[]
   lang: Lang
   me: GeoPoint | null
@@ -53,6 +53,8 @@ export default function PlacesMap({ spots, lang, me, locating, denied, onLocate,
   beside?: boolean
   lit?: string | null
   show?: ShowSpot | null
+  /** Главное действие поверх карты (главная: «Записаться»); пока открыта карточка места — его нет: у карточки свои кнопки */
+  cta?: ReactNode
   /** Вкладки «Клиники · Магазины · Для врачей» — над картой */
   children?: ReactNode
 }) {
@@ -215,6 +217,7 @@ export default function PlacesMap({ spots, lang, me, locating, denied, onLocate,
             <li className="is-other"><span className="map-dot" aria-hidden="true" />{t.other}</li>
           </ul>
         )}
+        {cta && shown.length === 0 && <div className="map-cta">{cta}</div>}
         {shown.length > 0 && (
           <div className="map-card" role="region" aria-label={chosen?.name ?? t.here}>
             <button type="button" className="map-close" aria-label={t.close} onClick={() => setOpen([])}><LineIcon name="close" size={18} /></button>

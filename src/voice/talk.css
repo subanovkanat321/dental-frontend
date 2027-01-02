@@ -1,6 +1,9 @@
 /* «Альтрон» — голосовой разговор с помощником: кнопка в окне Tish AI и значок-микрофон (voice/TalkIcon.tsx). Сам разговор
    идёт на экране «Альтрона» (account/AltronStage.tsx, account/altron.css). */
 .talk-icon { width: 30px; height: 30px; }
+/* Знак «остановить» на шаре, пока «Альтрон» говорит (voice/StopIcon.tsx). Не ловит нажатия: нажимают на сам шар */
+.stop-icon { position: relative; width: 30px; height: 30px; pointer-events: none; filter: drop-shadow(0 1px 5px rgba(6, 21, 26, .5)); }
+.stop-icon-mark { fill: #fff; stroke: rgba(6, 21, 26, .3); stroke-width: .6; }
 /* Единственная голосовая кнопка чата — рядом со «Спросить» (владелец 2026-12-23: не дублировать «Альтрон» и «Голосом») */
 .btn.talk-start { display: inline-flex; align-items: center; gap: 6px; border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
 .talk-start .talk-icon { width: 18px; height: 18px; }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 
 import { LineIcon } from '../layout/LineIcon'
+import { whenHistorySettled } from '../lib/back'
 import { cityName } from '../lib/clinicSearch'
 import { useMedia } from '../lib/useMedia'
 import { CityPlaces } from './CityPlaces'
@@ -13,7 +14,7 @@ import { anyOnMap, catalogSpots } from './map/spots'
 import { OtherClinics } from './OtherClinics'
 import type { PriceTopic } from './Prices'
 import { SideMap } from './SideMap'
-import { useCatalog } from './useCatalog'
+import { bookLink, useCatalog } from './useCatalog'
 import { inAppBrowser, loadClinics, type DirectoryClinic, type SiteLang } from './web'
 import './homeFind.css'
 
@@ -31,6 +32,9 @@ const BESIDE = '(min-width: 1000px)'
  * Первый экран главной (владелец, 2026-12-31: «другие клиники… с основной страницы не видны… надо сразу, на карте, списком»):
  * заголовок, поиск, кнопки «что нужно» и «что важнее», список клиник, а рядом — карта с теми же местами. Клиники Tish первыми,
  * ниже «Другие стоматологии»; соседние вкладки — магазины и лаборатории, если они есть.
+ * <p>
+ * «Записаться» у карты (владелец, 2027-01-02: «кнопка записаться вроде не стало… рядом с картой где-то сделай»): на компьютере —
+ * поверх карты, на телефоне — под её картинкой и на самой карте. Клиника одна — сразу её запись; несколько — к списку с подсказкой.
  */
 export function HomeFind({ t, lang, topics }: { t: HomeTexts; lang: SiteLang; topics: PriceTopic[] }) {
   const [clinics, setClinics] = useState<DirectoryClinic[] | null | 'error'>(null)
@@ -45,6 +49,7 @@ export function HomeFind({ t, lang, topics }: { t: HomeTexts; lang: SiteLang; to
   const [limit, setLimit] = useState(CLINICS)
   const [lit, setLit] = useState<string | null>(null)
   const [show, setShow] = useState<{ key: string; n: number } | null>(null)
+  const [bookHint, setBookHint] = useState(false)
   const beside = useMedia(BESIDE)
   const inApp = inAppBrowser()
   const results = useRef<HTMLElement>(null)
@@ -82,6 +87,19 @@ export function HomeFind({ t, lang, topics }: { t: HomeTexts; lang: SiteLang; to
     if (!beside) showMap(true)
   }
 
+  // «Записаться» у карты: выбирать не из чего — сразу запись этой клиники; иначе к списку — там у каждой своя кнопка
+  const toBook = () => {
+    setBookHint(true)
+    if (beside || !onMap) return toList()
+    showMap(false)
+    // Закрытая карта убирает свой шаг «назад» из истории, и браузер возвращает страницу на прежнее место — к списку едем после
+    whenHistorySettled(() => window.setTimeout(toList, 60))
+  }
+  const only = found.length === 1 ? found[0]! : null
+  const book = shown === 'clinics' && found.length > 0 && (only
+    ? <a className="home-btn home-btn-primary home-book" href={bookLink(only)}>{t.book}</a>
+    : <button type="button" className="home-btn home-btn-primary home-book" onClick={toBook}>{t.book}</button>)
+
   const places = { clinics: found, others, labs: city.labs, places: city.places }
   const spots = catalogSpots(shown, places)
   const hasMap = anyOnMap(list, everyOther, city.labs, city.places)
@@ -106,7 +124,7 @@ export function HomeFind({ t, lang, topics }: { t: HomeTexts; lang: SiteLang; to
   const map = (side: boolean) => (
     <SideMap lang={lang} tab={shown} {...places} tabs={side ? undefined : tabButtons} me={near.point}
       locating={near.state.status === 'asking'} denied={near.state.status === 'denied'} onLocate={() => void near.toggle()} onList={side ? undefined : () => showMap(false)}
-      beside={side} lit={side ? lit : null} show={show} wait={<div className="home-map-wait" role="status" aria-label={t.loading} />} />
+      beside={side} lit={side ? lit : null} show={show} cta={book || undefined} wait={<div className="home-map-wait" role="status" aria-label={t.loading} />} />
   )
 
   const more = found.length - limit
@@ -128,6 +146,8 @@ export function HomeFind({ t, lang, topics }: { t: HomeTexts; lang: SiteLang; to
               </form>
               {inApp && <p className="home-inapp">{t.inApp}</p>}
               {hasMap && !beside && <MapPreview spots={spots} label={t.openMap} count={t.places(spots.length)} onOpen={() => showMap(true)} />}
+              {/* Карта рядом — кнопка на ней; иначе здесь, под картинкой карты */}
+              {!(beside && hasMap) && book}
             </div>
 
             <section className="home-list places" ref={results} aria-labelledby="home-list-title" aria-busy={clinics === null}>
@@ -147,6 +167,7 @@ export function HomeFind({ t, lang, topics }: { t: HomeTexts; lang: SiteLang; to
                   )}
                   {/* Что выбрано, видно по нажатой кнопке прямо над списком; словами — только если точного совпадения нет */}
                   {picked?.relaxText && <p className="home-picked" role="status">{picked.relaxText}</p>}
+                  {bookHint && found.length > 1 && <p className="home-picked home-book-hint" role="status">{t.bookHint}</p>}
                   {clinics === 'error' ? <p className="home-message">{t.error}</p> : clinics === null ? (
                     <div className="home-cards" role="status" aria-label={t.loading}>
                       {[0, 1, 2].map((i) => <div key={i} className="home-card home-skeleton" aria-hidden="true" />)}
@@ -157,7 +178,7 @@ export function HomeFind({ t, lang, topics }: { t: HomeTexts; lang: SiteLang; to
                       <button type="button" className="home-btn" onClick={reset}>{t.showAll}</button>
                     </div>
                   ) : (
-                    <div className="home-cards">
+                    <div className={bookHint ? 'home-cards is-book' : 'home-cards'}>
                       {found.slice(0, limit).map((row) => (
                         <HomeClinicCard key={row.c.pageUrl} row={row} t={t} lang={lang} inApp={inApp} onLit={(on) => setLit(on ? row.c.pageUrl : null)}
                           onMap={row.c.lat != null ? () => openOnMap(row.c.pageUrl) : undefined} />

@@ -35,6 +35,7 @@
   background: linear-gradient(135deg, var(--orb-a), var(--orb-b)); color: #fff; cursor: pointer; }
 .visit-talk:is([data-state=listening], [data-state=thinking], [data-state=speaking]) .talk-orb { background: none; }
 .talk-orb canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.talk-orb .stop-icon { width: 26px; height: 26px; }
 .talk-orb:disabled { cursor: default; }
 .talk-orb:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .talk-now { flex: 1; display: grid; gap: 1px; min-width: 0; }
