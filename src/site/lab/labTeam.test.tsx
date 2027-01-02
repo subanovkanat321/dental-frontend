@@ -3,7 +3,7 @@ import { http, HttpResponse } from 'msw'
 
 import type { Schemas } from '../../api/client'
 import { addDays, todayIn } from '../../lib/time'
-import { choose, fakeLab, labClient, labMenu, labOrder, labReady, labStats, labTask, labTech, openLab, tishClinic, tishOrder, warmLab, workRow } from '../../test/lab'
+import { choose, fakeLab, labClient, labMenu, labOrder, labReady, labStats, labTask, labTech, openLab, plain, tishClinic, tishOrder, warmLab, workRow } from '../../test/lab'
 import { server } from '../../test/server'
 import { waitForSlow } from '../../test/wait'
 import { unitsOf } from './labUnits'
@@ -30,14 +30,17 @@ test('Техник: сразу «Мои задания», начал прямо 
       expect(request.headers.get('X-Dental-Web')).toBe('1')
       const body = await request.json() as { status: Task['status'] }
       sent.push(body)
-      task = labTask({ status: body.status })
+      task = labTask({ status: body.status, ...(body.status === 'IN_WORK' && { startedAt: '2026-11-11T05:35:00Z', running: true, spentMin: 25 }) })
       lab.mine = { ...lab.mine!, tasks: [task], earnedSom: body.status === 'DONE' ? 1200 : 0, stats: labStats(body.status === 'DONE' ? 14 : 0) }
       return HttpResponse.json({ task, order: tishOrder(), stages: [] })
     }),
   )
   const { user } = openLab()
   await user.click(await screen.findByRole('button', { name: '№ 12: Начать' }))
-  await user.click(within(await screen.findByRole('region', { name: /^В работе/ })).getByRole('link', { name: /Каркас.*Коронка 36.*№ 12 · Клиника-А.*1\s200 сом/ }))
+  const started = within(await screen.findByRole('region', { name: /^В работе/ })).getByRole('link', { name: /Каркас.*Коронка 36.*№ 12 · Клиника-А.*1\s200 сом/ })
+  // Сумма и время — через точку, а не слитно «1 200 сом в работе…»
+  expect(plain(started.textContent!)).toContain('1 200 сом · в работе 25 мин')
+  await user.click(started)
   expect(await screen.findByRole('heading', { level: 1, name: 'Каркас' })).toBeInTheDocument()
   expect(screen.getByText('№ 12 · Клиника-А')).toBeInTheDocument()
   const yours = within(await screen.findByRole('region', { name: 'Ваша работа' }))

@@ -2,6 +2,7 @@ import type { Schemas } from '../../api/client'
 import type { Own } from './labData'
 import type { OwnOrder } from './labOwnTexts'
 import { priceRow, unitPrices, type PriceRow, type UnitPrice } from './labPrice'
+import { tidyTeeth } from './labTeethCodes'
 import { perUnits, type Per } from './labUnits'
 
 /** Больше работ в один заказ сервер не примет (V567). */
@@ -60,5 +61,5 @@ export function totalOf(lines: Pick<Counted, 'som'>[]): number | null {
 }
 
 export const workDraft = (l: Line, c: Counted): Schemas['LabClientViewsWorkDraft'] => ({
-  line: l.line, work: l.work.trim(), teeth: l.teeth.trim() || undefined, shade: l.shade.trim() || undefined, units: c.units, unitSom: c.each ?? undefined,
+  line: l.line, work: l.work.trim(), teeth: tidyTeeth(l.teeth) || undefined, shade: l.shade.trim() || undefined, units: c.units, unitSom: c.each ?? undefined,
 })

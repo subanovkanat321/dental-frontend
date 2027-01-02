@@ -26,6 +26,16 @@ export const wholeJaws = (text: string): LabJaw[] => (['upper', 'lower'] as cons
 /** Номера зубов из текста «36, 37». */
 export const teethOf = (text: string): number[] => (text.match(/\d+/g) ?? []).map(Number).filter((n) => ORDER.includes(n))
 
+/**
+ * Номера вписали руками без запятых — «11 12» или «11,12»: в заказе, письме клинике и на бланке будет «11, 12», как после нажатий
+ * на схеме. Слова и диапазоны («с 13 по 23», «верх», «36-37») остаются, как написаны: их смысл мы не перепишем лучше человека.
+ */
+export function tidyTeeth(text: string): string {
+  const typed = text.trim()
+  const parts = typed.replace(/[\s,;.]+$/, '').split(/[\s,;.]+/)
+  return parts.length > 1 && parts.every((n) => /^\d{2}$/.test(n) && ORDER.includes(Number(n))) ? parts.join(', ') : typed
+}
+
 /** Зубы, как их называют вслух: «36», «35-37», «с 13 по 23» — диапазон идёт по дуге, а не по счёту. */
 export function askedTeeth(text: string): number[] {
   const spread = text.replace(/(\d{2})\s*(?:-|–|—|\.\.|по|до)\s*(\d{2})(?!\d)/g, (whole, a: string, b: string) => {

@@ -186,6 +186,15 @@ test('Оплаты клиники свёрнуты: в заголовке — с
   expect(region(/^Последние оплаты/).getAllByRole('button', { name: 'Отменить' })).toHaveLength(3)
 })
 
+test('Страница клиники: в строке заказа вместо её названия — сама работа, целиком: с переносом и подсказкой', async () => {
+  fakeLab({ own: { clients: [labClient()], orders: [labOrder({ status: 'IN_WORK' })] } })
+  openLab('#/clinics/own/3')
+  const row = (await screen.findAllByRole('link', { name: /№ 4/ }))[0]!.closest('li')!
+  // Класс снимает обрезку в одну строку: на телефоне было «Металлокерамическая к…» — без зубов и цвета
+  expect(row).toHaveClass('has-worktop')
+  expect(within(row).getByText(/^Коронка/)).toHaveAttribute('title', expect.stringMatching(/^Коронка.*36/))
+})
+
 test('Деньги: по месяцам — одна величина за раз и таблицей; кто должен; история оплат', async () => {
   const months = Array.from({ length: 12 }, (_, i) => ({ month: `2026-${String(i + 1).padStart(2, '0')}`, works: i, doneSom: i * 1000, tishSom: i === 11 ? 3000 : 0, gotSom: i * 500, techsSom: i * 100, spentSom: i * 10 }))
   const receipts = Array.from({ length: 10 }, (_, i) => ({ clientId: i === 0 ? undefined : 3, clientName: i === 0 ? 'Прежняя клиника' : 'Улыбка', paidAt: `2026-11-${String(10 - i).padStart(2, '0')}T05:00:00Z`, som: 1000 + i, orders: [i + 1] }))

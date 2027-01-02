@@ -87,9 +87,9 @@ function ClinicName({ work: w }: { work: Work }) {
 export function WorkRow({ work: w, clinic = true }: { work: Work; clinic?: boolean }) {
   const { lang } = useLab()
   const sum = sumText(w, lang)
-  const what = <><span className="li-cut" title={w.work === w.brief ? undefined : w.work}>{w.brief}</span>{w.rework && <em className="lab-rework">{ownText(lang)('reworked')}</em>}<TalkBadge n={w.unread} lang={lang} /></>
+  const what = <><span className="li-cut" title={w.work}>{w.brief}</span>{w.rework && <em className="lab-rework">{ownText(lang)('reworked')}</em>}<TalkBadge n={w.unread} lang={lang} /></>
   return (
-    <li className={['lab-item', !(nextStage(w) || (w.steps && making(w))) && 'is-closed', !clinic && !w.doctor && 'is-oneline'].filter(Boolean).join(' ')}>
+    <li className={['lab-item', !(nextStage(w) || (w.steps && making(w))) && 'is-closed', !clinic && 'has-worktop', !clinic && !w.doctor && 'is-oneline'].filter(Boolean).join(' ')}>
       <a className="lab-item-link" href={w.href}>
         <span className="li-top">
           <span className="li-n num">№ {w.number}</span>

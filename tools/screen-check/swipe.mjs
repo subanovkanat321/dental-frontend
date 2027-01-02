@@ -4,7 +4,7 @@
 //   node tools/screen-check/swipe.mjs http://localhost:5173 '/#/schedule' 'Сегодня' [--state вход.json] [--from 10,40,80,160]
 //   («Сегодня» — кнопка даты в расписании на телефоне: открывает календарь окошком снизу)
 //
-// Нажимает кнопку с этим названием, ждёт окно (role=dialog), ведёт палец вниз с каждой высоты и говорит, закрылось ли.
+// Нажимает кнопку с этим названием, ждёт окно (role=dialog или alertdialog), ведёт палец вниз с каждой высоты и говорит, закрылось ли.
 import { createRequire } from 'node:module'
 import { parseArgs } from 'node:util'
 
@@ -28,7 +28,8 @@ for (const from of opt.from.split(',').map(Number)) {
   await page.goto(base + path)
   await page.waitForLoadState('networkidle', { timeout: 8000 }).catch(() => {})
   await page.getByRole('button', { name: button }).first().tap()
-  const sheet = page.getByRole('dialog').last()
+  // Подтверждение («Выплатить?», «Удалить?») — тоже окошко снизу, только роль у него alertdialog
+  const sheet = page.locator('[role=dialog], [role=alertdialog]').last()
   await sheet.waitFor()
   await sleep(400)
   const box = await sheet.boundingBox()

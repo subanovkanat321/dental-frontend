@@ -65,8 +65,8 @@ export function LabFold({ id, title, count, brief, open = false, must = false, c
     <section className={className ? `lab-card lab-foldcard ${className}` : 'lab-card lab-foldcard'} aria-label={title}>
       <h2>
         <button type="button" className="lab-foldcard-head" aria-expanded={shown} aria-controls={shown ? body : undefined} onClick={toggle}>
-          {/* Пробелы — для читалки: «Выплаты 1 5 000 сом», а не «Выплаты15 000 сом» */}
-          <span>{title}</span>{' '}{count != null && <span className="lab-count">{count}</span>}{' '}{!shown && brief && <span className="lab-foldcard-brief" title={typeof brief === 'string' ? brief : undefined}>{brief}</span>}<LabIcon name="next" size={18} />
+          {/* Пробелы — для читалки: «Выплаты 1 5 000 сом», а не «Выплаты15 000 сом». Итог в одну строку обрезается — целиком он в подсказке */}
+          <span>{title}</span>{' '}{count != null && <span className="lab-count">{count}</span>}{' '}{!shown && brief && <span className="lab-foldcard-brief" ref={(el) => { if (el) el.title = el.textContent ?? '' }}>{brief}</span>}<LabIcon name="next" size={18} />
         </button>
       </h2>
       {shown && <div id={body} className="lab-foldcard-body">{children}</div>}

@@ -110,6 +110,8 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 .lab-hero-week a.is-today { background: rgba(255, 255, 255, .16); }
 @media (hover: hover) { .lab-hero-week a:hover { background: rgba(255, 255, 255, .16); } }
 .lab-hero-week a.is-weekend small { opacity: .78; }
+/* Самый узкий телефон: семь дней без зазоров — зона нажатия каждого не уже 36px */
+@media (max-width: 359px) { .lab-hero-week { gap: 0; } }
 .lab-hero-week b { min-height: 1.5em; font: 700 1rem/1.5 var(--display); }
 .lab-hero-week small { font-size: .83rem; line-height: 1.25; }
 .lab-hero-bar { display: flex; align-items: flex-end; width: min(60%, 26px); height: 40px; margin-bottom: 3px; }
@@ -154,6 +156,8 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 .li-clinic { font-weight: 600; line-height: 1.35; }
 /* Работа — до трёх строк: номер зуба и цвет в конце, без них технику не с чем работать */
 .li-work .li-cut { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-height: 1.35; white-space: normal; overflow-wrap: anywhere; }
+/* Список одной клиники: в первой строке вместо её названия — сама работа, и тоже целиком, а не «Металлокерамическая к…» */
+.has-worktop .li-top { align-items: flex-start; } .has-worktop .li-clinic .li-cut { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; white-space: normal; overflow-wrap: anywhere; }
 .li-top > .lab-stage, .li-sum { flex: none; }
 .li-meta { flex-wrap: wrap; align-content: flex-start; gap: 0 12px; height: var(--lab-small); overflow: hidden; padding-right: 142px; color: var(--hint); font-size: .87rem; line-height: var(--lab-small); }
 .li-meta > span:empty { display: none; }
@@ -348,7 +352,7 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 @media (max-width: 374px) {
   .lab-app h1 { font-size: 1.25rem; }
   .lab-item .lab-late-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .lab-app .lab-switch button { padding: 4px 6px; font-size: .85rem; }
+  .lab-app .lab-switch button { min-width: 40px; padding: 4px 6px; font-size: .85rem; }
   .lab-head-actions:has(> .btn:nth-child(4)) { gap: 6px; } .lab-head-actions .btn:first-child:nth-last-child(4), .lab-head-actions .btn:first-child:nth-last-child(4) ~ .btn { padding-inline: 0; font-size: .76rem; }
 }
 /* Телефон и планшет: пальцем — не меньше 44 */
@@ -449,7 +453,7 @@ html:has(.lab-app), html:has(.lab-app) body { background: #EEF3F2; }
 .lab-price-stages.is-none { background: #F4F8F7; color: var(--hint) !important; } .lab-price-stages.is-new { min-height: 0; padding: 0; background: none; color: var(--hint) !important; }
 .lab-price-stages small { font-size: inherit; font-weight: 500; opacity: .85; white-space: nowrap; } .lab-price-row > .error { order: 2; }
 /* Перечень через «·» (LabDots): точка — в левом поле куска; у куска в начале строки поле уходит за край и обрезается */
-.lab-dots { display: flex; flex-wrap: wrap; overflow: hidden; } .lab-dots > span { position: relative; min-width: 0; margin: 0 .9em 0 -.9em; padding-left: .9em; }
+.lab-dots { display: flex; flex-wrap: wrap; overflow: hidden; } .lab-dots > span { position: relative; min-width: 0; margin: 0 .9em 0 -.9em; padding-left: .9em; } .lab-dots > span:last-child { margin-right: 0; }
 .lab-dots > span > i { position: absolute; left: 0; width: .9em; font-style: normal; text-align: center; white-space: pre; }
 @media (hover: hover) { a.lab-price-stages:hover { background: color-mix(in srgb, var(--accent) 20%, #fff); } }
 .lab-price-row > .error { grid-column: 1 / -1; margin: 0; }

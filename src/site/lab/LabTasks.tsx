@@ -11,7 +11,7 @@ import { stageText, taskTime } from './labStageTexts'
 import { useTaskDone } from './labTaskDone'
 import type { LabTask } from './LabTaskText'
 import { teamText } from './labTeamTexts'
-import { LabCard, LabEmpty, LabPage } from './LabUi'
+import { LabCard, LabDots, LabEmpty, LabPage } from './LabUi'
 
 /**
  * «Мои задания» техника (V554 бэкенда): что делать и к какому сроку — срочное и просроченное первым, следующий шаг — кнопкой прямо в
@@ -68,7 +68,7 @@ export function TaskRow({ task: t, today }: { task: LabTask; today: string }) {
         )}
         <span className="lab-mytask-foot hint">
           <span title={t.clinicName}>№ {t.number} · {shortClinic(t.clinicName)}</span>
-          <span>{t.amountSom != null && <b className="num">{somText(t.amountSom)}</b>}{time && ` ${time}`}</span>
+          <LabDots parts={[t.amountSom != null && <b className="num">{somText(t.amountSom)}</b>, time]} />
           {t.waiting && t.waitsFor && <span className="lab-waits">{stageText(lang)('waitsFor', { name: t.waitsFor })}</span>}
         </span>
       </a>

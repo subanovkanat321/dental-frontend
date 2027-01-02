@@ -32,6 +32,19 @@ test('Правка: количество по зубам остаётся жив
   expect(workDraft(more, counted(own(), 3, more))).toEqual({ line: 0, work: 'Коронка', teeth: '36, 46, 47', shade: undefined, units: 3, unitSom: 5500 })
 })
 
+test('Зубы вписали руками без запятых — в заказ уходит «11, 12»; слова и диапазоны остаются, как написаны', () => {
+  const sent = (teeth: string) => { const l = { ...wasLines(own(), labOrder({ works: [{ work: 'Коронка', teeth: '36', units: 1, unitSom: 5500 }] }))[0]!, teeth }; return workDraft(l, counted(own(), 3, l)).teeth }
+  expect(sent('11 12')).toBe('11, 12')
+  expect(sent(' 11,12;21. ')).toBe('11, 12, 21')
+  expect(sent('36, 46')).toBe('36, 46')
+  expect(sent('с 13 по 23')).toBe('с 13 по 23')
+  expect(sent('36-37')).toBe('36-37')
+  expect(sent('верх')).toBe('верх')
+  expect(sent('11 99')).toBe('11 99')
+  expect(sent('36')).toBe('36')
+  expect(sent('  ')).toBeUndefined()
+})
+
 test('Старый заказ без расшифровки: сумма делится на зубы — это их цена, не делится — одна работа за эти деньги', () => {
   const was = (priceSom?: number) => wasLines(own(), labOrder({ teeth: '36, 46', priceSom }))[0]
   expect(was(12000)).toMatchObject({ units: null, som: '6000' })
