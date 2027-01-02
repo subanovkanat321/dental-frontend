@@ -738,4 +738,8 @@ input[type=date], input[type=month] { min-width: 0; max-width: 100%; }
 .birth-input > .date-input.icon-only { position: absolute; right: 0; top: 0; width: 44px; height: 100%; min-height: 0; border: 0; border-radius: 0; background: none; }
 .birth-input > .date-input.icon-only:focus-visible { outline-offset: -4px; }
 .birth-input.is-wrong { border-color: var(--destructive) !important; } /* сильнее рамки в фокусе: видно, где ошибка */
+/* Палец (телефон, планшет): дату не печатают — нажали на поле, и снизу барабаны «день · месяц · год» (layout/BirthWheels.tsx) */
+.birth-input.is-pick, .birth-input.is-pick > input { cursor: pointer; }
+.birth-input.is-pick > input { -webkit-user-select: none; user-select: none; caret-color: transparent; }
+.birth-input > span.date-input.icon-only { pointer-events: none; }
 .field > .birth-input + .error { margin: 0; font-size: .9rem; }

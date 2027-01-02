@@ -217,7 +217,8 @@ export function TimeInput({ value, onChange, step = 5, min, max, hours, free, di
         <span className="ti-label">{freeTimes.length > 0 ? tr.or : tr.time}</span>
         {!allHours && <button type="button" className="link ti-more" onClick={() => setAllHours(true)}>{tr.more}</button>}
       </div>
-      <div className="ti-wheels">
+      {/* Палец вниз по барабану на первой строке («00» минут) — прокрутка, а не «закрыть лист»: лист тянут за шапку */}
+      <div className="ti-wheels" data-no-sheet-swipe="">
         <Wheel label={tr.hour} items={hourItems} value={hour} onChange={setHour} onEnter={done} />
         <span className="ti-colon" aria-hidden="true">:</span>
         <Wheel label={tr.minute} items={minuteItems} value={doneMinute} onChange={setMinute} onEnter={done} />

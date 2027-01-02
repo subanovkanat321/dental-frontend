@@ -312,7 +312,7 @@ describe('телефон: лист снизу', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
-  test('«✕», потянуть шапку вниз и фон — закрыть без изменений', async () => {
+  test('«✕», потянуть шапку вниз и фон — закрыть без изменений; палец по барабану лист не тянет', async () => {
     const user = userEvent.setup()
     const onChange = vi.fn()
     render(<Field initial="09:30" onChange={onChange} />)
@@ -326,6 +326,13 @@ describe('телефон: лист снизу', () => {
     await user.click(field)
     expect(within(screen.getByRole('dialog')).getByText('09:30')).toBeInTheDocument()
     expect(selected('Час')).toBe('09')
+    // Палец вниз по барабану — прокрутка, а не «закрыть»: на первой строке («00» минут) выше некуда, но лист на месте
+    const row = within(wheel('Минуты')).getByRole('option', { name: '30' })
+    fireEvent.touchStart(row, { touches: [{ identifier: 1, clientX: 50, clientY: 100 }] })
+    fireEvent.touchMove(row, { touches: [{ identifier: 1, clientX: 50, clientY: 400 }] })
+    fireEvent.touchEnd(row, { touches: [], changedTouches: [{ identifier: 1, clientX: 50, clientY: 400 }] })
+    await new Promise((done) => setTimeout(done, 250))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
     const head = screen.getByRole('dialog').querySelector('.ui-select-head')!
     // Ручка и шапка: тянем вниз дальше четверти высоты листа (layout/useSwipeDown.ts)
     fireEvent.touchStart(head, { touches: [{ identifier: 1, clientX: 50, clientY: 0 }] })
